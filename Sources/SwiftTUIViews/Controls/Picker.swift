@@ -1,16 +1,5 @@
 import SwiftTUICore
 
-@MainActor
-private func setPickerMenuExpanded(
-  _ expanded: Bool, in ownerNode: SwiftTUICore.ViewNode?, identity: Identity
-) {
-  ownerNode?.setStateSlot(
-    ordinal: StateSlotOrdinals.pickerMenuExpansion,
-    value: expanded as Bool?,
-    invalidationIdentity: identity
-  )
-}
-
 /// Selects one value from a set of tagged options.
 public struct Picker<SelectionValue: Hashable, Label: View, Content: View>: PrimitiveView,
   IterativeResolvableView
@@ -49,15 +38,20 @@ public struct Picker<SelectionValue: Hashable, Label: View, Content: View>: Prim
   }
 }
 
+/// One tagged option a ``Picker`` extracted from its authored content.
+struct PickerResolvedOption: Sendable {
+  var tag: SelectionTag
+  var label: String
+  var accessibilityLabel: String
+  var identity: Identity
+  var isEnabled: Bool
+  /// The option's assistive token, stable across resolves while the option's
+  /// identity and tag are.
+  var token: UInt64 = 0
+}
+
 extension Picker {
-  struct Option: Sendable {
-    var tag: SelectionTag
-    var label: String
-    var accessibilityLabel: String
-    var identity: Identity
-    var isEnabled: Bool
-    var token: UInt64 = 0
-  }
+  typealias Option = PickerResolvedOption
 
   private struct SelectionTokens: Sendable {
     struct Key: Hashable, Sendable {
@@ -95,6 +89,22 @@ extension Picker {
     case unrepresentable(label: String, reasons: [String])
   }
 
+  /// Environment-derived inputs, read once before the options resolve.
+  private struct EnvironmentInputs {
+    var styleEnvironment: StyleEnvironmentSnapshot
+    var pickerStyle: AnyPickerStyle
+    var isFocused: Bool
+    var isEnabled: Bool
+    var showsFocusEffect: Bool
+    /// Whether the style presents its options as a menu behind a trigger.
+    /// Read from the style once per resolve.
+    var wantsTrigger: Bool
+    /// Whether the option list takes navigation this frame: always for a
+    /// focused, enabled picker whose style has no trigger; for a menu, while
+    /// it is expanded.
+    var isActiveNavigation: Bool
+  }
+
   private func resolvedNode(
     in context: ResolveContext
   ) -> ResolveWork<ResolvedNode> {
@@ -107,6 +117,32 @@ extension Picker {
     let showsFocusEffect = context.environmentValues.isFocusEffectEnabled
     let wantsTrigger = pickerStyle.wantsTriggerPointerRoute
     let ownerNode = ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
+    let inputs = EnvironmentInputs(
+      styleEnvironment: styleEnvironment,
+      pickerStyle: pickerStyle,
+      isFocused: isFocused,
+      isEnabled: isEnabled,
+      showsFocusEffect: showsFocusEffect,
+      wantsTrigger: wantsTrigger,
+      isActiveNavigation: reconciledMenuNavigation(
+        isFocused: isFocused, isEnabled: isEnabled,
+        wantsTrigger: wantsTrigger, ownerNode: ownerNode)
+    )
+    return resolvedOptions(
+      in: context.child(component: .named("PickerOptions"))
+    ).flatMap { resolvedOptions in
+      resolvedNode(presenting: resolvedOptions, inputs: inputs, ownerNode: ownerNode, in: context)
+    }
+  }
+
+  /// Drops a menu's stored expansion once the picker can no longer show it
+  /// expanded, and returns whether the option list takes navigation this frame.
+  private func reconciledMenuNavigation(
+    isFocused: Bool,
+    isEnabled: Bool,
+    wantsTrigger: Bool,
+    ownerNode: SwiftTUICore.ViewNode?
+  ) -> Bool {
     let expansion =
       ownerNode?.stateSlot(
         ordinal: StateSlotOrdinals.pickerMenuExpansion,
@@ -119,206 +155,127 @@ extension Picker {
       )
     }
     // Until explicitly toggled, preserve the menu's expanded-on-focus default.
-    let isActiveNavigation = isFocused && isEnabled && (!wantsTrigger || (expansion ?? true))
-    // Dispatch may drain several inputs before the next resolve. Every event
-    // must observe the synchronous expansion write from the preceding event.
-    let activeNavigation: @MainActor () -> Bool = {
-      let expanded =
-        ownerNode?.stateSlot(
-          ordinal: StateSlotOrdinals.pickerMenuExpansion, seed: nil as Bool?) ?? nil
-      return isEnabled && (!wantsTrigger || (expanded ?? isFocused))
-    }
-    return resolvedOptions(
-      in: context.child(component: .named("PickerOptions"))
-    ).flatMap { resolvedOptions in
-      var options = resolvedOptions.options
-      var tokens =
-        ownerNode?.stateSlot(
-          ordinal: StateSlotOrdinals.pickerSelectionTokens, seed: SelectionTokens()
-        ) ?? SelectionTokens()
-      tokens.assign(&options)
-      ownerNode?.setStateSlotSilently(
-        ordinal: StateSlotOrdinals.pickerSelectionTokens, value: tokens)
-      let orderedTags = options.map(\.tag)
-      let selectedIndex = options.firstIndex { option in
-        pickerSelectionMatches(
-          option.tag,
-          selection: selection.wrappedValue
-        )
-      }
+    return isFocused && isEnabled && (!wantsTrigger || (expansion ?? true))
+  }
 
-      if isEnabled {
-        let binding = selection
-        let intake = HandlerDescriptorIntake(
+  /// Registers the input handlers, asks the picker style for its body and
+  /// wraps that body in the picker's own node.
+  private func resolvedNode(
+    presenting resolvedOptions: ResolvedOptions,
+    inputs: EnvironmentInputs,
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) -> ResolveWork<ResolvedNode> {
+    let options = tokenized(resolvedOptions.options, ownerNode: ownerNode)
+    let selectedIndex = options.firstIndex { option in
+      pickerSelectionMatches(
+        option.tag,
+        selection: selection.wrappedValue
+      )
+    }
+
+    if inputs.isEnabled {
+      let interactions = PickerInteractions(
+        context: context,
+        binding: selection,
+        ownerNode: ownerNode,
+        style: inputs.pickerStyle,
+        wantsTrigger: inputs.wantsTrigger,
+        options: options,
+        isFocused: inputs.isFocused
+      )
+      interactions.register(
+        with: HandlerDescriptorIntake(
           context: context,
           fallbackAuthoringScope: authoringScope
-        )
-        intake.registerKeyPressHandler(identity: context.identity) { keyPress in
-          guard keyPress.modifiers.isEmpty else {
-            return false
-          }
-          if wantsTrigger, keyPress.key == .escape, activeNavigation() {
-            setPickerMenuExpanded(false, in: ownerNode, identity: context.identity)
-            return true
-          }
-          let delta = pickerStyle.selectionDelta(for: keyPress.key)
-          guard let delta, !options.isEmpty else {
-            return false
-          }
-
-          if wantsTrigger, !activeNavigation() {
-            setPickerMenuExpanded(true, in: ownerNode, identity: context.identity)
-            return true
-          }
-          return stepBoundSelection(
-            binding,
-            orderedTags: orderedTags,
-            delta: delta,
-            isEnabled: { options[$0].isEnabled }
-          )
-        }
-
-        let rootRouteID = runtimePrimaryRouteID(for: context.identity)
-        intake.registerPointerHandler(routeID: rootRouteID) { event in
-          guard case .scrolled(let deltaX, let deltaY) = event.kind,
-            let delta = pointerSelectionDelta(deltaX: deltaX, deltaY: deltaY)
-          else {
-            return .ignored
-          }
-
-          let handled = stepBoundSelection(
-            binding,
-            orderedTags: orderedTags,
-            delta: delta,
-            isEnabled: { options[$0].isEnabled }
-          )
-          return handled ? .claimed : .ignored
-        }
-
-        for (index, option) in options.enumerated() {
-          let routeID = runtimePrimaryRouteID(
-            for: pickerOptionIdentity(
-              for: context.identity,
-              index: index
-            )
-          )
-          intake.registerPointerHandler(routeID: routeID) { event in
-            switch event.kind {
-            case .down(.primary):
-              // Disabled rows still claim the click so release activation cannot
-              // walk up to the picker and toggle the menu.
-              guard option.isEnabled else { return .claimed }
-              let before = binding.wrappedValue
-              _ = setBoundSelection(binding, to: option.tag)
-              if wantsTrigger, before != binding.wrappedValue {
-                setPickerMenuExpanded(false, in: ownerNode, identity: context.identity)
-              }
-              return .claimed
-            case .up(.primary):
-              return .claimed
-            default:
-              return .ignored
-            }
-          }
-        }
-
-        let currentOptions = options
-        intake.registerAction(
-          identity: context.identity,
-          accessibilityHandler: { action in
-            guard case .setValue(.text(let token)) = action else { return .unsupported }
-            guard let parsed = UInt64(token), String(parsed) == token,
-              let option = currentOptions.first(where: { $0.token == parsed }),
-              option.isEnabled
-            else { return .invalidValue }
-            let before = binding.wrappedValue
-            guard setBoundSelection(binding, to: option.tag) else { return .invalidValue }
-            if wantsTrigger, before != binding.wrappedValue {
-              setPickerMenuExpanded(false, in: ownerNode, identity: context.identity)
-            }
-            return before == binding.wrappedValue ? .unchanged : .changed
-          }
-        ) {
-          guard wantsTrigger else { return false }
-          setPickerMenuExpanded(!activeNavigation(), in: ownerNode, identity: context.identity)
-          return true
-        }
-        if wantsTrigger {
-          let triggerRouteID = runtimePrimaryRouteID(
-            for: pickerTriggerIdentity(for: context.identity)
-          )
-          intake.registerPointerHandler(routeID: triggerRouteID) { event in
-            switch event.kind {
-            case .down(.primary):
-              setPickerMenuExpanded(!activeNavigation(), in: ownerNode, identity: context.identity)
-              return .claimed
-            case .up(.primary):
-              return .claimed
-            default:
-              return .ignored
-            }
-          }
-        }
-      }
-
-      var configuration = PickerStyleConfiguration(
-        controlIdentity: context.identity,
-        label: .init(
-          authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
-        ) { label.authoredAccessibilityLabel() },
-        options: options.map { .init(label: $0.label, isEnabled: $0.isEnabled) },
-        selectedIndex: selectedIndex,
-        isFocused: isFocused,
-        isActiveNavigation: isActiveNavigation,
-        showsFocusEffect: showsFocusEffect,
-        isEnabled: isEnabled,
-        styleEnvironment: styleEnvironment,
-        viewportLineCount: context.environmentValues.pickerViewportLineCount,
-        lineWidth: context.environmentValues.pickerLineWidth
-      )
-      configuration.bindRoutes(to: context.identity)
-      return pickerStyle.resolveBody(
-        configuration: configuration,
-        in: context.child(component: .named("PickerBody"))
-      ).flatMap { child in
-        retainingAuthoredAccessibilitySlot(
-          in: child, slot: configuration.label, required: !(label is Text), context: context)
-      }.map { child in
-
-        var node = ResolvedNode(
-          identity: context.identity,
-          kind: .view(.picker),
-          children: [child],
-          environmentSnapshot: context.environment,
-          transactionSnapshot: context.transaction,
-          semanticMetadata: focusableControlMetadata(
-            focusInteractions: .edit,
-            accessibilityRole: .picker
-          ).namingControl(with: label).accessibilityControl(
-            .init(
-              actions: [.focus, .setValue],
-              value: .text(selectedIndex.map { String(options[$0].token) } ?? ""),
-              selection: .init(
-                presentation: pickerStyle.accessibilityPresentation,
-                options: options.map {
-                  .init(
-                    id: String($0.token), label: $0.accessibilityLabel,
-                    isEnabled: isEnabled && $0.isEnabled
-                  )
-                })))
-        )
-        node.semanticMetadata.accessibilityProperties = .init(
-          valueDescription: selectedIndex.map { options[$0].accessibilityLabel })
-        if !resolvedOptions.runtimeIssues.isEmpty {
-          node.preferenceValues.merge(
-            RuntimeIssuePreferenceKey.self,
-            value: resolvedOptions.runtimeIssues
-          )
-        }
-        return node
-
-      }
+        ))
     }
+
+    var configuration = PickerStyleConfiguration(
+      controlIdentity: context.identity,
+      label: .init(
+        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+      ) { label.authoredAccessibilityLabel() },
+      options: options.map { .init(label: $0.label, isEnabled: $0.isEnabled) },
+      selectedIndex: selectedIndex,
+      isFocused: inputs.isFocused,
+      isActiveNavigation: inputs.isActiveNavigation,
+      showsFocusEffect: inputs.showsFocusEffect,
+      isEnabled: inputs.isEnabled,
+      styleEnvironment: inputs.styleEnvironment,
+      viewportLineCount: context.environmentValues.pickerViewportLineCount,
+      lineWidth: context.environmentValues.pickerLineWidth
+    )
+    configuration.bindRoutes(to: context.identity)
+    return inputs.pickerStyle.resolveBody(
+      configuration: configuration,
+      in: context.child(component: .named("PickerBody"))
+    ).flatMap { child in
+      retainingAuthoredAccessibilitySlot(
+        in: child, slot: configuration.label, required: !(label is Text), context: context)
+    }.map { child in
+      var node = node(
+        hosting: child, options: options, selectedIndex: selectedIndex, inputs: inputs,
+        in: context)
+      if !resolvedOptions.runtimeIssues.isEmpty {
+        node.preferenceValues.merge(
+          RuntimeIssuePreferenceKey.self,
+          value: resolvedOptions.runtimeIssues
+        )
+      }
+      return node
+    }
+  }
+
+  /// Gives each option the assistive token that stays with its identity and
+  /// tag across resolves; the tokens persist in the owner's state slot.
+  private func tokenized(
+    _ resolved: [Option],
+    ownerNode: SwiftTUICore.ViewNode?
+  ) -> [Option] {
+    var options = resolved
+    var tokens =
+      ownerNode?.stateSlot(
+        ordinal: StateSlotOrdinals.pickerSelectionTokens, seed: SelectionTokens()
+      ) ?? SelectionTokens()
+    tokens.assign(&options)
+    ownerNode?.setStateSlotSilently(
+      ordinal: StateSlotOrdinals.pickerSelectionTokens, value: tokens)
+    return options
+  }
+
+  private func node(
+    hosting child: ResolvedNode,
+    options: [Option],
+    selectedIndex: Int?,
+    inputs: EnvironmentInputs,
+    in context: ResolveContext
+  ) -> ResolvedNode {
+    var node = ResolvedNode(
+      identity: context.identity,
+      kind: .view(.picker),
+      children: [child],
+      environmentSnapshot: context.environment,
+      transactionSnapshot: context.transaction,
+      semanticMetadata: focusableControlMetadata(
+        focusInteractions: .edit,
+        accessibilityRole: .picker
+      ).namingControl(with: label).accessibilityControl(
+        .init(
+          actions: [.focus, .setValue],
+          value: .text(selectedIndex.map { String(options[$0].token) } ?? ""),
+          selection: .init(
+            presentation: inputs.pickerStyle.accessibilityPresentation,
+            options: options.map {
+              .init(
+                id: String($0.token), label: $0.accessibilityLabel,
+                isEnabled: inputs.isEnabled && $0.isEnabled
+              )
+            })))
+    )
+    node.semanticMetadata.accessibilityProperties = .init(
+      valueDescription: selectedIndex.map { options[$0].accessibilityLabel })
+    return node
   }
 
   private func resolvedOptions(

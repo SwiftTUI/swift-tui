@@ -549,44 +549,12 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
 
     #if os(Android)
       let directPumpState = AndroidDirectRunLoopPumpState<EventPump>()
-      let directWake: (@Sendable () -> Void)? =
-        renderMode == .sync
-        ? { @Sendable [weak self, directPumpState] in
-          // Fires from the direct input/signal handlers, which the Android
-          // host only invokes on the main looper (via the send_input ABI).
-          // Release-checked (F50): `HostMainExecutor.checkIsolated` proves
-          // the thread via pthread_equal, so a mis-threaded wake traps
-          // attributably instead of racing the run loop.
-          withCheckedMainActorAccess("RunLoop.directWake") {
-            guard let self,
-              let eventPump = directPumpState.eventPump,
-              directPumpState.exitReason == nil,
-              directPumpState.error == nil,
-              !directPumpState.isProcessing
-            else {
-              return
-            }
-
-            directPumpState.isProcessing = true
-            defer {
-              directPumpState.isProcessing = false
-            }
-
-            do {
-              directPumpState.exitReason = try self.processPendingEventsSynchronously(
-                from: eventPump,
-                renderedFrames: &directPumpState.renderedFrames
-              )
-            } catch {
-              directPumpState.error = error
-            }
-          }
-        }
-        : nil
-      let eventPump = makeEventPump(directWake: directWake)
+      let eventPump = makeEventPump(directWake: makeDirectWake(reportingTo: directPumpState))
       directPumpState.eventPump = eventPump
+      var session = EventLoopSession(eventPump: eventPump, directPumpState: directPumpState)
     #else
       let eventPump = makeEventPump()
+      var session = EventLoopSession(eventPump: eventPump)
     #endif
     renderIntentGenerationAtLastImmediateWake = nil
     eventPumpWake = eventPump.wakeNow
@@ -597,19 +565,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     var iterator = eventPump.stream.makeAsyncIterator()
 
     scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    #if os(Android)
-      if renderMode == .sync {
-        try renderPendingFrames(
-          renderedFrames: &renderedFrames, drainPolicy: .initialPresentation)
-      } else {
-        _ = try await renderPendingFramesAsync(
-          renderedFrames: &renderedFrames, eventPump: nil, drainPolicy: .initialPresentation)
-      }
-    #else
-      _ = try await renderPendingFramesAsync(
-        renderedFrames: &renderedFrames, eventPump: nil, drainPolicy: .initialPresentation)
-    #endif
+    try await presentFrames(in: &session, eventPump: nil, drainPolicy: .initialPresentation)
 
     // After the initial render establishes the view tree and evaluator
     // closures, enable selective dirty evaluation for subsequent frames.
@@ -619,199 +575,24 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     requestNextWake(using: eventPump)
 
     if let exitReason = consumeProgrammaticTerminationRequest() {
-      // Startup callbacks can request termination without invalidating the
-      // tree. Their external wake still owes a presentation, including any
-      // state written by the termination handler and its final callbacks.
-      lifecycleCoordinator.beginShutdown()
-      #if os(Android)
-        if renderMode == .sync {
-          try renderPendingFrames(
-            renderedFrames: &renderedFrames, eventPump: eventPump,
-            drainPolicy: FrameDrainPolicy(exitReason: exitReason))
-        } else {
-          _ = try await renderPendingFramesAsync(
-            renderedFrames: &renderedFrames, eventPump: eventPump,
-            drainPolicy: FrameDrainPolicy(exitReason: exitReason))
-        }
-      #else
-        _ = try await renderPendingFramesAsync(
-          renderedFrames: &renderedFrames, eventPump: eventPump,
-          drainPolicy: FrameDrainPolicy(exitReason: exitReason))
-      #endif
-      return RunLoopResult(
-        finalState: stateContainer.state,
-        renderedFrames: renderedFrames,
-        exitReason: consumeProgrammaticTerminationRequest() ?? exitReason
-      )
+      return try await finishProgrammaticTermination(exitReason, in: &session)
     }
 
-    // Startup has established the tree. Serve waiting input before unrelated
-    // producer work can start another drain pass.
-    _ = eventPump.pullInput()
-    if !eventPump.hasPendingEvents(), scheduler.hasPendingFrame(at: .now()) {
-      if let exitReason = try await renderPendingFramesAsync(
-        renderedFrames: &renderedFrames,
-        eventPump: eventPump
-      ) {
-        return RunLoopResult(
-          finalState: stateContainer.state,
-          renderedFrames: renderedFrames,
-          exitReason: exitReason
-        )
-      }
-      requestNextWake(using: eventPump)
+    if let result = try await pullStartupInput(in: &session) {
+      return result
     }
 
-    #if os(Android)
-      // `directWake` renders while this task is suspended and counts its
-      // frames in the pump state. Sync the loop's own count with it on both
-      // sides of each point where `directWake` can run (`iterator.next()` and
-      // the yields in `drainPendingEvents`), so neither side's frames are lost.
-      directPumpState.sync(loopFrames: &renderedFrames)
-    #endif
+    session.syncDirectPumpFrames()
     while await iterator.next() != nil {
-      #if os(Android)
-        directPumpState.sync(loopFrames: &renderedFrames)
-      #endif
-      if let exitReason = consumeProgrammaticTerminationRequest() {
-        // Off-turn tasks can request termination without invalidating the
-        // tree. Their external wake still owes a presentation, including any
-        // state written by the termination handler and its final callbacks.
-        lifecycleCoordinator.beginShutdown()
-        #if os(Android)
-          if renderMode == .sync {
-            try renderPendingFrames(
-              renderedFrames: &renderedFrames, eventPump: eventPump,
-              drainPolicy: FrameDrainPolicy(exitReason: exitReason))
-          } else {
-            _ = try await renderPendingFramesAsync(
-              renderedFrames: &renderedFrames, eventPump: eventPump,
-              drainPolicy: FrameDrainPolicy(exitReason: exitReason))
-          }
-        #else
-          _ = try await renderPendingFramesAsync(
-            renderedFrames: &renderedFrames, eventPump: eventPump,
-            drainPolicy: FrameDrainPolicy(exitReason: exitReason))
-        #endif
-        return RunLoopResult(
-          finalState: stateContainer.state,
-          renderedFrames: renderedFrames,
-          exitReason: consumeProgrammaticTerminationRequest() ?? exitReason
-        )
+      session.syncDirectPumpFrames()
+      if let result = try await serviceWake(in: &session) {
+        return result
       }
-      #if os(Android)
-        if let error = directPumpState.error {
-          throw error
-        }
-        if let exitReason = directPumpState.exitReason {
-          return RunLoopResult(
-            finalState: stateContainer.state,
-            renderedFrames: directPumpState.renderedFrames,
-            exitReason: exitReason
-          )
-        }
-      #endif
-      let pendingEvents = await drainPendingEvents(from: eventPump)
-      #if os(Android)
-        directPumpState.sync(loopFrames: &renderedFrames)
-      #endif
-      guard !pendingEvents.isEmpty else {
-        if scheduler.hasPendingFrame(at: .now()) {
-          if let exitReason = try await renderPendingFramesAsync(
-            renderedFrames: &renderedFrames,
-            eventPump: eventPump
-          ) {
-            return RunLoopResult(
-              finalState: stateContainer.state,
-              renderedFrames: renderedFrames,
-              exitReason: exitReason
-            )
-          }
-        }
-        #if os(Android)
-          directPumpState.sync(loopFrames: &renderedFrames)
-        #endif
-        requestNextWake(using: eventPump)
-        continue
-      }
-      let renderEventDrain = drainPendingRenderEvents(
-        from: eventPump,
-        initialEvents: pendingEvents
-      )
-      progressProbe?.record(
-        .eventDrain,
-        frameNumber: renderedFrames + 1,
-        eventCount: renderEventDrain.events.count,
-        coalescedEventBatches: renderEventDrain.coalescedEventBatches
-      )
-      pendingCoalescedEventBatches += renderEventDrain.coalescedEventBatches
-
-      var handledNonExitEvent = false
-      for pumpedEvent in renderEventDrain.events {
-        let owedPresentation = handledNonExitEvent || hasUnpresentedInput
-        let hadReadyFrameBeforeEvent = scheduler.hasPendingFrame(at: .now())
-        if let exitReason = handle(pumpedEvent.event, arrival: pumpedEvent.arrival) {
-          let effectiveExit: RunLoopExitReason
-          switch resolveExit(for: exitReason) {
-          case .cancelled:
-            handledNonExitEvent = true
-            continue
-          case .proceed(let reason):
-            effectiveExit = reason
-          }
-          if shouldFlushOnExit(
-            effectiveExit, owedPresentation: owedPresentation,
-            hadReadyFrame: hadReadyFrameBeforeEvent)
-          {
-            // Cooperative exits present the final input and its synchronous
-            // UI follow-ups, without draining unrelated producer writes.
-            // Skipped acquisitions still retry within the normal count cap.
-            // Signals retain the stricter single-acquisition flush.
-            if let flushedExitReason = try await renderPendingFramesAsync(
-              renderedFrames: &renderedFrames,
-              eventPump: eventPump,
-              drainPolicy: FrameDrainPolicy(exitReason: effectiveExit)
-            ) {
-              return RunLoopResult(
-                finalState: stateContainer.state,
-                renderedFrames: renderedFrames,
-                exitReason: flushedExitReason
-              )
-            }
-          }
-          return RunLoopResult(
-            finalState: stateContainer.state,
-            renderedFrames: renderedFrames,
-            exitReason: consumeProgrammaticTerminationRequest() ?? effectiveExit
-          )
-        }
-        handledNonExitEvent = true
-      }
-      if let exitReason = try await renderPendingFramesAsync(
-        renderedFrames: &renderedFrames,
-        eventPump: eventPump
-      ) {
-        return RunLoopResult(
-          finalState: stateContainer.state,
-          renderedFrames: renderedFrames,
-          exitReason: exitReason
-        )
-      }
-      #if os(Android)
-        directPumpState.sync(loopFrames: &renderedFrames)
-      #endif
-      requestNextWake(using: eventPump)
     }
 
-    #if os(Android)
-      directPumpState.sync(loopFrames: &renderedFrames)
-    #endif
+    session.syncDirectPumpFrames()
     _ = terminationDisposition(for: .inputEnded)
-    return RunLoopResult(
-      finalState: stateContainer.state,
-      renderedFrames: renderedFrames,
-      exitReason: .inputEnded
-    )
+    return sessionResult(of: session, exitReason: .inputEnded)
   }
 
   package func synchronizeInputCapabilities() {
@@ -824,34 +605,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   }
 
 }
-
-#if os(Android)
-  // Main-actor-confined: every access is inside the run loop (`@MainActor`) or
-  // the `directWake` closure's `MainActor.assumeIsolated` block. `@MainActor`
-  // isolation makes it `Sendable` for capture in the `@Sendable` wake closure
-  // without an `@unchecked` escape hatch.
-  @MainActor
-  private final class AndroidDirectRunLoopPumpState<Pump> {
-    var eventPump: Pump?
-    /// Frames committed this session, by `directWake` and by the run loop.
-    var renderedFrames = 0
-    var isProcessing = false
-    var exitReason: RunLoopExitReason?
-    var error: (any Error)?
-    /// The run loop's own count as of its last ``sync(loopFrames:)``.
-    private var syncedLoopFrames = 0
-
-    /// Adds the frames the run loop committed since its last sync to
-    /// `renderedFrames`, then sets the loop's count to that total, which
-    /// includes the frames `directWake` committed in the meantime.
-    /// Overwriting the total with the loop's count instead would drop them.
-    func sync(loopFrames: inout Int) {
-      renderedFrames += loopFrames - syncedLoopFrames
-      loopFrames = renderedFrames
-      syncedLoopFrames = loopFrames
-    }
-  }
-#endif
 
 final class KeyboardInputAdapter: TerminalInputReading {
   private let inputReader: any InputReading

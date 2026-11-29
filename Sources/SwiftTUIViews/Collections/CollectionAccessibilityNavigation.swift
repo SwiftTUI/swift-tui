@@ -171,4 +171,33 @@ package struct CollectionAccessibilityNavigation {
     node.semanticMetadata.hostedCollectionItem?.review = index == reviewedRow ? rowReview : nil
     return node
   }
+
+  /// Decorates a resolved collection's rows: lazily through `indexedSource`
+  /// when the collection is windowed, in place on `children` otherwise.
+  /// `rowIndex` names the row an eagerly resolved child hosts, or `nil` for a
+  /// child that is not a row, such as section chrome.
+  func decorateRows(
+    children: inout [ResolvedNode],
+    indexedSource: inout (any IndexedChildSource)?,
+    rowIndex: (_ childIndex: Int, _ child: ResolvedNode) -> Int?
+  ) {
+    if let source = indexedSource {
+      indexedSource = HostedCollectionIndexedChildSource(base: source) {
+        decorate($0, index: $1)
+      }
+      return
+    }
+    for index in children.indices {
+      if let rowIndex = rowIndex(index, children[index]) {
+        children[index] = decorate(children[index], index: rowIndex)
+      }
+    }
+  }
+
+  /// Publishes the navigator in the collection container's metadata.
+  func install(in metadata: inout SemanticMetadata) {
+    var structure = metadata.accessibilityStructure ?? .init()
+    structure.collectionNavigation = self.metadata
+    metadata.accessibilityStructure = structure
+  }
 }

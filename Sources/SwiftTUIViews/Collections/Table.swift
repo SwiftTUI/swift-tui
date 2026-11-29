@@ -93,9 +93,32 @@ extension Table {
     var indexedSource: (any IndexedChildSource)?
   }
 
+  /// Environment-derived inputs, read once before the rows resolve.
+  private struct EnvironmentInputs {
+    var styleEnvironment: StyleEnvironmentSnapshot
+    var isFocused: Bool
+    var isEnabled: Bool
+    var showsFocusEffect: Bool
+    var showsIndicators: Bool
+    var showsHeaders: Bool
+    var columns: [TableColumnPayload]
+    var tableStyle: TableStylePresentation
+
+    /// Whether container focus is drawn: focus decorates the border and the
+    /// selected row only while focus effects are enabled.
+    var showsFocus: Bool { isFocused && showsFocusEffect }
+  }
+
   private func resolvedNode(
     in context: ResolveContext
   ) -> ResolveWork<ResolvedNode> {
+    let inputs = environmentInputs(in: context)
+    return resolvedContent(inputs: inputs, in: context).map { completed in
+      node(hosting: completed, inputs: inputs, in: context)
+    }
+  }
+
+  private func environmentInputs(in context: ResolveContext) -> EnvironmentInputs {
     let styleEnvironment = context.environmentValues.styleEnvironmentSnapshot
     let isFocused =
       context.environmentValues.focusedIdentity(
@@ -103,7 +126,6 @@ extension Table {
       ) == context.identity
     let isEnabled = context.environmentValues.isEnabled
     let showsFocusEffect = context.environmentValues.isFocusEffectEnabled
-    let isSelectable = selectionPolicy.isSelectable
     let showsIndicators =
       context.environmentValues.scrollIndicatorVisibility.allowsVisibleIndicators
     let showsHeaders =
@@ -113,461 +135,331 @@ extension Table {
       for: TableStyleConfiguration(
         columnCount: resolvedColumns.count,
         showsHeaders: showsHeaders,
-        isSelectable: isSelectable,
+        isSelectable: selectionPolicy.isSelectable,
         isEnabled: isEnabled,
         isFocused: isFocused,
         showsFocusEffect: showsFocusEffect,
         styleEnvironment: styleEnvironment
       )
     )
+    return EnvironmentInputs(
+      styleEnvironment: styleEnvironment,
+      isFocused: isFocused,
+      isEnabled: isEnabled,
+      showsFocusEffect: showsFocusEffect,
+      showsIndicators: showsIndicators,
+      showsHeaders: showsHeaders,
+      columns: resolvedColumns,
+      tableStyle: tableStyle
+    )
+  }
+
+  /// Resolves the rows: windowed through an indexed source when the table was
+  /// built from data, eagerly otherwise.
+  private func resolvedContent(
+    inputs: EnvironmentInputs,
+    in context: ResolveContext
+  ) -> ResolveWork<ResolvedRows> {
     let rowContext = context.child(component: .named("TableRows"))
-    let resolvedContentWork: ResolveWork<ResolvedRows>
-    if resolvedColumns.isEmpty {
+    if inputs.columns.isEmpty {
       // With no column schema there are no hosted cells or row lifetimes.
-      resolvedContentWork = .value(ResolvedRows())
-    } else if usesIndexedDataSource, let source = makeIndexedChildSource(from: rows, in: rowContext)
-    {
-      resolvedContentWork = .value(
+      return .value(ResolvedRows())
+    }
+    if usesIndexedDataSource, let source = makeIndexedChildSource(from: rows, in: rowContext) {
+      return .value(
         resolvedIndexedRows(
           from: source,
           in: context,
-          columns: resolvedColumns,
-          tableStyle: tableStyle
+          columns: inputs.columns,
+          tableStyle: inputs.tableStyle
         ))
-    } else {
-      resolvedContentWork = resolvedRows(in: rowContext).map { completed in
-        var resolvedContent = completed
-        // See the matching note in `List.resolvedNode` (register item D22).
-        if let issue = eagerCollectionRuntimeIssue(
-          rowCount: resolvedContent.payloads.count,
-          identity: context.identity,
-          source: "Table"
-        ) {
-          resolvedContent.runtimeIssues.append(issue)
-        }
-        return resolvedContent
-      }
     }
-    return resolvedContentWork.map { completed in
+    return resolvedRows(in: rowContext).map { completed in
       var resolvedContent = completed
-      let resolvedRows = resolvedContent.selections.rows
-      if resolvedContent.indexedSource == nil {
-        resolvedContent.children = hostedTableRowNodes(
-          resolvedContent.children,
-          columns: resolvedColumns,
-          rows: resolvedContent.payloads,
-          joinGlyph: tableStyle.borderGlyphs.columnJoin
-        )
-        if let graph = context.viewGraph {
-          resolvedContent.children = resolvedContent.children.map(graph.installResolvedPresentation)
-        }
-      }
-      let selectableRowIndices = resolvedContent.selections.selectableIndices
-      // See the matching note in `List.resolvedNode` (register item D18).
-      let selectedIndex: Int? =
-        if let source = resolvedContent.indexedSource {
-          selectionPolicy.selectedIndex(in: source)
-        } else {
-          resolvedRows.firstIndex { row in
-            row.tag.map(selectionPolicy.contains) == true
-          }
-        }
-      let chrome = styleEnvironment.controlChrome(
-        isEnabled: isEnabled,
-        isFocused: isFocused && showsFocusEffect
-      )
-      let rowChrome = styleEnvironment.rowChrome(
-        isEnabled: isEnabled,
-        isFocused: isFocused && showsFocusEffect,
-        isSelected: true
-      )
-
-      let ownerNode =
-        ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
-      for index in resolvedContent.children.indices {
-        guard let tag = resolvedRows[index].tag else { continue }
-        resolvedContent.children[index].semanticMetadata.hostedCollectionItem?.selection = .init(
-          isSelected: selectionPolicy.contains(tag),
-          actionIdentity: tableRowIdentity(
-            for: context.identity, rowIndex: index, rowIdentity: resolvedRows[index].identity),
-          ownerNodeID: ownerNode?.viewNodeID)
-      }
-      let keyboardValue: SelectionValue? = withPersistentDormantStateSlot {
-        ownerNode?.stateSlot(
-          ordinal: StateSlotOrdinals.tableKeyboardSelection,
-          seed: nil as SelectionValue?
-        ) ?? nil
-      }
-      var activeRowIndex =
-        keyboardValue.flatMap { value in
-          if let source = resolvedContent.indexedSource {
-            return source.elementIndex(
-              forSelectionTag: SelectionTag(value: value, includeOptional: true))
-          }
-          return resolvedRows.firstIndex { row in
-            row.tag.flatMap(selectionPolicy.value(from:)) == value
-          }
-        } ?? selectedIndex ?? selectableRowIndices.first
-      let setActiveRow: (Int) -> Void = { index in
-        activeRowIndex = index
-        withPersistentDormantStateSlot {
-          ownerNode?.setStateSlot(
-            ordinal: StateSlotOrdinals.tableKeyboardSelection,
-            value: resolvedRows[index].tag.flatMap(selectionPolicy.value(from:)),
-            invalidationIdentity: context.identity
-          )
-        }
-      }
-      var scrollCurrency: CollectionScrollCurrency?
-      if !resolvedRows.isEmpty {
-        // A table body alternates row and separator positions, two per row,
-        // and no chrome precedes row 0 *within the body* — the header and
-        // footer rules are fixed lines outside the scrolling window. A hidden
-        // separator keeps its position but takes no line, so an unmeasured
-        // row is estimated at two lines yet can take one (STUI-1239).
-        let rowCount = resolvedRows.count
-        let bodyPositionCount = rowCount * 2 - 1
-        let anchorRow = selectedIndex
-        scrollCurrency = CollectionScrollCurrency(
-          identity: context.identity,
-          geometry: CollectionScrollGeometry(rowCount: rowCount, rowSpan: 2),
-          ownerNode: ownerNode,
-          registry: context.scrollCommandRegistry,
-          minimumRowLineSpan: 1,
-          windowMetrics: { viewportLineCount, geometry in
-            // Fixed chrome (header block + closing rule) sits outside the
-            // scrolling body, and overflow indicators claim up to two more
-            // lines. Under-counting here only makes `reveal` slightly eager,
-            // which is the safe direction.
-            let fixedLines = (showsHeaders ? 3 : 1) + 1 + 2
-            let bodyCapacity = max(1, viewportLineCount - fixedLines)
-            // The layout centres the selection among positions, then maps the
-            // first position to its display line through the row geometry:
-            // a row's first line, or the line after it for a separator.
-            let selectedPosition = min(
-              max(0, (anchorRow ?? 0) * 2), max(0, bodyPositionCount - 1))
-            let firstPosition = min(
-              max(0, selectedPosition - bodyCapacity / 2),
-              max(0, bodyPositionCount - bodyCapacity)
-            )
-            let row = geometry.lineRange(forRow: firstPosition / 2)
-            let line = firstPosition.isMultiple(of: 2) ? row.lowerBound : row.upperBound
-            return (min(line, max(0, geometry.displayLineCount - bodyCapacity)), bodyCapacity)
-          }
-        )
-      }
-
-      let reviewSource =
-        resolvedContent.indexedSource.map(CollectionAccessibilitySource.init(indexed:))
-        ?? CollectionAccessibilitySource(identities: resolvedContent.children.map(\.identity))
-      let review = CollectionAccessibilityNavigation(
-        source: reviewSource, currency: scrollCurrency, owner: ownerNode, context: context)
-      if let review {
-        if let source = resolvedContent.indexedSource {
-          resolvedContent.indexedSource = HostedCollectionIndexedChildSource(base: source) {
-            review.decorate($0, index: $1)
-          }
-        } else {
-          for index in resolvedContent.children.indices {
-            resolvedContent.children[index] = review.decorate(
-              resolvedContent.children[index], index: index)
-          }
-        }
-      }
-
-      // The bounded band an indexed table registers row routes for; the scroll
-      // route publishes it so the run loop can re-resolve a stale band.
-      var interactionBand: Range<Int>?
-      if isEnabled {
-        let policy = selectionPolicy
-        let interactionSource = resolvedContent.indexedSource
-        // Eligibility is authored row content (see `tableRowIsEnabled`).
-        // Indexed rows realize only a navigation or activation candidate on
-        // demand, never the dataset; the source caches the realized row.
-        let rowIsEnabled: @MainActor (Int) -> Bool = { index in
-          guard resolvedRows.indices.contains(index), resolvedRows[index].isEnabled else {
-            return false
-          }
-          guard let interactionSource else { return true }
-          let row = interactionSource.child(at: index)
-          return row.environmentSnapshot.style.isEnabled
-            && row.semanticMetadata.interactionAvailability.isEnabled
-        }
-        let intake = HandlerDescriptorIntake(
-          context: context,
-          fallbackAuthoringScope: nil
-        )
-
-        if let scrollCurrency {
-          let indexedSource = resolvedContent.indexedSource
-          let rowIndex: @MainActor (ScrollTargetQuery) -> Int? = { query in
-            if let index = query.expectedCollectionRowIndex {
-              guard resolvedRows.indices.contains(index),
-                resolvedRows[index].identity == query.identity
-              else { return nil }
-              return index
-            }
-            if let indexedSource { return indexedSource.elementIndex(matching: query) }
-            return resolvedRows.firstIndex { row in
-              if let identity = query.identity { return row.identity == identity }
-              return query.explicitIDComponent == row.identity.lastComponent
-            }
-          }
-          intake.registerScrollPosition(
-            identity: context.identity,
-            currentOffset: { scrollCurrency.currentOffset() },
-            applyOffset: { scrollCurrency.applyOffset($0) },
-            currentCollectionAnchor: { scrollCurrency.storedAnchor },
-            revealTarget: { query, anchor in
-              scrollCurrency.revealTarget(for: query, anchor: anchor, resolvingRow: rowIndex)
-            },
-            collectionTargetIndex: rowIndex,
-            scrollToEdge: { scrollCurrency.scroll(toEdge: $0) }
-          )
-
-          let rootRouteID = runtimePrimaryRouteID(for: context.identity)
-          intake.registerPointerHandler(routeID: rootRouteID) { event in
-            guard case .scrolled(let deltaX, let deltaY) = event.kind,
-              let delta = pointerSelectionDelta(deltaX: deltaX, deltaY: deltaY)
-            else {
-              return .ignored
-            }
-            // Behavioural flip (scroll-currency S1) — see the matching note in
-            // `List.resolvedNode`.
-            return scrollCurrency.scroll(byRows: delta) ? .claimed : .ignored
-          }
-        }
-
-        // Selection movement receives the same one-shot measured-window refinement
-        // as scrollTo, including space claimed by newly visible overflow indicators.
-        let revealRow: (Int) -> Void = { index in
-          guard let scrollCurrency else { return }
-          if let registry = context.scrollCommandRegistry {
-            _ = registry.scrollToTarget(
-              ScrollTargetQuery(identity: resolvedRows[index].identity),
-              anchor: nil, scopeIdentity: context.identity)
-          } else {
-            scrollCurrency.reveal(row: index)
-          }
-        }
-        intake.registerKeyPressHandler(identity: context.identity) { keyPress in
-          guard keyPress.modifiers.isEmpty else {
-            return false
-          }
-          let event = keyPress.key
-          if let scrollCurrency, applyCollectionScrollKey(event, to: scrollCurrency) {
-            return true
-          }
-          guard policy.isSelectable else {
-            return false
-          }
-
-          if policy.isMultiple {
-            switch event {
-            case .space, .return:
-              guard let index = activeRowIndex, rowIsEnabled(index),
-                let tag = resolvedRows[index].tag
-              else {
-                return false
-              }
-              setActiveRow(index)
-              return policy.toggle(tag)
-            case .arrowUp, .arrowDown:
-              guard !selectableRowIndices.isEmpty else { return false }
-              let delta = event == .arrowDown ? 1 : -1
-              let current =
-                activeRowIndex.flatMap { selectableRowIndices.firstIndex(of: $0) }
-                ?? (delta > 0 ? -1 : selectableRowIndices.count)
-              // Skip disabled rows; with none ahead the cursor stays put.
-              var next = current + delta
-              while selectableRowIndices.indices.contains(next),
-                !rowIsEnabled(selectableRowIndices[next])
-              {
-                next += delta
-              }
-              if !selectableRowIndices.indices.contains(next) {
-                guard selectableRowIndices.indices.contains(current) else { return false }
-                next = current
-              }
-              let index = selectableRowIndices[next]
-              scrollCurrency?.pinCurrentAnchor()
-              setActiveRow(index)
-              revealRow(index)
-              return true
-            default:
-              return false
-            }
-          }
-
-          let delta: Int?
-          switch event {
-          case .arrowUp:
-            delta = -1
-          case .arrowDown:
-            delta = 1
-          default:
-            delta = nil
-          }
-
-          guard let delta, !resolvedRows.isEmpty else {
-            return false
-          }
-
-          let selectableTags = selectableRowIndices.compactMap { resolvedRows[$0].tag }
-          guard
-            policy.step(
-              orderedTags: selectableTags, delta: delta,
-              isEnabled: { rowIsEnabled(selectableRowIndices[$0]) })
-          else {
-            return false
-          }
-          if let scrollCurrency {
-            // Pin the currently-shown top row first: while nothing is stored the
-            // window IS the selection, so a minimal reveal would still be
-            // re-centred by the fallback underneath it.
-            scrollCurrency.pinCurrentAnchor()
-            if let selectedRow = resolvedRows.firstIndex(where: { row in
-              row.tag.map(policy.contains) == true
-            }) {
-              revealRow(selectedRow)
-            }
-          }
-          return true
-        }
-
-        if policy.isSelectable {
-          if resolvedContent.indexedSource != nil {
-            let window = scrollCurrency?.interactionWindow
-            interactionBand = collectionInteractionBand(
-              count: resolvedRows.count,
-              scrollAnchorRow: window?.firstRow,
-              selectionAnchor: selectedIndex,
-              visibleRowCount: window?.rowCount
-            )
-          }
-          let interactionIndices: any Sequence<Int> =
-            if let interactionBand { interactionBand } else { selectableRowIndices }
-          for rowIndex in interactionIndices {
-            guard let tag = resolvedRows[rowIndex].tag else {
-              continue
-            }
-
-            let identity = tableRowIdentity(
-              for: context.identity, rowIndex: rowIndex,
-              rowIdentity: resolvedRows[rowIndex].identity)
-            intake.registerAction(
-              identity: identity,
-              accessibilityHandler: { action in
-                guard action == .activate, rowIsEnabled(rowIndex) else { return .unsupported }
-                let previous = policy.contains(tag)
-                _ = policy.isMultiple ? policy.toggle(tag) : policy.select(tag)
-                return previous == policy.contains(tag) ? .unchanged : .changed
-              }
-            ) {
-              guard rowIsEnabled(rowIndex) else { return false }
-              return policy.isMultiple ? policy.toggle(tag) : policy.select(tag)
-            }
-
-            let routeID = runtimePrimaryRouteID(for: identity)
-            intake.registerPointerHandler(routeID: routeID) { event in
-              // A disabled row has no pointer action, like a disabled control.
-              guard rowIsEnabled(rowIndex) else { return .ignored }
-              switch event.kind {
-              case .down(.primary):
-                if policy.isMultiple { setActiveRow(rowIndex) }
-                _ = policy.isMultiple ? policy.toggle(tag) : policy.select(tag)
-                return .claimed
-              case .up(.primary):
-                return .claimed
-              default:
-                return .ignored
-              }
-            }
-          }
-        }
-      }
-
-      var payload = TablePayload(
-        columns: resolvedColumns,
-        rows: resolvedContent.payloads,
-        selectedRowIndex: selectionPolicy.isMultiple ? activeRowIndex : selectedIndex,
-        style: tableStyle,
-        foregroundStyle: chrome.foregroundStyle,
-        // Container focus decorates the border; membership decorates rows.
-        // Tinting the whole body with focused control chrome makes an
-        // unselected row indistinguishable from a selected row.
-        backgroundStyle: styleEnvironment.controlChrome(
-          isEnabled: isEnabled, isFocused: false
-        ).backgroundStyle,
-        borderStyle: chrome.borderStyle,
-        selectedRowForegroundStyle: isFocused && showsFocusEffect ? rowChrome.foregroundStyle : nil,
-        selectedRowBackgroundStyle: isFocused && showsFocusEffect ? rowChrome.backgroundStyle : nil,
-        selectedRowMarkerStyle: isFocused && showsFocusEffect ? rowChrome.borderStyle : nil,
-        showsHeaders: showsHeaders,
-        showsSelectionMarker: isSelectable && isFocused && showsFocusEffect,
-        showsIndicators: showsIndicators,
-        opacity: chrome.opacity
-      )
-      if selectionPolicy.isMultiple {
-        payload.selectedRowIndices =
-          resolvedContent.indexedSource.map {
-            selectionPolicy.selectedIndices(in: $0)
-          }
-          ?? Set(
-            resolvedRows.indices.filter {
-              resolvedRows[$0].tag.map(selectionPolicy.contains) == true
-            })
-      }
-      payload.isViewportBacked = resolvedContent.indexedSource != nil
-      if resolvedContent.indexedSource != nil { payload.virtualRowCount = resolvedRows.count }
-      payload.scrollAnchor = scrollCurrency?.storedAnchor
-
-      var metadata = focusableControlMetadata(
-        // See the matching note in `List.resolvedNode`: a non-selectable
-        // viewport-backed table needs container focus for its scroll keys.
-        isFocusable: isSelectable
-          ? nil
-          : (resolvedContent.indexedSource == nil ? false : true),
-        focusInteractions: isSelectable ? .edit : .automatic,
-        scrollRole: .table,
-        accessibilityRole: .table
-      )
-      metadata.hostedCollectionContainer = .init(kind: .table)
-      if let review {
-        var structure = metadata.accessibilityStructure ?? .init()
-        structure.collectionNavigation = review.metadata
-        metadata.accessibilityStructure = structure
-      }
-      metadata.hostedCollectionContainer?.hasSelection = isSelectable
-      if let index = payload.selectedRowIndex, resolvedRows.indices.contains(index) {
-        metadata.hostedCollectionContainer?.focusTarget = CollectionFocusTarget(
-          itemIdentity: resolvedRows[index].identity, rowIndex: index)
-      }
-      metadata.hostedCollectionContainer?.headerSorts = columns.map(\.sort)
-      metadata.hostedCollectionContainer?.interactionRows = interactionBand
-      metadata.accessibilityProperties = .init(
-        rowCount: resolvedRows.count + 1,
-        columnCount: resolvedColumns.count + (isSelectable ? 1 : 0))
-      var node = ResolvedNode(
+      // See the matching note in `List.resolvedContent` (register item D22).
+      if let issue = eagerCollectionRuntimeIssue(
+        rowCount: resolvedContent.payloads.count,
         identity: context.identity,
-        kind: .view(.table),
-        children: resolvedContent.children,
-        environmentSnapshot: context.environment,
-        transactionSnapshot: context.transaction,
-        semanticMetadata: metadata,
-        drawPayload: .table(payload),
-        indexedChildSource: resolvedContent.indexedSource
-      )
-      node.drawMetadata.clipsToBounds = true
-      var preferences = node.preferenceValues
-      var runtimeIssues = preferences[RuntimeIssuePreferenceKey.self]
-      for issue in resolvedContent.runtimeIssues where !runtimeIssues.contains(issue) {
-        runtimeIssues.append(issue)
+        source: "Table"
+      ) {
+        resolvedContent.runtimeIssues.append(issue)
       }
-      preferences[RuntimeIssuePreferenceKey.self] = runtimeIssues
-      node.preferenceValues = preferences
-      return node
+      return resolvedContent
     }
+  }
+
+  /// Builds the table node around its resolved rows: hosted cells, row
+  /// selection and review state, the keyboard cursor, the scroll currency, the
+  /// input handlers, then the draw payload and container metadata.
+  private func node(
+    hosting completed: ResolvedRows,
+    inputs: EnvironmentInputs,
+    in context: ResolveContext
+  ) -> ResolvedNode {
+    var resolvedContent = completed
+    let resolvedRows = resolvedContent.selections.rows
+    if resolvedContent.indexedSource == nil {
+      resolvedContent.children = hostedTableRowNodes(
+        resolvedContent.children,
+        columns: inputs.columns,
+        rows: resolvedContent.payloads,
+        joinGlyph: inputs.tableStyle.borderGlyphs.columnJoin
+      )
+      if let graph = context.viewGraph {
+        resolvedContent.children = resolvedContent.children.map(graph.installResolvedPresentation)
+      }
+    }
+    // See the matching note on `CollectionSelectionPolicy.selectedIndex`
+    // (register item D18).
+    let selectedIndex = selectionPolicy.selectedIndex(
+      among: resolvedRows, indexedSource: resolvedContent.indexedSource)
+
+    let ownerNode =
+      ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
+    markRowSelection(
+      on: &resolvedContent.children, rows: resolvedRows, ownerNode: ownerNode, in: context)
+    let activeRowIndex =
+      keyboardRowIndex(
+        among: resolvedRows, indexedSource: resolvedContent.indexedSource, ownerNode: ownerNode)
+      ?? selectedIndex ?? resolvedContent.selections.selectableIndices.first
+    let scrollCurrency = makeScrollCurrency(
+      rowCount: resolvedRows.count, selectedIndex: selectedIndex,
+      showsHeaders: inputs.showsHeaders, ownerNode: ownerNode, in: context)
+    let review = makeAccessibilityReview(
+      decorating: &resolvedContent, scrollCurrency: scrollCurrency, ownerNode: ownerNode,
+      in: context)
+
+    // The bounded band an indexed table registers row routes for; the scroll
+    // route publishes it so the run loop can re-resolve a stale band.
+    var interactionBand: Range<Int>?
+    if inputs.isEnabled {
+      let interactions = TableInteractions(
+        context: context,
+        view: self,
+        selections: resolvedContent.selections,
+        policy: selectionPolicy,
+        indexedSource: resolvedContent.indexedSource,
+        scrollCurrency: scrollCurrency,
+        ownerNode: ownerNode,
+        selectedIndex: selectedIndex,
+        activeRowIndex: activeRowIndex
+      )
+      interactionBand = interactions.register(
+        with: HandlerDescriptorIntake(context: context, fallbackAuthoringScope: nil))
+    }
+
+    var payload = makePayload(
+      for: resolvedContent,
+      selectedRowIndex: selectionPolicy.isMultiple ? activeRowIndex : selectedIndex,
+      inputs: inputs)
+    payload.scrollAnchor = scrollCurrency?.storedAnchor
+    var metadata = containerMetadata(
+      for: resolvedContent, focusedRowIndex: payload.selectedRowIndex,
+      columnCount: inputs.columns.count, interactionBand: interactionBand)
+    review?.install(in: &metadata)
+
+    var node = ResolvedNode(
+      identity: context.identity,
+      kind: .view(.table),
+      children: resolvedContent.children,
+      environmentSnapshot: context.environment,
+      transactionSnapshot: context.transaction,
+      semanticMetadata: metadata,
+      drawPayload: .table(payload),
+      indexedChildSource: resolvedContent.indexedSource
+    )
+    node.drawMetadata.clipsToBounds = true
+    node.mergeRuntimeIssues(resolvedContent.runtimeIssues)
+    return node
+  }
+
+  /// Stamps each eagerly resolved, tagged row with whether it is selected and
+  /// the identity its row route is registered under.
+  private func markRowSelection(
+    on children: inout [ResolvedNode],
+    rows: [HostedCollectionRowSelection],
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) {
+    for index in children.indices {
+      guard let tag = rows[index].tag else { continue }
+      children[index].semanticMetadata.hostedCollectionItem?.selection = .init(
+        isSelected: selectionPolicy.contains(tag),
+        actionIdentity: tableRowIdentity(
+          for: context.identity, rowIndex: index, rowIdentity: rows[index].identity),
+        ownerNodeID: ownerNode?.viewNodeID)
+    }
+  }
+
+  /// The row the keyboard cursor last rested on, when that value is still
+  /// one of the table's rows. The cursor persists in the owner's state slot.
+  private func keyboardRowIndex(
+    among rows: [HostedCollectionRowSelection],
+    indexedSource: (any IndexedChildSource)?,
+    ownerNode: SwiftTUICore.ViewNode?
+  ) -> Int? {
+    let keyboardValue: SelectionValue? = withPersistentDormantStateSlot {
+      ownerNode?.stateSlot(
+        ordinal: StateSlotOrdinals.tableKeyboardSelection,
+        seed: nil as SelectionValue?
+      ) ?? nil
+    }
+    return keyboardValue.flatMap { value in
+      if let indexedSource {
+        return indexedSource.elementIndex(
+          forSelectionTag: SelectionTag(value: value, includeOptional: true))
+      }
+      return rows.firstIndex { row in
+        row.tag.flatMap(selectionPolicy.value(from:)) == value
+      }
+    }
+  }
+
+  /// The scroll currency of a non-empty table; an empty one has nothing to
+  /// scroll.
+  private func makeScrollCurrency(
+    rowCount: Int,
+    selectedIndex: Int?,
+    showsHeaders: Bool,
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) -> CollectionScrollCurrency? {
+    guard rowCount > 0 else { return nil }
+    // A table body alternates row and separator positions, two per row,
+    // and no chrome precedes row 0 *within the body* — the header and
+    // footer rules are fixed lines outside the scrolling window. A hidden
+    // separator keeps its position but takes no line, so an unmeasured
+    // row is estimated at two lines yet can take one (STUI-1239).
+    let bodyPositionCount = rowCount * 2 - 1
+    let anchorRow = selectedIndex
+    return CollectionScrollCurrency(
+      identity: context.identity,
+      geometry: CollectionScrollGeometry(rowCount: rowCount, rowSpan: 2),
+      ownerNode: ownerNode,
+      registry: context.scrollCommandRegistry,
+      minimumRowLineSpan: 1,
+      windowMetrics: { viewportLineCount, geometry in
+        // Fixed chrome (header block + closing rule) sits outside the
+        // scrolling body, and overflow indicators claim up to two more
+        // lines. Under-counting here only makes `reveal` slightly eager,
+        // which is the safe direction.
+        let fixedLines = (showsHeaders ? 3 : 1) + 1 + 2
+        let bodyCapacity = max(1, viewportLineCount - fixedLines)
+        // The layout centres the selection among positions, then maps the
+        // first position to its display line through the row geometry:
+        // a row's first line, or the line after it for a separator.
+        let selectedPosition = min(
+          max(0, (anchorRow ?? 0) * 2), max(0, bodyPositionCount - 1))
+        let firstPosition = min(
+          max(0, selectedPosition - bodyCapacity / 2),
+          max(0, bodyPositionCount - bodyCapacity)
+        )
+        let row = geometry.lineRange(forRow: firstPosition / 2)
+        let line = firstPosition.isMultiple(of: 2) ? row.lowerBound : row.upperBound
+        return (min(line, max(0, geometry.displayLineCount - bodyCapacity)), bodyCapacity)
+      }
+    )
+  }
+
+  /// Creates the assistive review navigator and marks the row it reviews.
+  /// A table with no rows, or none to scroll, has no navigator.
+  private func makeAccessibilityReview(
+    decorating resolvedContent: inout ResolvedRows,
+    scrollCurrency: CollectionScrollCurrency?,
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) -> CollectionAccessibilityNavigation? {
+    let reviewSource =
+      resolvedContent.indexedSource.map(CollectionAccessibilitySource.init(indexed:))
+      ?? CollectionAccessibilitySource(identities: resolvedContent.children.map(\.identity))
+    let review = CollectionAccessibilityNavigation(
+      source: reviewSource, currency: scrollCurrency, owner: ownerNode, context: context)
+    review?.decorateRows(
+      children: &resolvedContent.children, indexedSource: &resolvedContent.indexedSource
+    ) { childIndex, _ in
+      childIndex
+    }
+    return review
+  }
+
+  private func makePayload(
+    for resolvedContent: ResolvedRows,
+    selectedRowIndex: Int?,
+    inputs: EnvironmentInputs
+  ) -> TablePayload {
+    let rows = resolvedContent.selections.rows
+    let chrome = inputs.styleEnvironment.controlChrome(
+      isEnabled: inputs.isEnabled,
+      isFocused: inputs.showsFocus
+    )
+    let rowChrome = inputs.styleEnvironment.rowChrome(
+      isEnabled: inputs.isEnabled,
+      isFocused: inputs.showsFocus,
+      isSelected: true
+    )
+    var payload = TablePayload(
+      columns: inputs.columns,
+      rows: resolvedContent.payloads,
+      selectedRowIndex: selectedRowIndex,
+      style: inputs.tableStyle,
+      foregroundStyle: chrome.foregroundStyle,
+      // Container focus decorates the border; membership decorates rows.
+      // Tinting the whole body with focused control chrome makes an
+      // unselected row indistinguishable from a selected row.
+      backgroundStyle: inputs.styleEnvironment.controlChrome(
+        isEnabled: inputs.isEnabled, isFocused: false
+      ).backgroundStyle,
+      borderStyle: chrome.borderStyle,
+      selectedRowForegroundStyle: inputs.showsFocus ? rowChrome.foregroundStyle : nil,
+      selectedRowBackgroundStyle: inputs.showsFocus ? rowChrome.backgroundStyle : nil,
+      selectedRowMarkerStyle: inputs.showsFocus ? rowChrome.borderStyle : nil,
+      showsHeaders: inputs.showsHeaders,
+      showsSelectionMarker: selectionPolicy.isSelectable && inputs.showsFocus,
+      showsIndicators: inputs.showsIndicators,
+      opacity: chrome.opacity
+    )
+    if selectionPolicy.isMultiple {
+      payload.selectedRowIndices = selectionPolicy.selectedIndices(
+        among: rows, indexedSource: resolvedContent.indexedSource)
+    }
+    payload.isViewportBacked = resolvedContent.indexedSource != nil
+    if resolvedContent.indexedSource != nil { payload.virtualRowCount = rows.count }
+    return payload
+  }
+
+  /// The table container's metadata. `focusedRowIndex` is the row the payload
+  /// highlights, which is where focus lands when it enters the table.
+  private func containerMetadata(
+    for resolvedContent: ResolvedRows,
+    focusedRowIndex: Int?,
+    columnCount: Int,
+    interactionBand: Range<Int>?
+  ) -> SemanticMetadata {
+    let rows = resolvedContent.selections.rows
+    let isSelectable = selectionPolicy.isSelectable
+    var metadata = focusableControlMetadata(
+      // See the matching note in `List.containerMetadata`: a non-selectable
+      // viewport-backed table needs container focus for its scroll keys.
+      isFocusable: isSelectable
+        ? nil
+        : (resolvedContent.indexedSource == nil ? false : true),
+      focusInteractions: isSelectable ? .edit : .automatic,
+      scrollRole: .table,
+      accessibilityRole: .table
+    )
+    var container = HostedCollectionContainerMetadata(kind: .table)
+    container.hasSelection = isSelectable
+    if let index = focusedRowIndex, rows.indices.contains(index) {
+      container.focusTarget = CollectionFocusTarget(
+        itemIdentity: rows[index].identity, rowIndex: index)
+    }
+    container.headerSorts = columns.map(\.sort)
+    container.interactionRows = interactionBand
+    metadata.hostedCollectionContainer = container
+    metadata.accessibilityProperties = .init(
+      rowCount: rows.count + 1,
+      columnCount: columnCount + (isSelectable ? 1 : 0))
+    return metadata
   }
 
   private func hostedTableRowNodes(

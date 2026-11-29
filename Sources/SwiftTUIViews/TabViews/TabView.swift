@@ -64,331 +64,79 @@ extension TabView {
     }
   }
 
+  /// Environment-derived inputs, read once at the start of the resolve.
+  private struct EnvironmentInputs {
+    var styleEnvironment: StyleEnvironmentSnapshot
+    var isFocused: Bool
+    var showsFocusEffect: Bool
+    var isEnabled: Bool
+  }
+
+  /// The declared options, which of them is selected, and the selected
+  /// option's dormant-state bookkeeping.
+  private struct ResolvedTabs {
+    var options: [TabOption]
+    /// Whether the options changed since the previous resolve.
+    var optionsChurned: Bool
+    var selectedIndex: Int?
+    var selectedDormantKey: TabDormantKey?
+    var dormantSelection: TabDormancy.Selection
+    /// A divergence between the declared children and their paired payloads.
+    var traversalDivergence: DeclaredChildTraversalDivergence?
+    /// One issue per child excluded for having no structurally visible tag.
+    var excludedIssues: [RuntimeIssue]
+  }
+
+  /// What the environment's tab style decided for this frame.
+  private struct ResolvedStyle {
+    var configuration: TabViewStyleConfiguration
+    var presentation: TabViewStylePresentation
+    /// The strip cursor, while the tab view holds focus.
+    var focusedIndex: Int?
+  }
+
   private func resolvedNode(
     in context: ResolveContext
   ) -> ResolveWork<ResolvedNode> {
-    let styleEnvironment = context.environmentValues.styleEnvironmentSnapshot
-    let isFocused =
-      context.environmentValues.focusedIdentity(comparedAgainst: [context.identity])
-      == context.identity
-    let showsFocusEffect = context.environmentValues.isFocusEffectEnabled
-    let isEnabled = context.environmentValues.isEnabled
+    let inputs = EnvironmentInputs(
+      styleEnvironment: context.environmentValues.styleEnvironmentSnapshot,
+      isFocused:
+        context.environmentValues.focusedIdentity(comparedAgainst: [context.identity])
+        == context.identity,
+      showsFocusEffect: context.environmentValues.isFocusEffectEnabled,
+      isEnabled: context.environmentValues.isEnabled
+    )
     let ownerNode = ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
-    var optionTraversalDivergence: DeclaredChildTraversalDivergence?
-    var excludedOptionIssues: [RuntimeIssue] = []
-    let options = resolvedOptions(
-      in: context.child(component: .named("TabOptions")),
-      divergence: &optionTraversalDivergence,
-      excludedIssues: &excludedOptionIssues
-    )
-    let optionsChurned = TabSelectionState.updateOptions(
-      in: ownerNode, tags: options.map(\.tag), labels: options.map(\.label))
-    // Input handlers capture tags only. Capturing the option array also owns
-    // every deferred payload's authored State seeds through retained chrome.
-    let orderedTags = options.map(\.tag)
-    // An authored Binding(get:set:) may read the enclosing view's State.
-    // Resolve that read in its authoring scope while retaining this tab's
-    // reader attribution; the tab node does not own the enclosing State.
-    let selectedValue = withAuthoringContext(authoringScope ?? currentAuthoringContext()) {
-      selection.wrappedValue
-    }
-    let selectedIndex =
-      options.firstIndex { option in
-        pickerSelectionMatches(option.tag, selection: selectedValue)
-      }
-      ?? options.indices.first
-    let selectedDormantKey = selectedIndex.map { options[$0].dormantKey }
-    let dormantSelection = TabDormancy.prepare(
-      in: context, ownerNode: ownerNode,
-      declaredDormantKeys: options.map(\.dormantKey), selectedDormantKey: selectedDormantKey)
-    var semanticTokens =
-      ownerNode?.stateSlot(
-        ordinal: StateSlotOrdinals.tabAccessibilityTokens, seed: AccessibilityTokens())
-      ?? AccessibilityTokens()
-    let tokens = semanticTokens.assign(options)
-    ownerNode?.setStateSlotSilently(
-      ordinal: StateSlotOrdinals.tabAccessibilityTokens, value: semanticTokens)
-    let semanticTabs = options.indices.map { index in
-      AccessibilityTabMetadata(
-        identity: context.identity.child(.init(rawValue: "AccessibilityTab\(tokens[index])")),
-        visualIdentity: tabItemIdentity(for: context.identity, index: index),
-        label: options[index].label.displayText, selected: selectedIndex == index)
-    }
-    let selectedContentEntityIdentity = dormantSelection.entityIdentity
-    let selectedContentStructuralIdentity = dormantSelection.structuralIdentity
-    let dormantArchiveRefreshRequest = dormantSelection.refreshRequest
-    let focusedIndex: Int? =
-      if isFocused {
-        TabSelectionState.resolvedFocusedTabIndex(
-          storedIndex: TabSelectionState.storedFocusedTabIndex(in: ownerNode, tags: orderedTags),
-          selectedIndex: selectedIndex,
-          optionCount: options.count
-        )
-      } else {
-        nil
-      }
+    let tabs = resolvedTabs(ownerNode: ownerNode, in: context)
+    let semanticTabs = accessibilityTabs(
+      for: tabs.options, selectedIndex: tabs.selectedIndex, ownerNode: ownerNode, in: context)
+    let focusedIndex = focusedTabIndex(
+      among: tabs, isFocused: inputs.isFocused, ownerNode: ownerNode)
     let tabStyle = context.environmentValues.tabViewStyle
-    let styleConfiguration = TabViewStyleConfiguration(
-      options: options.map { .init(label: $0.label) },
-      selectedIndex: selectedIndex,
-      focusedIndex: focusedIndex,
-      isFocused: isFocused,
-      showsFocusEffect: showsFocusEffect,
-      styleEnvironment: styleEnvironment,
-      availableWidth: tabViewAvailableWidth(in: context),
-      isOverflowMenuExpanded: TabSelectionState.storedTabOverflowMenuExpanded(in: ownerNode)
+    let styleConfiguration = styleConfiguration(
+      for: tabs, focusedIndex: focusedIndex, inputs: inputs, ownerNode: ownerNode, in: context)
+    let style = ResolvedStyle(
+      configuration: styleConfiguration,
+      presentation: tabStyle.validatedPresentation(
+        for: styleConfiguration,
+        identity: context.identity
+      ),
+      focusedIndex: focusedIndex
     )
-    let stylePresentation = tabStyle.validatedPresentation(
-      for: styleConfiguration,
-      identity: context.identity
-    )
-    if stylePresentation.overflowMenu == nil,
-      TabSelectionState.storedTabOverflowMenuExpanded(in: ownerNode)
-    {
-      // The overflow surface departed (the options now fit, or were
-      // removed): clear the expanded flag silently so a future overflow
-      // surface starts collapsed instead of resurrecting this one. Nothing
-      // rendered this frame reads the flag while no surface exists, so no
-      // invalidation is owed.
-      TabSelectionState.resetOverflow(in: ownerNode)
-    }
-    let activeContentPayload =
-      selectedIndex.flatMap { index in
-        options.indices.contains(index) ? options[index].contentPayload : nil
-      }
-    let styleItems = options.indices.map { index in
-      TabViewStyleItemConfiguration(
-        index: index,
-        label: options[index].label,
-        isSelected: selectedIndex == index,
-        isFocused: (isFocused && showsFocusEffect) && focusedIndex == index,
-        controlIdentity: context.identity
-      )
-    }
-    let overflowTrigger = stylePresentation.overflowMenu.map { overflow in
-      TabViewOverflowTriggerConfiguration(
-        label: overflow.triggerLabel,
-        isSelected: overflow.isTriggerSelected,
-        isFocused: overflow.isTriggerFocused,
-        isExpanded: overflow.isExpanded,
-        overflowIndices: overflow.overflowIndices,
-        leadingWidth: overflow.triggerLeadingWidth,
-        controlIdentity: context.identity
-      )
+    resetDepartedOverflowMenu(for: style.presentation, ownerNode: ownerNode)
+    declareFocusPresentationSlots(
+      for: style.presentation, optionIndices: tabs.options.indices, in: context)
+    if inputs.isEnabled {
+      registerInteractions(
+        for: tabs, presentation: style.presentation,
+        accessibilityTargets: semanticTabs.map(\.identity), ownerNode: ownerNode, in: context)
     }
 
-    // The strip item routes are focus-presentation *value-verified* slots:
-    // their configurations carry every focus-derived input (`isFocused`), so
-    // on a focus/press move onto/off this control an item whose value
-    // compares `Equatable`-equal is provably unchanged and may memo-reuse
-    // instead of recomputing — while the flipped item's compare fails and
-    // recomputes. Mirrors the certified state-write cone
-    // (`stripFocusInvalidationIdentities`): visible items, the overflow
-    // trigger, and the expanded overflow items.
-    if let viewGraph = context.viewGraph {
-      for index in stylePresentation.visibleOptionIndices
-      where options.indices.contains(index) {
-        viewGraph.declareFocusPresentationValueVerifiedSlot(
-          tabItemIdentity(for: context.identity, index: index),
-          forControl: context.identity
-        )
-      }
-      if let overflow = stylePresentation.overflowMenu {
-        viewGraph.declareFocusPresentationValueVerifiedSlot(
-          tabOverflowTriggerIdentity(for: context.identity),
-          forControl: context.identity
-        )
-        if overflow.isExpanded {
-          for index in overflow.overflowIndices
-          where options.indices.contains(index) {
-            viewGraph.declareFocusPresentationValueVerifiedSlot(
-              tabOverflowItemIdentity(for: context.identity, index: index),
-              forControl: context.identity
-            )
-          }
-        }
-      }
-    }
-
-    if isEnabled {
-      let binding = selection
-      let intake = HandlerDescriptorIntake(
-        context: context,
-        fallbackAuthoringScope: authoringScope
-      )
-      for index in orderedTags.indices {
-        let tag = orderedTags[index]
-        let target = semanticTabs[index].identity
-        intake.registerAction(identity: target) {
-          guard !pickerSelectionMatches(tag, selection: binding.wrappedValue) else { return false }
-          TabSelectionState.setStoredTabOverflowMenuExpanded(
-            false, in: ownerNode, invalidationIdentity: context.identity)
-          return setBoundSelection(binding, to: tag)
-        }
-      }
-      intake.registerKeyPressHandler(
-        identity: context.identity,
-        requiresFocusedTarget: true,
-        handler: {
-          keyPress in
-          guard !orderedTags.isEmpty else {
-            return false
-          }
-
-          switch keyPress {
-          case KeyPress(.arrowLeft, modifiers: []):
-            TabSelectionState.setStoredTabOverflowMenuExpanded(
-              false,
-              in: ownerNode,
-              invalidationIdentity: context.identity
-            )
-            TabSelectionState.moveStoredTabFocus(
-              ownerNode: ownerNode,
-              selectedIndex: selectedIndex,
-              orderedTags: orderedTags,
-              delta: -1,
-              presentation: stylePresentation,
-              invalidationIdentity: context.identity
-            )
-            return true
-          case KeyPress(.arrowRight, modifiers: []):
-            TabSelectionState.setStoredTabOverflowMenuExpanded(
-              false,
-              in: ownerNode,
-              invalidationIdentity: context.identity
-            )
-            TabSelectionState.moveStoredTabFocus(
-              ownerNode: ownerNode,
-              selectedIndex: selectedIndex,
-              orderedTags: orderedTags,
-              delta: 1,
-              presentation: stylePresentation,
-              invalidationIdentity: context.identity
-            )
-            return true
-          case KeyPress(.escape, modifiers: [])
-          where TabSelectionState.storedTabOverflowMenuExpanded(in: ownerNode):
-            TabSelectionState.setStoredTabOverflowMenuExpanded(
-              false,
-              in: ownerNode,
-              invalidationIdentity: context.identity
-            )
-            return true
-          case KeyPress(.arrowDown, modifiers: []):
-            if TabSelectionState.expandFocusedOverflowMenuIfNeeded(
-              ownerNode: ownerNode,
-              selectedIndex: selectedIndex,
-              orderedTags: orderedTags,
-              presentation: stylePresentation,
-              invalidationIdentity: context.identity
-            ) {
-              return true
-            }
-            return TabSelectionState.moveStoredOverflowMenuFocus(
-              ownerNode: ownerNode,
-              selectedIndex: selectedIndex,
-              orderedTags: orderedTags,
-              delta: 1,
-              presentation: stylePresentation,
-              invalidationIdentity: context.identity
-            )
-          case KeyPress(.arrowUp, modifiers: []):
-            if TabSelectionState.expandFocusedOverflowMenuIfNeeded(
-              ownerNode: ownerNode,
-              selectedIndex: selectedIndex,
-              orderedTags: orderedTags,
-              presentation: stylePresentation,
-              invalidationIdentity: context.identity
-            ) {
-              return true
-            }
-            return TabSelectionState.moveStoredOverflowMenuFocus(
-              ownerNode: ownerNode,
-              selectedIndex: selectedIndex,
-              orderedTags: orderedTags,
-              delta: -1,
-              presentation: stylePresentation,
-              invalidationIdentity: context.identity
-            )
-          case KeyPress(.tab, modifiers: []), KeyPress(.tab, modifiers: .shift):
-            TabSelectionState.setStoredTabOverflowMenuExpanded(
-              false,
-              in: ownerNode,
-              invalidationIdentity: context.identity
-            )
-            // Native SwiftUI remembers the strip cursor across a Tab round trip.
-            return false
-          case KeyPress(.return, modifiers: []):
-            // Space activates ordinary tab items. Preserve Return for the
-            // terminal overflow trigger and its expanded menu.
-            if TabSelectionState.storedTabOverflowMenuExpanded(in: ownerNode) {
-              return false
-            }
-            _ = TabSelectionState.expandFocusedOverflowMenuIfNeeded(
-              ownerNode: ownerNode,
-              selectedIndex: selectedIndex,
-              orderedTags: orderedTags,
-              presentation: stylePresentation,
-              invalidationIdentity: context.identity
-            )
-            return true
-          default:
-            return false
-          }
-        })
-      intake.registerAction(identity: context.identity) {
-        if TabSelectionState.expandFocusedOverflowMenuIfNeeded(
-          ownerNode: ownerNode,
-          selectedIndex: selectedIndex,
-          orderedTags: orderedTags,
-          presentation: stylePresentation,
-          invalidationIdentity: context.identity
-        ) {
-          return true
-        }
-        TabSelectionState.setStoredTabOverflowMenuExpanded(
-          false,
-          in: ownerNode,
-          invalidationIdentity: context.identity
-        )
-        return TabSelectionState.activateBoundTabSelection(
-          binding,
-          focusedIndexOwnerNode: ownerNode,
-          orderedTags: orderedTags,
-          selectedIndex: selectedIndex,
-          presentation: stylePresentation,
-          invalidationIdentity: context.identity
-        )
-      }
-
-      registerPointerRoutes(
-        in: context,
-        presentation: stylePresentation,
-        ownerNode: ownerNode,
-        options: options,
-        intake: intake
-      )
-    }
-
-    let bodyConfiguration = TabViewStyleBodyConfiguration(
-      styleConfiguration: styleConfiguration,
-      presentation: stylePresentation,
-      items: styleItems,
-      overflowTrigger: overflowTrigger,
-      content: .init(
-        payload: activeContentPayload,
-        controlIdentity: context.identity,
-        payloadEntityIdentity: selectedContentEntityIdentity,
-        payloadStructuralIdentity: selectedContentStructuralIdentity,
-        restoreActiveContent: dormantSelection.restoreActiveContent,
-        dormantArchiveLocatorSink: TabDormancy.makeLocatorSink(
-          ownerNode: ownerNode,
-          key: selectedDormantKey
-        )
-      )
-    )
+    let bodyConfiguration = bodyConfiguration(
+      for: tabs, style: style, showsFocus: inputs.isFocused && inputs.showsFocusEffect,
+      ownerNode: ownerNode, in: context)
     var tabBodyContext = context.child(component: .named("TabBody"))
-    if optionsChurned || dormantSelection.restoreActiveContent != nil {
+    if tabs.optionsChurned || tabs.dormantSelection.restoreActiveContent != nil {
       // Options or style changed across a re-resolve. Force the style body to
       // recompute even if the TabView node reused across an `.id`-island seam,
       // so the rendered chrome (route/label bindings) follows the new options
@@ -399,180 +147,318 @@ extension TabView {
       configuration: bodyConfiguration,
       in: tabBodyContext
     ).map { child in
-
-      var node = ResolvedNode(
-        identity: context.identity,
-        kind: .view(.tabView),
-        children: [child],
-        environmentSnapshot: context.environment,
-        transactionSnapshot: context.transaction,
-        semanticMetadata: tabViewSemanticMetadata()
-      )
-      var structure = AccessibilityStructure()
-      structure.tabs = semanticTabs
-      node.semanticMetadata.accessibilityStructure = structure
-      if let dormantArchiveRefreshRequest {
-        node.preferenceValues[DormantTabArchiveRefreshPreferenceKey.self] = [
-          dormantArchiveRefreshRequest
-        ]
-      }
-      if let optionTraversalDivergence {
-        // Observability-first, like the F166 placement mismatch: a tab showing a
-        // sibling's body is better reported than crashed, and the report names
-        // the shape that produced it.
-        var preferences = node.preferenceValues
-        var runtimeIssues = preferences[RuntimeIssuePreferenceKey.self]
-        let issue = optionTraversalDivergence.runtimeIssue(
-          container: "TabView",
-          identity: context.identity
-        )
-        if !runtimeIssues.contains(issue) {
-          runtimeIssues.append(issue)
-        }
-        preferences[RuntimeIssuePreferenceKey.self] = runtimeIssues
-        node.preferenceValues = preferences
-      }
-      let duplicateTagIssues = options.compactMap { option -> RuntimeIssue? in
-        guard option.tagOccurrence > 0 else {
-          return nil
-        }
-        return RuntimeIssue(
-          severity: .warning,
-          code: .Tab.duplicateTag,
-          message:
-            "TabView declared duplicate selection tag \(option.tag.identityComponent) "
-            + "at occurrence \(option.tagOccurrence); dormant state is isolated by occurrence, "
-            + "but unique stable tags are required for supported selection semantics.",
-          identity: context.identity,
-          source: "TabView"
-        )
-      }
-      let optionIssues = duplicateTagIssues + excludedOptionIssues
-      if !optionIssues.isEmpty {
-        var preferences = node.preferenceValues
-        var runtimeIssues = preferences[RuntimeIssuePreferenceKey.self]
-        for issue in optionIssues where !runtimeIssues.contains(issue) {
-          runtimeIssues.append(issue)
-          context.viewGraph?.recordFrameRuntimeIssue(issue)
-        }
-        preferences[RuntimeIssuePreferenceKey.self] = runtimeIssues
-        node.preferenceValues = preferences
-      }
-      return node
-
+      node(hosting: child, tabs: tabs, semanticTabs: semanticTabs, in: context)
     }
   }
 
-  @MainActor
-  private func registerPointerRoutes(
-    in context: ResolveContext,
-    presentation: TabViewStylePresentation,
+  /// Peeks the declared options, finds the selected one and prepares its
+  /// dormant state.
+  private func resolvedTabs(
     ownerNode: SwiftTUICore.ViewNode?,
-    options: [TabOption],
-    intake: HandlerDescriptorIntake
-  ) {
-    guard context.localPointerHandlerRegistry != nil else {
-      return
-    }
-
-    let binding = selection
-    let orderedTags = options.map(\.tag)
-
-    // Custom styles receive every item and can place any item in either the
-    // primary strip or an overflow surface. Keep the registered route family
-    // complete and let the style choose which wrappers it renders.
-    for index in options.indices {
-      let routeID = runtimePrimaryRouteID(
-        for: tabItemIdentity(
-          for: context.identity,
-          index: index
-        )
-      )
-      intake.registerPointerHandler(routeID: routeID) { event in
-        switch event.kind {
-        case .down(.primary):
-          TabSelectionState.setStoredTabOverflowMenuExpanded(
-            false,
-            in: ownerNode,
-            invalidationIdentity: context.identity
-          )
-          TabSelectionState.setStoredFocusedTabIndex(
-            index,
-            tags: orderedTags,
-            in: ownerNode,
-            invalidationIdentity: context.identity
-          )
-          _ = setBoundSelection(binding, to: orderedTags[index])
-          return .claimed
-        case .up(.primary):
-          return .claimed
-        default:
-          return .ignored
-        }
-      }
-    }
-
-    guard let overflowPresentation = presentation.overflowMenu else {
-      return
-    }
-
-    let triggerRouteID = runtimePrimaryRouteID(
-      for: tabOverflowTriggerIdentity(for: context.identity)
+    in context: ResolveContext
+  ) -> ResolvedTabs {
+    var traversalDivergence: DeclaredChildTraversalDivergence?
+    var excludedIssues: [RuntimeIssue] = []
+    let options = resolvedOptions(
+      in: context.child(component: .named("TabOptions")),
+      divergence: &traversalDivergence,
+      excludedIssues: &excludedIssues
     )
-    intake.registerPointerHandler(routeID: triggerRouteID) { event in
-      switch event.kind {
-      case .down(.primary):
-        let nextExpanded = !TabSelectionState.storedTabOverflowMenuExpanded(in: ownerNode)
-        TabSelectionState.setStoredTabOverflowMenuExpanded(
-          nextExpanded,
-          in: ownerNode,
-          invalidationIdentity: context.identity
-        )
-        if nextExpanded, let focusIndex = overflowPresentation.preferredOverflowFocusIndex {
-          TabSelectionState.setStoredFocusedTabIndex(
-            focusIndex,
-            tags: orderedTags,
-            in: ownerNode,
-            invalidationIdentity: context.identity
-          )
-        }
-        return .claimed
-      case .up(.primary):
-        return .claimed
-      default:
-        return .ignored
-      }
-    }
+    let optionsChurned = TabSelectionState.updateOptions(
+      in: ownerNode, tags: options.map(\.tag), labels: options.map(\.label))
+    let selectedIndex = selectedOptionIndex(among: options)
+    let selectedDormantKey = selectedIndex.map { options[$0].dormantKey }
+    let dormantSelection = TabDormancy.prepare(
+      in: context, ownerNode: ownerNode,
+      declaredDormantKeys: options.map(\.dormantKey), selectedDormantKey: selectedDormantKey)
+    return ResolvedTabs(
+      options: options,
+      optionsChurned: optionsChurned,
+      selectedIndex: selectedIndex,
+      selectedDormantKey: selectedDormantKey,
+      dormantSelection: dormantSelection,
+      traversalDivergence: traversalDivergence,
+      excludedIssues: excludedIssues
+    )
+  }
 
-    for index in options.indices {
-      let routeID = runtimePrimaryRouteID(
-        for: tabOverflowItemIdentity(
-          for: context.identity,
-          index: index
+  /// The strip cursor while the tab view holds focus: the stored cursor when
+  /// it still names an option, else the selected option.
+  private func focusedTabIndex(
+    among tabs: ResolvedTabs,
+    isFocused: Bool,
+    ownerNode: SwiftTUICore.ViewNode?
+  ) -> Int? {
+    guard isFocused else { return nil }
+    return TabSelectionState.resolvedFocusedTabIndex(
+      storedIndex: TabSelectionState.storedFocusedTabIndex(
+        in: ownerNode, tags: tabs.options.map(\.tag)),
+      selectedIndex: tabs.selectedIndex,
+      optionCount: tabs.options.count
+    )
+  }
+
+  /// Describes the options, selection and focus to the tab style.
+  private func styleConfiguration(
+    for tabs: ResolvedTabs,
+    focusedIndex: Int?,
+    inputs: EnvironmentInputs,
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) -> TabViewStyleConfiguration {
+    TabViewStyleConfiguration(
+      options: tabs.options.map { .init(label: $0.label) },
+      selectedIndex: tabs.selectedIndex,
+      focusedIndex: focusedIndex,
+      isFocused: inputs.isFocused,
+      showsFocusEffect: inputs.showsFocusEffect,
+      styleEnvironment: inputs.styleEnvironment,
+      availableWidth: tabViewAvailableWidth(in: context),
+      isOverflowMenuExpanded: TabSelectionState.storedTabOverflowMenuExpanded(in: ownerNode)
+    )
+  }
+
+  private func resetDepartedOverflowMenu(
+    for presentation: TabViewStylePresentation,
+    ownerNode: SwiftTUICore.ViewNode?
+  ) {
+    if presentation.overflowMenu == nil,
+      TabSelectionState.storedTabOverflowMenuExpanded(in: ownerNode)
+    {
+      // The overflow surface departed (the options now fit, or were
+      // removed): clear the expanded flag silently so a future overflow
+      // surface starts collapsed instead of resurrecting this one. Nothing
+      // rendered this frame reads the flag while no surface exists, so no
+      // invalidation is owed.
+      TabSelectionState.resetOverflow(in: ownerNode)
+    }
+  }
+
+  private func registerInteractions(
+    for tabs: ResolvedTabs,
+    presentation: TabViewStylePresentation,
+    accessibilityTargets: [Identity],
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) {
+    let interactions = TabViewInteractions(
+      context: context,
+      binding: selection,
+      ownerNode: ownerNode,
+      // Input handlers capture tags only. Capturing the option array also owns
+      // every deferred payload's authored State seeds through retained chrome.
+      orderedTags: tabs.options.map(\.tag),
+      selectedIndex: tabs.selectedIndex,
+      presentation: presentation
+    )
+    let intake = HandlerDescriptorIntake(
+      context: context,
+      fallbackAuthoringScope: authoringScope
+    )
+    interactions.register(with: intake, accessibilityTargets: accessibilityTargets)
+    if context.localPointerHandlerRegistry != nil {
+      interactions.registerPointerRoutes(with: intake)
+    }
+  }
+
+  /// What the style's body renders: the strip items, the overflow trigger and
+  /// the selected option's deferred content.
+  private func bodyConfiguration(
+    for tabs: ResolvedTabs,
+    style: ResolvedStyle,
+    showsFocus: Bool,
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) -> TabViewStyleBodyConfiguration {
+    let options = tabs.options
+    let activeContentPayload =
+      tabs.selectedIndex.flatMap { index in
+        options.indices.contains(index) ? options[index].contentPayload : nil
+      }
+    let styleItems = options.indices.map { index in
+      TabViewStyleItemConfiguration(
+        index: index,
+        label: options[index].label,
+        isSelected: tabs.selectedIndex == index,
+        isFocused: showsFocus && style.focusedIndex == index,
+        controlIdentity: context.identity
+      )
+    }
+    let overflowTrigger = style.presentation.overflowMenu.map { overflow in
+      TabViewOverflowTriggerConfiguration(
+        label: overflow.triggerLabel,
+        isSelected: overflow.isTriggerSelected,
+        isFocused: overflow.isTriggerFocused,
+        isExpanded: overflow.isExpanded,
+        overflowIndices: overflow.overflowIndices,
+        leadingWidth: overflow.triggerLeadingWidth,
+        controlIdentity: context.identity
+      )
+    }
+    return TabViewStyleBodyConfiguration(
+      styleConfiguration: style.configuration,
+      presentation: style.presentation,
+      items: styleItems,
+      overflowTrigger: overflowTrigger,
+      content: .init(
+        payload: activeContentPayload,
+        controlIdentity: context.identity,
+        payloadEntityIdentity: tabs.dormantSelection.entityIdentity,
+        payloadStructuralIdentity: tabs.dormantSelection.structuralIdentity,
+        restoreActiveContent: tabs.dormantSelection.restoreActiveContent,
+        dormantArchiveLocatorSink: TabDormancy.makeLocatorSink(
+          ownerNode: ownerNode,
+          key: tabs.selectedDormantKey
         )
       )
-      intake.registerPointerHandler(routeID: routeID) { event in
-        switch event.kind {
-        case .down(.primary):
-          TabSelectionState.setStoredFocusedTabIndex(
-            index,
-            tags: orderedTags,
-            in: ownerNode,
-            invalidationIdentity: context.identity
-          )
-          TabSelectionState.setStoredTabOverflowMenuExpanded(
-            false,
-            in: ownerNode,
-            invalidationIdentity: context.identity
-          )
-          _ = setBoundSelection(binding, to: orderedTags[index])
-          return .claimed
-        case .up(.primary):
-          return .claimed
-        default:
-          return .ignored
-        }
+    )
+  }
+
+  /// Wraps the style's resolved body in the tab view's own node.
+  private func node(
+    hosting child: ResolvedNode,
+    tabs: ResolvedTabs,
+    semanticTabs: [AccessibilityTabMetadata],
+    in context: ResolveContext
+  ) -> ResolvedNode {
+    var node = ResolvedNode(
+      identity: context.identity,
+      kind: .view(.tabView),
+      children: [child],
+      environmentSnapshot: context.environment,
+      transactionSnapshot: context.transaction,
+      semanticMetadata: tabViewSemanticMetadata()
+    )
+    var structure = AccessibilityStructure()
+    structure.tabs = semanticTabs
+    node.semanticMetadata.accessibilityStructure = structure
+    if let dormantArchiveRefreshRequest = tabs.dormantSelection.refreshRequest {
+      node.preferenceValues[DormantTabArchiveRefreshPreferenceKey.self] = [
+        dormantArchiveRefreshRequest
+      ]
+    }
+    reportOptionIssues(on: &node, tabs: tabs, in: context)
+    return node
+  }
+
+  /// The option the bound selection names, else the first declared option.
+  private func selectedOptionIndex(among options: [TabOption]) -> Int? {
+    // An authored Binding(get:set:) may read the enclosing view's State.
+    // Resolve that read in its authoring scope while retaining this tab's
+    // reader attribution; the tab node does not own the enclosing State.
+    let selectedValue = withAuthoringContext(authoringScope ?? currentAuthoringContext()) {
+      selection.wrappedValue
+    }
+    return options.firstIndex { option in
+      pickerSelectionMatches(option.tag, selection: selectedValue)
+    }
+      ?? options.indices.first
+  }
+
+  /// One assistive tab per option. Each tab's identity carries a token that
+  /// stays with the option's tag across resolves, so reordering or removing
+  /// options never hands one tab's assistive identity to another.
+  private func accessibilityTabs(
+    for options: [TabOption],
+    selectedIndex: Int?,
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) -> [AccessibilityTabMetadata] {
+    var semanticTokens =
+      ownerNode?.stateSlot(
+        ordinal: StateSlotOrdinals.tabAccessibilityTokens, seed: AccessibilityTokens())
+      ?? AccessibilityTokens()
+    let tokens = semanticTokens.assign(options)
+    ownerNode?.setStateSlotSilently(
+      ordinal: StateSlotOrdinals.tabAccessibilityTokens, value: semanticTokens)
+    return options.indices.map { index in
+      AccessibilityTabMetadata(
+        identity: context.identity.child(.init(rawValue: "AccessibilityTab\(tokens[index])")),
+        visualIdentity: tabItemIdentity(for: context.identity, index: index),
+        label: options[index].label.displayText, selected: selectedIndex == index)
+    }
+  }
+
+  /// Declares the strip item routes as focus-presentation *value-verified*
+  /// slots.
+  ///
+  /// Their configurations carry every focus-derived input (`isFocused`), so
+  /// on a focus/press move onto/off this control an item whose value compares
+  /// `Equatable`-equal is provably unchanged and may memo-reuse instead of
+  /// recomputing — while the flipped item's compare fails and recomputes.
+  /// Mirrors the certified state-write cone
+  /// (`stripFocusInvalidationIdentities`): visible items, the overflow
+  /// trigger, and the expanded overflow items.
+  private func declareFocusPresentationSlots(
+    for presentation: TabViewStylePresentation,
+    optionIndices: Range<Int>,
+    in context: ResolveContext
+  ) {
+    guard let viewGraph = context.viewGraph else { return }
+    for index in presentation.visibleOptionIndices
+    where optionIndices.contains(index) {
+      viewGraph.declareFocusPresentationValueVerifiedSlot(
+        tabItemIdentity(for: context.identity, index: index),
+        forControl: context.identity
+      )
+    }
+    guard let overflow = presentation.overflowMenu else { return }
+    viewGraph.declareFocusPresentationValueVerifiedSlot(
+      tabOverflowTriggerIdentity(for: context.identity),
+      forControl: context.identity
+    )
+    guard overflow.isExpanded else { return }
+    for index in overflow.overflowIndices
+    where optionIndices.contains(index) {
+      viewGraph.declareFocusPresentationValueVerifiedSlot(
+        tabOverflowItemIdentity(for: context.identity, index: index),
+        forControl: context.identity
+      )
+    }
+  }
+
+  /// Reports what was wrong with the declared options on the resolved node:
+  /// a traversal divergence, duplicate tags, and children excluded for
+  /// having no structurally visible tag.
+  private func reportOptionIssues(
+    on node: inout ResolvedNode,
+    tabs: ResolvedTabs,
+    in context: ResolveContext
+  ) {
+    if let divergence = tabs.traversalDivergence {
+      // Observability-first, like the F166 placement mismatch: a tab showing a
+      // sibling's body is better reported than crashed, and the report names
+      // the shape that produced it.
+      node.mergeRuntimeIssues([
+        divergence.runtimeIssue(container: "TabView", identity: context.identity)
+      ])
+    }
+    let optionIssues =
+      duplicateTagIssues(in: tabs.options, identity: context.identity) + tabs.excludedIssues
+    guard !optionIssues.isEmpty else { return }
+    for issue in node.mergeRuntimeIssues(optionIssues) {
+      context.viewGraph?.recordFrameRuntimeIssue(issue)
+    }
+  }
+
+  private func duplicateTagIssues(
+    in options: [TabOption],
+    identity: Identity
+  ) -> [RuntimeIssue] {
+    options.compactMap { option -> RuntimeIssue? in
+      guard option.tagOccurrence > 0 else {
+        return nil
       }
+      return RuntimeIssue(
+        severity: .warning,
+        code: .Tab.duplicateTag,
+        message:
+          "TabView declared duplicate selection tag \(option.tag.identityComponent) "
+          + "at occurrence \(option.tagOccurrence); dormant state is isolated by occurrence, "
+          + "but unique stable tags are required for supported selection semantics.",
+        identity: identity,
+        source: "TabView"
+      )
     }
   }
 

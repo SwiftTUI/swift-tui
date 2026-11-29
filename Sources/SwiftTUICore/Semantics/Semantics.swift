@@ -1,3 +1,54 @@
+/// Everything one semantic walk collects from a placed tree.
+private struct SemanticCollection {
+  var interactionRegions: [InteractionRegion] = []
+  var focusRegions: [FocusRegion] = []
+  var accessibilityActionRegions: [FocusRegion] = []
+  var paragraphs: [ParagraphRegion] = []
+  /// Scope chains of the command/chrome-hosting regions (Role A: `Panel`,
+  /// `NavigationStack`, …) visible this frame. A host is a focus *scope* but
+  /// never a focus *target* — it does not participate in top-level focus, so it
+  /// emits no focus region at all (nothing to prune). Each path includes the
+  /// host's own scope identity (a host is a `focusScopeBoundary`). After the
+  /// walk these resolve to `SemanticSnapshot.activeCommandScopePath`.
+  var commandHostScopePaths: [[Identity]] = []
+  var scrollRoutes: [ScrollRoute] = []
+  var programmaticScrollRoutes: [ScrollRoute] = []
+  var selectionRoutes: [SelectionRoute] = []
+  var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect] = [:]
+  var modalNodes: [(identity: Identity, scope: [Identity])] = []
+  /// The deepest modal focus scope the walk has met.
+  var activeAccessibilityModal: [Identity]?
+  /// The nearest focus-region owner at or above each node on the walk's
+  /// current path.
+  var focusAncestors: [Identity?] = []
+  var focusSourceOwners: [Identity: Identity] = [:]
+  /// Where each open focus-order-anchored subtree's regions begin.
+  var anchoredFocusStarts: [Identity: Int] = [:]
+  var anchoredFocusGroups: [(anchor: Identity, identities: [Identity])] = []
+}
+
+/// Whether a node may publish interaction, given its own state and what its
+/// ancestors disabled.
+private struct NodeAvailability {
+  var isEnabled: Bool
+  /// The node and every ancestor accept interaction.
+  var interactionsEnabled: Bool
+  var allowsPointerHitTesting: Bool
+  var participatesInTopLevelFocus: Bool
+
+  init(of node: PlacedNode, context: SemanticExtractor.VisitContext) {
+    isEnabled = node.environmentSnapshot.style.isEnabled
+    interactionsEnabled =
+      isEnabled
+      && !context.interactionsDisabledOnChain
+      && node.semanticMetadata.interactionAvailability.isEnabled
+    allowsPointerHitTesting =
+      !context.hitTestingDisabledOnChain
+      && node.semanticMetadata.allowsHitTesting
+    participatesInTopLevelFocus = node.participatesInTopLevelFocus
+  }
+}
+
 /// Extracts focus, interaction, action, selection, and scroll routing from a
 /// placed tree.
 package struct SemanticExtractor: Sendable {
@@ -26,334 +77,32 @@ package struct SemanticExtractor: Sendable {
   /// overlays may already be injected. Transient overlay nodes are filtered
   /// here so routing remains tied to the committed tree.
   package func extract(from placed: PlacedNode) -> SemanticSnapshot {
-    var interactionRegions: [InteractionRegion] = []
-    var focusRegions: [FocusRegion] = []
-    var accessibilityActionRegions: [FocusRegion] = []
-    var paragraphs: [ParagraphRegion] = []
-    // Scope chains of the command/chrome-hosting regions (Role A: `Panel`,
-    // `NavigationStack`, …) visible this frame. A host is a focus *scope* but
-    // never a focus *target* — it does not participate in top-level focus, so it
-    // emits no focus region at all (nothing to prune). Each path includes the
-    // host's own scope identity (a host is a `focusScopeBoundary`). After the
-    // walk these resolve to `SemanticSnapshot.activeCommandScopePath`.
-    var commandHostScopePaths: [[Identity]] = []
-    var scrollRoutes: [ScrollRoute] = []
-    var programmaticScrollRoutes: [ScrollRoute] = []
-    var selectionRoutes: [SelectionRoute] = []
-    var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect] = [:]
+    var collection = SemanticCollection()
     var hitTestOrder = 0
-    var modalNodes: [(identity: Identity, scope: [Identity])] = []
-    var activeAccessibilityModal: [Identity]?
-    var focusAncestors: [Identity?] = []
-    var focusSourceOwners: [Identity: Identity] = [:]
-    var anchoredFocusStarts: [Identity: Int] = [:]
-    var anchoredFocusGroups: [(anchor: Identity, identities: [Identity])] = []
-
     walk(
       placed,
       hitTestOrder: &hitTestOrder,
       preVisit: { node, context, order, nextHitTestOrder in
-        let interactionStart = interactionRegions.count
-        let focusStart = focusRegions.count
-        defer {
-          let owner =
-            focusRegions[focusStart...].first { $0.identity == node.identity }?.identity
-            ?? focusAncestors.last.flatMap { $0 }
-          focusAncestors.append(owner)
-          focusSourceOwners[node.identity] = owner
-          constrainInteractions(&interactionRegions, from: interactionStart, context: context)
-        }
-        if node.layoutMetadata.focusOrderAnchor != nil {
-          anchoredFocusStarts[node.identity] = focusRegions.count
-        }
-        let scopePath = context.scopePath
-        let sectionIdentity = context.sectionIdentity
-        let modalFocusScopePath = context.modalFocusScopePath
-        if let path = modalFocusScopePath {
-          modalNodes.append((node.identity, path))
-          if path.count >= (activeAccessibilityModal?.count ?? 0) {
-            activeAccessibilityModal = path
-          }
-        }
-        let clipRect = context.clipRect
-        if node.semanticMetadata.isParagraph,
-          let rect = interactionRect(for: node, clippedTo: clipRect)
-        {
-          paragraphs.append(.init(identity: node.identity, rect: rect))
-        }
-        let sealingParentOnChain = context.sealingParentOnChain
-        let interactionsDisabledOnChain = context.interactionsDisabledOnChain
-        let hitTestingDisabledOnChain = context.hitTestingDisabledOnChain
-        let isEnabled = node.environmentSnapshot.style.isEnabled
-        let interactionsEnabled =
-          isEnabled
-          && !interactionsDisabledOnChain
-          && node.semanticMetadata.interactionAvailability.isEnabled
-        let allowsPointerHitTesting =
-          !hitTestingDisabledOnChain
-          && node.semanticMetadata.allowsHitTesting
-        let routeID = primaryRouteID(
-          for: node.semanticMetadata.explicitRouteIdentity ?? node.identity,
-          ownerNodeID: node.viewNodeID
-        )
-
-        let participatesInTopLevelFocus = node.participatesInTopLevelFocus
-
-        if !sealingParentOnChain {
-          let navigator = node.semanticMetadata.accessibilityStructure?.collectionNavigation
-          let review = node.semanticMetadata.hostedCollectionItem?.review
-          if let identity = navigator?.identity ?? review?.identity,
-            let rect = interactionRect(for: node, clippedTo: clipRect)
-          {
-            accessibilityActionRegions.append(
-              FocusRegion(
-                identity: identity, rect: rect, focusInteractions: .automatic,
-                scopePath: scopePath, sectionIdentity: sectionIdentity,
-                modalFocusScopePath: modalFocusScopePath,
-                ownerNodeID: review?.ownerNodeID ?? node.viewNodeID, ownerIdentity: node.identity))
-          }
-        }
-
-        if let selection = node.semanticMetadata.hostedCollectionItem?.selection,
-          interactionsEnabled, !sealingParentOnChain,
-          let rect = interactionRect(for: node, clippedTo: clipRect)
-        {
-          accessibilityActionRegions.append(
-            FocusRegion(
-              identity: selection.actionIdentity, rect: rect, focusInteractions: .activate,
-              scopePath: scopePath, sectionIdentity: sectionIdentity,
-              modalFocusScopePath: modalFocusScopePath,
-              ownerNodeID: selection.ownerNodeID, ownerIdentity: selection.actionIdentity))
-        }
-
-        if let tabs = node.semanticMetadata.accessibilityStructure?.tabs, !sealingParentOnChain {
-          for tab in tabs {
-            accessibilityActionRegions.append(
-              FocusRegion(
-                identity: tab.identity, rect: semanticBounds(for: node),
-                focusInteractions: .activate,
-                scopePath: scopePath, sectionIdentity: sectionIdentity,
-                modalFocusScopePath: modalFocusScopePath,
-                ownerNodeID: node.viewNodeID, ownerIdentity: node.identity))
-          }
-        }
-
-        // Assistive operations have their own scope, independent of the role
-        // and keyboard traversal. Runtime dispatch still checks enabled state,
-        // read-only policy, owner currency, and the active modal boundary.
-        if node.semanticMetadata.accessibilityControl?.actions.isEmpty == false,
-          // Ordinary keyboard targets already publish this owner and scope.
-          // Static/custom-role and disabled controls need an assistive route.
-          !participatesInTopLevelFocus || !interactionsEnabled,
-          !sealingParentOnChain
-        {
-          accessibilityActionRegions.append(
-            FocusRegion(
-              identity: node.identity, rect: semanticBounds(for: node),
-              focusInteractions: .automatic, scopePath: scopePath, sectionIdentity: sectionIdentity,
-              modalFocusScopePath: modalFocusScopePath,
-              ownerNodeID: node.viewNodeID, ownerIdentity: node.identity))
-        }
-
-        if node.semanticMetadata.accessibilityStructure?.isVirtual == true {
-          guard interactionsEnabled, !sealingParentOnChain else { return }
-          if participatesInTopLevelFocus {
-            accessibilityActionRegions.append(
-              FocusRegion(
-                identity: node.identity, rect: semanticBounds(for: node),
-                focusInteractions: node.semanticMetadata.focusInteractions,
-                scopePath: scopePath, sectionIdentity: sectionIdentity,
-                modalFocusScopePath: modalFocusScopePath,
-                ownerNodeID: node.viewNodeID, ownerIdentity: node.identity))
-          }
-          var ignoredPointerRegions: [InteractionRegion] = []
-          appendPayloadSemantics(
-            for: node, scopePath: scopePath, sectionIdentity: sectionIdentity,
-            modalFocusScopePath: modalFocusScopePath, clippedTo: clipRect,
-            sealingParentOnChain: false, allowsPointerHitTesting: false,
-            interactionRegions: &ignoredPointerRegions,
-            focusRegions: &accessibilityActionRegions, nextHitTestOrder: &nextHitTestOrder)
-          return
-        }
-
-        if isEnabled, let space = node.semanticMetadata.namedCoordinateSpace {
-          namedCoordinateSpaces[space] = node.bounds
-        }
-
-        // A command/chrome host (Role A) is a focus scope but not a focus
-        // target — it does not participate in top-level focus, so it never
-        // reaches the focus-region emission below. Record its scope chain
-        // separately for the active/visible context. Its descendants stay
-        // reachable unless it also seals (a `.sealed` Panel), which the walk's
-        // `sealingParentOnChain` already enforces.
-        if node.semanticMetadata.isCommandHost, interactionsEnabled, !sealingParentOnChain {
-          commandHostScopePaths.append(scopePath)
-        }
-
-        let focusEnabled =
-          interactionsEnabled
-          || (node.semanticMetadata.allowsFocusWhenDisabled
-            && !interactionsDisabledOnChain
-            && node.semanticMetadata.interactionAvailability.isEnabled)
-        if participatesInTopLevelFocus, focusEnabled, !sealingParentOnChain {
-          focusRegions.append(
-            FocusRegion(
-              identity: node.identity,
-              rect: semanticBounds(for: node),
-              focusInteractions: node.semanticMetadata.focusInteractions,
-              scopePath: scopePath,
-              sectionIdentity: sectionIdentity,
-              modalFocusScopePath: modalFocusScopePath,
-              ownerNodeID: node.viewNodeID,
-              ownerIdentity: node.identity,
-              collectionFocusTarget: node.semanticMetadata.hostedCollectionContainer?.focusTarget
-            )
-          )
-        }
-
-        if interactionsEnabled
-          && allowsPointerHitTesting
-          && (participatesInTopLevelFocus
-            || node.semanticMetadata.participatesInPointerHitTesting)
-        {
-          let computedRect = interactionRect(for: node, clippedTo: clipRect)
-          let explicitPath = transformedExplicitInteractionPath(for: node)
-          let pathRect = explicitPath.flatMap { interactionRect(for: $0, clippedTo: clipRect) }
-          let finalRect =
-            pathRect
-            ?? transformedExplicitInteractionRect(for: node)
-            ?? computedRect
-          if let finalRect {
-            interactionRegions.append(
-              InteractionRegion(
-                identity: node.identity,
-                rect: finalRect,
-                routeID: routeID,
-                hitTestOrder: order,
-                captureOnPress: node.semanticMetadata.captureOnPress,
-                contentShape: explicitPath,
-                pointerGesturePriority: node.semanticMetadata.pointerGesturePriority
-              )
-            )
-          }
-        }
-
-        if interactionsEnabled {
-          appendPayloadSemantics(
-            for: node,
-            scopePath: scopePath,
-            sectionIdentity: sectionIdentity,
-            modalFocusScopePath: modalFocusScopePath,
-            clippedTo: clipRect,
-            sealingParentOnChain: sealingParentOnChain,
-            allowsPointerHitTesting: allowsPointerHitTesting,
-            interactionRegions: &interactionRegions,
-            focusRegions: &focusRegions,
-            nextHitTestOrder: &nextHitTestOrder
-          )
-        }
-
-        if let scrollRole = node.semanticMetadata.scrollRole {
-          var route = ScrollRoute(
-            identity: node.identity,
-            viewNodeID: node.viewNodeID,
-            viewportRect: node.scrollViewportRect ?? node.bounds,
-            contentBounds: node.contentBounds,
-            structuralHostChain: context.structuralHostChain
-          )
-          route.reducesMotion = node.environmentSnapshot.style.renderingReduceMotion
-          route.scrollAnchorCorrection =
-            node.children.first?.placementMetadata.scrollAnchorCorrection
-          route.collectionScrollPosition =
-            node.hostedTableVisibleLayout?.scrollPosition
-            ?? node.hostedListVisibleLayout?.scrollPosition
-          route.collectionMaximumAnchorRow =
-            node.hostedTableVisibleLayout?.maximumAnchorRow
-            ?? node.hostedListVisibleLayout?.maximumAnchorRow
-          route.collectionScrollLayout =
-            node.hostedTableVisibleLayout?.scrollMetadata?.navigation
-            ?? node.hostedListVisibleLayout?.scrollMetadata?.navigation
-          route.collectionInteractionRows =
-            node.semanticMetadata.hostedCollectionContainer?.interactionRows
-          // A disabled scroll view still answers programmatic commands; only
-          // interactive input honours `.disabled` (STUI-1317).
-          programmaticScrollRoutes.append(route)
-          if interactionsEnabled {
-            scrollRoutes.append(route)
-            selectionRoutes.append(
-              SelectionRoute(identity: node.identity, role: scrollRole)
-            )
-          }
-        }
+        collectOnEntry(
+          node, context: context, order: order, nextHitTestOrder: &nextHitTestOrder,
+          into: &collection)
       },
       postVisit: { node, context, nextHitTestOrder in
-        defer { _ = focusAncestors.popLast() }
-        let interactionStart = interactionRegions.count
-        defer {
-          constrainInteractions(&interactionRegions, from: interactionStart, context: context)
-        }
-        defer {
-          if let anchor = node.layoutMetadata.focusOrderAnchor,
-            let start = anchoredFocusStarts.removeValue(forKey: node.identity)
-          {
-            anchoredFocusGroups.append((anchor, focusRegions[start...].map(\.identity)))
-          }
-        }
-        guard node.semanticMetadata.accessibilityStructure?.isVirtual != true else { return }
-        let scopePath = context.scopePath
-        let sectionIdentity = context.sectionIdentity
-        let modalFocusScopePath = context.modalFocusScopePath
-        let clipRect = context.clipRect
-        let sealingParentOnChain = context.sealingParentOnChain
-        let interactionsDisabledOnChain = context.interactionsDisabledOnChain
-        let allowsPointerHitTesting =
-          !context.hitTestingDisabledOnChain
-          && node.semanticMetadata.allowsHitTesting
-        guard node.environmentSnapshot.style.isEnabled else {
-          return
-        }
-
-        if !sealingParentOnChain
-          && !interactionsDisabledOnChain
-          && node.semanticMetadata.interactionAvailability.isEnabled
-        {
-          appendScrollIndicatorSemantics(
-            for: node,
-            scopePath: scopePath,
-            sectionIdentity: sectionIdentity,
-            modalFocusScopePath: modalFocusScopePath,
-            clippedTo: clipRect,
-            allowsPointerHitTesting: allowsPointerHitTesting,
-            interactionRegions: &interactionRegions,
-            focusRegions: &focusRegions,
-            nextHitTestOrder: &nextHitTestOrder
-          )
-        }
+        collectOnExit(
+          node, context: context, nextHitTestOrder: &nextHitTestOrder, into: &collection)
       }
     )
-
-    for group in anchoredFocusGroups {
-      let anchor = focusSourceOwners[group.anchor] ?? group.anchor
-      let members = Set(group.identities)
-      let inserted = focusRegions.filter { members.contains($0.identity) }
-      guard !inserted.isEmpty, !members.contains(anchor),
-        focusRegions.contains(where: { $0.identity == anchor || $0.ownerIdentity == anchor })
-      else { continue }
-      focusRegions.removeAll { members.contains($0.identity) }
-      if let index = focusRegions.lastIndex(where: {
-        $0.identity == anchor || $0.ownerIdentity == anchor
-      }) {
-        focusRegions.insert(contentsOf: inserted, at: index + 1)
-      }
-    }
-    let activeCommandScopePath = resolveActiveCommandScopePath(from: commandHostScopePaths)
+    applyFocusOrderAnchors(to: &collection)
+    let activeCommandScopePath = resolveActiveCommandScopePath(
+      from: collection.commandHostScopePaths)
 
     let scrollTargets = scrollTargets(from: placed)
+    let activeAccessibilityModal = collection.activeAccessibilityModal
     let accessibilityExtraction = accessibilityNodesAndVisualLabelRoutes(
       from: placed,
-      focusRegions: focusRegions + accessibilityActionRegions,
+      focusRegions: collection.focusRegions + collection.accessibilityActionRegions,
       modalScopeIdentities: activeAccessibilityModal.map { active in
-        Set(modalNodes.filter { $0.scope == active }.map(\.identity))
+        Set(collection.modalNodes.filter { $0.scope == active }.map(\.identity))
       }
     )
     let accessibilityWarnings =
@@ -364,22 +113,381 @@ package struct SemanticExtractor: Sendable {
       ) : []
 
     var snapshot = SemanticSnapshot(
-      interactionRegions: interactionRegions,
-      focusRegions: focusRegions,
-      scrollRoutes: scrollRoutes,
+      interactionRegions: collection.interactionRegions,
+      focusRegions: collection.focusRegions,
+      scrollRoutes: collection.scrollRoutes,
       scrollTargets: scrollTargets,
-      selectionRoutes: selectionRoutes,
-      namedCoordinateSpaces: namedCoordinateSpaces,
+      selectionRoutes: collection.selectionRoutes,
+      namedCoordinateSpaces: collection.namedCoordinateSpaces,
       accessibilityNodes: accessibilityExtraction.nodes,
       accessibilityWarnings: accessibilityWarnings,
       activeCommandScopePath: activeCommandScopePath
     )
     snapshot.activeModalScopePath = activeAccessibilityModal
-    snapshot.mountedModalScopePaths = Set(modalNodes.map(\.scope))
-    snapshot.paragraphs = paragraphs
-    snapshot.accessibilityActionRegions = accessibilityActionRegions
-    snapshot.programmaticScrollRoutes = programmaticScrollRoutes
+    snapshot.mountedModalScopePaths = Set(collection.modalNodes.map(\.scope))
+    snapshot.paragraphs = collection.paragraphs
+    snapshot.accessibilityActionRegions = collection.accessibilityActionRegions
+    snapshot.programmaticScrollRoutes = collection.programmaticScrollRoutes
     return snapshot
+  }
+
+  /// Collects what a node publishes on the way down the tree, before its
+  /// children: its assistive action regions, focus region, interaction
+  /// region, payload routes and scroll route.
+  private func collectOnEntry(
+    _ node: PlacedNode,
+    context: VisitContext,
+    order: Int,
+    nextHitTestOrder: inout Int,
+    into collection: inout SemanticCollection
+  ) {
+    let interactionStart = collection.interactionRegions.count
+    let focusStart = collection.focusRegions.count
+    defer {
+      let owner =
+        collection.focusRegions[focusStart...].first { $0.identity == node.identity }?.identity
+        ?? collection.focusAncestors.last.flatMap { $0 }
+      collection.focusAncestors.append(owner)
+      collection.focusSourceOwners[node.identity] = owner
+      constrainInteractions(
+        &collection.interactionRegions, from: interactionStart, context: context)
+    }
+    if node.layoutMetadata.focusOrderAnchor != nil {
+      collection.anchoredFocusStarts[node.identity] = collection.focusRegions.count
+    }
+    if let path = context.modalFocusScopePath {
+      collection.modalNodes.append((node.identity, path))
+      if path.count >= (collection.activeAccessibilityModal?.count ?? 0) {
+        collection.activeAccessibilityModal = path
+      }
+    }
+    if node.semanticMetadata.isParagraph,
+      let rect = interactionRect(for: node, clippedTo: context.clipRect)
+    {
+      collection.paragraphs.append(.init(identity: node.identity, rect: rect))
+    }
+    let availability = NodeAvailability(of: node, context: context)
+
+    appendAccessibilityActionRegions(
+      for: node, context: context, availability: availability, into: &collection)
+    if node.semanticMetadata.accessibilityStructure?.isVirtual == true {
+      appendVirtualSemantics(
+        for: node, context: context, availability: availability,
+        nextHitTestOrder: &nextHitTestOrder, into: &collection)
+      return
+    }
+
+    if availability.isEnabled, let space = node.semanticMetadata.namedCoordinateSpace {
+      collection.namedCoordinateSpaces[space] = node.bounds
+    }
+
+    // A command/chrome host (Role A) is a focus scope but not a focus
+    // target — it does not participate in top-level focus, so it never
+    // reaches the focus-region emission below. Record its scope chain
+    // separately for the active/visible context. Its descendants stay
+    // reachable unless it also seals (a `.sealed` Panel), which the walk's
+    // `sealingParentOnChain` already enforces.
+    if node.semanticMetadata.isCommandHost, availability.interactionsEnabled,
+      !context.sealingParentOnChain
+    {
+      collection.commandHostScopePaths.append(context.scopePath)
+    }
+
+    appendFocusRegion(for: node, context: context, availability: availability, into: &collection)
+    appendInteractionRegion(
+      for: node, context: context, availability: availability, order: order, into: &collection)
+    if availability.interactionsEnabled {
+      appendPayloadSemantics(
+        for: node,
+        scopePath: context.scopePath,
+        sectionIdentity: context.sectionIdentity,
+        modalFocusScopePath: context.modalFocusScopePath,
+        clippedTo: context.clipRect,
+        sealingParentOnChain: context.sealingParentOnChain,
+        allowsPointerHitTesting: availability.allowsPointerHitTesting,
+        interactionRegions: &collection.interactionRegions,
+        focusRegions: &collection.focusRegions,
+        nextHitTestOrder: &nextHitTestOrder
+      )
+    }
+    appendScrollRoute(for: node, context: context, availability: availability, into: &collection)
+  }
+
+  /// Appends the routes assistive technology acts through that keyboard
+  /// traversal does not already publish: a collection's navigator or reviewed
+  /// row, a row's selection action, a tab view's tabs, and a control's own
+  /// assistive operations.
+  private func appendAccessibilityActionRegions(
+    for node: PlacedNode,
+    context: VisitContext,
+    availability: NodeAvailability,
+    into collection: inout SemanticCollection
+  ) {
+    let sealingParentOnChain = context.sealingParentOnChain
+    if !sealingParentOnChain {
+      let navigator = node.semanticMetadata.accessibilityStructure?.collectionNavigation
+      let review = node.semanticMetadata.hostedCollectionItem?.review
+      if let identity = navigator?.identity ?? review?.identity,
+        let rect = interactionRect(for: node, clippedTo: context.clipRect)
+      {
+        collection.accessibilityActionRegions.append(
+          FocusRegion(
+            identity: identity, rect: rect, focusInteractions: .automatic,
+            scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
+            modalFocusScopePath: context.modalFocusScopePath,
+            ownerNodeID: review?.ownerNodeID ?? node.viewNodeID, ownerIdentity: node.identity))
+      }
+    }
+
+    if let selection = node.semanticMetadata.hostedCollectionItem?.selection,
+      availability.interactionsEnabled, !sealingParentOnChain,
+      let rect = interactionRect(for: node, clippedTo: context.clipRect)
+    {
+      collection.accessibilityActionRegions.append(
+        FocusRegion(
+          identity: selection.actionIdentity, rect: rect, focusInteractions: .activate,
+          scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
+          modalFocusScopePath: context.modalFocusScopePath,
+          ownerNodeID: selection.ownerNodeID, ownerIdentity: selection.actionIdentity))
+    }
+
+    if let tabs = node.semanticMetadata.accessibilityStructure?.tabs, !sealingParentOnChain {
+      for tab in tabs {
+        collection.accessibilityActionRegions.append(
+          FocusRegion(
+            identity: tab.identity, rect: semanticBounds(for: node),
+            focusInteractions: .activate,
+            scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
+            modalFocusScopePath: context.modalFocusScopePath,
+            ownerNodeID: node.viewNodeID, ownerIdentity: node.identity))
+      }
+    }
+
+    // Assistive operations have their own scope, independent of the role
+    // and keyboard traversal. Runtime dispatch still checks enabled state,
+    // read-only policy, owner currency, and the active modal boundary.
+    if node.semanticMetadata.accessibilityControl?.actions.isEmpty == false,
+      // Ordinary keyboard targets already publish this owner and scope.
+      // Static/custom-role and disabled controls need an assistive route.
+      !availability.participatesInTopLevelFocus || !availability.interactionsEnabled,
+      !sealingParentOnChain
+    {
+      collection.accessibilityActionRegions.append(
+        FocusRegion(
+          identity: node.identity, rect: semanticBounds(for: node),
+          focusInteractions: .automatic, scopePath: context.scopePath,
+          sectionIdentity: context.sectionIdentity,
+          modalFocusScopePath: context.modalFocusScopePath,
+          ownerNodeID: node.viewNodeID, ownerIdentity: node.identity))
+    }
+  }
+
+  /// Collects a virtual accessibility node: one that exists for assistive
+  /// technology only. Its focus and payload routes are assistive action
+  /// regions, and it publishes no pointer region at all.
+  private func appendVirtualSemantics(
+    for node: PlacedNode,
+    context: VisitContext,
+    availability: NodeAvailability,
+    nextHitTestOrder: inout Int,
+    into collection: inout SemanticCollection
+  ) {
+    guard availability.interactionsEnabled, !context.sealingParentOnChain else { return }
+    if availability.participatesInTopLevelFocus {
+      collection.accessibilityActionRegions.append(
+        FocusRegion(
+          identity: node.identity, rect: semanticBounds(for: node),
+          focusInteractions: node.semanticMetadata.focusInteractions,
+          scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
+          modalFocusScopePath: context.modalFocusScopePath,
+          ownerNodeID: node.viewNodeID, ownerIdentity: node.identity))
+    }
+    var ignoredPointerRegions: [InteractionRegion] = []
+    appendPayloadSemantics(
+      for: node, scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
+      modalFocusScopePath: context.modalFocusScopePath, clippedTo: context.clipRect,
+      sealingParentOnChain: false, allowsPointerHitTesting: false,
+      interactionRegions: &ignoredPointerRegions,
+      focusRegions: &collection.accessibilityActionRegions,
+      nextHitTestOrder: &nextHitTestOrder)
+  }
+
+  /// Appends the node's keyboard focus region, when it takes top-level focus.
+  private func appendFocusRegion(
+    for node: PlacedNode,
+    context: VisitContext,
+    availability: NodeAvailability,
+    into collection: inout SemanticCollection
+  ) {
+    let focusEnabled =
+      availability.interactionsEnabled
+      || (node.semanticMetadata.allowsFocusWhenDisabled
+        && !context.interactionsDisabledOnChain
+        && node.semanticMetadata.interactionAvailability.isEnabled)
+    guard availability.participatesInTopLevelFocus, focusEnabled, !context.sealingParentOnChain
+    else { return }
+    collection.focusRegions.append(
+      FocusRegion(
+        identity: node.identity,
+        rect: semanticBounds(for: node),
+        focusInteractions: node.semanticMetadata.focusInteractions,
+        scopePath: context.scopePath,
+        sectionIdentity: context.sectionIdentity,
+        modalFocusScopePath: context.modalFocusScopePath,
+        ownerNodeID: node.viewNodeID,
+        ownerIdentity: node.identity,
+        collectionFocusTarget: node.semanticMetadata.hostedCollectionContainer?.focusTarget
+      )
+    )
+  }
+
+  /// Appends the node's pointer region: its authored content shape when it
+  /// has one, else its clipped bounds.
+  private func appendInteractionRegion(
+    for node: PlacedNode,
+    context: VisitContext,
+    availability: NodeAvailability,
+    order: Int,
+    into collection: inout SemanticCollection
+  ) {
+    guard
+      availability.interactionsEnabled
+        && availability.allowsPointerHitTesting
+        && (availability.participatesInTopLevelFocus
+          || node.semanticMetadata.participatesInPointerHitTesting)
+    else { return }
+    let computedRect = interactionRect(for: node, clippedTo: context.clipRect)
+    let explicitPath = transformedExplicitInteractionPath(for: node)
+    let pathRect = explicitPath.flatMap { interactionRect(for: $0, clippedTo: context.clipRect) }
+    let finalRect =
+      pathRect
+      ?? transformedExplicitInteractionRect(for: node)
+      ?? computedRect
+    guard let finalRect else { return }
+    collection.interactionRegions.append(
+      InteractionRegion(
+        identity: node.identity,
+        rect: finalRect,
+        routeID: primaryRouteID(
+          for: node.semanticMetadata.explicitRouteIdentity ?? node.identity,
+          ownerNodeID: node.viewNodeID
+        ),
+        hitTestOrder: order,
+        captureOnPress: node.semanticMetadata.captureOnPress,
+        contentShape: explicitPath,
+        pointerGesturePriority: node.semanticMetadata.pointerGesturePriority
+      )
+    )
+  }
+
+  /// Appends the scroll route of a scrolling node, with the collection layout
+  /// facts a hosted list or table published.
+  private func appendScrollRoute(
+    for node: PlacedNode,
+    context: VisitContext,
+    availability: NodeAvailability,
+    into collection: inout SemanticCollection
+  ) {
+    guard let scrollRole = node.semanticMetadata.scrollRole else { return }
+    var route = ScrollRoute(
+      identity: node.identity,
+      viewNodeID: node.viewNodeID,
+      viewportRect: node.scrollViewportRect ?? node.bounds,
+      contentBounds: node.contentBounds,
+      structuralHostChain: context.structuralHostChain
+    )
+    route.reducesMotion = node.environmentSnapshot.style.renderingReduceMotion
+    route.scrollAnchorCorrection =
+      node.children.first?.placementMetadata.scrollAnchorCorrection
+    route.collectionScrollPosition =
+      node.hostedTableVisibleLayout?.scrollPosition
+      ?? node.hostedListVisibleLayout?.scrollPosition
+    route.collectionMaximumAnchorRow =
+      node.hostedTableVisibleLayout?.maximumAnchorRow
+      ?? node.hostedListVisibleLayout?.maximumAnchorRow
+    route.collectionScrollLayout =
+      node.hostedTableVisibleLayout?.scrollMetadata?.navigation
+      ?? node.hostedListVisibleLayout?.scrollMetadata?.navigation
+    route.collectionInteractionRows =
+      node.semanticMetadata.hostedCollectionContainer?.interactionRows
+    // A disabled scroll view still answers programmatic commands; only
+    // interactive input honours `.disabled` (STUI-1317).
+    collection.programmaticScrollRoutes.append(route)
+    if availability.interactionsEnabled {
+      collection.scrollRoutes.append(route)
+      collection.selectionRoutes.append(
+        SelectionRoute(identity: node.identity, role: scrollRole)
+      )
+    }
+  }
+
+  /// Collects what a node publishes on the way back up the tree, after its
+  /// children: its scroll indicators, which sit above its content.
+  private func collectOnExit(
+    _ node: PlacedNode,
+    context: VisitContext,
+    nextHitTestOrder: inout Int,
+    into collection: inout SemanticCollection
+  ) {
+    defer { _ = collection.focusAncestors.popLast() }
+    let interactionStart = collection.interactionRegions.count
+    defer {
+      constrainInteractions(
+        &collection.interactionRegions, from: interactionStart, context: context)
+    }
+    defer {
+      if let anchor = node.layoutMetadata.focusOrderAnchor,
+        let start = collection.anchoredFocusStarts.removeValue(forKey: node.identity)
+      {
+        collection.anchoredFocusGroups.append(
+          (anchor, collection.focusRegions[start...].map(\.identity)))
+      }
+    }
+    guard node.semanticMetadata.accessibilityStructure?.isVirtual != true else { return }
+    let allowsPointerHitTesting =
+      !context.hitTestingDisabledOnChain
+      && node.semanticMetadata.allowsHitTesting
+    guard node.environmentSnapshot.style.isEnabled else {
+      return
+    }
+
+    if !context.sealingParentOnChain
+      && !context.interactionsDisabledOnChain
+      && node.semanticMetadata.interactionAvailability.isEnabled
+    {
+      appendScrollIndicatorSemantics(
+        for: node,
+        scopePath: context.scopePath,
+        sectionIdentity: context.sectionIdentity,
+        modalFocusScopePath: context.modalFocusScopePath,
+        clippedTo: context.clipRect,
+        allowsPointerHitTesting: allowsPointerHitTesting,
+        interactionRegions: &collection.interactionRegions,
+        focusRegions: &collection.focusRegions,
+        nextHitTestOrder: &nextHitTestOrder
+      )
+    }
+  }
+
+  /// Moves each group of focus regions authored with a focus-order anchor to
+  /// sit directly after the anchor's own regions in traversal order.
+  private func applyFocusOrderAnchors(to collection: inout SemanticCollection) {
+    for group in collection.anchoredFocusGroups {
+      let anchor = collection.focusSourceOwners[group.anchor] ?? group.anchor
+      let members = Set(group.identities)
+      let inserted = collection.focusRegions.filter { members.contains($0.identity) }
+      guard !inserted.isEmpty, !members.contains(anchor),
+        collection.focusRegions.contains(where: {
+          $0.identity == anchor || $0.ownerIdentity == anchor
+        })
+      else { continue }
+      collection.focusRegions.removeAll { members.contains($0.identity) }
+      if let index = collection.focusRegions.lastIndex(where: {
+        $0.identity == anchor || $0.ownerIdentity == anchor
+      }) {
+        collection.focusRegions.insert(contentsOf: inserted, at: index + 1)
+      }
+    }
   }
 
   package func extract(

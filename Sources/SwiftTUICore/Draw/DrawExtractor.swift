@@ -48,6 +48,17 @@ private struct DrawPhaseProjection {
   var hostedTableColumnWidths: [Int]?
   var hostedListVisibleLayout: ListVisibleLayout?
   var hostedTableVisibleLayout: TableVisibleLayout?
+
+  /// Whether the node is a rule, which draws its own line and so takes
+  /// neither a border stroke nor a border-inset background.
+  var drawsRule: Bool {
+    switch drawPayload {
+    case .rule:
+      true
+    default:
+      false
+    }
+  }
 }
 
 private enum ExtractionStep {
@@ -193,111 +204,206 @@ extension DrawExtractor {
     inheritedOpacity: Double
   ) -> DrawNode {
     let projection = drawPhaseProjection(from: placed)
-    let identity = projection.identity
-    let environmentSnapshot = projection.environmentSnapshot
     let bounds = projection.bounds
-    let layoutMetadata = projection.layoutMetadata
     let drawMetadata = projection.drawMetadata
-    let drawEffects = projection.drawEffects.removingIdlePlacement
-    let drawPayload = projection.drawPayload
-    // The multiplicative cascade: every command this node emits carries the
-    // product of the ancestor chain's `.opacity` factors including its own.
-    // An unfaded tree (`effectiveOpacity == 1`) emits byte-identical commands
-    // to the uncascaded output. Text styles always carried the node's own
-    // factor, so they take `effectiveOpacity` directly; shape styles carried
-    // no factor at all (`.opacity` on a shape leaf was silently dropped) and
-    // gain it through the multiplicative `AnyShapeStyle.opacity` wrap.
-    let authoredOpacity = inheritedOpacity * (drawMetadata.explicitOpacity ?? 1)
+    let effectiveOpacity = effectiveOpacity(of: projection, inheritedOpacity: inheritedOpacity)
+
+    // `commands` paint before the node's children and `postCommands` after
+    // them.
+    var commands: [DrawCommand] = []
+    appendBackgroundFill(
+      to: &commands, projection: projection, effectiveOpacity: effectiveOpacity,
+      inheritedBorderMask: inheritedBorderMask)
+    appendPayloadCommands(
+      to: &commands, projection: projection, effectiveOpacity: effectiveOpacity)
+    var postCommands = appendScrollIndicators(
+      to: &commands, projection: projection, children: children,
+      effectiveOpacity: effectiveOpacity)
+    appendBorderStroke(to: &commands, projection: projection, effectiveOpacity: effectiveOpacity)
+
+    // Inset-placement border commands must paint AFTER the child's own
+    // content, because their edge glyphs overdraw the outermost rows and
+    // columns of the child's frame.  Outset placements do
+    // not overlap the child (outset grows the outer frame) and
+    // can safely paint before children.  Route inset borders into
+    // `postCommands` so the rasterizer's paint walk visits them after
+    // the subtree has been fully drawn.
+    let isolatedBorder = appendLayoutBorder(
+      to: &commands, postCommands: &postCommands, projection: projection,
+      effectiveOpacity: effectiveOpacity)
+
+    var clippedChildNodes = clippedChildren(
+      childNodes, projection: projection,
+      // Reserved tracks are outside the content viewport. Clip the content
+      // to that same rect so horizontal overflow cannot erase either thumb.
+      scrollContentClip: drawMetadata.scrollIndicatorAppearance != nil
+        ? placed.scrollViewportRect : nil)
+    // A node faded to nothing paints nothing, as in SwiftUI. A cell holds one
+    // glyph, so a glyph written at zero opacity would still erase the content
+    // beneath it.
+    let paints = effectiveOpacity > 0
+    if paints, let border = isolatedBorder {
+      // Like its command, an isolated inset border paints after the node's
+      // children and an outset one before them.
+      clippedChildNodes.insert(
+        border.node, at: border.placement == .inset ? clippedChildNodes.endIndex : 0)
+    }
+    return DrawNode(
+      viewNodeID: projection.viewNodeID,
+      identity: projection.identity,
+      environmentSnapshot: projection.environmentSnapshot,
+      bounds: bounds,
+      clipBounds: clipBounds(of: projection),
+      metadata: drawMetadata,
+      drawEffects: projection.drawEffects.removingIdlePlacement,
+      commands: paints
+        ? maskedBackgroundCommands(
+          commands,
+          in: bounds,
+          inheritedBorderMask: inheritedBorderMask,
+          isInBackgroundSubtree: isInBackgroundSubtree
+        ) : [],
+      postCommands: paints ? postCommands : [],
+      children: clippedChildNodes,
+      hasInheritedDrawContext: inheritedBorderMask != nil || isInBackgroundSubtree,
+      isTransient: projection.isTransient
+    )
+  }
+
+  /// The opacity every command the node emits carries.
+  ///
+  /// The multiplicative cascade: every command this node emits carries the
+  /// product of the ancestor chain's `.opacity` factors including its own.
+  /// An unfaded tree (`effectiveOpacity == 1`) emits byte-identical commands
+  /// to the uncascaded output. Text styles always carried the node's own
+  /// factor, so they take `effectiveOpacity` directly; shape styles carried
+  /// no factor at all (`.opacity` on a shape leaf was silently dropped) and
+  /// gain it through the multiplicative `AnyShapeStyle.opacity` wrap.
+  private func effectiveOpacity(
+    of projection: DrawPhaseProjection,
+    inheritedOpacity: Double
+  ) -> Double {
+    let authoredOpacity = inheritedOpacity * (projection.drawMetadata.explicitOpacity ?? 1)
     // Preserve zero/hidden and disabled content. Children still inherit the
     // authored cascade so a scoped preference override can restore its fade.
-    let effectiveOpacity =
-      environmentSnapshot.style.accessibilityPreferences.reduceTransparency == true
-        && environmentSnapshot.style.isEnabled && authoredOpacity > 0 ? 1 : authoredOpacity
-    func faded(_ style: AnyShapeStyle) -> AnyShapeStyle {
-      effectiveOpacity == 1 ? style : style.opacity(effectiveOpacity)
-    }
-    var commands: [DrawCommand] = []
-    let drawsRule: Bool
+    let style = projection.environmentSnapshot.style
+    return style.accessibilityPreferences.reduceTransparency == true
+      && style.isEnabled && authoredOpacity > 0 ? 1 : authoredOpacity
+  }
 
-    switch drawPayload {
-    case .rule:
-      drawsRule = true
-    default:
-      drawsRule = false
-    }
+  private func faded(_ style: AnyShapeStyle, by effectiveOpacity: Double) -> AnyShapeStyle {
+    effectiveOpacity == 1 ? style : style.opacity(effectiveOpacity)
+  }
 
-    if let backgroundStyle = drawMetadata.backgroundStyle {
-      let defaultFillMode: ShapeFillMode =
-        if let borderStrokeStyle = drawMetadata.borderStrokeStyle,
-          drawMetadata.borderShapeStyle != nil,
-          !drawsRule
-        {
-          .interior(strokeWidth: borderStrokeStyle.legacyLineWidth)
-        } else if drawMetadata.borderShapeStyle != nil, !drawsRule {
-          .interior(strokeWidth: 1)
-        } else {
-          .full
-        }
-      let maskedBackgroundFill = maskedBackgroundFillCommand(
-        bounds: bounds,
-        style: faded(backgroundStyle),
-        defaultMode: defaultFillMode,
-        inheritedBorderMask: inheritedBorderMask
+  /// Appends the node's background fill, inset to sit inside its own border
+  /// when it has one.
+  private func appendBackgroundFill(
+    to commands: inout [DrawCommand],
+    projection: DrawPhaseProjection,
+    effectiveOpacity: Double,
+    inheritedBorderMask: BorderMask?
+  ) {
+    guard let backgroundStyle = projection.drawMetadata.backgroundStyle else { return }
+    let drawsRule = projection.drawsRule
+    let defaultFillMode: ShapeFillMode =
+      if let borderStrokeStyle = projection.drawMetadata.borderStrokeStyle,
+        projection.drawMetadata.borderShapeStyle != nil,
+        !drawsRule
+      {
+        .interior(strokeWidth: borderStrokeStyle.legacyLineWidth)
+      } else if projection.drawMetadata.borderShapeStyle != nil, !drawsRule {
+        .interior(strokeWidth: 1)
+      } else {
+        .full
+      }
+    let maskedBackgroundFill = maskedBackgroundFillCommand(
+      bounds: projection.bounds,
+      style: faded(backgroundStyle, by: effectiveOpacity),
+      defaultMode: defaultFillMode,
+      inheritedBorderMask: inheritedBorderMask
+    )
+    commands.append(
+      .fill(
+        bounds: maskedBackgroundFill.bounds,
+        geometry: maskedBackgroundFill.geometry,
+        insetAmount: maskedBackgroundFill.insetAmount,
+        style: maskedBackgroundFill.style,
+        mode: maskedBackgroundFill.mode
       )
-      commands.append(
-        .fill(
-          bounds: maskedBackgroundFill.bounds,
-          geometry: maskedBackgroundFill.geometry,
-          insetAmount: maskedBackgroundFill.insetAmount,
-          style: maskedBackgroundFill.style,
-          mode: maskedBackgroundFill.mode
-        )
-      )
-    }
+    )
+  }
 
-    switch drawPayload {
+  /// Appends the node's scroll indicators when they reserve their own space,
+  /// and returns them instead when they overlay the content: an overlaid
+  /// thumb paints after content so text cannot erase it.
+  private func appendScrollIndicators(
+    to commands: inout [DrawCommand],
+    projection: DrawPhaseProjection,
+    children: [PlacedNode],
+    effectiveOpacity: Double
+  ) -> [DrawCommand] {
+    let indicatorCommands = scrollIndicatorCommands(
+      bounds: projection.bounds,
+      drawMetadata: projection.drawMetadata,
+      children: children,
+      effectiveOpacity: effectiveOpacity
+    )
+    if projection.drawMetadata.scrollIndicatorAppearance?.reservesSpace == false {
+      return indicatorCommands
+    }
+    commands.append(contentsOf: indicatorCommands)
+    return []
+  }
+
+  /// Appends the stroke of a node that names a border paint. A rule draws
+  /// its own line instead.
+  private func appendBorderStroke(
+    to commands: inout [DrawCommand],
+    projection: DrawPhaseProjection,
+    effectiveOpacity: Double
+  ) {
+    guard let borderShapeStyle = projection.drawMetadata.borderShapeStyle,
+      !projection.drawsRule
+    else { return }
+    commands.append(
+      .stroke(
+        bounds: projection.bounds,
+        geometry: .rectangle,
+        insetAmount: 0,
+        style: faded(borderShapeStyle, by: effectiveOpacity),
+        // Control chrome that names a border paint but no stroke keeps its
+        // rounded corners. The public default stroke is square.
+        strokeStyle: projection.drawMetadata.borderStrokeStyle ?? .rounded,
+        strokeBorder: true,
+        backgroundStyle: nil
+      )
+    )
+  }
+
+  /// Appends the commands that draw the node's own payload.
+  private func appendPayloadCommands(
+    to commands: inout [DrawCommand],
+    projection: DrawPhaseProjection,
+    effectiveOpacity: Double
+  ) {
+    let bounds = projection.bounds
+    switch projection.drawPayload {
     case .none:
       break
     case .text(let content):
-      if let roll = drawMetadata.textRoll, roll.isRolling, roll.text == content {
-        // A content-transition roll in flight: the intermediate glyphs of
-        // each column, per-column dimmed, as rich-text runs in the node's
-        // own style. Same cells, same layout as the plain string.
-        commands.append(
-          .richText(
-            bounds: bounds,
-            payload: TextRollRendering.payload(
-              for: roll,
-              style: textStyle(from: drawMetadata, effectiveOpacity: effectiveOpacity)
-            ),
-            lineLimit: layoutMetadata.lineLimit,
-            truncationMode: layoutMetadata.textTruncationMode ?? .tail,
-            wrappingStrategy: layoutMetadata.textWrappingStrategy ?? .wordBoundary
-          )
-        )
-      } else {
-        commands.append(
-          .text(
-            bounds: bounds,
-            content: content,
-            style: textStyle(from: drawMetadata, effectiveOpacity: effectiveOpacity),
-            lineLimit: layoutMetadata.lineLimit,
-            truncationMode: layoutMetadata.textTruncationMode ?? .tail,
-            wrappingStrategy: layoutMetadata.textWrappingStrategy ?? .wordBoundary
-          )
-        )
-      }
+      commands.append(
+        textCommand(for: content, projection: projection, effectiveOpacity: effectiveOpacity))
     case .textFigure(let payload):
       let renderedFigure = TextFigureSupport.render(
         payload,
         boundsWidth: bounds.size.width,
-        environment: environmentSnapshot.style
+        environment: projection.environmentSnapshot.style
       )
       commands.append(
         .styledPreformattedText(
           bounds: bounds,
           lines: renderedFigure.styledLines,
-          style: textStyle(from: drawMetadata, effectiveOpacity: effectiveOpacity)
+          style: textStyle(from: projection.drawMetadata, effectiveOpacity: effectiveOpacity)
         )
       )
     case .richText(let payload):
@@ -305,9 +411,9 @@ extension DrawExtractor {
         .richText(
           bounds: bounds,
           payload: fadedRichTextPayload(payload, effectiveOpacity: effectiveOpacity),
-          lineLimit: layoutMetadata.lineLimit,
-          truncationMode: layoutMetadata.textTruncationMode ?? .tail,
-          wrappingStrategy: layoutMetadata.textWrappingStrategy ?? .wordBoundary
+          lineLimit: projection.layoutMetadata.lineLimit,
+          truncationMode: projection.layoutMetadata.textTruncationMode ?? .tail,
+          wrappingStrategy: projection.layoutMetadata.textWrappingStrategy ?? .wordBoundary
         )
       )
     case .image(let payload):
@@ -316,7 +422,7 @@ extension DrawExtractor {
       commands.append(
         .image(
           bounds: bounds,
-          identity: identity,
+          identity: projection.identity,
           payload: fadedPayload
         )
       )
@@ -342,49 +448,20 @@ extension DrawExtractor {
         )
       )
     case .shape(let payload):
-      switch payload.operation {
-      case .fill(let style, let mode):
-        commands.append(
-          .fill(
-            bounds: bounds,
-            geometry: payload.geometry,
-            insetAmount: payload.insetAmount,
-            style: faded(style ?? drawMetadata.foregroundStyle ?? .semantic(.foreground)),
-            mode: mode
-          )
-        )
-      case .stroke(let style, let strokeStyle, let strokeBorder, let backgroundStyle):
-        commands.append(
-          .stroke(
-            bounds: bounds,
-            geometry: payload.geometry,
-            insetAmount: payload.insetAmount,
-            style: faded(
-              style
-                ?? drawMetadata.borderShapeStyle
-                ?? drawMetadata.foregroundStyle
-                ?? .semantic(strokeBorder ? .separator : .foreground)
-            ),
-            strokeStyle: strokeStyle,
-            strokeBorder: strokeBorder,
-            backgroundStyle: fadedBorderBackground(
-              backgroundStyle,
-              effectiveOpacity: effectiveOpacity
-            )
-          )
-        )
-      }
+      commands.append(
+        shapeCommand(for: payload, projection: projection, effectiveOpacity: effectiveOpacity))
     case .rule(let strokeStyle):
       commands.append(
         .rule(
           bounds: bounds,
           style: faded(
-            drawMetadata.borderShapeStyle
-              ?? drawMetadata.foregroundStyle
-              ?? .semantic(.separator)
+            projection.drawMetadata.borderShapeStyle
+              ?? projection.drawMetadata.foregroundStyle
+              ?? .semantic(.separator),
+            by: effectiveOpacity
           ),
-          strokeStyle: strokeStyle ?? drawMetadata.borderStrokeStyle ?? .init(),
-          stackAxis: drawMetadata.leafStackAxis
+          strokeStyle: strokeStyle ?? projection.drawMetadata.borderStrokeStyle ?? .init(),
+          stackAxis: projection.drawMetadata.leafStackAxis
         )
       )
     case .canvas(let payload):
@@ -394,7 +471,7 @@ extension DrawExtractor {
         .canvas(
           bounds: bounds,
           payload: fadedPayload,
-          foregroundStyle: drawMetadata.foregroundStyle ?? .semantic(.foreground)
+          foregroundStyle: projection.drawMetadata.foregroundStyle ?? .semantic(.foreground)
         )
       )
     case .foreignSurface(let payload):
@@ -405,110 +482,173 @@ extension DrawExtractor {
         )
       )
     }
+  }
 
-    let indicatorCommands = scrollIndicatorCommands(
-      bounds: bounds,
-      drawMetadata: drawMetadata,
-      children: children,
-      effectiveOpacity: effectiveOpacity
+  private func textCommand(
+    for content: String,
+    projection: DrawPhaseProjection,
+    effectiveOpacity: Double
+  ) -> DrawCommand {
+    if let roll = projection.drawMetadata.textRoll, roll.isRolling, roll.text == content {
+      // A content-transition roll in flight: the intermediate glyphs of
+      // each column, per-column dimmed, as rich-text runs in the node's
+      // own style. Same cells, same layout as the plain string.
+      return .richText(
+        bounds: projection.bounds,
+        payload: TextRollRendering.payload(
+          for: roll,
+          style: textStyle(from: projection.drawMetadata, effectiveOpacity: effectiveOpacity)
+        ),
+        lineLimit: projection.layoutMetadata.lineLimit,
+        truncationMode: projection.layoutMetadata.textTruncationMode ?? .tail,
+        wrappingStrategy: projection.layoutMetadata.textWrappingStrategy ?? .wordBoundary
+      )
+    }
+    return .text(
+      bounds: projection.bounds,
+      content: content,
+      style: textStyle(from: projection.drawMetadata, effectiveOpacity: effectiveOpacity),
+      lineLimit: projection.layoutMetadata.lineLimit,
+      truncationMode: projection.layoutMetadata.textTruncationMode ?? .tail,
+      wrappingStrategy: projection.layoutMetadata.textWrappingStrategy ?? .wordBoundary
     )
-    if drawMetadata.scrollIndicatorAppearance?.reservesSpace != false {
-      commands.append(contentsOf: indicatorCommands)
-    }
+  }
 
-    if let borderShapeStyle = drawMetadata.borderShapeStyle, !drawsRule {
-      commands.append(
-        .stroke(
-          bounds: bounds,
-          geometry: .rectangle,
-          insetAmount: 0,
-          style: faded(borderShapeStyle),
-          // Control chrome that names a border paint but no stroke keeps its
-          // rounded corners. The public default stroke is square.
-          strokeStyle: drawMetadata.borderStrokeStyle ?? .rounded,
-          strokeBorder: true,
-          backgroundStyle: nil
+  private func shapeCommand(
+    for payload: ShapePayload,
+    projection: DrawPhaseProjection,
+    effectiveOpacity: Double
+  ) -> DrawCommand {
+    switch payload.operation {
+    case .fill(let style, let mode):
+      return .fill(
+        bounds: projection.bounds,
+        geometry: payload.geometry,
+        insetAmount: payload.insetAmount,
+        style: faded(
+          style ?? projection.drawMetadata.foregroundStyle ?? .semantic(.foreground),
+          by: effectiveOpacity),
+        mode: mode
+      )
+    case .stroke(let style, let strokeStyle, let strokeBorder, let backgroundStyle):
+      return .stroke(
+        bounds: projection.bounds,
+        geometry: payload.geometry,
+        insetAmount: payload.insetAmount,
+        style: faded(
+          style
+            ?? projection.drawMetadata.borderShapeStyle
+            ?? projection.drawMetadata.foregroundStyle
+            ?? .semantic(strokeBorder ? .separator : .foreground),
+          by: effectiveOpacity
+        ),
+        strokeStyle: strokeStyle,
+        strokeBorder: strokeBorder,
+        backgroundStyle: fadedBorderBackground(
+          backgroundStyle,
+          effectiveOpacity: effectiveOpacity
         )
       )
     }
+  }
 
-    // Inset-placement border commands must paint AFTER the child's own
-    // content, because their edge glyphs overdraw the outermost rows and
-    // columns of the child's frame.  Outset placements do
-    // not overlap the child (outset grows the outer frame) and
-    // can safely paint before children.  Route inset borders into
-    // `postCommands` so the rasterizer's paint walk visits them after
-    // the subtree has been fully drawn.
-    var postCommands: [DrawCommand] = []
-    var isolatedBorder: (node: DrawNode, placement: BorderPlacement)?
-    if drawMetadata.scrollIndicatorAppearance?.reservesSpace == false {
-      // An overlaid thumb paints after content so text cannot erase it.
-      postCommands.append(contentsOf: indicatorCommands)
-    }
-    if case .border(
-      let set,
-      let placement,
-      let foreground,
-      let background,
-      let blend,
-      let blendPhase,
-      let sides
-    ) = projection.layoutBehavior {
-      // Default-styled (nil) foreground sides fall back to the theme
-      // foreground at raster time; when fading, substitute that exact color
-      // so the faded border matches the unfaded default hue. A nil
-      // background side means "no background paint" and stays nil.
-      let fadedForeground: BorderEdgeStyle?
-      let fadedBlend: BorderBlend?
-      if effectiveOpacity == 1 {
-        fadedForeground = foreground
-        fadedBlend = blend
-      } else {
-        let themeForeground = AnyShapeStyle.color(environmentSnapshot.style.theme.foreground)
-        var edge = foreground ?? .init()
-        edge.top = (edge.top ?? themeForeground).opacity(effectiveOpacity)
-        edge.right = (edge.right ?? themeForeground).opacity(effectiveOpacity)
-        edge.bottom = (edge.bottom ?? themeForeground).opacity(effectiveOpacity)
-        edge.left = (edge.left ?? themeForeground).opacity(effectiveOpacity)
-        fadedForeground = edge
-        fadedBlend = blend.map { blend in
-          var faded = blend
-          faded.stops = faded.stops.map { stop in
-            .init(color: stop.color.opacity(effectiveOpacity), location: stop.location)
-          }
-          return faded
-        }
-      }
-      // The layout behavior owns the glyph palette, because the palette decides
-      // how many cells the border reserves. The draw metadata owns the rest.
-      var stroke = drawMetadata.layoutBorderStroke ?? StrokeStyle(borderSet: set)
-      stroke.borderSet = set
-      let borderCommand: DrawCommand = .border(
-        bounds: bounds,
-        stroke: stroke,
-        foreground: fadedForeground,
-        background: fadedBorderBackground(background, effectiveOpacity: effectiveOpacity),
-        blend: fadedBlend,
-        blendPhase: blendPhase,
-        sides: sides
+  /// Emits the border a `.border` layout behavior reserved cells for.
+  ///
+  /// An outset border paints before the node's children and an inset one
+  /// after them. A border with its own cell-layer effect is returned as a
+  /// separate node instead, for the caller to place among the children.
+  private func appendLayoutBorder(
+    to commands: inout [DrawCommand],
+    postCommands: inout [DrawCommand],
+    projection: DrawPhaseProjection,
+    effectiveOpacity: Double
+  ) -> (node: DrawNode, placement: BorderPlacement)? {
+    guard
+      case .border(
+        let set,
+        let placement,
+        let foreground,
+        let background,
+        let blend,
+        let blendPhase,
+        let sides
+      ) = projection.layoutBehavior
+    else { return nil }
+    let paint = fadedBorderPaint(
+      foreground: foreground, blend: blend, projection: projection,
+      effectiveOpacity: effectiveOpacity)
+    // The layout behavior owns the glyph palette, because the palette decides
+    // how many cells the border reserves. The draw metadata owns the rest.
+    var stroke = projection.drawMetadata.layoutBorderStroke ?? StrokeStyle(borderSet: set)
+    stroke.borderSet = set
+    let borderCommand: DrawCommand = .border(
+      bounds: projection.bounds,
+      stroke: stroke,
+      foreground: paint.foreground,
+      background: fadedBorderBackground(background, effectiveOpacity: effectiveOpacity),
+      blend: paint.blend,
+      blendPhase: blendPhase,
+      sides: sides
+    )
+    if let pass = projection.drawMetadata.layoutBorderEffect {
+      var metadata = DrawMetadata()
+      metadata.layoutBorderEffect = pass
+      return (
+        DrawNode(
+          identity: projection.identity.child(.named("borderStroke")),
+          environmentSnapshot: projection.environmentSnapshot, bounds: projection.bounds,
+          metadata: metadata,
+          drawEffects: .init([.cellLayer(pass)]), commands: [borderCommand],
+          isTransient: projection.isTransient), placement
       )
-      if let pass = drawMetadata.layoutBorderEffect {
-        var metadata = DrawMetadata()
-        metadata.layoutBorderEffect = pass
-        isolatedBorder = (
-          DrawNode(
-            identity: identity.child(.named("borderStroke")),
-            environmentSnapshot: environmentSnapshot, bounds: bounds, metadata: metadata,
-            drawEffects: .init([.cellLayer(pass)]), commands: [borderCommand],
-            isTransient: projection.isTransient), placement
-        )
-      } else if placement == .inset {
-        postCommands.append(borderCommand)
-      } else {
-        commands.append(borderCommand)
-      }
     }
+    if placement == .inset {
+      postCommands.append(borderCommand)
+    } else {
+      commands.append(borderCommand)
+    }
+    return nil
+  }
 
+  /// A layout border's foreground and blend at the node's opacity.
+  ///
+  /// Default-styled (nil) foreground sides fall back to the theme
+  /// foreground at raster time; when fading, substitute that exact color
+  /// so the faded border matches the unfaded default hue. A nil
+  /// background side means "no background paint" and stays nil.
+  private func fadedBorderPaint(
+    foreground: BorderEdgeStyle?,
+    blend: BorderBlend?,
+    projection: DrawPhaseProjection,
+    effectiveOpacity: Double
+  ) -> (foreground: BorderEdgeStyle?, blend: BorderBlend?) {
+    guard effectiveOpacity != 1 else {
+      return (foreground, blend)
+    }
+    let themeForeground = AnyShapeStyle.color(
+      projection.environmentSnapshot.style.theme.foreground)
+    var edge = foreground ?? .init()
+    edge.top = (edge.top ?? themeForeground).opacity(effectiveOpacity)
+    edge.right = (edge.right ?? themeForeground).opacity(effectiveOpacity)
+    edge.bottom = (edge.bottom ?? themeForeground).opacity(effectiveOpacity)
+    edge.left = (edge.left ?? themeForeground).opacity(effectiveOpacity)
+    let fadedBlend = blend.map { blend in
+      var faded = blend
+      faded.stops = faded.stops.map { stop in
+        .init(color: stop.color.opacity(effectiveOpacity), location: stop.location)
+      }
+      return faded
+    }
+    return (edge, fadedBlend)
+  }
+
+  /// The node's children, clipped to a hosted collection's body and to a
+  /// scroll view's content viewport when the node has either.
+  private func clippedChildren(
+    _ childNodes: [DrawNode],
+    projection: DrawPhaseProjection,
+    scrollContentClip: CellRect?
+  ) -> [DrawNode] {
     var clippedChildNodes = childNodes
     if let clip = projection.hostedListVisibleLayout?.bodyClip
       ?? projection.hostedTableVisibleLayout?.bodyClip
@@ -520,11 +660,7 @@ extension DrawExtractor {
           } ?? clip
       }
     }
-    if drawMetadata.scrollIndicatorAppearance != nil,
-      let contentClip = placed.scrollViewportRect
-    {
-      // Reserved tracks are outside the content viewport. Clip the content
-      // to that same rect so horizontal overflow cannot erase either thumb.
+    if let contentClip = scrollContentClip {
       for index in clippedChildNodes.indices {
         clippedChildNodes[index].clipBounds =
           clippedChildNodes[index].clipBounds.map {
@@ -532,15 +668,18 @@ extension DrawExtractor {
           } ?? contentClip
       }
     }
-    // A node faded to nothing paints nothing, as in SwiftUI. A cell holds one
-    // glyph, so a glyph written at zero opacity would still erase the content
-    // beneath it.
-    let paints = effectiveOpacity > 0
-    // A mask may expand paint beyond the layout slot, but shrinking or empty
-    // masks do not shrink the surface's layout extent. Exact coverage is
-    // evaluated by the raster mask; this is its conservative allocation clip.
-    var clipBounds: CellRect? = drawMetadata.clipsToBounds ? bounds : nil
-    for mask in drawMetadata.shapeClips {
+    return clippedChildNodes
+  }
+
+  /// The node's conservative allocation clip.
+  ///
+  /// A mask may expand paint beyond the layout slot, but shrinking or empty
+  /// masks do not shrink the surface's layout extent. Exact coverage is
+  /// evaluated by the raster mask; this is its conservative allocation clip.
+  private func clipBounds(of projection: DrawPhaseProjection) -> CellRect? {
+    let bounds = projection.bounds
+    var clipBounds: CellRect? = projection.drawMetadata.clipsToBounds ? bounds : nil
+    for mask in projection.drawMetadata.shapeClips {
       let maskBounds =
         shapeInsetBounds(bounds, by: min(0, mask.insetAmount))
         ?? bounds
@@ -549,33 +688,7 @@ extension DrawExtractor {
           $0.intersection(maskBounds) ?? CellRect(origin: bounds.origin, size: .zero)
         } ?? maskBounds
     }
-    if paints, let border = isolatedBorder {
-      if border.placement == .inset {
-        clippedChildNodes.append(border.node)
-      } else {
-        clippedChildNodes.insert(border.node, at: 0)
-      }
-    }
-    return DrawNode(
-      viewNodeID: projection.viewNodeID,
-      identity: identity,
-      environmentSnapshot: environmentSnapshot,
-      bounds: bounds,
-      clipBounds: clipBounds,
-      metadata: drawMetadata,
-      drawEffects: drawEffects,
-      commands: paints
-        ? maskedBackgroundCommands(
-          commands,
-          in: bounds,
-          inheritedBorderMask: inheritedBorderMask,
-          isInBackgroundSubtree: isInBackgroundSubtree
-        ) : [],
-      postCommands: paints ? postCommands : [],
-      children: clippedChildNodes,
-      hasInheritedDrawContext: inheritedBorderMask != nil || isInBackgroundSubtree,
-      isTransient: projection.isTransient
-    )
+    return clipBounds
   }
 
   private func drawPhaseProjection(

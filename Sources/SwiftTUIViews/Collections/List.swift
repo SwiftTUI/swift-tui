@@ -69,9 +69,26 @@ extension List {
     var indexedSource: (any IndexedChildSource)?
   }
 
+  /// Environment-derived inputs, read once before the rows resolve.
+  private struct EnvironmentInputs {
+    var styleEnvironment: StyleEnvironmentSnapshot
+    var isFocused: Bool
+    var isEnabled: Bool
+    var showsFocusEffect: Bool
+    var listStyle: ListStylePresentation
+    var showsIndicators: Bool
+  }
+
   private func resolvedNode(
     in context: ResolveContext
   ) -> ResolveWork<ResolvedNode> {
+    let inputs = environmentInputs(in: context)
+    return resolvedContent(in: context).map { completed in
+      node(hosting: completed, inputs: inputs, in: context)
+    }
+  }
+
+  private func environmentInputs(in context: ResolveContext) -> EnvironmentInputs {
     let styleEnvironment = context.environmentValues.styleEnvironmentSnapshot
     let isFocused = context.environmentValues.focusedIdentity == context.identity
     let isEnabled = context.environmentValues.isEnabled
@@ -85,457 +102,271 @@ extension List {
         styleEnvironment: styleEnvironment
       )
     )
-    let showsIndicators =
-      context.environmentValues.scrollIndicatorVisibility.allowsVisibleIndicators
+    return EnvironmentInputs(
+      styleEnvironment: styleEnvironment,
+      isFocused: isFocused,
+      isEnabled: isEnabled,
+      showsFocusEffect: showsFocusEffect,
+      listStyle: listStyle,
+      showsIndicators:
+        context.environmentValues.scrollIndicatorVisibility.allowsVisibleIndicators
+    )
+  }
+
+  /// Resolves the rows: windowed through an indexed source when the content
+  /// offers one, eagerly otherwise.
+  private func resolvedContent(
+    in context: ResolveContext
+  ) -> ResolveWork<ResolvedItems> {
     let itemContext = context.child(component: .named("ListItems"))
-    let resolvedContentWork: ResolveWork<ResolvedItems>
     if usesIndexedDataSource || content is any IndexedOutlineSourceView,
       let source = makeIndexedChildSource(
         from: content,
         in: itemContext.settingEnvironment(\.isResolvingHostedCollectionContent, to: true)
       )
     {
-      resolvedContentWork = .value(resolvedIndexedItems(from: source, in: context))
-    } else {
-      resolvedContentWork = resolvedItems(in: itemContext).map { completed in
-        var resolvedContent = completed
-        // D22: `usesIndexedDataSource` is set only by the direct-data
-        // initializers, so `List { ForEach(data) }` silently takes the eager
-        // path even though the recognition machinery would have succeeded on it.
-        // Flipping that spelling to windowed is its own characterization
-        // program; making the fork visible is not.
-        if let issue = eagerCollectionRuntimeIssue(
-          rowCount: resolvedContent.rows.count,
-          identity: context.identity,
-          source: "List"
-        ) {
-          resolvedContent.runtimeIssues.append(issue)
-        }
-        return resolvedContent
-      }
+      return .value(resolvedIndexedItems(from: source, in: context))
     }
-    return resolvedContentWork.map { completed in
+    return resolvedItems(in: itemContext).map { completed in
       var resolvedContent = completed
-      let rows = resolvedContent.rows
-      // Locate the selected row through the source's id index when there is
-      // one: scanning every row and asking the policy about each tag is
-      // O(dataset) on the resolve path of every frame (register item D18).
-      // The eager path keeps the scan — it has already materialized every row.
-      let selectedIndex: Int? =
-        if let source = resolvedContent.indexedSource {
-          selectionPolicy.selectedIndex(in: source)
-        } else {
-          rows.indices.first { index in
-            rows[index].tag.map(selectionPolicy.contains) == true
-          }
-        }
-      // Likewise for focus: the focused identity already encodes its row index,
-      // so parsing it beats minting an identity per row until one matches.
-      let focusedRowIndex = context.environmentValues.focusedIdentity.flatMap { focused in
-        listRowIndex(parsedFrom: focused, container: context.identity)
-      }.flatMap { rowIndex in
-        rows.indices.contains(rowIndex) ? rowIndex : nil
-      }
-      let isListOrRowFocused = isFocused || focusedRowIndex != nil
-      let activeRowIndex = focusedRowIndex ?? selectedIndex
-      // Focus is signalled at the row layer (caret + selected-row chrome);
-      // the list container itself stays neutral so the row signal stays visible.
-      let chrome = styleEnvironment.controlChrome(
-        isEnabled: isEnabled,
-        isFocused: false
-      )
-      let rowChrome = styleEnvironment.rowChrome(
-        isEnabled: isEnabled,
-        isFocused: isListOrRowFocused && showsFocusEffect,
-        isSelected: true
-      )
-
-      let ownerNode =
-        ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
-      for index in resolvedContent.children.indices {
-        guard
-          case .listRow(let rowIndex) = resolvedContent.children[index].semanticMetadata
-            .hostedCollectionItem?.role,
-          let tag = rows[rowIndex].tag
-        else { continue }
-        resolvedContent.children[index].semanticMetadata.hostedCollectionItem?.selection = .init(
-          isSelected: selectionPolicy.contains(tag),
-          actionIdentity: listRowIdentity(
-            for: context.identity, rowIndex: rowIndex, rowIdentity: rows[rowIndex].identity),
-          ownerNodeID: ownerNode?.viewNodeID)
-      }
-      var scrollCurrency: CollectionScrollCurrency?
-      if !rows.isEmpty {
-        let showsIndicatorLines = showsIndicators
-        let rowCount = rows.count
-        scrollCurrency = CollectionScrollCurrency(
-          identity: context.identity,
-          geometry: CollectionScrollGeometry(
-            rowCount: rowCount,
-            rowSpan: listStyle.listRowDisplaySpan
-          ),
-          ownerNode: ownerNode,
-          registry: context.scrollCommandRegistry,
-          windowMetrics: { viewportLineCount, _ in
-            let window = listStyle.viewportBackedListWindow(
-              itemCount: rowCount,
-              selectedRowIndex: activeRowIndex,
-              anchorRowIndex: nil,
-              showsIndicators: showsIndicatorLines,
-              viewportLineCount: viewportLineCount
-            )
-            return (window.offset, window.visibleLineCount)
-          }
-        )
-      }
-
-      let reviewSource =
-        resolvedContent.indexedSource.map(CollectionAccessibilitySource.init(indexed:))
-        ?? CollectionAccessibilitySource(identities: rows.map(\.identity))
-      let review = CollectionAccessibilityNavigation(
-        source: reviewSource, currency: scrollCurrency, owner: ownerNode, context: context)
-      if let review {
-        if let source = resolvedContent.indexedSource {
-          resolvedContent.indexedSource = HostedCollectionIndexedChildSource(base: source) {
-            review.decorate($0, index: $1)
-          }
-        } else {
-          for index in resolvedContent.children.indices {
-            if case .listRow(let rowIndex) = resolvedContent.children[index].semanticMetadata
-              .hostedCollectionItem?.role
-            {
-              resolvedContent.children[index] = review.decorate(
-                resolvedContent.children[index], index: rowIndex)
-            }
-          }
-        }
-      }
-
-      // The bounded band an indexed list registers row actions for; the scroll
-      // route publishes it so the run loop can re-resolve a stale band.
-      var interactionBand: Range<Int>?
-      if isEnabled {
-        let policy = selectionPolicy
-        let interactionSource = resolvedContent.indexedSource
-        let rowIsEnabled: @MainActor (Int) -> Bool = { index in
-          guard rows.indices.contains(index), rows[index].isEnabled else { return false }
-          guard let interactionSource else { return true }
-          // Eligibility is authored row content, not a property of an ID.
-          // Realize only a navigation candidate on demand, never the dataset
-          // on each frame. The source owns/caches its detached row lifetime.
-          let row = interactionSource.child(at: index)
-          return row.environmentSnapshot.style.isEnabled
-            && row.semanticMetadata.interactionAvailability.isEnabled
-        }
-        let intake = HandlerDescriptorIntake(
-          context: context,
-          fallbackAuthoringScope: nil
-        )
-        let activate: @MainActor (SelectionTag) -> Bool = { tag in
-          guard let value = policy.value(from: tag) else {
-            return false
-          }
-          if !policy.isMultiple {
-            _ = policy.select(tag)
-          }
-          onActivate?(value)
-          return true
-        }
-
-        if let scrollCurrency {
-          // Registration is unconditional for an enabled non-empty collection:
-          // scrolling is not a selection feature, and this registration is what
-          // lets `ScrollViewProxy` reach the collection at all.
-          let indexedSource = resolvedContent.indexedSource
-          let rowIndex: @MainActor (ScrollTargetQuery) -> Int? = { query in
-            if let index = query.expectedCollectionRowIndex {
-              guard rows.indices.contains(index), rows[index].identity == query.identity else {
-                return nil
-              }
-              return index
-            }
-            if let identity = query.identity,
-              let index = listRowIndex(parsedFrom: identity, container: context.identity),
-              rows.indices.contains(index)
-            {
-              return index
-            }
-            if let indexedSource { return indexedSource.elementIndex(matching: query) }
-            return rows.firstIndex { row in
-              if let identity = query.identity, row.identity == identity { return true }
-              if let component = query.explicitIDComponent {
-                return row.identity.lastComponent == component
-              }
-              return false
-            }
-          }
-          intake.registerScrollPosition(
-            identity: context.identity,
-            currentOffset: { scrollCurrency.currentOffset() },
-            applyOffset: { scrollCurrency.applyOffset($0) },
-            currentCollectionAnchor: { scrollCurrency.storedAnchor },
-            revealTarget: { query, anchor in
-              scrollCurrency.revealTarget(for: query, anchor: anchor, resolvingRow: rowIndex)
-            },
-            collectionTargetIndex: rowIndex,
-            scrollToEdge: { scrollCurrency.scroll(toEdge: $0) }
-          )
-
-          let rootRouteID = runtimePrimaryRouteID(for: context.identity)
-          intake.registerPointerHandler(routeID: rootRouteID) { event in
-            if case .down(.primary) = event.kind {
-              // A press click-focuses the row under it, and while nothing is
-              // stored the window centres on the focused row. Pin the shown
-              // window first, as the arrow keys do, so the release lands on
-              // the pressed row (STUI-1291). The press itself stays unclaimed.
-              scrollCurrency.pinCurrentAnchor()
-              return .ignored
-            }
-            guard case .scrolled(let deltaX, let deltaY) = event.kind,
-              let delta = pointerSelectionDelta(deltaX: deltaX, deltaY: deltaY)
-            else {
-              return .ignored
-            }
-            // Behavioural flip (scroll-currency S1): the wheel moves the window
-            // and leaves the selection alone. Arrow keys keep selection
-            // semantics. Previously the wheel drove `policy.step`, so a
-            // non-selectable collection could not scroll at all and a selectable
-            // one could not be looked through without changing what was selected.
-            return scrollCurrency.scroll(byRows: delta) ? .claimed : .ignored
-          }
-        }
-
-        // Scrolling may fall back through hosted content; selection and
-        // activation belong only to the exact focused container or row.
-        // The registry checks the live dispatch target, not resolve-time focus.
-        if let scrollCurrency {
-          intake.registerKeyPressHandler(identity: context.identity) { keyPress in
-            guard keyPress.modifiers.isEmpty else { return false }
-            return applyCollectionScrollKey(keyPress.key, to: scrollCurrency)
-          }
-        }
-        intake.registerKeyPressHandler(
-          identity: context.identity, requiresFocusedTarget: true
-        ) { keyPress in
-          guard keyPress.modifiers.isEmpty else {
-            return false
-          }
-          let event = keyPress.key
-          guard policy.isSelectable else {
-            return false
-          }
-
-          let delta: Int?
-          switch event {
-          case .arrowUp:
-            delta = -1
-          case .arrowDown:
-            delta = 1
-          case .return:
-            guard let activeRowIndex, rows.indices.contains(activeRowIndex),
-              rowIsEnabled(activeRowIndex)
-            else {
-              return false
-            }
-            guard let tag = rows[activeRowIndex].tag else {
-              return false
-            }
-            return activate(tag)
-          case .space:
-            guard let activeRowIndex, rows.indices.contains(activeRowIndex),
-              rowIsEnabled(activeRowIndex),
-              let tag = rows[activeRowIndex].tag
-            else {
-              return false
-            }
-            return policy.isMultiple ? policy.toggle(tag) : activate(tag)
-          default:
-            delta = nil
-          }
-
-          guard let delta, !rows.isEmpty else {
-            return false
-          }
-
-          guard !policy.isMultiple else { return false }
-          let current =
-            rows.firstIndex { $0.tag.map(policy.contains) == true }
-            ?? (delta > 0 ? -1 : rows.count)
-          var candidate = current + delta
-          while rows.indices.contains(candidate) {
-            if rowIsEnabled(candidate), let tag = rows[candidate].tag, !policy.contains(tag) {
-              _ = policy.select(tag)
-              break
-            }
-            candidate += delta
-          }
-          guard rows.indices.contains(candidate) else { return false }
-          if let scrollCurrency {
-            scrollCurrency.pinCurrentAnchor()
-            if let selectedRow = rows.firstIndex(where: { row in
-              row.tag.map(policy.contains) == true
-            }) {
-              scrollCurrency.reveal(row: selectedRow)
-            }
-          }
-          return true
-        }
-
-        if policy.isSelectable {
-          // One handler serves the live focused row, including a
-          // target that scrolling will realize on the next frame. Selection
-          // and focus advance to the same index; geometric focus movement
-          // cannot reach rows outside the current viewport.
-          intake.registerFocusedKeyPressHandler(identity: context.identity) { keyPress, focused in
-            guard keyPress.modifiers.isEmpty,
-              let rowIndex = listRowIndex(parsedFrom: focused, container: context.identity),
-              rows.indices.contains(rowIndex)
-            else { return .ignored }
-            let delta: Int
-            switch keyPress.key {
-            case .arrowUp: delta = -1
-            case .arrowDown: delta = 1
-            case .return, .space:
-              guard rowIsEnabled(rowIndex), let tag = rows[rowIndex].tag else { return .ignored }
-              let handled = policy.isMultiple ? policy.toggle(tag) : activate(tag)
-              return handled ? .handled : .ignored
-            default: return .ignored
-            }
-            var targetIndex = rowIndex
-            var candidate = rowIndex + delta
-            while rows.indices.contains(candidate) {
-              if rows[candidate].tag != nil, rowIsEnabled(candidate) {
-                targetIndex = candidate
-                break
-              }
-              candidate += delta
-            }
-            guard rowIsEnabled(targetIndex), let targetTag = rows[targetIndex].tag else {
-              return .ignored
-            }
-            if !policy.isMultiple { _ = policy.select(targetTag) }
-            if let scrollCurrency {
-              scrollCurrency.pinCurrentAnchor()
-              scrollCurrency.reveal(row: targetIndex)
-            }
-            return .focus(
-              listRowIdentity(
-                for: context.identity, rowIndex: targetIndex,
-                rowIdentity: rows[targetIndex].identity))
-          }
-          if resolvedContent.indexedSource != nil {
-            let window = scrollCurrency?.interactionWindow
-            interactionBand = collectionInteractionBand(
-              count: rows.count,
-              scrollAnchorRow: window?.firstRow,
-              selectionAnchor: activeRowIndex,
-              visibleRowCount: window?.rowCount
-            )
-          }
-          let interactionIndices = interactionBand ?? rows.indices
-          for rowIndex in interactionIndices {
-            let row = rows[rowIndex]
-            guard let tag = row.tag else {
-              continue
-            }
-            let rowIdentity = listRowIdentity(
-              for: context.identity,
-              rowIndex: rowIndex,
-              rowIdentity: row.identity
-            )
-            intake.registerAction(
-              identity: rowIdentity,
-              accessibilityHandler: { action in
-                guard action == .activate, rowIsEnabled(rowIndex) else { return .unsupported }
-                let previous = policy.contains(tag)
-                _ = policy.isMultiple ? policy.toggle(tag) : policy.select(tag)
-                return previous == policy.contains(tag) ? .unchanged : .changed
-              }
-            ) {
-              guard rowIsEnabled(rowIndex) else { return false }
-              return policy.isMultiple ? policy.toggle(tag) : activate(tag)
-            }
-          }
-        }
-      }
-
-      var payload = ListPayload(
-        items: resolvedContent.items,
-        selectedRowIndex: activeRowIndex,
-        style: listStyle,
-        foregroundStyle: chrome.foregroundStyle,
-        backgroundStyle: chrome.backgroundStyle,
-        borderStyle: chrome.borderStyle,
-        selectedRowForegroundStyle: isListOrRowFocused && showsFocusEffect
-          ? rowChrome.foregroundStyle : nil,
-        selectedRowBackgroundStyle: isListOrRowFocused && showsFocusEffect
-          ? rowChrome.backgroundStyle : nil,
-        selectedRowMarkerStyle: isListOrRowFocused && showsFocusEffect
-          ? rowChrome.borderStyle : nil,
-        // The gutter is structural: reserve it for any non-empty list whose
-        // focus effects are enabled, regardless of whether focus is currently
-        // inside the list. Toggling the gutter on focus arrival would shift
-        // every row's content sideways at the moment of highlighting.
-        showsSelectionMarker: showsFocusEffect && !rows.isEmpty,
-        showsIndicators: showsIndicators,
-        opacity: chrome.opacity
-      )
-      if selectionPolicy.isMultiple {
-        payload.selectedRowIndices =
-          resolvedContent.indexedSource.map {
-            selectionPolicy.selectedIndices(in: $0)
-          } ?? Set(rows.indices.filter { rows[$0].tag.map(selectionPolicy.contains) == true })
-      }
-      payload.isViewportBacked = resolvedContent.indexedSource != nil
-      if resolvedContent.indexedSource != nil {
-        // The rows are committed child nodes; the payload's copies were N
-        // identical empty stubs carrying only their count (register item D18).
-        // Carry the count instead of the array.
-        payload.virtualRowCount = rows.count
-      }
-      payload.scrollAnchor = scrollCurrency?.storedAnchor
-
-      var metadata = focusableControlMetadata(
-        // A selectable list signals focus at the row layer, so the container
-        // stays neutral. A non-selectable *viewport-backed* list has no row
-        // focus at all, so the container itself must be focusable or its
-        // PageUp/PageDown/Home/End handlers are unreachable — the same bargain
-        // `ScrollView` makes. Builder-spelled (eager) lists keep today's
-        // behaviour; they take the unwindowed path anyway.
-        isFocusable: rows.isEmpty
-          ? nil
-          : (selectionPolicy.isSelectable || resolvedContent.indexedSource == nil ? false : true),
-        focusInteractions: .edit,
-        scrollRole: .list,
-        accessibilityRole: .list
-      )
-      metadata.hostedCollectionContainer = .init(kind: .list)
-      metadata.hostedCollectionContainer?.interactionRows = interactionBand
-      if let review {
-        var structure = metadata.accessibilityStructure ?? .init()
-        structure.collectionNavigation = review.metadata
-        metadata.accessibilityStructure = structure
-      }
-      var node = ResolvedNode(
+      // D22: `usesIndexedDataSource` is set only by the direct-data
+      // initializers, so `List { ForEach(data) }` silently takes the eager
+      // path even though the recognition machinery would have succeeded on it.
+      // Flipping that spelling to windowed is its own characterization
+      // program; making the fork visible is not.
+      if let issue = eagerCollectionRuntimeIssue(
+        rowCount: resolvedContent.rows.count,
         identity: context.identity,
-        kind: .view(.list),
-        children: resolvedContent.children,
-        environmentSnapshot: context.environment,
-        transactionSnapshot: context.transaction,
-        semanticMetadata: metadata,
-        drawPayload: .list(payload),
-        indexedChildSource: resolvedContent.indexedSource
-      )
-      node.drawMetadata.clipsToBounds = true
-      var preferences = node.preferenceValues
-      var runtimeIssues = preferences[RuntimeIssuePreferenceKey.self]
-      for issue in resolvedContent.runtimeIssues where !runtimeIssues.contains(issue) {
-        runtimeIssues.append(issue)
+        source: "List"
+      ) {
+        resolvedContent.runtimeIssues.append(issue)
       }
-      preferences[RuntimeIssuePreferenceKey.self] = runtimeIssues
-      node.preferenceValues = preferences
-      return node
+      return resolvedContent
     }
+  }
+
+  /// Builds the list node around its resolved rows: row selection and review
+  /// state, the scroll currency, the input handlers, then the draw payload
+  /// and container metadata.
+  private func node(
+    hosting completed: ResolvedItems,
+    inputs: EnvironmentInputs,
+    in context: ResolveContext
+  ) -> ResolvedNode {
+    var resolvedContent = completed
+    let rows = resolvedContent.rows
+    let selectedIndex = selectionPolicy.selectedIndex(
+      among: rows, indexedSource: resolvedContent.indexedSource)
+    // Likewise for focus: the focused identity already encodes its row index,
+    // so parsing it beats minting an identity per row until one matches.
+    let focusedRowIndex = context.environmentValues.focusedIdentity.flatMap { focused in
+      listRowIndex(parsedFrom: focused, container: context.identity)
+    }.flatMap { rowIndex in
+      rows.indices.contains(rowIndex) ? rowIndex : nil
+    }
+    let isListOrRowFocused = inputs.isFocused || focusedRowIndex != nil
+    let activeRowIndex = focusedRowIndex ?? selectedIndex
+
+    let ownerNode =
+      ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
+    markRowSelection(
+      on: &resolvedContent.children, rows: rows, ownerNode: ownerNode, in: context)
+    let scrollCurrency = makeScrollCurrency(
+      rowCount: rows.count, activeRowIndex: activeRowIndex, inputs: inputs,
+      ownerNode: ownerNode, in: context)
+    let review = makeAccessibilityReview(
+      decorating: &resolvedContent, scrollCurrency: scrollCurrency, ownerNode: ownerNode,
+      in: context)
+
+    var interactionBand: Range<Int>?
+    if inputs.isEnabled {
+      let interactions = ListInteractions(
+        context: context,
+        view: self,
+        rows: rows,
+        policy: selectionPolicy,
+        onActivate: onActivate,
+        indexedSource: resolvedContent.indexedSource,
+        scrollCurrency: scrollCurrency,
+        activeRowIndex: activeRowIndex
+      )
+      interactionBand = interactions.register(
+        with: HandlerDescriptorIntake(context: context, fallbackAuthoringScope: nil))
+    }
+
+    var payload = makePayload(
+      for: resolvedContent, activeRowIndex: activeRowIndex,
+      showsRowFocus: isListOrRowFocused && inputs.showsFocusEffect, inputs: inputs)
+    payload.scrollAnchor = scrollCurrency?.storedAnchor
+    var metadata = containerMetadata(
+      for: resolvedContent, interactionBand: interactionBand)
+    review?.install(in: &metadata)
+
+    var node = ResolvedNode(
+      identity: context.identity,
+      kind: .view(.list),
+      children: resolvedContent.children,
+      environmentSnapshot: context.environment,
+      transactionSnapshot: context.transaction,
+      semanticMetadata: metadata,
+      drawPayload: .list(payload),
+      indexedChildSource: resolvedContent.indexedSource
+    )
+    node.drawMetadata.clipsToBounds = true
+    node.mergeRuntimeIssues(resolvedContent.runtimeIssues)
+    return node
+  }
+
+  /// Stamps each eagerly resolved, tagged row with whether it is selected and
+  /// the identity its row action is registered under.
+  private func markRowSelection(
+    on children: inout [ResolvedNode],
+    rows: [RowSelection],
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) {
+    for index in children.indices {
+      guard
+        case .listRow(let rowIndex) = children[index].semanticMetadata
+          .hostedCollectionItem?.role,
+        let tag = rows[rowIndex].tag
+      else { continue }
+      children[index].semanticMetadata.hostedCollectionItem?.selection = .init(
+        isSelected: selectionPolicy.contains(tag),
+        actionIdentity: listRowIdentity(
+          for: context.identity, rowIndex: rowIndex, rowIdentity: rows[rowIndex].identity),
+        ownerNodeID: ownerNode?.viewNodeID)
+    }
+  }
+
+  /// The scroll currency of a non-empty list; an empty one has nothing to
+  /// scroll.
+  private func makeScrollCurrency(
+    rowCount: Int,
+    activeRowIndex: Int?,
+    inputs: EnvironmentInputs,
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) -> CollectionScrollCurrency? {
+    guard rowCount > 0 else { return nil }
+    let listStyle = inputs.listStyle
+    let showsIndicatorLines = inputs.showsIndicators
+    return CollectionScrollCurrency(
+      identity: context.identity,
+      geometry: CollectionScrollGeometry(
+        rowCount: rowCount,
+        rowSpan: listStyle.listRowDisplaySpan
+      ),
+      ownerNode: ownerNode,
+      registry: context.scrollCommandRegistry,
+      windowMetrics: { viewportLineCount, _ in
+        let window = listStyle.viewportBackedListWindow(
+          itemCount: rowCount,
+          selectedRowIndex: activeRowIndex,
+          anchorRowIndex: nil,
+          showsIndicators: showsIndicatorLines,
+          viewportLineCount: viewportLineCount
+        )
+        return (window.offset, window.visibleLineCount)
+      }
+    )
+  }
+
+  /// Creates the assistive review navigator and marks the row it reviews.
+  /// A list with no rows, or none to scroll, has no navigator.
+  private func makeAccessibilityReview(
+    decorating resolvedContent: inout ResolvedItems,
+    scrollCurrency: CollectionScrollCurrency?,
+    ownerNode: SwiftTUICore.ViewNode?,
+    in context: ResolveContext
+  ) -> CollectionAccessibilityNavigation? {
+    let reviewSource =
+      resolvedContent.indexedSource.map(CollectionAccessibilitySource.init(indexed:))
+      ?? CollectionAccessibilitySource(identities: resolvedContent.rows.map(\.identity))
+    let review = CollectionAccessibilityNavigation(
+      source: reviewSource, currency: scrollCurrency, owner: ownerNode, context: context)
+    review?.decorateRows(
+      children: &resolvedContent.children, indexedSource: &resolvedContent.indexedSource
+    ) { _, child in
+      if case .listRow(let rowIndex) = child.semanticMetadata.hostedCollectionItem?.role {
+        return rowIndex
+      }
+      return nil
+    }
+    return review
+  }
+
+  private func makePayload(
+    for resolvedContent: ResolvedItems,
+    activeRowIndex: Int?,
+    showsRowFocus: Bool,
+    inputs: EnvironmentInputs
+  ) -> ListPayload {
+    let rows = resolvedContent.rows
+    // Focus is signalled at the row layer (caret + selected-row chrome);
+    // the list container itself stays neutral so the row signal stays visible.
+    let chrome = inputs.styleEnvironment.controlChrome(
+      isEnabled: inputs.isEnabled,
+      isFocused: false
+    )
+    let rowChrome = inputs.styleEnvironment.rowChrome(
+      isEnabled: inputs.isEnabled,
+      isFocused: showsRowFocus,
+      isSelected: true
+    )
+    var payload = ListPayload(
+      items: resolvedContent.items,
+      selectedRowIndex: activeRowIndex,
+      style: inputs.listStyle,
+      foregroundStyle: chrome.foregroundStyle,
+      backgroundStyle: chrome.backgroundStyle,
+      borderStyle: chrome.borderStyle,
+      selectedRowForegroundStyle: showsRowFocus ? rowChrome.foregroundStyle : nil,
+      selectedRowBackgroundStyle: showsRowFocus ? rowChrome.backgroundStyle : nil,
+      selectedRowMarkerStyle: showsRowFocus ? rowChrome.borderStyle : nil,
+      // The gutter is structural: reserve it for any non-empty list whose
+      // focus effects are enabled, regardless of whether focus is currently
+      // inside the list. Toggling the gutter on focus arrival would shift
+      // every row's content sideways at the moment of highlighting.
+      showsSelectionMarker: inputs.showsFocusEffect && !rows.isEmpty,
+      showsIndicators: inputs.showsIndicators,
+      opacity: chrome.opacity
+    )
+    if selectionPolicy.isMultiple {
+      payload.selectedRowIndices = selectionPolicy.selectedIndices(
+        among: rows, indexedSource: resolvedContent.indexedSource)
+    }
+    payload.isViewportBacked = resolvedContent.indexedSource != nil
+    if resolvedContent.indexedSource != nil {
+      // The rows are committed child nodes; the payload's copies were N
+      // identical empty stubs carrying only their count (register item D18).
+      // Carry the count instead of the array.
+      payload.virtualRowCount = rows.count
+    }
+    return payload
+  }
+
+  private func containerMetadata(
+    for resolvedContent: ResolvedItems,
+    interactionBand: Range<Int>?
+  ) -> SemanticMetadata {
+    var metadata = focusableControlMetadata(
+      // A selectable list signals focus at the row layer, so the container
+      // stays neutral. A non-selectable *viewport-backed* list has no row
+      // focus at all, so the container itself must be focusable or its
+      // PageUp/PageDown/Home/End handlers are unreachable — the same bargain
+      // `ScrollView` makes. Builder-spelled (eager) lists keep today's
+      // behaviour; they take the unwindowed path anyway.
+      isFocusable: resolvedContent.rows.isEmpty
+        ? nil
+        : (selectionPolicy.isSelectable || resolvedContent.indexedSource == nil ? false : true),
+      focusInteractions: .edit,
+      scrollRole: .list,
+      accessibilityRole: .list
+    )
+    metadata.hostedCollectionContainer = .init(kind: .list)
+    metadata.hostedCollectionContainer?.interactionRows = interactionBand
+    return metadata
   }
 
   private func resolvedItems(

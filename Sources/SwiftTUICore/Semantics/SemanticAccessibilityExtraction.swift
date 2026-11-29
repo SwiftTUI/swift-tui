@@ -5,79 +5,50 @@ package struct AccessibilityVisualLabelRoutes: Sendable {
   package var claimedVisualTraversalOrdinals: Set<Int> = []
 }
 
-private struct AccessibilityVisualCandidate: Sendable {
-  var traversalOrdinal: Int
-  var role: AccessibilityRole
-}
-
-private enum AccessibilityTextPresentation {
-  case independent
-  case namedAncestor
-  case primitiveOwned
-}
-
-private enum AccessibilityVisualCandidateSummary: Sendable {
-  case none
-  case unique(AccessibilityVisualCandidate)
-  case ambiguous
-
-  mutating func merge(_ other: Self) {
-    switch (self, other) {
-    case (_, .none):
-      break
-    case (.none, _):
-      self = other
-    case (.unique, .unique), (.unique, .ambiguous), (.ambiguous, .unique),
-      (.ambiguous, .ambiguous):
-      self = .ambiguous
-    }
-  }
-
-  /// An ambiguous summary keeps no members, so it stays ambiguous: an
-  /// unclaimed sibling can then only warn, never be claimed further up.
-  mutating func remove(_ candidate: AccessibilityVisualCandidate) {
-    if case .unique(let unique) = self, unique.traversalOrdinal == candidate.traversalOrdinal {
-      self = .none
-    }
-  }
-}
-
-private struct AuthoredAccessibilityLabelSummary {
-  struct Source {
-    var continuesPrevious: Bool
-    var text: [String]
-    var acceptsContinuation = true
-  }
-
-  var text: [String] = []
-  var source: Source?
-  var valueSource: Source?
-
-  mutating func merge(_ other: Self) {
-    text.append(contentsOf: other.text)
-    Self.mergeSource(&source, other.source)
-    Self.mergeSource(&valueSource, other.valueSource)
-  }
-
-  private static func mergeSource(_ source: inout Source?, _ otherSource: Source?) {
-    if source?.acceptsContinuation == true, let otherSource,
-      otherSource.continuesPrevious
-    {
-      source?.text.append(contentsOf: otherSource.text)
-      source?.acceptsContinuation = otherSource.acceptsContinuation
-    } else if source != nil, let otherSource, !otherSource.continuesPrevious {
-      // A repeated placement starts another slot. Ignore that entire slot,
-      // including its later roots, rather than appending its continuation.
-      source?.acceptsContinuation = false
-    } else {
-      source = source ?? otherSource
-    }
-  }
-}
-
-private struct TextInputAccessibilityPresentation {
+struct TextInputAccessibilityPresentation {
   let anchor: CellPoint
   let textInput: AccessibilityTextInput?
+}
+
+/// One stop of the emission walk: a placed node and what it inherits from
+/// the nodes above it.
+private struct EmissionFrame {
+  var node: PlacedNode
+  /// The nearest emitted ancestor, under which this node's own node hangs.
+  var emittedParentIdentity: Identity?
+  /// The row count of the enclosing list.
+  var listCount: Int?
+  /// Whether the enclosing collection is read-only.
+  var collectionReadOnly: Bool?
+  var language: String?
+}
+
+/// What the emission walk reads and never changes.
+private struct EmissionInputs {
+  var survey: AccessibilityNamingSurvey
+  var focusIdentities: Set<Identity>
+  /// The first focus route of each identity, matching focus traversal.
+  var focusRoutes: [Identity: FocusRegion]
+  var textInputPresentations: [Identity: TextInputAccessibilityPresentation]
+}
+
+private struct EmissionState {
+  var nodes: [AccessibilityNode] = []
+  /// For each expanded primitive's trigger, the container emitted for it.
+  var expansionContentParents: [Identity: Identity] = [:]
+  /// Where each disclosure content region sits in `nodes`.
+  var disclosureRegionIndices: [Identity: Int] = [:]
+  var disclosureRegionsByControl: [Identity: [Identity]] = [:]
+  /// The disclosure triggers that still need their `controls` relationship.
+  var disclosureTriggerIndices: [Int] = []
+  var nextTraversalOrdinal = 0
+  var stack: [EmissionFrame] = []
+}
+
+private struct AccessibilityEmission {
+  var nodes: [AccessibilityNode]
+  /// For each expanded primitive's trigger, the container emitted for it.
+  var expansionContainers: [Identity: Identity]
 }
 
 extension SemanticExtractor {
@@ -87,420 +58,253 @@ extension SemanticExtractor {
     modalScopeIdentities: Set<Identity>? = nil
   ) -> (nodes: [AccessibilityNode], visualLabelRoutes: AccessibilityVisualLabelRoutes) {
     let focusIdentities = accessibilityFocusIdentities(from: focusRegions)
+    let survey = accessibilityNamingSurvey(from: root, focusIdentities: focusIdentities)
+    var emission = emittedAccessibilityNodes(
+      from: root, survey: survey, focusRegions: focusRegions, focusIdentities: focusIdentities)
+    emission.nodes = applyingAccessibilityStructure(
+      to: emission.nodes, structures: survey.structures)
+    // Apply authored child behavior to the whole primitive first. Afterwards
+    // its surviving content moves outside the trigger's branch for valid button ARIA.
+    reparentExpansionContent(in: &emission.nodes, containers: emission.expansionContainers)
+    assignMenuCommandRoles(in: &emission.nodes)
+    if let modalScopeIdentities {
+      restrictToModalScope(modalScopeIdentities, nodes: &emission.nodes)
+    }
+    resolveAccessibilityReferences(in: &emission.nodes)
+    return (emission.nodes, survey.visualLabelRoutes)
+  }
+
+  /// The emission pass: walks the placed tree parents-first and builds the
+  /// accessibility node list from what the naming pass decided.
+  private func emittedAccessibilityNodes(
+    from root: PlacedNode,
+    survey: AccessibilityNamingSurvey,
+    focusRegions: [FocusRegion],
+    focusIdentities: Set<Identity>
+  ) -> AccessibilityEmission {
     // Keep the first route, matching focus traversal, and index once for all
     // rich-text segments rather than scanning every focus region per link.
     var focusRoutes: [Identity: FocusRegion] = [:]
     for region in focusRegions where focusRoutes[region.identity] == nil {
       focusRoutes[region.identity] = region
     }
-    let textInputPresentations = textInputAccessibilityPresentations(from: root)
-    var visualLabelRoutes = AccessibilityVisualLabelRoutes()
-    var visualCandidateSummaries: [Int: AccessibilityVisualCandidateSummary] = [:]
-    // The subset of those candidates inside an authored label slot.
-    var slotCandidateSummaries: [Int: AccessibilityVisualCandidateSummary] = [:]
-    var labelSummaries: [Int: AuthoredAccessibilityLabelSummary] = [:]
-    var authoredLabels: [Int: String] = [:]
-    var authoredValues: [Int: String] = [:]
-    var emittedSubtrees: Set<Identity> = []
-    var structures: [Identity: AccessibilityStructure] = [:]
-    var nextTraversalOrdinal = 0
-    var stack:
-      [(
-        node: PlacedNode,
-        traversalOrdinal: Int?,
-        parentTraversalOrdinal: Int?,
-        collectingLabel: Bool,
-        textPresentation: AccessibilityTextPresentation
-      )] = [(root, nil, nil, false, .independent)]
-    var textPresentations: [Int: AccessibilityTextPresentation] = [:]
-
-    while let frame = stack.popLast() {
-      let node = frame.node
-      if let traversalOrdinal = frame.traversalOrdinal {
-        var labelSummary =
-          labelSummaries.removeValue(forKey: traversalOrdinal)
-          ?? AuthoredAccessibilityLabelSummary()
-        let metadata = node.semanticMetadata
-        if let explicit = metadata.accessibilityLabel {
-          labelSummary.text = explicit.isEmpty ? [] : [explicit]
-        } else if metadata.usesAuthoredAccessibilityLabel {
-          let label =
-            labelSummary.source?.text.joined(separator: " ") ?? metadata.accessibilityTitle
-          if let label { authoredLabels[traversalOrdinal] = label }
-          labelSummary.text = label.map { $0.isEmpty ? [] : [$0] } ?? []
-        } else if frame.collectingLabel,
-          let text = accessibilityTextLabel(from: node.drawPayload)
-        {
-          labelSummary.text.insert(text, at: 0)
-        }
-        if case .owner(let fallback) = metadata.accessibilityValueLabel {
-          authoredValues[traversalOrdinal] =
-            labelSummary.valueSource?.text.joined(separator: " ") ?? fallback
-        }
-        // Nested controls and Label own their slots. Their chrome and sources
-        // must not escape to an enclosing control's name.
-        if metadata.usesAuthoredAccessibilityLabel || metadata.accessibilityLabel != nil {
-          labelSummary.source = nil
-          labelSummary.valueSource = nil
-        }
-        if let source = metadata.accessibilityLabelSource {
-          labelSummary.source = .init(
-            continuesPrevious: source == .continuation, text: labelSummary.text)
-        }
-        if case .source(let source) = metadata.accessibilityValueLabel {
-          labelSummary.valueSource = .init(
-            continuesPrevious: source == .continuation, text: labelSummary.text)
-        }
-        if !frame.collectingLabel { labelSummary.text = [] }
-        if let parent = frame.parentTraversalOrdinal {
-          labelSummaries[parent, default: .init()].merge(labelSummary)
-        }
-        var visualCandidateSummary: AccessibilityVisualCandidateSummary = .none
-        if node.semanticMetadata.accessibilityRole == .image,
-          accessibilityVisualContentIsUnlabeled(node)
-        {
-          visualCandidateSummary = .unique(
-            AccessibilityVisualCandidate(
-              traversalOrdinal: traversalOrdinal,
-              role: .image
-            )
-          )
-        }
-        if let childSummary = visualCandidateSummaries.removeValue(
-          forKey: traversalOrdinal
-        ) {
-          visualCandidateSummary.merge(childSummary)
-        }
-        var slotCandidateSummary =
-          slotCandidateSummaries.removeValue(forKey: traversalOrdinal) ?? .none
-        // An explicit label names everything beneath it. An authored name
-        // names only the label slot: the rest of a control is chrome or
-        // content, such as a DisclosureGroup's expanded content. A Label has
-        // no role or content, so its icon is part of what its title names.
-        let claimableSummary: AccessibilityVisualCandidateSummary =
-          if let explicit = metadata.accessibilityLabel {
-            hasNonEmptyAccessibilityLabel(explicit) ? visualCandidateSummary : .none
-          } else if hasNonEmptyAccessibilityLabel(authoredLabels[traversalOrdinal]) {
-            metadata.accessibilityRole == nil ? visualCandidateSummary : slotCandidateSummary
-          } else {
-            .none
-          }
-        if case .unique(let candidate) = claimableSummary {
-          visualLabelRoutes.inferredRolesByTraversalOrdinal[traversalOrdinal] = candidate.role
-          visualLabelRoutes.claimedVisualTraversalOrdinals.insert(
-            candidate.traversalOrdinal
-          )
-          visualCandidateSummary.remove(candidate)
-        }
-        // A named node owns its slot; a slot root puts its subtree in the slot
-        // of the control that authored it.
-        if metadata.usesAuthoredAccessibilityLabel || metadata.accessibilityLabel != nil {
-          slotCandidateSummary = .none
-        }
-        if metadata.accessibilityLabelSource != nil {
-          slotCandidateSummary = visualCandidateSummary
-        }
-        if let parentTraversalOrdinal = frame.parentTraversalOrdinal {
-          visualCandidateSummaries[parentTraversalOrdinal, default: .none].merge(
-            visualCandidateSummary
-          )
-          slotCandidateSummaries[parentTraversalOrdinal, default: .none].merge(
-            slotCandidateSummary
-          )
-        }
-
-        let hasEmittedChild = accessibilityHasEmittedChild(
-          for: node,
-          emittedSubtrees: emittedSubtrees
-        )
-        // A selectable collection row publishes its structural item and its
-        // selection button even when its content publishes nothing, such as a
-        // row that is only a shape (STUI-1291).
-        if accessibilitySelfIsRelevant(
-          node, focusIdentities: focusIdentities,
-          textPresentation: frame.textPresentation
-        )
-          || hasEmittedChild || metadata.accessibilityStructure?.disclosureContent != nil
-          || metadata.hostedCollectionItem?.selection != nil
-        {
-          emittedSubtrees.insert(node.identity)
-        }
-      } else {
-        let traversalOrdinal = nextTraversalOrdinal
-        nextTraversalOrdinal += 1
-        if node.isTransient || node.semanticMetadata.accessibilityHidden {
-          continue
-        }
-
-        let metadata = node.semanticMetadata
-        if let structure = metadata.accessibilityStructure {
-          structures[node.identity] = structure
-        }
-        let isValueSource: Bool
-        if case .source = metadata.accessibilityValueLabel {
-          isValueSource = true
-        } else {
-          isValueSource = false
-        }
-        let collectingLabel =
-          frame.collectingLabel || metadata.accessibilityLabelSource != nil || isValueSource
-        // A nested primitive retains its own actions and name. Authored content
-        // reopens reading inside a DisclosureGroup/Menu, while label slots and
-        // the rest of a primitive's style remain represented by its owner.
-        // Read-only progress embedded in style chrome (including the circular
-        // progress style's Spinner) belongs to the containing primitive.
-        let ownsControl =
-          accessibilityOwnsControlPresentation(node)
-          && !(frame.textPresentation == .primitiveOwned
-            && metadata.accessibilityRole == .progressBar)
-        let textPresentation: AccessibilityTextPresentation =
-          metadata.isAccessibilityContent || ownsControl ? .independent : frame.textPresentation
-        if textPresentation != .independent {
-          textPresentations[traversalOrdinal] = textPresentation
-        }
-        let childPresentation: AccessibilityTextPresentation =
-          if metadata.hostedCollectionContainer != nil
-            || accessibilityRolePreservesContent(metadata.accessibilityRole)
-            || metadata.accessibilityStructure?.children == .contain
-          {
-            .independent
-          } else if textPresentation == .primitiveOwned || ownsControl
-            || metadata.usesAuthoredAccessibilityLabel
-          {
-            .primitiveOwned
-          } else if metadata.accessibilityLabel != nil || textPresentation == .namedAncestor {
-            .namedAncestor
-          } else {
-            .independent
-          }
-        stack.append(
-          (
-            node, traversalOrdinal, frame.parentTraversalOrdinal, collectingLabel,
-            textPresentation
-          ))
-        for child in node.children.reversed() {
-          stack.append((child, nil, traversalOrdinal, collectingLabel, childPresentation))
-        }
-      }
+    let inputs = EmissionInputs(
+      survey: survey,
+      focusIdentities: focusIdentities,
+      focusRoutes: focusRoutes,
+      textInputPresentations: textInputAccessibilityPresentations(from: root)
+    )
+    var state = EmissionState()
+    state.stack.append(
+      EmissionFrame(
+        node: root, emittedParentIdentity: nil, listCount: nil, collectionReadOnly: nil,
+        language: nil))
+    while let frame = state.stack.popLast() {
+      emitAccessibilityNodes(for: frame, inputs: inputs, state: &state)
     }
-
-    var nodes: [AccessibilityNode] = []
-    var expansionContentParents: [Identity: Identity] = [:]
-    var disclosureRegionIndices: [Identity: Int] = [:]
-    var disclosureRegionsByControl: [Identity: [Identity]] = [:]
-    var disclosureTriggerIndices: [Int] = []
-    var nextEmitTraversalOrdinal = 0
-    var emitStack:
-      [(
-        node: PlacedNode, emittedParentIdentity: Identity?, listCount: Int?,
-        collectionReadOnly: Bool?, language: String?
-      )] = [(root, nil, nil, nil, nil)]
-    while let frame = emitStack.popLast() {
-      let node = frame.node
-      let traversalOrdinal = nextEmitTraversalOrdinal
-      nextEmitTraversalOrdinal += 1
-      if node.isTransient || node.semanticMetadata.accessibilityHidden {
-        continue
-      }
-
-      let emits = emittedSubtrees.contains(node.identity)
-      // A structural wrapper can route content without emitting its own node.
-      var childParentIdentity =
-        node.semanticMetadata.accessibilityStructure?.parent
-        ?? frame.emittedParentIdentity
-      let language = node.semanticMetadata.accessibilityProperties?.language ?? frame.language
-      if let content = node.semanticMetadata.accessibilityStructure?.disclosureContent {
-        let identity = content.identity.strippingEntityOccurrences
-        if let index = disclosureRegionIndices[identity] {
-          nodes[index].rect = nodes[index].rect.union(semanticBounds(for: node))
-        } else {
-          let owner = content.controlIdentity.strippingEntityOccurrences
-          var region = AccessibilityNode(
-            identity: identity, parentIdentity: childParentIdentity?.strippingEntityOccurrences,
-            rect: semanticBounds(for: node), role: .region)
-          region.isEnabled = content.isEnabled
-          region.properties = .init(language: frame.language, labelledBy: [owner])
-          disclosureRegionIndices[identity] = nodes.count
-          disclosureRegionsByControl[owner, default: []].append(identity)
-          nodes.append(region)
-        }
-        childParentIdentity = identity
-      }
-      var listCount = frame.listCount
-      let collectionReadOnly =
-        node.semanticMetadata.hostedCollectionContainer != nil
-        ? node.semanticMetadata.accessibilityProperties?.readOnly : frame.collectionReadOnly
-      var emittedHostedOutlineItem = false
-      if case .list(let payload) = node.drawPayload {
-        listCount = payload.virtualRowCount ?? payload.items.filter { $0.kind == .row }.count
-      }
-      if emits,
-        let item = listAccessibilityItem(
-          for: node, parent: frame.emittedParentIdentity, count: listCount)
-      {
-        nodes.append(item)
-        nodes.append(
-          contentsOf: collectionSelectionNodes(
-            for: node, parent: item.identity, readOnly: collectionReadOnly))
-        childParentIdentity = item.identity
-        // The collection already supplied this structural item and its level.
-        // Re-emitting the outline row's listitem role would duplicate the item
-        // and put a listitem directly inside another listitem without a list.
-        emittedHostedOutlineItem = node.semanticMetadata.accessibilityRole == .custom("listitem")
-      }
-      if emits && !emittedHostedOutlineItem {
-        let hasEmittedChild = accessibilityHasEmittedChild(
-          for: node,
-          emittedSubtrees: emittedSubtrees
-        )
-        if var accessibilityNode = accessibilityNode(
-          for: node,
-          parentIdentity: childParentIdentity,
-          hasEmittedChild: hasEmittedChild,
-          focusIdentities: focusIdentities,
-          textInputPresentations: textInputPresentations,
-          inferredVisualRole:
-            visualLabelRoutes.inferredRolesByTraversalOrdinal[traversalOrdinal],
-          authoredLabel: authoredLabels[traversalOrdinal],
-          authoredValue: authoredValues[traversalOrdinal],
-          textPresentation: textPresentations[traversalOrdinal] ?? .independent
-        ) {
-          if let language, accessibilityNode.properties?.language == nil {
-            accessibilityNode.properties = (accessibilityNode.properties ?? .init()).merging(
-              .init(language: language))
-          }
-          // Independent source text has real text content in semantic hosts.
-          // Authored group names and primitive labels remain names; ordinary
-          // Text does not acquire an inferred paragraph boundary.
-          if (textPresentations[traversalOrdinal] ?? .independent) == .independent,
-            node.semanticMetadata.accessibilityRole == nil,
-            node.semanticMetadata.accessibilityLabel == nil,
-            accessibilityTextLabel(from: node.drawPayload) != nil,
-            accessibilityNode.properties?.textKind == nil
-          {
-            accessibilityNode.properties = (accessibilityNode.properties ?? .init()).merging(
-              .init(textKind: node.semanticMetadata.isParagraph ? .paragraph : .plain))
-          }
-          let inlineNodes = inlineAccessibilityNodes(
-            for: node, parent: accessibilityNode, focusRoutes: focusRoutes,
-            textPresentation: textPresentations[traversalOrdinal] ?? .independent)
-          if !inlineNodes.isEmpty { accessibilityNode.label = nil }
-          if node.semanticMetadata.accessibilityStructure?.tabs != nil,
-            accessibilityNode.role == .tabView
-          {
-            accessibilityNode.role = .group
-          }
-          let expansionNodes = expansionAccessibilityNodes(for: node, original: accessibilityNode)
-          if let expansion = node.semanticMetadata.accessibilityStructure?.expansion,
-            expansion.popup != .menu, expansion.expanded,
-            accessibilityNode.properties?.controls == nil
-          {
-            // Regions are discovered at their visible slot placements. Authored
-            // controls overrides still win, and final reference resolution drops
-            // regions consumed by grouping or excluded by modal presentation.
-            disclosureTriggerIndices.append(nodes.count + 1)
-          }
-          if case .tableRow = node.semanticMetadata.hostedCollectionItem?.role {
-            installCollectionReview(on: &accessibilityNode, for: node)
-          }
-          nodes.append(contentsOf: expansionNodes ?? [accessibilityNode])
-          nodes.append(contentsOf: collectionNavigationNodes(for: node, parent: accessibilityNode))
-          nodes.append(contentsOf: tabAccessibilityNodes(for: node, parent: accessibilityNode))
-          nodes.append(contentsOf: inlineNodes)
-          nodes.append(contentsOf: tableAccessibilityHeaders(for: node, parent: accessibilityNode))
-          if case .tableRow = node.semanticMetadata.hostedCollectionItem?.role {
-            nodes.append(
-              contentsOf: collectionSelectionNodes(
-                for: node, parent: accessibilityNode.identity, readOnly: collectionReadOnly))
-          }
-          if let container = expansionNodes?.first {
-            expansionContentParents[accessibilityNode.identity] = container.identity
-          }
-          childParentIdentity = node.identity
-        }
-      }
-
-      for child in node.children.reversed() {
-        emitStack.append((child, childParentIdentity, listCount, collectionReadOnly, language))
-      }
-    }
-
-    for index in disclosureTriggerIndices {
-      let controls = disclosureRegionsByControl[nodes[index].identity] ?? []
-      nodes[index].properties = (nodes[index].properties ?? .init()).merging(
+    for index in state.disclosureTriggerIndices {
+      let controls = state.disclosureRegionsByControl[state.nodes[index].identity] ?? []
+      state.nodes[index].properties = (state.nodes[index].properties ?? .init()).merging(
         .init(controls: controls))
     }
-    nodes = applyingAccessibilityStructure(to: nodes, structures: structures)
-    // Apply authored child behavior to the whole primitive first. Afterwards
-    // its surviving content moves outside the trigger's branch for valid button ARIA.
-    for index in nodes.indices {
-      if let parent = nodes[index].parentIdentity, let container = expansionContentParents[parent] {
-        nodes[index].parentIdentity = container
-      }
-    }
-    // Command roles follow semantic menu ancestry, including portal-hosted
-    // commands and nested menus. Ordinary controls outside menus keep their role.
-    var menuMembership: [Identity: Bool] = [:]
-    for index in nodes.indices {
-      let insideMenu = nodes[index].parentIdentity.flatMap { menuMembership[$0] } ?? false
-      menuMembership[nodes[index].identity] = nodes[index].role == .menu || insideMenu
-      if insideMenu {
-        if nodes[index].role == .button {
-          nodes[index].role = .menuItem
-        } else if nodes[index].role == .toggle {
-          nodes[index].role = .custom("menuitemcheckbox")
-        }
-      }
-    }
-    if let modalScopeIdentities {
-      var allowed = Set(modalScopeIdentities.map(\.strippingEntityOccurrences))
-      // The deepest presented modal owns semantic review, including static
-      // content. Synthetic collection/text children inherit that membership.
-      // Keep this before relationship resolution so background references drop.
-      nodes = nodes.filter { node in
-        if allowed.contains(node.identity) { return true }
-        if let parent = node.parentIdentity, allowed.contains(parent) {
-          allowed.insert(node.identity)
-          return true
-        }
-        return false
-      }
-      for index in nodes.indices
-      where [.sheet, .confirmationDialog, .alert, .popover].contains(nodes[index].role) {
-        nodes[index].properties = (nodes[index].properties ?? .init()).merging(.init(modal: true))
-      }
-      let retained = Set(nodes.map(\.identity))
-      for index in nodes.indices {
-        if let parent = nodes[index].parentIdentity, !retained.contains(parent) {
-          nodes[index].parentIdentity = nil
-        }
-      }
+    return AccessibilityEmission(
+      nodes: state.nodes, expansionContainers: state.expansionContentParents)
+  }
+
+  /// Emits everything one placed node publishes — its disclosure region, its
+  /// collection item and its own node — then schedules its children.
+  private func emitAccessibilityNodes(
+    for frame: EmissionFrame,
+    inputs: EmissionInputs,
+    state: inout EmissionState
+  ) {
+    let node = frame.node
+    let traversalOrdinal = state.nextTraversalOrdinal
+    state.nextTraversalOrdinal += 1
+    if node.isTransient || node.semanticMetadata.accessibilityHidden {
+      return
     }
 
-    // Public `.id` values participate in graph scoping; they are not exported
-    // semantic IDs. Explicit anchors let authors relate peers without knowing
-    // their structural path. Ambiguous anchors cannot name an arbitrary peer.
-    let identities = Set(nodes.map(\.identity))
-    var anchors: [Identity: Identity] = [:]
-    var ambiguousAnchors: Set<Identity> = []
-    for node in nodes {
-      if let anchor = node.properties?.identifier {
-        if let existing = anchors[anchor], existing != node.identity {
-          ambiguousAnchors.insert(anchor)
-        } else {
-          anchors[anchor] = node.identity
-        }
-      }
+    let emits = inputs.survey.emittedSubtrees.contains(node.identity)
+    // A structural wrapper can route content without emitting its own node.
+    var childParentIdentity =
+      node.semanticMetadata.accessibilityStructure?.parent
+      ?? frame.emittedParentIdentity
+    let language = node.semanticMetadata.accessibilityProperties?.language ?? frame.language
+    if let region = emitDisclosureRegion(
+      for: node, parentIdentity: childParentIdentity, language: frame.language, state: &state)
+    {
+      childParentIdentity = region
     }
-    for index in nodes.indices {
-      let source = nodes[index].identity
-      nodes[index].properties = nodes[index].properties?.resolvingReferences { target in
-        guard !ambiguousAnchors.contains(target) else { return nil }
-        let identity = anchors[target] ?? target.strippingEntityOccurrences
-        return identity != source && identities.contains(identity) ? identity : nil
-      }
+    var listCount = frame.listCount
+    let collectionReadOnly =
+      node.semanticMetadata.hostedCollectionContainer != nil
+      ? node.semanticMetadata.accessibilityProperties?.readOnly : frame.collectionReadOnly
+    var emittedHostedOutlineItem = false
+    if case .list(let payload) = node.drawPayload {
+      listCount = payload.virtualRowCount ?? payload.items.filter { $0.kind == .row }.count
     }
-    return (nodes, visualLabelRoutes)
+    if emits,
+      let item = listAccessibilityItem(
+        for: node, parent: frame.emittedParentIdentity, count: listCount)
+    {
+      state.nodes.append(item)
+      state.nodes.append(
+        contentsOf: collectionSelectionNodes(
+          for: node, parent: item.identity, readOnly: collectionReadOnly))
+      childParentIdentity = item.identity
+      // The collection already supplied this structural item and its level.
+      // Re-emitting the outline row's listitem role would duplicate the item
+      // and put a listitem directly inside another listitem without a list.
+      emittedHostedOutlineItem = node.semanticMetadata.accessibilityRole == .custom("listitem")
+    }
+    if emits && !emittedHostedOutlineItem,
+      emitOwnAccessibilityNode(
+        for: node, traversalOrdinal: traversalOrdinal, parentIdentity: childParentIdentity,
+        language: language, collectionReadOnly: collectionReadOnly, inputs: inputs,
+        state: &state)
+    {
+      childParentIdentity = node.identity
+    }
+
+    for child in node.children.reversed() {
+      state.stack.append(
+        EmissionFrame(
+          node: child, emittedParentIdentity: childParentIdentity, listCount: listCount,
+          collectionReadOnly: collectionReadOnly, language: language))
+    }
+  }
+
+  /// Emits the region of expanded disclosure content a node belongs to, or
+  /// grows the region when an earlier placement already emitted it. Returns
+  /// the region's identity, under which the node's subtree hangs, or `nil`
+  /// when the node is not disclosure content.
+  private func emitDisclosureRegion(
+    for node: PlacedNode,
+    parentIdentity: Identity?,
+    language: String?,
+    state: inout EmissionState
+  ) -> Identity? {
+    guard let content = node.semanticMetadata.accessibilityStructure?.disclosureContent else {
+      return nil
+    }
+    let identity = content.identity.strippingEntityOccurrences
+    if let index = state.disclosureRegionIndices[identity] {
+      state.nodes[index].rect = state.nodes[index].rect.union(semanticBounds(for: node))
+    } else {
+      let owner = content.controlIdentity.strippingEntityOccurrences
+      var region = AccessibilityNode(
+        identity: identity, parentIdentity: parentIdentity?.strippingEntityOccurrences,
+        rect: semanticBounds(for: node), role: .region)
+      region.isEnabled = content.isEnabled
+      region.properties = .init(language: language, labelledBy: [owner])
+      state.disclosureRegionIndices[identity] = state.nodes.count
+      state.disclosureRegionsByControl[owner, default: []].append(identity)
+      state.nodes.append(region)
+    }
+    return identity
+  }
+
+  /// Emits a node's own accessibility node together with the synthetic nodes
+  /// that belong with it: expansion container, collection navigation, tabs,
+  /// inline text and links, table headers and row selection. Returns whether
+  /// the node published one.
+  private func emitOwnAccessibilityNode(
+    for node: PlacedNode,
+    traversalOrdinal: Int,
+    parentIdentity: Identity?,
+    language: String?,
+    collectionReadOnly: Bool?,
+    inputs: EmissionInputs,
+    state: inout EmissionState
+  ) -> Bool {
+    let textPresentation = inputs.survey.textPresentations[traversalOrdinal] ?? .independent
+    let hasEmittedChild = accessibilityHasEmittedChild(
+      for: node,
+      emittedSubtrees: inputs.survey.emittedSubtrees
+    )
+    guard
+      var accessibilityNode = accessibilityNode(
+        for: node,
+        parentIdentity: parentIdentity,
+        hasEmittedChild: hasEmittedChild,
+        focusIdentities: inputs.focusIdentities,
+        textInputPresentations: inputs.textInputPresentations,
+        inferredVisualRole:
+          inputs.survey.visualLabelRoutes.inferredRolesByTraversalOrdinal[traversalOrdinal],
+        authoredLabel: inputs.survey.authoredLabels[traversalOrdinal],
+        authoredValue: inputs.survey.authoredValues[traversalOrdinal],
+        textPresentation: textPresentation
+      )
+    else { return false }
+    applyTextProperties(
+      to: &accessibilityNode, for: node, language: language, textPresentation: textPresentation)
+    let inlineNodes = inlineAccessibilityNodes(
+      for: node, parent: accessibilityNode, focusRoutes: inputs.focusRoutes,
+      textPresentation: textPresentation)
+    if !inlineNodes.isEmpty { accessibilityNode.label = nil }
+    if node.semanticMetadata.accessibilityStructure?.tabs != nil,
+      accessibilityNode.role == .tabView
+    {
+      accessibilityNode.role = .group
+    }
+    let expansionNodes = expansionAccessibilityNodes(for: node, original: accessibilityNode)
+    if let expansion = node.semanticMetadata.accessibilityStructure?.expansion,
+      expansion.popup != .menu, expansion.expanded,
+      accessibilityNode.properties?.controls == nil
+    {
+      // Regions are discovered at their visible slot placements. Authored
+      // controls overrides still win, and final reference resolution drops
+      // regions consumed by grouping or excluded by modal presentation.
+      state.disclosureTriggerIndices.append(state.nodes.count + 1)
+    }
+    let isTableRow =
+      if case .tableRow = node.semanticMetadata.hostedCollectionItem?.role { true } else { false }
+    if isTableRow {
+      installCollectionReview(on: &accessibilityNode, for: node)
+    }
+    state.nodes.append(contentsOf: expansionNodes ?? [accessibilityNode])
+    state.nodes.append(
+      contentsOf: collectionNavigationNodes(for: node, parent: accessibilityNode))
+    state.nodes.append(contentsOf: tabAccessibilityNodes(for: node, parent: accessibilityNode))
+    state.nodes.append(contentsOf: inlineNodes)
+    state.nodes.append(
+      contentsOf: tableAccessibilityHeaders(for: node, parent: accessibilityNode))
+    if isTableRow {
+      state.nodes.append(
+        contentsOf: collectionSelectionNodes(
+          for: node, parent: accessibilityNode.identity, readOnly: collectionReadOnly))
+    }
+    if let container = expansionNodes?.first {
+      state.expansionContentParents[accessibilityNode.identity] = container.identity
+    }
+    return true
+  }
+
+  /// Completes a node's text properties: the language it inherits, and the
+  /// text kind of independent source text.
+  private func applyTextProperties(
+    to accessibilityNode: inout AccessibilityNode,
+    for node: PlacedNode,
+    language: String?,
+    textPresentation: AccessibilityTextPresentation
+  ) {
+    if let language, accessibilityNode.properties?.language == nil {
+      accessibilityNode.properties = (accessibilityNode.properties ?? .init()).merging(
+        .init(language: language))
+    }
+    // Independent source text has real text content in semantic hosts.
+    // Authored group names and primitive labels remain names; ordinary
+    // Text does not acquire an inferred paragraph boundary.
+    if textPresentation == .independent,
+      node.semanticMetadata.accessibilityRole == nil,
+      node.semanticMetadata.accessibilityLabel == nil,
+      accessibilityTextLabel(from: node.drawPayload) != nil,
+      accessibilityNode.properties?.textKind == nil
+    {
+      accessibilityNode.properties = (accessibilityNode.properties ?? .init()).merging(
+        .init(textKind: node.semanticMetadata.isParagraph ? .paragraph : .plain))
+    }
   }
 
   /// Rich text contributes prose and links once, in authored run order. Links
@@ -601,14 +405,14 @@ extension SemanticExtractor {
     return identities
   }
 
-  private func accessibilityHasEmittedChild(
+  func accessibilityHasEmittedChild(
     for node: PlacedNode,
     emittedSubtrees: Set<Identity>
   ) -> Bool {
     node.children.contains { !$0.isTransient && emittedSubtrees.contains($0.identity) }
   }
 
-  private func accessibilitySelfIsRelevant(
+  func accessibilitySelfIsRelevant(
     _ node: PlacedNode,
     focusIdentities: Set<Identity>,
     textInputPresentations: [Identity: TextInputAccessibilityPresentation] = [:],
@@ -870,7 +674,7 @@ extension SemanticExtractor {
     }
   }
 
-  private func accessibilityTextLabel(
+  func accessibilityTextLabel(
     from payload: DrawPayload
   ) -> String? {
     let label: String?
@@ -913,7 +717,7 @@ extension SemanticExtractor {
     )
   }
 
-  private func accessibilityVisualContentIsUnlabeled(
+  func accessibilityVisualContentIsUnlabeled(
     _ node: PlacedNode
   ) -> Bool {
     guard node.semanticMetadata.accessibilityVisualContent != nil else {
@@ -924,7 +728,7 @@ extension SemanticExtractor {
 
   /// Naming a container or giving it a Back/Dismiss operation does not
   /// consume its document content as a control's decorative chrome.
-  private func accessibilityRolePreservesContent(_ role: AccessibilityRole?) -> Bool {
+  func accessibilityRolePreservesContent(_ role: AccessibilityRole?) -> Bool {
     switch role {
     case .sheet, .confirmationDialog, .alert, .popover, .region, .tabPanel, .status,
       .scrollView, .scrollViewWithIndicators:
@@ -933,7 +737,7 @@ extension SemanticExtractor {
     }
   }
 
-  private func accessibilityOwnsControlPresentation(_ node: PlacedNode) -> Bool {
+  func accessibilityOwnsControlPresentation(_ node: PlacedNode) -> Bool {
     // A collection's focus route supports scrolling/selection; it does not own
     // the authored content of its rows as control chrome.
     if node.semanticMetadata.hostedCollectionContainer != nil { return false }
@@ -954,7 +758,7 @@ extension SemanticExtractor {
     }
   }
 
-  private func hasNonEmptyAccessibilityLabel(
+  func hasNonEmptyAccessibilityLabel(
     _ label: String?
   ) -> Bool {
     guard let label else {

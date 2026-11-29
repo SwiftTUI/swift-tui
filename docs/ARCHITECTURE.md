@@ -372,6 +372,11 @@ coordinate gestures and rejects pointers whose stamp does not match both the
 current request and applied interaction map. The negotiated wire contract is
 documented in [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md).
 
+`RunLoop/RunLoop.swift` owns an interactive session's setup and teardown.
+`RunLoop+EventLoop.swift` holds the steps of the session's event loop: servicing
+one wake, dispatching a drained batch of events, and finishing a programmatic
+termination. It also holds the pump state of Android's direct wake.
+
 `SwiftTUIRuntime/Terminal/HostWireBudget.swift` owns shared producer grid and
 record admission, bounded component collection, and the encoded-byte builder.
 `WebSurfaceFrameEncoder` applies it transactionally; the WASI, WebHost, and
@@ -389,6 +394,17 @@ All 28 erasers use `ConcreteStyleBox` for storage and reuse comparison.
 `Controls/PickerOption.swift` supplies the explicit text-and-tag metadata
 declaration. `Collections/CollectionStyleValidation.swift` validates List,
 Table, and Outline presentations before they reach layout and draw.
+A control that registers many input handlers during resolve keeps them beside
+its view file: `Collections/ListInteractions.swift`,
+`Collections/TableInteractions.swift`, `Controls/PickerInteractions.swift` and
+`TabViews/TabViewInteractions.swift`. Each defines one object per resolve pass.
+The handlers that pass registers hold the object, so they act on the rows,
+options or tags of the frame that registered them. The object also holds the
+pass's `ResolveContext`, and so its registries, until the control next
+resolves. That lifetime is load-bearing: a row-bound navigation destination
+inside a tab loses its state across a tab round trip without it.
+`Collections/HostedCollectionResolveSupport.swift` holds the resolve steps that
+List and Table perform identically.
 Body-producing families share its body resolver; styles with dynamic properties
 use a prepared concrete working copy under the body's rebased authoring scope.
 That scope names the enclosing control's owner for captured state and
@@ -478,8 +494,8 @@ option churn and overflow slot operations. `TabDormancy.swift` owns archive
 transitions, payload generations, locator intake and commit refreshes. Both
 operate on the declaring graph node's slots, so checkpoints restore their state.
 The archive registry and transient live-graph locator remain separate slots;
-`TabView.swift` composes the active content and registers input handlers through
-these collaborators.
+`TabView.swift` composes the active content and `TabViewInteractions.swift`
+registers the input handlers. Both work through these collaborators.
 
 TabView's control key handler requires the live focused target. Content
 descendants retain their own editing and navigation handlers; they cannot
@@ -1006,6 +1022,12 @@ with primitive registrations through `HandlerDescriptorIntake` and the committed
 
 Accessibility grouping, ordering and unpainted representations originate in
 `Sources/SwiftTUIViews/Modifiers/AccessibilityStructureModifiers.swift`.
+Accessibility extraction walks the placed tree twice.
+`SemanticAccessibilityNaming.swift` finishes children before parents and settles
+each control's name, the unlabeled image a name claims, and which subtrees
+publish anything. `SemanticAccessibilityExtraction.swift` then emits the nodes
+parents-first. `SemanticAccessibilityRelationships.swift` holds the passes over
+the finished list: menu command roles, modal scoping and reference resolution.
 `SemanticAccessibilityStructure.swift` curates the exported hierarchy after
 primitive naming. Virtual controls retain committed action routes separately
 from keyboard/pointer regions, and their subtrees emit no draw commands.

@@ -441,6 +441,45 @@ package struct CollectionScrollCurrency {
   }
 }
 
+extension CollectionScrollCurrency {
+  /// Publishes the collection as a scroll position, the route `ScrollViewProxy`
+  /// and the scroll commands reach it through. `rowIndex` resolves a scroll
+  /// target to one of the collection's rows, or `nil` when it names none.
+  func registerScrollPosition(
+    with intake: HandlerDescriptorIntake,
+    resolvingRow rowIndex: @escaping @MainActor (ScrollTargetQuery) -> Int?
+  ) {
+    intake.registerScrollPosition(
+      identity: identity,
+      currentOffset: { currentOffset() },
+      applyOffset: { applyOffset($0) },
+      currentCollectionAnchor: { storedAnchor },
+      revealTarget: { query, anchor in
+        revealTarget(for: query, anchor: anchor, resolvingRow: rowIndex)
+      },
+      collectionTargetIndex: rowIndex,
+      scrollToEdge: { scroll(toEdge: $0) }
+    )
+  }
+
+  /// Answers a wheel event by moving the window, claiming the event only when
+  /// the window moved. Any other pointer event is ignored.
+  ///
+  /// Behavioural flip (scroll-currency S1): the wheel moves the window and
+  /// leaves the selection alone. Arrow keys keep selection semantics.
+  /// Previously the wheel drove `policy.step`, so a non-selectable collection
+  /// could not scroll at all and a selectable one could not be looked through
+  /// without changing what was selected.
+  func scrollOutcome(forWheel event: LocalPointerEvent) -> PointerDispatchOutcome {
+    guard case .scrolled(let deltaX, let deltaY) = event.kind,
+      let delta = pointerSelectionDelta(deltaX: deltaX, deltaY: deltaY)
+    else {
+      return .ignored
+    }
+    return scroll(byRows: delta) ? .claimed : .ignored
+  }
+}
+
 private let collectionScrollAnchorStateSlot = StateSlotOrdinals.collectionScrollAnchor
 
 @MainActor

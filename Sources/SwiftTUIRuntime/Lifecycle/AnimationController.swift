@@ -1632,21 +1632,128 @@ package final class AnimationController: Sendable {
     timestamp: MonotonicInstant,
     graphAnimationInputToken: UInt64? = nil
   ) {
-    let transaction = transactionPlan.base
     lastFrameHeadCompletionCount = 0
     lastResolvedTreeProcessedNodeCount = 0
-    // If the incoming transaction carries an animation box, make sure
-    // the controller has the concrete Animation registered. In normal
-    // flow the View-layer `withAnimation`/`.animation(_:value:)` sink
-    // already registered it at withAnimation-time, but a `withAnimation`
-    // dispatched outside the run loop's installed registration-sink scope
-    // (an event handler driven directly, not through `RunLoop.run()`)
-    // threads the box onto the transaction without ever registering the
-    // concrete curve. The box itself carries that curve, so recover and
-    // register it here: an `.animate(box)` request means "animate with
-    // this animation", and an unregistered box would otherwise be purged
-    // on the next tick (its `evaluate` finds no registration), silently
-    // dropping the requested animation.
+    registerTransactionAnimations(of: transactionPlan)
+    let diff = diffResolvedTree(node, transactionPlan: transactionPlan, timestamp: timestamp)
+
+    var superseded = supersedeReinsertedRemovals(in: diff)
+    let matchedDestinationsByKey = startMatchedGeometryAnimations(in: diff)
+    playInsertions(in: diff, superseded: &superseded)
+    // A removal body whose view came back without replaying its transition
+    // (no curve, or an insertion the rules above skip) ends here: its values
+    // stop, and the view shows its identity body.
+    for body in superseded.bodies.values {
+      endRemovalBodyAnimations(of: body)
+    }
+    planRemovals(in: diff, matchedDestinationsByKey: matchedDestinationsByKey)
+
+    // Prune transition registrations for nodes that are no longer
+    // in the live tree. Their registration was already copied into
+    // previousTransitionsByNodeID at the start of this frame, so any
+    // removal that needed it has already found it. Pruning prevents
+    // unbounded growth of the map.
+    transitions.pruneDepartedNodes(liveNodeIDs: diff.liveNodeIDs)
+    reclaimDepartedAnimations(in: diff)
+
+    // A policy change is meaningful even when the authored target value did
+    // not change. End every affected channel (including frozen exits) before
+    // interpolation, releasing each completion retainer exactly once.
+    settleReducedMotion(
+      reducedIdentities: diff.reducedMotionIdentities,
+      currentIdentities: diff.identities,
+      transactions: diff.transactions,
+      timestamp: timestamp)
+
+    previousSnapshots = diff.snapshots
+    previousIdentities = diff.identities
+    previousLiveNodeIDs = diff.liveNodeIDs
+    previousTreeRoot = node
+    previousParentByIdentity = diff.parents
+    previousChildIndexByIdentity = diff.childIndices
+    previousFrame.graphAnimationInputToken = graphAnimationInputToken
+
+    // Drain stranded completions.  Any batch that has a registered
+    // completion closure but no live ref count (no property, no
+    // removal, no insertion, no matched-geometry retained it) will
+    // otherwise leak forever — and any `withAnimation` caller that
+    // await-ed on its completion (like ``PhaseAnimator``) would hang.
+    // Schedule a drain for each such batch here; the drain fires
+    // after the animation's nominal duration in ``applyInterpolations``.
+    for frameTransaction in transactionPlan.transactions
+    where frameTransaction.animationBatchID != nil {
+      scheduleStrandedBatchDrains(
+        transaction: frameTransaction,
+        timestamp: timestamp
+      )
+    }
+  }
+
+  // MARK: - Resolved-tree diff stages
+
+  /// One frame's resolved tree as ``processResolvedTree`` diffs it: the tables
+  /// its walk of the tree fills, and what the tree changed against the
+  /// previous frame.
+  private struct ResolvedTreeDiff {
+    var root: ResolvedNode
+    var transactionPlan: FrameAnimationTransactionPlan
+    var timestamp: MonotonicInstant
+
+    var snapshots: [Identity: AnimatableSnapshot] = [:]
+    var parents: [Identity: Identity] = [:]
+    var childIndices: [Identity: Int] = [:]
+    var matchedConfigs: [Identity: MatchedGeometryConfig] = [:]
+    var nodeIDs: [Identity: ViewNodeID] = [:]
+    /// The effective transaction of each node.
+    var transactions: [Identity: TransactionSnapshot] = [:]
+    var reducedMotionIdentities: Set<Identity> = []
+    var liveNodeIDs: Set<ViewNodeID> = []
+
+    /// Every identity in the tree.
+    var identities: Set<Identity> = []
+    /// The identities the previous frame did not have.
+    var insertedIdentities: Set<Identity> = []
+    /// The live identities of the previous frame that the tree no longer has.
+    var removedIdentities: Set<Identity> = []
+    /// The nodes that were live last frame and are not live now.
+    var departedNodeIDs: Set<ViewNodeID> = []
+  }
+
+  /// The removals a same-identity reinsertion superseded this frame, by the
+  /// removal's identity.
+  private struct SupersededRemovals {
+    /// The opacity each removal overlay showed when it was superseded, for
+    /// the insertion to continue from.
+    var opacities: [Identity: Double] = [:]
+    /// The body channel of each superseded removal. Its animations stay in
+    /// flight until the insertion takes them.
+    var bodies: [Identity: RemovalBodyState] = [:]
+  }
+
+  /// What the body channel of one frame's insertions shares: the frame the
+  /// bodies are evaluated in, built on first use, and the `.willAppear`
+  /// origin of each body evaluated so far. One evaluation of that phase
+  /// serves every root a body emitted this frame.
+  private struct BodyInsertionPass {
+    var frame: AnimationTransitionBodyInsertion.Frame?
+    var origins: [Identity: AnimationTransitionBodyInsertion.Origin] = [:]
+  }
+
+  /// Registers the concrete animation of each transaction that carries one.
+  ///
+  /// If the incoming transaction carries an animation box, make sure
+  /// the controller has the concrete Animation registered. In normal
+  /// flow the View-layer `withAnimation`/`.animation(_:value:)` sink
+  /// already registered it at withAnimation-time, but a `withAnimation`
+  /// dispatched outside the run loop's installed registration-sink scope
+  /// (an event handler driven directly, not through `RunLoop.run()`)
+  /// threads the box onto the transaction without ever registering the
+  /// concrete curve. The box itself carries that curve, so recover and
+  /// register it here: an `.animate(box)` request means "animate with
+  /// this animation", and an unregistered box would otherwise be purged
+  /// on the next tick (its `evaluate` finds no registration), silently
+  /// dropping the requested animation.
+  private func registerTransactionAnimations(of transactionPlan: FrameAnimationTransactionPlan) {
     for frameTransaction in transactionPlan.transactions {
       if case .animate(let box) = frameTransaction.animationRequest,
         registeredAnimations[box] == nil,
@@ -1655,15 +1762,17 @@ package final class AnimationController: Sendable {
         registeredAnimations[box] = animation
       }
     }
+  }
 
-    var newSnapshots: [Identity: AnimatableSnapshot] = [:]
-    var newParentByIdentity: [Identity: Identity] = [:]
-    var newChildIndexByIdentity: [Identity: Int] = [:]
-    var newMatchedConfigsByIdentity: [Identity: MatchedGeometryConfig] = [:]
-    var newNodeIDByIdentity: [Identity: ViewNodeID] = [:]
-    var newTransactionsByIdentity: [Identity: TransactionSnapshot] = [:]
-    var reducedMotionIdentities: Set<Identity> = []
-    var newLiveNodeIDs: Set<ViewNodeID> = []
+  /// Walks the resolved tree, starting or retargeting the animations of its
+  /// changed properties, and diffs what the walk found against the previous
+  /// frame.
+  private func diffResolvedTree(
+    _ node: ResolvedNode,
+    transactionPlan: FrameAnimationTransactionPlan,
+    timestamp: MonotonicInstant
+  ) -> ResolvedTreeDiff {
+    var diff = ResolvedTreeDiff(root: node, transactionPlan: transactionPlan, timestamp: timestamp)
     let activeKeysByOwnerNodeID = Dictionary(
       grouping: activeAnimations.compactMap { key, animation in
         animation.ownerViewNodeID.map { ($0, key) }
@@ -1674,18 +1783,18 @@ package final class AnimationController: Sendable {
       node,
       parentIdentity: nil,
       childIndex: 0,
-      transaction: transaction,
+      transaction: transactionPlan.base,
       scopeOuterTransaction: nil,
       transactionPlan: transactionPlan,
       timestamp: timestamp,
-      snapshotAccumulator: &newSnapshots,
-      parentAccumulator: &newParentByIdentity,
-      childIndexAccumulator: &newChildIndexByIdentity,
-      matchedKeyAccumulator: &newMatchedConfigsByIdentity,
-      nodeIDAccumulator: &newNodeIDByIdentity,
-      transactionAccumulator: &newTransactionsByIdentity,
-      reducedMotionAccumulator: &reducedMotionIdentities,
-      liveNodeIDAccumulator: &newLiveNodeIDs,
+      snapshotAccumulator: &diff.snapshots,
+      parentAccumulator: &diff.parents,
+      childIndexAccumulator: &diff.childIndices,
+      matchedKeyAccumulator: &diff.matchedConfigs,
+      nodeIDAccumulator: &diff.nodeIDs,
+      transactionAccumulator: &diff.transactions,
+      reducedMotionAccumulator: &diff.reducedMotionIdentities,
+      liveNodeIDAccumulator: &diff.liveNodeIDs,
       activeKeysByOwnerNodeID: activeKeysByOwnerNodeID
     )
 
@@ -1694,19 +1803,20 @@ package final class AnimationController: Sendable {
     // re-stamping onto the node that carries their identity, and drop the
     // ones whose node now emits another view than the one they were made
     // for. See ``TransitionRegistry/reconcile(liveNodeIDs:nodeIDByIdentity:)``.
-    transitions.reconcile(liveNodeIDs: newLiveNodeIDs, nodeIDByIdentity: newNodeIDByIdentity)
+    transitions.reconcile(liveNodeIDs: diff.liveNodeIDs, nodeIDByIdentity: diff.nodeIDs)
 
     // Detect insertions and removals by diffing identity sets.  Skip
     // identities that are already mid-removal: they exist in the
     // injected overlay but not in the live tree, so they should not be
     // re-inserted as "new".
     let resolvedDiff = AnimationResolvedIdentityDiff.make(
-      newSnapshots: newSnapshots,
+      newSnapshots: diff.snapshots,
       previousIdentities: previousIdentities,
       removingIdentities: removingIdentitySet
     )
-    let newIdentities = resolvedDiff.newIdentities
-    let insertedIdentities = resolvedDiff.insertedIdentities
+    diff.identities = resolvedDiff.newIdentities
+    diff.insertedIdentities = resolvedDiff.insertedIdentities
+    diff.removedIdentities = resolvedDiff.removedIdentities
     // Removal detection keys on ViewNodeID occurrences, not Identity. A node
     // that departed the live tree is one whose ViewNodeID was live last frame
     // and is not live now — this catches a departed occurrence of a still-live
@@ -1714,62 +1824,71 @@ package final class AnimationController: Sendable {
     // Identity-set subtraction misses, and it does *not* flag a reparented node
     // (same ViewNodeID under a new parent Identity) whose ViewNodeID is still
     // live, so a stable entity changing parents produces no false removal.
-    let departedNodeIDs = previousLiveNodeIDs.subtracting(newLiveNodeIDs)
+    diff.departedNodeIDs = previousLiveNodeIDs.subtracting(diff.liveNodeIDs)
+    return diff
+  }
 
-    // A same-identity reinsertion supersedes that identity's in-flight
-    // removal overlay: the live node owns the visual from this frame on, so
-    // the frozen exit snapshot must not keep compositing beside it. (The
-    // diff above already treats mid-removal identities as departed, so the
-    // reinsertion still fires its own insertion transition when one is
-    // registered.)
-    var reinsertionOpacities: [Identity: Double] = [:]
-    // The body channel of each superseded removal, by the removal's identity.
-    // Its animations stay in flight until the insertion below takes them.
-    var returnedRemovalBodies: [Identity: RemovalBodyState] = [:]
-    if !removingNodes.isEmpty {
-      let supersededRemovals = removingNodes.filter { _, entry in
-        newIdentities.contains(entry.identity)
-      }
-      for viewNodeID in supersededRemovals.keys {
-        if let entry = removingNodes.removeValue(forKey: viewNodeID) {
-          if let target = entry.transition.removalModifiers().opacity,
-            let box = entry.animationBox, let animation = registeredAnimations[box]
-          {
-            var state = entry.customState
-            let progress =
-              animation.evaluate(
-                elapsed: entry.startTime.duration(to: timestamp), state: &state) ?? 1
-            reinsertionOpacities[entry.identity] =
-              entry.startOpacity + (target - entry.startOpacity) * progress
-          }
-          if let body = entry.body {
-            returnedRemovalBodies[entry.identity] = body
-          }
-          releaseBatch(
-            entry.completionBatchID,
-            logicalAlreadyReleased: entry.isLogicallyComplete
-          )
-        }
-      }
+  /// Ends each removal whose identity came back this frame.
+  ///
+  /// A same-identity reinsertion supersedes that identity's in-flight
+  /// removal overlay: the live node owns the visual from this frame on, so
+  /// the frozen exit snapshot must not keep compositing beside it. (The
+  /// diff already treats mid-removal identities as departed, so the
+  /// reinsertion still fires its own insertion transition when one is
+  /// registered.)
+  private func supersedeReinsertedRemovals(in diff: ResolvedTreeDiff) -> SupersededRemovals {
+    var superseded = SupersededRemovals()
+    guard !removingNodes.isEmpty else {
+      return superseded
     }
+    let supersededRemovals = removingNodes.filter { _, entry in
+      diff.identities.contains(entry.identity)
+    }
+    for viewNodeID in supersededRemovals.keys {
+      guard let entry = removingNodes.removeValue(forKey: viewNodeID) else { continue }
+      if let target = entry.transition.removalModifiers().opacity,
+        let box = entry.animationBox, let animation = registeredAnimations[box]
+      {
+        var state = entry.customState
+        let progress =
+          animation.evaluate(
+            elapsed: entry.startTime.duration(to: diff.timestamp), state: &state) ?? 1
+        superseded.opacities[entry.identity] =
+          entry.startOpacity + (target - entry.startOpacity) * progress
+      }
+      if let body = entry.body {
+        superseded.bodies[entry.identity] = body
+      }
+      releaseBatch(
+        entry.completionBatchID,
+        logicalAlreadyReleased: entry.isLogicallyComplete
+      )
+    }
+    return superseded
+  }
 
-    // Matched-geometry detection.  A match fires when the current
-    // frame's (identity, key) mapping differs from the previous
-    // frame's — regardless of whether either identity is newly
-    // inserted.  Both "swap via reorder" and "swap via if/else"
-    // cases are handled by comparing previous vs new key→identity
-    // maps.  Record which live identity received each matched key so
-    // the counterpart's exit overlay can travel toward it.
+  /// Starts the matched-geometry animations of the frame and returns the
+  /// live identity that received each matched key.
+  ///
+  /// Matched-geometry detection.  A match fires when the current
+  /// frame's (identity, key) mapping differs from the previous
+  /// frame's — regardless of whether either identity is newly
+  /// inserted.  Both "swap via reorder" and "swap via if/else"
+  /// cases are handled by comparing previous vs new key→identity
+  /// maps.  Record which live identity received each matched key so
+  /// the counterpart's exit overlay can travel toward it.
+  private func startMatchedGeometryAnimations(
+    in diff: ResolvedTreeDiff
+  ) -> [MatchedGeometryKey: Identity] {
     let matchedGeometryPlans = AnimationResolvedTreeDiffing.matchedGeometryPlans(
-      newMatchedConfigsByIdentity: newMatchedConfigsByIdentity,
+      newMatchedConfigsByIdentity: diff.matchedConfigs,
       previousMatchedKeyIdentities: previousMatchedKeyIdentities,
       previousMatchedGeometryBounds: previousMatchedGeometryBounds,
       transactionForIdentity: { identity in
-        newTransactionsByIdentity[identity]
-          ?? transactionPlan.transaction(for: identity)
+        diff.transactions[identity]
+          ?? diff.transactionPlan.transaction(for: identity)
       }
     )
-    let matchedDestinationsByKey = matchedGeometryPlans.destinationIdentityByKey
     for plan in matchedGeometryPlans.animations {
       let matchedKey = AnimationKey(
         identity: plan.identity, scope: .matchedGeometry
@@ -1785,58 +1904,64 @@ package final class AnimationController: Sendable {
           anchor: plan.anchor
         ),
         animationBox: plan.animationBox,
-        startTime: timestamp,
+        startTime: diff.timestamp,
         batchID: plan.batchID
       )
     }
+    return matchedGeometryPlans.destinationIdentityByKey
+  }
 
-    // Process insertions: kick off willAppear -> identity animations.
-    // A matched-geometry swap does not suppress the arriving instance's
-    // transition: the match owns its geometry (a placed-level translate and
-    // resize) and the transition owns opacity, offset, and scale, and the two
-    // compose — `.transition(.opacity)` fades the arriving instance in
-    // along the matched path while the departing instance's exit overlay
-    // travels the same path (`planRemovalOverlay`), the cross-fade SwiftUI
-    // shows when a view in its removal transition is positioned onto the
-    // new source.
-    //
-    // Skip structural first-appearances: when an identity's
-    // parent was also just inserted, the whole subtree appeared
-    // because a container was mounted (e.g. tab switch), NOT because
-    // a conditional toggled inside withAnimation.  Playing insertion
-    // transitions for these would cause spurious fade-ins whenever a
-    // PhaseAnimator or other continuous animation shares the frame
-    // transaction.  This matches SwiftUI, which only fires
-    // .transition() when the view's conditional presence changes.
-    //
-    // A transition with a body also animates the slots its `.willAppear`
-    // body and the live tree hold different values for. One evaluation of
-    // that phase serves every root a body emitted this frame.
-    //
-    // Which insertions qualify is decided by one helper,
-    // ``qualifiedInsertion(of:among:in:registry:transactionPlan:)``. The
-    // frame head runs it too, on the frame that inserts a body with an
-    // `Animatable` view or modifier in it
-    // (``prepareTransitionBodyInsertions``), and what the head decided for
-    // the body channel is read here instead of being decided a second time.
-    var bodyInsertionFrame: AnimationTransitionBodyInsertion.Frame?
-    var bodyInsertionOrigins: [Identity: AnimationTransitionBodyInsertion.Origin] = [:]
+  /// Process insertions: kick off willAppear -> identity animations.
+  ///
+  /// A matched-geometry swap does not suppress the arriving instance's
+  /// transition: the match owns its geometry (a placed-level translate and
+  /// resize) and the transition owns opacity, offset, and scale, and the two
+  /// compose — `.transition(.opacity)` fades the arriving instance in
+  /// along the matched path while the departing instance's exit overlay
+  /// travels the same path (`planRemovalOverlay`), the cross-fade SwiftUI
+  /// shows when a view in its removal transition is positioned onto the
+  /// new source.
+  ///
+  /// Skip structural first-appearances: when an identity's
+  /// parent was also just inserted, the whole subtree appeared
+  /// because a container was mounted (e.g. tab switch), NOT because
+  /// a conditional toggled inside withAnimation.  Playing insertion
+  /// transitions for these would cause spurious fade-ins whenever a
+  /// PhaseAnimator or other continuous animation shares the frame
+  /// transaction.  This matches SwiftUI, which only fires
+  /// .transition() when the view's conditional presence changes.
+  ///
+  /// A transition with a body also animates the slots its `.willAppear`
+  /// body and the live tree hold different values for. One evaluation of
+  /// that phase serves every root a body emitted this frame.
+  ///
+  /// Which insertions qualify is decided by one helper,
+  /// ``qualifiedInsertion(of:among:in:registry:transactionPlan:)``. The
+  /// frame head runs it too, on the frame that inserts a body with an
+  /// `Animatable` view or modifier in it
+  /// (``prepareTransitionBodyInsertions``), and what the head decided for
+  /// the body channel is read here instead of being decided a second time.
+  private func playInsertions(
+    in diff: ResolvedTreeDiff,
+    superseded: inout SupersededRemovals
+  ) {
+    var bodyPass = BodyInsertionPass()
     let insertionCensus = InsertionCensus(
-      root: node,
-      identities: newIdentities,
-      parents: newParentByIdentity,
-      nodeIDs: newNodeIDByIdentity,
-      liveNodeIDs: newLiveNodeIDs,
-      transactions: newTransactionsByIdentity
+      root: diff.root,
+      identities: diff.identities,
+      parents: diff.parents,
+      nodeIDs: diff.nodeIDs,
+      liveNodeIDs: diff.liveNodeIDs,
+      transactions: diff.transactions
     )
-    for identity in insertedIdentities {
+    for identity in diff.insertedIdentities {
       guard
         let insertion = qualifiedInsertion(
           of: identity,
-          among: insertedIdentities,
+          among: diff.insertedIdentities,
           in: insertionCensus,
           registry: transitions,
-          transactionPlan: transactionPlan)
+          transactionPlan: diff.transactionPlan)
       else { continue }
       let transition = insertion.transition
       var insertionTransaction = insertion.transaction
@@ -1848,240 +1973,293 @@ package final class AnimationController: Sendable {
           bodyInsertions.decisions[identity]
           ?? bodyInsertionDecision(
             for: insertion,
-            parents: newParentByIdentity,
-            returnedRemovalIdentities: returnedRemovalBodies.keys)
+            parents: diff.parents,
+            returnedRemovalIdentities: superseded.bodies.keys)
         // The data of the body's sites animates under the transaction the
         // decision was made with. The slots take the same one.
         insertionTransaction = decision.transaction
         if decision.plays {
-          let frame =
-            bodyInsertionFrame
-            ?? AnimationTransitionBodyInsertion.Frame(
-              root: node,
-              snapshots: newSnapshots,
-              nodeIDs: newNodeIDByIdentity,
-              parents: newParentByIdentity,
-              transactions: newTransactionsByIdentity
-            )
-          bodyInsertionFrame = frame
-          if let returnedIdentity = decision.returnedRemovalIdentity,
-            let returned = returnedRemovalBodies.removeValue(forKey: returnedIdentity)
-          {
-            // The view came back while its removal was in flight. It continues
-            // from what the removal shows, not from the `.willAppear` body: a
-            // value still in flight is retargeted from its sample with its
-            // velocity, and a settled one starts at its `.didDisappear` value.
-            returnRemovalBodyAnimations(of: returned, to: frame)
-            bodyChanges = AnimationTransitionBodyRemoval.reinsertionChanges(
-              from: returned, insertedIdentity: identity, in: frame)
-          } else {
-            let origin: AnimationTransitionBodyInsertion.Origin
-            if let evaluated = bodyInsertionOrigins[registration.identity] {
-              origin = evaluated
-            } else {
-              // The head evaluated this phase already when the body has an
-              // `Animatable` view or modifier whose data starts there.
-              origin = AnimationTransitionBodyInsertion.origin(
-                of: registration, in: frame,
-                willAppearRoots: bodyInsertions.willAppearRoots[registration.identity])
-              if let issue = origin.phaseOnlyIssue {
-                // The tail of this frame drains the queue into its issue channel.
-                ImperativeRuntimeIssueQueue.record(issue)
-              }
-              bodyInsertionOrigins[registration.identity] = origin
-            }
-            bodyChanges = AnimationTransitionBodyInsertion.changes(
-              from: origin, insertedIdentity: identity, in: frame)
-          }
+          bodyChanges = bodyInsertionChanges(
+            for: identity, registration: registration, decision: decision, in: diff,
+            pass: &bodyPass, superseded: &superseded)
         }
       }
       enqueueInsertionAnimation(
         identity: identity,
         viewNodeID: insertion.viewNodeID,
         transition: transition,
-        snapshot: newSnapshots[identity] ?? .init(),
-        reinsertionOpacity: reinsertionOpacities[identity],
+        snapshot: diff.snapshots[identity] ?? .init(),
+        reinsertionOpacity: superseded.opacities[identity],
         bodyChanges: bodyChanges,
         transaction: insertionTransaction,
-        timestamp: timestamp
+        timestamp: diff.timestamp
       )
     }
     // The head's decisions were for this frame's insertions.
     if !bodyInsertions.isEmpty {
       bodyInsertions.reset()
     }
+  }
 
-    // A removal body whose view came back without replaying its transition
-    // (no curve, or an insertion the rules above skip) ends here: its values
-    // stop, and the view shows its identity body.
-    for body in returnedRemovalBodies.values {
-      endRemovalBodyAnimations(of: body)
+  /// The slots an inserted transition body animates, and the values they
+  /// start from: what an interrupted removal of the same view shows, when
+  /// there is one, else the body's `.willAppear` phase.
+  private func bodyInsertionChanges(
+    for identity: Identity,
+    registration: TransitionBodyRegistration,
+    decision: AnimationTransitionBodyInsertion.Decision,
+    in diff: ResolvedTreeDiff,
+    pass: inout BodyInsertionPass,
+    superseded: inout SupersededRemovals
+  ) -> [AnimationTransitionBodyInsertion.SlotChange] {
+    let frame =
+      pass.frame
+      ?? AnimationTransitionBodyInsertion.Frame(
+        root: diff.root,
+        snapshots: diff.snapshots,
+        nodeIDs: diff.nodeIDs,
+        parents: diff.parents,
+        transactions: diff.transactions
+      )
+    pass.frame = frame
+    if let returnedIdentity = decision.returnedRemovalIdentity,
+      let returned = superseded.bodies.removeValue(forKey: returnedIdentity)
+    {
+      // The view came back while its removal was in flight. It continues
+      // from what the removal shows, not from the `.willAppear` body: a
+      // value still in flight is retargeted from its sample with its
+      // velocity, and a settled one starts at its `.didDisappear` value.
+      returnRemovalBodyAnimations(of: returned, to: frame)
+      return AnimationTransitionBodyRemoval.reinsertionChanges(
+        from: returned, insertedIdentity: identity, in: frame)
     }
+    let origin: AnimationTransitionBodyInsertion.Origin
+    if let evaluated = pass.origins[registration.identity] {
+      origin = evaluated
+    } else {
+      // The head evaluated this phase already when the body has an
+      // `Animatable` view or modifier whose data starts there.
+      origin = AnimationTransitionBodyInsertion.origin(
+        of: registration, in: frame,
+        willAppearRoots: bodyInsertions.willAppearRoots[registration.identity])
+      if let issue = origin.phaseOnlyIssue {
+        // The tail of this frame drains the queue into its issue channel.
+        ImperativeRuntimeIssueQueue.record(issue)
+      }
+      pass.origins[registration.identity] = origin
+    }
+    return AnimationTransitionBodyInsertion.changes(
+      from: origin, insertedIdentity: identity, in: frame)
+  }
 
+  /// Plans the exit of every view that left the tree on this frame: the ones
+  /// with a transition first, then the unmarked presence boundaries.
+  private func planRemovals(
+    in diff: ResolvedTreeDiff,
+    matchedDestinationsByKey: [MatchedGeometryKey: Identity]
+  ) {
     // What the sites of each departing transition body showed when the
     // removal of the root that holds them took them over, for the removals
     // of the body's other roots.
     var plannedRemovalSites: [AnimationKey: AnimationTransitionBodyRemoval.LiveSite] = [:]
-
-    // Process removals: look up the full subtree and position from the
-    // previous frame so the animation controller can re-inject them as
-    // non-semantic overlays each tick until the exit animation
-    // completes.
-    //
-    // The transition is registered against the leaf identity that the
-    // `.transition()` modifier's child resolved to, but that leaf may
-    // be wrapped by layout modifiers (e.g. `.padding(1)`) which
-    // themselves have distinct identities and disappear at the same
-    // time.  Walk up the previous parent chain until we find an
-    // ancestor that is still in the new tree — that's the insertion
-    // point — and capture the deepest disappearing ancestor as the
-    // subtree to inject.  This way the entire wrapped unit fades out.
-    //
-    // Both channels below find the views with a transition that left on this
-    // frame. They are collected first and planned afterwards, because what
-    // one of them plays depends on the others: a view inside another
-    // departing view with a transition is part of that view's removal and
-    // plans none of its own (``departingTransitionRoots(of:)``).
-    var removalCandidates: [RemovalCandidate] = []
     if let previousRoot = previousTreeRoot {
-      for removedNodeID in departedNodeIDs {
-        // O(1) dictionary guards run before the O(tree) previous-frame node
-        // search: bulk teardown departs many nodes at once, and most carry no
-        // transition registration and are not already animating out.
-        //
-        // Removal look-up uses the PREVIOUS frame's registrations: the
-        // disappearing view's `.transition()` modifier isn't evaluated in
-        // the current frame (its branch is gone), so `transitionsByNodeID`
-        // no longer contains an entry for it.  The previous frame captured
-        // the registration while the view was still present.
-        guard removingNodes[removedNodeID] == nil,
-          let transition = previousTransitionsByNodeID[removedNodeID],
-          let previousNode = AnimationTreeQueries.findResolvedNode(
-            in: previousRoot,
-            viewNodeID: removedNodeID
-          )
-        else { continue }
-        removalCandidates.append(
-          RemovalCandidate(
-            nodeID: removedNodeID, identity: previousNode.identity, transition: transition,
-            channel: .departedNode))
-      }
-
-      // Second removal channel: adopted-slot conditional removals. Branch flips
-      // inside a structural slot ADOPT the slot's graph node for the incoming
-      // occupant, so the departing transition child's ViewNodeID stays live and
-      // the occurrence diff above cannot see it leave. The previous frame's
-      // registration map records exactly which identity the transition was
-      // authored for — if that identity left the identity set while its node
-      // survived, the conditional presence changed and the exit must play.
-      // A node re-registered THIS frame is a surviving transition node
-      // (reparent or value update), never a conditional removal, and real node
-      // departures already ran through the occurrence channel above.
-      for (nodeID, registeredIdentity) in previousTransitionIdentitiesByNodeID {
-        guard removingNodes[nodeID] == nil,
-          !departedNodeIDs.contains(nodeID),
-          !newIdentities.contains(registeredIdentity),
-          previousIdentities.contains(registeredIdentity),
-          !removingIdentitySet.contains(registeredIdentity),
-          transitionIdentitiesByNodeID[nodeID] == nil,
-          let transition = previousTransitionsByNodeID[nodeID],
-          AnimationTreeQueries.findResolvedNode(
-            in: previousRoot,
-            identity: registeredIdentity
-          ) != nil
-        else { continue }
-        removalCandidates.append(
-          RemovalCandidate(
-            nodeID: nodeID, identity: registeredIdentity, transition: transition,
-            channel: .adoptedSlot))
-      }
-
-      for candidate in departingTransitionRoots(of: removalCandidates) {
-        // A removal planned earlier in this loop can have taken the node or
-        // the identity of a later candidate.
-        guard removingNodes[candidate.nodeID] == nil,
-          candidate.channel == .departedNode || !removingIdentitySet.contains(candidate.identity)
-        else { continue }
-        planRemovalOverlay(
-          removedNodeID: candidate.nodeID,
-          identity: candidate.identity,
-          transition: candidate.transition,
-          previousRoot: previousRoot,
-          newIdentities: newIdentities,
-          newLiveNodeIDs: newLiveNodeIDs,
+      planTransitionRemovals(
+        in: diff, previousRoot: previousRoot,
+        matchedDestinationsByKey: matchedDestinationsByKey,
+        plannedSites: &plannedRemovalSites)
+      if !diff.removedIdentities.isEmpty {
+        planDefaultRemovals(
+          in: diff, previousRoot: previousRoot,
           matchedDestinationsByKey: matchedDestinationsByKey,
-          removalTransaction: transactionForDepartedIdentity(
-            candidate.identity, liveTransactions: newTransactionsByIdentity,
-            transactionPlan: transactionPlan),
-          timestamp: timestamp,
-          plannedSites: &plannedRemovalSites
-        )
+          plannedSites: &plannedRemovalSites)
       }
     }
-
-    // Unmarked presence boundaries use opacity. Select the topmost departed
-    // subtree once: synthesizing a registration on every node would multiply
-    // the fade and make a bulk departure search the old tree for every leaf.
-    // Explicit transitions anywhere within that boundary own its behavior,
-    // including `.identity`, which intentionally suppresses the default.
-    if let previousRoot = previousTreeRoot, !resolvedDiff.removedIdentities.isEmpty {
-      var pending = [previousRoot]
-      while let previousNode = pending.popLast() {
-        if !newIdentities.contains(previousNode.identity),
-          let parent = previousParentByIdentity[previousNode.identity],
-          newIdentities.contains(parent)
-        {
-          let removalTransaction = transactionForDepartedIdentity(
-            previousNode.identity, liveTransactions: newTransactionsByIdentity,
-            transactionPlan: transactionPlan)
-          guard removalTransaction.animationRequest.animationBoxIfAny != nil else { continue }
-          let subtreeIdentities = AnimationTreeQueries.collectIdentities(in: previousNode)
-          let hasExplicitTransition = previousTransitionIdentitiesByNodeID.values.contains {
-            subtreeIdentities.contains($0)
-          }
-          if !hasExplicitTransition,
-            let nodeID = previousNode.viewNodeID,
-            removingNodes[nodeID] == nil,
-            previousNode.entityIdentity == nil || !newLiveNodeIDs.contains(nodeID)
-          {
-            planRemovalOverlay(
-              removedNodeID: nodeID, identity: previousNode.identity,
-              transition: .opacity, previousRoot: previousRoot,
-              newIdentities: newIdentities,
-              newLiveNodeIDs: newLiveNodeIDs,
-              matchedDestinationsByKey: matchedDestinationsByKey,
-              removalTransaction: removalTransaction, timestamp: timestamp,
-              plannedSites: &plannedRemovalSites)
-          }
-          continue
-        }
-        pending.append(contentsOf: previousNode.children)
-      }
-    }
-
     // The removals of one body last together while its sites animate.
-    shareRemovalValueSiteLifetimes(plannedAt: timestamp)
+    shareRemovalValueSiteLifetimes(plannedAt: diff.timestamp)
+  }
 
-    // Prune transition registrations for nodes that are no longer
-    // in the live tree. Their registration was already copied into
-    // previousTransitionsByNodeID at the start of this frame, so any
-    // removal that needed it has already found it. Pruning prevents
-    // unbounded growth of the map.
-    transitions.pruneDepartedNodes(liveNodeIDs: newLiveNodeIDs)
+  /// Process removals: look up the full subtree and position from the
+  /// previous frame so the animation controller can re-inject them as
+  /// non-semantic overlays each tick until the exit animation
+  /// completes.
+  ///
+  /// The transition is registered against the leaf identity that the
+  /// `.transition()` modifier's child resolved to, but that leaf may
+  /// be wrapped by layout modifiers (e.g. `.padding(1)`) which
+  /// themselves have distinct identities and disappear at the same
+  /// time.  Walk up the previous parent chain until we find an
+  /// ancestor that is still in the new tree — that's the insertion
+  /// point — and capture the deepest disappearing ancestor as the
+  /// subtree to inject.  This way the entire wrapped unit fades out.
+  ///
+  /// Both channels find the views with a transition that left on this
+  /// frame. They are collected first and planned afterwards, because what
+  /// one of them plays depends on the others: a view inside another
+  /// departing view with a transition is part of that view's removal and
+  /// plans none of its own (``departingTransitionRoots(of:)``).
+  private func planTransitionRemovals(
+    in diff: ResolvedTreeDiff,
+    previousRoot: ResolvedNode,
+    matchedDestinationsByKey: [MatchedGeometryKey: Identity],
+    plannedSites: inout [AnimationKey: AnimationTransitionBodyRemoval.LiveSite]
+  ) {
+    let removalCandidates =
+      departedNodeRemovalCandidates(in: diff, previousRoot: previousRoot)
+      + adoptedSlotRemovalCandidates(in: diff, previousRoot: previousRoot)
+    for candidate in departingTransitionRoots(of: removalCandidates) {
+      // A removal planned earlier in this loop can have taken the node or
+      // the identity of a later candidate.
+      guard removingNodes[candidate.nodeID] == nil,
+        candidate.channel == .departedNode || !removingIdentitySet.contains(candidate.identity)
+      else { continue }
+      planRemovalOverlay(
+        removedNodeID: candidate.nodeID,
+        identity: candidate.identity,
+        transition: candidate.transition,
+        previousRoot: previousRoot,
+        newIdentities: diff.identities,
+        newLiveNodeIDs: diff.liveNodeIDs,
+        matchedDestinationsByKey: matchedDestinationsByKey,
+        removalTransaction: transactionForDepartedIdentity(
+          candidate.identity, liveTransactions: diff.transactions,
+          transactionPlan: diff.transactionPlan),
+        timestamp: diff.timestamp,
+        plannedSites: &plannedSites
+      )
+    }
+  }
 
-    // Reclaim animations whose identities left the live tree WITHOUT a
-    // registered transition (tab switch, bare `if`) — the resolve-time prune
-    // the quiesce logic in `requiresContinuedAnimationFrames` promises. The
-    // removal loop above only reaches identities with a
-    // `previousTransitionsByNodeID` entry; an untransitioned removal skipped
-    // everything, stranding `activeAnimations` entries (a removed
-    // `.repeatForever` re-armed the 33 ms pump for the rest of the session)
-    // and batch refcounts that could never reach zero (their completion
-    // closures pinned `.animationCompletion` into the frame-drop blockers
-    // permanently). Identities mid-exit-overlay are exempt: their entries
-    // were superseded when the removal was planned, and the overlay ticks
-    // through `removingNodes`, not `activeAnimations`. Orphaned completions
-    // are dropped, never fired — their awaiters died with the subtree.
+  /// First removal channel: the nodes with a transition that left the live
+  /// tree.
+  private func departedNodeRemovalCandidates(
+    in diff: ResolvedTreeDiff,
+    previousRoot: ResolvedNode
+  ) -> [RemovalCandidate] {
+    var removalCandidates: [RemovalCandidate] = []
+    for removedNodeID in diff.departedNodeIDs {
+      // O(1) dictionary guards run before the O(tree) previous-frame node
+      // search: bulk teardown departs many nodes at once, and most carry no
+      // transition registration and are not already animating out.
+      //
+      // Removal look-up uses the PREVIOUS frame's registrations: the
+      // disappearing view's `.transition()` modifier isn't evaluated in
+      // the current frame (its branch is gone), so `transitionsByNodeID`
+      // no longer contains an entry for it.  The previous frame captured
+      // the registration while the view was still present.
+      guard removingNodes[removedNodeID] == nil,
+        let transition = previousTransitionsByNodeID[removedNodeID],
+        let previousNode = AnimationTreeQueries.findResolvedNode(
+          in: previousRoot,
+          viewNodeID: removedNodeID
+        )
+      else { continue }
+      removalCandidates.append(
+        RemovalCandidate(
+          nodeID: removedNodeID, identity: previousNode.identity, transition: transition,
+          channel: .departedNode))
+    }
+    return removalCandidates
+  }
+
+  /// Second removal channel: adopted-slot conditional removals. Branch flips
+  /// inside a structural slot ADOPT the slot's graph node for the incoming
+  /// occupant, so the departing transition child's ViewNodeID stays live and
+  /// the occurrence diff cannot see it leave. The previous frame's
+  /// registration map records exactly which identity the transition was
+  /// authored for — if that identity left the identity set while its node
+  /// survived, the conditional presence changed and the exit must play.
+  /// A node re-registered THIS frame is a surviving transition node
+  /// (reparent or value update), never a conditional removal, and real node
+  /// departures already ran through the occurrence channel.
+  private func adoptedSlotRemovalCandidates(
+    in diff: ResolvedTreeDiff,
+    previousRoot: ResolvedNode
+  ) -> [RemovalCandidate] {
+    var removalCandidates: [RemovalCandidate] = []
+    for (nodeID, registeredIdentity) in previousTransitionIdentitiesByNodeID {
+      guard removingNodes[nodeID] == nil,
+        !diff.departedNodeIDs.contains(nodeID),
+        !diff.identities.contains(registeredIdentity),
+        previousIdentities.contains(registeredIdentity),
+        !removingIdentitySet.contains(registeredIdentity),
+        transitionIdentitiesByNodeID[nodeID] == nil,
+        let transition = previousTransitionsByNodeID[nodeID],
+        AnimationTreeQueries.findResolvedNode(
+          in: previousRoot,
+          identity: registeredIdentity
+        ) != nil
+      else { continue }
+      removalCandidates.append(
+        RemovalCandidate(
+          nodeID: nodeID, identity: registeredIdentity, transition: transition,
+          channel: .adoptedSlot))
+    }
+    return removalCandidates
+  }
+
+  /// Fades out the views that left without a transition of their own.
+  ///
+  /// Unmarked presence boundaries use opacity. Select the topmost departed
+  /// subtree once: synthesizing a registration on every node would multiply
+  /// the fade and make a bulk departure search the old tree for every leaf.
+  /// Explicit transitions anywhere within that boundary own its behavior,
+  /// including `.identity`, which intentionally suppresses the default.
+  private func planDefaultRemovals(
+    in diff: ResolvedTreeDiff,
+    previousRoot: ResolvedNode,
+    matchedDestinationsByKey: [MatchedGeometryKey: Identity],
+    plannedSites: inout [AnimationKey: AnimationTransitionBodyRemoval.LiveSite]
+  ) {
+    var pending = [previousRoot]
+    while let previousNode = pending.popLast() {
+      guard !diff.identities.contains(previousNode.identity),
+        let parent = previousParentByIdentity[previousNode.identity],
+        diff.identities.contains(parent)
+      else {
+        pending.append(contentsOf: previousNode.children)
+        continue
+      }
+      let removalTransaction = transactionForDepartedIdentity(
+        previousNode.identity, liveTransactions: diff.transactions,
+        transactionPlan: diff.transactionPlan)
+      guard removalTransaction.animationRequest.animationBoxIfAny != nil else { continue }
+      let subtreeIdentities = AnimationTreeQueries.collectIdentities(in: previousNode)
+      let hasExplicitTransition = previousTransitionIdentitiesByNodeID.values.contains {
+        subtreeIdentities.contains($0)
+      }
+      if !hasExplicitTransition,
+        let nodeID = previousNode.viewNodeID,
+        removingNodes[nodeID] == nil,
+        previousNode.entityIdentity == nil || !diff.liveNodeIDs.contains(nodeID)
+      {
+        planRemovalOverlay(
+          removedNodeID: nodeID, identity: previousNode.identity,
+          transition: .opacity, previousRoot: previousRoot,
+          newIdentities: diff.identities,
+          newLiveNodeIDs: diff.liveNodeIDs,
+          matchedDestinationsByKey: matchedDestinationsByKey,
+          removalTransaction: removalTransaction, timestamp: diff.timestamp,
+          plannedSites: &plannedSites)
+      }
+    }
+  }
+
+  /// Reclaim animations whose identities left the live tree WITHOUT a
+  /// registered transition (tab switch, bare `if`) — the resolve-time prune
+  /// the quiesce logic in `requiresContinuedAnimationFrames` promises. The
+  /// removal planning only reaches identities with a
+  /// `previousTransitionsByNodeID` entry; an untransitioned removal skipped
+  /// everything, stranding `activeAnimations` entries (a removed
+  /// `.repeatForever` re-armed the 33 ms pump for the rest of the session)
+  /// and batch refcounts that could never reach zero (their completion
+  /// closures pinned `.animationCompletion` into the frame-drop blockers
+  /// permanently). Identities mid-exit-overlay are exempt: their entries
+  /// were superseded when the removal was planned, and the overlay ticks
+  /// through `removingNodes`, not `activeAnimations`. Orphaned completions
+  /// are dropped, never fired — their awaiters died with the subtree.
+  private func reclaimDepartedAnimations(in diff: ResolvedTreeDiff) {
+    let newIdentities = diff.identities
+    let newLiveNodeIDs = diff.liveNodeIDs
     let exitOverlayIdentities = removingIdentitySet
     // The values of a transition body in its removal are still animating,
     // for the removal that owns them.
@@ -2107,6 +2285,16 @@ package final class AnimationController: Sendable {
           }
             == true)
     }
+    releaseDepartedAnimations(departedKeys)
+    if !slotVelocitySamplers.isEmpty {
+      slotVelocitySamplers = slotVelocitySamplers.filter { newIdentities.contains($0.key.identity) }
+    }
+    pruneDepartedValueSites(isLive: valueSiteIsLive)
+  }
+
+  /// Removes the animations at `departedKeys` and releases their batches,
+  /// firing a batch's completion only when another retainer of it survives.
+  private func releaseDepartedAnimations(_ departedKeys: [AnimationKey]) {
     var departedBatchCounts: [AnimationBatchID: Int] = [:]
     for key in departedKeys {
       if let batchID = activeAnimations[key]?.batchID {
@@ -2127,13 +2315,15 @@ package final class AnimationController: Sendable {
         firingCompletion: entry.batchID.map { survivingBatches.contains($0) } ?? false
       )
     }
-    if !slotVelocitySamplers.isEmpty {
-      slotVelocitySamplers = slotVelocitySamplers.filter { newIdentities.contains($0.key.identity) }
-    }
-    // The target an `Animatable` view or modifier last resolved with belongs
-    // to the view at that site. One that left takes its record with it, so
-    // a view that later appears there starts from its own value and not
-    // from an old one, and is a new site to the frame head.
+  }
+
+  /// Drops the records of value sites whose view left.
+  ///
+  /// The target an `Animatable` view or modifier last resolved with belongs
+  /// to the view at that site. One that left takes its record with it, so
+  /// a view that later appears there starts from its own value and not
+  /// from an old one, and is a new site to the frame head.
+  private func pruneDepartedValueSites(isLive valueSiteIsLive: (AnimationKey) -> Bool) {
     if !valueSites.targets.isEmpty {
       let liveTargets = valueSites.targets.filter { valueSiteIsLive($0.key) }
       if liveTargets.count != valueSites.targets.count {
@@ -2150,38 +2340,6 @@ package final class AnimationController: Sendable {
     }
     if !valueSites.unresolvedKeys.isEmpty {
       valueSites.unresolvedKeys.removeAll(keepingCapacity: true)
-    }
-
-    // A policy change is meaningful even when the authored target value did
-    // not change. End every affected channel (including frozen exits) before
-    // interpolation, releasing each completion retainer exactly once.
-    settleReducedMotion(
-      reducedIdentities: reducedMotionIdentities,
-      currentIdentities: newIdentities,
-      transactions: newTransactionsByIdentity,
-      timestamp: timestamp)
-
-    previousSnapshots = newSnapshots
-    previousIdentities = newIdentities
-    previousLiveNodeIDs = newLiveNodeIDs
-    previousTreeRoot = node
-    previousParentByIdentity = newParentByIdentity
-    previousChildIndexByIdentity = newChildIndexByIdentity
-    previousFrame.graphAnimationInputToken = graphAnimationInputToken
-
-    // Drain stranded completions.  Any batch that has a registered
-    // completion closure but no live ref count (no property, no
-    // removal, no insertion, no matched-geometry retained it) will
-    // otherwise leak forever — and any `withAnimation` caller that
-    // await-ed on its completion (like ``PhaseAnimator``) would hang.
-    // Schedule a drain for each such batch here; the drain fires
-    // after the animation's nominal duration in ``applyInterpolations``.
-    for frameTransaction in transactionPlan.transactions
-    where frameTransaction.animationBatchID != nil {
-      scheduleStrandedBatchDrains(
-        transaction: frameTransaction,
-        timestamp: timestamp
-      )
     }
   }
 
