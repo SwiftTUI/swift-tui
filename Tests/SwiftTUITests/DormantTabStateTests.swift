@@ -28,6 +28,67 @@ private struct DormantValueNamedType: Equatable, Sendable {
 @Suite(.serialized)
 struct DormantTabStateTests {
   @Test(
+    "presented content preserves its state across tab dormancy", arguments: [false, true],
+    [false, true])
+  func presentedContentRoundTrip(item: Bool, cover: Bool) throws {
+    struct Item: Identifiable, Sendable { let id = 1 }
+    struct Draft: View {
+      @State private var count = 0
+      var body: some View {
+        VStack {
+          Text("draft \(count)")
+          Button("Edit draft") { count += 1 }
+        }
+      }
+    }
+    struct Presenter: View {
+      let item: Bool
+      let cover: Bool
+      @State private var selection: Item?
+      @State private var shown = false
+      var body: some View {
+        if item {
+          let open = Button("Open") { selection = Item() }
+          if cover {
+            open.fullScreenCover(item: $selection) { _ in Draft() }
+          } else {
+            open.sheet(item: $selection) { _ in Draft() }
+          }
+        } else {
+          let open = Button("Open") { shown = true }
+          if cover {
+            open.fullScreenCover(isPresented: $shown) { Draft() }
+          } else {
+            open.sheet(isPresented: $shown) { Draft() }
+          }
+        }
+      }
+    }
+    let model = DormantTabModel()
+    let harness = try SetDLiveHarness("presented-tab", size: .init(width: 48, height: 18)) {
+      TabView(selection: model.selectionBinding) {
+        Tab("A", value: "A") { Presenter(item: item, cover: cover) }
+        Tab("B", value: "B") { Text("other tab") }
+      }.tabViewStyle(.literalTabs)
+    }
+    defer { harness.shutdown() }
+    try harness.clickText("Open")
+    for count in 1...2 {
+      try harness.clickText("Edit draft")
+      #expect(harness.frame.contains("draft \(count)"))
+      model.selection = "B"
+      try harness.renderRoot()
+      #expect(harness.frame.contains("other tab"))
+      model.selection = "A"
+      try harness.renderRoot()
+      #expect(harness.frame.contains("draft \(count)"), "\(harness.frame)")
+    }
+    try harness.key(.escape)
+    try harness.clickText("Open")
+    #expect(harness.frame.contains("draft 0"))
+  }
+
+  @Test(
     "authored reference state survives dormancy and releases at tab lifetime boundaries",
     arguments: [false, true], [false, true])
   func referenceOwnership(replaceOwner: Bool, asynchronous: Bool) async {

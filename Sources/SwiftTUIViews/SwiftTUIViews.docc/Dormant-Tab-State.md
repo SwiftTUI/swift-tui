@@ -44,6 +44,9 @@ What crosses the dormant seam:
 - Collection scroll positions — the visible window of a list or table.
 - Navigation activation: a destination presented inside the tab is presented
   again when the tab returns.
+- A sheet or full-screen cover presented by the tab keeps its content’s authored
+  state across the tab switch. Dismissing it and presenting it again starts a
+  new content lifetime.
 
 ## Reference Ownership
 

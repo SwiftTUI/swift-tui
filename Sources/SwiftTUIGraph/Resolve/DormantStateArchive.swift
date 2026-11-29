@@ -114,9 +114,20 @@ extension ViewGraph {
     var visited: Set<ViewNodeID> = []
     var pending = initialNodes
     var nodesByEvaluationHost: [ViewNodeID: [ViewNode]] = [:]
+    // An overlay lives under the portal host. Follow its declaration edge
+    // from the presenting tab when collecting the outgoing committed state.
+    var presentations: [ViewNodeID: [ViewNode]] = [:]
     for candidate in nodesByNodeID.values {
       if candidate.parent == nil, let host = candidate.evaluationHost {
         nodesByEvaluationHost[host.viewNodeID, default: []].append(candidate)
+      }
+      guard let edge = candidate.committed.declarationOwnerEdge else { continue }
+      switch edge.token {
+      case .family(.sheet), .family(.fullScreenCover), .item(.sheet, _), .item(.fullScreenCover, _):
+        if let source = nodeForIdentity(edge.sourceIdentity) {
+          presentations[source.viewNodeID, default: []].append(candidate)
+        }
+      default: break
       }
     }
 
@@ -169,6 +180,7 @@ extension ViewGraph {
         )
       }
 
+      pending.append(contentsOf: presentations[node.viewNodeID] ?? [])
       pending.append(contentsOf: node.children)
       pending.append(contentsOf: nodesByEvaluationHost[node.viewNodeID] ?? [])
       enqueueStampedNodes(in: node.snapshot())
