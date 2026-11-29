@@ -1001,6 +1001,98 @@ struct ViewGraphTests {
     #expect(graph.dependencies(for: childIdentity) == nil)
   }
 
+  @Test("state writes route to the current reader lifetime after raw node ID reuse")
+  func stateReaderLifetimeAfterRollback() {
+    let graph = ViewGraph()
+    graph.beginFrame()
+    let owner = graph.prepareDynamicPropertyUpdate(identity: testIdentity("Owner"))
+    let baseline = graph.makeCheckpoint()
+
+    func captureReader(of ordinal: Int) -> ViewNode {
+      let identity = testIdentity("Reader")
+      let reader = graph.beginEvaluation(identity: identity, invalidator: nil)
+      ViewNodeContext.withValue(reader) { _ = owner.stateSlot(ordinal: ordinal, seed: 0) }
+      graph.finishEvaluation(
+        reader, resolved: ResolvedNode(identity: identity, kind: .view(.text)),
+        accessedStateSlots: 0)
+      return reader
+    }
+
+    let discarded = captureReader(of: 0)
+    owner.setStateSlot(ordinal: 0, value: 1)
+    #expect(discarded.isDirty)
+    graph.restoreCheckpoint(baseline)
+    let current = captureReader(of: 1)
+    #expect(current.viewNodeID == discarded.viewNodeID)
+    #expect(current.ownerLifetimeID != discarded.ownerLifetimeID)
+
+    owner.setStateSlot(ordinal: 0, value: 2)
+    #expect(!current.isDirty)
+    owner.setStateSlot(ordinal: 1, value: 3)
+    #expect(current.isDirty)
+  }
+
+  @Test("checkpoint restores shared dependency buckets after reindex and subtree removal")
+  func populatedDependencyIndexRoundTrips() throws {
+    let graph = ViewGraph()
+    let root = testIdentity("Root")
+    let changing = testIdentity("Root", "Changing")
+    let departing = testIdentity("Root", "Departing")
+    let stable = testIdentity("Root", "Stable")
+    let owner = graph.prepareDynamicPropertyUpdate(identity: root)
+    let slot = StateSlotKey(owner: owner.ownerLifetimeID, ordinal: 0)
+    let readKey = ObjectIdentifier(DependencyKeyA.self)
+    let writtenKey = ObjectIdentifier(DependencyKeyB.self)
+    let model = DependencyObservableBox()
+    let token = ObjectIdentifier(model)
+
+    seedDependencyGraph(
+      graph: graph, rootIdentity: root, childIdentities: [changing, departing, stable]
+    ) {
+      identity, node in
+      ViewNodeContext.withValue(node) { _ = owner.stateSlot(ordinal: 0, seed: 7) }
+      node.recordEnvironmentRead(readKey)
+      node.recordObservableRead(token)
+      node.recordEnvironmentWrite(writtenKey)
+      if identity == departing { node.recordEnvironmentWrite(readKey) }
+    }
+    let baseline = graph.makeCheckpoint()
+    let changed = try #require(graph.nodeIfExists(for: changing))
+    let removed = try #require(graph.nodeIfExists(for: departing))
+    let kept = try #require(graph.nodeIfExists(for: stable))
+    let readers = [changed, removed, kept]
+    let nodeIDs = Set(readers.map(\.viewNodeID))
+    let readerLifetimes = Set(readers.map(\.ownerLifetimeID))
+
+    graph.beginFrame()
+    let parent = graph.beginEvaluation(identity: root, invalidator: nil)
+    let child = graph.beginEvaluation(identity: changing, invalidator: nil)
+    child.recordEnvironmentRead(writtenKey)
+    graph.finishEvaluation(child, resolved: child.committed, accessedStateSlots: 0)
+    graph.finishEvaluation(
+      parent,
+      resolved: ResolvedNode(
+        identity: root, kind: .root, children: [child.committed, kept.committed]),
+      accessedStateSlots: 0
+    )
+
+    let draft = graph.makeCheckpoint().dependencyIndex
+    #expect(graph.nodeIfExists(for: departing) == nil)
+    #expect(draft.stateSlotDependents == [slot: [kept.ownerLifetimeID]])
+    #expect(
+      draft.environmentDependents == [readKey: [kept.viewNodeID], writtenKey: [changed.viewNodeID]])
+    #expect(draft.observableDependents == [token: [kept.viewNodeID]])
+    #expect(draft.environmentKeyWriters == [writtenKey: [kept.viewNodeID]])
+
+    graph.restoreCheckpoint(baseline)
+    for index in [baseline.dependencyIndex, graph.makeCheckpoint().dependencyIndex] {
+      #expect(index.stateSlotDependents == [slot: readerLifetimes])
+      #expect(index.environmentDependents == [readKey: nodeIDs])
+      #expect(index.observableDependents == [token: nodeIDs])
+      #expect(index.environmentKeyWriters == [writtenKey: nodeIDs, readKey: [removed.viewNodeID]])
+    }
+  }
+
   @Test("environment invalidation reevaluates only readers of the changed key")
   func environmentInvalidationUsesDependencyIndices() {
     let graph = ViewGraph()

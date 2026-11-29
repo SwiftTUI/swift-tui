@@ -12,17 +12,21 @@ package enum ViewGraphDependencyIndex {
     current: DependencySet,
     index: inout ViewGraph.DependencyIndex
   ) {
-    remove(
-      viewNodeID: viewNodeID,
-      ownerLifetimeID: ownerLifetimeID,
-      dependencies: previous,
-      index: &index
+    replaceMembership(
+      of: ownerLifetimeID, from: previous.stateSlotReads, to: current.stateSlotReads,
+      in: &index.stateSlotDependents
     )
-    insert(
-      viewNodeID: viewNodeID,
-      ownerLifetimeID: ownerLifetimeID,
-      dependencies: current,
-      index: &index
+    replaceMembership(
+      of: viewNodeID, from: previous.environmentReads, to: current.environmentReads,
+      in: &index.environmentDependents
+    )
+    replaceMembership(
+      of: viewNodeID, from: previous.observableReads, to: current.observableReads,
+      in: &index.observableDependents
+    )
+    replaceMembership(
+      of: viewNodeID, from: previous.environmentWrites, to: current.environmentWrites,
+      in: &index.environmentKeyWriters
     )
   }
 
@@ -32,25 +36,12 @@ package enum ViewGraphDependencyIndex {
     dependencies: DependencySet,
     index: inout ViewGraph.DependencyIndex
   ) {
-    remove(
-      ownerLifetimeID,
-      from: dependencies.stateSlotReads,
-      in: &index.stateSlotDependents
-    )
-    remove(
-      viewNodeID,
-      from: dependencies.environmentReads,
-      in: &index.environmentDependents
-    )
-    remove(
-      viewNodeID,
-      from: dependencies.observableReads,
-      in: &index.observableDependents
-    )
-    remove(
-      viewNodeID,
-      from: dependencies.environmentWrites,
-      in: &index.environmentKeyWriters
+    reindex(
+      viewNodeID: viewNodeID,
+      ownerLifetimeID: ownerLifetimeID,
+      previous: dependencies,
+      current: .init(),
+      index: &index
     )
   }
 
@@ -93,54 +84,18 @@ package enum ViewGraphDependencyIndex {
     }
   }
 
-  private static func insert(
-    viewNodeID: ViewNodeID,
-    ownerLifetimeID: NodeOwnerLifetimeID,
-    dependencies: DependencySet,
-    index: inout ViewGraph.DependencyIndex
+  private static func replaceMembership<Key: Hashable, Member: Hashable>(
+    of member: Member, from previous: Set<Key>, to current: Set<Key>,
+    in index: inout [Key: Set<Member>]
   ) {
-    insert(
-      ownerLifetimeID,
-      into: dependencies.stateSlotReads,
-      in: &index.stateSlotDependents
-    )
-    insert(
-      viewNodeID,
-      into: dependencies.environmentReads,
-      in: &index.environmentDependents
-    )
-    insert(
-      viewNodeID,
-      into: dependencies.observableReads,
-      in: &index.observableDependents
-    )
-    insert(
-      viewNodeID,
-      into: dependencies.environmentWrites,
-      in: &index.environmentKeyWriters
-    )
-  }
-
-  private static func remove<Key: Hashable, Dependent: Hashable>(
-    _ dependent: Dependent,
-    from keys: Set<Key>,
-    in index: inout [Key: Set<Dependent>]
-  ) {
-    for key in keys {
-      index[key]?.remove(dependent)
+    for key in previous {
+      index[key]?.remove(member)
       if index[key]?.isEmpty == true {
         index.removeValue(forKey: key)
       }
     }
-  }
-
-  private static func insert<Key: Hashable, Dependent: Hashable>(
-    _ dependent: Dependent,
-    into keys: Set<Key>,
-    in index: inout [Key: Set<Dependent>]
-  ) {
-    for key in keys {
-      index[key, default: []].insert(dependent)
+    for key in current {
+      index[key, default: []].insert(member)
     }
   }
 }
