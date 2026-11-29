@@ -1283,13 +1283,6 @@ are omitted even when SwiftUI exposes a corresponding API.
   The wrapper exists with SwiftUI semantics, but
   `matchedGeometryEffect(id:in:)` also accepts `.default`, one global
   namespace, where SwiftUI requires a `Namespace.ID`.
-- **A body-root conditional switches branches without a transition.** *Gap.*
-  When a view's body is an `if`/`else` whose branches are modified primitives,
-  as in `if flag { Text("A").transition(.opacity) } else { Text("B") }`, a
-  branch switch inside `withAnimation` runs no insertion or removal
-  transition, and the text snaps. Both branches are the output of the view's
-  one node, so the switch reads as a content change. The same conditional
-  inside a `VStack` in that body animates (STUI-1350).
 - **Animation inside lazy rows.** *Provisional.* Visible rows of a lazy
   stack or data-backed `List` animate their opacity and offset under
   `withAnimation`, `animation(_:value:)` and an animating `transaction`.

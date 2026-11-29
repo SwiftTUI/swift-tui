@@ -18,6 +18,11 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ### Fixed
 
+- A view whose body is an `if`/`else` plays the insertion and removal
+  transitions of its branches when a write inside `withAnimation` switches
+  them, as the same conditional inside a stack does. This also holds for a
+  body that is a lone `Group` around the conditional, and for an overlay or
+  background whose branches both carry `.transition(_:)` (STUI-1350).
 - A `Duration` longer than `Int64.max` seconds no longer traps the animation
   APIs that take one. Animation curves, springs, keyframes, `delay(_:)`,
   `logicallyComplete(after:)`, timeline schedules, and

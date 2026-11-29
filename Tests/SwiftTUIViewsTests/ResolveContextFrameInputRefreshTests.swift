@@ -211,6 +211,101 @@ struct ResolveContextFrameInputRefreshTests {
     #expect(context.applyingCurrentFrameResolveInputs().transaction.animationRequest == .disabled)
   }
 
+  // STUI-1350: a node evaluation stamped with a write's transaction carries
+  // the write's segment as a scope. The segment names the identity the node
+  // was indexed at, the branch that left, so the branch the write switched
+  // to is covered only through the scope.
+
+  @Test("a transaction scope selects its segment for the rest of the evaluation's subtree")
+  func transactionScopeSelectsItsSegmentBelowItsRoot() {
+    let owner = testIdentity("Root", "Owner")
+    let departed = owner.child(.named("true"))
+    let arrived = owner.child(.named("false")).child(.named("Leaf"))
+    let request = AnimationRequest.animate(AnyHashableSendable("write"))
+    let segment = AnimationInvalidationSegment(
+      identities: [departed], animationRequest: request, animationBatchID: AnimationBatchID(7))
+    let box = inputBox(focusedIdentity: nil, pressedIdentity: nil, animationSegments: [segment])
+    let scope = FrameTransactionEvaluationScope(root: owner, segment: segment)
+
+    func refreshed(_ identity: Identity, scoped: Bool) -> TransactionSnapshot {
+      var context = ResolveContext(identity: identity)
+      context.frameInputs = box
+      if scoped {
+        context.propagated.frameTransactionScope = scope
+      }
+      return context.applyingCurrentFrameResolveInputs().transaction
+    }
+
+    #expect(refreshed(arrived, scoped: false).animationRequest == .inherit)
+    #expect(refreshed(arrived, scoped: true).animationRequest == request)
+    #expect(refreshed(arrived, scoped: true).animationBatchID == AnimationBatchID(7))
+    #expect(refreshed(owner, scoped: true).animationRequest == request)
+    // The departed branch is covered by the segment itself, as before.
+    #expect(refreshed(departed, scoped: false).animationRequest == request)
+    // Outside the evaluation's subtree the scope selects nothing.
+    #expect(refreshed(testIdentity("Root", "Sibling"), scoped: true).animationRequest == .inherit)
+    // A derived context inherits the scope.
+    var parent = ResolveContext(identity: owner)
+    parent.frameInputs = box
+    parent.propagated.frameTransactionScope = scope
+    let child = parent.child(component: .init(rawValue: "false"))
+    #expect(child.applyingCurrentFrameResolveInputs().transaction.animationRequest == request)
+  }
+
+  @Test("a deeper segment still wins inside a transaction scope")
+  func deeperSegmentWinsInsideTransactionScope() {
+    let owner = testIdentity("Root", "Owner")
+    let arrived = owner.child(.named("false"))
+    let nested = arrived.child(.named("Nested"))
+    let write = AnimationInvalidationSegment(
+      identities: [owner.child(.named("true"))],
+      animationRequest: .animate(AnyHashableSendable("write")))
+    let deeper = AnimationInvalidationSegment(identities: [nested], animationRequest: .disabled)
+    var context = ResolveContext(identity: nested.child(.named("Leaf")))
+    context.frameInputs = inputBox(
+      focusedIdentity: nil, pressedIdentity: nil, animationSegments: [write, deeper])
+    context.propagated.frameTransactionScope = FrameTransactionEvaluationScope(
+      root: owner, segment: write)
+
+    #expect(context.applyingCurrentFrameResolveInputs().transaction.animationRequest == .disabled)
+  }
+
+  @Test("a transaction scope from an earlier frame selects nothing")
+  func staleTransactionScopeSelectsNothing() {
+    let owner = testIdentity("Root", "Owner")
+    let earlier = AnimationInvalidationSegment(
+      identities: [owner.child(.named("true"))],
+      animationRequest: .animate(AnyHashableSendable("earlier")))
+    let current = AnimationInvalidationSegment(
+      identities: [testIdentity("Root", "Elsewhere")],
+      animationRequest: .animate(AnyHashableSendable("current")))
+    var context = ResolveContext(identity: owner.child(.named("false")))
+    context.frameInputs = inputBox(
+      focusedIdentity: nil, pressedIdentity: nil, animationSegments: [current])
+    context.propagated.frameTransactionScope = FrameTransactionEvaluationScope(
+      root: owner, segment: earlier)
+
+    #expect(context.applyingCurrentFrameResolveInputs().transaction.animationRequest == .inherit)
+  }
+
+  @Test("an authored transaction override wins over a transaction scope")
+  func authoredTransactionOverrideWinsOverTransactionScope() {
+    let owner = testIdentity("Root", "Owner")
+    let segment = AnimationInvalidationSegment(
+      identities: [owner.child(.named("true"))],
+      animationRequest: .animate(AnyHashableSendable("write")))
+    var authored = TransactionSnapshot()
+    authored.animationRequest = .disabled
+    var context = ResolveContext(identity: owner.child(.named("false")), transaction: authored)
+    context.frameInputs = inputBox(
+      focusedIdentity: nil, pressedIdentity: nil, animationSegments: [segment])
+    context.propagated.authoredTransactionOverride = true
+    context.propagated.frameTransactionScope = FrameTransactionEvaluationScope(
+      root: owner, segment: segment)
+
+    #expect(context.applyingCurrentFrameResolveInputs().transaction.animationRequest == .disabled)
+  }
+
   @Test("portal-style identity rewrites keep the newest segment on a translated collision")
   func portalStyleRewriteNormalizesSegmentCollision() {
     let firstSource = testIdentity("Portal", "StaleFirst")

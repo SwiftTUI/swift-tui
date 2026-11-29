@@ -2168,9 +2168,12 @@ package final class AnimationController: Sendable {
   /// registration map records exactly which identity the transition was
   /// authored for — if that identity left the identity set while its node
   /// survived, the conditional presence changed and the exit must play.
-  /// A node re-registered THIS frame is a surviving transition node
-  /// (reparent or value update), never a conditional removal, and real node
-  /// departures already ran through the occurrence channel.
+  /// A node re-registered THIS frame for a view that moved is a surviving
+  /// transition node (a reparent), never a conditional removal, and real
+  /// node departures already ran through the occurrence channel. A node
+  /// re-registered while it kept its place has a new occupant with a
+  /// transition of its own (``nodeKeptItsPlace(from:to:in:parents:)``): the
+  /// occupant that left is a removal like any other.
   private func adoptedSlotRemovalCandidates(
     in diff: ResolvedTreeDiff,
     previousRoot: ResolvedNode
@@ -2182,13 +2185,18 @@ package final class AnimationController: Sendable {
         !diff.identities.contains(registeredIdentity),
         previousIdentities.contains(registeredIdentity),
         !removingIdentitySet.contains(registeredIdentity),
-        transitionIdentitiesByNodeID[nodeID] == nil,
         let transition = previousTransitionsByNodeID[nodeID],
         AnimationTreeQueries.findResolvedNode(
           in: previousRoot,
           identity: registeredIdentity
         ) != nil
       else { continue }
+      if let arrivedIdentity = transitionIdentitiesByNodeID[nodeID],
+        !nodeKeptItsPlace(
+          from: registeredIdentity, to: arrivedIdentity, in: diff.root, parents: diff.parents)
+      {
+        continue
+      }
       removalCandidates.append(
         RemovalCandidate(
           nodeID: nodeID, identity: registeredIdentity, transition: transition,
@@ -2487,8 +2495,16 @@ package final class AnimationController: Sendable {
     // surface with a ViewNodeID that was live last frame under the OTHER
     // branch's occupant. That occupant carried no transition registration —
     // a genuinely reparented transition node did.
+    //
+    // The other branch's occupant can carry a registration of its own. The
+    // node then kept its place while its occupant was replaced, where a
+    // reparented node moved (``nodeKeptItsPlace(from:to:in:parents:)``), and
+    // the arriving occupant is an insertion.
     if previousLiveNodeIDs.contains(viewNodeID),
-      registry.previousByNodeID[viewNodeID] != nil
+      registry.previousByNodeID[viewNodeID] != nil,
+      !(registry.previousIdentitiesByNodeID[viewNodeID].map {
+        nodeKeptItsPlace(from: $0, to: identity, in: census.root, parents: census.parents)
+      } ?? false)
     {
       return nil
     }
@@ -2498,6 +2514,45 @@ package final class AnimationController: Sendable {
       transition: transition,
       transaction: census.transactions[identity] ?? transactionPlan.transaction(for: identity)
     )
+  }
+
+  /// Whether a node that is live on this frame and on the one before kept
+  /// its place in the tree while the view it emits changed from the one at
+  /// `previousIdentity` to the one at `identity`.
+  ///
+  /// A node that survives a change of identity is one of two things. A
+  /// stable entity that changed parents, or places under one parent, moved,
+  /// and is still the same view. A node that absorbs what another view
+  /// produces stayed where it was: the node of a view whose body root is a
+  /// conditional or a lone `Group`, and the slot of an overlay or a
+  /// background, sit under the same parent while a branch switch replaces
+  /// their occupant. The occupant that left was removed and the one that
+  /// arrived was inserted, so each plays its transition (STUI-1350).
+  ///
+  /// `root` and `parents` describe this frame's tree.
+  private func nodeKeptItsPlace(
+    from previousIdentity: Identity,
+    to identity: Identity,
+    in root: ResolvedNode,
+    parents: [Identity: Identity]
+  ) -> Bool {
+    guard previousIdentity != identity,
+      previousParentByIdentity[previousIdentity] == parents[identity],
+      let previousRoot = previousTreeRoot,
+      let previousNode = AnimationTreeQueries.findResolvedNode(
+        in: previousRoot, identity: previousIdentity),
+      let node = AnimationTreeQueries.findResolvedNode(in: root, identity: identity),
+      previousNode.viewNodeID == node.viewNodeID
+    else { return false }
+    // An entity keeps its node wherever it goes. The same entity at another
+    // structural path moved under its parent.
+    if let entityIdentity = node.entityIdentity,
+      entityIdentity == previousNode.entityIdentity,
+      node.entityStructuralPath != previousNode.entityStructuralPath
+    {
+      return false
+    }
+    return true
   }
 
   /// Decides the body channel of a qualified insertion: whether it has a

@@ -233,6 +233,11 @@ struct ResolveContextStorageTotalityTests {
         + "itself equated",
       draft: .survives("resolve-scope marker, not a registration")
     ),
+    "frameTransactionScope": notEquated(
+      "steers the frame-input refresh only (STUI-1350); the transaction it selects "
+        + "is itself equated",
+      draft: .survives("resolve-scope marker, not a registration")
+    ),
     "gestureSuppressionScopes": notEquated(
       "registration-time suppression currency mirrored into equated private "
         + "environment-snapshot currency by GestureAttachmentModifier",
@@ -435,6 +440,9 @@ struct ResolveContextStorageTotalityTests {
     context.withinChurnedSubtree = true
     context.propagated.authoredFocusPressOverrides = [.focusedIdentity]
     context.propagated.authoredTransactionOverride = true
+    let frameTransactionScope = FrameTransactionEvaluationScope(
+      root: scopeIdentity, segment: animationSegment)
+    context.propagated.frameTransactionScope = frameTransactionScope
     context.gestureSuppressionScopes = [scopeIdentity]
     let elementModifier = ElementModifierPassage(OffsetModifier(x: 1, y: 2), outer: nil)
     context.elementModifier = elementModifier
@@ -510,6 +518,10 @@ struct ResolveContextStorageTotalityTests {
             value as? ResolveContext.AuthoredFocusPressOverrides == [.focusedIdentity],
             "\(name) must survive the draft swap"
           )
+        case "frameTransactionScope":
+          #expect(
+            unwrappedObject(value) === frameTransactionScope,
+            "\(name) must survive the draft swap")
         case "gestureSuppressionScopes":
           #expect(
             value as? [Identity] == [scopeIdentity],

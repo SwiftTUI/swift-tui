@@ -227,6 +227,34 @@ package struct FrameResolveInputs {
       .transaction(for: identity)
   }
 
+  /// ``frameTransaction(for:)`` for a context inside `scope`, a node
+  /// evaluation that took the transaction of a write to its node's state.
+  ///
+  /// The write's segment names the identity the node was indexed at: its
+  /// previous output's, after a flattening re-key. What the evaluation
+  /// produces now can be elsewhere under the node's own identity, as the
+  /// other branch of a body-root conditional is. Inside the evaluation the
+  /// segment therefore also names the identity the evaluation began at. The
+  /// deepest segment that contains `identity` still wins. A scope kept from
+  /// an earlier frame names a segment this frame does not have, and selects
+  /// nothing.
+  package func frameTransaction(
+    for identity: Identity,
+    within scope: FrameTransactionEvaluationScope?
+  ) -> TransactionSnapshot {
+    guard let scope,
+      scope.root == identity || scope.root.isAncestor(of: identity),
+      let index = animationSegments.firstIndex(of: scope.segment),
+      !animationSegments[index].identities.contains(scope.root)
+    else {
+      return frameTransaction(for: identity)
+    }
+    var segments = animationSegments
+    segments[index].identities.insert(scope.root)
+    return FrameAnimationTransactionPlan(base: transaction, segments: segments)
+      .transaction(for: identity)
+  }
+
   /// Disabled-reason diagnostic names with `frame_state_force_root` enriched
   /// by its attribution, e.g. `frame_state_force_root(focus_sync_rerender)`.
   /// Consumers matching on the plain reason substring keep matching.
@@ -268,6 +296,19 @@ package struct FrameResolveInputs {
     }
     let liveBatchIDs = AnimationInvalidationSegments.liveBatchIDs(in: animationSegments)
     return originalBatchIDs.filter { !liveBatchIDs.contains($0) }
+  }
+}
+
+/// A node evaluation that took the transaction of a write to its node's
+/// state: the identity the evaluation began at, and the frame segment of the
+/// write. See ``FrameResolveInputs/frameTransaction(for:within:)``.
+package final class FrameTransactionEvaluationScope: Sendable {
+  package let root: Identity
+  package let segment: AnimationInvalidationSegment
+
+  package init(root: Identity, segment: AnimationInvalidationSegment) {
+    self.root = root
+    self.segment = segment
   }
 }
 

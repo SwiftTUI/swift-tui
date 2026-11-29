@@ -615,7 +615,8 @@ public struct ResolveContext: Equatable, Sendable {
     // for that subtree the captured transaction IS the current value (F137,
     // the transaction analog of the authored focus/press exemption above).
     if !propagated.authoredTransactionOverride {
-      refreshed.transaction = inputs.frameTransaction(for: refreshed.identity)
+      refreshed.transaction = inputs.frameTransaction(
+        for: refreshed.identity, within: propagated.frameTransactionScope)
     }
     refreshed.resolveWorkTracker = inputs.resolveWorkTracker
     return refreshed
@@ -633,6 +634,12 @@ public struct ResolveContext: Equatable, Sendable {
   /// which resolves without a view boundary of its own, and, when the write
   /// flips the branch, the branch it produces now (STUI-1335). An authored
   /// transaction above this context keeps winning (F137).
+  ///
+  /// Content of the branch that has a view boundary of its own refreshes its
+  /// transaction at that boundary, by its identity. The returned context
+  /// carries the write's segment as its ``FrameTransactionEvaluationScope``,
+  /// so the refresh finds it for the branch the write switched to as well: a
+  /// `.transition(_:)` there resolves under the write's curve (STUI-1350).
   @MainActor
   package func stampingFrameTransaction(
     forEvaluationOf node: SwiftTUICore.ViewNode
@@ -657,6 +664,8 @@ public struct ResolveContext: Equatable, Sendable {
     }
     var stamped = self
     stamped.transaction = plan.transaction(for: readerIdentity)
+    stamped.propagated.frameTransactionScope = FrameTransactionEvaluationScope(
+      root: identity, segment: segment)
     return stamped
   }
 
@@ -897,6 +906,15 @@ extension ResolveContext {
     /// boundaries. Inner authoring modifiers still overwrite the transaction
     /// below themselves, preserving SwiftUI's inner-edits-win semantics.
     package var authoredTransactionOverride: Bool = false
+    /// The node evaluation this context is inside when that evaluation took
+    /// the transaction of a write to its node's state
+    /// (``ResolveContext/stampingFrameTransaction(forEvaluationOf:)``).
+    /// Inherited by every derived context, so the frame-transaction refresh
+    /// at a view boundary inside the evaluation selects the write's segment.
+    ///
+    /// One reference, so that a context without one, which is nearly every
+    /// context, copies nothing for it.
+    package var frameTransactionScope: FrameTransactionEvaluationScope?
     /// Chain-node identities of `.gesture(_:including:)` attachments whose
     /// mask excludes `.subviews`, in force over this context's subtree
     /// (SwiftUI's `GestureMask` contract: `.gesture` and `.none` disable
