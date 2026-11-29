@@ -46,6 +46,24 @@ struct InvalidationSummaryTests {
     #expect(!summary.intersectsSubtree(at: testIdentity("Root", "Other")))
   }
 
+  @Test("a wide summary makes the same prefix decisions as individual invalidations")
+  func widePrefixDecisions() {
+    let leaves = (0..<8).map { testIdentity("Root", "Section", String($0)) }
+    let root = testIdentity("Root")
+    let candidates = leaves + [leaves[0].child(.named("Inner")), root, testIdentity("Other")]
+    for dirty in [Set(leaves), Set(leaves + [root])] {
+      let wide = InvalidationSummary(invalidatedIdentities: dirty)
+      let individual = dirty.map { InvalidationSummary(invalidatedIdentities: [$0]) }
+      for candidate in candidates {
+        #expect(
+          wide.hasInvalidatedAncestor(of: candidate)
+            == individual.contains {
+              $0.hasInvalidatedAncestor(of: candidate)
+            })
+      }
+    }
+  }
+
   @Test("an empty summary is empty and intersects nothing")
   func emptySummary() {
     let empty = InvalidationSummary(invalidatedIdentities: [])

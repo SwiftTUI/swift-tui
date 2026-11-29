@@ -31,6 +31,7 @@ extension ViewGraph {
     package var structuralTaskCancelEvents: [LifecycleEvent]
     package var structuralDisappearEvents: [LifecycleEvent]
     package var teardownBarrierWork: TeardownBarrierWork
+    package var invalidationAncestry: InvalidationAncestry?
     package var invalidatedNodeIDs: Set<ViewNodeID>
     package var graphLocalDirtyNodeIDs: Set<ViewNodeID>
     package var latestLifecycleEvents: [LifecycleEvent]

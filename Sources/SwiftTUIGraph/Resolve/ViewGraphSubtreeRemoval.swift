@@ -652,15 +652,16 @@ extension ViewGraph {
       flattenedAuthoredOwnerNodeIDByIdentity.removeValue(forKey: node.identity)
     }
     if nodeIDByIdentity[node.identity] == node.viewNodeID {
-      nodeIDByIdentity.removeValue(forKey: node.identity)
+      setIndexedNode(nil, for: node.identity)
     }
     if nodeIDByIdentity[node.resolvedIdentity] == node.viewNodeID {
-      nodeIDByIdentity.removeValue(forKey: node.resolvedIdentity)
+      setIndexedNode(nil, for: node.resolvedIdentity)
     }
     releaseEntityRoute(for: node.viewNodeID)
     lifetimeAnchors.removeNode(node.viewNodeID)
     discardTeardownWork(for: node.viewNodeID)
     identityByNodeID.removeValue(forKey: node.viewNodeID)
+    invalidateAncestry(of: node.viewNodeID)
     nodesByNodeID.removeValue(forKey: node.viewNodeID)
     // A sanctioned successor may already serve this immutable owner lifetime.
     // Retiring an older representation must not erase the successor's route.

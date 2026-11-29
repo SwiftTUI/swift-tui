@@ -81,6 +81,9 @@ extension ViewGraph {
       checkpoint.nodeCheckpoints,
       nodesByNodeID: checkpoint.index.nodesByNodeID
     )
+    // Restoring node images replays their parent-link observers. The saved
+    // index agrees with the links once all images are in place.
+    dirtyState.invalidationAncestry = checkpoint.dirtyState.invalidationAncestry
     nodeCheckpointImageStore.adopt(
       images: checkpoint.nodeCheckpoints,
       nodesByNodeID: checkpoint.index.nodesByNodeID
@@ -118,6 +121,9 @@ extension ViewGraph {
       checkpoint.nodeCheckpoints,
       nodesByNodeID: checkpoint.index.nodesByNodeID
     )
+    // Restoring node images replays their parent-link observers. The saved
+    // index agrees with the links once all images are in place.
+    dirtyState.invalidationAncestry = checkpoint.dirtyState.invalidationAncestry
     nodeCheckpointImageStore.adopt(
       images: checkpoint.nodeCheckpoints,
       nodesByNodeID: checkpoint.index.nodesByNodeID
@@ -262,9 +268,7 @@ package final class ViewGraph {
     _modify { yield &index.nodesByOwnerLifetimeID }
   }
   var nodeIDByIdentity: [Identity: ViewNodeID] {
-    get { index.nodeIDByIdentity }
-    set { index.nodeIDByIdentity = newValue }
-    _modify { yield &index.nodeIDByIdentity }
+    index.nodeIDByIdentity
   }
   var identityByNodeID: [ViewNodeID: Identity] {
     get { index.identityByNodeID }
@@ -735,9 +739,9 @@ package final class ViewGraph {
       previousResolvedIdentity != node.resolvedIdentity,
       nodeIDByIdentity[previousResolvedIdentity] == node.viewNodeID
     {
-      nodeIDByIdentity.removeValue(forKey: previousResolvedIdentity)
+      setIndexedNode(nil, for: previousResolvedIdentity)
     }
-    nodeIDByIdentity[node.identity] = node.viewNodeID
+    setIndexedNode(node.viewNodeID, for: node.identity)
     // A re-rooted resolved identity that overwrites another node's index entry
     // shadows that node: if it stays parentless and un-routed through this
     // frame's walk, nothing can ever reach it again (a chain collapse absorbed
@@ -787,7 +791,7 @@ package final class ViewGraph {
         flattenedAuthoredOwnerNodeIDByIdentity[node.resolvedIdentity] = shadowedNodeID
       }
     }
-    nodeIDByIdentity[node.resolvedIdentity] = node.viewNodeID
+    setIndexedNode(node.viewNodeID, for: node.resolvedIdentity)
     identityByNodeID[node.viewNodeID] = node.resolvedIdentity
   }
 
@@ -889,6 +893,7 @@ package final class ViewGraph {
       structuralTaskCancelEvents: structuralTaskCancelEvents,
       structuralDisappearEvents: structuralDisappearEvents,
       teardownBarrierWork: teardownBarrierWork,
+      invalidationAncestry: dirtyState.invalidationAncestry,
       invalidatedNodeIDs: invalidatedNodeIDs,
       graphLocalDirtyNodeIDs: graphLocalDirtyNodeIDs,
       latestLifecycleEvents: latestLifecycleEvents,
@@ -2067,6 +2072,7 @@ package final class ViewGraph {
     // Latch this frame's reconciliation-soundness sampling decision from the
     // monotonic frame counter (no clock/RNG). Cheap when the probe is off.
     SoundnessProbeConfiguration.beginFrame(frameID: currentFrameID)
+    dirtyState.invalidationAncestry = nil
     invalidationParents = InvalidationIdentityParents()
     frameRuntimeIssues.removeAll(keepingCapacity: true)
     frameOrder.removeAll(keepingCapacity: true)
@@ -3039,60 +3045,25 @@ package final class ViewGraph {
       return nil
     }
 
-    let invalidationSummary =
+    let summary =
       invalidationSummary
-      ?? .init(invalidatedIdentities: invalidatedIdentities)
+      ?? wideInvalidationAncestry(for: invalidatedIdentities)?.summary
+      ?? InvalidationSummary(invalidatedIdentities: invalidatedIdentities)
     let resolvedIdentity = node.resolvedIdentity
-    let identityIntersectsInvalidation =
-      invalidationSummary.intersectsSubtree(at: identity)
-      || (resolvedIdentity != identity
-        && invalidationSummary.intersectsSubtree(at: resolvedIdentity))
-    let structurallyIntersectsInvalidation = structuralInvalidationIntersects(
-      node,
-      invalidatedIdentities: invalidatedIdentities
-    )
-    if !identityIntersectsInvalidation,
-      !structurallyIntersectsInvalidation
-    {
-      let snapshot = node.snapshot()
-      recordReusedSubtree(
-        snapshot,
-        invalidator: invalidator,
-        retained: true
-      )
-      return snapshot
+    func intersects(_ summary: InvalidationSummary) -> Bool {
+      summary.intersectsSubtree(at: identity)
+        || (resolvedIdentity != identity && summary.intersectsSubtree(at: resolvedIdentity))
     }
-
-    // If the live-graph structural check already rejects reuse, skip the
-    // O(invalidated × path) identity-conflict scan: its result cannot change the
-    // outcome (the guard below rejects on structural intersection regardless).
-    // Behavior-identical; avoids a redundant per-node scan on every frame where
-    // a structural intersection is present.
-    if structurallyIntersectsInvalidation {
-      return nil
-    }
-
-    // NOT redundant with `identityIntersectsInvalidation` — do NOT remove this
-    // (resolve_ms remediation tried and reverted it). Reaching here means the
-    // structural-summary `intersectsSubtree` reported an intersection while the
-    // live-graph structural walk did not. The summary walks ancestry on the
-    // `StructuralPath` projection and is a *conservative over-approximation* for
-    // divergent identities (`.id` / `ForEach` / portals); this precise
-    // identity-axis self/ancestor/descendant scan can — and across the suite,
-    // does — find no actual conflict, which legitimately rescues reuse the
-    // summary alone would reject. Dropping it converts those reuses into
-    // recomputes: behavior-safe but a measurable reuse-rate (resolve_ms)
-    // *regression*, the opposite of the intended win.
-    let conflictsWithInvalidation = invalidatedIdentities.contains { invalidatedIdentity in
-      invalidatedIdentity == identity
-        || invalidatedIdentity.isDescendant(of: identity)
-        || identity.isDescendant(of: invalidatedIdentity)
-        || invalidatedIdentity == resolvedIdentity
-        || invalidatedIdentity.isDescendant(of: resolvedIdentity)
-        || resolvedIdentity.isDescendant(of: invalidatedIdentity)
-    }
-    guard !conflictsWithInvalidation else {
-      return nil
+    guard !structuralInvalidationIntersects(node, invalidatedIdentities: invalidatedIdentities)
+    else { return nil }
+    if intersects(summary) {
+      // A caller may supply a conservative structural projection. Check exact
+      // identity prefixes before denying a structurally disjoint candidate.
+      if summary.directlyInvalidated == invalidatedIdentities { return nil }
+      let exact =
+        wideInvalidationAncestry(for: invalidatedIdentities)?.summary
+        ?? InvalidationSummary(invalidatedIdentities: invalidatedIdentities)
+      if intersects(exact) { return nil }
     }
     let snapshot = node.snapshot()
     recordReusedSubtree(
@@ -4498,17 +4469,56 @@ package final class ViewGraph {
     )
   }
 
-  // PERF (deferred, profiling-gated — resolve_ms win ii): this is O(invalidated
-  // × depth) per reuse candidate. It could drop to O(depth) per candidate by
-  // precomputing, once per frame, the invalidated-node id set plus the union of
-  // their ancestors (so the self/ancestor/descendant test becomes set lookups +
-  // one ancestor walk). That needs a frame-scoped cache — new mutable state on
-  // the checkpoint-totality contract and a stale-cache hazard on a reuse-correct-
-  // ness path — for a win that only materializes under *wide* invalidation (the
-  // measured resolve-heavy scenario, `synthetic-narrow-invalidation`, keeps this
-  // set small). Per the remediation plan's methodology, size it with the
-  // `TermUIPerf compare --gate` budget before adding that complexity, rather than
-  // optimizing by eye.
+  /// Resolve wide sets once. Watch the exact lexical mappings and graph links
+  /// used to build the index, including misses before a nearest-live remap.
+  private func wideInvalidationAncestry(for identities: Set<Identity>) -> InvalidationAncestry? {
+    guard identities.count > 4 else { return nil }
+    if let cached = dirtyState.invalidationAncestry,
+      cached.summary.directlyInvalidated == identities
+    {
+      return cached
+    }
+    var result = InvalidationAncestry(summary: .init(invalidatedIdentities: identities))
+    for identity in identities {
+      var lookup: Identity? = identity
+      var target: ViewNode?
+      while let candidate = lookup {
+        result.watchedIdentities.insert(candidate)
+        if let node = nodeIfExists(for: candidate) {
+          target = node
+          break
+        }
+        lookup = invalidationParents.parent(of: candidate)
+      }
+      guard let target else {
+        result.unanchored = true
+        continue
+      }
+      result.targets.insert(target.viewNodeID)
+      var next: ViewNode? = target
+      while let ancestor = next, result.ancestors.insert(ancestor.viewNodeID).inserted {
+        next = ancestor.parent ?? ancestor.evaluationHost
+      }
+    }
+    dirtyState.invalidationAncestry = result
+    return result
+  }
+
+  func invalidateAncestry(of node: ViewNodeID) {
+    if dirtyState.invalidationAncestry?.ancestors.contains(node) == true {
+      dirtyState.invalidationAncestry = nil
+    }
+  }
+
+  func setIndexedNode(_ nodeID: ViewNodeID?, for identity: Identity) {
+    if dirtyState.invalidationAncestry?.watchedIdentities.contains(identity) == true,
+      nodeIDByIdentity[identity] != nodeID
+    {
+      dirtyState.invalidationAncestry = nil
+    }
+    index.nodeIDByIdentity[identity] = nodeID
+  }
+
   /// Descendant-only sibling of ``structuralInvalidationIntersects`` for the
   /// memo layer: reports an invalidation at or structurally *below* the
   /// candidate (bridging island seams), while deliberately ignoring the
@@ -4520,6 +4530,13 @@ package final class ViewGraph {
     _ node: ViewNode, identity: Identity, invalidatedIdentities: Set<Identity>
   ) -> Bool {
     let resolvedIdentity = node.resolvedIdentity
+    if let ancestry = wideInvalidationAncestry(for: invalidatedIdentities) {
+      return ancestry.summary.isDirectlyInvalidated(identity)
+        || ancestry.summary.containsInvalidatedDescendant(of: identity)
+        || ancestry.summary.isDirectlyInvalidated(resolvedIdentity)
+        || ancestry.summary.containsInvalidatedDescendant(of: resolvedIdentity)
+        || ancestry.unanchored || ancestry.ancestors.contains(node.viewNodeID)
+    }
     return invalidatedIdentities.contains { invalidated in
       invalidated.isDescendant(of: identity)
         || (resolvedIdentity != identity && invalidated.isDescendant(of: resolvedIdentity))
@@ -4571,10 +4588,20 @@ package final class ViewGraph {
     return true
   }
 
-  private func structuralInvalidationIntersects(
+  func structuralInvalidationIntersects(
     _ node: ViewNode,
     invalidatedIdentities: Set<Identity>
   ) -> Bool {
+    if let ancestry = wideInvalidationAncestry(for: invalidatedIdentities) {
+      if ancestry.unanchored || ancestry.ancestors.contains(node.viewNodeID) { return true }
+      var next = node.parent ?? node.evaluationHost
+      var seen: Set<ViewNodeID> = []
+      while let ancestor = next, seen.insert(ancestor.viewNodeID).inserted {
+        if ancestry.targets.contains(ancestor.viewNodeID) { return true }
+        next = ancestor.parent ?? ancestor.evaluationHost
+      }
+      return false
+    }
     for invalidatedIdentity in invalidatedIdentities {
       guard let invalidatedNode = nodeIfExists(for: invalidatedIdentity) else {
         // An invalidated identity with no live node names rerooted or
@@ -4588,9 +4615,8 @@ package final class ViewGraph {
         // region, so this frame recomputes — the narrow equivalent of the
         // full-root escalation `nearestLiveAncestorNodeID`'s caller replaced.
         // Such identities require a live invalidator on an unmapped owner
-        // (rerooted `.id` content mid-transition), so the cost is transient,
-        // not a steady state; hoist to a once-per-frame precomputation if
-        // profiling ever bills this walk (see the PERF note above).
+        // (rerooted `.id` content mid-transition). Wide invalidation sets
+        // record this case once in the ancestry index.
         guard
           let ancestorNodeID = nearestLiveAncestorNodeID(for: invalidatedIdentity),
           let ancestorNode = nodesByNodeID[ancestorNodeID]
@@ -4910,4 +4936,13 @@ struct InvalidationIdentityParents {
     }
     return parent
   }
+}
+
+/// Inclusive graph ancestry and the identity lookups used to locate its roots.
+package struct InvalidationAncestry: Equatable {
+  let summary: InvalidationSummary
+  var watchedIdentities: Set<Identity> = []
+  var targets: Set<ViewNodeID> = []
+  var ancestors: Set<ViewNodeID> = []
+  var unanchored = false
 }

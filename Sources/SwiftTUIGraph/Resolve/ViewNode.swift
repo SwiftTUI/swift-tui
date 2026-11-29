@@ -12,7 +12,10 @@ package final class ViewNode {
     didSet { recordCheckpointMutation() }
   }
   package weak var parent: ViewNode? {
-    didSet { recordCheckpointMutation() }
+    didSet {
+      if oldValue !== parent { ownerGraph?.invalidateAncestry(of: viewNodeID) }
+      recordCheckpointMutation()
+    }
   }
   /// The node whose body resolution evaluated this node, captured at
   /// outermost `beginEvaluation`. Bridges island seams in the upward
@@ -27,7 +30,10 @@ package final class ViewNode {
   /// resolution (`ViewNodeContext.current == nil` there); weak, so a
   /// vanished host degrades to the old walk-stops-here behavior.
   package private(set) weak var evaluationHost: ViewNode? {
-    didSet { recordCheckpointMutation() }
+    didSet {
+      if oldValue !== evaluationHost { ownerGraph?.invalidateAncestry(of: viewNodeID) }
+      recordCheckpointMutation()
+    }
   }
 
   /// Reuse/freshness gating, grouped so checkpoint/restore move it as a unit

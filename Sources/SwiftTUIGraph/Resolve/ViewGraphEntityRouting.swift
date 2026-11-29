@@ -29,7 +29,7 @@ extension ViewGraph {
     nodesByOwnerLifetimeID[node.ownerLifetimeID] = node
     identityByNodeID[viewNodeID] = identity
     if installIdentityIndex {
-      nodeIDByIdentity[identity] = viewNodeID
+      setIndexedNode(viewNodeID, for: identity)
     }
     return node
   }
@@ -64,9 +64,9 @@ extension ViewGraph {
           previousIdentity != routedNode.resolvedIdentity,
           nodeIDByIdentity[previousIdentity] == routedNodeID
         {
-          nodeIDByIdentity.removeValue(forKey: previousIdentity)
+          setIndexedNode(nil, for: previousIdentity)
         }
-        nodeIDByIdentity[identity] = routedNodeID
+        setIndexedNode(routedNodeID, for: identity)
         identityByNodeID[routedNodeID] = identity
         bindEntityRoute(entityIdentity, to: routedNodeID)
         if identity != routedNode.identity {
@@ -162,7 +162,7 @@ extension ViewGraph {
     if entityIdentity == nil,
       let stateOwner = flattenedAuthoredOwnerNode(for: identity)
     {
-      nodeIDByIdentity[identity] = stateOwner.viewNodeID
+      setIndexedNode(stateOwner.viewNodeID, for: identity)
       return stateOwner
     }
 

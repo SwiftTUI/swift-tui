@@ -40,9 +40,8 @@ package enum InvalidationSummaryConstructionCensus {
 package struct InvalidationSummary: Equatable, Sendable {
   package let directlyInvalidated: Set<Identity>
   package let identitiesWithInvalidatedDescendants: Set<Identity>
-  /// The invalidated identities' component paths, resolved once so the
-  /// per-candidate ancestor query below prefix-compares against this (tiny)
-  /// list instead of minting an `Identity` per ancestor level per call.
+  /// For small sets a handful of prefix comparisons costs less than
+  /// constructing the candidate’s ancestors. Wide sets use indexed lookups.
   private let directlyInvalidatedComponents: [[IdentityComponent]]
 
   package init(
@@ -50,7 +49,9 @@ package struct InvalidationSummary: Equatable, Sendable {
   ) {
     InvalidationSummaryConstructionCensus.recordConstruction()
     directlyInvalidated = invalidatedIdentities
-    directlyInvalidatedComponents = invalidatedIdentities.map(\.typedComponents)
+    directlyInvalidatedComponents =
+      invalidatedIdentities.count <= 4
+      ? invalidatedIdentities.map(\.typedComponents) : []
 
     var identitiesWithInvalidatedDescendants: Set<Identity> = []
     for invalidatedIdentity in invalidatedIdentities {
@@ -104,10 +105,19 @@ package struct InvalidationSummary: Equatable, Sendable {
     // the projected ancestor identity in the set). Iterating the (tiny)
     // invalidated list avoids minting an `Identity` — plus hashing it — per
     // ancestor level on every reuse-gate query.
-    guard !directlyInvalidatedComponents.isEmpty else {
+    guard !directlyInvalidated.isEmpty else {
       return false
     }
     let components = identity.typedComponents
+    if directlyInvalidatedComponents.isEmpty {
+      var prefix = Identity(components: [IdentityComponent]())
+      for component in components {
+        if directlyInvalidated.contains(prefix) { return true }
+        guard identitiesWithInvalidatedDescendants.contains(prefix) else { return false }
+        prefix = prefix.child(component)
+      }
+      return false
+    }
     for invalidatedComponents in directlyInvalidatedComponents {
       if invalidatedComponents.count < components.count,
         zip(invalidatedComponents, components).allSatisfy(==)

@@ -308,6 +308,55 @@ struct ViewGraphTests {
     }
   }
 
+  @Test(
+    "wide invalidations match individual graph walks as aliases, ancestry and checkpoints change")
+  func wideInvalidationMatchesWalks() throws {
+    let graph = ViewGraph()
+    let a = testIdentity("A")
+    let b = testIdentity("B")
+    let children = (0..<8).map { testIdentity("Island", String($0)) }
+    func tree(first: Bool) -> ResolvedNode {
+      let leaves = children.map { ResolvedNode(identity: $0, kind: .view(.group)) }
+      return ResolvedNode(
+        identity: testIdentity("Root"), kind: .root,
+        children: [
+          ResolvedNode(identity: a, kind: .view(.group), children: first ? leaves : []),
+          ResolvedNode(identity: b, kind: .view(.group), children: first ? [] : leaves),
+        ])
+    }
+    let missing = children[0].child(.named("Field"))
+    let dirty = Set(children.dropFirst().dropLast()).union([missing])
+    func compare(_ invalidated: Set<Identity>) throws {
+      for id in [a, b] + children {
+        let node = try #require(graph.nodeForIdentity(id))
+        #expect(
+          graph.structuralInvalidationIntersects(node, invalidatedIdentities: invalidated)
+            == invalidated.contains {
+              graph.structuralInvalidationIntersects(node, invalidatedIdentities: [$0])
+            })
+        #expect(
+          graph.memoSubtreeHasInvalidation(node, identity: id, invalidatedIdentities: invalidated)
+            == invalidated.contains {
+              graph.memoSubtreeHasInvalidation(node, identity: id, invalidatedIdentities: [$0])
+            })
+      }
+    }
+    _ = graph.applySnapshot(tree(first: true))
+    try compare(dirty)
+    let saved = graph.makeCheckpoint()
+    _ = graph.applySnapshot(tree(first: false))
+    try compare(dirty)
+    // The previous nearest-live remap is superseded by a new exact mapping.
+    let mounted = graph.prepareDynamicPropertyUpdate(identity: missing)
+    mounted.parent = graph.nodeForIdentity(a)
+    try compare(dirty)
+    mounted.parent = graph.nodeForIdentity(b)
+    try compare(dirty)
+    try compare(dirty.union([testIdentity("unanchored")]))
+    graph.restoreCheckpoint(saved)
+    try compare(dirty)
+  }
+
   @Test("the parent cache retains only identities within its component budget")
   func invalidationParentBudget() {
     var cache = InvalidationIdentityParents(componentBudget: 6)
