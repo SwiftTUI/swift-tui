@@ -1,5 +1,6 @@
 import SwiftTUICore
 @_spi(Testing) import SwiftTUITestSupport
+import SwiftTUIViews
 import Testing
 
 @testable import SwiftTUIRuntime
@@ -17,6 +18,89 @@ import Testing
 @MainActor
 @Suite("Lifecycle commit skip observability", .serialized)
 struct LifecycleCoordinatorSkipTests {
+  @Test("departed rows release their retained callbacks without a disappear handler")
+  func retainedRegistrationsReturnToBaseline() throws {
+    var rows: [Int] = []
+    let harness = try SetDLiveHarness("retained-callbacks", size: .init(width: 24, height: 12)) {
+      VStack {
+        ForEach(rows, id: \.self) { row in
+          Text("row \(row)").onAppear {}.onChange(of: row, initial: true) {}.task {}
+        }
+      }
+    }
+    defer { harness.shutdown() }
+    let coordinator = harness.runLoop.lifecycleCoordinator
+    func counts() -> [Int] {
+      let handlers = coordinator.previousLifecycleHandlers
+      return [
+        handlers.appearRegistrations.count, handlers.changeRegistrations.count,
+        coordinator.retainedTaskRegistrations.count,
+      ]
+    }
+    let baseline = counts()
+    for batch in 0..<4 {
+      rows = Array(batch * 4..<batch * 4 + 4)
+      try harness.renderRoot()
+      #expect(zip(counts(), baseline).allSatisfy { $0 > $1 })
+      rows = []
+      try harness.renderRoot()
+      #expect(counts() == baseline)
+    }
+  }
+
+  @Test("an adopted site keeps its fallbacks until its replacement publishes")
+  func adoptedRegistrationReplacement() throws {
+    let graph = ViewGraph()
+    let identity = testIdentity("adopted")
+    func mount(_ id: Identity) throws -> ViewNode {
+      _ = graph.applySnapshot(
+        ResolvedNode(
+          identity: testIdentity("root"), kind: .root,
+          children: [ResolvedNode(identity: id, kind: .view(.group))]))
+      return try #require(graph.nodeForIdentity(id))
+    }
+    let old = try mount(identity)
+    let registry = LocalLifecycleRegistry()
+    let tasks = LocalTaskRegistry()
+    let descriptor = TaskDescriptor(id: "adopted-task", priority: .medium)
+    tasks.register(identity: identity, registration: TaskRegistration(descriptor: descriptor) {})
+    let oldID = ViewNodeContext.withCurrentValue(old) {
+      registry.registerChange(identity: identity, ordinal: 0) {}
+    }
+    let coordinator = LifecycleCoordinator()
+    coordinator.applyCommittedFrame(
+      plan: .init(lifecycle: []), currentLifecycleRegistry: registry,
+      currentTaskRegistry: tasks)
+    // Remint the owner with a different node ID. The adopted artifact still
+    // names the first owner's handler and task despite an empty publication.
+    _ = try mount(testIdentity("other"))
+    let replacement = try mount(identity)
+    registry.reset()
+    tasks.reset()
+    coordinator.pruneDepartedRegistrations(in: graph, lifecycle: registry, tasks: tasks)
+    let plan = CommitPlan(lifecycle: [
+      .init(
+        viewNodeID: replacement.viewNodeID, identity: identity,
+        operation: .change(handlerIDs: [oldID])),
+      .init(
+        viewNodeID: replacement.viewNodeID, identity: identity, operation: .taskStart(descriptor)),
+    ])
+    #expect(
+      coordinator.applyCommittedFrame(
+        plan: plan, currentLifecycleRegistry: registry, currentTaskRegistry: tasks
+      ).isEmpty)
+    #expect(coordinator.changeHandlerSnapshotFallbackCount == 1)
+    #expect(coordinator.taskStartSnapshotFallbackCount == 1)
+    let newID = ViewNodeContext.withCurrentValue(replacement) {
+      registry.registerChange(identity: identity, ordinal: 0) {}
+    }
+    coordinator.absorbPublishedRegistrations(registry.snapshot())
+    coordinator.pruneDepartedRegistrations(in: graph, lifecycle: registry, tasks: tasks)
+    #expect(Set(coordinator.previousLifecycleHandlers.changeRegistrations.keys) == [newID])
+    coordinator.shutdown()
+    #expect(coordinator.retainedTaskRegistrations.isEmpty)
+  }
+
   /// Keep synthetic skip-oracle coverage out of gate traces without changing
   /// the counters or runtime issues the tests assert.
   private func withoutSoundnessTrace<Result>(

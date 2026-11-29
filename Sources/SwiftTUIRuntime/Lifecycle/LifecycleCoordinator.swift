@@ -13,9 +13,8 @@ package final class LifecycleCoordinator {
   /// capture, so publication can drop a task registration frames before the
   /// committed tree stops naming its descriptor — and the committed
   /// `.taskStart` then finds "no task registration at commit". Retention is
-  /// bounded the same way, by the framework's own departure signal: an
-  /// identity's entry is pruned once its disappear dispatches.
-  private var retainedTaskRegistrations: [Identity: [TaskRegistration]] = [:]
+  /// bounded by graph membership after committed callbacks dispatch.
+  private(set) var retainedTaskRegistrations: [Identity: [TaskRegistration]] = [:]
 
   /// Cumulative count of committed `.taskStart` entries served from
   /// ``retainedTaskRegistrations`` because the live registry no longer carried
@@ -148,6 +147,61 @@ package final class LifecycleCoordinator {
       retainedTaskRegistrations[identity] = registrations
     }
     return skipIssues
+  }
+
+  /// Keep the live publication plus fallbacks for sites the graph still owns.
+  /// Run after carried callbacks so they can use the outgoing registrations.
+  func pruneDepartedRegistrations(
+    in graph: ViewGraph, lifecycle: LocalLifecycleRegistry, tasks: LocalTaskRegistry,
+    carrying entries: [LifecycleCommitEntry] = []
+  ) {
+    let live = lifecycle.snapshot()
+    func prune(
+      _ retained: inout [LifecycleHandlerID: LifecycleHandlerRegistration],
+      published: [LifecycleHandlerID: LifecycleHandlerRegistration]
+    ) {
+      var missingOwners: [LifecycleHandlerID] = []
+      for (id, registration) in retained where published[id] == nil {
+        guard graph.nodeForIdentity(registration.identity) != nil else {
+          retained.removeValue(forKey: id)
+          continue
+        }
+        if case .registered(_, let key) = id, let owner = key.ownerNodeID,
+          graph.nodeForViewNodeID(owner) == nil
+        {
+          missingOwners.append(id)
+        }
+      }
+      // Distinct live owners can contribute the same suffix to one identity.
+      // An adopted artifact can also still name its old registration until a
+      // successor publishes. Only that latter case needs a logical-site index.
+      guard !missingOwners.isEmpty else { return }
+      var occupied: [Identity: Set<LifecycleHandlerKeySuffix>] = [:]
+      for case .registered(let identity, let key) in published.keys {
+        occupied[identity, default: []].insert(key.suffix)
+      }
+      for id in missingOwners {
+        if case .registered(let identity, let key) = id,
+          occupied[identity]?.contains(key.suffix) == true
+        {
+          retained.removeValue(forKey: id)
+        }
+      }
+    }
+    prune(&previousLifecycleHandlers.appearRegistrations, published: live.appearRegistrations)
+    prune(&previousLifecycleHandlers.disappearRegistrations, published: live.disappearRegistrations)
+    prune(&previousLifecycleHandlers.changeRegistrations, published: live.changeRegistrations)
+    let pending = Set(
+      entries.compactMap { entry -> Identity? in
+        if case .taskStart = entry.operation { return entry.identity }
+        return nil
+      })
+    for identity in retainedTaskRegistrations.keys
+    where graph.nodeForIdentity(identity) == nil
+      && tasks.registration(for: identity) == nil && !pending.contains(identity)
+    {
+      retainedTaskRegistrations.removeValue(forKey: identity)
+    }
   }
 
   /// Absorbs a just-published live registry into the retained handler store

@@ -442,6 +442,8 @@ extension RunLoop {
         carriedEntryCount: convergence.lifecycleCarryForward.count
       )
     }
+    lifecycleCoordinator.pruneDepartedRegistrations(
+      in: renderer.viewGraph, lifecycle: localLifecycleRegistry, tasks: localTaskRegistry)
     reportRuntimeIssues(lifecycle.value)
     let callbacks = observeCallbackInvalidations(under: drainPolicy) {
       // AFTER the lifecycle dispatch, so a completion's state writes get their

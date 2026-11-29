@@ -167,6 +167,11 @@ extension RunLoop {
   /// running its disappear, appear and change handlers while their owners
   /// are still live (see `LifecycleCoordinator.applyCarriedHandlers`).
   func deferCarriedLifecycle(_ carried: [LifecycleCommitEntry]) {
+    defer {
+      lifecycleCoordinator.pruneDepartedRegistrations(
+        in: renderer.viewGraph, lifecycle: localLifecycleRegistry, tasks: localTaskRegistry,
+        carrying: deferredLifecycleCarryForward)
+    }
     guard !carried.isEmpty else {
       return
     }
