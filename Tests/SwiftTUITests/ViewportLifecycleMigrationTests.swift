@@ -10,6 +10,48 @@ import Testing
 @Suite("Viewport lifecycle ownership migration", .serialized, .timeLimit(.minutes(1)))
 struct ViewportLifecycleMigrationTests {
   @Test(
+    "an exit overlay preserves the lifecycle of a visible lazy sibling", arguments: [false, true])
+  func exitOverlayLeavesRowsMounted(asyncTail: Bool) async throws {
+    let renderer = DefaultRenderer()
+    let curve = Animation.linear(duration: .milliseconds(500))
+    let root = testIdentity("exit-lazy-sibling")
+    let proposal = ProposedSize(width: .finite(32), height: .finite(8))
+    var rowOwners: Set<Identity> = []
+    for (ms, shown) in [(0, true), (10, false), (100, false), (550, false)] {
+      var transaction = TransactionSnapshot()
+      if ms == 10 { transaction.animationRequest = .animate(curve.animationBox) }
+      let context = ResolveContext(identity: root, transaction: transaction)
+      let instant = MonotonicInstant.zero.advanced(by: .milliseconds(ms))
+      let view = VStack {
+        if shown { Text("BANNER").transition(.opacity) }
+        ScrollView {
+          LazyVStack {
+            ForEach(0..<2, id: \.self) { i in
+              Text("Row \(i)").onAppear {}.onDisappear {}.task {}
+            }
+          }
+        }
+      }
+      let frame =
+        asyncTail
+        ? await renderer.renderArtifactsAsync(
+          view, context: context, proposal: proposal, frameInstant: instant)
+        : renderer.renderArtifacts(
+          view, context: context, proposal: proposal, frameInstant: instant)
+      let events = Set(frame.commitPlan.lifecycle.map(\.identity))
+      if shown {
+        rowOwners = events
+        #expect(!rowOwners.isEmpty)
+      } else {
+        #expect(events.isDisjoint(with: rowOwners))
+      }
+      if ms == 100 {
+        #expect(!renderer.internalAnimationController.debugStateSnapshot().removingNodeIDs.isEmpty)
+      }
+    }
+  }
+
+  @Test(
     "flattening preserves state and lifecycle; only changed task IDs restart",
     arguments: [false, true])
   func flatteningPreservesMountedRow(changesTaskID: Bool) async throws {
