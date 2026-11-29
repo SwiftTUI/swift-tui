@@ -29,6 +29,9 @@
 
 classifications:
 
+  deprecated:
+    - SwiftTUIPrimitives.CanvasCell
+
   canonical:
     - SwiftTUIAndroidHost.AndroidMainExecutorPump
     - SwiftTUIPrimitives.AccessibilityPreferences
@@ -680,7 +683,6 @@ classifications:
     - SwiftTUIPrimitives.BrailleCell
     - SwiftTUIPrimitives.ButtonBorderShape
     - SwiftTUIPrimitives.ButtonRole
-    - SwiftTUIPrimitives.CanvasCell
     - SwiftTUIPrimitives.CanvasContext
     - SwiftTUIPrimitives.CanvasDrawing
     - SwiftTUIPrimitives.CanvasGrid
@@ -692,6 +694,7 @@ classifications:
     - SwiftTUIPrimitives.CellColorShader
     - SwiftTUIPrimitives.CellCompositeResult
     - SwiftTUIPrimitives.CellCompositingKernel
+    - SwiftTUIPrimitives.CellContent
     - SwiftTUIPrimitives.CellDistortionKernel
     - SwiftTUIPrimitives.CellDistortionShader
     - SwiftTUIPrimitives.CellDrawingRegion

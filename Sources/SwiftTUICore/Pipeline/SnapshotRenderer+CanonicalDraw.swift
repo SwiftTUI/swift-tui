@@ -74,6 +74,21 @@ extension SnapshotRenderer {
       return
         "StyleHeavyFields(appearance:\(try canonicalValue(value.appearance)),theme:\(try canonicalValue(value.theme)))"
     }
+    if let pattern = value as? TileStyle.Pattern {
+      // Preserve the v1 glyph-only projection. Describe colored cells through their
+      // public value so the type name of private storage never appears in a snapshot.
+      var fields = [
+        "\"rows\":\(try canonicalValue(pattern.rows))",
+        "\"size\":\(try canonicalValue(pattern.size))",
+      ]
+      if pattern.hasColorOverrides {
+        let cells = pattern.rows.indices.map { y in
+          pattern.rows[y].indices.map { x in pattern.cell(atX: x, y: y) }
+        }
+        fields.append("\"cells\":\(try canonicalValue(cells))")
+      }
+      return "\(String(reflecting: TileStyle.Pattern.self)){\(fields.joined(separator: ","))}"
+    }
     if let value = value as? MeshGradient {
       // The mesh keeps its fields in boxed storage, and a `SIMD2` point has
       // no reflectable fields. The public accessors are the whole value.

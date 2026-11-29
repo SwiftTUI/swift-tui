@@ -13,6 +13,14 @@ func vocabulary(_ size: CellSize, metadata: SemanticMetadata, style: AnyShapeSty
   size
 }
 
+// Older canvas drawings can pass their cells to either API during migration.
+@available(*, deprecated)
+func reuseCanvasCell(_ cell: CanvasCell, in context: inout CanvasContext) -> TileStyle {
+  let content: CellContent = cell
+  context.setCell(content, at: .zero)
+  return TileStyle(.init(cells: [[cell]]), foreground: .white)
+}
+
 @main
 enum Consumer {
   @MainActor

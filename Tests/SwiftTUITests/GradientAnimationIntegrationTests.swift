@@ -404,6 +404,6 @@ struct GradientAnimationIntegrationTests {
     #expect(abs(gradient.endPoint.x - 0.5) < 0.05)
     #expect(abs(gradient.endPoint.y - 1) < 0.05)
     // Pattern must survive interpolation.
-    #expect(tile.pattern.character(atX: 0, y: 0) == "/")
+    #expect(tile.pattern.cell(atX: 0, y: 0).character == "/")
   }
 }

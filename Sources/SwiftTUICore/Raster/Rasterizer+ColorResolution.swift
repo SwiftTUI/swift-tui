@@ -342,7 +342,7 @@ extension Rasterizer {
     func decoration(_ line: TextLineStyle?) -> TextLineStyle? {
       guard var line else { return nil }
       if preferences.reduceTransparency == true && environment.isEnabled && opacity > 0 {
-        line.color = removingTransparency(line.color)
+        line.color = line.color.map(removingTransparency)
       }
       guard let color = line.color,
         preferences.contrast == .increased || profile != .standard, opacity > 0
@@ -515,8 +515,8 @@ extension Rasterizer {
   ) -> Color? {
     switch mode {
     case .opaque(let inner):
-      return removingTransparency(
-        resolveColor(from: inner, bounds: bounds, sampleX: sampleX, sampleY: sampleY))
+      return resolveColor(from: inner, bounds: bounds, sampleX: sampleX, sampleY: sampleY)
+        .map(removingTransparency)
     case .accessibility(let inner, let profile):
       return resolveColor(from: inner, bounds: bounds, sampleX: sampleX, sampleY: sampleY)?
         .accessibilityMapped(profile)
@@ -570,26 +570,31 @@ extension Rasterizer {
 
   internal func resolvedTileCellStyle(
     _ tile: ResolvedTileColorMode,
+    cell: CellContent,
     bounds: CellRect,
     sampleX: Int,
     sampleY: Int,
     environment: StyleEnvironmentSnapshot,
     currentBackground: Color?
   ) -> ResolvedTextStyle? {
-    let fg = resolveColor(
-      from: tile.foreground,
-      bounds: bounds,
-      sampleX: sampleX,
-      sampleY: sampleY
-    )
-    let bg = tile.background.flatMap {
-      resolveColor(
-        from: $0,
+    let fg =
+      cell.foreground
+      ?? resolveColor(
+        from: tile.foreground,
         bounds: bounds,
         sampleX: sampleX,
         sampleY: sampleY
       )
-    }
+    let bg =
+      cell.background
+      ?? tile.background.flatMap {
+        resolveColor(
+          from: $0,
+          bounds: bounds,
+          sampleX: sampleX,
+          sampleY: sampleY
+        )
+      }
     guard (fg?.alpha ?? 0) > 0 || (bg?.alpha ?? 0) > 0 else { return nil }
     let resolved = accessibilityGraphicStyle(
       ResolvedTextStyle(
@@ -669,7 +674,7 @@ extension Rasterizer {
     case .tile(let tile):
       return .tile(
         ResolvedTileColorMode(
-          pattern: tile.pattern,
+          pattern: tile.pattern.mapColors { $0.opacity(amount) },
           foreground: applyingOpacity(amount, to: tile.foreground),
           background: tile.background.map { applyingOpacity(amount, to: $0) }
         ))
@@ -687,7 +692,7 @@ extension Rasterizer {
       // preserved by the shape painter, including nested/gradient paints.
       return .tile(
         .init(
-          pattern: tile.pattern,
+          pattern: tile.pattern.mapColors { $0.accessibilityMapped(profile) },
           foreground: applyingColorProfile(profile, to: tile.foreground),
           background: tile.background.map { applyingColorProfile(profile, to: $0) }))
     case .sampled, .sampledRadial, .sampledAngular, .sampledMesh, .accessibility, .opaque:
@@ -695,8 +700,9 @@ extension Rasterizer {
     }
   }
 
-  private func removingTransparency(_ color: Color?) -> Color? {
-    guard var color, color.alpha > 0 else { return color }
+  private func removingTransparency(_ color: Color) -> Color {
+    guard color.alpha > 0 else { return color }
+    var color = color
     color.alpha = 1
     return color
   }
@@ -705,11 +711,11 @@ extension Rasterizer {
     -> ResolvedShapeColorMode
   {
     switch mode {
-    case .constant(let color): return .constant(removingTransparency(color))
+    case .constant(let color): return .constant(color.map(removingTransparency))
     case .tile(let tile):
       return .tile(
         .init(
-          pattern: tile.pattern,
+          pattern: tile.pattern.mapColors(removingTransparency),
           foreground: applyingReducedTransparency(to: tile.foreground),
           background: tile.background.map { applyingReducedTransparency(to: $0) }))
     default: return .opaque(mode)
@@ -724,8 +730,8 @@ extension Rasterizer {
   ) -> ResolvedTextStyle {
     var style = style
     if environment.accessibilityPreferences.reduceTransparency == true && environment.isEnabled {
-      style.foregroundColor = removingTransparency(style.foregroundColor)
-      style.backgroundColor = removingTransparency(style.backgroundColor)
+      style.foregroundColor = style.foregroundColor.map(removingTransparency)
+      style.backgroundColor = style.backgroundColor.map(removingTransparency)
     }
     let preferences = environment.accessibilityPreferences
     let profile = preferences.colorProfile ?? .standard

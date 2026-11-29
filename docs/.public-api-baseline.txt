@@ -1342,10 +1342,6 @@ SwiftTUIPrimitives.ButtonRole.close
 SwiftTUIPrimitives.ButtonRole.confirm
 SwiftTUIPrimitives.ButtonRole.destructive
 SwiftTUIPrimitives.CanvasCell
-SwiftTUIPrimitives.CanvasCell.background
-SwiftTUIPrimitives.CanvasCell.character
-SwiftTUIPrimitives.CanvasCell.foreground
-SwiftTUIPrimitives.CanvasCell.init(character:foreground:background:)
 SwiftTUIPrimitives.CanvasContext
 SwiftTUIPrimitives.CanvasContext.background
 SwiftTUIPrimitives.CanvasContext.clearCell(at:)
@@ -1412,6 +1408,11 @@ SwiftTUIPrimitives.CellCompositeResult.keepDestination
 SwiftTUIPrimitives.CellCompositeResult.replace(_:)
 SwiftTUIPrimitives.CellCompositingKernel
 SwiftTUIPrimitives.CellCompositingKernel.composite(at:source:backdrop:context:)
+SwiftTUIPrimitives.CellContent
+SwiftTUIPrimitives.CellContent.background
+SwiftTUIPrimitives.CellContent.character
+SwiftTUIPrimitives.CellContent.foreground
+SwiftTUIPrimitives.CellContent.init(character:foreground:background:)
 SwiftTUIPrimitives.CellDistortionKernel
 SwiftTUIPrimitives.CellDistortionKernel.sourcePosition(for:context:)
 SwiftTUIPrimitives.CellDistortionShader
@@ -2682,9 +2683,11 @@ SwiftTUIPrimitives.TileStyle.Paint.opacity(_:)
 SwiftTUIPrimitives.TileStyle.Paint.representativeColor
 SwiftTUIPrimitives.TileStyle.Paint.style
 SwiftTUIPrimitives.TileStyle.Pattern
+SwiftTUIPrimitives.TileStyle.Pattern.cell(atX:y:)
 SwiftTUIPrimitives.TileStyle.Pattern.checkerShade
 SwiftTUIPrimitives.TileStyle.Pattern.dots
 SwiftTUIPrimitives.TileStyle.Pattern.heavyShade
+SwiftTUIPrimitives.TileStyle.Pattern.init(cells:)
 SwiftTUIPrimitives.TileStyle.Pattern.init(glyph:)
 SwiftTUIPrimitives.TileStyle.Pattern.init(rows:)
 SwiftTUIPrimitives.TileStyle.Pattern.lightShade

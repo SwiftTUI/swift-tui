@@ -236,6 +236,17 @@ always supported. `Canvas` is the public arbitrary-drawing escape hatch:
 prefer value drawings conforming to `CanvasDrawing` for stable structural
 equality. The closure-backed `Canvas { ... }` compares by identity.
 
+`CellContent` holds a character (a space by default) and optional foreground
+and background colors. Pass it to `CanvasContext.setCell(_:at:)` for a direct
+write or to `TileStyle.Pattern(cells:)` for a repeating fill. `CanvasCell` is
+a deprecated type alias for `CellContent`.
+
+Tile rows must be nonempty, rectangular, and use single-column characters.
+Each unspecified channel inherits the corresponding tile paint, including a
+gradient sampled across the shape. An explicit `.clear` overrides that paint.
+Patterns with matching glyphs and matching override locations can animate
+their colors when the tile-wide paints are interpolable.
+
 ## Cell effects
 
 An author importing `SwiftTUIViews` can transform a mounted subtree’s cells with

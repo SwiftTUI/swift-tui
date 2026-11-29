@@ -115,4 +115,59 @@ struct TileStyleRenderingTests {
     #expect(cells[2][6].style?.foregroundColor == Color.green)
     #expect(cells[0][0].character != "▓")
   }
+
+  @Test("Space glyphs carry independent background colors on every repeat")
+  func tileStyleBackgroundChecks() {
+    let light = CellContent(background: .white)
+    let dark = CellContent(background: .black)
+    let tile = TileStyle(.init(cells: [[light, dark], [dark, light]]), foreground: .clear)
+    let cells = DefaultRenderer().render(
+      Rectangle().fill(tile).frame(width: 5, height: 3),
+      context: .init(identity: testIdentity("background-checks"))
+    ).rasterSurface.cells
+    for y in 0..<3 {
+      for x in 0..<5 {
+        #expect(cells[y][x].character == " ")
+        #expect(cells[y][x].style?.backgroundColor == ((x + y).isMultiple(of: 2) ? .white : .black))
+      }
+    }
+  }
+
+  @Test("Tile overrides and default paints follow the same opacity and accessibility policies")
+  func tileStyleCellColorPolicies() throws {
+    let ink = Color.red.opacity(0.6)
+    let paper = Color.blue.opacity(0.8)
+    let pattern = TileStyle.Pattern(cells: [
+      [
+        .init(character: "X", foreground: ink, background: paper),
+        .init(character: "X"),
+        .init(character: "X", foreground: .clear, background: .clear),
+      ]
+    ])
+    let tile = TileStyle(pattern, foreground: ink, background: paper)
+    for style in [tile.opacity(0.5), AnyShapeStyle.opacity(.tileStyle(tile), 0.5)] {
+      for profile in [AccessibilityColorProfile.standard, .monochrome] {
+        for enabled in [true, false] {
+          for reduced in [true, false] {
+            var env = EnvironmentValues()
+            env.isEnabled = enabled
+            env.accessibilityPreferences = .init(reduceTransparency: reduced, colorProfile: profile)
+            let cells = DefaultRenderer().render(
+              Rectangle().fill(style).frame(width: 3, height: 1),
+              context: .init(identity: testIdentity("tile-color-policies"), environmentValues: env)
+            ).rasterSurface.cells[0]
+            #expect(cells[0] == cells[1])
+            #expect(cells[0].character == "X")
+            #expect(cells[2].style == nil)
+            #expect(cells[2].character == " ")
+            if profile == .standard && enabled {
+              let result = try #require(cells[0].style)
+              #expect(result.foregroundColor == (reduced ? .red : ink.opacity(0.5)))
+              #expect(result.backgroundColor == (reduced ? .blue : paper.opacity(0.5)))
+            }
+          }
+        }
+      }
+    }
+  }
 }

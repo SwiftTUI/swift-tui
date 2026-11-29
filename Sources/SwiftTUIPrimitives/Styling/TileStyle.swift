@@ -1,72 +1,70 @@
 /// A fill style that paints a repeated terminal-cell tile inside a shape's
 /// fill region.
 ///
-/// Use ``TileStyle`` to fill a shape with a glyph texture instead of a flat color.
-/// Unlike ``LinearGradient`` and ``RadialGradient``, a tile style writes a nonspace character into each covered cell.
-/// The rasterizer walks the cells and applies the shape mask.
+/// Each covered cell uses its pattern glyph and samples the tile's foreground
+/// and background paints at its position in the shape. A pattern can also
+/// supply either color directly, including a background for a space glyph.
 ///
-/// ``Pattern`` accepts tile rows only at construction time. Patterns are
-/// rectangular, non-empty, and restricted to single-cell glyphs, so painting
-/// never has to clip wide graphemes or reinterpret raw strings during
-/// rasterization.
+/// For example, this pattern alternates two background colors:
+///
+/// ```swift
+/// let dark = CellContent(background: .black)
+/// let light = CellContent(background: .gray)
+/// let checks = TileStyle.Pattern(cells: [[dark, light], [light, dark]])
+/// let fill = TileStyle(checks, foreground: .white)
+/// ```
 public struct TileStyle: ShapeStyle, Equatable, Sendable {
   /// A terminal-cell tile pattern that satisfies the construction rules.
   public struct Pattern: Equatable, Sendable {
-    /// The normalized tile rows.
+    /// The glyphs in the tile, in row-major order.
     public let rows: [[Character]]
     /// The pattern size in terminal cells.
     public let size: CellSize
 
-    /// Creates a tile pattern from row strings.
+    private struct Colors: Equatable, Sendable {
+      let foreground: Color?
+      let background: Color?
+    }
+
+    // Glyph-only patterns need no per-cell color storage.
+    private var overrides: [Colors]?
+
+    /// Creates a pattern from nonempty, equal-width rows of single-cell glyphs.
+    public init(rows: [String]) {
+      self.init(glyphRows: rows.map(Array.init))
+    }
+
+    /// Creates a pattern from nonempty, equal-width rows of single-cell glyphs.
     ///
-    /// Rows must be non-empty, rectangular, and composed only of glyphs whose
-    /// terminal cell width is exactly one. Invalid patterns are programmer
-    /// errors and trap immediately instead of falling back to blank output.
-    public init(rows sourceRows: [String]) {
-      precondition(!sourceRows.isEmpty, "TileStyle.Pattern requires at least one row")
-
-      var normalizedRows: [[Character]] = []
-      var expectedWidth: Int?
-      for row in sourceRows {
-        precondition(!row.isEmpty, "TileStyle.Pattern rows must not be empty")
-
-        var normalizedRow: [Character] = []
-        var rowWidth = 0
-        for glyph in row {
-          let glyphWidth = cellWidth(of: glyph)
-          precondition(
-            glyphWidth == 1,
-            "TileStyle.Pattern only supports single-cell glyphs"
-          )
-          normalizedRow.append(glyph)
-          rowWidth += glyphWidth
+    /// A nil foreground or background samples the corresponding tile paint.
+    /// An explicit clear color overrides that paint with transparency.
+    public init(cells: [[CellContent]]) {
+      self.init(glyphRows: cells.map { $0.map(\.character) })
+      if cells.joined().contains(where: { $0.foreground != nil || $0.background != nil }) {
+        overrides = cells.joined().map {
+          Colors(foreground: $0.foreground, background: $0.background)
         }
-
-        if let expectedWidth {
-          precondition(
-            rowWidth == expectedWidth,
-            "TileStyle.Pattern rows must have matching terminal-cell widths"
-          )
-        } else {
-          expectedWidth = rowWidth
-        }
-
-        normalizedRows.append(normalizedRow)
       }
+    }
 
-      let width = expectedWidth ?? 0
-      self.rows = normalizedRows
-      self.size = CellSize(width: width, height: normalizedRows.count)
+    private init(glyphRows: [[Character]]) {
+      precondition(!glyphRows.isEmpty, "TileStyle.Pattern requires at least one row")
+      let width = glyphRows[0].count
+      precondition(width > 0, "TileStyle.Pattern rows must not be empty")
+      for row in glyphRows {
+        precondition(
+          row.count == width, "TileStyle.Pattern rows must have matching terminal-cell widths")
+        precondition(
+          row.allSatisfy { cellWidth(of: $0) == 1 },
+          "TileStyle.Pattern only supports single-cell glyphs")
+      }
+      rows = glyphRows
+      size = CellSize(width: width, height: glyphRows.count)
     }
 
     /// Creates a one-cell tile pattern.
     public init(glyph: Character) {
-      precondition(
-        cellWidth(of: glyph) == 1,
-        "TileStyle.Pattern only supports single-cell glyphs"
-      )
-      self.rows = [[glyph]]
-      self.size = CellSize(width: 1, height: 1)
+      self.init(glyphRows: [[glyph]])
     }
 
     /// The canonical checker-shade tile pattern.
@@ -84,9 +82,55 @@ public struct TileStyle: ShapeStyle, Equatable, Sendable {
     /// Middle-dot dot pattern `·` (U+00B7).
     public static let dots = Pattern(glyph: "·")
 
-    package func character(atX x: Int, y: Int) -> Character {
-      let row = rows[wrappedIndex(y, count: size.height)]
-      return row[wrappedIndex(x, count: size.width)]
+    /// Returns the authored cell at a pattern-local coordinate, repeating in both directions.
+    public func cell(atX x: Int, y: Int) -> CellContent {
+      let row = wrappedIndex(y, count: size.height)
+      let column = wrappedIndex(x, count: size.width)
+      let colors = overrides?[row * size.width + column]
+      return CellContent(
+        character: rows[row][column], foreground: colors?.foreground, background: colors?.background
+      )
+    }
+
+    package var hasColorOverrides: Bool { overrides != nil }
+
+    package func mapColors(_ transform: (Color) -> Color) -> Self {
+      guard let overrides else { return self }
+      var result = self
+      result.overrides = overrides.map {
+        Colors(foreground: $0.foreground.map(transform), background: $0.background.map(transform))
+      }
+      return result
+    }
+
+    fileprivate func isInterpolable(to other: Self) -> Bool {
+      guard rows == other.rows else { return false }
+      switch (overrides, other.overrides) {
+      case (nil, nil): return true
+      case (let a?, let b?):
+        return zip(a, b).allSatisfy {
+          ($0.foreground == nil) == ($1.foreground == nil)
+            && ($0.background == nil) == ($1.background == nil)
+        }
+      default: return false
+      }
+    }
+
+    // The caller has checked the glyphs and the presence of each color channel.
+    fileprivate func interpolated(to other: Self, progress: Double) -> Self {
+      guard let a = overrides, let b = other.overrides, a != b, progress != 0 else { return self }
+      if progress == 1 { return other }
+      func blend(_ start: Color?, _ end: Color?) -> Color? {
+        guard let start, let end, start != end else { return start }
+        return interpolateTileColor(start, end, progress: progress)
+      }
+      var result = self
+      result.overrides = zip(a, b).map {
+        Colors(
+          foreground: blend($0.foreground, $1.foreground),
+          background: blend($0.background, $1.background))
+      }
+      return result
     }
 
     private func wrappedIndex(_ value: Int, count: Int) -> Int {
@@ -165,14 +209,14 @@ extension TileStyle.Paint {
 extension TileStyle {
   package func applyingOpacity(_ amount: Double) -> TileStyle {
     TileStyle(
-      pattern: pattern,
+      pattern: pattern.mapColors { $0.opacity(amount) },
       foreground: foreground.opacity(amount),
       background: background?.opacity(amount)
     )
   }
 
   public func isInterpolable(to other: TileStyle) -> Bool {
-    guard pattern == other.pattern else { return false }
+    guard pattern.isInterpolable(to: other.pattern) else { return false }
     guard foreground.isInterpolable(to: other.foreground) else { return false }
     switch (background, other.background) {
     case (nil, nil):
@@ -200,7 +244,7 @@ extension TileStyle {
       newBackground = other.background
     }
     return TileStyle(
-      pattern: pattern,
+      pattern: pattern.interpolated(to: other.pattern, progress: t),
       foreground: newForeground,
       background: newBackground
     )
@@ -288,14 +332,8 @@ extension AnyShapeStyle {
     progress t: Double
   ) -> AnyShapeStyle {
     switch (self, other) {
-    case (.color(var a), .color(let b)):
-      var delta = b.animatableData
-      delta -= a.animatableData
-      delta.scale(by: t)
-      var data = a.animatableData
-      data += delta
-      a.animatableData = data
-      return .color(a)
+    case (.color(let a), .color(let b)):
+      return .color(interpolateTileColor(a, b, progress: t))
 
     case (.linearGradient(var a), .linearGradient(let b)):
       guard a.animatableData.isInterpolable(to: b.animatableData) else {
@@ -357,4 +395,13 @@ extension AnyShapeStyle {
       return other
     }
   }
+}
+
+private func interpolateTileColor(_ start: Color, _ end: Color, progress: Double) -> Color {
+  let startData = start.animatableData
+  var delta = end.animatableData - startData
+  delta.scale(by: progress)
+  var result = start
+  result.animatableData = startData + delta
+  return result
 }

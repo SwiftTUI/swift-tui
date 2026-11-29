@@ -26,33 +26,6 @@ public protocol CanvasDrawing: Sendable, Equatable {
   func draw(into context: inout CanvasContext)
 }
 
-/// A single terminal-cell write emitted by a ``CanvasDrawing``.
-///
-/// `CanvasCell` is cell-denominated, unlike the Braille drawing methods
-/// on ``CanvasContext``. It exists for dense terminal-cell rendering
-/// where each cell needs its own style, such as pixel editors, heatmaps,
-/// and terminal-native previews.
-public struct CanvasCell: Equatable, Sendable {
-  /// The glyph written into the terminal cell.
-  public var character: Character
-
-  /// Optional foreground color for the glyph.
-  public var foreground: Color?
-
-  /// Optional background color for the cell.
-  public var background: Color?
-
-  public init(
-    character: Character = " ",
-    foreground: Color? = nil,
-    background: Color? = nil
-  ) {
-    self.character = character
-    self.foreground = foreground
-    self.background = background
-  }
-}
-
 /// A mutable drawing surface handed to a ``CanvasDrawing`` conformer.
 ///
 /// Coordinates are in continuous terminal cell space. A line from
@@ -106,7 +79,7 @@ public struct CanvasContext: Sendable {
 
   package var canvas: CanvasGridBuffer
   package var gridCellStyles: [[ResolvedTextStyle?]]
-  package var directCells: [[CanvasCell?]]
+  package var directCells: [[CellContent?]]
 
   package init(
     canvas: CanvasGridBuffer,
@@ -342,7 +315,7 @@ public struct CanvasContext: Sendable {
   /// Direct cell writes are painted before Braille writes, so Braille output
   /// can overlay a dense cell background while preserving that background.
   public mutating func setCell(
-    _ cell: CanvasCell,
+    _ cell: CellContent,
     at location: CellPoint
   ) {
     guard directCells.indices.contains(location.y),
@@ -361,7 +334,7 @@ public struct CanvasContext: Sendable {
     background: Color? = nil
   ) {
     setCell(
-      CanvasCell(
+      CellContent(
         character: character,
         foreground: foreground,
         background: background
@@ -375,7 +348,7 @@ public struct CanvasContext: Sendable {
     _ color: Color,
     at location: CellPoint
   ) {
-    setCell(CanvasCell(background: color), at: location)
+    setCell(CellContent(background: color), at: location)
   }
 
   /// Removes any direct terminal-cell write at `location`.

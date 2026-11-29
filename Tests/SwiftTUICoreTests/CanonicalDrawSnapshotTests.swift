@@ -39,6 +39,25 @@ struct CanonicalDrawSnapshotTests {
     }
   }
 
+  @Test("TileStyle snapshots keep glyph-only rows and preserve explicit cell colors")
+  func tileStyleCells() throws {
+    func snapshot(_ pattern: TileStyle.Pattern) throws -> String {
+      try SnapshotRenderer().canonicalDrawTree(
+        tree([
+          .fill(
+            bounds: bounds, geometry: .rectangle, insetAmount: 0,
+            style: .tileStyle(TileStyle(pattern, foreground: .black)), mode: .full)
+        ]))
+    }
+    let legacy = try snapshot(.dots)
+    #expect(try snapshot(.init(cells: [[.init(character: "·")]])) == legacy)
+    let red = try snapshot(.init(cells: [[.init(character: "·", background: .red)]]))
+    let blue = try snapshot(.init(cells: [[.init(character: "·", background: .blue)]]))
+    #expect(red != blue)
+    #expect(red.contains(String(reflecting: CellContent.self)))
+    #expect(!legacy.contains(String(reflecting: CellContent.self)))
+  }
+
   @Test("allocation IDs and environment bookkeeping normalize without changing raster output")
   func incidentalFields() throws {
     var first = tree([fill(.red)])

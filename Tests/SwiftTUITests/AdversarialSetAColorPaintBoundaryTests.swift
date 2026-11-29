@@ -219,9 +219,9 @@ struct AdversarialSetAColorPaintBoundaryTests {
   @Test func setA693TileWrappingAcceptsTheMostNegativeIntegerCoordinate() {
     // Hypothesis: wrapping negates a negative coordinate and overflows on Int.min before choosing a tile cell.
     let pattern = TileStyle.Pattern(rows: ["abc", "def"])
-    #expect(pattern.character(atX: Int.min, y: Int.min) == "b")
-    #expect(pattern.character(atX: -1, y: -1) == "f")
-    #expect(pattern.character(atX: 3, y: 2) == "a")
+    #expect(pattern.cell(atX: Int.min, y: Int.min).character == "b")
+    #expect(pattern.cell(atX: -1, y: -1).character == "f")
+    #expect(pattern.cell(atX: 3, y: 2).character == "a")
   }
 
   @Test func setA694TileCoordinatesRestartAtTheTranslatedShapeOrigin() {

@@ -100,6 +100,7 @@ cell-space values.
 - ``RadialGradient``
 - ``AngularGradient``
 - ``MeshGradient``
+- ``TileStyle``
 - ``StrokeStyle``
 - ``BorderSet``
 - ``BorderBlend``
@@ -112,7 +113,7 @@ cell-space values.
 - ``CanvasDrawing``
 - ``CanvasContext``
 - ``CanvasGrid``
-- ``CanvasCell``
+- ``CellContent``
 - ``BrailleCanvas``
 - ``GridSample``
 

@@ -197,14 +197,11 @@ extension Rasterizer {
         }
 
         if let tileStyle {
-          // Tile style: overwrite the cell with the pattern glyph using
-          // the tile's foreground and optional background, resolved per
-          // cell so gradient paints sample at the current point.
-          let localX = x - shapeBounds.origin.x
-          let localY = y - shapeBounds.origin.y
+          let cell = tileStyle.pattern.cell(
+            atX: x - shapeBounds.origin.x, y: y - shapeBounds.origin.y)
           guard
             let tileCellStyle = resolvedTileCellStyle(
-              tileStyle, bounds: shapeBounds, sampleX: x, sampleY: y,
+              tileStyle, cell: cell, bounds: shapeBounds, sampleX: x, sampleY: y,
               environment: environment,
               currentBackground: currentCellBackground(cells: cells, x: x, y: y)
             )
@@ -213,7 +210,7 @@ extension Rasterizer {
             continue
           }
           write(
-            tileStyle.pattern.character(atX: localX, y: localY),
+            cell.character,
             style: tileCellStyle,
             atX: x,
             y: y,

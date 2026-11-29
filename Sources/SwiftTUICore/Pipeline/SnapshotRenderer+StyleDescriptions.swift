@@ -72,11 +72,24 @@ extension SnapshotRenderer {
     let rows = tile.pattern.rows.map { row in
       String(row)
     }.joined(separator: "/")
-    let fg = describe(tile.foreground.style)
+    var parts = ["rows=\(rows)", "fg=\(describe(tile.foreground.style))"]
     if let background = tile.background {
-      return "rows=\(rows),fg=\(fg),bg=\(describe(background.style))"
+      parts.append("bg=\(describe(background.style))")
     }
-    return "rows=\(rows),fg=\(fg)"
+    if tile.pattern.hasColorOverrides {
+      for y in 0..<tile.pattern.size.height {
+        for x in 0..<tile.pattern.size.width {
+          let cell = tile.pattern.cell(atX: x, y: y)
+          if let fg = cell.foreground {
+            parts.append("fg[\(x),\(y)]=\(fg.hexString(format: .rrggbbaa))")
+          }
+          if let bg = cell.background {
+            parts.append("bg[\(x),\(y)]=\(bg.hexString(format: .rrggbbaa))")
+          }
+        }
+      }
+    }
+    return parts.joined(separator: ",")
   }
 
   private func describe(_ style: TerminalChromeStyle) -> String {

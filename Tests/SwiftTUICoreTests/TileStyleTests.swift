@@ -38,18 +38,18 @@ func tileStyleErases() {
 
 @Test("TileStyle.Pattern.checkerShade uses the canonical default tile pattern")
 func tileStyleCheckerShade() {
-  #expect(TileStyle.Pattern.checkerShade.character(atX: 0, y: 0) == "░")
-  #expect(TileStyle.Pattern.checkerShade.character(atX: 1, y: 0) == "▒")
-  #expect(TileStyle.Pattern.checkerShade.character(atX: 0, y: 1) == "▒")
-  #expect(TileStyle.Pattern.checkerShade.character(atX: 1, y: 1) == "░")
+  #expect(TileStyle.Pattern.checkerShade.cell(atX: 0, y: 0).character == "░")
+  #expect(TileStyle.Pattern.checkerShade.cell(atX: 1, y: 0).character == "▒")
+  #expect(TileStyle.Pattern.checkerShade.cell(atX: 0, y: 1).character == "▒")
+  #expect(TileStyle.Pattern.checkerShade.cell(atX: 1, y: 1).character == "░")
 }
 
 @Test("TileStyle.Pattern shade and dot presets use expected glyphs")
 func tileStylePatternPresets() {
-  #expect(TileStyle.Pattern.lightShade.character(atX: 0, y: 0) == "░")
-  #expect(TileStyle.Pattern.mediumShade.character(atX: 0, y: 0) == "▒")
-  #expect(TileStyle.Pattern.heavyShade.character(atX: 0, y: 0) == "▓")
-  #expect(TileStyle.Pattern.dots.character(atX: 0, y: 0) == "·")
+  #expect(TileStyle.Pattern.lightShade.cell(atX: 0, y: 0).character == "░")
+  #expect(TileStyle.Pattern.mediumShade.cell(atX: 0, y: 0).character == "▒")
+  #expect(TileStyle.Pattern.heavyShade.cell(atX: 0, y: 0).character == "▓")
+  #expect(TileStyle.Pattern.dots.cell(atX: 0, y: 0).character == "·")
 }
 
 @Test("TileStyle is Equatable")
@@ -132,5 +132,66 @@ func tileStylePaintOpacityFadesGradient() {
     }
   } else {
     Issue.record("expected faded paint to remain a linear gradient")
+  }
+}
+
+@Test("Cell patterns wrap both axes and compare by glyph and color")
+func tileStyleCellPattern() {
+  let first = CellContent(character: ".", foreground: .red)
+  let second = CellContent(background: .blue)
+  let pattern = TileStyle.Pattern(cells: [[first, second], [second, first]])
+  #expect(pattern.size == CellSize(width: 2, height: 2))
+  #expect(pattern.rows == [Array(". "), Array(" .")])
+  #expect(pattern.cell(atX: -1, y: 2) == second)
+  #expect(pattern.cell(atX: 3, y: -1) == first)
+  #expect(pattern != TileStyle.Pattern(rows: [". ", " ."]))
+  #expect(TileStyle.Pattern(cells: [[.init(character: "·")]]) == .dots)
+  let other = CellContent(character: ".", foreground: .green)
+  #expect(pattern != TileStyle.Pattern(cells: [[other, second], [second, first]]))
+}
+
+@Test("Tile snapshots identify each overridden channel by coordinate")
+func tileStyleCellSnapshot() {
+  let printer = SnapshotRenderer()
+  let fg = Color.white.hexString(format: .rrggbbaa)
+  let red = Color.red.hexString(format: .rrggbbaa)
+  let blue = Color.blue.hexString(format: .rrggbbaa)
+  let tile = TileStyle(
+    .init(cells: [[.init(foreground: .red), .init(background: .blue)]]),
+    foreground: .white)
+  #expect(
+    printer.describe(.tileStyle(tile))
+      == "tileStyle(rows=  ,fg=\(fg),fg[0,0]=\(red),bg[1,0]=\(blue))")
+  #expect(
+    printer.describe(.tileStyle(.init(.dots, foreground: .white))) == "tileStyle(rows=·,fg=\(fg))")
+}
+
+@Test("Clipped tiles preserve the phase of cell overrides and shape-wide gradients")
+func tileStyleClippedCellOverrides() throws {
+  let bounds = CellRect(origin: .init(x: 1, y: 0), size: .init(width: 7, height: 1))
+  let clip = CellRect(origin: .init(x: 2, y: 0), size: .init(width: 5, height: 1))
+  let gradient = LinearGradient(
+    colors: [.black, .white], startPoint: .leading, endPoint: .trailing)
+  func render(_ pattern: TileStyle.Pattern, clip: CellRect?) -> RasterSurface {
+    let tile = TileStyle(pattern, foreground: gradient, background: gradient)
+    return Rasterizer().rasterize(
+      DrawNode(
+        identity: testIdentity("clipped-tile"), bounds: bounds, clipBounds: clip,
+        commands: [
+          .fill(
+            bounds: bounds, geometry: .rectangle, insetAmount: 0, style: .tileStyle(tile),
+            mode: .full)
+        ]))
+  }
+  let defaults = render(.dots, clip: nil)
+  let pattern = TileStyle.Pattern(cells: [[.init(foreground: .red), .init(background: .blue)]])
+  let result = render(pattern, clip: clip)
+  for x in 2...6 {
+    let cell = result.cells[0][x]
+    let style = try #require(cell.style)
+    let reference = try #require(defaults.cells[0][x].style)
+    #expect(cell.character == " ")
+    #expect(style.foregroundColor == (x.isMultiple(of: 2) ? reference.foregroundColor : .red))
+    #expect(style.backgroundColor == (x.isMultiple(of: 2) ? .blue : reference.backgroundColor))
   }
 }

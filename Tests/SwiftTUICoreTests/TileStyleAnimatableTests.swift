@@ -119,3 +119,25 @@ func tileStyleAnimatableForeground() {
   let expected = Color.red.interpolated(to: .blue, progress: 0.5)
   #expect(abs(foregroundColor.red - expected.red) < 0.001)
 }
+
+@Test("Tile cell colors interpolate with their channels and snap when inheritance changes")
+func tileStyleAnimatesCellColors() {
+  func style(_ cells: [CellContent]) -> TileStyle {
+    TileStyle(.init(cells: [cells]), foreground: .red)
+  }
+  let from = style([.init(foreground: .red, background: .green), .init(background: .blue)])
+  let to = style([.init(foreground: .blue, background: .green), .init(background: .red)])
+  #expect(from.isInterpolable(to: to))
+  #expect(from.interpolated(to: to, progress: 0).pattern == from.pattern)
+  #expect(from.interpolated(to: to, progress: 1).pattern == to.pattern)
+  let halfway = from.interpolated(to: to, progress: 0.5).pattern
+  let ink = TileStyle.Paint(.red).interpolated(to: .init(.blue), progress: 0.5)
+  let paper = TileStyle.Paint(.blue).interpolated(to: .init(.red), progress: 0.5)
+  #expect(
+    halfway.cell(atX: 0, y: 0)
+      == CellContent(foreground: ink.representativeColor, background: .green))
+  #expect(halfway.cell(atX: 1, y: 0) == CellContent(background: paper.representativeColor))
+  let changed = style([.init(background: .blue), .init(foreground: .red)])
+  #expect(!from.isInterpolable(to: changed))
+  #expect(from.interpolated(to: changed, progress: 0.2) == changed)
+}
