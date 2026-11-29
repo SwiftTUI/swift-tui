@@ -1370,29 +1370,24 @@ struct TransitionBodyAnimatableTests {
 
   // MARK: - A registration lasts as long as the view it was made for
 
-  @Test("a view with state of its own under a transition over several views plays its own flips")
-  func memberOfASharedTransitionPlaysItsFlips() throws {
+  @Test("a view with state of its own plays its branch swaps", arguments: [false, true])
+  func memberOfASharedTransitionPlaysItsFlips(shared: Bool) throws {
     let flips = FlipBox()
     let probe = try AnimatableValueProbe(named: "member-flips", showsSibling: false) { _, _ in
-      Group {
-        Text("A")
-        Flipper(box: flips)
+      if shared {
+        Group {
+          Text("A")
+          Flipper(box: flips)
+        }
+        .transition(.opacity)
+      } else {
+        Flipper(box: flips).transition(.opacity)
       }
-      .transition(.opacity)
     }
     defer { probe.shutdown() }
     try probe.run { _ in
       #expect(probe.frame.contains("ON"))
       _ = try probe.step()
-      // Under the stack-lean profile every frame evaluates the whole tree,
-      // so the view above runs on the frame of each flip and declares the
-      // transition again for the branch that arrives. A flip then plays
-      // nothing, there as before this change.
-      guard animatableProbeEvaluatesSelectively else { return }
-      // The transition is declared by the view above. The view that flips
-      // runs alone, and each flip changes which identity it emits: the branch
-      // that leaves plays an exit, on every flip, and from the second flip on
-      // the branch that arrives fades in.
       for flip in 1...4 {
         let arriving = flip.isMultiple(of: 2) ? "ON" : "OFF"
         try Self.flip(flips, in: probe, animation: Self.linear)

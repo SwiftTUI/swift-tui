@@ -317,6 +317,54 @@ struct TransitionContentSelectiveFrameTests {
     #expect(rows(custom: true, shown: false) == rows(custom: false, shown: false))
   }
 
+  @Test("a conditional plays its custom body on insertion and removal", arguments: [false, true])
+  func loneConditionalPlaysBody(shared: Bool) throws {
+    let probe = try StagesReviewProbe(named: "conditional-body") { step, _, _ in
+      VStack(alignment: .leading, spacing: 0) {
+        Text("TITLE")
+        if shared {
+          Group {
+            Text("ABOVE")
+            SelectiveConditionalRow(shown: step == 1, text: Self.upper)
+          }.transition(SelectiveReveal())
+        } else {
+          Group { if step == 1 { Text(Self.upper) } }.transition(SelectiveReveal())
+        }
+      }
+    }
+    defer { probe.shutdown() }
+    let row = shared ? 2 : 1
+    try probe.run { start in
+      try probe.set(1, animation: Self.linear)
+      try probe.advance(to: start.advanced(by: .milliseconds(400)))
+      #expect(probe.line(row) == String(Self.upper.prefix(10)), "\(probe.frame)")
+      try probe.advance(to: start.advanced(by: .milliseconds(800)))
+      #expect(probe.line(row) == Self.upper)
+      try probe.set(0, animation: Self.linear)
+      try probe.advance(to: start.advanced(by: .milliseconds(1200)))
+      #expect(probe.line(row) == String(Self.upper.prefix(10)), "\(probe.frame)")
+    }
+  }
+
+  @Test("a transition body belongs to the active branch of a lone conditional")
+  func loneConditionalTakesTransition() {
+    for shown in [false, true] {
+      let rows = stagesReviewRows(
+        "lone-conditional",
+        VStack {
+          Group { if shown { Text(Self.upper) } }.transition(SelectiveBadged())
+          Text("BELOW")
+        })
+      let expected = stagesReviewRows(
+        "lone-conditional-control",
+        VStack {
+          if shown { Text(Self.upper + "!") }
+          Text("BELOW")
+        })
+      #expect(rows == expected)
+    }
+  }
+
   @Test("the rows of a list under one transition are the rows it has without one")
   func listRowsKeepTheirPlaces() {
     let plain = stagesReviewRows(
@@ -601,4 +649,10 @@ private struct SelectiveStill: Transition {
   func body(content: Content, phase: TransitionPhase) -> some View {
     content.opacity(1)
   }
+}
+
+private struct SelectiveConditionalRow: View {
+  var shown: Bool
+  var text: String
+  var body: some View { if shown { Text(text) } }
 }

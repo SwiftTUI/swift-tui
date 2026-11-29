@@ -30,6 +30,25 @@ struct TransitionIdleFrameDeadlineTests {
   /// One frame of the run loop's animation cadence.
   private static let cadence = Duration.milliseconds(33)
 
+  @Test("a removed completion fires on the overlay release frame")
+  func removedCompletionWaitsOneTurn() throws {
+    let log = IdleLog()
+    let harness = try RunLoopTestHarness(size: Self.size) {
+      IdleToggleScene(
+        shown: true, transition: .opacity, change: .animatedWithCompletion,
+        log: log, criteria: .removed)
+    }
+    defer { harness.shutdown() }
+    try harness.press(Self.toggleKey)
+    #expect(try harness.advance(by: .milliseconds(825)) == 25)
+    #expect(idleRow(harness, 1) == "")
+    #expect(log.completions == 0)
+    #expect(try harness.advanceToNextWake())
+    #expect(harness.now == MonotonicInstant.zero.advanced(by: .milliseconds(858)))
+    #expect(log.completions == 1)
+    try Self.expectRest(harness, "after the overlay release")
+  }
+
   // MARK: - At rest
 
   @Test(
@@ -88,16 +107,13 @@ struct TransitionIdleFrameDeadlineTests {
     // The frames follow each other on the cadence until the insertion has
     // settled. Then nothing is armed.
     let run = try Self.runToRest(harness, "insertion")
-    #expect(run.turns == kind.insertionTurns, "\(run.turns) frames after the key press")
+    #expect(run.turns == 25, "\(run.turns) frames after the key press")
     #expect(idleRow(harness, 1) == "PRESENT")
     // The transition drew its end state on the frame at 825 ms, the first
     // deadline past the curve, and the first frame was another picture.
     let endFrame = try #require(run.frameAtCurveEnd)
     #expect(firstFrame != endFrame)
-    if run.turns > 25 {
-      // The frame after it changed nothing.
-      #expect(harness.frame == endFrame)
-    }
+    #expect(harness.frame == endFrame)
     if kind.readsAnimatableValue {
       #expect(log.values.last == 1)
     }
@@ -160,12 +176,11 @@ struct TransitionIdleFrameDeadlineTests {
     // The frames follow each other on the cadence until nothing of the view
     // is left. No frame is armed after the one that ends the removal.
     let run = try Self.runToRest(harness, "removal")
-    #expect(run.turns == IdleTransition.removalTurns, "\(run.turns) frames after the key press")
+    #expect(run.turns == 25, "\(run.turns) frames after the key press")
     #expect(idleRow(harness, 1) == "")
     // Nothing of the view was left on the frame at 825 ms, the first
-    // deadline past the curve, and the frame after it changed nothing.
+    // deadline past the curve.
     let endFrame = try #require(run.frameAtCurveEnd)
-    #expect(run.turns > 25)
     #expect(harness.frame == endFrame)
     if kind.readsAnimatableValue {
       // The frame that ends the removal draws nothing of the view, so the
@@ -302,7 +317,7 @@ struct TransitionIdleFrameDeadlineTests {
 
     // The swap ends, its completion fires once, and nothing is armed.
     let run = try Self.runToRest(harness, "swap")
-    #expect(run.turns == IdleTransition.removalTurns - 12, "\(run.turns) more frames")
+    #expect(run.turns == 25 - 12, "\(run.turns) more frames")
     #expect(idleRow(harness, 1) == String(repeating: " ", count: 20) + "HERO")
     #expect(log.completions == 1)
     try Self.expectRest(harness, "after the swap")
@@ -495,30 +510,6 @@ enum IdleTransition: String, CaseIterable, Sendable, CustomTestStringConvertible
     }
   }
 
-  /// How many frames an 800 ms linear insertion takes after the frame of
-  /// its key press.
-  ///
-  /// Twenty-five deadlines of the cadence reach 825 ms, the first one past
-  /// the curve, and every transition draws its end there. An animation the
-  /// frame head samples also stops there: the head's tick sees the curve end
-  /// and reports nothing pending. A move and a scale are sampled by the
-  /// placed pass, which runs after the head's tick. The run loop asks for
-  /// the next frame after the commit, from the result of that tick, and the
-  /// tick ran while the animation was still in flight. So a 26th frame is
-  /// armed. It finds nothing in flight and arms nothing.
-  var insertionTurns: Int {
-    switch self {
-    case .opacity, .body, .animatableBody: 25
-    case .move, .scale: 26
-    }
-  }
-
-  /// How many frames an 800 ms linear removal takes after the frame of its
-  /// key press. The placed pass samples a removal too, whatever it plays, so
-  /// a removal takes the 26th frame as well (see ``insertionTurns``). With a
-  /// completion that frame is also the one that drops the removal's overlay.
-  static let removalTurns = 26
-
   @MainActor
   fileprivate func transition(_ log: IdleLog) -> AnyTransition {
     switch self {
@@ -593,7 +584,13 @@ private struct IdleToggleScene: View {
   let change: IdleChange
   let log: IdleLog
 
-  init(shown: Bool, transition: AnyTransition, change: IdleChange, log: IdleLog) {
+  let criteria: AnimationCompletionCriteria
+
+  init(
+    shown: Bool, transition: AnyTransition, change: IdleChange, log: IdleLog,
+    criteria: AnimationCompletionCriteria = .logicallyComplete
+  ) {
+    self.criteria = criteria
     _isShown = State(initialValue: shown)
     self.transition = transition
     self.change = change
@@ -625,7 +622,7 @@ private struct IdleToggleScene: View {
         isShown.toggle()
       }
     case .animatedWithCompletion:
-      withAnimation(IdleTiming.linear) {
+      withAnimation(IdleTiming.linear, completionCriteria: criteria) {
         isShown.toggle()
       } completion: {
         log.completions += 1

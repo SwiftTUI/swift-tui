@@ -47,6 +47,63 @@ enum AnimationTransitionOverlay {
     return result
   }
 
+  /// Sample the four independent axes of a departing transition. A push's
+  /// offset can keep moving forward while its opacity reverses.
+  static func removalSample(
+    _ entry: RemovalEntry, animation: Animation, elapsed: Duration, progress: Double,
+    edgeBasis: CellSize?, readingVelocity: Bool = false
+  ) -> TransitionEffectSample {
+    let target = entry.transition.removalModifiers()
+    let offset = target.resolvedOffset(edgeBasis: edgeBasis)
+    func sample(_ start: TransitionScalarSample?, from: Double, to: Double)
+      -> TransitionScalarSample
+    {
+      (start ?? .init(value: from)).sample(
+        toward: to, animation: animation, elapsed: elapsed,
+        state: entry.customState, progress: progress, readingVelocity: readingVelocity)
+    }
+    var result = TransitionEffectSample()
+    if target.opacity != nil || entry.handoff.opacity != nil {
+      result.opacity = sample(
+        entry.handoff.opacity, from: entry.startOpacity, to: target.opacity ?? 1)
+    }
+    if target.hasOffsetEffect || entry.handoff.x != nil {
+      result.x = sample(entry.handoff.x, from: 0, to: Double(offset.x))
+      result.y = sample(entry.handoff.y, from: 0, to: Double(offset.y))
+    }
+    if target.scale != nil || entry.startScale != nil {
+      result.scale = sample(
+        entry.handoff.scale, from: entry.startScale?.scale ?? 1,
+        to: target.scale?.scale ?? 1)
+    }
+    return result
+  }
+
+  static func removalModifiers(
+    _ entry: RemovalEntry, animation: Animation, elapsed: Duration, progress: Double,
+    edgeBasis: CellSize?
+  ) -> TransitionModifiers {
+    var modifiers = interpolatedRemovalModifiers(
+      from: entry.startOpacity, startScale: entry.startScale,
+      to: entry.transition.removalModifiers(), progress: progress, edgeBasis: edgeBasis)
+    guard entry.handoff.opacity != nil || entry.handoff.x != nil || entry.handoff.scale != nil
+    else {
+      return modifiers
+    }
+    let sample = removalSample(
+      entry, animation: animation, elapsed: elapsed, progress: progress,
+      edgeBasis: edgeBasis)
+    modifiers.opacity = sample.opacity?.value
+    modifiers.offsetX = sample.x.map {
+      SaturatingConversion.int($0.value, rounding: .toNearestOrAwayFromZero)
+    }
+    modifiers.offsetY = sample.y.map {
+      SaturatingConversion.int($0.value, rounding: .toNearestOrAwayFromZero)
+    }
+    if let scale = sample.scale { modifiers.scale?.scale = scale.value }
+    return modifiers
+  }
+
   /// Builds the resolved-level fallback snapshot for a removal overlay.
   ///
   /// This keeps transient marking coupled to modifier application so callers

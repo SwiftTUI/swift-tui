@@ -111,11 +111,9 @@ timer as one, and so does a scroll that is coming to rest.
 whatever armed it. A scene at rest has nothing armed and it is `nil`, with a
 view under `.transition(_:)` in the scene as without one.
 
-The frame that draws the end state of a transition is not always its last
-frame. An insertion that moves or scales the view, every removal and a
-matched-geometry travel arm one more frame after it. That frame draws the
-same picture and arms nothing. So do not expect
-``RunLoopTestHarness/nextWake`` to be `nil` after the length of the curve.
+An insertion, matched-geometry travel, or ordinary removal settles on the
+frame that draws its end state. A removal with a `.removed` completion arms
+one more frame to release the overlay and fire that completion.
 To run a transition to its end, step until
 ``RunLoopTestHarness/advanceToNextWake()`` returns `false`.
 

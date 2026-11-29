@@ -16,6 +16,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package let presentationSurface: any PresentationSurfaceMetricsProvider
   package let terminalInputReader: any TerminalInputReading
   package let signalReader: (any SignalReading)?
+  package lazy var momentumDeadline = scheduler.makeDeadlineHandle()
+  package lazy var animationDeadline = scheduler.makeDeadlineHandle()
   package let scheduler: any FrameScheduling
   package let stateContainer: StateContainer<State>
   package let focusTracker: FocusTracker

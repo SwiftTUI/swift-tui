@@ -40,11 +40,13 @@ public struct SpatialTapGesture: Gesture {
   public func _makeRecognizer(
     context: GestureRecognizerBuildContext
   ) -> AnyGestureRecognizer {
-    AnyGestureRecognizer(
+    let deadline = context.makeDeadline()
+    return AnyGestureRecognizer(
       SpatialTapGestureRecognizer(
         count: count,
         coordinateSpace: coordinateSpace,
-        requestDeadline: context.requestDeadline
+        requestDeadline: { deadline.request($0) },
+        cancelDeadline: { deadline.cancel() }
       )
     )
   }
@@ -66,12 +68,14 @@ final class SpatialTapGestureRecognizer: GestureRecognizer {
   init(
     count: Int,
     coordinateSpace: CoordinateSpace,
-    requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void = { _ in }
+    requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void = { _ in },
+    cancelDeadline: @escaping @MainActor @Sendable () -> Void = {}
   ) {
     tap = TapGestureRecognizer(
       count: count,
       interTapWindow: TapGesture.effectiveInterTapWindow,
-      requestDeadline: requestDeadline
+      requestDeadline: requestDeadline,
+      cancelDeadline: cancelDeadline
     )
     self.coordinateSpace = coordinateSpace
   }

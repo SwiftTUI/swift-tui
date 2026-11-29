@@ -138,6 +138,47 @@ package struct AnimationTickResult: Sendable {
   }
 }
 
+/// One presented effect coordinate and its rate of change per second.
+package struct TransitionScalarSample: Sendable {
+  var value: Double
+  var velocity: Double = 0
+
+  func mapped(from start: Double, to end: Double) -> Self {
+    Self(value: start + (end - start) * value, velocity: (end - start) * velocity)
+  }
+
+  func initialVelocity(toward target: Double) -> Double? {
+    guard target != value, velocity != 0 else { return nil }
+    let projected = velocity / (target - value)
+    return projected.isFinite ? projected : nil
+  }
+
+  func sample(
+    toward target: Double, animation: Animation, elapsed: Duration,
+    state: AnimationState, progress: Double, readingVelocity: Bool
+  ) -> Self {
+    let seed = initialVelocity(toward: target)
+    var p = progress
+    if let seed, !animation.isCustomCurve {
+      var copy = state
+      p = animation.evaluate(elapsed: elapsed, state: &copy, initialVelocity: seed) ?? 1
+    }
+    let slope =
+      readingVelocity && !animation.isCustomCurve
+      ? animation.velocity(elapsed: elapsed, state: state, initialVelocity: seed) ?? 0 : 0
+    return Self(value: value + (target - value) * p, velocity: (target - value) * slope)
+  }
+}
+
+/// Position and velocity at the instant the two directions exchange ownership.
+/// Offset components use cells and opacity uses a factor of the authored opacity.
+package struct TransitionEffectSample: Sendable {
+  var opacity: TransitionScalarSample?
+  var x: TransitionScalarSample?
+  var y: TransitionScalarSample?
+  var scale: TransitionScalarSample?
+}
+
 /// Snapshot of a removed view retained for visual-only exit animation.
 ///
 /// The snapshot holds the full subtree as it existed at the moment the
@@ -161,6 +202,7 @@ package struct RemovalEntry: Sendable {
   package var startOpacity: Double = 1.0
   /// Sampled insertion scale at interruption, before the insertion is retired.
   package var startScale: TransitionScaleEffect? = nil
+  package var handoff = TransitionEffectSample()
   /// Batch retained by this visual exit until its selected completion barrier.
   package var completionBatchID: AnimationBatchID? = nil
   /// The curve has reached its final value. The final overlay remains for one

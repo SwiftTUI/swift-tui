@@ -50,11 +50,13 @@ public struct TapGesture: Gesture {
   public func _makeRecognizer(
     context: GestureRecognizerBuildContext
   ) -> AnyGestureRecognizer {
-    AnyGestureRecognizer(
+    let deadline = context.makeDeadline()
+    return AnyGestureRecognizer(
       TapGestureRecognizer(
         count: count,
         interTapWindow: TapGesture.effectiveInterTapWindow,
-        requestDeadline: context.requestDeadline
+        requestDeadline: { deadline.request($0) },
+        cancelDeadline: { deadline.cancel() }
       )
     )
   }
@@ -65,6 +67,7 @@ final class TapGestureRecognizer: GestureRecognizer {
   typealias Value = Void
 
   private(set) var requiredCount: Int
+  private let cancelDeadline: @MainActor @Sendable () -> Void
   private(set) var phase: GestureRecognizerPhase = .possible
   private var completedTaps: Int = 0
   private var pressStart: Point?
@@ -81,11 +84,13 @@ final class TapGestureRecognizer: GestureRecognizer {
   init(
     count: Int,
     interTapWindow: Duration = TapGesture.interTapWindow,
-    requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void = { _ in }
+    requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void = { _ in },
+    cancelDeadline: @escaping @MainActor @Sendable () -> Void = {}
   ) {
     self.requiredCount = count
     self.interTapWindow = interTapWindow
     self.requestDeadline = requestDeadline
+    self.cancelDeadline = cancelDeadline
   }
 
   /// A `.down` event sets `pressStart` but `phase` stays `.possible`
@@ -115,6 +120,7 @@ final class TapGestureRecognizer: GestureRecognizer {
 
     switch event.kind {
     case .down(.primary):
+      cancelDeadline()
       guard event.targetRect.contains(event.location.cell) else {
         phase = .failed
         return .failed
@@ -174,6 +180,7 @@ final class TapGestureRecognizer: GestureRecognizer {
       let interTapDeadline,
       instant >= interTapDeadline
     else { return false }
+    cancelDeadline()
     phase = .failed
     return true
   }
@@ -194,6 +201,7 @@ final class TapGestureRecognizer: GestureRecognizer {
   }
 
   func tearDown() {
+    cancelDeadline()
     if !phase.isTerminal {
       phase = .cancelled
     }

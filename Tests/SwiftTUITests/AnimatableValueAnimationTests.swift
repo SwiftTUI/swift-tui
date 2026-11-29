@@ -25,6 +25,24 @@ struct AnimatableValueAnimationTests {
 
   // MARK: - Recorded values
 
+  @Test("a plain child write under an animating parent snaps on its own frame")
+  func plainChildWriteDuringAnimation() throws {
+    let binding = PlainChildWriteBinding()
+    let probe = try AnimatableValueProbe(named: "plain-child-write", showsSibling: false) {
+      level, _ in
+      VStack { PlainChildWriteView(binding: binding) }.opacity(1 - level * 0.5)
+    }
+    defer { probe.shutdown() }
+    try probe.run { start in
+      try probe.set(1, animation: .linear(duration: .milliseconds(800)))
+      #expect(probe.controller.activeAnimationCount == 1)
+      probe.clock.now = start.advanced(by: .milliseconds(100))
+      try #require(binding.dimmed).wrappedValue = true
+      _ = try probe.harness.render()
+      #expect(probe.controller.activeAnimationCount == 1)
+    }
+  }
+
   @Test("a modifier's body runs with every sample of a linear animation")
   func modifierReceivesEveryLinearSample() throws {
     let probe = try AnimatableValueProbe(named: "modifier-linear") { progress, log in
@@ -1010,5 +1028,17 @@ struct AnimatableValueProbeRoot<Content: View>: View {
     log.progress = $progress
     log.policy = $policy
     log.count("root")
+  }
+}
+
+@MainActor
+private final class PlainChildWriteBinding { var dimmed: Binding<Bool>? }
+
+private struct PlainChildWriteView: View {
+  let binding: PlainChildWriteBinding
+  @State private var dimmed = false
+  var body: some View {
+    let _ = { binding.dimmed = $dimmed }()
+    Text("CHILD").opacity(dimmed ? 0.2 : 1)
   }
 }

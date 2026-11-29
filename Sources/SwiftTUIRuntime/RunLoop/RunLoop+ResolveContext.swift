@@ -124,8 +124,9 @@ extension RunLoop {
     context.dropDestinationRegistry = dropDestinationRegistry
     context.invalidationProxy = .init(invalidator: scheduler)
     context.observationBridge = observationBridge
-    context.requestDeadline = { [weak scheduler] instant in
-      scheduler?.requestDeadline(instant)
+    context.requestDeadline = { [weak scheduler] in scheduler?.requestDeadline($0) }
+    context.makeGestureDeadline = { [scheduler] in
+      scheduler.makeDeadlineHandle()
     }
     return context
   }

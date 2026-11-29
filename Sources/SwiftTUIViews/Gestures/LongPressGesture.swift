@@ -33,11 +33,13 @@ public struct LongPressGesture: Gesture {
   public func _makeRecognizer(
     context: GestureRecognizerBuildContext
   ) -> AnyGestureRecognizer {
-    AnyGestureRecognizer(
+    let deadline = context.makeDeadline()
+    return AnyGestureRecognizer(
       LongPressGestureRecognizer(
         minimumDuration: minimumDuration,
         maximumDistance: maximumDistance,
-        requestDeadline: context.requestDeadline
+        requestDeadline: { deadline.request($0) },
+        cancelDeadline: { deadline.cancel() }
       )
     )
   }
@@ -50,6 +52,7 @@ final class LongPressGestureRecognizer: GestureRecognizer {
   let minimumDuration: Duration
   let maximumDistance: Double
   let requestDeadline: @MainActor @Sendable (MonotonicInstant) -> Void
+  private let cancelDeadline: @MainActor @Sendable () -> Void
   private(set) var phase: GestureRecognizerPhase = .possible
   private var pressStart: Point?
   private var deadline: MonotonicInstant?
@@ -66,11 +69,13 @@ final class LongPressGestureRecognizer: GestureRecognizer {
   init(
     minimumDuration: Duration,
     maximumDistance: Double,
-    requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void
+    requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void,
+    cancelDeadline: @escaping @MainActor @Sendable () -> Void = {}
   ) {
     self.minimumDuration = minimumDuration
     self.maximumDistance = maximumDistance
     self.requestDeadline = requestDeadline
+    self.cancelDeadline = cancelDeadline
   }
 
   var isActive: Bool {
@@ -96,11 +101,13 @@ final class LongPressGestureRecognizer: GestureRecognizer {
       let dx = abs(location.x - start.x)
       let dy = abs(location.y - start.y)
       if dx > maximumDistance || dy > maximumDistance {
+        cancelDeadline()
         phase = .failed
         return .failed
       }
       return .handled
     case .up(.primary):
+      cancelDeadline()
       guard phase == .possible else {
         return .ignored
       }
@@ -127,6 +134,7 @@ final class LongPressGestureRecognizer: GestureRecognizer {
       let deadline,
       instant >= deadline
     else { return false }
+    cancelDeadline()
     phase = .ended
     endedValue = true
     return true
@@ -135,6 +143,7 @@ final class LongPressGestureRecognizer: GestureRecognizer {
   func currentValue() -> Bool? { endedValue }
 
   func tearDown() {
+    cancelDeadline()
     if !phase.isTerminal {
       phase = .cancelled
     }

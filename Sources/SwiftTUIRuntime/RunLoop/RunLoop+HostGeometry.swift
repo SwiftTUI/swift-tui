@@ -40,6 +40,7 @@ extension RunLoop {
     setPressedIdentity(nil, transient: false)
     pendingClickFocusRestore = nil
     scrollMomentum.cancelAll()
+    momentumDeadline.cancel()
     scrollPanVelocitySampler = PointerVelocitySampler()
     clearPointerHover()
     lastPointerLocation = nil

@@ -448,6 +448,20 @@ struct RunLoopTestHarnessTests {
 
   // MARK: - Transitions
 
+  @Test("a plain write between animation deadlines preserves the original cadence")
+  func midAnimationWritePreservesCadence() throws {
+    let log = HarnessLog()
+    let harness = try RunLoopTestHarness(size: Self.gaugeSize) { HarnessGaugeScene(log: log) }
+    defer { harness.shutdown() }
+    try harness.press(Self.startKey)
+    #expect(try harness.advance(by: .milliseconds(45)) == 1)
+    try harness.press(KeyPress(.character("s")))
+    #expect(harness.nextWake == MonotonicInstant.zero.advanced(by: .milliseconds(66)))
+    #expect(try harness.advance(by: .milliseconds(780)) == 24)
+    #expect(log.completions == 1)
+    #expect(harness.nextWake == nil)
+  }
+
   @Test("an insertion and a removal through transition(_:) follow the animation's line")
   func transitionInsertionAndRemoval() throws {
     let log = HarnessLog()
@@ -845,17 +859,7 @@ struct RunLoopTestHarnessTests {
     #expect(harnessRow(harness, 1) == drawn, "\(label): \(harness.lines)")
   }
 
-  /// After a removal has ended the run loop comes to rest. The frame that
-  /// ends the removal still arms one deadline, 33 ms on: the run loop asks
-  /// for the next frame after the commit, from the tick result the frame
-  /// head produced before the placed pass ended the removal's curve. That
-  /// next frame drops the removal's overlay. It draws nothing of the view
-  /// and arms nothing, so stepping ends there.
   private static func expectRest<Content: View>(_ harness: RunLoopTestHarness<Content>) throws {
-    let ended = harness.now
-    #expect(harness.nextWake == ended.advanced(by: .milliseconds(33)))
-    #expect(try harness.advanceToNextWake())
-    #expect(harness.now == ended.advanced(by: .milliseconds(33)))
     #expect(harnessRow(harness, 1) == "", "\(harness.lines)")
     #expect(harness.nextWake == nil)
     #expect(try harness.advanceToNextWake() == false)
@@ -906,14 +910,19 @@ private enum HarnessTiming {
 /// A gauge whose level animates from 0 to 1 over 800 ms, with a completion,
 /// when the focused view gets the `g` key.
 private struct HarnessGaugeScene: View {
+  @State private var sibling = false
   @State private var level = 0.0
   let log: HarnessLog
 
   var body: some View {
     let _ = capture()
     VStack(alignment: .leading, spacing: 0) {
-      Text("keys")
+      Text(sibling ? "s" : "keys")
         .focusable()
+        .onKeyPress(.character("s")) { _ in
+          sibling.toggle()
+          return .handled
+        }
         .onKeyPress(.character("g")) { _ in
           withAnimation(HarnessTiming.linear) {
             level = 1

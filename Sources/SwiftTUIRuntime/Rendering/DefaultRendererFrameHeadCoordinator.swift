@@ -1011,7 +1011,7 @@ private struct AnimationInjectionStage {
         controller.processResolvedTree(
           resolved,
           transactionPlan: transactionPlan,
-          timestamp: timestamp,
+          timestamp: timestamp, evaluatedNodeIDs: evaluatedNodeIDs,
           graphAnimationInputToken: graphAnimationInputToken
         )
       }

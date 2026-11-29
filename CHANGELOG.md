@@ -18,6 +18,18 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ### Fixed
 
+- Built-in transitions carry their presented opacity, offset, and scale through
+  interruptions. Springs preserve velocity when reversing (STUI-1549).
+- A custom transition follows the active branch of a conditional, including
+  one wrapped in a lone `Group` (STUI-1583). A plain child write during a
+  parent's animation uses the child's current transaction (STUI-1564).
+- Animation, scroll momentum, and built-in gesture timers own independent
+  deadlines. Input between animation ticks preserves the cadence, and a
+  completed transition releases its wake as soon as its completion criteria
+  permit (STUI-837, STUI-1560, STUI-1586).
+- A replacement frame carries forward a dropped frame's invalidations
+  (STUI-737). Exit overlays preserve the lifecycle of visible lazy rows
+  alongside them (STUI-762).
 - A view whose body is an `if`/`else` plays the insertion and removal
   transitions of its branches when a write inside `withAnimation` switches
   them, as the same conditional inside a stack does. This also holds for a

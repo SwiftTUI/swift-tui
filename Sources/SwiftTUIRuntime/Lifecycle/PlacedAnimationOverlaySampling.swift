@@ -228,13 +228,9 @@ package enum PlacedAnimationOverlaySampling {
       // The departing view leaves across its OWN edge, so the frozen overlay's
       // size is the basis — not the surface, which would fling a small view a
       // whole screen away in the time it should take to clear its own frame.
-      let modifiers = AnimationTransitionOverlay.interpolatedRemovalModifiers(
-        from: entry.startOpacity,
-        startScale: entry.startScale,
-        to: entry.transition.removalModifiers(),
-        progress: progress,
-        edgeBasis: placedSnapshot.bounds.size
-      )
+      let modifiers = AnimationTransitionOverlay.removalModifiers(
+        entry, animation: animation, elapsed: elapsed,
+        progress: progress, edgeBasis: placedSnapshot.bounds.size)
       let matchedGeometryOffset = entry.matchedTravel.flatMap { travel in
         matchedRemovalOffset(
           travel: travel,
@@ -321,7 +317,8 @@ package enum PlacedAnimationOverlaySampling {
 
       let elapsed = entry.startTime.duration(to: timestamp)
       var state = entry.customState
-      let evaluated = animation.evaluate(elapsed: elapsed, state: &state)
+      let evaluated = animation.evaluate(
+        elapsed: elapsed, state: &state, initialVelocity: entry.initialVelocity)
       result.customStates[key] = state
 
       guard let progress = evaluated else {
@@ -425,7 +422,8 @@ package enum PlacedAnimationOverlaySampling {
 
       let elapsed = entry.startTime.duration(to: timestamp)
       var state = entry.customState
-      let evaluated = animation.evaluate(elapsed: elapsed, state: &state)
+      let evaluated = animation.evaluate(
+        elapsed: elapsed, state: &state, initialVelocity: entry.initialVelocity)
       result.customStates[key] = state
 
       guard let progress = evaluated else {

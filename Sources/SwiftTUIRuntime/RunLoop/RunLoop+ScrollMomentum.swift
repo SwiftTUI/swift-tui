@@ -61,7 +61,7 @@ extension RunLoop {
     let canScrollX = context.contentBounds.size.width > context.viewportRect.size.width
     let canScrollY = context.contentBounds.size.height > context.viewportRect.size.height
 
-    let started = scrollMomentum.begin(
+    _ = scrollMomentum.begin(
       identity: routeIdentity,
       offsetVelocity: offsetVelocity,
       canScrollX: canScrollX,
@@ -69,9 +69,7 @@ extension RunLoop {
       now: timestamp,
       bindingSourceID: localScrollPositionRegistry.bindingSourceID(for: routeIdentity)
     )
-    if started {
-      scheduler.requestDeadline(timestamp.advanced(by: scrollMomentumFrameInterval))
-    }
+    rearmScrollMomentumDeadline(from: timestamp)
   }
 
   /// Retires any fling whose scroll route re-registered a DIFFERENT authored
@@ -86,6 +84,7 @@ extension RunLoop {
     }
     if reducesScrollMotion {
       scrollMomentum.cancelAll()
+      momentumDeadline.cancel()
       return
     }
     for identity in scrollMomentum.activeIdentities {
@@ -101,6 +100,7 @@ extension RunLoop {
         currentSourceID: localScrollPositionRegistry.bindingSourceID(for: identity)
       )
     }
+    if !scrollMomentum.hasActiveMomentum { momentumDeadline.cancel() }
   }
 
   /// Cancels any fling on the scroll route that contains `identity` — used to
@@ -122,6 +122,7 @@ extension RunLoop {
     {
       scrollMomentum.cancel(forDescendant: owner)
     }
+    if !scrollMomentum.hasActiveMomentum { momentumDeadline.cancel() }
   }
 
   /// Advances active scroll momentum on a deadline-driven frame, writing the
@@ -189,12 +190,13 @@ extension RunLoop {
 
   private func rearmScrollMomentumDeadline(from now: MonotonicInstant) {
     guard scrollMomentum.hasActiveMomentum else {
+      momentumDeadline.cancel()
       return
     }
     // Deadlines armed here during a drain pass are withheld by the pass's
     // `DeadlineArmCut` and consumed by the next pass, so the re-arm cannot
     // recreate the F41 drain livelock — the consumable set of one pass stays
     // finite.
-    scheduler.requestDeadline(now.advanced(by: scrollMomentumFrameInterval))
+    momentumDeadline.request(now.advanced(by: scrollMomentumFrameInterval), keepingEarlier: true)
   }
 }

@@ -174,6 +174,28 @@ struct AdversarialSetBGestureTests {
     #expect(rec.phase == .ended)
   }
 
+  @Test("a recognizer replaces and cancels only its own wake")
+  func recognizerOwnsDeadline() throws {
+    let scheduler = FrameScheduler()
+    let context = GestureRecognizerBuildContext(
+      attachingIdentity: testIdentity("GestureTimer"), gestureStateRegistry: nil,
+      requestDeadline: { scheduler.requestDeadline($0) },
+      makeDeadline: { scheduler.makeDeadlineHandle() })
+    let first = LongPressGesture(minimumDuration: .milliseconds(50))._makeRecognizer(
+      context: context)
+    let second = LongPressGesture(minimumDuration: .milliseconds(50))._makeRecognizer(
+      context: context)
+    func at(_ ms: Int) -> MonotonicInstant { .zero.advanced(by: .milliseconds(ms)) }
+    _ = first.handle(event: setBEvent(.down(.primary), timestamp: at(0)))
+    _ = first.handle(event: setBEvent(.down(.primary), timestamp: at(10)))
+    #expect(scheduler.nextWakeInstant(after: .zero) == at(60))
+    _ = second.handle(event: setBEvent(.down(.primary), timestamp: at(10)))
+    _ = first.handle(event: setBEvent(.up(.primary), timestamp: at(20)))
+    #expect(scheduler.nextWakeInstant(after: .zero) == at(60))
+    #expect(second.handleDeadline(at: at(60)))
+    #expect(scheduler.nextWakeInstant(after: .zero) == nil)
+  }
+
   @Test func setB025LongPressEndedExactlyAtDeadlineIgnoresCancelAndLateRelease() throws {
     var armed: [MonotonicInstant] = []
     var fired: [Bool] = []

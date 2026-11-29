@@ -47,15 +47,25 @@ public struct GestureRecognizerBuildContext: Sendable {
   package let gestureStateRegistry: LocalGestureStateRegistry?
   public let requestDeadline: @MainActor @Sendable (MonotonicInstant) -> Void
 
+  package let makeDeadline: @MainActor @Sendable () -> FrameDeadlineHandle
+
   package init(
     attachingIdentity: Identity,
     gestureStateRegistry: LocalGestureStateRegistry?,
-    requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void
+    requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void,
+    makeDeadline: (@MainActor @Sendable () -> FrameDeadlineHandle)? = nil
   ) {
     self.attachingIdentity = attachingIdentity
     self.gestureStateRegistry = gestureStateRegistry
     self.requestDeadline = requestDeadline
+    self.makeDeadline =
+      makeDeadline ?? {
+        FrameDeadlineHandle { _, instant, _ in
+          if let instant { requestDeadline(instant) }
+        }
+      }
   }
+
 }
 
 /// Core recognizer protocol. Implementations own a state machine and

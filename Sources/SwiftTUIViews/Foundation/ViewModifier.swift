@@ -476,7 +476,9 @@ where Content: View, Modifier: PrimitiveViewModifier {
       authoringScope: authoringScope
     )
     if let perElement = modifier as? any PerElementViewModifier,
-      perElement.distributesOverElements, viewEmitsSeveralViews(Content.self)
+      perElement.distributesOverElements,
+      viewDistributesElements(
+        Content.self, forTransition: modifier is TransitionRegistrationModifier)
     {
       return perElement.distribute(inputs, in: context)
     }

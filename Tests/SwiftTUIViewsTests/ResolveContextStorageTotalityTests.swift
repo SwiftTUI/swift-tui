@@ -249,7 +249,8 @@ struct ResolveContextStorageTotalityTests {
         + "ResolveContext.carrying",
       draft: .survives("resolve-scope currency, not a registration")
     ),
-    "requestDeadline": notEquated(
+    "requestDeadline": notEquated("Host scheduler callback.", draft: .survives("scheduler seam")),
+    "makeGestureDeadline": notEquated(
       "closure — not equatable; scheduler seam",
       draft: .survives("scheduler seam, not a registration")
     ),
@@ -436,6 +437,7 @@ struct ResolveContextStorageTotalityTests {
     context.presentationTriggerObserver = log
     context.imageAssetResolver = { _, _, _ in nil }
     context.requestDeadline = { _ in }
+    context.makeGestureDeadline = { FrameDeadlineHandle { _, _, _ in } }
     context.suppressesStructuralLifecycle = true
     context.withinChurnedSubtree = true
     context.propagated.authoredFocusPressOverrides = [.focusedIdentity]
@@ -508,7 +510,7 @@ struct ResolveContextStorageTotalityTests {
           )
         case "presentationTriggerObserver":
           #expect(unwrappedObject(value) === log, "\(name) must survive the draft swap")
-        case "imageAssetResolver", "requestDeadline":
+        case "imageAssetResolver", "requestDeadline", "makeGestureDeadline":
           #expect(unwrappedOptional(value) != nil, "\(name) must survive the draft swap")
         case "suppressesStructuralLifecycle", "withinChurnedSubtree",
           "authoredTransactionOverride":

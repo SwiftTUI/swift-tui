@@ -596,7 +596,11 @@ package final class AnimationController: Sendable {
     // the next outside input.
     for viewNodeID in result.completedRemovalNodeIDs {
       guard var entry = removingNodes[viewNodeID] else { continue }
-      guard entry.completionBatchID != nil else {
+      let awaitsRemoval =
+        entry.completionBatchID.flatMap { completions[$0] }?
+        .contains { $0.barrier == .removed } == true
+      guard awaitsRemoval else {
+        releaseBatch(entry.completionBatchID, logicalAlreadyReleased: entry.isLogicallyComplete)
         removingNodes.removeValue(forKey: viewNodeID)
         if let box = entry.animationBox { completedAnimationBoxes.insert(box) }
         // An animation of the body that the removal did not drive may still
@@ -614,6 +618,10 @@ package final class AnimationController: Sendable {
     }
 
     pruneCompletedAnimationRegistrations(completedAnimationBoxes)
+    if activeAnimations.isEmpty && removingNodes.isEmpty && pendingEmptyBatchCompletions.isEmpty {
+      lastTickResult.hasPendingWork = false
+      lastTickResult.nextDeadline = nil
+    }
     // The frame-tail uses a draft controller: these sampled positions cross
     // the frame boundary only when that draft commits.
     previousAdoptionOffsets = NestedMatchedGeometryPlacement.absoluteOffsets(
@@ -1630,12 +1638,15 @@ package final class AnimationController: Sendable {
     _ node: ResolvedNode,
     transactionPlan: FrameAnimationTransactionPlan,
     timestamp: MonotonicInstant,
+    evaluatedNodeIDs: Set<ViewNodeID>? = nil,
     graphAnimationInputToken: UInt64? = nil
   ) {
     lastFrameHeadCompletionCount = 0
     lastResolvedTreeProcessedNodeCount = 0
     registerTransactionAnimations(of: transactionPlan)
-    let diff = diffResolvedTree(node, transactionPlan: transactionPlan, timestamp: timestamp)
+    let diff = diffResolvedTree(
+      node, transactionPlan: transactionPlan, timestamp: timestamp,
+      evaluatedNodeIDs: evaluatedNodeIDs)
 
     var superseded = supersedeReinsertedRemovals(in: diff)
     let matchedDestinationsByKey = startMatchedGeometryAnimations(in: diff)
@@ -1722,9 +1733,8 @@ package final class AnimationController: Sendable {
   /// The removals a same-identity reinsertion superseded this frame, by the
   /// removal's identity.
   private struct SupersededRemovals {
-    /// The opacity each removal overlay showed when it was superseded, for
-    /// the insertion to continue from.
-    var opacities: [Identity: Double] = [:]
+    /// The sampled effects and velocities for the arriving view.
+    var effects: [Identity: TransitionEffectSample] = [:]
     /// The body channel of each superseded removal. Its animations stay in
     /// flight until the insertion takes them.
     var bodies: [Identity: RemovalBodyState] = [:]
@@ -1770,7 +1780,8 @@ package final class AnimationController: Sendable {
   private func diffResolvedTree(
     _ node: ResolvedNode,
     transactionPlan: FrameAnimationTransactionPlan,
-    timestamp: MonotonicInstant
+    timestamp: MonotonicInstant,
+    evaluatedNodeIDs: Set<ViewNodeID>?
   ) -> ResolvedTreeDiff {
     var diff = ResolvedTreeDiff(root: node, transactionPlan: transactionPlan, timestamp: timestamp)
     let activeKeysByOwnerNodeID = Dictionary(
@@ -1783,6 +1794,7 @@ package final class AnimationController: Sendable {
       node,
       parentIdentity: nil,
       childIndex: 0,
+      evaluatedNodeIDs: evaluatedNodeIDs, parentWasEvaluated: true,
       transaction: transactionPlan.base,
       scopeOuterTransaction: nil,
       transactionPlan: transactionPlan,
@@ -1846,15 +1858,14 @@ package final class AnimationController: Sendable {
     }
     for viewNodeID in supersededRemovals.keys {
       guard let entry = removingNodes.removeValue(forKey: viewNodeID) else { continue }
-      if let target = entry.transition.removalModifiers().opacity,
-        let box = entry.animationBox, let animation = registeredAnimations[box]
-      {
+      if let box = entry.animationBox, let animation = registeredAnimations[box] {
+        let elapsed = entry.startTime.duration(to: diff.timestamp)
         var state = entry.customState
-        let progress =
-          animation.evaluate(
-            elapsed: entry.startTime.duration(to: diff.timestamp), state: &state) ?? 1
-        superseded.opacities[entry.identity] =
-          entry.startOpacity + (target - entry.startOpacity) * progress
+        let progress = animation.evaluate(elapsed: elapsed, state: &state) ?? 1
+        superseded.effects[entry.identity] = AnimationTransitionOverlay.removalSample(
+          entry, animation: animation, elapsed: elapsed, progress: progress,
+          edgeBasis: entry.placedSnapshot?.bounds.size,
+          readingVelocity: AnimationVelocityConfiguration.isEnabled)
       }
       if let body = entry.body {
         superseded.bodies[entry.identity] = body
@@ -1989,7 +2000,7 @@ package final class AnimationController: Sendable {
         viewNodeID: insertion.viewNodeID,
         transition: transition,
         snapshot: diff.snapshots[identity] ?? .init(),
-        reinsertionOpacity: superseded.opacities[identity],
+        handoff: superseded.effects[identity] ?? .init(),
         bodyChanges: bodyChanges,
         transaction: insertionTransaction,
         timestamp: diff.timestamp
@@ -2390,21 +2401,23 @@ package final class AnimationController: Sendable {
   /// the diffing walk uses.
   private func insertionCensus(
     of root: ResolvedNode,
-    transactionPlan: FrameAnimationTransactionPlan
+    transactionPlan: FrameAnimationTransactionPlan, evaluatedNodeIDs: Set<ViewNodeID>?
   ) -> InsertionCensus {
     var census = InsertionCensus(root: root)
     func visit(
       _ node: ResolvedNode,
       parentIdentity: Identity?,
       transaction: TransactionSnapshot,
-      scopeOuterTransaction: TransactionSnapshot?
+      scopeOuterTransaction: TransactionSnapshot?, parentWasEvaluated: Bool = true
     ) {
-      let effective = nodeTransactions(
+      let wasEvaluated =
+        node.viewNodeID.flatMap { evaluatedNodeIDs?.contains($0) } ?? parentWasEvaluated
+      let transactions = nodeTransactions(
         of: node,
-        inherited: transaction,
+        inherited: transaction, startsEvaluation: wasEvaluated && !parentWasEvaluated,
         scopeOuterTransaction: scopeOuterTransaction,
         transactionPlan: transactionPlan
-      ).effective
+      )
       census.identities.insert(node.identity)
       if let parentIdentity {
         census.parents[node.identity] = parentIdentity
@@ -2413,15 +2426,13 @@ package final class AnimationController: Sendable {
         census.nodeIDs[node.identity] = viewNodeID
         census.liveNodeIDs.insert(viewNodeID)
       }
-      census.transactions[node.identity] = effective
-      let childScopeOuterTransaction =
-        node.transactionSnapshot.scopeRole == .scopeRoot ? effective : scopeOuterTransaction
+      census.transactions[node.identity] = transactions.effective
       for child in node.children {
         visit(
           child,
           parentIdentity: node.identity,
-          transaction: effective,
-          scopeOuterTransaction: childScopeOuterTransaction)
+          transaction: transactions.effective,
+          scopeOuterTransaction: transactions.childScopeOuter, parentWasEvaluated: wasEvaluated)
       }
     }
     visit(
@@ -2658,7 +2669,8 @@ package final class AnimationController: Sendable {
     guard hasFreshTransitionBodySites, let timestamp = valueSites.frameInstant else {
       return []
     }
-    let census = insertionCensus(of: node, transactionPlan: transactionPlan)
+    let census = insertionCensus(
+      of: node, transactionPlan: transactionPlan, evaluatedNodeIDs: reEvaluatedNodeIDs)
     // The registration maps as the injection stage will read them: this
     // frame's registrations merged in, and the result brought in line with
     // the tree. The controller's own maps stay as they are until the frame's
@@ -2956,7 +2968,7 @@ package final class AnimationController: Sendable {
     viewNodeID: ViewNodeID,
     transition: AnyTransition,
     snapshot: AnimatableSnapshot,
-    reinsertionOpacity: Double? = nil,
+    handoff: TransitionEffectSample = .init(),
     bodyChanges: [AnimationTransitionBodyInsertion.SlotChange] = [],
     transaction: TransactionSnapshot,
     timestamp: MonotonicInstant
@@ -2986,13 +2998,12 @@ package final class AnimationController: Sendable {
     // and use that as the new `from`, so the insertion starts from
     // whatever is on screen instead of snapping back to the declared
     // `willAppear` value.
-    if let startOpacity = modifiers.opacity {
+    if modifiers.opacity != nil || handoff.opacity != nil {
       let target = snapshot.opacity ?? 1.0
       let key = AnimationKey(identity: identity, slot: .opacity)
       let effectiveFrom: AnyAnimatable =
         sampleCurrentValue(for: key, at: timestamp)
-        ?? reinsertionOpacity.map(AnyAnimatable.init)
-        ?? AnyAnimatable(startOpacity)
+        ?? AnyAnimatable(target * (handoff.opacity?.value ?? modifiers.opacity ?? 1))
       if let existing = activeAnimations[key] {
         releaseBatch(existing.batchID, logicalAlreadyReleased: existing.isLogicallyReleased)
       }
@@ -3006,7 +3017,7 @@ package final class AnimationController: Sendable {
         ownerViewNodeID: viewNodeID,
         resolvedIdentity: identity,
         startTime: timestamp,
-        batchID: batchID
+        batchID: batchID, initialVelocity: handoff.opacity?.initialVelocity(toward: 1)
       )
     }
     // Insertion offsets route through a placed-level scope rather
@@ -3015,10 +3026,20 @@ package final class AnimationController: Sendable {
     // variant requires `resolved.children.first`).  The placed-level
     // path walks the post-layout tree and translates matching
     // bounds directly.
-    if modifiers.hasOffsetEffect {
+    if modifiers.hasOffsetEffect || handoff.x != nil {
       var offsetModifiers = modifiers
       offsetModifiers.opacity = nil
       offsetModifiers.scale = nil
+      var offsetVelocity: Double?
+      if let x = handoff.x, let y = handoff.y {
+        offsetModifiers = TransitionModifiers(
+          offsetX: SaturatingConversion.int(x.value, rounding: .toNearestOrAwayFromZero),
+          offsetY: SaturatingConversion.int(y.value, rounding: .toNearestOrAwayFromZero))
+        let lengthSquared = x.value * x.value + y.value * y.value
+        if lengthSquared > 0 && AnimationVelocityConfiguration.isEnabled {
+          offsetVelocity = -(x.velocity * x.value + y.velocity * y.value) / lengthSquared
+        }
+      }
       let offsetKey = AnimationKey(identity: identity, scope: .insertionOffset)
       if let existing = activeAnimations[offsetKey] {
         releaseBatch(existing.batchID, logicalAlreadyReleased: existing.isLogicallyReleased)
@@ -3028,13 +3049,16 @@ package final class AnimationController: Sendable {
         kind: .insertionOffset(from: offsetModifiers),
         animationBox: box,
         startTime: timestamp,
-        batchID: batchID
+        batchID: batchID, initialVelocity: offsetVelocity
       )
     }
     // Like offsets, transition scale is a post-layout visual transform: it
     // changes the rendered bounds around an anchor without participating in
     // measurement or moving siblings.
-    if let scale = modifiers.scale {
+    if var scale = modifiers.scale
+      ?? handoff.scale.map({ TransitionScaleEffect(scale: $0.value, anchor: .center) })
+    {
+      if let sample = handoff.scale { scale.scale = sample.value }
       let scaleKey = AnimationKey(identity: identity, scope: .insertionScale)
       if let existing = activeAnimations[scaleKey] {
         releaseBatch(existing.batchID, logicalAlreadyReleased: existing.isLogicallyReleased)
@@ -3044,7 +3068,7 @@ package final class AnimationController: Sendable {
         kind: .insertionScale(from: scale),
         animationBox: box,
         startTime: timestamp,
-        batchID: batchID
+        batchID: batchID, initialVelocity: handoff.scale?.initialVelocity(toward: 1)
       )
     }
     // The body channel. Each node the `.willAppear` body shares with the
@@ -3233,7 +3257,7 @@ package final class AnimationController: Sendable {
     // The baseline is un-adopted; a departing co-present non-source was drawn
     // at its source's rect, so its frozen clone takes last frame's adoption
     // offset and the exit overlay starts where the node was drawn.
-    let placedSnapshot: PlacedNode?
+    var placedSnapshot: PlacedNode?
     if let previousPlacedRoot,
       let frozen = AnimationTreeQueries.findPlacedSubtree(
         in: previousPlacedRoot,
@@ -3304,48 +3328,60 @@ package final class AnimationController: Sendable {
       return !(slot == .opacity && key.identity == identity && effects.opacity != nil)
     }
 
-    // Before clearing the injected subtree's active animations, peek
-    // at any mid-flight opacity animation on the transition's
-    // registered identity (or anywhere in the subtree) so the
-    // removal can start from the displayed value instead of
-    // snapping back to 1.0.  Must run before the filter below. An opacity
-    // the body channel keeps is not an effect to carry: it continues on its
-    // own key.
+    // Capture each retiring insertion effect before releasing its curve.
+    // The removal body keeps the property animations it will retarget itself.
     let departing = DepartingViews(subtree)
-    let injectedIdentities = departing.identities
-    var initialOpacity: Double = 1.0
-    let keyOnTarget = AnimationKey(identity: identity, slot: .opacity)
-    if !bodyKeeps(keyOnTarget), let existing = activeAnimations[keyOnTarget],
-      let sampled = sample(existing, at: timestamp),
-      let value = sampled.unwrap(as: Double.self)
+    var handoff = TransitionEffectSample()
+    func progress(of entry: ActiveAnimation) -> TransitionScalarSample? {
+      guard let animation = registeredAnimations[entry.animationBox] else { return nil }
+      var state = entry.customState
+      let elapsed = entry.startTime.duration(to: timestamp)
+      let p =
+        animation.evaluate(elapsed: elapsed, state: &state, initialVelocity: entry.initialVelocity)
+        ?? 1
+      let slope =
+        AnimationVelocityConfiguration.isEnabled && !animation.isCustomCurve
+        ? animation.velocity(elapsed: elapsed, state: state, initialVelocity: entry.initialVelocity)
+          ?? 0 : 0
+      return TransitionScalarSample(value: p, velocity: slope)
+    }
+    // The frozen tree already contains the last resolved opacity sample. Restore
+    // the authored opacity at that identity before multiplying in the exit factor.
+    let key = AnimationKey(identity: identity, slot: .opacity)
+    if !bodyKeeps(key), let entry = activeAnimations[key], let ends = entry.kind.endpoints,
+      let from = ends.from.unwrap(as: Double.self), let to = ends.to.unwrap(as: Double.self),
+      to != 0
     {
-      initialOpacity = value
-    } else {
-      for sid in injectedIdentities {
-        let k = AnimationKey(identity: sid, slot: .opacity)
-        if !bodyKeeps(k), let existing = activeAnimations[k],
-          let sampled = sample(existing, at: timestamp),
-          let value = sampled.unwrap(as: Double.self)
-        {
-          initialOpacity = value
-          break
+      handoff.opacity = progress(of: entry)?.mapped(from: from / to, to: 1)
+      func restore(_ node: inout PlacedNode) {
+        if node.identity == identity {
+          node.drawMetadata.baseStyle.explicitOpacity = to
+        } else {
+          for i in node.children.indices { restore(&node.children[i]) }
         }
       }
-    }
-
-    var initialScale: TransitionScaleEffect?
-    let scaleKey = AnimationKey(identity: identity, scope: .insertionScale)
-    if let entry = activeAnimations[scaleKey],
-      case .insertionScale(let from) = entry.kind,
-      let animation = registeredAnimations[entry.animationBox]
-    {
-      var state = entry.customState
-      if let progress = animation.evaluate(
-        elapsed: entry.startTime.duration(to: timestamp), state: &state)
-      {
-        initialScale = TransitionScaleEffect(
-          scale: from.scale + (1.0 - from.scale) * progress, anchor: from.anchor)
+      if var frozen = placedSnapshot {
+        restore(&frozen)
+        placedSnapshot = frozen
       }
+    }
+    if let entry = activeAnimations[AnimationKey(identity: identity, scope: .insertionOffset)],
+      case .insertionOffset(let from) = entry.kind, let progress = progress(of: entry)
+    {
+      let size =
+        placedSnapshot.flatMap { AnimationTreeQueries.findBounds(in: $0, identity: identity)?.size }
+        ?? placedSnapshot?.bounds.size
+      let offset = from.resolvedOffset(edgeBasis: size)
+      handoff.x = progress.mapped(from: Double(offset.x), to: 0)
+      handoff.y = progress.mapped(from: Double(offset.y), to: 0)
+    }
+    var initialScale: TransitionScaleEffect?
+    if let entry = activeAnimations[AnimationKey(identity: identity, scope: .insertionScale)],
+      case .insertionScale(let from) = entry.kind,
+      let current = progress(of: entry)?.mapped(from: from.scale, to: 1)
+    {
+      initialScale = .init(scale: current.value, anchor: from.anchor)
+      handoff.scale = current
     }
 
     // Supersede any in-flight animations on identities that are being
@@ -3461,8 +3497,8 @@ package final class AnimationController: Sendable {
       transition: transition,
       animationBox: animationBox,
       startTime: timestamp,
-      startOpacity: initialOpacity,
-      startScale: initialScale,
+      startOpacity: handoff.opacity?.value ?? 1,
+      startScale: initialScale, handoff: handoff,
       completionBatchID: completionBatchID,
       placedSnapshot: placedSnapshot,
       matchedTravel: matchedTravel,
@@ -3620,6 +3656,7 @@ package final class AnimationController: Sendable {
     _ node: ResolvedNode,
     parentIdentity: Identity?,
     childIndex: Int,
+    evaluatedNodeIDs: Set<ViewNodeID>?, parentWasEvaluated: Bool,
     transaction: TransactionSnapshot,
     scopeOuterTransaction: TransactionSnapshot?,
     transactionPlan: FrameAnimationTransactionPlan,
@@ -3647,9 +3684,12 @@ package final class AnimationController: Sendable {
 
     // The transactions this node resolves under
     // (``nodeTransactions(of:inherited:scopeOuterTransaction:transactionPlan:)``).
+    let wasEvaluated =
+      node.viewNodeID.flatMap { evaluatedNodeIDs?.contains($0) } ?? parentWasEvaluated
     let resolvedTransactions = nodeTransactions(
       of: node,
       inherited: transaction,
+      startsEvaluation: wasEvaluated && !parentWasEvaluated,
       scopeOuterTransaction: scopeOuterTransaction,
       transactionPlan: transactionPlan)
     let frameSegment = resolvedTransactions.frameSegment
@@ -3755,17 +3795,14 @@ package final class AnimationController: Sendable {
     }
     transactionAccumulator[node.identity] = effectiveTransaction
 
-    let childScopeOuterTransaction =
-      node.transactionSnapshot.scopeRole == .scopeRoot
-      ? effectiveTransaction
-      : scopeOuterTransaction
     for (index, child) in node.children.enumerated() {
       processNode(
         child,
         parentIdentity: node.identity,
         childIndex: index,
+        evaluatedNodeIDs: evaluatedNodeIDs, parentWasEvaluated: wasEvaluated,
         transaction: effectiveTransaction,
-        scopeOuterTransaction: childScopeOuterTransaction,
+        scopeOuterTransaction: resolvedTransactions.childScopeOuter,
         transactionPlan: transactionPlan,
         timestamp: timestamp,
         snapshotAccumulator: &snapshotAccumulator,
@@ -3791,6 +3828,7 @@ package final class AnimationController: Sendable {
     /// The node's own effective transaction. Disabled under reduced motion.
     var effective: TransactionSnapshot
     var reducesMotion: Bool
+    var childScopeOuter: TransactionSnapshot?
   }
 
   /// Determines the transactions of `node`, given what its parent passes
@@ -3806,26 +3844,21 @@ package final class AnimationController: Sendable {
   /// nearest scope root's effective transaction — the transaction outside
   /// the scope — instead of from its scoped resolved parent.
   ///
-  /// The owner of a value animation that ticked this frame is a third case.
-  /// Its body ran for the tick, and an ancestor that was resolved on an
-  /// earlier frame still carries that frame's request in its snapshot. The
-  /// owner must not inherit it: every sample would then start a property
-  /// animation on whatever the body produced, on top of the value
-  /// animation. It takes what its own resolve had: its stamp, the segment
-  /// that covers it, or the frame's base transaction.
+  /// A freshly evaluated child at the boundary of a reused parent starts
+  /// with this frame's transaction. Its resolve-stamped modifiers and
+  /// matching frame segment still participate in the normal precedence.
   private func nodeTransactions(
     of node: ResolvedNode,
     inherited transaction: TransactionSnapshot,
+    startsEvaluation: Bool,
     scopeOuterTransaction: TransactionSnapshot?,
     transactionPlan: FrameAnimationTransactionPlan
   ) -> NodeTransactions {
     let frameSegment = transactionPlan.segment(for: node.identity)
-    let isTickedValueOwner =
-      !valueSites.tickedOwners.isEmpty && valueSites.tickedOwners.contains(node.identity)
+    let outer = startsEvaluation ? nil : scopeOuterTransaction
+    let parent = startsEvaluation ? transactionPlan.base : transaction
     let inherited =
-      node.transactionSnapshot.scopeRole == .restoresOuter
-      ? (scopeOuterTransaction ?? transaction)
-      : isTickedValueOwner ? transactionPlan.base : transaction
+      node.transactionSnapshot.scopeRole == .restoresOuter ? (outer ?? parent) : parent
     var effective = Self.effectiveTransaction(
       of: node.transactionSnapshot, frameSegment: frameSegment, inherited: inherited)
     let reducesMotion = node.environmentSnapshot.style.renderingReduceMotion
@@ -3836,7 +3869,8 @@ package final class AnimationController: Sendable {
       frameSegment: frameSegment,
       inherited: inherited,
       effective: effective,
-      reducesMotion: reducesMotion
+      reducesMotion: reducesMotion,
+      childScopeOuter: node.transactionSnapshot.scopeRole == .scopeRoot ? effective : outer
     )
   }
 
@@ -4147,9 +4181,6 @@ package final class AnimationController: Sendable {
       valueSites.previousSamples = valueSites.samples
       valueSites.samples = [:]
     }
-    if !valueSites.tickedOwners.isEmpty {
-      valueSites.tickedOwners.removeAll(keepingCapacity: true)
-    }
     if !valueSites.freshKeys.isEmpty {
       valueSites.freshKeys.removeAll(keepingCapacity: true)
     }
@@ -4208,7 +4239,6 @@ package final class AnimationController: Sendable {
       releaseBatch(release.batchID, logicalAlreadyReleased: release.logicalAlreadyReleased)
     }
     pruneCompletedAnimationRegistrations(completedAnimationBoxes)
-    valueSites.tickedOwners = owners
     return owners
   }
 
@@ -5020,13 +5050,9 @@ package final class AnimationController: Sendable {
           // Resolved-level fallback: no placed rect exists for the departing
           // subtree yet, so the surface is the only basis available (the
           // documented fallback on `resolvedOffset(edgeBasis:)`).
-          modifiers = AnimationTransitionOverlay.interpolatedRemovalModifiers(
-            from: entry.startOpacity,
-            startScale: entry.startScale,
-            to: entry.transition.removalModifiers(),
-            progress: progress,
-            edgeBasis: surfaceSize
-          )
+          modifiers = AnimationTransitionOverlay.removalModifiers(
+            entry, animation: anim, elapsed: elapsed,
+            progress: progress, edgeBasis: surfaceSize)
         } else {
           animationComplete = true
           modifiers = entry.transition.removalModifiers()

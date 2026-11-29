@@ -133,11 +133,6 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
       // Forward deadline requests to the frame scheduler when one is present
       // in the resolve context. This closure is populated at runtime by the
       // RunLoop so that gestures like LongPressGesture can schedule timed wakes.
-      let scheduleDeadline = context.requestDeadline
-      let requestDeadline: @MainActor @Sendable (MonotonicInstant) -> Void = { instant in
-        scheduleDeadline?(instant)
-      }
-
       // Key registration and routing on the nearest entity-rerooted
       // descendant: a `.id(_:)` below the chain re-roots the interactive
       // content's identity space, and keying on it keeps an active gesture
@@ -151,7 +146,8 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
       let buildContext = GestureRecognizerBuildContext(
         attachingIdentity: routeIdentity,
         gestureStateRegistry: context.localGestureStateRegistry,
-        requestDeadline: requestDeadline
+        requestDeadline: context.requestDeadline ?? { _ in },
+        makeDeadline: context.makeGestureDeadline
       )
 
       // Drop stale `@GestureState` bindings from prior body evaluations

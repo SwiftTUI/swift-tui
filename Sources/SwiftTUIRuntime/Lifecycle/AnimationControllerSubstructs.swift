@@ -109,11 +109,6 @@ extension AnimationController {
     /// started during this frame's resolve. Every resolve of the site in
     /// the frame reads the same entry.
     package var samples: [AnimationKey: AnyAnimatable] = [:]
-    /// The identities whose bodies run on this frame because a value
-    /// animation ticked: the owners the head invalidated. Such a body runs
-    /// for the tick alone, so its output takes this frame's transaction and
-    /// not one an ancestor was resolved under on an earlier frame.
-    package var tickedOwners: Set<Identity> = []
     /// The instant of the frame being prepared, set when the head ticks the
     /// value animations. A value animation that starts during resolve
     /// starts at this instant.
@@ -159,7 +154,6 @@ extension AnimationController {
       targets.removeAll(keepingCapacity: true)
       ownerNodeIDs.removeAll(keepingCapacity: true)
       samples.removeAll(keepingCapacity: true)
-      tickedOwners.removeAll(keepingCapacity: true)
       frameInstant = nil
       previousSamples.removeAll(keepingCapacity: true)
       freshKeys.removeAll(keepingCapacity: true)

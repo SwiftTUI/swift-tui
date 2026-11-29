@@ -29,11 +29,9 @@ public import SwiftTUIRuntime
 /// A loop like this one ends because the animation arms nothing after its
 /// last frame. A scene at rest has no frame armed, a scene with a view under
 /// `.transition(_:)` in it included, so the loop ends on every scene whose
-/// animations and transitions end. The frame that draws the end state
-/// is not always the last one: an insertion that moves or scales the view,
-/// every removal and a matched-geometry travel arm one more frame after it.
-/// So step a transition until ``advanceToNextWake()`` returns `false`, and
-/// not by the length of its curve.
+/// animations and transitions end. A removal with a `.removed` completion arms
+/// one more frame to release the overlay. Step until ``advanceToNextWake()``
+/// returns `false` to include that completion.
 ///
 /// The loop does not end on a scene with an animation that repeats forever.
 /// Step that scene a known number of times, or with ``advance(by:)``.
@@ -203,10 +201,8 @@ public import SwiftTUIRuntime
   /// to rest. A scene at rest has nothing armed and this is `nil`, with a
   /// view under `.transition(_:)` in the scene as without one.
   ///
-  /// It can still be an instant on the frame that draws the end state of a
-  /// transition. An insertion that moves or scales the view, every removal
-  /// and a matched-geometry travel arm one more frame after that one, which
-  /// draws the same picture and arms nothing.
+  /// A removal with a `.removed` completion arms one more frame to release
+  /// its overlay after the frame that draws its end state.
   @_spi(Testing) public var nextWake: MonotonicInstant? {
     guard !isShutDown else {
       return nil

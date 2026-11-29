@@ -485,45 +485,33 @@ struct AnimatableValueEngineTests {
     #expect(controller.activeAnimationCount == 0)
   }
 
-  @Test("the owner of a ticked value animation takes the frame's transaction")
-  func tickedOwnerTakesTheFramesTransaction() {
-    let root = testIdentity("animatable-engine", "ticked")
-    let owner = root.child(.named("owner"))
-    // The parent was resolved under an animation on an earlier frame and
-    // still carries its request. The owner is resolved again on every tick.
+  @Test("a fresh child inherits only a parent transaction authored in this frame")
+  func freshChildTransaction() {
+    let root = testIdentity("animatable-engine", "parent")
+    let parentID = ViewNodeID(rawValue: 1)
+    let childID = ViewNodeID(rawValue: 2)
     func tree(opacity: Double, parent: TransactionSnapshot) -> ResolvedNode {
-      ResolvedNode(
+      var child = ResolvedNode(
+        identity: root.child(.named("child")), kind: .view(.text),
+        drawMetadata: .init(opacity: opacity))
+      child.viewNodeID = childID
+      var parent = ResolvedNode(
         identity: root, kind: .view(.group),
-        children: [
-          ResolvedNode(
-            identity: owner, kind: .view(.text),
-            drawMetadata: .init(opacity: opacity))
-        ],
-        transactionSnapshot: parent)
+        children: [child], transactionSnapshot: parent)
+      parent.viewNodeID = parentID
+      return parent
     }
-    for ticks in [false, true] {
+    for freshParent in [false, true] {
       let controller = AnimationController()
       let box = controller.register(Self.linear)
-      let site = AnimatableValueSite(identity: owner, ordinal: 0)
-      _ = controller.beginValueSiteFrame(at: Self.instant(0))
-      _ = controller.presentedAnimatableData(
-        for: 0.0, at: site, transaction: .init(), reducesMotion: false)
       controller.processResolvedTree(
-        tree(opacity: 0, parent: .init()), transaction: .init(), timestamp: Self.instant(0))
-      if ticks {
-        _ = controller.presentedAnimatableData(
-          for: 1.0, at: site, transaction: Self.animated(box), reducesMotion: false)
-      }
-      // The next frame: the owner's body produced another opacity.
-      let owners = controller.beginValueSiteFrame(at: Self.instant(33))
-      #expect(owners == (ticks ? [owner] : []))
+        tree(opacity: 0, parent: .init()), transaction: .init(),
+        timestamp: Self.instant(0))
       controller.processResolvedTree(
-        tree(opacity: 0.5, parent: Self.animated(box)), transaction: .init(),
-        timestamp: Self.instant(33))
-      // Without a tick the owner inherits its parent's request and its
-      // opacity animates. With one it does not: the sample is written as it
-      // is, and the value animation is the only animation.
-      #expect(controller.activeAnimationCount == (ticks ? 0 : 1))
+        tree(opacity: 0.5, parent: Self.animated(box)),
+        transactionPlan: .init(base: .init()), timestamp: Self.instant(33),
+        evaluatedNodeIDs: freshParent ? [parentID, childID] : [childID])
+      #expect(controller.activeAnimationCount == (freshParent ? 1 : 0))
     }
   }
 

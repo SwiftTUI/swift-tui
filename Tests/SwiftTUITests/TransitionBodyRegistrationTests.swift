@@ -58,6 +58,7 @@ struct TransitionBodyRegistrationTests {
     #expect(context.observationBridge == nil)
     #expect(context.frameInputs == nil)
     #expect(context.requestDeadline == nil)
+    #expect(context.makeGestureDeadline == nil)
     #expect(context.presentationTriggerObserver == nil)
 
     #expect(registration.boundaryIdentities == [boundary.identity])

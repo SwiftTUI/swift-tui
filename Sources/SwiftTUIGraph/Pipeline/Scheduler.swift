@@ -245,6 +245,45 @@ extension FrameScheduling {
   public func requestSignal(_ signal: RuntimeSignal) { requestSignal(named: signal.name) }
 }
 
+/// Owns one independently replaceable deadline for the lifetime of a runtime producer.
+@MainActor
+package final class FrameDeadlineHandle {
+  private let update: @MainActor @Sendable (ObjectIdentifier, MonotonicInstant?, Bool) -> Void
+  private var hasRequested = false
+
+  package init(
+    update: @escaping @MainActor @Sendable (ObjectIdentifier, MonotonicInstant?, Bool) -> Void
+  ) {
+    self.update = update
+  }
+
+  package func request(_ deadline: MonotonicInstant, keepingEarlier: Bool = false) {
+    hasRequested = true
+    update(ObjectIdentifier(self), deadline, keepingEarlier)
+  }
+
+  package func cancel() {
+    guard hasRequested else { return }
+    hasRequested = false
+    update(ObjectIdentifier(self), nil, false)
+  }
+
+  isolated deinit { cancel() }
+}
+
+extension FrameScheduling {
+  @MainActor
+  package func makeDeadlineHandle() -> FrameDeadlineHandle {
+    FrameDeadlineHandle { [weak self] owner, instant, keepingEarlier in
+      if let scheduler = self as? FrameScheduler {
+        scheduler.updateDeadline(instant, owner: owner, keepingEarlier: keepingEarlier)
+      } else if let instant {
+        self?.requestDeadline(instant)
+      }
+    }
+  }
+}
+
 /// Coalesces invalidations, input, signals, and deadlines into frame work.
 ///
 /// `FrameScheduler` is `Sendable` and thread-safe.
@@ -264,6 +303,7 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
   /// drain pass can be bounded to the deadlines armed before it began — see
   /// ``DrainPassDeadlineCutting``.
   private struct PendingDeadline {
+    var owner: ObjectIdentifier?
     var instant: MonotonicInstant
     var armOrdinal: UInt64
   }
@@ -278,15 +318,10 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
     var invalidatedIdentities: Set<Identity> = []
     var signals: Set<RuntimeSignal> = []
     var externalReasons: Set<String> = []
-    /// Every armed wake deadline, sorted ascending by instant and deduplicated
-    /// by instant. This was a single min-coalesced slot, which silently
-    /// DISCARDED any later deadline when a nearer one was armed — a long-press
-    /// timer's 500 ms wake was eaten by any 33 ms animation/momentum tick, and
-    /// the gesture only resolved via fallbacks (F41). Kept small in practice:
-    /// an animation tick, at most a few gesture/momentum wakes. The survival
-    /// semantics require the drivers' drain-pass cut (report 2026-07-07-008):
-    /// without it, a machine slower than the animation cadence finds a due
-    /// deadline at every drain re-check and never quiesces.
+    /// Independent producers share the sorted queue. A gesture, the animation
+    /// pump and scroll momentum each replace only their own wake. Legacy
+    /// unowned requests coalesce at equal instants. A drain-pass cut keeps
+    /// any new arm from extending the pass that produced it.
     var pendingDeadlines: [PendingDeadline] = []
     /// Monotonic arm counter backing ``DeadlineArmCut``. Never reset — a cut
     /// captured before `reset()` must stay meaningful.
@@ -441,29 +476,43 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
   }
 
   public func requestDeadline(_ deadline: MonotonicInstant) {
-    coalescingLock.withLock { state in
-      // Insert sorted by instant; a duplicate instant coalesces into the
-      // EXISTING entry (keeping its earlier arm ordinal, so a re-arm of an
-      // already-armed instant cannot push it behind a drain-pass cut it was
-      // already inside).
-      if let index = state.pendingDeadlines.firstIndex(where: { deadline <= $0.instant }) {
-        if state.pendingDeadlines[index].instant != deadline {
-          state.pendingDeadlines.insert(
-            PendingDeadline(instant: deadline, armOrdinal: state.nextDeadlineArmOrdinal),
-            at: index
-          )
-          state.nextDeadlineArmOrdinal += 1
+    updateDeadline(deadline, owner: nil, keepingEarlier: false)
+  }
+
+  fileprivate func updateDeadline(
+    _ deadline: MonotonicInstant?, owner: ObjectIdentifier?, keepingEarlier: Bool
+  ) {
+    let armed = coalescingLock.withLock { state in
+      if let owner, let index = state.pendingDeadlines.firstIndex(where: { $0.owner == owner }) {
+        let existing = state.pendingDeadlines[index].instant
+        if let deadline, existing == deadline || (keepingEarlier && existing < deadline) {
+          return false
         }
-      } else {
-        state.pendingDeadlines.append(
-          PendingDeadline(instant: deadline, armOrdinal: state.nextDeadlineArmOrdinal)
-        )
-        state.nextDeadlineArmOrdinal += 1
+        state.pendingDeadlines.remove(at: index)
       }
+      guard let deadline else { return false }
       state.pendingIntentRequestCount += 1
+      // Unowned requests at the same instant keep their original drain-pass ordinal.
+      if owner == nil
+        && state.pendingDeadlines.contains(where: {
+          $0.instant == deadline && $0.owner == nil
+        })
+      {
+        return true
+      }
+      let index =
+        state.pendingDeadlines.firstIndex { $0.instant >= deadline }
+        ?? state.pendingDeadlines.endIndex
+      state.pendingDeadlines.insert(
+        PendingDeadline(owner: owner, instant: deadline, armOrdinal: state.nextDeadlineArmOrdinal),
+        at: index)
+      state.nextDeadlineArmOrdinal += 1
+      return true
     }
-    notifyPendingFrameRequestWaiters()
-    wakeHandlerLock.withLockUnchecked { $0 }?()
+    if armed {
+      notifyPendingFrameRequestWaiters()
+      wakeHandlerLock.withLockUnchecked { $0 }?()
+    }
   }
 
   public func hasPendingFrame(at now: MonotonicInstant = .now()) -> Bool {

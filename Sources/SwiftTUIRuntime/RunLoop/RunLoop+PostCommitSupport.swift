@@ -183,7 +183,7 @@ extension RunLoop {
         } else {
           now.advanced(by: AnimationWakeTiming.minimumLeadTime)
         }
-      scheduler.requestDeadline(scheduledDeadline)
+      animationDeadline.request(scheduledDeadline, keepingEarlier: true)
       return
     }
 
@@ -201,9 +201,11 @@ extension RunLoop {
     // run loop sleeps until the scheduler gets its next request: an input, a
     // state write from a task, a signal, or a deadline armed elsewhere.
     if renderer.internalAnimationController.requiresContinuedAnimationFrames {
-      scheduler.requestDeadline(
-        now.advanced(by: renderer.internalAnimationController.animationFrameInterval)
-      )
+      animationDeadline.request(
+        now.advanced(by: renderer.internalAnimationController.animationFrameInterval),
+        keepingEarlier: true)
+    } else {
+      animationDeadline.cancel()
     }
   }
 
@@ -231,23 +233,6 @@ extension RunLoop {
     }
     let now = frameInstant
     let nextTick = now.advanced(by: animationController.animationFrameInterval)
-    // CLAMP, don't guard (F79): this used to decline when
-    // `scheduler.hasPendingFrame(at: nextTick)` — but a pending CAUSE
-    // (input/invalidation) is not durable wake insurance: the frame draining
-    // it can itself be skipped, leaving live animation work with no armed
-    // deadline, parked until the next input ("stuck until you scroll"). The
-    // unconditional arm is safe on both axes the old guard worried about:
-    // the scheduler's deadline set deduplicates same-instant arms and the
-    // frame drivers' drain-pass cut keeps in-pass re-arms from extending the
-    // current drain (F41 reland), so re-arming only ever ADDS the tick this
-    // live work genuinely needs; and the transition-burst cancel-cascade the
-    // guard was introduced for (`7dcddf11` — switching away from a
-    // still-animating tab kept the pump hot) was phantom orphaned work,
-    // root-fixed by the departed-identity prune in
-    // `AnimationController.processResolvedTree`. That prune, and a predicate
-    // whose terms are animations, removal overlays and completions that
-    // wait, and never a `.transition()` registration, keep this method's
-    // `requiresContinuedAnimationFrames` entry condition truthful.
-    scheduler.requestDeadline(nextTick)
+    animationDeadline.request(nextTick, keepingEarlier: true)
   }
 }

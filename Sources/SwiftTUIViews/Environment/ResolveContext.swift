@@ -317,6 +317,10 @@ public struct ResolveContext: Equatable, Sendable {
     get { propagated.requestDeadline }
     set { propagated.requestDeadline = newValue }
   }
+  package var makeGestureDeadline: (@MainActor @Sendable () -> FrameDeadlineHandle)? {
+    get { propagated.makeGestureDeadline }
+    set { propagated.makeGestureDeadline = newValue }
+  }
   package var gestureSuppressionScopes: [Identity] {
     get { propagated.gestureSuppressionScopes }
     set { propagated.gestureSuppressionScopes = newValue }
@@ -932,6 +936,7 @@ extension ResolveContext {
     /// Forwards deadline requests to the frame scheduler.
     /// Stored as a closure to avoid Sendable constraints on `FrameScheduling`.
     package var requestDeadline: (@MainActor @Sendable (MonotonicInstant) -> Void)?
+    package var makeGestureDeadline: (@MainActor @Sendable () -> FrameDeadlineHandle)?
     /// Frame-scoped sink for presentation declaration-emitter observations
     /// (the portal force-queue narrowing's escalation signal). Points at the
     /// stable live-state log, so evaluator closures captured on earlier
@@ -975,7 +980,8 @@ extension ResolveContext {
       suppressesStructuralLifecycle: Bool = false,
       withinChurnedSubtree: Bool = false,
       authoredFocusPressOverrides: AuthoredFocusPressOverrides = [],
-      requestDeadline: (@MainActor @Sendable (MonotonicInstant) -> Void)? = nil
+      requestDeadline: (@MainActor @Sendable (MonotonicInstant) -> Void)? = nil,
+      makeGestureDeadline: (@MainActor @Sendable () -> FrameDeadlineHandle)? = nil
     ) {
       self.resolveWorkTracker = resolveWorkTracker
       self.localActionRegistry = localActionRegistry
@@ -1003,6 +1009,7 @@ extension ResolveContext {
       self.withinChurnedSubtree = withinChurnedSubtree
       self.authoredFocusPressOverrides = authoredFocusPressOverrides
       self.requestDeadline = requestDeadline
+      self.makeGestureDeadline = makeGestureDeadline
     }
   }
 

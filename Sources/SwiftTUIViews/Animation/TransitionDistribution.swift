@@ -10,42 +10,46 @@ import SwiftTUICore
 /// they emit. A transition on its way down passes through a view of such a
 /// type to the views it arranges.
 package protocol SeveralViewsStructure {
-  /// Whether a value of this type can emit more than one view.
-  @MainActor static var emitsSeveralViews: Bool { get }
-  @MainActor static var passesElementModifiers: Bool { get }
+  /// Whether the modifier needs to follow the elements of this structure.
+  /// A transition also follows a single conditional through changes of identity.
+  @MainActor static func distributesElements(forTransition: Bool) -> Bool
+  @MainActor static func passesElementModifiers(forTransition: Bool) -> Bool
 }
 
 extension SeveralViewsStructure {
-  package static var passesElementModifiers: Bool { true }
+  package static func passesElementModifiers(forTransition: Bool) -> Bool { true }
 }
 
 extension EmptyView: SeveralViewsStructure {
   // It emits nothing, so a transition that reaches it is for no view. A
   // body evaluated around it would draw the views the body adds, with no
   // content.
-  package static var emitsSeveralViews: Bool { false }
+  package static func distributesElements(forTransition: Bool) -> Bool { forTransition }
 }
 
 extension TupleView: SeveralViewsStructure {
-  package static var emitsSeveralViews: Bool { true }
+  package static func distributesElements(forTransition: Bool) -> Bool { true }
 }
 
 extension ForEach: SeveralViewsStructure {
-  package static var emitsSeveralViews: Bool { true }
+  package static func distributesElements(forTransition: Bool) -> Bool { true }
 }
 
 extension VariadicView: SeveralViewsStructure {
   // The views of a `for` loop in a builder.
-  package static var emitsSeveralViews: Bool { true }
+  package static func distributesElements(forTransition: Bool) -> Bool { true }
 }
 
 extension Group: SeveralViewsStructure {
-  package static var emitsSeveralViews: Bool { viewEmitsSeveralViews(Content.self) }
+  package static func distributesElements(forTransition: Bool) -> Bool {
+    viewDistributesElements(Content.self, forTransition: forTransition)
+  }
 }
 
 extension ConditionalContent: SeveralViewsStructure {
-  package static var emitsSeveralViews: Bool {
-    viewEmitsSeveralViews(TrueContent.self) || viewEmitsSeveralViews(FalseContent.self)
+  package static func distributesElements(forTransition: Bool) -> Bool {
+    forTransition || viewDistributesElements(TrueContent.self, forTransition: false)
+      || viewDistributesElements(FalseContent.self, forTransition: false)
   }
 }
 
@@ -57,27 +61,33 @@ extension ConditionalContent: SeveralViewsStructure {
 /// primitive modifiers can introduce views of their own. An erased view
 /// has no type to read.
 @MainActor
-package func viewEmitsSeveralViews<V: View>(_ type: V.Type) -> Bool {
-  let key = ObjectIdentifier(type)
+package func viewDistributesElements<V: View>(_ type: V.Type, forTransition: Bool) -> Bool {
+  let key = SeveralViewsTypeWalk.Key(type: ObjectIdentifier(type), forTransition: forTransition)
   if let cached = SeveralViewsTypeWalk.cache[key] { return cached }
   let outermost = SeveralViewsTypeWalk.entered.isEmpty
   guard SeveralViewsTypeWalk.entered.insert(key).inserted else { return false }
   defer { SeveralViewsTypeWalk.entered.remove(key) }
   let result: Bool
   if let structure = type as? any SeveralViewsStructure.Type {
-    result = structure.emitsSeveralViews
+    result = structure.distributesElements(forTransition: forTransition)
   } else {
-    result = V.Body.self != Never.self && viewEmitsSeveralViews(V.Body.self)
+    result =
+      V.Body.self != Never.self
+      && viewDistributesElements(V.Body.self, forTransition: forTransition)
   }
   if outermost { SeveralViewsTypeWalk.cache[key] = result }
   return result
 }
 
-/// The types ``viewEmitsSeveralViews(_:)`` is in the middle of reading.
+/// The types ``viewDistributesElements(_:forTransition:)`` is in the middle of reading.
 @MainActor
 private enum SeveralViewsTypeWalk {
-  static var entered: Set<ObjectIdentifier> = []
-  static var cache: [ObjectIdentifier: Bool] = [:]
+  struct Key: Hashable {
+    var type: ObjectIdentifier
+    var forTransition: Bool
+  }
+  static var entered: Set<Key> = []
+  static var cache: [Key: Bool] = [:]
 }
 
 /// Primitive modifiers whose application preserves the number of declared views.
@@ -101,8 +111,12 @@ extension TransitionRegistrationModifier: PerElementViewModifier {
 
 extension ModifiedContent: SeveralViewsStructure
 where Content: View, Modifier: PerElementViewModifier {
-  package static var emitsSeveralViews: Bool { viewEmitsSeveralViews(Content.self) }
-  package static var passesElementModifiers: Bool { emitsSeveralViews }
+  package static func distributesElements(forTransition: Bool) -> Bool {
+    viewDistributesElements(Content.self, forTransition: forTransition)
+  }
+  package static func passesElementModifiers(forTransition: Bool) -> Bool {
+    distributesElements(forTransition: forTransition)
+  }
 }
 
 /// One modifier on its way to the leaves, followed by the modifiers written
@@ -150,6 +164,12 @@ extension PerElementViewModifier {
   {
     let passage = ElementModifierPassage(self, outer: context.elementModifier)
     return content.resolveDeclaredElementsWork(in: context.carrying(passage)).map { elements in
+      // A single conditional already gives each branch a distinct graph identity.
+      if self is TransitionRegistrationModifier,
+        !viewDistributesElements(Base.self, forTransition: false)
+      {
+        return elements
+      }
       // Always keep the structural group. Crossing between one and two
       // elements must not transfer the modifier's graph node to a survivor.
       var views = elements
@@ -193,9 +213,12 @@ func takingElementModifier<V: View>(
   _ type: V.Type, in context: ResolveContext
 ) -> (modifier: any PerElementViewModifier, context: ResolveContext)? {
   guard let passage = context.elementModifier else { return nil }
+  let forTransition = passage.modifier is TransitionRegistrationModifier
   if let structure = type as? any SeveralViewsStructure.Type {
-    if structure.passesElementModifiers { return nil }
-  } else if V.Body.self != Never.self, viewEmitsSeveralViews(V.Body.self) {
+    if structure.passesElementModifiers(forTransition: forTransition) { return nil }
+  } else if V.Body.self != Never.self,
+    viewDistributesElements(V.Body.self, forTransition: forTransition)
+  {
     return nil
   }
   return (passage.modifier, context.carrying(passage.outer))

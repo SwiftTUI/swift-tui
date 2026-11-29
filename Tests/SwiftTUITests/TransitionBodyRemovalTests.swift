@@ -396,6 +396,76 @@ extension TransitionBodyRemovalTests {
     zip(values.dropFirst(), values).map { $0 - $1 }
   }
 
+  @Test("built-in geometry preserves the placed frame across both interruptions")
+  func builtInGeometryInterruptions() throws {
+    let transitions: [AnyTransition] = [
+      .offset(x: 12), .move(edge: .leading), .scale,
+      .push(from: .leading), .slide,
+    ]
+    let label = "ABCDEFGHIJKLMNOPQRST"
+    for transition in transitions {
+      let sequence = RemovalBodySequence(Text(label).transition(transition), visible: false)
+      func geometry(_ frame: RemovalBodyFrame) throws -> CellRect {
+        func find(_ node: PlacedNode) -> CellRect? {
+          if node.drawPayload == .text(label) { return node.bounds }
+          return node.children.lazy.compactMap(find).first
+        }
+        return try #require(find(frame.placed))
+      }
+      _ = sequence.frame(visible: true, animation: Self.linear)
+      let inserting = try geometry(sequence.frame(visible: true, after: 320))
+      let outbound = try geometry(sequence.frame(visible: false, animation: Self.linear, after: 0))
+      #expect(outbound == inserting)
+      let removing = try geometry(sequence.frame(visible: false, after: 160))
+      let inbound = try geometry(sequence.frame(visible: true, animation: Self.linear, after: 0))
+      #expect(inbound == removing)
+    }
+  }
+
+  @Test("a built-in spring fade carries its velocity through both interruptions")
+  func builtInSpringInterruptions() throws {
+    for startsVisible in [false, true] {
+      let sequence = RemovalBodySequence(
+        Text("PRESENT").transition(.opacity), visible: startsVisible)
+      var values: [Double] = []
+      for index in 0...8 {
+        let visible = index < 7 ? !startsVisible : startsVisible
+        let frame = sequence.frame(
+          visible: visible, animation: index == 0 || index == 7 ? Self.spring : nil)
+        func opacity(_ node: PlacedNode, factor: Double) -> Double? {
+          let value = factor * (node.drawMetadata.baseStyle.explicitOpacity ?? 1)
+          if node.drawPayload == .text("PRESENT") { return value }
+          return node.children.lazy.compactMap { opacity($0, factor: value) }.first
+        }
+        values.append(try #require(opacity(frame.placed, factor: 1)))
+      }
+      let ratio = (values[8] - values[7]) / (values[7] - values[6])
+      #expect(ratio > 0.6 && ratio < 1.1, "\(values)")
+    }
+  }
+
+  @Test("built-in opacity crosses both interruptions once through layout")
+  func builtInOpacityInterruption() throws {
+    let sequence = RemovalBodySequence(
+      Text("PRESENT").opacity(0.8).transition(.opacity), visible: false)
+    func opacity(_ frame: RemovalBodyFrame) throws -> Double {
+      func visit(_ node: PlacedNode, parent: Double) -> Double? {
+        let value = parent * (node.drawMetadata.baseStyle.explicitOpacity ?? 1)
+        if node.drawPayload == .text("PRESENT") { return value }
+        return node.children.lazy.compactMap { visit($0, parent: value) }.first
+      }
+      return try #require(visit(frame.placed, parent: 1))
+    }
+    _ = sequence.frame(visible: true, animation: Self.linear)
+    _ = sequence.frame(visible: true, after: 240)
+    let flip = try opacity(sequence.frame(visible: false, animation: Self.linear, after: 80))
+    #expect(abs(flip - 0.8 * 0.4) < 1e-9)
+    let removing = try opacity(sequence.frame(visible: false, after: 160))
+    #expect(abs(removing - flip * 0.8) < 1e-9)
+    let reinserted = try opacity(sequence.frame(visible: true, animation: Self.linear, after: 0))
+    #expect(abs(reinserted - removing) < 1e-9)
+  }
+
   @Test("a removal during a linear insertion continues from the value on screen")
   func linearRemovalDuringInsertion() throws {
     let values = try Self.removalDuringInsertion(Self.linear, flip: 13, frames: 26)
@@ -1063,9 +1133,8 @@ extension TransitionBodyRemovalTests {
         #expect(probe.log.completions.isEmpty, "\(criteria)")
         #expect(probe.removingCount == 1, "\(criteria)")
         try probe.advance(to: start.advanced(by: .milliseconds(800)))
-        // The curve has ended. The overlay entry is held for one more turn,
-        // drawing nothing, so the two barriers are distinct.
-        #expect(probe.removingCount == 1, "\(criteria)")
+        // Only the removed barrier needs a later frame to release the overlay.
+        #expect(probe.removingCount == (criteria == .removed ? 1 : 0), "\(criteria)")
         #expect(probe.line(1) == "", "\(criteria): \(probe.frame)")
         #expect(
           probe.log.completions == (criteria == .logicallyComplete ? ["done"] : []),

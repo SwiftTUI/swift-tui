@@ -927,6 +927,16 @@ are omitted even when SwiftUI exposes a corresponding API.
   `Transaction.tracksVelocity` seed the next spring on the same value.
   `SWIFTTUI_ANIMATION_VELOCITY=0` restores the at-rest restart for one
   release.
+- **Interrupting a timing curve.** *Ratified.* A linear or easing curve
+  retargets property slots and `Animatable` data from their current sample.
+  The new timing curve sets the direction and speed from that instant.
+  SwiftUI blends out the outgoing velocity. SwiftTUI reserves velocity
+  handoff for springs so the selected timing curve keeps its specified shape.
+- **Two animation channels on one property in a transition body.** *Ratified.*
+  A resolved view stores one value for each draw property. When a conformer's
+  body and a phase modifier or built-in effect both animate that property,
+  their contributions merge on that view. Put either effect on a wrapper to
+  animate both contributions independently, including multiplicative opacity.
 - **A custom `Animatable` view or modifier animates by running its body
   again.** *Ratified.* When the `animatableData` of a view or a view modifier
   changes inside an animation, SwiftTUI interpolates the data and evaluates
@@ -976,8 +986,7 @@ are omitted even when SwiftUI exposes a corresponding API.
   applies there is rendered.
   *The remaining gaps.* Each is described below. A view only one phase has
   does not cross-fade, and a changed `Text` string does not either. A removal
-  draws its `didDisappear` body without mounting it. A conformer and another
-  part of the same transition do not both animate one property of one view.
+  draws its `didDisappear` body without mounting it.
   An edge-relative move and a scale have no form inside a custom body. A body
   that places `content` or a conformer inside a view that resolves during
   layout does not animate there, and a conformer modifier around several
@@ -985,9 +994,7 @@ are omitted even when SwiftUI exposes a corresponding API.
   with a body on several views erased by an `AnyView` or passed as the
   `content` of a `ViewModifier` takes them as one
   view. A combination
-  plays one animation where SwiftUI animates each part with its own. An
-  offset or a move restarts at an interruption. A timing curve does not keep
-  its velocity through an interruption. The rest of this entry is how
+  plays one animation where SwiftUI animates each part with its own. The rest of this entry is how
   transitions work here by decision: the departing content is torn down when
   the removal starts, `content` placed twice mounts twice, and no transition
   plays under reduced motion.
@@ -1119,8 +1126,12 @@ are omitted even when SwiftUI exposes a corresponding API.
   keeps rising from 0.354 to about 0.458 before it falls). A re-inserted view
   is a new mount with new state. A re-insertion that plays no animation ends
   the removal's values and shows the `identity` body. The built-in effects
-  keep their own behaviour: opacity continues both ways, scale continues into
-  a removal, and an offset or a move restarts.
+  continue opacity, offset and scale from their presentation at the interruption.
+  A spring projects the outgoing velocity along the new segment in each effect.
+  *Conditional content.* A custom transition on a `Group` or a view whose
+  body is conditional applies to each active branch. An absent branch draws
+  nothing. An animated `if`/`else` swap removes the departing branch and
+  inserts the arriving branch with independent transition bodies.
   *Where removal plays.* Wherever a built-in removal plays: an `if` in a
   container, an `if`/`else` swap, a row of a `ForEach` in an eager stack, an
   `id(_:)` change. The limits are those of the built-ins: a view whose
