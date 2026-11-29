@@ -59,7 +59,7 @@ package struct HandlerDescriptorIntake {
     dispatchScope =
       (ImperativeAuthoringContextSnapshot(scope)
       ?? currentImperativeAuthoringContextSnapshot())?
-      .withEnvironmentValues(context.environmentValues)
+      .withRegistrationEnvironment(context)
   }
 
   package init(
@@ -70,7 +70,7 @@ package struct HandlerDescriptorIntake {
     dispatchScope =
       (currentImperativeAuthoringContextSnapshot()
       ?? ImperativeAuthoringContextSnapshot(authoringScope))?
-      .withEnvironmentValues(context.environmentValues)
+      .withRegistrationEnvironment(context)
   }
 
   /// Control-family order for a site that captured its snapshot at the public
@@ -87,7 +87,7 @@ package struct HandlerDescriptorIntake {
     self.context = context
     dispatchScope =
       (snapshot ?? currentImperativeAuthoringContextSnapshot())?
-      .withEnvironmentValues(context.environmentValues)
+      .withRegistrationEnvironment(context)
   }
 
   /// The identity a fired handler's follow-up invalidation should target:

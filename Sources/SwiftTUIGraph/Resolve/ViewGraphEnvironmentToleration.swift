@@ -165,14 +165,10 @@ extension ViewGraph {
 // recorded the dependency, so no reader edge exists to deny the serve) would
 // observe the stale value. SwiftUI semantics require the current one.
 //
-// "Drift" is the repair: the boundary records the tolerated keys' current
-// values, and a frontier re-entry inside that boundary folds them into its
-// captured context before the body runs.
-//
-// Drift is only ever *read* on a re-entry path, because it is cleared before
-// any fresh descent can reach it: `beginEvaluation` drops drift at the
-// evaluating node and everything below it, and a fresh descent to a drifted
-// node necessarily passes through an ancestor's `beginEvaluation` first.
+// The boundary records the tolerated keys' current values as drift. A frontier
+// re-entry or a handler dispatched from inside that boundary folds the drift
+// into its captured context before running user code. A fresh descent clears
+// drift at the evaluating node and below it in `beginEvaluation`.
 extension ViewGraph {
   /// Records the current values of `keys` as drift owed by `node`'s subtree.
   ///
@@ -232,7 +228,7 @@ extension ViewGraph {
     Set(environmentDriftByBoundary.keys.compactMap { identityByNodeID[$0] })
   }
 
-  /// The drift a re-entry at `node` must fold into its captured environment:
+  /// The drift a body or handler must fold into its captured environment:
   /// every boundary at or above it, merged. Per-key uniqueness along the
   /// ancestor chain is guaranteed by ``recordEnvironmentDrift(at:keys:from:)``'s
   /// descendant pruning, so merge order is irrelevant.

@@ -102,6 +102,48 @@ private struct Boundary<Content: View>: View, Equatable {
 @Suite("Reader-scoped environment reuse")
 struct ReaderScopedEnvironmentReuseTests {
 
+  @Test("an action below a field-less boundary reads the changed ancestor environment")
+  func actionReadsCurrentTheme() throws {
+    @MainActor final class Probe {
+      var observed: String?
+      @TaskLocal static var current: Probe?
+    }
+    struct ActionBoundary: View, Equatable {
+      var body: some View { ThemeButton() }
+    }
+    struct ThemeButton: View {
+      @Environment(\.readerScopedTheme) var theme
+      var body: some View {
+        Button("Read theme") { Probe.current?.observed = theme }
+      }
+    }
+    struct Root: View {
+      let theme: String
+      var body: some View {
+        VStack {
+          ActionBoundary()
+          Text(theme)
+        }.environment(\.readerScopedTheme, theme)
+      }
+    }
+    let renderer = makeRenderer()
+    let actions = LocalActionRegistry()
+    _ = renderer.render(
+      Root(theme: "first"),
+      context: .init(
+        identity: rootIdentity, localActionRegistry: actions, applyEnvironmentValues: true))
+    _ = renderer.render(
+      Root(theme: "second"),
+      context: .init(
+        identity: rootIdentity, invalidatedIdentities: [rootIdentity], localActionRegistry: actions,
+        applyEnvironmentValues: true))
+    #expect(toleratedBoundary(in: renderer))
+    let target = try #require(actions.snapshot().keys.first)
+    let probe = Probe()
+    #expect(Probe.$current.withValue(probe) { actions.dispatch(identity: target) })
+    #expect(probe.observed == "second")
+  }
+
   @Test("a newly live interior writer shadows outstanding ancestor drift")
   func newWriterShadowsDrift() throws {
     final class Probe {

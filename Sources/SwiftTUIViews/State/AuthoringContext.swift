@@ -394,16 +394,11 @@ package struct ImperativeAuthoringContextSnapshot: Sendable {
   package let ownerNodeID: SwiftTUICore.ViewNodeID?
   package let stateOwnerHandle: StateOwnerHandle?
   package let stateGraphScope: StateGraphScopeID?
-  /// The environment ambient where the handler was registered — its lexical
-  /// position in the hierarchy. Unlike `focusedValues` (runtime state, read
-  /// live at fire time) the environment is *registration* state: an ancestor
-  /// changing an environment value denies retained reuse for this subtree, so
-  /// the body re-resolves and re-registers the handler with the fresh
-  /// capture — a live handler's captured environment is always current.
-  /// `withImperativeAuthoringContext` re-establishes it around dispatch so
-  /// `@Environment` reads inside action closures see the injected values the
-  /// same body rendered with, not the defaults (F08 step-4 follow-up).
-  package let environmentValues: EnvironmentValues?
+  /// The lexical environment at registration. A retained handler can outlive
+  /// a memo serve that tolerated a changed key. Dispatch overlays the drift
+  /// owed at the registration site, respecting intervening authored writers.
+  package private(set) var environmentValues: EnvironmentValues?
+  private var registrationSite: (graph: StateGraphScopeID, identity: Identity)?
 
   @MainActor
   package init?(_ context: AuthoringContext? = currentAuthoringContext()) {
@@ -418,39 +413,30 @@ package struct ImperativeAuthoringContextSnapshot: Sendable {
     environmentValues = EnvironmentValuesStorage.current
   }
 
-  private init(
-    viewIdentity: Identity,
-    focusedValues: FocusedValues,
-    ownerNodeID: SwiftTUICore.ViewNodeID?,
-    stateOwnerHandle: StateOwnerHandle?,
-    stateGraphScope: StateGraphScopeID?,
-    environmentValues: EnvironmentValues?
-  ) {
-    self.viewIdentity = viewIdentity
-    self.focusedValues = focusedValues
-    self.ownerNodeID = ownerNodeID
-    self.stateOwnerHandle = stateOwnerHandle
-    self.stateGraphScope = stateGraphScope
-    self.environmentValues = environmentValues
-  }
-
-  /// The same snapshot with `environmentValues` replaced. Registration sites
-  /// that run with a `ResolveContext` in hand stamp its authoritative
-  /// `environmentValues` here — the ambient task-local captured by `init` is
-  /// best-effort and can predate the attachment point's environment edits
-  /// (a modifier resolving at a body boundary sees the enclosing body's
-  /// storage, not the wrapped subtree's).
   package func withEnvironmentValues(
     _ environmentValues: EnvironmentValues?
-  ) -> ImperativeAuthoringContextSnapshot {
-    ImperativeAuthoringContextSnapshot(
-      viewIdentity: viewIdentity,
-      focusedValues: focusedValues,
-      ownerNodeID: ownerNodeID,
-      stateOwnerHandle: stateOwnerHandle,
-      stateGraphScope: stateGraphScope,
-      environmentValues: environmentValues ?? self.environmentValues
-    )
+  ) -> Self {
+    var snapshot = self
+    snapshot.environmentValues = environmentValues ?? self.environmentValues
+    return snapshot
+  }
+
+  @MainActor
+  package func withRegistrationEnvironment(_ context: ResolveContext) -> Self {
+    var snapshot = withEnvironmentValues(context.environmentValues)
+    snapshot.registrationSite = context.viewGraph.map { ($0.stateGraphScopeID, context.identity) }
+    return snapshot
+  }
+
+  @MainActor
+  fileprivate var dispatchEnvironment: EnvironmentValues? {
+    guard let environmentValues, let registrationSite,
+      let graph = LiveViewGraphRegistry.graph(for: registrationSite.graph),
+      graph.hasEnvironmentDrift
+    else { return environmentValues }
+    let drift = graph.environmentDrift(
+      for: registrationSite.identity, capturedWriters: environmentValues.authoredEnvironmentWriters)
+    return drift.isEmpty ? environmentValues : environmentValues.applyingEnvironmentDrift(drift)
   }
 
   @MainActor
@@ -530,11 +516,12 @@ package func withImperativeAuthoringContext<Result>(
   guard let snapshot else {
     return apply()
   }
+  let environment = snapshot.dispatchEnvironment
   let invocation = HandlerInvocationScope.Context(
-    environment: snapshot.environmentValues ?? HandlerInvocationScope.current?.environment)
+    environment: environment ?? HandlerInvocationScope.current?.environment)
   return HandlerInvocationScope.$current.withValue(invocation) {
     withAuthoringContext(snapshot.authoringContext) {
-      withRegistrationEnvironment(snapshot.environmentValues) {
+      withRegistrationEnvironment(environment) {
         apply()
       }
     }
@@ -549,11 +536,12 @@ package func withImperativeAuthoringContext<Result>(
   guard let snapshot else {
     return await apply()
   }
+  let environment = snapshot.dispatchEnvironment
   let invocation = HandlerInvocationScope.Context(
-    environment: snapshot.environmentValues ?? HandlerInvocationScope.current?.environment)
+    environment: environment ?? HandlerInvocationScope.current?.environment)
   return await HandlerInvocationScope.$current.withValue(invocation) {
     await withAuthoringContext(snapshot.authoringContext) {
-      await withRegistrationEnvironment(snapshot.environmentValues) {
+      await withRegistrationEnvironment(environment) {
         await apply()
       }
     }
