@@ -1,6 +1,4 @@
-import Foundation
 import SwiftTUIViews
-import Testing
 
 @MainActor
 final class SetDControlModel {
@@ -66,14 +64,5 @@ struct SetDControlForm: View {
     default:
       DisclosureGroup(label, isExpanded: flag) { Text(wide ? "内容" : "expanded body") }
     }
-  }
-}
-
-@MainActor
-func setDKnown(_ comment: Comment, _ body: () -> Void) {
-  if ProcessInfo.processInfo.environment["SWIFTTUI_SETD_UNMARKED"] == "1" {
-    body()
-  } else {
-    withKnownIssue(comment) { body() }
   }
 }

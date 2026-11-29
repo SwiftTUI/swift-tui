@@ -237,6 +237,11 @@ extension LayoutEngine {
       var idealSize = measuredListIdealSize(for: payload)
       idealSize.height = SaturatingConversion.adding(
         idealSize.height, knownTallRowExtraCells(in: measured))
+      if payload.isViewportBacked, payload.style.showsRowSeparators,
+        let edges = measured.containerAllocationSnapshot?.hostedCollection?.hiddenRowSeparatorEdges
+      {
+        idealSize.height -= hiddenRowSeparators(from: edges, rowCount: payload.rowCount).count
+      }
       return union(
         childContentBounds,
         CellRect(origin: bounds.origin, size: idealSize)
@@ -249,7 +254,7 @@ extension LayoutEngine {
         let edges = measured.containerAllocationSnapshot?.hostedCollection?.hiddenRowSeparatorEdges,
         !edges.isEmpty
       {
-        idealSize.height -= hiddenTableSeparators(from: edges, rowCount: payload.rowCount).count
+        idealSize.height -= hiddenRowSeparators(from: edges, rowCount: payload.rowCount).count
       }
       return union(
         childContentBounds,

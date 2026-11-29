@@ -313,18 +313,10 @@ struct AdversarialSetDCollectionMutationTests {
     }
     defer { h.shutdown() }
     try #require(h.frame.contains("r000") && h.frame.contains("r005"), "\(h.frame)")
-    setDKnown(
-      "STUI-1291 (wave-3 hunt FB observation O1): a viewport-backed plain List draws separators its rows hide; the line builder emits a separator at every odd position (CollectionStylePresentationLayout.swift:843-851); contract: StyleModifiers.swift:1616-1647; adjacent STUI-1209"
-    ) {
-      #expect(!h.frame.contains("─"), "\(h.frame)")
-    }
+    #expect(!h.frame.contains("─"), "\(h.frame)")
     let first = try #require(h.cell(of: "r000")).y
     let second = try #require(h.cell(of: "r001")).y
-    setDKnown(
-      "STUI-1291 (wave-3 hunt FB observation O1): a viewport-backed plain List draws separators its rows hide; the line builder emits a separator at every odd position (CollectionStylePresentationLayout.swift:843-851); contract: StyleModifiers.swift:1616-1647; adjacent STUI-1209"
-    ) {
-      #expect(second - first == 1, "rows \(first), \(second)\n\(h.frame)")
-    }
+    #expect(second - first == 1, "rows \(first), \(second)\n\(h.frame)")
   }
 
   @Test("setD117: a data-driven plain list hides only the named row's separator")
@@ -343,11 +335,22 @@ struct AdversarialSetDCollectionMutationTests {
     let y = try ["r000", "r001", "r002", "r003"].map {
       try #require(h.cell(of: $0), "\(h.frame)").y
     }
-    setDKnown(
-      "STUI-1291 (wave-3 hunt FB observation O1): a viewport-backed plain List draws separators its rows hide; the line builder emits a separator at every odd position (CollectionStylePresentationLayout.swift:843-851); contract: StyleModifiers.swift:1616-1647; adjacent STUI-1209"
-    ) {
-      #expect(zip(y.dropFirst(), y).map { $0 - $1 } == [2, 1, 2], "rows \(y)\n\(h.frame)")
+    #expect(zip(y.dropFirst(), y).map { $0 - $1 } == [2, 1, 2], "rows \(y)\n\(h.frame)")
+  }
+
+  @Test("hidden list separators fill the viewport after a scroll and resize")
+  func hiddenListSeparatorsFillEndWindow() throws {
+    let rows = setDRows(200)
+    let harness = try SetDLiveHarness("hidden-list-end", size: .init(width: 24, height: 10)) {
+      List(rows) { row in Text(row.id).listRowSeparator(.hidden, edges: .top) }
+        .listStyle(.plain).scrollIndicators(.hidden)
     }
+    defer { harness.shutdown() }
+    #expect(harness.tokens(prefix: "r") == rows.prefix(10).map(\.id))
+    try harness.key(.tab)
+    try harness.key(.end)
+    try harness.resize(.init(width: 24, height: 18))
+    #expect(harness.tokens(prefix: "r") == rows.suffix(18).map(\.id), "\(harness.frame)")
   }
 
   @Test("setD118: a scroll-hosted 2000-row table registers a bounded number of row actions")

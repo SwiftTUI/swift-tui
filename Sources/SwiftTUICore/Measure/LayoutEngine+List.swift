@@ -42,6 +42,7 @@ extension LayoutEngine {
     childMeasurements: [MeasuredNode],
     sourceIndices: [Int]? = nil,
     retainedTallRowHeights: [Int: Int] = [:],
+    hiddenSeparatorCount: Int = 0,
     proposal: ProposedSize
   ) -> CellSize {
     guard !childMeasurements.isEmpty else {
@@ -69,6 +70,7 @@ extension LayoutEngine {
     }
 
     var idealSize = measuredListIdealSize(for: payload)
+    idealSize.height -= hiddenSeparatorCount
     let extraHeight = pairs.reduce(0) { partial, pair in
       guard pair.item.kind != .sectionBreak else {
         return partial

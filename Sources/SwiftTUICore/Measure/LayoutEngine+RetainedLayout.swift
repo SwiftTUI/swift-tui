@@ -101,7 +101,7 @@ extension LayoutEngine {
           count: resolved.indexedChildSource?.count ?? 0,
           rowStride: rowStride,
           tallRowHeights: hostedSnapshot.tallRowHeights,
-          hiddenSeparators: hiddenTableSeparators(
+          hiddenSeparators: hiddenRowSeparators(
             from: hostedSnapshot.hiddenRowSeparatorEdges,
             rowCount: resolved.indexedChildSource?.count ?? 0)
         ) == storedWindow,

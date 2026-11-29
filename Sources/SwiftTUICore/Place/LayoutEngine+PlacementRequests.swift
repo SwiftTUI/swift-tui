@@ -605,6 +605,9 @@ extension LayoutEngine {
         for: payload,
         in: bounds,
         rowHeights: allocation?.hostedCollection?.tallRowHeights,
+        hiddenSeparators: hiddenRowSeparators(
+          from: allocation?.hostedCollection?.hiddenRowSeparatorEdges ?? [:],
+          rowCount: payload.rowCount),
         itemSizes: resolved.indexedChildSource == nil ? allocation?.childSizes ?? [] : [],
         rowWindow: allocation?.hostedCollection?.measuredWindow
       )
@@ -639,7 +642,7 @@ extension LayoutEngine {
         in: bounds,
         columnWidths: hosted?.tableColumnWidths,
         rowHeights: hosted?.tallRowHeights,
-        hiddenSeparators: hiddenTableSeparators(
+        hiddenSeparators: hiddenRowSeparators(
           from: hosted?.hiddenRowSeparatorEdges ?? [:], rowCount: payload.rowCount)
       )
     }

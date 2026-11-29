@@ -156,19 +156,22 @@ extension ListStylePresentation {
     for payload: ListPayload,
     in bounds: CellRect,
     rowHeights: [Int: Int]? = nil,
+    hiddenSeparators: Set<Int> = [],
     itemSizes: [ChildAllocation] = [],
     rowWindow: Range<Int>? = nil
   ) -> ListVisibleLayout {
     ListLayoutDerivationProbe.recordDerivation()
     let contentBounds = listContentBounds(in: bounds)
     let geometry = CollectionScrollGeometry(
-      rowCount: payload.rowCount, rowSpan: listRowDisplaySpan, rowHeights: rowHeights ?? [:])
-    if payload.scrollAnchor?.requiresCellWindow == true, contentBounds.size.height > 0,
-      !payload.isViewportBacked || geometry.displayLineCount > contentBounds.size.height
-    {
+      rowCount: payload.rowCount, rowSpan: listRowDisplaySpan, rowHeights: rowHeights ?? [:],
+      hiddenSeparators: hiddenSeparators)
+    let usesPosition =
+      payload.scrollAnchor?.requiresCellWindow == true
+      && (!payload.isViewportBacked || geometry.displayLineCount > contentBounds.size.height)
+    if contentBounds.size.height > 0, usesPosition || !hiddenSeparators.isEmpty {
       return positionedListLayout(
         for: payload, in: contentBounds, geometry: geometry,
-        rowHeights: rowHeights, itemSizes: itemSizes)
+        rowHeights: rowHeights, itemSizes: itemSizes, rowWindow: rowWindow)
     }
     let generated = visibleListLines(
       for: payload,
@@ -267,7 +270,7 @@ extension ListStylePresentation {
   private func positionedListLayout(
     for payload: ListPayload, in bounds: CellRect,
     geometry estimatedGeometry: CollectionScrollGeometry,
-    rowHeights: [Int: Int]?, itemSizes: [ChildAllocation]
+    rowHeights: [Int: Int]?, itemSizes: [ChildAllocation], rowWindow: Range<Int>?
   ) -> ListVisibleLayout {
     var geometry = estimatedGeometry
     var body: [ListDisplayLine] = []
@@ -289,11 +292,18 @@ extension ListStylePresentation {
       payload.showsIndicators && geometry.displayLineCount > bounds.size.height
       && bounds.size.height >= 3
     let capacity = bounds.size.height - (indicators ? 2 : 0)
-    let offset = geometry.positionedOffset(for: payload.scrollAnchor, capacity: capacity) ?? 0
+    let anchor = payload.scrollAnchor?.rowIndex(rowCount: geometry.rowCount)
+    let target =
+      anchor.map { geometry.line(forRow: $0) }
+      ?? max(0, geometry.line(forRow: payload.selectedRowIndex ?? 0) - capacity / 2)
+    let offset =
+      geometry.positionedOffset(for: payload.scrollAnchor, capacity: capacity)
+      ?? min(target, max(0, geometry.displayLineCount - capacity))
+    let band = geometry.displayLineCount <= bounds.size.height ? rowWindow : nil
     let end = SaturatingConversion.adding(offset, capacity)
     if payload.isViewportBacked, geometry.rowCount > 0 {
-      var row = geometry.row(atOrBeforeLine: offset)
-      while row < geometry.rowCount, geometry.line(forRow: row) < end {
+      var row = max(geometry.row(atOrBeforeLine: offset), band?.lowerBound ?? 0)
+      while row < (band?.upperBound ?? geometry.rowCount), geometry.line(forRow: row) < end {
         let range = geometry.lineRange(forRow: row)
         var line = viewportBackedListLine(
           at: row * geometry.rowSpan, payload: payload,
@@ -302,7 +312,9 @@ extension ListStylePresentation {
         line.height = range.count
         line.yOffset = range.lowerBound
         body.append(line)
-        if geometry.rowSpan > 1, row + 1 < geometry.rowCount {
+        if geometry.rowSpan > 1, row + 1 < geometry.rowCount,
+          geometry.line(forRow: row + 1) > range.upperBound
+        {
           var separator = viewportBackedListLine(
             at: row * geometry.rowSpan + 1, payload: payload,
             usesSectionChrome: container != nil && chromeScope == .eachSection,
@@ -334,15 +346,18 @@ extension ListStylePresentation {
     var layout = ListVisibleLayout(
       contentBounds: bounds, lines: lines,
       sectionChromeBounds: sectionChromeBounds(
-        for: payload, lines: lines, in: bounds, totalContentHeight: bounds.size.height,
-        isWindowed: false), totalContentHeight: bounds.size.height)
+        for: payload, lines: lines, in: bounds,
+        totalContentHeight: min(bounds.size.height, geometry.displayLineCount),
+        isWindowed: band != nil),
+      totalContentHeight: min(bounds.size.height, geometry.displayLineCount))
     layout.scrollMetadata = .init(
       maximumAnchorRow: geometry.maxAnchorRow(viewportLineCount: capacity),
       position: .init(
         cellOffset: offset, isAtStart: offset == 0,
         isAtEnd: end >= geometry.displayLineCount),
       navigation: .init(
-        geometry: geometry, visibleLines: offset..<end, anchor: payload.scrollAnchor),
+        geometry: geometry, visibleLines: offset..<end, anchor: payload.scrollAnchor,
+        realizedRows: band),
       bodyStart: indicators ? 1 : 0)
     return layout
   }

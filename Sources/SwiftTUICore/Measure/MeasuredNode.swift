@@ -70,7 +70,7 @@ package struct ContainerAllocationSnapshot: Equatable, Sendable {
   }
 }
 
-/// The separator edges a realized table row hides with
+/// The separator edges a realized collection row hides with
 /// `listRowSeparator(.hidden)`. A separator between two rows is hidden when
 /// the upper row hides its bottom edge or the lower row hides its top edge.
 package struct HiddenRowSeparatorEdges: Equatable, Sendable {
@@ -84,7 +84,7 @@ package struct HiddenRowSeparatorEdges: Equatable, Sendable {
 }
 
 /// The rows whose FOLLOWING separator is hidden, from per-row hidden edges.
-package func hiddenTableSeparators(
+package func hiddenRowSeparators(
   from edges: [Int: HiddenRowSeparatorEdges],
   rowCount: Int
 ) -> Set<Int> {

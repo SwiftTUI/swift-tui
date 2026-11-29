@@ -21,7 +21,7 @@ extension LayoutEngine {
     hint.indexedContainerContentOrigin = .zero
     let expected = hostedCollectionHintWindow(
       hint: hint, count: count, rowStride: stride, tallRowHeights: snapshot.tallRowHeights,
-      hiddenSeparators: hiddenTableSeparators(
+      hiddenSeparators: hiddenRowSeparators(
         from: snapshot.hiddenRowSeparatorEdges, rowCount: count))
     guard let expected, !band.contains(expected) else { return measured }
     return passContext.withMeasureViewportHint(hint) {
@@ -143,15 +143,15 @@ extension LayoutEngine {
         measure(child, proposal: plan.childProposal, passContext: passContext)
       )
     }
-    if collection.kind == .table {
-      // Out of line: this function sits on every re-entrant measurement
-      // level, so its own stack frame must not grow (custom-layout depth).
-      widenWindowForHiddenTableSeparators(
+    if plan.rowStride > 1 {
+      widenWindowForHiddenSeparators(
         node: node, source: source, bounds: plan.bounds, hint: plan.hint,
         rowStride: plan.rowStride, tallRowHeights: plan.retainedTallRowHeights,
         childProposal: plan.childProposal, passContext: passContext,
         sourceIndices: &sourceIndices, measuredWindow: &measuredWindow,
         children: &children, measurements: &measurements, hiddenEdges: &hiddenEdges)
+    }
+    if collection.kind == .table {
       return hostedTableMeasurement(
         for: node, source: source, plan: plan, sourceIndices: sourceIndices,
         measuredWindow: measuredWindow, children: &children, measurements: &measurements,
@@ -195,10 +195,6 @@ extension LayoutEngine {
       source: source,
       passContext: passContext
     )
-    let retainedHiddenEdges =
-      collection.kind == .table
-      ? retainedHiddenRowSeparatorEdges(for: node, source: source, passContext: passContext)
-      : [:]
     let rowStride: Int
     switch (collection.kind, node.drawPayload) {
     case (.list, .list(let payload)):
@@ -209,6 +205,11 @@ extension LayoutEngine {
     default:
       return nil
     }
+
+    let retainedHiddenEdges =
+      rowStride > 1
+      ? retainedHiddenRowSeparatorEdges(for: node, source: source, passContext: passContext)
+      : [:]
 
     // The line model answers "which rows are visible" exactly, but only when
     // the height it is asked about really is the viewport. Two callers break
@@ -265,7 +266,7 @@ extension LayoutEngine {
       count: source.count,
       rowStride: rowStride,
       tallRowHeights: retainedTallRows,
-      hiddenSeparators: hiddenTableSeparators(from: retainedHiddenEdges, rowCount: source.count)
+      hiddenSeparators: hiddenRowSeparators(from: retainedHiddenEdges, rowCount: source.count)
     ),
       passContext?.claimCurrentMeasureViewportHint(for: node.identity, allowsHostedSibling: true)
         != nil
@@ -346,17 +347,18 @@ extension LayoutEngine {
       at: sourceIndices,
       into: &tallRowHeights
     )
+    let hidden = hiddenRowSeparators(from: hiddenEdges, rowCount: payload.rowCount)
     let measuredSize = measuredHostedListSize(
       for: payload,
       childMeasurements: measurements,
       sourceIndices: sourceIndices,
       retainedTallRowHeights: plan.retainedTallRowHeights,
-      proposal: effectiveProposal
+      hiddenSeparatorCount: hidden.count, proposal: effectiveProposal
     )
     let listLayout = payload.style.visibleListLayout(
       for: payload,
       in: .init(origin: .zero, size: measuredSize),
-      rowHeights: tallRowHeights,
+      rowHeights: tallRowHeights, hiddenSeparators: hidden,
       // Only set on the hint path, where `bounds` is the collection's own
       // content height rather than a viewport. Without it the line model
       // would build a display line per row of the whole dataset before
@@ -456,7 +458,7 @@ extension LayoutEngine {
       at: sourceIndices,
       into: &tallRowHeights
     )
-    let hiddenSeparators = hiddenTableSeparators(from: hiddenEdges, rowCount: source.count)
+    let hiddenSeparators = hiddenRowSeparators(from: hiddenEdges, rowCount: source.count)
     let measuredSize = measuredHostedTableSize(
       for: payload,
       childMeasurements: measurements,
@@ -584,13 +586,13 @@ extension LayoutEngine {
     }
   }
 
-  /// Hidden table separators let more rows into the window than the
+  /// Hidden row separators let more rows into the window than the
   /// one-separator-per-row estimate chose. Realized rows report their edges,
   /// so widen the realized band until it covers every row the
-  /// separator-aware line model places. Tables whose realized and retained
+  /// separator-aware line model places. Collections whose realized and retained
   /// rows hide no separator never widen.
   @inline(never)
-  private func widenWindowForHiddenTableSeparators(
+  private func widenWindowForHiddenSeparators(
     node: ResolvedNode,
     source: any IndexedChildSource,
     bounds: CellRect,
@@ -605,13 +607,12 @@ extension LayoutEngine {
     measurements: inout [MeasuredNode],
     hiddenEdges: inout [Int: HiddenRowSeparatorEdges]
   ) {
-    guard case .table(let payload) = node.drawPayload else { return }
     for (index, child) in zip(sourceIndices, children) {
       recordHiddenRowSeparatorEdges(of: child, at: index, into: &hiddenEdges)
     }
     while let lower = sourceIndices.first, let upper = sourceIndices.last,
-      let covered = hiddenSeparatorTableWindow(
-        payload: payload, bounds: bounds, count: source.count, hint: hint,
+      let covered = hiddenSeparatorWindow(
+        node: node, bounds: bounds, count: source.count, hint: hint,
         measuredWindow: measuredWindow, rowStride: rowStride,
         tallRowHeights: tallRowHeights, hiddenEdges: hiddenEdges),
       covered.lowerBound < lower || covered.upperBound > upper + 1
@@ -631,7 +632,7 @@ extension LayoutEngine {
     }
   }
 
-  /// The hidden separator edges the previous frame recorded for this table,
+  /// The hidden separator edges the previous frame recorded for this collection,
   /// on the same currency terms as ``retainedTallRowHeights(for:source:passContext:)``.
   private func retainedHiddenRowSeparatorEdges(
     for node: ResolvedNode,
@@ -673,10 +674,10 @@ extension LayoutEngine {
     edges[index] = edge.top || edge.bottom ? edge : nil
   }
 
-  /// The rows a table's separator-aware line model places for this pass: the
+  /// The rows a collection's separator-aware line model places for this pass: the
   /// visible rows of the finite line model, or the hint window.
-  private func hiddenSeparatorTableWindow(
-    payload: TablePayload,
+  private func hiddenSeparatorWindow(
+    node: ResolvedNode,
     bounds: CellRect,
     count: Int,
     hint: MeasureViewportHint?,
@@ -685,16 +686,26 @@ extension LayoutEngine {
     tallRowHeights: [Int: Int],
     hiddenEdges: [Int: HiddenRowSeparatorEdges]
   ) -> Range<Int>? {
-    let hidden = hiddenTableSeparators(from: hiddenEdges, rowCount: count)
+    let hidden = hiddenRowSeparators(from: hiddenEdges, rowCount: count)
     guard !hidden.isEmpty else { return nil }
     if measuredWindow != nil {
       return hostedCollectionHintWindow(
         hint: hint, count: count, rowStride: rowStride, tallRowHeights: tallRowHeights,
         hiddenSeparators: hidden)
     }
-    let visible = DrawExtractor().visibleTableLayout(
-      for: payload, in: bounds, rowHeights: tallRowHeights, hiddenSeparators: hidden
-    ).lines.compactMap(\.rowIndex)
+    let visible: [Int]
+    switch node.drawPayload {
+    case .list(let payload):
+      visible = payload.style.visibleListLayout(
+        for: payload, in: bounds, rowHeights: tallRowHeights, hiddenSeparators: hidden
+      ).lines.compactMap(\.rowIndex)
+    case .table(let payload):
+      visible = DrawExtractor().visibleTableLayout(
+        for: payload, in: bounds, rowHeights: tallRowHeights, hiddenSeparators: hidden
+      ).lines.compactMap(\.rowIndex)
+    default:
+      return nil
+    }
     let window = finiteHostedCollectionWindow(visibleIndices: visible, count: count)
     guard let first = window.first, let last = window.last else { return nil }
     return first..<(last + 1)
