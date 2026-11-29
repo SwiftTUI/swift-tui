@@ -1885,8 +1885,8 @@ struct AsyncFrameTailRenderingTests {
     #expect(rows.allSatisfy { $0["stale_frame_policy"] != "cancel_pending_before_start" })
   }
 
-  @Test("stale completed visual-only frame drops before commit")
-  func staleCompletedVisualOnlyFrameDropsBeforeCommit() async throws {
+  @Test("stale completed visual-only frame drops before commit", arguments: [false, true])
+  func staleCompletedVisualOnlyFrameDropsBeforeCommit(disjointReaders: Bool) async throws {
     let rootIdentity = testIdentity("AsyncCompletedVisualOnlyDropRoot")
     let gate = AsyncFrameTailBlockingGate()
     let renderer = DefaultRenderer()
@@ -1902,6 +1902,8 @@ struct AsyncFrameTailRenderingTests {
       try? FileManager.default.removeItem(at: diagnosticsURL)
     }
 
+    let scheduler = FrameScheduler()
+    let writes = DropReaderBindings()
     let inputReader = InjectedTerminalInputReader()
     let terminal = AsyncFrameTailTerminalHost()
     let stateContainer = StateContainer(
@@ -1913,24 +1915,12 @@ struct AsyncFrameTailRenderingTests {
       renderer: renderer,
       presentationSurface: terminal,
       terminalInputReader: inputReader,
-      scheduler: FrameScheduler(),
+      scheduler: scheduler,
       stateContainer: stateContainer,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
-        if keyPress == KeyPress(.character("i")) {
-          stateContainer.mutate { value in
-            value += 1
-          }
-          return .handled
-        }
-        if keyPress == KeyPress(.character("c"), modifiers: .ctrl) {
-          return .exit(.userExit(keyPress))
-        }
-        return .ignored
-      },
       proposal: terminal.proposal,
       viewBuilder: { value, _ in
-        AsyncSkippedVisualOnlyView(value: value)
+        DropReaderScene(value: value, bindings: disjointReaders ? writes : nil)
       }
     )
     runLoop.frameSink = TSVFileSink(path: diagnosticsURL.path)
@@ -1947,11 +1937,18 @@ struct AsyncFrameTailRenderingTests {
       })
     )
 
-    #expect(terminal.frames.contains { $0.contains("visual 0") })
+    let initial = disjointReaders ? "left 0" : "visual 0"
+    let intermediate = disjointReaders ? "left 1" : "visual 1"
+    #expect(terminal.frames.contains { $0.contains(initial) })
 
-    stateContainer.replace(with: 1)
-    runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    let eventPump = RunLoop<Int, AsyncSkippedVisualOnlyView>.EventPump(
+    if disjointReaders {
+      try #require(writes.left).wrappedValue = 1
+    } else {
+      stateContainer.replace(with: 1)
+      scheduler.requestInvalidation(of: [rootIdentity])
+    }
+    let firstIdentities = scheduler.pendingInvalidatedIdentities
+    let eventPump = RunLoop<Int, DropReaderScene>.EventPump(
       stream: AsyncStream { continuation in
         continuation.finish()
       },
@@ -1971,10 +1968,15 @@ struct AsyncFrameTailRenderingTests {
     try await valueWithTimeout {
       await gate.waitUntilBlocked()
     }
-    #expect(terminal.frames.contains { $0.contains("visual 1") } == false)
+    #expect(terminal.frames.contains { $0.contains(intermediate) } == false)
 
-    stateContainer.replace(with: 2)
-    runLoop.scheduler.requestInvalidation(of: [rootIdentity])
+    if disjointReaders {
+      try #require(writes.right).wrappedValue = 1
+    } else {
+      stateContainer.replace(with: 2)
+      scheduler.requestInvalidation(of: [rootIdentity])
+    }
+    let newerIdentities = scheduler.pendingInvalidatedIdentities
     try await waitUntil {
       runLoop.scheduler.hasPendingFrame(at: .now())
     }
@@ -1984,12 +1986,19 @@ struct AsyncFrameTailRenderingTests {
     }
 
     #expect(renderedFrames == 2)
-    #expect(stateContainer.state == 2)
-    #expect(terminal.frames.contains { $0.contains("visual 1") } == false)
-    #expect(terminal.frames.last?.contains("visual 2") == true)
-
     let diagnostics = try String(contentsOf: diagnosticsURL, encoding: .utf8)
     let rows = diagnosticRows(diagnostics)
+    if disjointReaders {
+      #expect(!firstIdentities.isEmpty && !newerIdentities.isEmpty)
+      #expect(firstIdentities.isDisjoint(with: newerIdentities))
+      #expect(rows.last?["invalidated"] == String(firstIdentities.union(newerIdentities).count))
+      #expect(terminal.frames.last?.contains("left 1") == true)
+      #expect(terminal.frames.last?.contains("right 1") == true)
+    } else {
+      #expect(stateContainer.state == 2)
+      #expect(terminal.frames.contains { $0.contains("visual 1") } == false)
+      #expect(terminal.frames.last?.contains("visual 2") == true)
+    }
     #expect(
       rows.contains { row in
         row["tail_job_state"] == "dropped_completed"
@@ -3832,6 +3841,42 @@ private struct AsyncFrameTailAnimatedOffsetView: View {
       .id(testIdentity("AsyncFrameTailAnimatedOffsetValue"))
       .offset(x: value * 4, y: 0)
   }
+}
+
+@MainActor
+private final class DropReaderBindings {
+  var left: Binding<Int>?
+  var right: Binding<Int>?
+}
+
+private struct DropReaderScene: View {
+  let value: Int
+  let bindings: DropReaderBindings?
+  var body: some View {
+    if let bindings {
+      VStack {
+        DropReader(name: "left", bind: { bindings.left = $0 })
+        DropReader(name: "right", bind: { bindings.right = $0 })
+      }
+    } else {
+      AsyncSkippedVisualOnlyView(value: value)
+    }
+  }
+}
+
+private struct DropReader: View {
+  let name: String
+  let bind: @MainActor (Binding<Int>) -> Void
+  @State private var value = 0
+  var body: some View {
+    let _ = bind($value)
+    DropReaderLabel(text: "\(name) \(value)")
+  }
+}
+
+private struct DropReaderLabel: View {
+  var text: String
+  var body: some View { Text(text) }
 }
 
 private struct AsyncSkippedVisualOnlyView: View {

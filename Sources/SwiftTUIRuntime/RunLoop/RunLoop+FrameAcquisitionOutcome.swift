@@ -67,6 +67,7 @@ extension RunLoop {
       consecutivePreStartCancelCount = 0
       reportRuntimeIssues(renderOutcome.runtimeIssues)
       deferCarriedLifecycle(convergence.lifecycleCarryForward)
+      replayCancelledFrameIntent(scheduledFrame)
       emitDroppedCompletedFrame(
         renderedFrames: renderedFrames,
         scheduledFrame: scheduledFrame,
