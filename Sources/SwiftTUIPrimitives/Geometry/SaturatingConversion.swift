@@ -153,6 +153,24 @@ extension SaturatingConversion {
   package static func clamped(_ duration: Duration) -> Duration {
     min(max(duration, .zero - durationBound), durationBound)
   }
+
+  /// `duration` in seconds, read through `clamped(_:)`: a duration past
+  /// ±`durationBound` reads as the bound instead of trapping in
+  /// `components`. Inside the bound the result is the whole seconds plus the
+  /// fraction, each converted to `Double`.
+  package static func seconds(_ duration: Duration) -> Double {
+    let components = clamped(duration).components
+    return Double(components.seconds) + Double(components.attoseconds) / 1e18
+  }
+
+  /// `duration` in attoseconds, read through `clamped(_:)` like
+  /// `seconds(_:)`. A bounded duration's seconds and fraction fit exactly in
+  /// `Int128`.
+  package static func attoseconds(_ duration: Duration) -> Int128 {
+    let components = clamped(duration).components
+    return Int128(components.seconds) * 1_000_000_000_000_000_000
+      + Int128(components.attoseconds)
+  }
 }
 
 /// Clipping of continuous line segments before their endpoints are converted

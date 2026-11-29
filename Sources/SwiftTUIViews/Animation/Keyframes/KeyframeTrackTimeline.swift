@@ -68,11 +68,14 @@ package struct KeyframeTrackTimeline<Value: Animatable> {
       case .linear, .cubic:
         duration = spec.duration ?? .zero
       }
-      durations.append(max(duration, .zero))
+      // A caller's duration can be longer than `Duration.components` can
+      // express, and a sum of such durations can overflow `Duration`. Each
+      // one, and every keyframe time, saturates at the conversion bound.
+      durations.append(SaturatingConversion.clamped(max(duration, .zero)))
     }
     var times: [Duration] = [.zero]
     for duration in durations {
-      times.append(times[times.count - 1] + duration)
+      times.append(SaturatingConversion.adding(times[times.count - 1], duration))
     }
 
     // Catmull-Rom tangents (value per second) at every keyframe: rest at the

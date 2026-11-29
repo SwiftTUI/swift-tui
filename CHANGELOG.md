@@ -16,6 +16,13 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
   method editor (IME) confirmation in native editors (STUI-1537). The
   `swifttui.companion/1` profile is unchanged.
 
+### Fixed
+
+- A `Duration` longer than `Int64.max` seconds no longer traps the animation
+  APIs that take one. Animation curves, springs, keyframes, `delay(_:)`,
+  `logicallyComplete(after:)`, timeline schedules, and
+  `Duration.totalSeconds` treat it as 2^62 seconds (STUI-1360).
+
 ## [0.26.0] - 2026-11-28
 
 ### Breaking change for custom WebHost clients

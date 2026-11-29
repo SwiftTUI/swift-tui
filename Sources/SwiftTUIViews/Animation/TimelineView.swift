@@ -79,7 +79,9 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Hashable, Sendable {
       "PeriodicTimelineSchedule interval must be > 0"
     )
     self.startInstant = startInstant
-    self.interval = interval
+    // Every emitted instant is a sum of intervals, so a caller's interval
+    // saturates at the conversion bound instead of overflowing one.
+    self.interval = SaturatingConversion.clamped(interval)
   }
 
   public func entries(
@@ -149,7 +151,7 @@ public struct AnimationTimelineSchedule: TimelineSchedule, Hashable, Sendable {
         "AnimationTimelineSchedule minimumInterval must be > 0"
       )
     }
-    self.minimumInterval = minimumInterval
+    self.minimumInterval = minimumInterval.map(SaturatingConversion.clamped)
     self.paused = paused
   }
 
@@ -448,17 +450,20 @@ extension Duration {
   /// Useful for animation-phase math where Double trig/modulo is
   /// natural. Conversion rounds to the precision available in `Double`;
   /// use Duration arithmetic for exact grid alignment.
+  ///
+  /// A duration past 2^62 seconds in either direction, about 146 billion
+  /// years, reads as that bound: `Duration.components` traps past
+  /// `Int64.max` seconds, and this conversion saturates instead.
   public var totalSeconds: Double {
-    Double(components.seconds)
-      + Double(components.attoseconds) / 1_000_000_000_000_000_000
+    SaturatingConversion.seconds(self)
   }
 }
 
 extension Duration {
-  /// Int64 seconds plus fractional attoseconds fit exactly in Int128.
+  /// The duration in attoseconds, saturating like ``totalSeconds``. Int64
+  /// seconds plus fractional attoseconds fit exactly in Int128.
   package var attosecondCount: Int128 {
-    Int128(components.seconds) * 1_000_000_000_000_000_000
-      + Int128(components.attoseconds)
+    SaturatingConversion.attoseconds(self)
   }
 
   package init(attosecondCount: Int128) {

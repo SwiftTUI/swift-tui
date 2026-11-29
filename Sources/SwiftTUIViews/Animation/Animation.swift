@@ -201,7 +201,9 @@ public struct Animation: Equatable, Hashable, Sendable {
       delay: delayDuration,
       speed: speedMultiplier,
       repeatBehavior: repeatBehavior,
-      logicalDuration: duration
+      // The completion deadline is this duration past the start instant, so
+      // it saturates like a delay does.
+      logicalDuration: SaturatingConversion.clamped(duration)
     )
   }
 
@@ -397,9 +399,10 @@ public struct Animation: Equatable, Hashable, Sendable {
     return SaturatingConversion.duration(delayed, scaledBy: speedMultiplier)
   }
 
+  /// `duration` in seconds. A caller's duration can be longer than
+  /// `Duration.components` can express, so it is read saturating.
   static func durationSeconds(_ duration: Duration) -> Double {
-    let components = duration.components
-    return Double(components.seconds) + Double(components.attoseconds) / 1e18
+    SaturatingConversion.seconds(duration)
   }
 
   /// Wraps this animation for transport through Core's AnimationBox.

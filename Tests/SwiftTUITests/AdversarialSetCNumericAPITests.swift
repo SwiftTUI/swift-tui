@@ -168,6 +168,189 @@ struct AdversarialSetCNumericAPITests {
     #expect(animation.evaluate(elapsed: .seconds(1)) == 0)
   }
 
+  // MARK: - STUI-1360: caller durations past Int64.max seconds
+
+  /// STUI-1360: every animation API that takes a caller `Duration` accepts
+  /// one that `Duration.components` cannot express. Both are valid
+  /// `Duration` values, as is the negative one.
+  @Test func callerDurationsPastInt64MaxSecondsDoNotTrap() async {
+    await #expect(processExitsWith: .success) {
+      let unreadable: [Duration] = [
+        .seconds(1e19), .seconds(Int64.max) + .seconds(1), .zero - .seconds(1e19),
+      ]
+      for duration in unreadable {
+        _ = duration.totalSeconds
+        let animations: [Animation] = [
+          .linear(duration: duration), .easeIn(duration: duration),
+          .easeOut(duration: duration), .easeInOut(duration: duration),
+          .timingCurve(0.2, 0, 0.8, 1, duration: duration),
+          .timingCurve(.easeInOut, duration: duration),
+          .spring(duration: duration), .smooth(duration: duration),
+          .snappy(duration: duration), .bouncy(duration: duration),
+          .spring(Spring(duration: duration)),
+          .linear(duration: .seconds(1)).delay(duration),
+          .linear(duration: .seconds(1)).logicallyComplete(after: duration),
+          .linear(duration: duration).repeatCount(3),
+          .linear(duration: duration).repeatForever(),
+          .linear(duration: duration).speed(2),
+        ]
+        for animation in animations {
+          _ = animation.evaluate(elapsed: .seconds(1))
+          _ = animation.totalDuration
+          _ = animation.velocity(elapsed: .seconds(1), state: AnimationState())
+        }
+
+        let springs = [
+          Spring(duration: duration), .smooth(duration: duration),
+          .snappy(duration: duration), .bouncy(duration: duration),
+        ]
+        for spring in springs + [Spring()] {
+          _ = spring.settlingDuration
+          for time in [Duration.seconds(1), duration] {
+            _ = spring.value(target: 1.0, time: time)
+            _ = spring.velocity(target: 1.0, time: time)
+            _ = spring.value(fromValue: 0.0, toValue: 1.0, initialVelocity: 0.5, time: time)
+            _ = spring.velocity(fromValue: 0.0, toValue: 1.0, initialVelocity: 0.5, time: time)
+          }
+        }
+
+        let timeline = KeyframeTimeline(initialValue: 0.0) {
+          LinearKeyframe(1.0, duration: duration)
+          CubicKeyframe(2.0, duration: duration)
+          SpringKeyframe(3.0, duration: duration)
+          MoveKeyframe(4.0)
+          SpringKeyframe(5.0, spring: Spring(duration: duration))
+          LinearKeyframe(6.0, duration: duration)
+        }
+        _ = timeline.duration.components
+        for progress in [-1, 0, 0.25, 0.5, 1, 2] {
+          _ = timeline.value(progress: progress)
+        }
+        for time in [Duration.zero, .seconds(1), duration] {
+          _ = timeline.value(time: time)
+        }
+        // More keyframes than `Duration` can add up.
+        let track = KeyframeTrackTimeline(
+          initialValue: 0.0,
+          specs: (1...40).map {
+            KeyframeSegmentSpec(to: Double($0), duration: duration, kind: .linear(.linear))
+          })
+        _ = track.duration.components
+        _ = track.value(at: duration)
+        _ = track.velocity(at: .seconds(1))
+
+        guard duration > .zero else { continue }
+        let start = MonotonicInstant(offset: .seconds(5))
+        var periodic = PeriodicTimelineSchedule(from: .init(offset: .zero), by: duration)
+          .entries(from: start, mode: .normal)
+        _ = periodic.next()
+        _ = periodic.next()
+        var animated = AnimationTimelineSchedule(minimumInterval: duration)
+          .entries(from: start, mode: .normal)
+        _ = animated.next()
+        _ = animated.next()
+      }
+    }
+  }
+
+  /// STUI-1360: `totalSeconds` saturates at the conversion bound in both
+  /// directions and is exact inside it.
+  @Test func totalSecondsSaturatesPastTheConversionBound() {
+    let bound = Double(SaturatingConversion.durationBoundSeconds)
+    #expect(Duration.seconds(1e19).totalSeconds == bound)
+    #expect((Duration.seconds(Int64.max) + .seconds(1)).totalSeconds == bound)
+    #expect((Duration.zero - .seconds(1e19)).totalSeconds == -bound)
+    #expect(SaturatingConversion.durationBound.totalSeconds == bound)
+    #expect(Duration.milliseconds(1_500).totalSeconds == 1.5)
+    #expect(Duration.milliseconds(-250).totalSeconds == -0.25)
+    #expect(Duration.seconds(Int64(1) << 40).totalSeconds == Double(Int64(1) << 40))
+    #expect(Duration.zero.totalSeconds == 0)
+    let attosecondsPerSecond: Int128 = 1_000_000_000_000_000_000
+    #expect(
+      SaturatingConversion.attoseconds(.seconds(1e19)) == (Int128(1) << 62) * attosecondsPerSecond)
+    #expect(SaturatingConversion.attoseconds(.milliseconds(1_500)) == 1_500_000_000_000_000_000)
+  }
+
+  /// STUI-1360: an animation whose duration `components` cannot express
+  /// evaluates as one that lasts the conversion bound. A readable duration
+  /// evaluates as before.
+  @Test func unreadableAnimationDurationsEvaluateAtTheBound() throws {
+    for duration in [Duration.seconds(1e19), .seconds(Int64.max) + .seconds(1)] {
+      let linear = Animation.linear(duration: duration)
+      let progress = try #require(linear.evaluate(elapsed: .seconds(1)))
+      #expect(progress >= 0 && progress < 1e-15)
+      #expect(linear.totalDuration == SaturatingConversion.durationBound)
+      #expect(linear.repeatCount(3).totalDuration == SaturatingConversion.durationBound)
+
+      let spring = try #require(Animation.spring(duration: duration).evaluate(elapsed: .seconds(1)))
+      #expect(abs(spring) < 1e-9)
+      #expect(Spring(duration: duration).duration == duration)
+      #expect(abs(Spring(duration: duration).value(target: 1.0, time: .seconds(1))) < 1e-9)
+
+      let logical = Animation.linear(duration: .seconds(1)).logicallyComplete(after: duration)
+      #expect(logical.logicalDuration == SaturatingConversion.durationBound)
+    }
+    let readable = try #require(
+      Animation.linear(duration: .seconds(2)).evaluate(elapsed: .milliseconds(500)))
+    #expect(abs(readable - 0.25) < 1e-9)
+    #expect(
+      Animation.linear(duration: .seconds(1)).logicallyComplete(after: .seconds(3)).logicalDuration
+        == .seconds(3))
+  }
+
+  /// STUI-1360: a keyframe whose duration `components` cannot express lasts
+  /// the conversion bound, so a progress still samples that fraction of it,
+  /// and keyframe times stop at the bound instead of overflowing.
+  @Test func unreadableKeyframeDurationsSaturate() {
+    for duration in [Duration.seconds(1e19), .seconds(Int64.max) + .seconds(1)] {
+      let timeline = KeyframeTimeline(initialValue: 0.0) {
+        LinearKeyframe(1.0, duration: duration)
+      }
+      #expect(timeline.duration == SaturatingConversion.durationBound)
+      #expect(timeline.value(progress: 0) == 0)
+      #expect(abs(timeline.value(progress: 0.5) - 0.5) < 1e-6)
+      #expect(timeline.value(progress: 1) == 1)
+      #expect(timeline.value(time: duration) == 1)
+      #expect(timeline.value(time: .zero - duration) == 0)
+
+      let track = KeyframeTrackTimeline(
+        initialValue: 0.0,
+        specs: (1...40).map {
+          KeyframeSegmentSpec(to: Double($0), duration: duration, kind: .linear(.linear))
+        })
+      #expect(track.duration == SaturatingConversion.durationBound)
+      #expect(track.value(at: duration) == 40)
+      #expect(track.segments.allSatisfy { $0.startTime <= SaturatingConversion.durationBound })
+    }
+    let readable = KeyframeTimeline(initialValue: 0.0) {
+      LinearKeyframe(1.0, duration: .seconds(2))
+      LinearKeyframe(3.0, duration: .seconds(2))
+    }
+    #expect(readable.duration == .seconds(4))
+    #expect(abs(readable.value(time: .seconds(3)) - 2) < 1e-6)
+  }
+
+  /// STUI-1360: a timeline schedule keeps a caller's interval inside the
+  /// conversion bound, so the instants it emits stay readable.
+  @Test func unreadableTimelineIntervalsSaturate() throws {
+    for interval in [Duration.seconds(1e19), .seconds(Int64.max) + .seconds(1)] {
+      let periodic = PeriodicTimelineSchedule(from: .init(offset: .zero), by: interval)
+      #expect(periodic.interval == SaturatingConversion.durationBound)
+      var entries = periodic.entries(from: .init(offset: .seconds(5)), mode: .normal)
+      let next = entries.next()
+      let first = try #require(next)
+      #expect(first.offset == SaturatingConversion.durationBound)
+      #expect(first.offset.components.seconds == Int64(1) << 62)
+
+      let animated = AnimationTimelineSchedule(minimumInterval: interval)
+      #expect(animated.minimumInterval == SaturatingConversion.durationBound)
+    }
+    #expect(
+      PeriodicTimelineSchedule(from: .init(offset: .zero), by: .seconds(2)).interval == .seconds(2))
+    #expect(AnimationTimelineSchedule(minimumInterval: .seconds(2)).minimumInterval == .seconds(2))
+    #expect(AnimationTimelineSchedule().minimumInterval == nil)
+  }
+
   /// STUI-758: the toast's deadline. `nil`, a non-positive value, NaN,
   /// infinity and a finite value beyond the representable bound arm none;
   /// any other value is that many seconds.
