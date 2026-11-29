@@ -3238,243 +3238,273 @@ var AccessibilityTreeMounter = class {
     let element = document.createElement(tag);
     if (!node.actionTarget || !this.sendAction)
       return element;
-    let current = () => this.nodesById.get(node.id) === element ? this.modelsById.get(node.id) : void 0, send = (request) => {
-      let model = current(), semanticFocus = request.action === "accessibilityFocus" || request.action === "accessibilityBlur";
-      if (this.presenting || !model?.actionTarget || model.isEnabled === !1 && !semanticFocus || model.properties?.readOnly === !0 && request.action !== "focus" && request.action !== "selectText" && !semanticFocus || !model.actions?.includes(request.action))
+    let control = {
+      id: node.id,
+      element,
+      tag
+    }, presentsSelection = !!node.selection;
+    if (this.listenForFocus(control, presentsSelection), presentsSelection)
+      return this.listenForNativeSelection(control), element;
+    if (this.listenForActivation(control), element.addEventListener("keydown", (event) => this.handleKeyDown(control, event)), tag !== "div")
+      this.listenForNativeEditing(control);
+    return element;
+  }
+  currentModel(control) {
+    return this.nodesById.get(control.id) === control.element ? this.modelsById.get(control.id) : void 0;
+  }
+  sendControlAction(control, request) {
+    let model = this.currentModel(control);
+    if (this.presenting || !model?.actionTarget || !acceptsAction(model, request.action))
+      return;
+    let requestID = this.requests.issue(model.actionTarget);
+    this.trackReply(control, request.action, requestID), this.sendAction?.(model.actionTarget, request, String(requestID));
+  }
+  trackReply(control, action, requestID) {
+    if (action === "selectText")
+      this.pendingTextRanges.set(control.element, requestID);
+    else if (action === "setValue" || action === "editText")
+      this.pendingTextRanges.delete(control.element), this.pendingValues.set(control.id, requestID);
+    if (action === "focus" || action === "activate" && this.pendingFocus?.id === control.id) {
+      if (this.pendingFocus)
+        this.requests.cancel(this.pendingFocus.requestID);
+      this.pendingFocus = {
+        id: control.id,
+        requestID
+      };
+    }
+  }
+  listenForFocus(control, presentsSelection) {
+    let { element } = control;
+    element.addEventListener(presentsSelection ? "focusin" : "focus", () => {
+      this.sendControlAction(control, { action: "focus" }), this.sendControlAction(control, { action: "accessibilityFocus" });
+    }), element.addEventListener(presentsSelection ? "focusout" : "blur", (event) => {
+      if (presentsSelection && element.contains(event.relatedTarget))
         return;
-      let requestID = this.requests.issue(model.actionTarget);
-      if (request.action === "selectText")
-        this.pendingTextRanges.set(element, requestID);
-      else if (request.action === "setValue" || request.action === "editText")
-        this.pendingTextRanges.delete(element), this.pendingValues.set(node.id, requestID);
-      if (request.action === "focus" || request.action === "activate" && this.pendingFocus?.id === node.id) {
-        if (this.pendingFocus)
-          this.requests.cancel(this.pendingFocus.requestID);
-        this.pendingFocus = {
-          id: node.id,
-          requestID
-        };
-      }
-      this.sendAction?.(model.actionTarget, request, String(requestID));
-    };
-    if (element.addEventListener(node.selection ? "focusin" : "focus", () => {
-      send({ action: "focus" }), send({ action: "accessibilityFocus" });
-    }), element.addEventListener(node.selection ? "focusout" : "blur", (event) => {
-      if (node.selection && element.contains(event.relatedTarget))
+      this.sendControlAction(control, { action: "accessibilityBlur" });
+    });
+  }
+  listenForNativeSelection(control) {
+    let { element } = control;
+    keepPointerEventsLocal(element), element.addEventListener("change", (event) => {
+      event.stopPropagation();
+      let input = event.target, option = this.currentModel(control)?.selection?.options.find((option2) => option2.id === input.value);
+      if (!option?.isEnabled || input instanceof HTMLInputElement && !input.checked)
         return;
-      send({ action: "accessibilityBlur" });
-    }), node.selection) {
-      for (let type of [
-        "pointerdown",
-        "pointerup",
-        "pointermove"
-      ])
-        element.addEventListener(type, (event) => event.stopPropagation());
-      return element.addEventListener("change", (event) => {
+      this.sendControlAction(control, {
+        action: "setValue",
+        value: {
+          type: "text",
+          value: option.id
+        }
+      });
+    }), element.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab")
         event.stopPropagation();
-        let input = event.target, option = current()?.selection?.options.find((option2) => option2.id === input.value);
-        if (!option?.isEnabled || input instanceof HTMLInputElement && !input.checked)
-          return;
-        send({
+    }), element.addEventListener("click", (event) => event.stopPropagation());
+  }
+  listenForActivation(control) {
+    let { element, tag } = control;
+    if (element.addEventListener("click", (event) => {
+      if (event.stopPropagation(), tag === "a" && this.followLink(control, event))
+        return;
+      this.sendControlAction(control, { action: "activate" });
+    }), tag === "a")
+      keepPointerEventsLocal(element);
+  }
+  followLink(control, event) {
+    let model = this.currentModel(control);
+    if (model?.opensLink && model.isEnabled !== !1 && model.properties?.readOnly !== !0) {
+      if (this.openLink && model.value?.type === "text")
+        return event.preventDefault(), this.openLink(model.value.value), !0;
+      if (control.element.hasAttribute("href"))
+        return !0;
+    }
+    return event.preventDefault(), !1;
+  }
+  handleKeyDown(control, event) {
+    let model = this.currentModel(control);
+    if (this.isCompositionKey(control.element, event)) {
+      event.stopPropagation();
+      return;
+    }
+    if (!model || event.key === "Tab")
+      return;
+    let menu = this.enclosingMenu(model);
+    if (this.closeMenuOnKey(menu, event))
+      return;
+    if (event.key === "Escape")
+      return;
+    if (this.openMenuOnKey(model, event))
+      return;
+    if (this.moveWithinMenuOnKey(menu, model, event))
+      return;
+    if (this.clickAnchorOnEnter(control, event))
+      return;
+    if (this.moveBetweenTabsOnKey(model, event))
+      return;
+    if (this.blockReadOnlyDeletion(model, event))
+      return;
+    this.handleControlKey(control, model, event);
+  }
+  isCompositionKey(element, event) {
+    return this.composing.has(element) || event.isComposing || event.key === "Enter" && event.keyCode === 229;
+  }
+  closeMenuOnKey(menu, event) {
+    if (!menu || !["Escape", "ArrowLeft"].includes(event.key))
+      return !1;
+    let triggerID = menu.properties?.labelledBy?.[0];
+    if (!triggerID || !this.setMenuExpanded(this.modelsById.get(triggerID), !1))
+      return !1;
+    return event.preventDefault(), event.stopPropagation(), this.pendingMenuReturn = triggerID, !0;
+  }
+  openMenuOnKey(model, event) {
+    if (model.properties?.popup !== "menu" || ![
+      "ArrowDown",
+      "ArrowUp",
+      "ArrowRight"
+    ].includes(event.key))
+      return !1;
+    let opened = model.properties.expanded === !0;
+    if (!opened && !this.setMenuExpanded(model, !0))
+      return !1;
+    event.preventDefault(), event.stopPropagation();
+    let last = event.key === "ArrowUp", controlled = this.controlledMenu(model);
+    if (opened && controlled) {
+      let items = this.menuItems(controlled), destination = last ? items.at(-1) : items[0];
+      if (destination)
+        this.focusControl(destination);
+    } else
+      this.pendingMenu = {
+        trigger: model.id,
+        last
+      };
+    return !0;
+  }
+  controlledMenu(trigger) {
+    return trigger.properties?.controls?.map((id) => this.modelsById.get(id)).find((node) => node?.role === "menu");
+  }
+  moveWithinMenuOnKey(menu, model, event) {
+    if (!menu || ![
+      "ArrowDown",
+      "ArrowUp",
+      "Home",
+      "End"
+    ].includes(event.key))
+      return !1;
+    event.preventDefault(), event.stopPropagation();
+    let destination = this.moveRovingTabStop(this.menuItems(menu), model, event.key, "ArrowUp");
+    if (destination)
+      this.focusControl(destination);
+    return !0;
+  }
+  clickAnchorOnEnter(control, event) {
+    if (control.tag !== "a" || event.key !== "Enter")
+      return !1;
+    if (event.stopPropagation(), !control.element.hasAttribute("href"))
+      event.preventDefault(), control.element.click();
+    return !0;
+  }
+  moveBetweenTabsOnKey(model, event) {
+    if (model.role !== "tab" || ![
+      "ArrowLeft",
+      "ArrowRight",
+      "Home",
+      "End"
+    ].includes(event.key))
+      return !1;
+    event.preventDefault(), event.stopPropagation();
+    let peers = [...this.modelsById.values()].filter((node) => node.role === "tab" && node.parentId === model.parentId && this.isTabStop(node)), destination = this.moveRovingTabStop(peers, model, event.key, "ArrowLeft");
+    if (destination)
+      this.nodesById.get(destination.id)?.focus();
+    return !0;
+  }
+  moveRovingTabStop(peers, model, key, backwardKey) {
+    let index = peers.findIndex((node) => node.id === model.id), destination = peers[rovingIndex(peers.length, index, key, backwardKey)];
+    if (!destination)
+      return;
+    for (let peer of peers) {
+      let target = this.nodesById.get(peer.id);
+      if (target)
+        target.tabIndex = peer === destination ? 0 : -1;
+    }
+    return destination;
+  }
+  blockReadOnlyDeletion(model, event) {
+    if (model.properties?.readOnly !== !0 || event.key !== "Backspace" && event.key !== "Delete")
+      return !1;
+    return event.preventDefault(), event.stopPropagation(), !0;
+  }
+  handleControlKey(control, model, event) {
+    if (control.tag !== "div" && event.key === "Enter" && model.role !== "textEditor")
+      return;
+    event.stopPropagation();
+    let request = requestForKey(model, control.tag, event.key);
+    if (request)
+      event.preventDefault(), this.sendControlAction(control, request);
+  }
+  listenForNativeEditing(control) {
+    let { element } = control, input = element;
+    element.addEventListener("blur", () => {
+      if (this.composing.delete(element), this.textSelections.delete(element), this.compositionCommits.delete(element), this.currentModel(control)?.role === "secureField")
+        input.value = "";
+    }), element.addEventListener("paste", (event) => event.stopPropagation()), element.addEventListener("selectionchange", () => this.reportNativeSelection(control)), element.addEventListener("compositionstart", () => {
+      this.composing.add(element), this.compositionCommits.delete(element);
+    }), element.addEventListener("compositionend", () => {
+      if (!this.composing.delete(element))
+        return;
+      if (!this.currentModel(control))
+        return;
+      this.commitNativeValue(control), this.compositionCommits.set(element, input.value);
+    }), element.addEventListener("input", (event) => {
+      if (this.composing.has(element) || event.isComposing)
+        return;
+      let previous = this.compositionCommits.get(element);
+      if (this.compositionCommits.delete(element), previous !== void 0 && previous === input.value)
+        return;
+      this.commitNativeValue(control);
+    });
+  }
+  commitNativeValue(control) {
+    let model = this.currentModel(control);
+    if (!model)
+      return;
+    let input = control.element, value = input.value;
+    if (model.role === "slider" || model.role === "stepper") {
+      let number = Number(value);
+      if (value !== "" && Number.isFinite(number))
+        this.sendControlAction(control, {
           action: "setValue",
           value: {
-            type: "text",
-            value: option.id
+            type: "number",
+            value: number
           }
         });
-      }), element.addEventListener("keydown", (event) => {
-        if (event.key !== "Tab")
-          event.stopPropagation();
-      }), element.addEventListener("click", (event) => event.stopPropagation()), element;
-    }
-    if (element.addEventListener("click", (event) => {
-      event.stopPropagation();
-      let model = current();
-      if (tag === "a") {
-        if (model?.opensLink && model.isEnabled !== !1 && model.properties?.readOnly !== !0) {
-          if (this.openLink && model.value?.type === "text") {
-            event.preventDefault(), this.openLink(model.value.value);
-            return;
-          }
-          if (element.hasAttribute("href"))
-            return;
-        }
-        event.preventDefault();
-      }
-      send({ action: "activate" });
-    }), tag === "a")
-      for (let type of [
-        "pointerdown",
-        "pointerup",
-        "pointermove"
-      ])
-        element.addEventListener(type, (event) => event.stopPropagation());
-    if (element.addEventListener("keydown", (event) => {
-      let model = current();
-      if (!model || event.key === "Tab")
-        return;
-      let menu = this.enclosingMenu(model);
-      if (menu && ["Escape", "ArrowLeft"].includes(event.key)) {
-        let triggerID = menu.properties?.labelledBy?.[0];
-        if (triggerID && this.setMenuExpanded(this.modelsById.get(triggerID), !1)) {
-          event.preventDefault(), event.stopPropagation(), this.pendingMenuReturn = triggerID;
-          return;
-        }
-      }
-      if (event.key === "Escape")
-        return;
-      if (model.properties?.popup === "menu" && [
-        "ArrowDown",
-        "ArrowUp",
-        "ArrowRight"
-      ].includes(event.key)) {
-        let opened = model.properties.expanded === !0;
-        if (opened || this.setMenuExpanded(model, !0)) {
-          event.preventDefault(), event.stopPropagation();
-          let last = event.key === "ArrowUp", controlled = model.properties.controls?.map((id) => this.modelsById.get(id)).find((node2) => node2?.role === "menu");
-          if (opened && controlled) {
-            let items = this.menuItems(controlled), destination = last ? items.at(-1) : items[0];
-            if (destination)
-              this.focusControl(destination);
-          } else
-            this.pendingMenu = {
-              trigger: model.id,
-              last
-            };
-          return;
-        }
-      }
-      if (menu && [
-        "ArrowDown",
-        "ArrowUp",
-        "Home",
-        "End"
-      ].includes(event.key)) {
-        event.preventDefault(), event.stopPropagation();
-        let peers = this.menuItems(menu), index = peers.findIndex((node2) => node2.id === model.id), destination = peers[event.key === "Home" ? 0 : event.key === "End" ? peers.length - 1 : (index + (event.key === "ArrowUp" ? -1 : 1) + peers.length) % peers.length];
-        if (destination) {
-          for (let peer of peers) {
-            let target = this.nodesById.get(peer.id);
-            if (target)
-              target.tabIndex = peer === destination ? 0 : -1;
-          }
-          this.focusControl(destination);
-        }
-        return;
-      }
-      if (tag === "a" && event.key === "Enter") {
-        if (event.stopPropagation(), !element.hasAttribute("href"))
-          event.preventDefault(), element.click();
-        return;
-      }
-      if (model.role === "tab" && [
-        "ArrowLeft",
-        "ArrowRight",
-        "Home",
-        "End"
-      ].includes(event.key)) {
-        event.preventDefault(), event.stopPropagation();
-        let peers = [...this.modelsById.values()].filter((node2) => node2.role === "tab" && node2.parentId === model.parentId && this.isTabStop(node2)), index = peers.findIndex((node2) => node2.id === model.id), destination = peers[event.key === "Home" ? 0 : event.key === "End" ? peers.length - 1 : (index + (event.key === "ArrowLeft" ? -1 : 1) + peers.length) % peers.length];
-        if (destination) {
-          for (let peer of peers) {
-            let target = this.nodesById.get(peer.id);
-            if (target)
-              target.tabIndex = peer === destination ? 0 : -1;
-          }
-          this.nodesById.get(destination.id)?.focus();
-        }
-        return;
-      }
-      if (model.properties?.readOnly === !0 && (event.key === "Backspace" || event.key === "Delete")) {
-        event.preventDefault(), event.stopPropagation();
-        return;
-      }
-      if (tag !== "div" && event.key === "Enter" && model.role !== "textEditor")
-        return;
-      event.stopPropagation();
-      let request;
-      if (model.actions?.includes("increment") && ["ArrowRight", "ArrowUp"].includes(event.key))
-        request = { action: "increment" };
-      else if (model.actions?.includes("decrement") && ["ArrowLeft", "ArrowDown"].includes(event.key))
-        request = { action: "decrement" };
-      else if ((model.role === "slider" || model.role === "stepper") && (event.key === "Home" || event.key === "End")) {
-        let value = event.key === "Home" ? model.valueMin : model.valueMax;
-        if (value !== void 0)
-          request = {
-            action: "setValue",
-            value: {
-              type: "number",
-              value
-            }
-          };
-      } else if (tag === "div" && (event.key === "Enter" || event.key === " "))
-        request = { action: "activate" };
-      if (request)
-        event.preventDefault(), send(request);
-    }), tag !== "div") {
-      element.addEventListener("blur", () => {
-        if (this.composing.delete(element), this.textSelections.delete(element), this.compositionCommits.delete(element), current()?.role === "secureField")
-          element.value = "";
-      }), element.addEventListener("paste", (event) => event.stopPropagation());
-      let commit = () => {
-        let model = current();
-        if (!model)
-          return;
-        let value = element.value;
-        if (model.role === "slider" || model.role === "stepper") {
-          let number = Number(value);
-          if (value !== "" && Number.isFinite(number))
-            send({
-              action: "setValue",
-              value: {
-                type: "number",
-                value: number
-              }
-            });
-        } else if (model.actions?.includes("editText")) {
-          let selection = nativeTextSelection(element);
-          this.textSelections.set(element, selection), send({
-            action: "editText",
-            ...selection
-          });
-        } else
-          send({
-            action: "setValue",
-            value: {
-              type: "text",
-              value
-            }
-          });
-      };
-      element.addEventListener("selectionchange", () => {
-        let model = current();
-        if (this.presenting || this.composing.has(element) || document.activeElement !== element || !model?.actions?.includes("selectText"))
-          return;
-        let selection = nativeTextSelection(element), previous = this.textSelections.get(element);
-        if (previous?.text === selection.text && previous.anchor === selection.anchor && previous.head === selection.head)
-          return;
-        this.textSelections.set(element, selection), send({
-          action: "selectText",
-          ...selection
-        });
-      }), element.addEventListener("compositionstart", () => {
-        this.composing.add(element), this.compositionCommits.delete(element);
-      }), element.addEventListener("compositionend", () => {
-        if (!this.composing.delete(element))
-          return;
-        if (!current())
-          return;
-        commit(), this.compositionCommits.set(element, element.value);
-      }), element.addEventListener("input", (event) => {
-        if (this.composing.has(element) || event.isComposing)
-          return;
-        let previous = this.compositionCommits.get(element);
-        if (this.compositionCommits.delete(element), previous !== void 0 && previous === element.value)
-          return;
-        commit();
+    } else if (model.actions?.includes("editText")) {
+      let selection = nativeTextSelection(input);
+      this.textSelections.set(control.element, selection), this.sendControlAction(control, {
+        action: "editText",
+        ...selection
       });
-    }
-    return element;
+    } else
+      this.sendControlAction(control, {
+        action: "setValue",
+        value: {
+          type: "text",
+          value
+        }
+      });
+  }
+  reportNativeSelection(control) {
+    let { element } = control, model = this.currentModel(control);
+    if (this.presenting || this.composing.has(element) || document.activeElement !== element || !model?.actions?.includes("selectText"))
+      return;
+    let selection = nativeTextSelection(element), previous = this.textSelections.get(element);
+    if (previous?.text === selection.text && previous.anchor === selection.anchor && previous.head === selection.head)
+      return;
+    this.textSelections.set(element, selection), this.sendControlAction(control, {
+      action: "selectText",
+      ...selection
+    });
   }
   applyNodeAttributes(element, node, metrics, parent) {
     if (element.id = `swifttui-a11y-${this.domIdentity}-${stableDOMId(node.id)}`, element.dataset.accessibilityId = node.wireId, this.keysByElement.set(element, node.id), element.tabIndex = this.isTabStop(node) ? 0 : -1, element.tagName === "A") {
@@ -3585,6 +3615,55 @@ var AccessibilityTreeMounter = class {
     content.setAttribute("role", "img"), content.setAttribute("aria-label", message), this.announcerElement.replaceChildren(content);
   }
 };
+function acceptsAction(node, action) {
+  let semanticFocus = action === "accessibilityFocus" || action === "accessibilityBlur";
+  if (node.isEnabled === !1 && !semanticFocus)
+    return !1;
+  if (node.properties?.readOnly === !0 && action !== "focus" && action !== "selectText" && !semanticFocus)
+    return !1;
+  return !!node.actions?.includes(action);
+}
+function requestForKey(node, tag, key) {
+  return stepRequest(node, key) ?? rangeEndRequest(node, key) ?? activationRequest(tag, key);
+}
+function stepRequest(node, key) {
+  if (node.actions?.includes("increment") && ["ArrowRight", "ArrowUp"].includes(key))
+    return { action: "increment" };
+  if (node.actions?.includes("decrement") && ["ArrowLeft", "ArrowDown"].includes(key))
+    return { action: "decrement" };
+}
+function rangeEndRequest(node, key) {
+  if (node.role !== "slider" && node.role !== "stepper")
+    return;
+  if (key !== "Home" && key !== "End")
+    return;
+  let value = key === "Home" ? node.valueMin : node.valueMax;
+  return value === void 0 ? void 0 : {
+    action: "setValue",
+    value: {
+      type: "number",
+      value
+    }
+  };
+}
+function activationRequest(tag, key) {
+  return tag === "div" && (key === "Enter" || key === " ") ? { action: "activate" } : void 0;
+}
+function rovingIndex(count, index, key, backwardKey) {
+  if (key === "Home")
+    return 0;
+  if (key === "End")
+    return count - 1;
+  return (index + (key === backwardKey ? -1 : 1) + count) % count;
+}
+function keepPointerEventsLocal(element) {
+  for (let type of [
+    "pointerdown",
+    "pointerup",
+    "pointermove"
+  ])
+    element.addEventListener(type, (event) => event.stopPropagation());
+}
 function supportsValueText(role) {
   return [
     "slider",
@@ -5462,7 +5541,7 @@ var WebHostSceneRuntime = class {
   }
   installInputHandlers() {
     let handleKeyDown = (event) => {
-      if (event.metaKey || event.isComposing || this.rendererKind === "dom" && event.ctrlKey && ([
+      if (event.metaKey || event.isComposing || event.key === "Enter" && event.keyCode === 229 || this.rendererKind === "dom" && event.ctrlKey && ([
         "f",
         "+",
         "=",

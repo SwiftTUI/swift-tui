@@ -28,16 +28,16 @@
       ]
     ],
     "inputs": {
-      "bun.lock": "7909907a851058db99b114cac24d081a393aeafcb8540805118d7a83d4c7209c",
-      "package.json": "708091c15bb679d81d79a201a62e0fe982697e7859b2423b54af5be1da7d412a",
+      "bun.lock": "0009f46b958e69714cab40c84554303db3e1d808ed0fd754362fd1115b2299ba",
+      "package.json": "a32ade953092d72adbf227855b12fddef719c3fe9336d9ed3596391225d8991b",
       "packages/build/index.ts": "8c036c869de26e26f2ed21038304e52bf04addfe754f99f6ef0467b054b179ca",
-      "packages/build/package.json": "2e7c5e21808451aaa150456c7bd3f516677ba4feae5826a1348044a62dc63788",
+      "packages/build/package.json": "e18a979b38493ed397e42a02691b62557b6889d954553b3dbfad6e7e515a1c71",
       "packages/build/src/build/buildBrowserBundle.ts": "500d302202f4ac963e613293e010b0b1bb46de28dc19228468285a5eb8a83b2b",
       "packages/build/src/build/copyDomFontAssets.ts": "bb1da3990eb96c7e0eea96ab94bda3c28a81302bf80f9cd0b1fa8dcf9e984f6c",
       "packages/build/src/build/runCommand.ts": "b3426209208b439a65a91bfcda00e8a8c49ced0e4da3e39280539fc11d6b4de9",
       "packages/web/cli.ts": "bb8bec8be4868f9fd5050947cb86b05e9db7b332784df6cb63e68e445b33991c",
       "packages/web/contract-profile.json": "1d67bb98f1f6707dc3d636f81536cb2368b1ad0a90c025edcebd29202f0cb672",
-      "packages/web/package.json": "d8512cc5268278f8c0631d087a933eeef3db53515809fc9ae3ffa7682827bd77"
+      "packages/web/package.json": "13db723b02ca3450e0000c4278ac7dc28a3dc98fd27a081592a15b2c795e1c45"
     },
     "profiles": [
       "swifttui.host-wire/1",
@@ -45,15 +45,15 @@
       "swifttui.companion/1"
     ]
   },
-  "builtAt": "2026-11-06T19:21:37.026965+00:00",
+  "builtAt": "2026-11-29T00:34:56.643508+00:00",
   "formatVersion": 2,
   "resources": {
-    "browser-wmpagsjp.js": "0e0e29e2dc28016843290354543e8a13a108a86d5fb8b215f0a8a5d993204478",
-    "index.html": "7f9a3b568357934b96d02cd640bd42cdd7489b25a7c69adaec9ecda489bc8e50"
+    "browser-9fp6nqpg.js": "4f08bf7d8282ae26a26e9494b3d1b4d2fb2f3924f46232a953d9394f399529f3",
+    "index.html": "33678463a16d445a744cf3b0f8f2d832b996d43cff57c3f7bddd57f41a6140f9"
   },
   "selection": "release",
-  "webDescribe": "0.21.0",
-  "webRevision": "b34bf30393529425d850fcdc360a5a7be0f7d508",
-  "webTag": "0.21.0",
-  "webTree": "79678727d157fab8820b8ab88ef57a8ca26055cd"
+  "webDescribe": "0.22.2",
+  "webRevision": "1d63f0e79a3faab50cd861a10e67c489fa8dcc13",
+  "webTag": "0.22.2",
+  "webTree": "de5c8b428cc855048064b0894266ad363802e129"
 }

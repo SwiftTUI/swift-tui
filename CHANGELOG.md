@@ -9,6 +9,13 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+### Changed
+
+- Re-vendor the WebHost browser bundle at `swift-tui-web` 0.22.2. The previous
+  bundle came from 0.21.0. The bundled browser client now preserves input
+  method editor (IME) confirmation in native editors (STUI-1537). The
+  `swifttui.companion/1` profile is unchanged.
+
 ## [0.26.0] - 2026-11-28
 
 ### Breaking change for custom WebHost clients
