@@ -37,7 +37,7 @@ The checked-in `Scripts/data/public-semantic-v1.json` preserves each engine's
 exact event order. SwiftTUI's existing disappearance-before-appearance contract
 is pinned by its lifecycle planner and Core lifecycle tests; the macOS 27
 Apple observation has the reverse order for the two replacement fixtures.
-No event sorting hides that difference. See the published divergence register.
+No event sorting hides that difference.
 
 The result stamps fixture version and source hash, framework revision, macOS,
 architecture, SDK, Xcode and Swift versions. Different OS/toolchain observations

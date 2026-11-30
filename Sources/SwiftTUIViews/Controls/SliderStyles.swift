@@ -43,8 +43,6 @@ public import SwiftTUICore
 /// Slider("Canary", value: $canary, in: 0...1)
 ///   .sliderStyle(BlockSliderStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol SliderStyle: Sendable {
   /// The view type ``makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -117,7 +115,7 @@ public struct SliderStyleConfiguration: Sendable {
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
     /// Captures `content` as the authored label of a fixture-constructed
-    /// configuration for a style test (see <doc:Testing-Styles>).
+    /// configuration for a style test.
     @_spi(StyleFixtures)
     public init<V: View>(@ViewBuilder content: @escaping @MainActor () -> V) {
       payload = CapturedSubviewPayload(content: content)
@@ -139,7 +137,7 @@ public struct SliderStyleConfiguration: Sendable {
       payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
     }
     /// Captures `content` as the value text of a fixture-constructed
-    /// configuration for a style test (see <doc:Testing-Styles>).
+    /// configuration for a style test.
     @_spi(StyleFixtures)
     public init<V: View>(@ViewBuilder content: @escaping @MainActor () -> V) {
       payload = CapturedSubviewPayload(content: content)
@@ -210,7 +208,7 @@ public struct SliderStyleConfiguration: Sendable {
   private var trackIdentity: Identity?
 
   /// Constructs the configuration from fixture state for a style test without
-  /// a live render (see <doc:Testing-Styles>).
+  /// a live render.
   ///
   /// This overload takes `canDecrement` and `canIncrement` before the
   /// interaction flags, the order ``StepperStyleConfiguration`` declares them
@@ -230,7 +228,7 @@ public struct SliderStyleConfiguration: Sendable {
   }
 
   /// Constructs the configuration from fixture state for a style test without
-  /// a live render (see <doc:Testing-Styles>).
+  /// a live render.
   ///
   /// The arguments follow this type's stored-property declaration order, with
   /// the adjustment flags after `isPressed`. Both overloads build the same

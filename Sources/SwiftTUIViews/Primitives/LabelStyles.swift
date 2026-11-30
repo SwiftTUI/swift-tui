@@ -39,8 +39,6 @@ public import SwiftTUICore
 /// Label("Save") { Text("*") }
 ///   .labelStyle(CaptionLabelStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol LabelStyle: Sendable {
   /// The view type ``LabelStyle/makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -97,8 +95,7 @@ extension LabelStyle where Self: AnyObject {
 ///
 /// A label has no interactive state, so the configuration carries no binding
 /// and no route wrapper. The framework builds this value while it resolves a
-/// ``Label``; test targets build one directly through the fixture initializer
-/// (see <doc:Testing-Styles>).
+/// ``Label``; test targets build one directly through the fixture initializer.
 public struct LabelStyleConfiguration: Sendable {
   /// The captured, authored title.
   ///
@@ -117,7 +114,7 @@ public struct LabelStyleConfiguration: Sendable {
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
 
-    /// Captures content for a style test (see <doc:Testing-Styles>).
+    /// Captures content for a style test.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   title.
@@ -147,7 +144,7 @@ public struct LabelStyleConfiguration: Sendable {
       payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
     }
 
-    /// Captures content for a style test (see <doc:Testing-Styles>).
+    /// Captures content for a style test.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   icon.
@@ -175,7 +172,7 @@ public struct LabelStyleConfiguration: Sendable {
   public var styleEnvironment: StyleEnvironmentSnapshot
 
   /// Constructs the configuration from fixture state for a style test without
-  /// a live render (see <doc:Testing-Styles>).
+  /// a live render.
   @_spi(StyleFixtures)
   public init(
     title: Title,

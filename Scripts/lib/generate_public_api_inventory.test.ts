@@ -112,7 +112,6 @@ test("CLI detects product and re-export drift even when the public symbol census
     }],
   }));
   await Bun.write(join(root, "docs/overrides.yml"), "default: canonical\n");
-  await Bun.write(join(root, "Sources/SwiftTUIViews/SwiftTUIViews.docc/Divergences-And-Gaps.md"), "# Divergences\n");
   await Bun.write(join(root, "Exports.swift"), "@_exported import SwiftTUICore\n");
   const manifest: PackageDescription = {
     products: [{ name: "Authoring", targets: ["SwiftTUIViews"], type: { library: ["automatic"] } }],

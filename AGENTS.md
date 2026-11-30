@@ -2,8 +2,7 @@
 
 Guidance for Claude Code and other agentic assistants working in this
 repository. Keep this file concise. The architecture documentation in
-[`docs/`](docs/README.md) holds internal project notes. Developer-facing guides
-live in the DocC catalogs under `Sources/`.
+[`docs/`](docs/README.md) holds internal project notes. DocC generates the API reference from Swift declarations and their comments.
 
 ## Build & Test Commands
 
@@ -74,9 +73,7 @@ The fused tail produces the seven typed phase products in order:
 resolve -> measure -> place -> semantics -> draw -> raster -> commit
 ```
 
-Full developer-facing detail lives in
-[Runtime-Render-Pipeline.md](Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Runtime-Render-Pipeline.md).
-Internal source-layout context lives in
+The pipeline and source layout are documented in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Development Guidelines
@@ -113,7 +110,7 @@ Internal source-layout context lives in
   live graph isolation from no-invalidator `DefaultRenderer` snapshots. A live
   graph uses `RunLoop` or an invalidator. Do not replace graph-scoped imperative
   state with a last-bound global fallback. See
-  [Runtime-Render-Pipeline.md](Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Runtime-Render-Pipeline.md).
+  [the frame pipeline](docs/ARCHITECTURE.md#the-frame-pipeline-in-one-paragraph).
 - For wrapper-hosted or scene-hosted regressions, reproduce against the
   composed runtime path, not just the inner view in isolation.
 - Keep terminal-output sanitization at the presentation boundary, covering both
@@ -192,7 +189,6 @@ condition-based waits instead of fixed sleeps. See
 ## Documentation
 
 [docs/README.md](docs/README.md) indexes the `HEAD`-state architecture and
-contract documentation. Developer-facing guides and per-symbol API reference
-live in the `*.docc` catalogs under `Sources/`. Maintainer development docs
+contract documentation. Maintainer development docs
 (codebase guide, build/test/release process, flake register) live in the
 `swift-tui-org` coordination repository under `docs/swift-tui/`.

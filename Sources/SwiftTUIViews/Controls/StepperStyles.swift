@@ -43,8 +43,6 @@ public import SwiftTUICore
 /// Stepper("Replicas", value: $replicas, in: 1...9)
 ///   .stepperStyle(WordStepperStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol StepperStyle: Sendable {
   /// The view type ``makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -115,7 +113,7 @@ public struct StepperStyleConfiguration: Sendable {
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
     /// Captures `content` as the authored label of a fixture-constructed
-    /// configuration for a style test (see <doc:Testing-Styles>).
+    /// configuration for a style test.
     @_spi(StyleFixtures)
     public init<V: View>(@ViewBuilder content: @escaping @MainActor () -> V) {
       payload = CapturedSubviewPayload(content: content)
@@ -137,7 +135,7 @@ public struct StepperStyleConfiguration: Sendable {
       payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
     }
     /// Captures `content` as the value text of a fixture-constructed
-    /// configuration for a style test (see <doc:Testing-Styles>).
+    /// configuration for a style test.
     @_spi(StyleFixtures)
     public init<V: View>(@ViewBuilder content: @escaping @MainActor () -> V) {
       payload = CapturedSubviewPayload(content: content)
@@ -200,7 +198,7 @@ public struct StepperStyleConfiguration: Sendable {
   private var incrementIdentity: Identity?
 
   /// Constructs the configuration from fixture state for a style test without
-  /// a live render (see <doc:Testing-Styles>).
+  /// a live render.
   ///
   /// The arguments follow this type's stored-property declaration order. Both
   /// action routes of a fixture-constructed configuration are inert: they

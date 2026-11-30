@@ -224,8 +224,6 @@ while IFS= read -r doc_file; do
 done <<'EOF'
 docs/ARCHITECTURE.md
 docs/PUBLIC-API.md
-Sources/SwiftTUIViews/SwiftTUIViews.docc/Authoring-Views.md
-Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Running-Apps.md
 EOF
 
 while IFS= read -r doc_file; do

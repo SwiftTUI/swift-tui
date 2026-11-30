@@ -1,8 +1,7 @@
 # Architecture
 
 This internal document describes the SwiftTUI modules, products, dependency
-graph, source layout, and layout model. For the rendering internals, see
-[`Runtime-Render-Pipeline.md`](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Runtime-Render-Pipeline.md). For internal execution-environment notes, see
+graph, source layout, and layout model. For execution-environment notes, see
 [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md).
 
 ## The big picture
@@ -37,8 +36,7 @@ review commands into the existing scene input stream. `SharedSceneSurface`
 delivers committed semantic frames to both reader and browser. The run loop
 correlates terminal action responses independently from browser responses.
 `TerminalHost` retains normal scrollback in reader mode and restores its saved
-terminal settings on mode changes and exit. See the
-[terminal reader guide](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Terminal-Reader.md).
+terminal settings on mode changes and exit.
 
 Widget metadata uses the immutable `AccessibilityProperties` payload in
 `SwiftTUIGraph/Semantics/`. Metadata merging preserves unspecified fields; Core
@@ -614,23 +612,22 @@ Sources/
                        (value models), Draw (payload value cluster), Measure
                        (LayoutBehavior/LayoutMetadata), Animation (math)
   SwiftTUITestSupport/ Published test helpers, the run-loop test harness
-                       (RunLoopTestHarness), autonomous-workload pacing, and
-                       their DocC catalog
+                       (RunLoopTestHarness), and autonomous-workload pacing
   SwiftTUIGraph/       Resolve, Runtime, Pipeline/Scheduler, Animation (intent),
                        Semantics (regions/roles/AccessibilityAction), Geometry/AnchorTypes
   SwiftTUICore/        Measure, Place, Semantics (extractor/FocusTracker), Draw
                        (extractor), Raster, Commit, Content (text engine),
                        Styling (resolution), Pipeline (drop/elision/snapshots),
-                       Pointer  + SwiftTUICore.docc
+                       Pointer
   SwiftTUIViews/       Foundation, ViewBuilder, Primitives, Controls, Stacks,
                        Layout, State, Focus, Gestures, Collections, Modifiers,
                        NavigationViews, TabViews, Presentation, ScrollView, Shapes,
-                       Animation, Environment, GeometryReading  + .docc
+                       Animation, Environment, GeometryReading
   SwiftTUIRuntime/     RunLoop, Rendering, Scenes, Terminal, Lifecycle, Input,
-                       Accessibility, Configuration, Diagnostics  + .docc
-  SwiftTUIAnimatedImage/  Animated image playback  + .docc
-  SwiftTUI/            Convenience re-export target  + SwiftTUI.docc
-  SwiftTUIProfiling/   Activation, Sinks, CPU, Memory, Progress  + .docc
+                       Accessibility, Configuration, Diagnostics
+  SwiftTUIAnimatedImage/  Animated image playback
+  SwiftTUI/            Convenience re-export target
+  SwiftTUIProfiling/   Activation, Sinks, CPU, Memory, Progress
                        (optional opt-in profiling product)
 Platforms/             Arguments, CLI, WASI, WebHost,
                        Android, Embedding  (sources for the product targets)
@@ -694,8 +691,6 @@ intermediate phase IR remains package-only.
 The runtime drives these phases through a small **stage pipeline**
 (`head → animationInjection → latePreferenceReconciliation → fusedFrameTail →
 commit`) that decides what runs on the main actor versus a frame-tail worker.
-The full developer-facing mechanics are in
-[`Runtime-Render-Pipeline.md`](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Runtime-Render-Pipeline.md).
 
 `Lifecycle/NestedMatchedGeometryPlacement.swift` resolves co-present adoption
 dependencies in displayed coordinates. The placed overlay walk composes nested
@@ -823,15 +818,11 @@ these conditions are true:
 witnesses and observation registration currency. The gate validates them
 throughout the served subtree; fired observation callbacks stay invalid across
 checkpoint restoration. Reference-backed and other opaque state values remain
-uncovered. The normative reuse article below specifies the supported types and
-registration lifecycle.
+uncovered.
 
 `EquatableView` and `View.equatable()` remain the explicit opt-in. They make
 the author's `==` the whole comparison contract, including captured closures
 that the comparison plan would otherwise refuse.
-The complete ordering, input contracts, freshness-stamp algebra, suppression
-rules, and oracle boundaries are documented in
-[Reuse and invalidation](../Sources/SwiftTUIGraph/SwiftTUIGraph.docc/Reuse-and-Invalidation.md).
 
 ## The layout model
 
@@ -864,8 +855,7 @@ measurement/placement reuse signatures to opt into cross-frame reuse.
 
 ## Host modes and engine profiles
 
-[HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) owns the canonical host
-matrix, packaging boundaries, and per-host engine profiles. The hosts consume
+See [Hosts and Platforms](HOSTS-AND-PLATFORMS.md) for packaging boundaries. The hosts consume
 the same phase products and committed-frame contracts, but their resolve reuse,
 selective-evaluation, and stack-depth policies are not identical.
 
@@ -878,8 +868,7 @@ Code states isolation explicitly. It does not rely on inferred isolation.
 `body` trees (`DefaultRenderer.render` and `DefaultRenderer.renderAsync`) are
 `@MainActor`. The package-only `Resolver.resolve` entry point is also
 `@MainActor`. The heavy middle of the pipeline runs off the main actor on a
-frame-tail worker. The boundaries are described in
-[`Runtime-Render-Pipeline.md`](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Runtime-Render-Pipeline.md). The repo
+frame-tail worker. The repo
 forbids `@unchecked Sendable` and `nonisolated(unsafe)`. Shared mutable state
 uses honest isolation or `Synchronization` primitives.
 
@@ -936,16 +925,14 @@ uses honest isolation or `Synchronization` primitives.
 - **Oracle** — an independently evaluated invariant that exposes false reuse,
   lost work, incoherent stamps, or stranded ownership.
 
-For more information about these graph terms, see
-[Reuse and invalidation](../Sources/SwiftTUIGraph/SwiftTUIGraph.docc/Reuse-and-Invalidation.md).
+See also the [framework glossary](GLOSSARY.md).
 
 ## Design history: reuse and invalidation
 
 Dated coordination records that explain why the current reuse and invalidation
 contracts exist. They live in the `SwiftTUI/swift-tui-org` coordination root's
 `docs/reports/` tree (collaborator-only), so the paths below are intentionally
-not links. This history moved here from the published
-`SwiftTUIGraph` DocC article, which describes `HEAD` only.
+not links.
 
 - `docs/reports/2026-06-13-swifttui-invalidation-gap-analysis.md` and
   `docs/reports/2026-06-14-stage-0-frontier-publication-inventory.md`

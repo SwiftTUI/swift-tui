@@ -35,8 +35,6 @@ public import SwiftTUICore
 /// TextEditor(text: $notes)
 ///   .textEditorStyle(GutterTextEditorStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol TextEditorStyle: Sendable {
   /// The view type ``makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -111,7 +109,7 @@ public struct TextEditorStyleConfiguration: Sendable {
     ///
     /// It mirrors the live shape, a vertical scroll view over the text, with
     /// no focus stop, selection, caret, or key handling, so a style test can
-    /// render a body without a live editor (see <doc:Testing-Styles>).
+    /// render a body without a live editor.
     ///
     /// - Parameter displayText: The text the inert surface shows.
     @_spi(StyleFixtures)
@@ -163,7 +161,7 @@ public struct TextEditorStyleConfiguration: Sendable {
   /// This is the flag a style should draw a focus treatment from.
   public var focusActive: Bool { isFocused && showsFocusEffect }
 
-  /// Constructs a configuration for a style test (see <doc:Testing-Styles>).
+  /// Constructs a configuration for a style test.
   ///
   /// The arguments follow this type's stored-property declaration order. The
   /// editing slot supplied to it is inert, so the body renders without a live

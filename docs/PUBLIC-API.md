@@ -22,7 +22,7 @@ hosted-frame test synchronization and the run-loop test harness
 style-library testing contract (the
 fixture initializers on every style configuration and captured slot;
 presentation values keep ordinary public initializers because styles
-construct them — see the `Testing-Styles` DocC article). Thus, an SPI
+construct them). Thus, an SPI
 break creates a reviewable diff instead of a silent downstream failure. The inventory script generates and compares all
 three symbol files and the [product and module map](PUBLIC_MODULE_MAP.md):
 `Scripts/generate_public_api_inventory.sh`; see
@@ -48,16 +48,12 @@ Symbol classifications still govern API use, and SPI remains a separate contract
 `SwiftTUIRuntime.HotReloadExport` is a debug-only macOS/Linux development API.
 Its generic `retainedRoot` factory creates the owned payload for the terminal
 `swifttui-dev` loader without exposing `AnyView`. It is absent from release and
-WASI builds. See the [compiled reload guide](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Compiled-Hot-Reload.md)
-for the C export, ownership, dependency boundaries and diagnostic resets.
+WASI builds.
 
 The package presents a single primary authoring story: write views with the
 SwiftUI-shaped surface on `View`; use `SwiftTUI` for one-import apps and
 `SwiftTUIRuntime` for platform-neutral runtime composition; treat
-`SwiftTUICore` as pipeline and data-model infrastructure. The consumer-facing
-walkthrough of this decision is the published DocC article
-[Choosing-Modules-And-Platforms.md](../Sources/SwiftTUI/SwiftTUI.docc/Choosing-Modules-And-Platforms.md);
-do not restate it here. The policy: anything outside that shape has to justify
+`SwiftTUICore` as pipeline and data-model infrastructure. Anything outside that shape has to justify
 being public.
 
 ## The canonical surface
@@ -74,9 +70,7 @@ The canonical public surface is the API ordinary app code uses first:
   through its
   `update(in:) -> DynamicPropertyUpdateResult` contract. The context carries
   a lifetime-scoped invalidation lease for asynchronous storage, and the
-  result explicitly certifies or denies reuse. The complete authoring contract
-  lives in the DocC article
-  [Custom-Dynamic-Properties.md](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Custom-Dynamic-Properties.md).
+  result explicitly certifies or denies reuse.
 - Accessibility authoring includes `accessibilityElement(children:)` with
   `AccessibilityChildBehavior`, `accessibilitySortPriority(_:)`,
   `accessibilityRepresentation`, `accessibilityChildren`, independent
@@ -98,9 +92,7 @@ The canonical public surface is the API ordinary app code uses first:
   an external package whose library uses the whole surface with the
   `SwiftTUIViews` product alone, and runs that package's frame tests of six
   demonstration transitions and its run-loop tests of two of them, which
-  use `RunLoopTestHarness`. What a custom body does today is the *Custom
-  `Transition` bodies* entry in
-  [Divergences-And-Gaps.md](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Divergences-And-Gaps.md).
+  use `RunLoopTestHarness`.
 - Runtime integration in `SwiftTUIRuntime`: `DefaultRenderer`, `RunLoop`,
   `RuntimeConfiguration`, `App`, `Scene`, `WindowGroup`, the scene builder
   artifacts, `RenderSnapshot`, `HostedSceneSession`, `HostedRasterSurface`,
@@ -136,25 +128,17 @@ Underscored members do not reach `docs/.public-api-baseline.txt` (the symbol
 graph omits them), so the baseline cannot police this surface. `Scripts/check_public_surface_policies.sh` holds
 the `View` protocol to an allowlist so a second underscored requirement
 cannot land unreviewed, and `Scripts/check_value_type_invariant.sh` compiles
-a class conformer per protocol to prove each diagnostic still fires. The
-rationale and the invariant's consequences are the *Views, modifiers,
-styles, dynamic properties, scenes, and apps must be value types* entry in
-[Divergences-And-Gaps.md](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Divergences-And-Gaps.md).
+a class conformer per protocol to prove each diagnostic still fires.
 
 The framework intentionally exposes neither `NavigationLink` nor an
-environment dismiss command. The published rationale is the "Principled
-Omissions" section of the DocC article
-[Vision.md](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Vision.md).
+environment dismiss command. See [Principled deviations](VISION.md#principled-deviations).
 
 ## Actor isolation model
 
 The authoring surface is honestly isolated. The package does not suppress the
 concurrency checker, and it forbids `@unchecked Sendable` and
 `nonisolated(unsafe)`: shared mutable state uses explicit isolation,
-`Sendable` constraints, or `Synchronization` primitives. The consumer-facing
-description of the isolation model lives in the DocC article
-[Authoring-Views.md](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Authoring-Views.md).
-New public API must follow it: authoring protocols and `body` evaluation are
+`Sendable` constraints, or `Synchronization` primitives. In new public API, authoring protocols and `body` evaluation are
 `@MainActor`, and callback-bearing APIs declare their isolation explicitly
 rather than inheriting it accidentally.
 
@@ -289,9 +273,6 @@ previous and current frames in a shared parent and the transaction's progress.
 The stroke-style `border` accepts an isolated layer shader for its drawn stroke.
 These are supported public CPU rendering contracts.
 
-The [Cell effects guide](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Cell-Effects.md)
-gives both authoring forms and the span and enablement contracts.
-
 ## Action scopes and commands
 
 The full ActionScope/commands surface is public:
@@ -312,11 +293,7 @@ The full ActionScope/commands surface is public:
 
 ## Products
 
-The consumer-facing product matrix is the published DocC pair
-[Choosing-Modules-And-Platforms.md](../Sources/SwiftTUI/SwiftTUI.docc/Choosing-Modules-And-Platforms.md)
-and
-[Hosts-And-Platforms.md](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Hosts-And-Platforms.md);
-do not restate the matrix here. The per-product policy boundaries:
+The [public module map](PUBLIC_MODULE_MAP.md) lists the available products and supported imports.
 
 ### `SwiftTUI`
 
@@ -352,8 +329,7 @@ The environment grammar builds them.
 
 ### Platform integration products
 
-The canonical packaging and engine-profile boundaries live in the DocC article
-[Hosts-And-Platforms.md](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Hosts-And-Platforms.md).
+See [Hosts and Platforms](HOSTS-AND-PLATFORMS.md) for the packaging boundaries.
 The policy at this package boundary: runners (`SwiftTUICLI`, `SwiftTUIWASI`,
 `SwiftTUIWebHost`, `SwiftTUIWebHostCLI`) and the in-package
 `SwiftTUIAndroidHost` host ship from this package; the `SwiftUIHost` host is
@@ -370,8 +346,7 @@ SPI (`@_spi(Testing) import SwiftTUITestSupport`). It builds a view on the
 real run loop with a virtual frame clock, so a test in another package steps
 an animation or a transition frame by frame, sends keys, mouse events, pastes
 and resizes through the run loop's input dispatch, and reads each presented
-`RasterSurface`. Nothing sleeps. The developer guide is the DocC article
-[Driving-The-Run-Loop.md](../Sources/SwiftTUITestSupport/SwiftTUITestSupport.docc/Driving-The-Run-Loop.md).
+`RasterSurface`. Nothing sleeps.
 
 The harness is the whole seam. `RunLoop`'s frame clock, its package
 initializer and its frame drivers stay package-only, and the harness exposes

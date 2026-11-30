@@ -44,8 +44,6 @@ public import SwiftTUICore
 /// DisclosureGroup("Details", isExpanded: $expanded) { detail }
 ///   .disclosureGroupStyle(PlusMinusDisclosureGroupStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol DisclosureGroupStyle: Sendable {
   /// The view type ``DisclosureGroupStyle/makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -110,8 +108,7 @@ extension DisclosureGroupStyle where Self: AnyObject {
 /// so a style can place `content` unconditionally and use `isExpanded` only for
 /// spacing and glyphs. The framework builds this value while it resolves a
 /// ``DisclosureGroup``; test targets build one directly through the fixture
-/// initializer, whose trigger wrapper installs nothing (see
-/// <doc:Testing-Styles>).
+/// initializer, whose trigger wrapper installs nothing.
 public struct DisclosureGroupStyleConfiguration: Sendable {
   /// The captured authored label.
   ///
@@ -131,7 +128,7 @@ public struct DisclosureGroupStyleConfiguration: Sendable {
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
 
-    /// Captures authored content for a style fixture (see <doc:Testing-Styles>).
+    /// Captures authored content for a style fixture.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   label.
@@ -165,7 +162,7 @@ public struct DisclosureGroupStyleConfiguration: Sendable {
       payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
     }
 
-    /// Captures authored content for a style fixture (see <doc:Testing-Styles>).
+    /// Captures authored content for a style fixture.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   content.
@@ -218,7 +215,7 @@ public struct DisclosureGroupStyleConfiguration: Sendable {
   private var controlIdentity: Identity?
 
   /// Constructs the configuration from fixture state for a style test without
-  /// a live render (see <doc:Testing-Styles>).
+  /// a live render.
   ///
   /// Supply `isExpanded` as a constant or write-counting binding to exercise
   /// both states; the fixture's trigger wrapper installs no pointer route.

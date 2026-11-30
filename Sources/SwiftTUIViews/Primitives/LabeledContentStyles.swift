@@ -41,8 +41,6 @@ public import SwiftTUICore
 /// LabeledContent("Name", value: "Ada")
 ///   .labeledContentStyle(DottedLeaderLabeledContentStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol LabeledContentStyle: Sendable {
   /// The view type ``LabeledContentStyle/makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -103,7 +101,7 @@ extension LabeledContentStyle where Self: AnyObject {
 /// no interactive state, so the configuration carries no binding and no route
 /// wrapper. The framework builds this value while it resolves a
 /// ``LabeledContent``; test targets build one directly through the fixture
-/// initializer (see <doc:Testing-Styles>).
+/// initializer.
 public struct LabeledContentStyleConfiguration: Sendable {
   /// The captured, authored label.
   ///
@@ -122,7 +120,7 @@ public struct LabeledContentStyleConfiguration: Sendable {
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
 
-    /// Captures content for a style test (see <doc:Testing-Styles>).
+    /// Captures content for a style test.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   label.
@@ -153,7 +151,7 @@ public struct LabeledContentStyleConfiguration: Sendable {
         .anchored(in: accessibilityContext, slotName: "AuthoredValue")
     }
 
-    /// Captures content for a style test (see <doc:Testing-Styles>).
+    /// Captures content for a style test.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   content.
@@ -181,7 +179,7 @@ public struct LabeledContentStyleConfiguration: Sendable {
   public var styleEnvironment: StyleEnvironmentSnapshot
 
   /// Constructs the configuration from fixture state for a style test without
-  /// a live render (see <doc:Testing-Styles>).
+  /// a live render.
   @_spi(StyleFixtures)
   public init(
     label: Label,

@@ -26,7 +26,7 @@ public struct FullScreenCoverStyleConfiguration: Sendable {
 
   /// The framework's construction path, exposed to test targets through
   /// `@_spi(StyleFixtures)` so a style resolves against a fixture without a
-  /// live render (see <doc:Testing-Styles>).
+  /// live render.
   @_spi(StyleFixtures)
   public init(
     defaultPresentation: FullScreenSurfaceStylePresentation,
@@ -76,8 +76,6 @@ public struct FullScreenCoverStyleConfiguration: Sendable {
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol FullScreenCoverStyle: Sendable {
   /// The label reported in snapshots and diagnostics. Defaults to the reflected
   /// type name; the built-in pins `"FullScreenCoverStyle.automatic"`. It is

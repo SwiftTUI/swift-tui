@@ -2,10 +2,8 @@
 //
 // The analytic primitives, their `path(in:)` bridge, trim intervals, dash
 // patterns and the stroke painter each quantize geometry at a different
-// stage. The divergence register fixes the start point and direction of a
-// trimmed outline, the dash unit and the rule that a zero-opacity node paints
-// nothing; these probes check that the fill route, the path route and the
-// stroke route agree with that contract and with each other.
+// stage. These probes check that the fill, path and stroke routes agree on
+// trim direction and start point, dash units, and zero-opacity painting.
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore

@@ -50,14 +50,8 @@ makes a small number of intentional departures:
 
 ## Principled deviations
 
-The consumer-facing rationale for the deliberate API omissions (no
-`NavigationLink`, no `@Environment(\.dismiss)`, no `View.tabItem(_:)`) is
-published in the DocC article
-[About SwiftTUI](../Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Vision.md)
-(`SwiftTUIRuntime` catalog, "Principled Omissions"). That article is the
-single owner of the published rationale; do not restate it here. The
-engineering consequence for maintainers: navigation and presentation state
-must stay derivable from (and mutable through) app data, and tab chrome stays
+SwiftTUI omits `NavigationLink`, an environment dismiss command, and
+`View.tabItem(_:)`. Navigation and presentation state must stay derivable from (and mutable through) app data, and tab chrome stays
 structured value metadata rather than an arbitrary label view tree.
 
 ## In scope today
@@ -67,7 +61,7 @@ structured value metadata rather than an arbitrary label view tree.
 - A typed seven-phase render pipeline with off-main execution of the heavy
   stages.
 - The shipped host presentations and packaging boundaries recorded in the
-  canonical [host matrix](HOSTS-AND-PLATFORMS.md#canonical-host-matrix).
+  [platform notes](HOSTS-AND-PLATFORMS.md).
 - A semantic accessibility substrate that feeds each consumer.
 - Animated-image playback in the default `SwiftTUI` convenience product, with
   charts and terminal-program embedding as peer products.
@@ -83,7 +77,3 @@ structured value metadata rather than an arbitrary label view tree.
 The near-term direction is stabilizing the public surface toward a `0.9.0`
 public beta and then `1.0.0`. The project does not document speculative
 roadmaps here.
-
-The [divergence and gap register](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Divergences-And-Gaps.md)
-tracks the current distance between this vision and the shipped code. It keeps
-future goals out of the rest of the documentation.

@@ -118,7 +118,7 @@ that authorizes only static files.
   unpainted column, a painted space and the trailing column of a wide glyph.
   Sampling a glyph preserves its ink, paper, decorations and link. Indexed
   channels retain their palette slots on capable terminals and resolve to the
-  selected palette on RGB hosts. See the [cell effects guide](Sources/SwiftTUIViews/SwiftTUIViews.docc/Cell-Effects.md).
+  selected palette on RGB hosts. See the [cell effects guide](https://github.com/SwiftTUI/swift-tui/blob/0.25.0/Sources/SwiftTUIViews/SwiftTUIViews.docc/Cell-Effects.md).
 
 - A compositing shader can read the lower glyph at the current paint position.
   Region kernels can clear, copy and move whole spans with `CellEffectBuffer`.

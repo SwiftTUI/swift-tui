@@ -51,8 +51,6 @@ public import SwiftTUICore
 /// }
 /// .controlGroupStyle(NumberedControlGroupStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol ControlGroupStyle: Sendable {
   /// The view type ``ControlGroupStyle/makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -114,7 +112,7 @@ extension ControlGroupStyle where Self: AnyObject {
 /// exactly once. A control group has no interactive state of its own, so the
 /// configuration carries no binding and no route wrapper. The framework builds
 /// this value while it resolves a ``ControlGroup``; test targets build one
-/// directly through the fixture initializer (see <doc:Testing-Styles>).
+/// directly through the fixture initializer.
 public struct ControlGroupStyleConfiguration: Sendable {
   /// The captured, authored label.
   ///
@@ -132,7 +130,7 @@ public struct ControlGroupStyleConfiguration: Sendable {
       payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
     }
 
-    /// Captures content for a style test (see <doc:Testing-Styles>).
+    /// Captures content for a style test.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   label.
@@ -171,7 +169,7 @@ public struct ControlGroupStyleConfiguration: Sendable {
       }
     }
 
-    /// Captures content for a style test (see <doc:Testing-Styles>).
+    /// Captures content for a style test.
     ///
     /// A multi-statement builder produces the same distinct children a live
     /// group would hand the style, and the fixture slot carries no retention.
@@ -212,7 +210,7 @@ public struct ControlGroupStyleConfiguration: Sendable {
   public var styleEnvironment: StyleEnvironmentSnapshot
 
   /// Constructs the configuration from fixture state for a style test without
-  /// a live render (see <doc:Testing-Styles>).
+  /// a live render.
   ///
   /// - Parameters:
   ///   - label: The label slot, or `nil` to model a group declared without

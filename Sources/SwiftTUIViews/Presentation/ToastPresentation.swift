@@ -141,8 +141,6 @@ extension AnyToastStyle {
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol ToastStyle: Sendable {
   /// The label reported in snapshots and diagnostics. Defaults to the reflected
   /// type name; the built-ins pin `"ToastStyle.info"`, `"ToastStyle.success"`,
@@ -199,7 +197,7 @@ public struct ToastStyleConfiguration: Sendable {
 
   /// The framework's construction path, exposed to test targets through
   /// `@_spi(StyleFixtures)` so a style resolves against a fixture without a
-  /// live render (see <doc:Testing-Styles>).
+  /// live render.
   @_spi(StyleFixtures)
   public init(
     stackIndex: Int,
@@ -525,8 +523,7 @@ extension View {
   /// content is doing. After `duration` seconds the toast dismisses itself,
   /// setting `isPresented` back to `false` and then calling `onDismiss`.
   /// Passing `nil`, or a duration that is not positive, arms no deadline, so
-  /// the toast stays visible until the binding is cleared (see
-  /// <doc:Dismissal-Is-Data>). An infinite duration behaves like `nil`, NaN
+  /// the toast stays visible until the binding is cleared. An infinite duration behaves like `nil`, NaN
   /// like a duration that is not positive, and a finite duration of 2^62
   /// seconds or more, too long to schedule, also arms no deadline.
   ///

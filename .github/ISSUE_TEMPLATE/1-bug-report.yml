@@ -35,8 +35,7 @@ body:
         `SWIFTTUI_DEBUG=1 SWIFTTUI_DEBUG_DIR=swifttui-debug` — that writes a
         debug bundle (frame trace, diagnostics, manifest) into that directory.
         Zip it and drag it into the field above, or paste the interesting
-        parts here. Crash logs are welcome too. Finer-grained traces are in
-        the [environment-variable reference](https://swifttui.sh/docs/documentation/swifttuiruntime/environment-variables/).
+        parts here. Crash logs are welcome too.
       render: text
     validations:
       required: false

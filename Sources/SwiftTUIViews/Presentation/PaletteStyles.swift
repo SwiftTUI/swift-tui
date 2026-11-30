@@ -40,9 +40,6 @@ public import SwiftTUICore
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System>, <doc:Authoring-Styles>, and
-/// <doc:Commands-And-Key-Input>.
 public protocol PaletteStyle: Sendable {
   /// The view type ``makeBody(configuration:)`` returns, normally inferred from
   /// the body.
@@ -121,7 +118,7 @@ public struct PaletteStyleConfiguration: Sendable {
     ///
     /// The fixture form for a style test: ``route(content:)`` installs no
     /// pointer target and ``perform()`` does nothing, because no live
-    /// contribution stands behind it (see <doc:Testing-Styles>).
+    /// contribution stands behind it.
     @_spi(StyleFixtures)
     public init<ID: Hashable & Sendable>(
       id: ID, name: String, description: String? = nil, isEnabled: Bool = true
@@ -198,7 +195,7 @@ public struct PaletteStyleConfiguration: Sendable {
   /// The framework's construction path, exposed to test targets through
   /// `@_spi(StyleFixtures)` so a style's body resolves against fixture state
   /// without a live render; ``dismiss()`` and every command's
-  /// ``Command/perform()`` do nothing (see <doc:Testing-Styles>).
+  /// ``Command/perform()`` do nothing.
   @_spi(StyleFixtures)
   public init(
     title: String, commands: [Command], terminalSize: CellSize,
@@ -215,8 +212,7 @@ public struct PaletteStyleConfiguration: Sendable {
   ///
   /// Closes the palette without running a command, which is what a cancel
   /// affordance in the body should call; the declaration's binding stays the
-  /// source of truth for whether the palette is open (see
-  /// <doc:Dismissal-Is-Data>). Running a command through
+  /// source of truth for whether the palette is open. Running a command through
   /// ``Command/perform()`` already dismisses, so the two are not combined.
   /// Inert on a fixture.
   @MainActor public func dismiss() { dismissal?() }

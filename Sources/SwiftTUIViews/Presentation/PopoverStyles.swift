@@ -25,7 +25,7 @@ public struct PopoverStyleConfiguration: Sendable {
 
   /// The framework's construction path, exposed to test targets through
   /// `@_spi(StyleFixtures)` so a style resolves against a fixture without a
-  /// live render (see <doc:Testing-Styles>).
+  /// live render.
   @_spi(StyleFixtures)
   public init(
     defaultPresentation: AnchoredSurfaceStylePresentation,
@@ -79,8 +79,6 @@ public struct PopoverStyleConfiguration: Sendable {
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol PopoverStyle: Sendable {
   /// The label reported in snapshots and diagnostics. Defaults to the reflected
   /// type name; the built-in pins `"PopoverStyle.automatic"`. It is diagnostic

@@ -1080,12 +1080,7 @@ platform_exceptions:
 notes: {}
 
 # Symbols that carry a SwiftUI name with deliberately different semantics.
-# Orthogonal to the classification axis above. `--check` fails unless each
-# listed symbol is live AND named in the divergence register
-# (Sources/SwiftTUIViews/SwiftTUIViews.docc/Divergences-And-Gaps.md), so a
-# divergent surface cannot ship unrecorded and the register cannot silently
-# rot. Add a symbol here whenever a SwiftUI-named API's behavior or signature
-# departs from SwiftUI's; write the register entry in the same change.
+# Orthogonal to the classification axis above. Each symbol must be live.
 swiftui_divergent:
   - SwiftTUIViews.AccessibilityTraits
   - SwiftTUIViews.Binding

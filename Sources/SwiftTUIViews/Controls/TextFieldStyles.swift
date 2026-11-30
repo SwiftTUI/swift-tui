@@ -41,8 +41,6 @@ public import SwiftTUICore
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol TextFieldStyle: Sendable {
   /// The view type this style returns for a text field.
   associatedtype Body: View
@@ -110,8 +108,6 @@ extension TextFieldStyle {
 /// The remaining members are read-only render state the primitive resolved for
 /// this pass. ``chrome`` arrives pre-resolved, so a style that wants the
 /// built-in colors does not need to consult the theme itself.
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public struct TextFieldStyleConfiguration: Sendable {
   /// The authored label of the field, captured with its authoring scope.
   ///
@@ -133,7 +129,7 @@ public struct TextFieldStyleConfiguration: Sendable {
     }
 
     /// Captures `content` as the authored label of a fixture-constructed
-    /// configuration (see <doc:Testing-Styles>).
+    /// configuration.
     @_spi(StyleFixtures)
     public init<V: View>(
       @ViewBuilder content: @escaping @MainActor () -> V
@@ -260,7 +256,7 @@ public struct TextFieldStyleConfiguration: Sendable {
   }
 
   /// Constructs the configuration from fixture state for a style test without a
-  /// live render (see <doc:Testing-Styles>).
+  /// live render.
   ///
   /// This is also the framework's own construction path, exposed to test targets
   /// through `@_spi(StyleFixtures)`; the parameters mirror the stored properties

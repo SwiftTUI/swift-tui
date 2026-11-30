@@ -22,8 +22,6 @@ import SwiftTUICore
 /// with the selection paint when selected, and rendered disabled when the
 /// contribution is. With no commands in scope, or no match for the query, the
 /// body says so in place of the rows.
-///
-/// See <doc:Commands-And-Key-Input>.
 public struct DefaultPaletteStyle: PaletteStyle {
   /// Creates the style.
   public init() {}

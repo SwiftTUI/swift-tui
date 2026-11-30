@@ -40,8 +40,7 @@ public enum ToolbarPlacement: Hashable, Sendable {
 /// builds a body. The item views, their identities, focus stops, key handling,
 /// pointer routes, and accessibility semantics stay with the toolbar primitive.
 /// A style is tested by reading ``ToolbarStyle/itemLayout`` and
-/// ``ToolbarStyle/placement`` directly, with no fixture type involved (see
-/// <doc:Testing-Styles>).
+/// ``ToolbarStyle/placement`` directly, with no fixture type involved.
 ///
 /// The built-ins are ``DefaultTopToolbarStyle`` and
 /// ``DefaultBottomToolbarStyle``, reachable as ``ToolbarStyle/defaultTop`` and
@@ -65,9 +64,6 @@ public enum ToolbarPlacement: Hashable, Sendable {
 ///   var placement: ToolbarPlacement { .bottom }
 /// }
 /// ```
-///
-/// See <doc:Style-System>, <doc:Authoring-Styles>, and
-/// <doc:Navigation-And-Tabs>.
 public protocol ToolbarStyle: Sendable {
   /// The concrete `Layout` type that arranges the strip's items.
   ///

@@ -6,10 +6,6 @@ discussion needs it. Improve a definition when it is not clear. Example-app
 vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 `SwiftTUI/swift-tui-examples`.
 
-For the published, consumer-facing vocabulary of the reuse system, see
-[Reuse-and-Invalidation.md](../Sources/SwiftTUIGraph/SwiftTUIGraph.docc/Reuse-and-Invalidation.md);
-this file carries the sharper internal contract statements.
-
 ## Reconciliation & reuse
 
 - **Committed snapshot** — A `ViewNode` keeps its most recent committed

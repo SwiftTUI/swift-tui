@@ -57,7 +57,7 @@ set -- package --build-system native \
   --allow-writing-to-directory "$output_path" \
   generate-documentation
 
-while IFS='|' read -r target _catalog; do
+while IFS= read -r target; do
   case "$target" in
   '' | \#*)
     continue

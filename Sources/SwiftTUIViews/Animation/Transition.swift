@@ -51,8 +51,7 @@ public import SwiftTUICore
 /// cancels its tasks, runs `onDisappear` and drops its state, where SwiftUI
 /// waits for the removal to end. The removal then draws the view as it was
 /// last drawn, inside the `didDisappear` body. That body is drawn and not
-/// mounted, so a view it adds shows its initial state and runs nothing. See
-/// <doc:Divergences-And-Gaps> for the rules and the limits.
+/// mounted, so a view it adds shows its initial state and runs nothing.
 @MainActor
 public protocol Transition: Sendable {
   /// The type of view that ``body(content:phase:)`` returns.

@@ -5,8 +5,6 @@ public import SwiftTUICore
 /// A link style receives only render state: there is no captured content slot,
 /// because the link's own label stays with the primitive and the style answers
 /// with a ``LinkStylePresentation`` instead of a body.
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public struct LinkStyleConfiguration: Sendable {
   /// Whether the link is interpolated into surrounding ``Text`` rather than
   /// standing on its own.
@@ -41,7 +39,7 @@ public struct LinkStyleConfiguration: Sendable {
   /// Constructs a fixture without registering a link action.
   ///
   /// This is also the framework's own construction path; the parameters mirror
-  /// the stored properties in declaration order (see <doc:Testing-Styles>).
+  /// the stored properties in declaration order.
   @_spi(StyleFixtures)
   public init(
     isInline: Bool, isEnabled: Bool, isFocused: Bool, showsFocusEffect: Bool,
@@ -143,8 +141,6 @@ public struct LinkStylePresentation: Sendable, Equatable {
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol LinkStyle: Sendable {
   /// The label reported for this style in snapshots and diagnostics.
   ///

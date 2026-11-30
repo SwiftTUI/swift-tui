@@ -56,8 +56,6 @@ public import SwiftTUICore
 /// }
 /// .menuStyle(SizedMenuStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol MenuStyle: Sendable {
   /// The view type ``MenuStyle/makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -121,8 +119,7 @@ extension MenuStyle where Self: AnyObject {
 /// inline host and the floating portal keeps the commands' state and running
 /// tasks. Place it once per body. The framework builds this value while it
 /// resolves a ``Menu``; test targets build one directly through the fixture
-/// initializer, whose route wrappers install nothing (see
-/// <doc:Testing-Styles>).
+/// initializer, whose route wrappers install nothing.
 public struct MenuStyleConfiguration: Sendable {
   /// The captured, authored trigger label.
   ///
@@ -142,7 +139,7 @@ public struct MenuStyleConfiguration: Sendable {
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
 
-    /// Captures a label for an inert style fixture (see <doc:Testing-Styles>).
+    /// Captures a label for an inert style fixture.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   label.
@@ -182,7 +179,7 @@ public struct MenuStyleConfiguration: Sendable {
       }
     }
 
-    /// Captures menu commands for an inert style fixture (see <doc:Testing-Styles>).
+    /// Captures menu commands for an inert style fixture.
     ///
     /// A multi-statement builder produces the same distinct children a live
     /// menu would hand the style, and the fixture slot carries no retention.
@@ -267,7 +264,7 @@ public struct MenuStyleConfiguration: Sendable {
   /// Constructs a style fixture. Its wrappers install no runtime routes or portals.
   ///
   /// Constructs the configuration from fixture state for a style test without a
-  /// live render (see <doc:Testing-Styles>). Supply `isPresented` as a constant
+  /// live render. Supply `isPresented` as a constant
   /// or write-counting binding to exercise both presentation states.
   @_spi(StyleFixtures)
   public init(

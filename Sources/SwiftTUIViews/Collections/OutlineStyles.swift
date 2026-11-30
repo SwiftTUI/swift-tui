@@ -40,8 +40,6 @@ public import SwiftTUICore
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System>, <doc:Authoring-Styles>, and <doc:Collections>.
 public protocol OutlineStyle: Sendable {
   /// The label reported in snapshots and diagnostics.
   ///
@@ -82,7 +80,7 @@ public struct OutlineStyleConfiguration: Sendable {
 
   /// The framework's construction path, exposed to test targets through
   /// `@_spi(StyleFixtures)` so a style resolves against a fixture without a
-  /// live render (see <doc:Testing-Styles>).
+  /// live render.
   @_spi(StyleFixtures)
   public init(
     styleEnvironment: StyleEnvironmentSnapshot

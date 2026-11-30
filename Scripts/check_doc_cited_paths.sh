@@ -131,7 +131,6 @@ record_host_ownership_violations() {
   while IFS= read -r rhov_source_file; do
     [ -n "$rhov_source_file" ] || continue
     [ "$rhov_source_file" = "docs/HOSTS-AND-PLATFORMS.md" ] && continue
-    [ "$rhov_source_file" = "Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Hosts-And-Platforms.md" ] && continue
     rhov_source_path="$rhov_scan_root/$rhov_source_file"
 
     # Stable docs may summarize host choices, but any text presenting itself
@@ -216,7 +215,7 @@ record_forbidden_violations() {
     1 1
   record_forbidden_pattern \
     "$rfv_scan_root" "$rfv_files_file" "$rfv_output_file" \
-    execution-mode-count Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Hosts-And-Platforms.md \
+    execution-mode-count "" \
     'four execution modes' \
     0 1
   record_forbidden_pattern \

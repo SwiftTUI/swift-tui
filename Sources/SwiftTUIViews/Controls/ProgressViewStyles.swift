@@ -40,8 +40,6 @@ public import SwiftTUICore
 /// ProgressView("Sync", value: done, total: 4)
 ///   .progressViewStyle(PercentProgressViewStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol ProgressViewStyle: Sendable {
   /// The view type ``makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -116,7 +114,7 @@ public struct ProgressViewStyleConfiguration: Sendable {
     }
 
     /// Captures `content` as the authored label of a fixture-constructed
-    /// configuration for a style test (see <doc:Testing-Styles>).
+    /// configuration for a style test.
     @_spi(StyleFixtures)
     public init<V: View>(@ViewBuilder content: @escaping @MainActor () -> V) {
       payload = CapturedSubviewPayload(content: content)
@@ -143,8 +141,7 @@ public struct ProgressViewStyleConfiguration: Sendable {
     }
 
     /// Captures `content` as the authored current-value label of a
-    /// fixture-constructed configuration for a style test
-    /// (see <doc:Testing-Styles>).
+    /// fixture-constructed configuration for a style test.
     @_spi(StyleFixtures)
     public init<V: View>(@ViewBuilder content: @escaping @MainActor () -> V) {
       payload = CapturedSubviewPayload(content: content)
@@ -202,7 +199,7 @@ public struct ProgressViewStyleConfiguration: Sendable {
   /// ``fractionCompleted`` is `nil`.
   public var isIndeterminate: Bool { fractionCompleted == nil }
 
-  /// Constructs a configuration for a style test (see <doc:Testing-Styles>).
+  /// Constructs a configuration for a style test.
   ///
   /// The arguments follow this type's stored-property declaration order.
   /// `indeterminatePhase` defaults to zero, the value a live determinate

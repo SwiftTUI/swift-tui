@@ -35,8 +35,6 @@ public import SwiftTUICore
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol ToggleStyle: Sendable {
   /// The view type this style returns for a toggle.
   associatedtype Body: View
@@ -84,8 +82,6 @@ extension ToggleStyle where Self: AnyObject {
 /// the style places it. ``isOn`` is the live binding to the authored source of
 /// truth. The remaining members are read-only render state the primitive
 /// resolved for this pass.
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public struct ToggleStyleConfiguration: Sendable {
   /// The captured authored label.
   ///
@@ -154,7 +150,7 @@ public struct ToggleStyleConfiguration: Sendable {
   /// keyboard but must not draw a focus treatment.
   public var focusActive: Bool { isFocused && showsFocusEffect }
 
-  /// Constructs a configuration for a style test (see <doc:Testing-Styles>).
+  /// Constructs a configuration for a style test.
   ///
   /// This is also the framework's own construction path; the parameters mirror
   /// the stored properties in declaration order, and the `isOn` binding a

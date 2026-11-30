@@ -42,8 +42,6 @@ public import SwiftTUICore
 ///
 /// Spinner().spinnerStyle(DotsSpinnerStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol SpinnerStyle: Sendable {
   /// The label this style reports in snapshots, debug bundles, and style
   /// runtime issues.
@@ -108,7 +106,7 @@ public struct SpinnerStyleConfiguration: Sendable {
 
   /// The framework's construction path, exposed to test targets through
   /// `@_spi(StyleFixtures)` so a style resolves against a fixture without a
-  /// live render (see <doc:Testing-Styles>).
+  /// live render.
   @_spi(StyleFixtures)
   public init(
     stage: Spinner.Stage,

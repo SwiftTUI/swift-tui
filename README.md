@@ -105,8 +105,7 @@ swift run --package-path counter counter
   lists, tables, tabs, sheets, and command palettes ship with built-in styles,
   and every one of the 28 style families is an open protocol: conform, then
   restyle a control, a subtree, or the whole app with one modifier. That
-  includes the families SwiftUI keeps closed. See
-  [The Style System](Sources/SwiftTUIViews/SwiftTUIViews.docc/Style-System.md).
+  includes the families SwiftUI keeps closed.
 - **The terminal, negotiated for you.** Truecolor, Kitty and Sixel images,
   OSC 8 hyperlinks, and mouse reporting are probed per session and degrade
   gracefully: one binary is correct in kitty, a bare SSH session, or CI. Every
@@ -114,19 +113,12 @@ swift run --package-path counter counter
   `--no-color`, and `--ascii`. `--accessible` enables reduced motion and cursor
   following. `--reader` starts sequential semantic reading and typed control
   actions; F12 switches modes without restarting. Persist that choice with
-  `SWIFTTUI_READER=1`. See the
-  [terminal reader guide](Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Terminal-Reader.md).
-  See [Accessibility](Sources/SwiftTUIViews/SwiftTUIViews.docc/Accessibility.md)
-  for supported browser actions, version boundaries, and author responsibilities.
+  `SWIFTTUI_READER=1`. See the [accessibility notes](docs/ACCESSIBILITY.md) for host support.
 - **One compiled binary, testable without a TTY.** Swift 6 compiles your
   interface into a single executable with checked concurrency, and tests
   render and compare integer-cell frames like the one above with no terminal
   attached.
 
-Coming from SwiftUI? The shape is the same; the terminal-native differences
-are deliberate and recorded — read
-[Coming from SwiftUI](Sources/SwiftTUIViews/SwiftTUIViews.docc/Coming-From-SwiftUI.md)
-and the [divergence register](Sources/SwiftTUIViews/SwiftTUIViews.docc/Divergences-And-Gaps.md).
 Choosing between TUI frameworks? See the
 [comparison on swifttui.sh](https://swifttui.sh/#why).
 
@@ -135,18 +127,12 @@ Choosing between TUI frameworks? See the
 Shapes and images share the same layout and modifier model as controls. Draw
 arcs with `Angle` and `Path`, clip a subtree with `clipShape`, morph compatible
 paths, and layer images in authored order. Animated GIFs preserve frame timing
-and finite or continuous playback. See
-[Shapes](Sources/SwiftTUIViews/SwiftTUIViews.docc/Shapes.md) and
-[Animated Images](Sources/SwiftTUIAnimatedImage/SwiftTUIAnimatedImage.docc/SwiftTUIAnimatedImage.md).
+and finite or continuous playback. See the [SwiftTUIAnimatedImage API reference](https://swifttui.sh/docs/documentation/swifttuianimatedimage).
 
 Build larger interfaces from compositional lazy stacks, data-backed lists and
 tables, nested scroll panes, and tabs that retain authored model state. Animated
 presence changes fade by default; numeric text, keyframes, and matched geometry
-make changes visible while respecting reduced motion. Explore the
-[building blocks](https://swifttui.sh/capabilities/) or go directly to
-[Scrolling](Sources/SwiftTUIViews/SwiftTUIViews.docc/Scrolling.md),
-[Animating Views](Sources/SwiftTUIViews/SwiftTUIViews.docc/Animating-Views.md), and
-[Commands and Key Input](Sources/SwiftTUIViews/SwiftTUIViews.docc/Commands-And-Key-Input.md).
+make changes visible while respecting reduced motion.
 
 | [![GIF Editor](https://swifttui.sh/showcase/gifeditor.png)](https://github.com/SwiftTUI/swift-tui-examples/tree/main/gifeditor) | [![csvui](https://swifttui.sh/showcase/csvui.png)](https://github.com/SwiftTUI/swift-tui-examples/tree/main/csvui) |
 | :--: | :--: |
@@ -174,8 +160,7 @@ running app. Run the executable with `--companion-url` from another terminal to
 retrieve its URL (`--companion off` disables it). The packaged accessibility
 surface includes only Canvas and its semantic controls; the experimental DOM
 renderer and its fonts are excluded. To serve
-DOM, build an app-owned browser bundle and select it in your custom launcher;
-see [Browser Companion](Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUIWebHostCLI.docc/Browser-Companion.md#opt-into-the-experimental-dom-renderer).
+DOM, build an app-owned browser bundle and select it in your custom launcher.
 The same `App` also runs browser-only — launch it with `--web` to serve it over localhost, or compile it with the
 `SwiftTUIWASI` product and ship it as a static bundle with
 [`@swifttui/web`](https://github.com/SwiftTUI/swift-tui-web), which is what the
@@ -185,19 +170,17 @@ and [`swift-tui-android`](https://github.com/SwiftTUI/swift-tui-android)
 (arm64 preview). The browser paths paint to Canvas or DOM with a semantic accessibility
 tree; none of them is a terminal emulator. For narrower product graphs — the
 explicit `SwiftTUICLI` terminal runner, custom hosts, or one committed frame
-rendered without a TTY — start from
-[Choosing Modules And Platforms](Sources/SwiftTUI/SwiftTUI.docc/Choosing-Modules-And-Platforms.md);
-the full platform-by-product matrix (including the Windows notes) is
-[Hosts And Platforms](Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc/Hosts-And-Platforms.md).
+rendered without a TTY — see the [public module map](docs/PUBLIC_MODULE_MAP.md)
+and [platform notes](docs/HOSTS-AND-PLATFORMS.md).
 
 Shared source can adapt to its input host: visible actions and larger targets
 for touch, focused commands for keyboards, and native scroll panning. Keep the
 model and view tree shared while choosing suitable navigation and control
-styles; see [Adapting an Interface to Its Host](Sources/SwiftTUIViews/SwiftTUIViews.docc/Adapting-To-Hosts.md).
+styles.
 
 ## Documentation
 
-- Introduction guides: <https://swifttui.sh/guides/>
+- DocC module index: <https://swifttui.sh/guides/>
 - DocC documentation: <https://swifttui.sh/docs/documentation/>
 - Questions? Join the community on [Discord](https://discord.gg/8j35kYDFxn).
 

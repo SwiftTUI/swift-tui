@@ -46,8 +46,6 @@ public import SwiftTUICore
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol PickerStyle: Sendable {
   /// The view type this style returns for a picker.
   associatedtype Body: View
@@ -165,8 +163,6 @@ extension PickerStyle {
 /// ``PickerStyleConfiguration/Option/route(content:)`` for an option row and
 /// ``PickerStyleConfiguration/trigger(content:)`` for a menu trigger. The
 /// framework supplies the identities; a style only chooses what goes inside.
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public struct PickerStyleConfiguration: Sendable {
   /// The authored label of the picker, captured with its authoring scope.
   ///
@@ -188,7 +184,7 @@ public struct PickerStyleConfiguration: Sendable {
     }
 
     /// Captures `content` as the authored label of a fixture-constructed
-    /// configuration (see <doc:Testing-Styles>).
+    /// configuration.
     @_spi(StyleFixtures)
     public init<V: View>(
       @ViewBuilder content: @escaping @MainActor () -> V
@@ -226,8 +222,7 @@ public struct PickerStyleConfiguration: Sendable {
     /// Its route installs no hit target, and its index, selection, and
     /// enablement are placeholders: the fixture initializer of
     /// ``PickerStyleConfiguration`` rewrites all three from the option's
-    /// position, the selected index, and the picker's enablement (see
-    /// <doc:Testing-Styles>).
+    /// position, the selected index, and the picker's enablement.
     ///
     /// - Parameter label: The text the option renders.
     public init(
@@ -332,7 +327,7 @@ public struct PickerStyleConfiguration: Sendable {
   /// is retained for source compatibility; it does not activate fixture routes.
   ///
   /// This constructs the configuration from fixture state for a style test
-  /// without a live render (see <doc:Testing-Styles>). The `options` array is
+  /// without a live render. The `options` array is
   /// rewritten as it is stored: each option takes its position as `index`, is
   /// selected only when that position equals `selectedIndex`, and inherits
   /// `isEnabled` from the picker.

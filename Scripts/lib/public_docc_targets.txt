@@ -1,5 +1,5 @@
 # DocC targets generated for the public website.
-# Format: target-name|docc-catalog-directory
+# Format: one SwiftPM target name per line
 #
 # The published archive is scoped to the app-facing surface: the products an
 # app imports and the host/integration products it deploys with. A library
@@ -12,7 +12,7 @@
 #     `@_exported`-re-export their vocabulary (`Color`, `Alignment`,
 #     `CellSize`, `PreferenceKey`, `DynamicProperty`); the API inventory
 #     classifies them `package-only-seam`, not canonical product surface, and
-#     the site's own module guide calls them "rarely imported directly."
+#     applications rarely import them directly.
 #     Publishing all three (plus their synthesized-conformance member pages)
 #     pushed the hosted DocC archive past Cloudflare Pages' 20,000-file
 #     per-project limit (the 0.9.10 deploy failed at 20,196 files). Their
@@ -26,15 +26,15 @@
 #     regression surfaces, not externally linked products.
 #
 # Keep .spi.yml's documentation_targets aligned with this list.
-SwiftTUIViews|Sources/SwiftTUIViews/SwiftTUIViews.docc
-SwiftTUIRuntime|Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc
-SwiftTUI|Sources/SwiftTUI/SwiftTUI.docc
-SwiftTUIArguments|Platforms/Arguments/Sources/SwiftTUIArguments/SwiftTUIArguments.docc
-SwiftTUITerminalCLI|Platforms/CLI/Sources/SwiftTUITerminalCLI/SwiftTUITerminalCLI.docc
-SwiftTUICLI|Platforms/CLI/Sources/SwiftTUICLI/SwiftTUICLI.docc
-SwiftTUIWASI|Platforms/WASI/Sources/SwiftTUIWASI/SwiftTUIWASI.docc
-SwiftTUIWebHost|Platforms/WebHost/Sources/SwiftTUIWebHost/SwiftTUIWebHost.docc
-SwiftTUIWebHostCLI|Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUIWebHostCLI.docc
-SwiftTUIAndroidHost|Platforms/Android/Sources/SwiftTUIAndroidHost/SwiftTUIAndroidHost.docc
-SwiftTUIAnimatedImage|Sources/SwiftTUIAnimatedImage/SwiftTUIAnimatedImage.docc
-SwiftTUIProfiling|Sources/SwiftTUIProfiling/SwiftTUIProfiling.docc
+SwiftTUIViews
+SwiftTUIRuntime
+SwiftTUI
+SwiftTUIArguments
+SwiftTUITerminalCLI
+SwiftTUICLI
+SwiftTUIWASI
+SwiftTUIWebHost
+SwiftTUIWebHostCLI
+SwiftTUIAndroidHost
+SwiftTUIAnimatedImage
+SwiftTUIProfiling

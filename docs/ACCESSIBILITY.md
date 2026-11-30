@@ -1,11 +1,6 @@
 # Accessibility (internal notes)
 
-The consumer-facing accessibility documentation (the semantic modifiers,
-`AccessibilityRole`/`AccessibilityPoliteness`, `AccessibilityAnnouncer`,
-reduced motion, and output-mode detection) is the published DocC article
-[Accessibility](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Accessibility.md)
-(`SwiftTUIViews` catalog). This file holds the maintainer-facing pipeline
-wiring: how one snapshot feeds every consumer path.
+This file describes how one semantic snapshot feeds each accessibility consumer.
 
 ## The extraction pipeline
 
@@ -41,14 +36,14 @@ serve an explicitly built DOM bundle through `RuntimeConfiguration.browserAssets
 | Android host | Serializes semantic nodes and exposes native accessibility-provider actions. | Provider tests do not establish TalkBack discovery or operation. |
 | Test support | `renderLinearAccessibilityOutput(_:)` produces a reading-order string using `LinearAccessibilityRenderer`. | A snapshot assertion utility, not a shipped interactive terminal reader or screen-reader output capture. |
 
-The [consumer article](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Accessibility.md)
-records the current control, release and authoring boundaries. Native host
-packages own their adapter implementations; no browser acceptance transfers to them.
+Native host packages own their adapter implementations; no browser acceptance transfers to them.
 
 The reader's implementation is in `SwiftTUIRuntime/Accessibility/TerminalReader*`.
 Its in-process action acknowledgements are correlated separately from the
 browser wire acknowledgement, so either input can follow the other before a
 frame commits. It does not reuse the test-support linear snapshot renderer.
+
+Android publishes runtime focus to TalkBack. TalkBack focus traversal does not update runtime focus.
 
 ## Assistive action contract
 
@@ -153,8 +148,7 @@ separate from this shared dispatch implementation.
 
 SwiftUI and Android overlays need assistive callbacks connected to the
 shared contract. A WCAG conformance suite and screen-reader listening evidence
-are not established by semantic snapshots or runtime tests. Current gaps are
-tracked in the [divergence and gap register](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Divergences-And-Gaps.md).
+are not established by semantic snapshots or runtime tests.
 
 The manual screen-reader listening review protocol lives in
 `Tests/SwiftTUITests/Accessibility/README.md`.
@@ -255,7 +249,8 @@ text-unit navigation or universal browser undo support.
 
 ### Android input-method editing
 
-The Android host's invisible editor mirrors the focused nonsecure text control.
+The Android host's invisible editor mirrors the focused nonsecure `TextField` or
+`TextEditor` during IME composition.
 It is seeded from the node's `value` and `textSelection` and adopts them again
 whenever they differ from its own state and no edit is unacknowledged. Each
 input-method edit is one full-state `textInput` record on the optional

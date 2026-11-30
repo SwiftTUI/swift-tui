@@ -54,8 +54,6 @@ public import SwiftTUICore
 /// GroupBox("Deploy") { form }
 ///   .groupBoxStyle(BracketGroupBoxStyle())
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol GroupBoxStyle: Sendable {
   /// The view type ``GroupBoxStyle/makeBody(configuration:)`` returns.
   associatedtype Body: View
@@ -117,7 +115,7 @@ extension GroupBoxStyle where Self: AnyObject {
 /// A group box has no interactive state, so the configuration carries no
 /// binding and no route wrapper. The framework builds this value while it
 /// resolves a ``GroupBox``; test targets build one directly through the
-/// fixture initializer (see <doc:Testing-Styles>).
+/// fixture initializer.
 public struct GroupBoxStyleConfiguration: Sendable {
   /// The captured, authored label.
   ///
@@ -134,7 +132,7 @@ public struct GroupBoxStyleConfiguration: Sendable {
       payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
     }
 
-    /// Captures content for a style test (see <doc:Testing-Styles>).
+    /// Captures content for a style test.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   label.
@@ -163,7 +161,7 @@ public struct GroupBoxStyleConfiguration: Sendable {
       payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
     }
 
-    /// Captures content for a style test (see <doc:Testing-Styles>).
+    /// Captures content for a style test.
     ///
     /// - Parameter content: The view builder standing in for the authored
     ///   content.
@@ -203,7 +201,7 @@ public struct GroupBoxStyleConfiguration: Sendable {
   public var styleEnvironment: StyleEnvironmentSnapshot
 
   /// Constructs the configuration from fixture state for a style test without
-  /// a live render (see <doc:Testing-Styles>).
+  /// a live render.
   ///
   /// - Parameters:
   ///   - label: The label slot, or `nil` to model a group box declared without

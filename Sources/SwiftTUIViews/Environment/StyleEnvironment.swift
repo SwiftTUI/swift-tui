@@ -286,8 +286,6 @@ extension EnvironmentValues {
   /// configuration already carries the same value as
   /// `StyleEnvironmentSnapshot.appearance`, and the semantic `Theme`
   /// derived from it is usually the better source of paints.
-  ///
-  /// See <doc:Styling-And-Theming>.
   public var terminalAppearance: TerminalAppearance {
     get { self[TerminalAppearanceKey.self] }
     set { self[TerminalAppearanceKey.self] = newValue }
@@ -299,8 +297,6 @@ extension EnvironmentValues {
   /// use a layout proposal or `GeometryReader` for that. Presentation styles
   /// read it to size sheets, prompts, and covers against the screen. Defaults
   /// to 80 by 24 cells when no host has reported a size.
-  ///
-  /// See <doc:Geometry-And-Preferences>.
   public var terminalSize: CellSize {
     get { self[TerminalSizeKey.self] }
     set { self[TerminalSizeKey.self] = newValue }
@@ -312,8 +308,6 @@ extension EnvironmentValues {
   /// Zero on a plain terminal host. A host that reserves edge cells, such as
   /// one drawing its own status line, writes them here so full-surface
   /// content can stay clear of them.
-  ///
-  /// See <doc:Geometry-And-Preferences>.
   public var safeAreaInsets: EdgeInsets {
     get { self[SafeAreaInsetsKey.self] }
     set { self[SafeAreaInsetsKey.self] = newValue }
@@ -324,8 +318,6 @@ extension EnvironmentValues {
   /// An explicit ``EnvironmentValues/accessibilityPreferences`` contrast choice
   /// takes precedence over the detected terminal appearance. Styles can use
   /// `.increased` to prefer stronger separation over subtle tinting.
-  ///
-  /// See <doc:Styling-And-Theming>.
   public var colorSchemeContrast: ColorSchemeContrast {
     accessibilityPreferences.contrast ?? terminalAppearance.colorSchemeContrast
   }
@@ -336,8 +328,6 @@ extension EnvironmentValues {
   /// `ControlProminence.standard`. Built-in chrome reads it to choose between
   /// a neutral surface and a filled accent one; a style receives it through
   /// its configuration and is free to ignore it.
-  ///
-  /// See <doc:Style-System>.
   public var controlProminence: ControlProminence {
     get { self[ControlProminenceKey.self] }
     set { self[ControlProminenceKey.self] = newValue }
@@ -349,8 +339,6 @@ extension EnvironmentValues {
   /// `ButtonBorderShape.automatic`, which leaves the choice to the style. It
   /// reaches a ``ButtonStyle`` through
   /// ``ButtonStyleConfiguration/buttonBorderShape``.
-  ///
-  /// See <doc:Style-System>.
   public var buttonBorderShape: ButtonBorderShape {
     get { self[ButtonBorderShapeKey.self] }
     set { self[ButtonBorderShapeKey.self] = newValue }
@@ -465,8 +453,6 @@ extension EnvironmentValues {
   /// `TableHeaderVisibility.automatic`, which leaves the decision to the
   /// table. The resolved value reaches a ``TableStyle`` through
   /// ``TableStyleConfiguration/showsHeaders``.
-  ///
-  /// See <doc:Collections>.
   public var tableHeaderVisibility: TableHeaderVisibility {
     get { self[TableHeaderVisibilityKey.self] }
     set { self[TableHeaderVisibilityKey.self] = newValue }
@@ -485,8 +471,6 @@ extension EnvironmentValues {
   /// `StyleEnvironmentSnapshot.resolvedStyle(for:)`, so a style that
   /// resolves paints through that method inherits an app-level override
   /// without extra work. `nil` means the theme decides.
-  ///
-  /// See <doc:Styling-And-Theming>.
   public var foregroundStyle: AnyShapeStyle? {
     get { self[ForegroundStyleKey.self] }
     set { self[ForegroundStyleKey.self] = newValue }
@@ -499,8 +483,6 @@ extension EnvironmentValues {
   /// role in `StyleEnvironmentSnapshot.resolvedStyle(for:)`, so accent
   /// chrome such as a focused border follows it. `nil` means the theme
   /// decides.
-  ///
-  /// See <doc:Styling-And-Theming>.
   public var tintStyle: AnyShapeStyle? {
     get { self[TintStyleKey.self] }
     set { self[TintStyleKey.self] = newValue }
@@ -513,8 +495,6 @@ extension EnvironmentValues {
   /// disabled subtree. A disabled control registers no activation handler, and
   /// the value reaches a style as `StyleEnvironmentSnapshot.isEnabled`.
   /// Defaults to `true`.
-  ///
-  /// See <doc:Forms-And-Controls>.
   public var isEnabled: Bool {
     get { self[IsEnabledKey.self] }
     set { self[IsEnabledKey.self] = newValue }
@@ -527,8 +507,6 @@ extension EnvironmentValues {
   /// registers a dependency on focus movement, which widens the subtree
   /// recomputed when focus moves; prefer the focus state a control's style
   /// configuration already carries when one is available.
-  ///
-  /// See <doc:Focus>.
   public var isFocused: Bool {
     get {
       // The containment bake: a reader's value can flip when focus moves
@@ -553,8 +531,6 @@ extension EnvironmentValues {
   /// input, and still reports its focus state. Built-in styles combine it
   /// with the focus state, which a ``ButtonStyle`` sees as
   /// ``ButtonStyleConfiguration/showsFocusEffect``.
-  ///
-  /// See <doc:Focus>.
   public var isFocusEffectEnabled: Bool {
     get { self[IsFocusEffectEnabledKey.self] }
     set { self[IsFocusEffectEnabledKey.self] = newValue }

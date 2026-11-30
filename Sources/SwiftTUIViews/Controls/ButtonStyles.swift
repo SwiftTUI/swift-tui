@@ -37,8 +37,6 @@ public import SwiftTUICore
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public protocol ButtonStyle: Sendable {
   /// The view type this style returns for a button.
   associatedtype Body: View
@@ -126,8 +124,6 @@ extension ButtonStyle {
 /// primitive resolved for this pass; the properties are `var` so a style can
 /// copy and adjust a configuration for a nested style, but writing to a copy
 /// never changes the control.
-///
-/// See <doc:Style-System> and <doc:Authoring-Styles>.
 public struct ButtonStyleConfiguration: Sendable {
   /// The authored label of the button, captured with its authoring scope.
   ///
@@ -149,7 +145,7 @@ public struct ButtonStyleConfiguration: Sendable {
     }
 
     /// Captures `content` as the authored label of a fixture-constructed
-    /// configuration (see <doc:Testing-Styles>).
+    /// configuration.
     @_spi(StyleFixtures)
     public init<V: View>(
       @ViewBuilder content: @escaping @MainActor () -> V
@@ -212,7 +208,7 @@ public struct ButtonStyleConfiguration: Sendable {
   }
 
   /// Constructs the configuration from fixture state for a style test without a
-  /// live render (see <doc:Testing-Styles>).
+  /// live render.
   ///
   /// This is also the framework's own construction path, exposed to test
   /// targets through `@_spi(StyleFixtures)`; the parameters mirror the stored

@@ -6,8 +6,7 @@ lays out, and renders them as terminal text, a browser canvas, or a raster
 surface embedded in a host app.
 
 This folder holds the **`HEAD`-state architecture and contract documentation**
-for this package. Developer-facing guides and API reference live in the
-in-source DocC catalogs (see [API reference](#api-reference) below).
+for this package. DocC generates the [API reference](#api-reference) from Swift declarations and their comments.
 Documentation about *developing SwiftTUI itself* (the engineer onboarding
 guide, the build/test/release process, and the known-flake register) lives in
 the [`swift-tui-org` coordination repository](https://github.com/SwiftTUI/swift-tui-org/tree/main/docs/swift-tui)
@@ -19,7 +18,6 @@ the [`swift-tui-org` coordination repository](https://github.com/SwiftTUI/swift-
 flowchart TD
     README["README.md<br/>(this index)"]
     VISION["VISION.md<br/>what SwiftTUI is for"]
-    GAP["Divergences-And-Gaps (DocC)<br/>divergence + gap register"]
     ARCH["ARCHITECTURE.md<br/>modules, products, layout"]
     HOSTS["HOSTS-AND-PLATFORMS.md<br/>execution modes, platforms"]
     WIRE["HOST-WIRE-CONTRACT.md<br/>wire state, epochs, obligations"]
@@ -30,7 +28,6 @@ flowchart TD
 
     README --> VISION
     README --> ARCH
-    VISION --> GAP
     ARCH --> HOSTS
     HOSTS --> WIRE
     ARCH --> A11Y
@@ -44,11 +41,10 @@ flowchart TD
 | Document | What it covers |
 | --- | --- |
 | [VISION.md](VISION.md) | What SwiftTUI is for, its design principles, and what is deliberately in and out of scope. |
-| [Divergences and gaps](../Sources/SwiftTUIViews/SwiftTUIViews.docc/Divergences-And-Gaps.md) | The single divergence-and-gap register (a DocC article): where the public API departs from SwiftUI and where the code at `HEAD` falls short of the API shape or the project's stated intent. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Modules, products, the dependency graph, source layout, layout model, and a glossary. The starting point for understanding the codebase. |
-| [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) | Maintainer notes on host-code partitioning. The canonical host matrix, engine profiles, and platform support are the `Hosts-And-Platforms` DocC article. |
+| [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) | Host-code partitioning, platform support, and packaging. |
 | [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md) | The normative converged host-wire record, state, capability, delivery, and consumer contract at `HEAD`, including known gaps. |
-| [ACCESSIBILITY.md](ACCESSIBILITY.md) | Maintainer notes on the semantic substrate: how one snapshot feeds all five host-side consumer paths. The authoring surface is documented in the `SwiftTUIViews` DocC catalog. |
+| [ACCESSIBILITY.md](ACCESSIBILITY.md) | Maintainer notes on the semantic substrate: how one snapshot feeds all five host-side consumer paths. See the SwiftTUIViews API reference for individual modifiers. |
 | [PUBLIC-API.md](PUBLIC-API.md) | The public surface policy and inventory: what is canonical, what is package-only, and what was removed. |
 | [PUBLIC_MODULE_MAP.md](PUBLIC_MODULE_MAP.md) | Generated library products, supported direct imports, public declaration owners, and conditional re-export reachability. |
 | [GLOSSARY.md](GLOSSARY.md) | Framework vocabulary for architecture reviews: reconciliation/reuse, lifetimes, the cross-host wire, and the authoring seam. |
@@ -72,15 +68,6 @@ coordination repository under
 ## API reference
 
 The published reference is <https://swifttui.sh/docs/documentation/>.
-Per-symbol API documentation is authored as DocC catalogs alongside the source:
-
-- `Sources/SwiftTUICore/SwiftTUICore.docc`: geometry, phase products, cell/pixel metrics.
-- `Sources/SwiftTUIViews/SwiftTUIViews.docc`: authoring views, state, focus, gestures, drawing.
-- `Sources/SwiftTUIRuntime/SwiftTUIRuntime.docc`: the runtime, runtime render pipeline, hosting, running apps.
-- `Sources/SwiftTUIAnimatedImage/SwiftTUIAnimatedImage.docc`: animated image playback.
-- `Sources/SwiftTUIProfiling/SwiftTUIProfiling.docc`: optional profiling with `.profiling()`, the `SWIFTTUI_PROFILE` grammar, and the frame/memory/CPU signals.
-- `Sources/SwiftTUI/SwiftTUI.docc`: the batteries-included convenience product.
-
 Build the combined archive with `Scripts/build_docc_archive.sh`.
 
 ## Tooling files in this folder

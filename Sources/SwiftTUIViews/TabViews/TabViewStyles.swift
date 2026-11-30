@@ -220,9 +220,6 @@ public struct PowerlineTabViewStyle: Sendable {
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System>, <doc:Authoring-Styles>, and
-/// <doc:Navigation-And-Tabs>.
 public protocol TabViewStyle: Sendable {
   /// The view type ``makeBody(configuration:)`` returns, inferred from the
   /// body's `@ViewBuilder` result.
@@ -347,7 +344,7 @@ public struct TabViewStyleItemConfiguration: Sendable {
   public var isFocused: Bool
   package var controlIdentity: Identity?
 
-  /// A fixture configuration for tests (see <doc:Testing-Styles>): it
+  /// A fixture configuration for tests: it
   /// carries no control identity, so ``route(content:)`` and
   /// ``overflowRoute(content:)`` render their content and install no
   /// pointer target. The framework constructs live items itself.
@@ -386,7 +383,7 @@ public struct TabViewStyleItemConfiguration: Sendable {
   /// `style.duplicateRoute` and the first one wins. Omitting it removes only the
   /// pointer target, since keyboard navigation is the tab view's own. On a
   /// fixture-constructed configuration there is no identity, so the wrapper
-  /// renders `content` and installs nothing. See <doc:Authoring-Styles>.
+  /// renders `content` and installs nothing.
   ///
   /// - Parameter content: The item's rendered appearance.
   /// - Returns: `content` with the item's pointer target around it.
@@ -463,7 +460,7 @@ public struct TabViewOverflowTriggerConfiguration: Sendable {
   public var leadingWidth: Int
   package var controlIdentity: Identity?
 
-  /// A fixture configuration for tests (see <doc:Testing-Styles>): it
+  /// A fixture configuration for tests: it
   /// carries no control identity, so ``route(content:)`` renders its
   /// content and installs no pointer target.
   public init(
@@ -767,7 +764,7 @@ public struct TabViewStyleConfiguration: Sendable {
   ///
   /// Unlike the other families in this group it is ordinary public rather than
   /// `@_spi(StyleFixtures)`, so a style test builds one directly without
-  /// importing the fixture SPI (see <doc:Testing-Styles>).
+  /// importing the fixture SPI.
   public init(
     options: [TabViewStyleOption],
     selectedIndex: Int?,
@@ -1027,7 +1024,7 @@ public struct TabViewStyleBodyConfiguration: Sendable {
 
   /// The framework's construction path, exposed to test targets through
   /// `@_spi(StyleFixtures)` so a style resolves against a fixture without a
-  /// live `TabView` (see <doc:Testing-Styles>).
+  /// live `TabView`.
   ///
   /// It does not mirror the stored properties. ``options`` and the seven strip
   /// fields are copied out of `styleConfiguration`, and ``visibleItems`` and

@@ -19,8 +19,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func paletteStyle(_ style: AnyPaletteStyle) -> some View {
     environment(\.paletteStyle, style)
   }
@@ -29,8 +27,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyPaletteStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``PaletteStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func paletteStyle<S: PaletteStyle>(_ style: S) -> some View {
     paletteStyle(AnyPaletteStyle(style))
   }
@@ -54,8 +50,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func scrollViewStyle(_ style: AnyScrollViewStyle) -> some View {
     environment(\.scrollViewStyle, style)
   }
@@ -65,8 +59,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyScrollViewStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``ScrollViewStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func scrollViewStyle<S: ScrollViewStyle>(_ style: S) -> some View {
     scrollViewStyle(AnyScrollViewStyle(style))
   }
@@ -92,8 +84,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func linkStyle(_ style: AnyLinkStyle) -> some View {
     environment(\.linkStyle, style)
   }
@@ -103,8 +93,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyLinkStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``LinkStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func linkStyle<S: LinkStyle>(_ style: S) -> some View {
     linkStyle(AnyLinkStyle(style))
   }
@@ -127,8 +115,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func sliderStyle(_ style: AnySliderStyle) -> some View {
     environment(\.sliderStyle, style)
   }
@@ -137,8 +123,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnySliderStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``SliderStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func sliderStyle<S: SliderStyle>(_ style: S) -> some View {
     sliderStyle(AnySliderStyle(style))
   }
@@ -160,8 +144,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func stepperStyle(_ style: AnyStepperStyle) -> some View {
     environment(\.stepperStyle, style)
   }
@@ -170,8 +152,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyStepperStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``StepperStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func stepperStyle<S: StepperStyle>(_ style: S) -> some View {
     stepperStyle(AnyStepperStyle(style))
   }
@@ -195,8 +175,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func toggleStyle(_ style: AnyToggleStyle) -> some View {
     environment(\.toggleStyle, style)
   }
@@ -206,8 +184,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyToggleStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``ToggleStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func toggleStyle<S: ToggleStyle>(_ style: S) -> some View {
     toggleStyle(AnyToggleStyle(style))
   }
@@ -230,8 +206,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func disclosureGroupStyle(_ style: AnyDisclosureGroupStyle) -> some View {
     environment(\.disclosureGroupStyle, style)
   }
@@ -241,8 +215,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyDisclosureGroupStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``DisclosureGroupStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func disclosureGroupStyle<S: DisclosureGroupStyle>(_ style: S) -> some View {
     disclosureGroupStyle(AnyDisclosureGroupStyle(style))
   }
@@ -265,8 +237,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func textEditorStyle(_ style: AnyTextEditorStyle) -> some View {
     environment(\.textEditorStyle, style)
   }
@@ -276,8 +246,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyTextEditorStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``TextEditorStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func textEditorStyle<S: TextEditorStyle>(_ style: S) -> some View {
     textEditorStyle(AnyTextEditorStyle(style))
   }
@@ -300,8 +268,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func progressViewStyle(_ style: AnyProgressViewStyle) -> some View {
     environment(\.progressViewStyle, style)
   }
@@ -311,8 +277,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyProgressViewStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``ProgressViewStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func progressViewStyle<S: ProgressViewStyle>(_ style: S) -> some View {
     progressViewStyle(AnyProgressViewStyle(style))
   }
@@ -336,8 +300,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func labelStyle(_ style: AnyLabelStyle) -> some View {
     environment(\.labelStyle, style)
   }
@@ -347,8 +309,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyLabelStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``LabelStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func labelStyle<S: LabelStyle>(_ style: S) -> some View {
     labelStyle(AnyLabelStyle(style))
   }
@@ -371,8 +331,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func labeledContentStyle(_ style: AnyLabeledContentStyle) -> some View {
     environment(\.labeledContentStyle, style)
   }
@@ -382,8 +340,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyLabeledContentStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``LabeledContentStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func labeledContentStyle<S: LabeledContentStyle>(_ style: S) -> some View {
     labeledContentStyle(AnyLabeledContentStyle(style))
   }
@@ -407,8 +363,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func controlGroupStyle(_ style: AnyControlGroupStyle) -> some View {
     environment(\.controlGroupStyle, style)
   }
@@ -418,8 +372,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyControlGroupStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``ControlGroupStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func controlGroupStyle<S: ControlGroupStyle>(_ style: S) -> some View {
     controlGroupStyle(AnyControlGroupStyle(style))
   }
@@ -446,8 +398,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func menuStyle(_ style: AnyMenuStyle) -> some View {
     environment(\.menuStyle, style)
   }
@@ -457,8 +407,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyMenuStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``MenuStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func menuStyle<S: MenuStyle>(_ style: S) -> some View {
     menuStyle(AnyMenuStyle(style))
   }
@@ -482,8 +430,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func groupBoxStyle(_ style: AnyGroupBoxStyle) -> some View {
     environment(\.groupBoxStyle, style)
   }
@@ -493,8 +439,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyGroupBoxStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``GroupBoxStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func groupBoxStyle<S: GroupBoxStyle>(_ style: S) -> some View {
     groupBoxStyle(AnyGroupBoxStyle(style))
   }
@@ -513,8 +457,6 @@ extension View {
   /// ```
   ///
   /// - Parameter prominence: The emphasis level for the subtree.
-  ///
-  /// See <doc:Style-System> and <doc:Styling-And-Theming>.
   public func controlProminence(
     _ prominence: ControlProminence
   ) -> some View {
@@ -536,8 +478,6 @@ extension View {
   /// ```
   ///
   /// - Parameter shape: The border geometry for bordered buttons.
-  ///
-  /// See <doc:Style-System>.
   public func buttonBorderShape(
     _ shape: ButtonBorderShape
   ) -> some View {
@@ -564,8 +504,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func buttonStyle(
     _ style: AnyButtonStyle
   ) -> some View {
@@ -577,8 +515,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyButtonStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``ButtonStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func buttonStyle<S: ButtonStyle>(
     _ style: S
   ) -> some View {
@@ -604,8 +540,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func textFieldStyle(
     _ style: AnyTextFieldStyle
   ) -> some View {
@@ -617,8 +551,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyTextFieldStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``TextFieldStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func textFieldStyle<S: TextFieldStyle>(
     _ style: S
   ) -> some View {
@@ -647,8 +579,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func pickerStyle(
     _ style: AnyPickerStyle
   ) -> some View {
@@ -660,8 +590,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyPickerStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``PickerStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func pickerStyle<S: PickerStyle>(
     _ style: S
   ) -> some View {
@@ -690,8 +618,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func listStyle(
     _ style: AnyListStyle
   ) -> some View {
@@ -703,8 +629,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyListStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``ListStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func listStyle<S: ListStyle>(
     _ style: S
   ) -> some View {
@@ -730,8 +654,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func tableStyle(
     _ style: AnyTableStyle
   ) -> some View {
@@ -743,8 +665,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyTableStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``TableStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func tableStyle<S: TableStyle>(
     _ style: S
   ) -> some View {
@@ -774,8 +694,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func spinnerStyle(
     _ style: AnySpinnerStyle
   ) -> some View {
@@ -787,8 +705,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnySpinnerStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``SpinnerStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func spinnerStyle<S: SpinnerStyle>(
     _ style: S
   ) -> some View {
@@ -816,8 +732,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func sheetStyle(
     _ style: AnySheetStyle
   ) -> some View {
@@ -829,8 +743,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnySheetStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``SheetStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func sheetStyle<S: SheetStyle>(
     _ style: S
   ) -> some View {
@@ -857,8 +769,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func promptStyle(_ style: AnyPromptStyle) -> some View {
     environment(\.promptStyle, style)
   }
@@ -869,8 +779,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyPromptStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``PromptStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func promptStyle<S: PromptStyle>(_ style: S) -> some View {
     promptStyle(AnyPromptStyle(style))
   }
@@ -894,8 +802,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func fullScreenCoverStyle(_ style: AnyFullScreenCoverStyle) -> some View {
     environment(\.fullScreenCoverStyle, style)
   }
@@ -905,8 +811,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyFullScreenCoverStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``FullScreenCoverStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func fullScreenCoverStyle<S: FullScreenCoverStyle>(_ style: S) -> some View {
     fullScreenCoverStyle(AnyFullScreenCoverStyle(style))
   }
@@ -930,8 +834,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func popoverStyle(_ style: AnyPopoverStyle) -> some View {
     environment(\.popoverStyle, style)
   }
@@ -941,8 +843,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyPopoverStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``PopoverStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func popoverStyle<S: PopoverStyle>(_ style: S) -> some View {
     popoverStyle(AnyPopoverStyle(style))
   }
@@ -970,8 +870,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func toolbarStyle(
     _ style: AnyToolbarStyle
   ) -> some View {
@@ -983,8 +881,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyToolbarStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``ToolbarStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func toolbarStyle<S: ToolbarStyle>(
     _ style: S
   ) -> some View {
@@ -1013,8 +909,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func tabViewStyle(
     _ style: AnyTabViewStyle
   ) -> some View {
@@ -1026,8 +920,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyTabViewStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``TabViewStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func tabViewStyle<S: TabViewStyle>(
     _ style: S
   ) -> some View {
@@ -1053,8 +945,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The type-erased style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func outlineStyle(
     _ style: AnyOutlineStyle
   ) -> some View {
@@ -1066,8 +956,6 @@ extension View {
   /// Equivalent to wrapping `style` in ``AnyOutlineStyle``.
   ///
   /// - Parameter style: A built-in style or a custom ``OutlineStyle`` conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Authoring-Styles>.
   public func outlineStyle<S: OutlineStyle>(
     _ style: S
   ) -> some View {
@@ -1090,8 +978,6 @@ extension View {
   /// - Parameters:
   ///   - visibility: The indicator visibility to write.
   ///   - axes: The axes to write it for. Defaults to both axes.
-  ///
-  /// See <doc:Scrolling> and <doc:Style-System>.
   public func scrollIndicators(
     _ visibility: ScrollIndicatorVisibility,
     axes: Axis.Set = [.vertical, .horizontal]
@@ -1119,8 +1005,6 @@ extension View {
   /// ```
   ///
   /// - Parameter visibility: Whether the header row is shown.
-  ///
-  /// See <doc:Collections>.
   public func tableHeaders(
     _ visibility: TableHeaderVisibility
   ) -> some View {
@@ -1142,8 +1026,6 @@ extension View {
   /// ```
   ///
   /// - Parameter action: The handler invoked on link activation.
-  ///
-  /// See <doc:Forms-And-Controls>.
   public func openLinkAction(
     _ action: OpenLinkAction
   ) -> some View {
@@ -1169,8 +1051,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The paint to use as the ambient foreground.
-  ///
-  /// See <doc:Styling-And-Theming>.
   public func foregroundStyle<S: ShapeStyle>(_ style: S) -> some View {
     modifier(
       EnvironmentWritingModifier(
@@ -1194,8 +1074,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The paint to use as the ambient tint.
-  ///
-  /// See <doc:Styling-And-Theming>.
   public func tint<S: ShapeStyle>(_ style: S) -> some View {
     modifier(
       EnvironmentWritingModifier(
@@ -1217,8 +1095,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The tint paint, or `nil` to fall back to the theme.
-  ///
-  /// See <doc:Styling-And-Theming>.
   public func tint<S: ShapeStyle>(_ style: S?) -> some View {
     environment(\.tintStyle, style.map(AnyShapeStyle.init))
   }
@@ -1237,8 +1113,6 @@ extension View {
   /// ```
   ///
   /// - Parameter blendMode: The blend mode to apply.
-  ///
-  /// See <doc:Pointer-And-Canvas>.
   public func blendMode(_ blendMode: BlendMode) -> some View {
     modifier(DrawEffectModifier(effect: .blendMode(blendMode)))
   }
@@ -1254,8 +1128,6 @@ extension View {
   ///   .compositingGroup()
   ///   .blendMode(.screen)
   /// ```
-  ///
-  /// See <doc:Pointer-And-Canvas>.
   public func compositingGroup() -> some View {
     modifier(DrawEffectModifier(effect: .compositingGroup))
   }
@@ -1277,8 +1149,6 @@ extension View {
   /// ```
   ///
   /// - Parameter isDisabled: Whether to disable the subtree.
-  ///
-  /// See <doc:Forms-And-Controls>.
   public func disabled(_ isDisabled: Bool) -> some View {
     transformEnvironment(\.isEnabled) { isEnabled in
       isEnabled = isEnabled && !isDisabled
@@ -1303,8 +1173,6 @@ extension View {
   ///   - tag: The value this view is selected by.
   ///   - includeOptional: Whether the tag also matches an optional binding of
   ///     the same value type. Defaults to `true`.
-  ///
-  /// See <doc:Forms-And-Controls> and <doc:Navigation-And-Tabs>.
   public func tag<V: Hashable & Sendable>(
     _ tag: V,
     includeOptional: Bool = true
@@ -1329,8 +1197,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The paint for the background cells.
-  ///
-  /// See <doc:Styling-And-Theming>.
   public func background<S: ShapeStyle>(_ style: S) -> some View {
     background {
       Rectangle().fill(style)
@@ -1646,8 +1512,6 @@ extension View {
   /// - Parameters:
   ///   - visibility: The separator visibility for the named edges.
   ///   - edges: The row edges to override. Defaults to both.
-  ///
-  /// See <doc:Collections>.
   public func listRowSeparator(
     _ visibility: Visibility,
     edges: VerticalEdge.Set = .all
@@ -1676,8 +1540,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The paint for the row's background cells.
-  ///
-  /// See <doc:Collections>.
   public func listRowBackground<S: ShapeStyle>(_ style: S) -> some View {
     drawMetadata(
       .init(listStyle: .init(rowBackgroundStyle: AnyShapeStyle(style)))
@@ -1698,8 +1560,6 @@ extension View {
   /// ```
   ///
   /// - Parameter style: The paint for the row's text and glyphs.
-  ///
-  /// See <doc:Collections>.
   public func listRowForegroundStyle<S: ShapeStyle>(_ style: S) -> some View {
     drawMetadata(
       .init(listStyle: .init(rowForegroundStyle: AnyShapeStyle(style)))
@@ -1723,8 +1583,6 @@ extension View {
   /// - Parameters:
   ///   - visibility: The separator visibility for the named edges.
   ///   - edges: The section edges to override. Defaults to both.
-  ///
-  /// See <doc:Collections>.
   public func listSectionSeparator(
     _ visibility: Visibility,
     edges: VerticalEdge.Set = .all
@@ -1760,8 +1618,6 @@ extension ActionScope where Self: View {
   /// ```
   ///
   /// - Parameter style: The type-erased palette style to install.
-  ///
-  /// See <doc:Style-System> and <doc:Commands-And-Key-Input>.
   @MainActor
   public func paletteStyle(_ style: AnyPaletteStyle) -> some View & ActionScope {
     modifier(EnvironmentWritingModifier(keyPath: \.paletteStyle, value: style))
@@ -1773,8 +1629,6 @@ extension ActionScope where Self: View {
   ///
   /// - Parameter style: A built-in style or a custom ``PaletteStyle``
   ///   conformer.
-  ///
-  /// See <doc:Style-System> and <doc:Commands-And-Key-Input>.
   @MainActor
   public func paletteStyle<S: PaletteStyle>(_ style: S) -> some View & ActionScope {
     paletteStyle(AnyPaletteStyle(style))

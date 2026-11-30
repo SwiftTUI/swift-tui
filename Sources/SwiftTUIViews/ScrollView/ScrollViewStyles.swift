@@ -43,7 +43,7 @@ public struct ScrollViewStyleConfiguration: Sendable {
   ///
   /// This is the framework's construction path, exposed to test targets through
   /// `@_spi(StyleFixtures)` so a style resolves against a fixture without a live
-  /// render (see <doc:Testing-Styles>). Unlike the other style families' fixture
+  /// render. Unlike the other style families' fixture
   /// initializers, `showsFocusEffect` has a default, so a test that does not
   /// care about focus chrome can omit it.
   @_spi(StyleFixtures)
@@ -194,8 +194,6 @@ public struct ScrollViewStylePresentation: Sendable, Equatable {
 ///   }
 /// }
 /// ```
-///
-/// See <doc:Style-System>, <doc:Authoring-Styles>, and <doc:Scrolling>.
 public protocol ScrollViewStyle: Sendable {
   /// The label reported in snapshots and diagnostics.
   ///
