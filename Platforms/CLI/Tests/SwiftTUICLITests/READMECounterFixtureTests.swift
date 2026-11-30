@@ -5,21 +5,24 @@ import Testing
 
 @testable import SwiftTUITerminalCLI
 
-// The README's "The counter" sample, mirrored line for line (minus the `@main`
-// scene wrapper). If the README's Swift block changes, update this copy — the
-// tests below compare this view's `RenderOnce` output against the README's
-// fenced frame so the two cannot drift apart.
+// Mirror the idle counter. The ripple from SwiftTUIEffects starts on a count
+// change, so it contributes no cells to this single-frame render.
 private struct READMECounterView: View {
   @State private var count = 0
 
   var body: some View {
     VStack(spacing: 1) {
       TextFigure("\(count)", font: .future)
-        .frame(minWidth: 14, alignment: .center)
-      Button("Increment") { count += 1 }
-        .buttonStyle(.bordered)
+      Button("Increment") {
+        count += 1
+      }
     }
+    .padding(.horizontal, 6)
+    .padding(.vertical, 3)
+    .background(.background)
+    .border(.tint, style: .heavy)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(TileStyle(.checkerShade, foreground: .black.lightened(by: 0.3), background: .black))
   }
 }
 
@@ -51,8 +54,9 @@ struct READMECounterFixtureTests {
     // README sample changed; update `READMECounterView` and the fenced frame.
     #expect(sample.contains("VStack(spacing: 1)"))
     #expect(sample.contains(#"TextFigure("\(count)", font: .future)"#))
-    #expect(sample.contains(".frame(minWidth: 14, alignment: .center)"))
-    #expect(sample.contains(".buttonStyle(.bordered)"))
+    #expect(sample.contains(".border(.tint, style: .heavy)"))
+    #expect(sample.contains(".background(TileStyle(.checkerShade,"))
+    #expect(sample.contains(".feedbackEffect(.ripple, trigger: count)"))
     #expect(sample.contains(".frame(maxWidth: .infinity, maxHeight: .infinity)"))
   }
 

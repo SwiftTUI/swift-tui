@@ -17,7 +17,7 @@ These hosts display and run the app natively — not through an emulated TTY. No
 > All changes are documented in the [CHANGELOG](https://github.com/SwiftTUI/swift-tui/blob/main/CHANGELOG.md).  
 > Use `.upToNextMajor` for supported dependencies; see the [compatibility policy](docs/COMPATIBILITY.md).
 
-[<img width="586" height="473" alt="counter-demo" src="https://github.com/user-attachments/assets/189867e4-9938-4735-88a0-81ef9b53ae40" />](https://swifttui.sh/webexample/)
+[<img width="558" height="437" alt="Three clicks on Increment take the counter from 0 to 3, each sending a ripple across the terminal." src="docs/assets/counter-ripple.gif" />](https://swifttui.sh/webexample/)
 <dl>
   <dt>
     Try it first
@@ -30,12 +30,11 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 ## The counter
 
-This is the app behind the live demo.
-([full source](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/main/counter)):
-
+The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/0.22.2/counter).
 
 ```swift
-import SwiftTUI
+import SwiftTUIEffects
+import SwiftTUIRuntime
 
 struct CounterView: View {
   @State private var count = 0
@@ -43,13 +42,25 @@ struct CounterView: View {
   var body: some View {
     VStack(spacing: 1) {
       TextFigure("\(count)", font: .future)
-        .frame(minWidth: 14, alignment: .center)
-      Button("Increment") { count += 1 }
-        .buttonStyle(.bordered)
+      Button("Increment") {
+        count += 1
+      }
     }
+    .padding(.horizontal, 6)
+    .padding(.vertical, 3)
+    .background(.background)
+    .border(.tint, style: .heavy)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(TileStyle(.checkerShade, foreground: .black.lightened(by: 0.3), background: .black))
+    .feedbackEffect(.ripple, trigger: count)
   }
 }
+```
+
+The terminal entry point imports `SwiftTUI`, which includes the `SwiftTUICLI` runner. The browser host runs the same view with `SwiftTUIWASI`.
+
+```swift
+import SwiftTUI
 
 @main
 struct CounterApp: App {
@@ -59,35 +70,39 @@ struct CounterApp: App {
 }
 ```
 
-Render a deterministic snapshot of a view at a chosen size. This is the
-counter at 40 columns
-(`RenderOnce.print(CounterView(), width: 40)`, color off):
+`RenderOnce.print(CounterView(), width: 40)` renders the idle counter at 40 columns. With color off, it prints this frame.
 
 ```text
-                  ┏━┓
-                  ┃┃┃
-                  ┗━┛
-
-              ╭─────────╮
-              │Increment│
-              ╰─────────╯
+░▒░▒░▒░▒┏━━━━━━━━━━━━━━━━━━━━━┓▒░▒░▒░▒░▒
+▒░▒░▒░▒░┃                     ┃░▒░▒░▒░▒░
+░▒░▒░▒░▒┃                     ┃▒░▒░▒░▒░▒
+▒░▒░▒░▒░┃         ┏━┓         ┃░▒░▒░▒░▒░
+░▒░▒░▒░▒┃         ┃┃┃         ┃▒░▒░▒░▒░▒
+▒░▒░▒░▒░┃         ┗━┛         ┃░▒░▒░▒░▒░
+░▒░▒░▒░▒┃                     ┃▒░▒░▒░▒░▒
+▒░▒░▒░▒░┃      Increment      ┃░▒░▒░▒░▒░
+░▒░▒░▒░▒┃                     ┃▒░▒░▒░▒░▒
+▒░▒░▒░▒░┃                     ┃░▒░▒░▒░▒░
+░▒░▒░▒░▒┗━━━━━━━━━━━━━━━━━━━━━┛▒░▒░▒░▒░▒
 ```
 
-Space activates the focused button and the figure redraws — only the cells
-that changed. Ctrl-C quits and restores your shell.
+Click Increment or press Space with the button focused. Each increment updates the figure and sends a ripple across the background. Ctrl-C quits and restores your shell.
 
 ### Run it
 
 Any Swift 6.4+ toolchain builds and runs SwiftTUI apps from the command line on
 macOS 15+, Linux, and Windows 10 1809+ ([swiftly](https://www.swift.org/swiftly/),
 a current Xcode, or the [swift.org installer](https://www.swift.org/install/windows/)).
-Add the package, depend on its `SwiftTUI` product, and `swift run`:
+For the terminal counter, add both packages and their products, then run `swift run`:
 
 ```swift
 // Package.swift
 .package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.26.0")),
+.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", .upToNextMajor(from: "0.1.0")),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
+.product(name: "SwiftTUIRuntime", package: "swift-tui"),
+.product(name: "SwiftTUIEffects", package: "swift-tui-effects"),
 ```
 
 Or clone [the demo's repo](https://github.com/SwiftTUI/swift-tui-counter-demo) and run its terminal target:  
