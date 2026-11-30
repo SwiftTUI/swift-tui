@@ -90,6 +90,7 @@ package enum HostWireSchema {
       .init("accessibilityActionResponse", wire: .key("accessibilityActionResponse")),
       .init("accessibilityFocusRequest", wire: .key("accessibilityFocusRequest")),
       .init("scrollRegions", wire: .key("scrollRegions")),
+      .init("dragRegions", wire: .key("dragRegions")),
       .init("imageAttachments", wire: .key("images")),
     ],
     "HostWireEncodingState": [
@@ -158,7 +159,8 @@ package enum HostWireSchema {
       .init(
         "semantics",
         wire: .decomposed(
-          "accessibilityTree/accessibilityAnnouncements/scrollRegions/paragraphs/focusPresentation")
+          "accessibilityTree/accessibilityAnnouncements/scrollRegions/dragRegions/paragraphs/focusPresentation"
+        )
       ),
       .init(
         "focusedIdentity",

@@ -151,6 +151,7 @@ package struct HostWireFrameModel {
   package let accessibilityActionResponse: AccessibilityActionResponse?
   package let accessibilityFocusRequest: AccessibilityFocusPresentation?
   package let scrollRegions: [WireScrollRegion]
+  package let dragRegions: [CellRect]
 
   // MARK: - Images
 
@@ -214,7 +215,66 @@ package struct HostWireFrameModel {
     accessibilityAnnouncements = (semanticSnapshot?.accessibilityAnnouncements ?? [])
       .map(WireAnnouncement.init)
     scrollRegions = (semanticSnapshot?.scrollRoutes ?? []).map(WireScrollRegion.init)
+    dragRegions = Self.visibleDragRegions(semanticSnapshot, in: surface.size)
     imageAttachments = surface.imageAttachments
+  }
+
+  /// Project capture-on-press targets at cell resolution. Scroll bodies have their
+  /// own directional extent records, including when all their content fits.
+  private static func visibleDragRegions(_ snapshot: SemanticSnapshot?, in size: CellSize)
+    -> [CellRect]
+  {
+    guard let snapshot, HostWireBudget.admits(size),
+      snapshot.interactionRegions.contains(where: \.captureOnPress)
+    else { return [] }
+    let scrollBodies = Set(snapshot.scrollRoutes.map(\.identity))
+    func captures(_ region: InteractionRegion) -> Bool {
+      region.captureOnPress && !scrollBodies.contains(region.routeID.identity)
+    }
+    let viewport = CellRect(origin: .zero, size: size)
+    let bounds = snapshot.interactionRegions.reduce(CellRect.zero) { bounds, region in
+      guard captures(region), let rect = region.rect.intersection(viewport) else { return bounds }
+      return bounds.union(rect)
+    }
+    guard !bounds.isEmpty else { return [] }
+
+    // Apply the same hit order as RunLoop.hitTarget. A tap-only control covering
+    // part of a draggable view must leave that part available to the page.
+    let ordered = snapshot.interactionRegions.sorted(by: InteractionRegion.isBehind)
+    // A single unobstructed rectangular drag target (e.g. a slider track)
+    // needs no cell mask or row expansion.
+    if let top = ordered.last(where: { $0.rect.intersection(bounds) != nil }),
+      captures(top), top.rect.intersection(bounds) == bounds,
+      top.contentShape == nil, top.ancestorContentShapes.isEmpty
+    {
+      return [bounds]
+    }
+    var cells = Array(repeating: false, count: bounds.size.width * bounds.size.height)
+    for region in ordered {
+      guard let rect = region.rect.intersection(bounds) else { continue }
+      let captured = captures(region)
+      for y in rect.origin.y..<rect.maxY {
+        for x in rect.origin.x..<rect.maxX where region.contains(.cellFallback(.init(x: x, y: y))) {
+          cells[(y - bounds.origin.y) * bounds.size.width + x - bounds.origin.x] = captured
+        }
+      }
+    }
+    var result: [CellRect] = []
+    for y in 0..<bounds.size.height {
+      var start: Int?
+      for x in 0...bounds.size.width {
+        if x < bounds.size.width && cells[y * bounds.size.width + x] {
+          if start == nil { start = x }
+        } else if let first = start {
+          result.append(
+            .init(
+              origin: .init(x: bounds.origin.x + first, y: bounds.origin.y + y),
+              size: .init(width: x - first, height: 1)))
+          start = nil
+        }
+      }
+    }
+    return result
   }
 
   /// Ambiguous overlapping paragraphs are omitted as a group. Raster text is

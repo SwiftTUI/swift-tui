@@ -484,6 +484,11 @@ package enum WebSurfaceFrameEncoder {
     for model: HostWireFrameModel
   ) throws -> String {
     var json = HostWireRecord("")
+    if !model.dragRegions.isEmpty {
+      json += ",\"dragRegions\":["
+      json += model.dragRegions.map(encodeRect).joined(separator: ",")
+      json += "]"
+    }
     if let request = model.accessibilityFocusRequest {
       json +=
         ",\"accessibilityFocusRequest\":{\"generation\":\(jsonString(String(request.generation)))"

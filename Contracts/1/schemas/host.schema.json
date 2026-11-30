@@ -845,6 +845,13 @@
           },
           "maxItems": 65536
         },
+        "dragRegions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rect"
+          },
+          "maxItems": 65536
+        },
         "scrollRegions": {
           "type": "array",
           "items": {
@@ -993,6 +1000,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/announcement"
+          },
+          "maxItems": 65536
+        },
+        "dragRegions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rect"
           },
           "maxItems": 65536
         },

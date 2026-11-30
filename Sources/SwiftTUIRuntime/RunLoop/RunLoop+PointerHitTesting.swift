@@ -98,12 +98,7 @@ extension RunLoop {
     guard
       let region = latestSemanticSnapshot.interactionRegions
         .filter({ $0.contains(location) })
-        .max(by: { lhs, rhs in
-          if lhs.pointerGesturePriority != rhs.pointerGesturePriority {
-            return lhs.pointerGesturePriority == .ordinary
-          }
-          return lhs.hitTestOrder < rhs.hitTestOrder
-        })
+        .max(by: InteractionRegion.isBehind)
     else {
       return nil
     }

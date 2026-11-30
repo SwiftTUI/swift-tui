@@ -41,6 +41,11 @@ the retained generation. Generation is not an acknowledgement watermark. Legacy
 reader differences are retained as explicit expectations in the conformance
 corpus; they are not permission for new writers to emit ambiguous records.
 
+The optional `dragRegions` array gives visible cell rectangles whose pointer
+hit target captures drags, sampled at cell centers in hit-test order. Scroll
+bodies use `scrollRegions` so a host can test directional headroom. Both fields
+describe the current frame in full, including on deltas. Omission means empty.
+
 ## Receiver transitions
 
 | Event | Preconditions and commit | Failure and recovery |

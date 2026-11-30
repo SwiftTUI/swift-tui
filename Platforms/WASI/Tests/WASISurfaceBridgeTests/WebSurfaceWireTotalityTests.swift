@@ -62,6 +62,28 @@ struct WebSurfaceWireTotalityTests {
     #expect(try Data(contentsOf: url) == bytes)
   }
 
+  @Test("drag ownership respects covered cells, scroll bodies and the viewport")
+  func dragHitTargets() throws {
+    var frame = Self.fullyPopulatedFrame()
+    let scroll = try #require(frame.semantics.scrollRoutes.first)
+    let tap = Identity(components: ["tap"])
+    let drag = Identity(components: ["drag"])
+    let viewport = CellRect(origin: .zero, size: frame.raster.size)
+    frame.semantics.interactionRegions = [
+      .init(
+        identity: scroll.identity, rect: viewport, routeID: .init(identity: scroll.identity),
+        captureOnPress: true),
+      .init(
+        identity: drag, rect: .init(origin: .init(x: -1, y: 1), size: .init(width: 8, height: 2)),
+        routeID: .init(identity: drag), hitTestOrder: 1, captureOnPress: true),
+      .init(
+        identity: tap, rect: .init(origin: .init(x: 1, y: 1), size: .init(width: 2, height: 1)),
+        routeID: .init(identity: tap), hitTestOrder: 2),
+    ]
+    let record = try Self.decodedSurfaceFrame(WebSurfaceFrameEncoder.encode(frame))
+    #expect(record["dragRegions"] as? [[Int]] == [[0, 1, 1, 1], [3, 1, 1, 1]])
+  }
+
   @Test("secure wire snapshots omit selection even if a producer supplies native metadata")
   func secureSelectionIsOmitted() throws {
     var frame = Self.fullyPopulatedFrame()
@@ -130,6 +152,7 @@ struct WebSurfaceWireTotalityTests {
         .union(HostWireSchema.WebWire.fullFrameOptionalKeys)
     )
     #expect(record["version"] as? Int == 2)
+    #expect(record["dragRegions"] as? [[Int]] == [[0, 0, 2, 1]])
 
     let styles = try #require(record["styles"] as? [Any])
     let styleObjects = styles.compactMap { $0 as? [String: Any] }
@@ -510,6 +533,11 @@ struct WebSurfaceWireTotalityTests {
       sequence: sequence,
       raster: Self.linkedRasterSurface(),
       semantics: SemanticSnapshot(
+        interactionRegions: [
+          InteractionRegion(
+            identity: focused, rect: .init(origin: .zero, size: .init(width: 2, height: 1)),
+            routeID: RouteID(identity: focused), captureOnPress: true)
+        ],
         focusRegions: [
           FocusRegion(
             identity: focused,

@@ -45,6 +45,13 @@ public struct InteractionRegion: Equatable, Sendable {
     self.pointerGesturePriority = pointerGesturePriority
   }
 
+  package static func isBehind(_ lhs: Self, _ rhs: Self) -> Bool {
+    if lhs.pointerGesturePriority != rhs.pointerGesturePriority {
+      return lhs.pointerGesturePriority == .ordinary
+    }
+    return lhs.hitTestOrder < rhs.hitTestOrder
+  }
+
   public func contains(_ location: PointerLocation) -> Bool {
     guard rect.contains(location.location) else {
       return false

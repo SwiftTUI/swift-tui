@@ -4,23 +4,23 @@
   "profile": "swifttui.host-wire/1",
   "minimumReader": "full-v1-v2",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "contentSHA256": "a42f11750cbed1f011d4430a3764e6eadfff70ad76e9e5d28346217e14204277",
+  "contentSHA256": "f7790cc7ef42e0acdd4541e793305bf0601eabd10c1d8caae67bcbb9c05e8662",
   "files": {
     "README.md": {
       "sha256": "b32803c21d7c0aad46916194c191fdaebadba024e4c8872924aed4d3ce451ade",
       "bytes": 4815
     },
     "bindings/HostContract.kt": {
-      "sha256": "a0e40f9d86cb1e5116c2545f0b067d054f1a7929b0e861839b8775fa5a0570d0",
+      "sha256": "ae0c87f446cdb6dbd033c143d3efa091e279201ee2911da343f37c19866917b2",
       "bytes": 1642
     },
     "bindings/HostContract.swift": {
-      "sha256": "797b153b893eb4c0c1c6c890e23283a08b5751565977ac65ed54e76775981c34",
-      "bytes": 5752
+      "sha256": "909d372a567b2962507df1ee858777b2eee3290c10a216024ee9547d4cd867f3",
+      "bytes": 5782
     },
     "bindings/HostContract.ts": {
-      "sha256": "ecfbbfa3c6bea54a134cf59f5483174d7e1c81c9d2daa4e7e623f8a6217c9ebe",
-      "bytes": 5712
+      "sha256": "c17c3ab8c66816ce65c99a702b85c34ff242b56355059978e2f29d06a8427871",
+      "bytes": 5742
     },
     "conformance/requirements-schema.txt": {
       "sha256": "756cc9e506ae4ee1a6f6c0507088b5cfc0dc8ba350fb2d2d46f1ffa72033adb6",
@@ -91,8 +91,8 @@
       "bytes": 3217
     },
     "profiles/wire.md": {
-      "sha256": "4194de821cdbaae18b1df4a4bf0e54570829f63186b3fc7d53b5130406ce8151",
-      "bytes": 7391
+      "sha256": "c75c32cef1b0b5762cc4624728e94f2ef9defdaa34c60808276d8bf6f1396349",
+      "bytes": 7705
     },
     "schemas/capabilities.schema.json": {
       "sha256": "f64d70f60be266e0d7e20a4be204c2f9668c4af88d2864a9436ef3086a523b8c",
@@ -107,8 +107,8 @@
       "bytes": 4044
     },
     "schemas/host.schema.json": {
-      "sha256": "b03076c14b62ced68ada2fcf232d63c4e4d935431c967cde7fc5df49db52b064",
-      "bytes": 30556
+      "sha256": "a392a40c4f742d8680c3135a535556e487a77e7dbf1771cbfc93d715cc9fd94d",
+      "bytes": 30876
     },
     "schemas/records.schema.json": {
       "sha256": "0dfaa528499a02a820c3769533d8aced3f1cd888cc10cc1ee14d42a494dd2cf9",

@@ -114,6 +114,7 @@ struct HostWireSchemaContractTests {
       "accessibilityActionResponse": ("HostWireFrameModel", "accessibilityActionResponse"),
       "accessibilityFocusRequest": ("HostWireFrameModel", "accessibilityFocusRequest"),
       "scrollRegions": ("HostWireFrameModel", "scrollRegions"),
+      "dragRegions": ("HostWireFrameModel", "dragRegions"),
       "paragraphs": ("HostWireFrameModel", "paragraphs"),
       "focusPresentation": ("HostWireFrameModel", "focusPresentation"),
       "terminalStyle": ("HostWireFrameModel", "terminalStyle"),
