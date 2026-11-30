@@ -33,8 +33,8 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/0.22.2/counter).
 
 ```swift
+import SwiftTUI
 import SwiftTUIEffects
-import SwiftTUIRuntime
 
 struct CounterView: View {
   @State private var count = 0
@@ -101,7 +101,6 @@ For the terminal counter, add both packages and their products, then run `swift 
 .package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", .upToNextMajor(from: "0.1.0")),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
-.product(name: "SwiftTUIRuntime", package: "swift-tui"),
 .product(name: "SwiftTUIEffects", package: "swift-tui-effects"),
 ```
 
