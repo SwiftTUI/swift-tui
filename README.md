@@ -97,108 +97,73 @@ swift run --package-path counter counter
 ```
 
 ## Why SwiftTUI
+SwiftTUI applies SwiftUI's declarative programming model and APIs to the terminal.
+You declare views; the framework handles reactivity, layout, and the terminal details on macOS, Linux, and Windows.
+
+The framework is `Foundation` free and ships hosts to display 'terminal apps' on web and in macOS, iOS, and Android apps.
+These hosts display and run the app natively — not through an emulated TTY. No `xterm.js`, no `libghostty`, etc.
+
+## Project index
+
+| What | Where |
+| --- | --- |
+| **Primary repo**: build a terminal app | [`SwiftTUI/swift-tui`](https://github.com/SwiftTUI/swift-tui) |
+| **Run the web demo, read the intro** | <https://swifttui.sh> |
+| **Quick-start**: the Counter App demo | [`SwiftTUI/swift-tui-counter-demo`](https://github.com/SwiftTUI/swift-tui-counter-demo) |
+| **Read the documentation** | <https://swifttui.sh/docs/documentation/> |
+| &nbsp; | &nbsp; |
+| **Add feedback and ambient effects** | [`SwiftTUI/swift-tui-effects`](https://github.com/SwiftTUI/swift-tui-effects) |
+| **Animate views as they appear and disappear** | [`SwiftTUI/swift-tui-transitions`](https://github.com/SwiftTUI/swift-tui-transitions) |
+| **Add charts & dashboards** | [`SwiftTUI/swift-tui-charts`](https://github.com/SwiftTUI/swift-tui-charts) |
+| **Embed terminal programs** | [`SwiftTUI/swift-tui-terminal-view`](https://github.com/SwiftTUI/swift-tui-terminal-view) |
+| &nbsp; | &nbsp; |
+| **Embed in a website** | [`SwiftTUI/swift-tui-web`](https://github.com/SwiftTUI/swift-tui-web) |
+| **Embed in SwiftUI** (macOS · iOS) | [`SwiftTUI/swift-tui-swiftui`](https://github.com/SwiftTUI/swift-tui-swiftui) |
+| **Embed in Android** | [`SwiftTUI/swift-tui-android`](https://github.com/SwiftTUI/swift-tui-android) |
+| **Examples**: demo apps across all host platforms | [`SwiftTUI/swift-tui-examples`](https://github.com/SwiftTUI/swift-tui-examples) |
+
+## Why SwiftTUI
 
 - **State in, screen out.** Views are a pure function of your app's state:
   change a value and the runtime recomputes layout and rewrites exactly the
-  cells that changed. No draw loop, no buffer diffing, no repaint bookkeeping.
-- **Real components, open styles.** Buttons, text fields, pickers, sliders,
-  lists, tables, tabs, sheets, and command palettes ship with built-in styles,
-  and every one of the 28 style families is an open protocol: conform, then
-  restyle a control, a subtree, or the whole app with one modifier. That
-  includes the families SwiftUI keeps closed.
+  cells that changed.
+- **Useful components, focus based navigation, open styles.** Buttons, text fields, pickers, sliders,
+  scroll views, and charts, with a focus engine, tab traversal, keyboard
+  chords. You compose behavior instead of hand-routing key events to widgets.
+  Every one of the 28 control and presentation families is an open style
+  protocol, so one modifier restyles a control, a subtree, or the whole app.
+- **Drawing and motion.** Compose arcs, shape clips, compatible path morphs,
+  layered images, and finite GIF playback. Animate state, numeric text, and
+  matched geometry on the terminal grid, with reduced-motion support.
+- **Scrolling workspaces.** Combine lazy sections and multiple data sources,
+  nest scroll panes, and retain authored state across tab switches. Lists and
+  tables provide selection, tall rows, and embedded controls.
 - **The terminal, negotiated for you.** Truecolor, Kitty and Sixel images,
   OSC 8 hyperlinks, and mouse reporting are probed per session and degrade
-  gracefully: one binary is correct in kitty, a bare SSH session, or CI. Every
-  app also ships `--accessible`, `--cursor-follows-focus`, `--reduce-motion`,
-  `--no-color`, and `--ascii`. `--accessible` enables reduced motion and cursor
-  following. `--reader` starts sequential semantic reading and typed control
-  actions; F12 switches modes without restarting. Persist that choice with
-  `SWIFTTUI_READER=1`. See the [accessibility notes](docs/ACCESSIBILITY.md) for host support.
-- **One compiled binary, testable without a TTY.** Swift 6 compiles your
-  interface into a single executable with checked concurrency, and tests
-  render and compare integer-cell frames like the one above with no terminal
-  attached.
-
-Choosing between TUI frameworks? See the
-[comparison on swifttui.sh](https://swifttui.sh/#why).
-
-## Built with SwiftTUI
-
-Shapes and images share the same layout and modifier model as controls. Draw
-arcs with `Angle` and `Path`, clip a subtree with `clipShape`, morph compatible
-paths, and layer images in authored order. Animated GIFs preserve frame timing
-and finite or continuous playback. See the [SwiftTUIAnimatedImage API reference](https://swifttui.sh/docs/documentation/swifttuianimatedimage).
-
-Build larger interfaces from compositional lazy stacks, data-backed lists and
-tables, nested scroll panes, and tabs that retain authored model state. Animated
-presence changes fade by default; numeric text, keyframes, and matched geometry
-make changes visible while respecting reduced motion.
-
-| [![GIF Editor](https://swifttui.sh/showcase/gifeditor.png)](https://github.com/SwiftTUI/swift-tui-examples/tree/main/gifeditor) | [![csvui](https://swifttui.sh/showcase/csvui.png)](https://github.com/SwiftTUI/swift-tui-examples/tree/main/csvui) |
-| :--: | :--: |
-| **GIF Editor** — canvas, layers, a scrubbable timeline, pointer tools, undo, export | **csvui** — a 34,000-row table browsed and edited in place |
-| [![Terminal Workspace](https://swifttui.sh/showcase/terminal-workspace.png)](https://github.com/SwiftTUI/swift-tui-examples/tree/main/terminal-workspace) | [![mrkdwn](https://swifttui.sh/showcase/mrkdwn.png)](https://github.com/SwiftTUI/swift-tui-examples/tree/main/mrkdwn) |
-| **Terminal Workspace** — tabs, splits, and a command palette over embedded terminals | **mrkdwn** — a responsive Markdown reader, shown reading this README |
-
-Every example runs from a fresh clone of
-[`swift-tui-examples`](https://github.com/SwiftTUI/swift-tui-examples).  
-Try `swift run --package-path gallery gallery-demo` for the gallery of SwiftTUI's interactive functionality. 
-(See more in the [showcase](https://swifttui.sh/showcase/))
-
-## Projects using SwiftTUI
-
-Building something with SwiftTUI? Add it here. Open a pull request
-that appends one line below with the project's name, a link, and a short
-description.
-
-<!-- One project per line, alphabetical: **Name** (link) — one sentence. -->
-
-## Beyond the terminal
-
-Interactive macOS/Linux/Windows launches offer a Canvas browser companion for the same
-running app. Run the executable with `--companion-url` from another terminal to
-retrieve its URL (`--companion off` disables it). The packaged accessibility
-surface includes only Canvas and its semantic controls; the experimental DOM
-renderer and its fonts are excluded. To serve
-DOM, build an app-owned browser bundle and select it in your custom launcher.
-The same `App` also runs browser-only — launch it with `--web` to serve it over localhost, or compile it with the
-`SwiftTUIWASI` product and ship it as a static bundle with
-[`@swifttui/web`](https://github.com/SwiftTUI/swift-tui-web), which is what the
-live demo is — and inside native apps through
-[`swift-tui-swiftui`](https://github.com/SwiftTUI/swift-tui-swiftui) (macOS, iOS)
-and [`swift-tui-android`](https://github.com/SwiftTUI/swift-tui-android)
-(arm64 preview). The browser paths paint to Canvas or DOM with a semantic accessibility
-tree; none of them is a terminal emulator. For narrower product graphs — the
-explicit `SwiftTUICLI` terminal runner, custom hosts, or one committed frame
-rendered without a TTY — see the [public module map](docs/PUBLIC_MODULE_MAP.md)
-and [platform notes](docs/HOSTS-AND-PLATFORMS.md).
-
-Shared source can adapt to its input host: visible actions and larger targets
-for touch, focused commands for keyboards, and native scroll panning. Keep the
-model and view tree shared while choosing suitable navigation and control
-styles.
-
-## Documentation
-
-- DocC module index: <https://swifttui.sh/guides/>
-- DocC documentation: <https://swifttui.sh/docs/documentation/>
-- Questions? Join the community on [Discord](https://discord.gg/8j35kYDFxn).
+  gracefully; one binary is correct in kitty, a bare SSH session, or CI. You
+  write views, not escape codes.
+- **Developer ergonomics** Your app compiles into a single fast executable with checked
+  concurrency. Layout and state are type-checked at build time, and tests render frames
+  as integer-cell rasters without a TTY.
+- **Batteries included, accessible by default.** Default builds provide accessibility
+  flags `--reduce-motion`, `--cursor-follows-focus`, and even `--web` for a browser view.
+  Terminal conveniences like `--no-color`, and `--ascii` are similarly bundled.
 
 ## Contributing
 
 [Open an issue](https://github.com/SwiftTUI/swift-tui/issues/new/choose) for
 SwiftUI-style APIs you find missing or anything that gets in your way.
-Shipping something with SwiftTUI? Add it to
-[Projects using SwiftTUI](#projects-using-swifttui) so others can find it.
 
 Small, well-scoped issues and pull requests are easiest to review. The repo
 uses the pinned Swift 6.4.3 toolchain through `swiftly`: `swiftly run swift
 test` for the unit tests. Read [CONTRIBUTING.md](CONTRIBUTING.md)  
-Please join the [Discord](https://discord.gg/8j35kYDFxn) to discuss changes.
+
+Development happens on GitHub and [Discord](https://discord.gg/8j35kYDFxn).
+Come ask questions, show what you are building, give feedback, or talk through a contribution.
 
 ## License
 
-SwiftTUI first-party code is licensed under the MIT License (`MIT`). Vendored
+SwiftTUI is licensed under the MIT License (`MIT`). Vendored
 third-party code under `Vendor/` keeps its own license and provenance notices.
 See [LICENSE](LICENSE).
 
