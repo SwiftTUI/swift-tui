@@ -6,13 +6,14 @@
 ![Status](https://img.shields.io/badge/status-beta-DAA520)
 ![License](https://img.shields.io/badge/license-MIT-3DA639)
 
-SwiftTUI is a Swift framework for building terminal user interfaces on macOS,
-Linux, and Windows. You write `View` types with `@State`, stacks, controls,
-focus, gestures, and animation — the declarative model SwiftUI has proven — 
-and the framework owns layout, input, drawing, and the terminal itself.
+SwiftTUI applies SwiftUI's declarative programming model and APIs to the terminal.
+You declare views; the framework handles reactivity, layout, and the terminal details on macOS, Linux, and Windows.
+
+The framework is `Foundation` free and ships hosts to display 'terminal apps' on web and in macOS, iOS, and Android apps.
+These hosts display and run the app natively — not through an emulated TTY. No `xterm.js`, no `libghostty`, etc.
 
 > [!important]
-> **Public beta.** Supported public and ratified SPI contracts remain compatible throughout 0.x from 0.21.0. Breaking changes require 1.0.0.
+> **Public beta.** The framework's public APIs are stable, but deprecations and aggressive development should be expected until 1.0.0.
 > All changes are documented in the [CHANGELOG](https://github.com/SwiftTUI/swift-tui/blob/main/CHANGELOG.md).  
 > Use `.upToNextMajor` for supported dependencies; see the [compatibility policy](docs/COMPATIBILITY.md).
 
@@ -29,7 +30,7 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 ## The counter
 
-This is the app behind the live demo, without the demo's ripple animation
+This is the app behind the live demo.
 ([full source](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/main/counter)):
 
 
@@ -95,13 +96,6 @@ git clone https://github.com/SwiftTUI/swift-tui-counter-demo
 cd swift-tui-counter-demo
 swift run --package-path counter counter
 ```
-
-## Why SwiftTUI
-SwiftTUI applies SwiftUI's declarative programming model and APIs to the terminal.
-You declare views; the framework handles reactivity, layout, and the terminal details on macOS, Linux, and Windows.
-
-The framework is `Foundation` free and ships hosts to display 'terminal apps' on web and in macOS, iOS, and Android apps.
-These hosts display and run the app natively — not through an emulated TTY. No `xterm.js`, no `libghostty`, etc.
 
 ## Project index
 
