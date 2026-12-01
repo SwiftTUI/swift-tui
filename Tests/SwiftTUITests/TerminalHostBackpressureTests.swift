@@ -80,7 +80,7 @@
       let host = TerminalHost(
         inputFileDescriptor: slave, outputFileDescriptor: slave,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
-        capabilityProfile: .previewUnicode, environment: [:],
+        capabilityProfile: .trueColor, environment: [:],
         mouseInputResolution: .preResolved(.cell))
       try host.enableRawMode()
       var bytes = [UInt8](repeating: 0x61, count: 4096)
