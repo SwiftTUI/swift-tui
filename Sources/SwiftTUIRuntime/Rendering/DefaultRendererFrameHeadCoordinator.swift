@@ -224,13 +224,10 @@ struct DefaultRendererFrameHeadCoordinator {
       // pass retain the same rows that made this frame eligible for the worker.
       let canonical = indexedChildSourceWorkerSnapshot(of: draft.frameTailInput.canonicalResolved)
       draft.frameTailInput.canonicalResolved = canonical
+      let controller = draft.animationDraft.controller
+      controller.snapshotIndexedRemovalSources(forParentsIn: canonical)
       var presented = canonical
-      draft.animationDraft.controller.reapplyCurrentResolvedPresentation(to: &presented)
-      // Removal overlays come from a previous tree and can introduce sources
-      // that were absent from this frame's canonical content.
-      if presented.customLayoutFallbackSummary.mainActorOnlyIndexedChildSourceCount > 0 {
-        presented = indexedChildSourceWorkerSnapshot(of: presented)
-      }
+      controller.reapplyCurrentResolvedPresentation(to: &presented)
       draft.resolved = presented
       draft.transaction.recordPreparedGraphState()
       draft.transaction.suspendPreparedState()

@@ -1876,6 +1876,43 @@ struct AnimationControllerPropertyTests {
     }
   }
 
+  @Test("an indexed removal overlay retains its worker snapshot through late preferences")
+  func indexedRemovalRetainsWorkerSnapshot() async throws {
+    let renderer = DefaultRenderer()
+    let controller = renderer.internalAnimationController
+    let animation = Animation.linear(duration: .seconds(2))
+    controller.register(animation)
+    let root = testIdentity("IndexedRemoval")
+    let child = root.child(.named("RemovedRows"))
+    let childID = ViewNodeID(rawValue: 2)
+    let rows = DefaultRenderer().render(LazyVStack { ForEach(0..<1) { Text("row \($0)") } })
+    let source = try #require(rows.resolvedTree.indexedChildSource)
+    #expect(!source.canRunOnWorker)
+
+    // With no placed snapshot, the transition injects its previous resolved
+    // subtree. This source therefore belongs only to the sampled presentation.
+    let previous = ResolvedNode(
+      identity: root, kind: .view(.vStack),
+      children: [
+        ResolvedNode(
+          viewNodeID: childID, identity: child, kind: .view(.lazyVStack),
+          indexedChildSource: source)
+      ])
+    controller.beginTransitionCollection()
+    controller.registerTransition(for: child, viewNodeID: childID, transition: .opacity)
+    controller.finishTransitionCollection()
+    controller.processResolvedTree(previous, transaction: .init(), timestamp: .now())
+
+    var transaction = TransactionSnapshot()
+    transaction.animationRequest = .animate(animation.animationBox)
+    let frame = await renderer.renderAsync(
+      VStack {}, context: .init(identity: root, transaction: transaction),
+      proposal: .init(width: 20, height: 5))
+    let overlay = try #require(frame.resolvedTree.children.first { $0.identity == child })
+    #expect(overlay.isTransient)
+    #expect(overlay.indexedChildSource?.workerResolvedChildren?.count == 1)
+  }
+
   @Test(
     "removal transition offset composes with an existing offset on the root"
   )
