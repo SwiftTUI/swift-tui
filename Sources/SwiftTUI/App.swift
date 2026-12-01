@@ -93,7 +93,7 @@ extension App {
   /// thrown by `run()` to the command that threw it.
   @MainActor
   private static func runParsedCommand(
-    _ command: any ParsableCommand,
+    _ command: sending any ParsableCommand,
     dispatchedCommandType: inout (any ParsableCommand.Type)?
   ) async throws {
     if let script = completionScript(forParsedCommand: command) {
