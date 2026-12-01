@@ -12,6 +12,8 @@ extension View {
     )
   }
 
+  /// Runs when a committed view update removes this view. Ending a session
+  /// leaves still-mounted views without a disappearance callback.
   public func onDisappear(
     perform action: @escaping @MainActor @Sendable () -> Void
   ) -> some View {
@@ -53,6 +55,8 @@ extension View {
     )
   }
 
+  /// Starts a task when this view appears. Removing the view or ending its
+  /// session requests cancellation of the task.
   public func task(
     priority: TaskPriority = .userInitiated,
     @_inheritActorContext
@@ -68,6 +72,8 @@ extension View {
     )
   }
 
+  /// Starts a task when this view appears and restarts it when `value` changes.
+  /// Removing the view or ending its session requests cancellation of the task.
   public func task<ID: Equatable>(
     id value: ID,
     priority: TaskPriority = .userInitiated,

@@ -383,6 +383,7 @@ struct RunLoopDrainFairnessTests {
     } else {
       expectedExit = .userExit(KeyPress(.character("c"), modifiers: .ctrl))
     }
+    #expect(harness.lifetime.disappearances == 0)
     #expect(result.exitReason == expectedExit)
     #expect(result.finalState.inputValue == 1)
     #expect(harness.surface.frames.last?.contains("input 1 tick 0") == true)
@@ -1039,6 +1040,7 @@ private final class ExitDiagnosticWriter: FrameDiagnosticSink {
 
 @MainActor
 private final class CooperativeExitLifetime {
+  var disappearances = 0
   private(set) var taskStarted = false
   private(set) var taskCancelled = false
   private(set) var taskStartCount = 0
@@ -1061,6 +1063,7 @@ private struct CooperativeExitFixture: View {
       Text("input \(state.inputValue) tick \(state.tick)")
       Text("stable sibling")
     }
+    .onDisappear { lifetime.disappearances += 1 }
     .task { await lifetime.runTask() }
   }
 }
