@@ -1899,7 +1899,8 @@ struct AnimationControllerPropertyTests {
           indexedChildSource: source)
       ])
     controller.beginTransitionCollection()
-    controller.registerTransition(for: child, viewNodeID: childID, transition: .opacity)
+    controller.registerTransition(
+      for: child, viewNodeID: childID, transition: AnyTransition.opacity)
     controller.finishTransitionCollection()
     controller.processResolvedTree(previous, transaction: .init(), timestamp: .now())
 
