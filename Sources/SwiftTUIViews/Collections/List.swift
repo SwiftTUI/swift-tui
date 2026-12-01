@@ -665,10 +665,14 @@ extension ResolvedNode {
   /// Eager row roles and selection belong to the collection that assembled them.
   func retainingHostedRowDecoration() -> Self {
     guard !children.isEmpty else { return self }
-    let items = children.map { $0.semanticMetadata.hostedCollectionItem }
+    let rows = children.map { ($0.identity, $0.semanticMetadata.hostedCollectionItem) }
     return decoratingChildren { fresh in
-      for index in fresh.indices where index < items.count {
-        if let item = items[index] { fresh[index].semanticMetadata.hostedCollectionItem = item }
+      guard rows.count == fresh.count else { return }
+      for index in fresh.indices {
+        let (identity, item) = rows[index]
+        if fresh[index].identity == identity, let item {
+          fresh[index].semanticMetadata.hostedCollectionItem = item
+        }
       }
     }
   }

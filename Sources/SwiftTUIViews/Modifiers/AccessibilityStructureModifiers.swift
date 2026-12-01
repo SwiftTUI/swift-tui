@@ -87,7 +87,8 @@ private struct AccessibilityRepresentationModifier<Representation: View>:
               children[0].semanticMetadata.accessibilityRole =
                 children[0].semanticMetadata.accessibilityRole ?? .group
               children[1].semanticMetadata.isAccessibilityContent = true
-              children[1].semanticMetadata.accessibilityStructure?.parent = children[0].identity
+              let parent = children[0].identity
+              children[1].semanticMetadata.accessibilityStructure?.parent = parent
             }
           }
         ]
