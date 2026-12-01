@@ -2,7 +2,7 @@ import SwiftTUICore
 import SwiftTUIViews
 
 extension RunLoop {
-  // MARK: - Frame driver (F2: unified sync/async per-frame body, ADR-0021)
+  // MARK: - Shared synchronous and asynchronous frame driver
 
   /// Allows short state/focus follow-up chains to settle while guaranteeing
   /// a return to input and termination handling. Periodic state writers can
@@ -374,8 +374,7 @@ extension RunLoop {
 
   /// Shared post-acquisition per-frame body. Both `renderPendingFrames` and
   /// `renderPendingFramesAsync` delegate to this once their (differing)
-  /// artifact-acquisition strategy has produced a converged frame. Every
-  /// line here is classified `structural` in ADR-0021: lifecycle
+  /// artifact-acquisition strategy has produced a converged frame. Both drivers perform the same lifecycle
   /// carry-forward merge, accessibility announcements, focus presentation,
   /// frame presentation, preference-observation reconciliation,
   /// animation-deadline rescheduling, observation pruning, and the full
@@ -456,7 +455,7 @@ extension RunLoop {
       acknowledgeHotReloadCommit()
       updateFocusPresentation(focusPresentation)
       // Record the committed focus so the next frame's reuse-safety gate can
-      // detect a focus move (see ``retainedReuseSuppressionScopeForFrameSafety()``).
+      // detect a focus move (see ``retainedReuseSuppressionScopeForFrame()``).
       previousFrameFocusIdentity = focusTracker.currentFocusIdentity
       previousFramePressedIdentity = pressedIdentity
       previousFramePointerPressedIdentity = pointerPressedIdentity
@@ -687,7 +686,7 @@ extension RunLoop {
       var callbackInvalidations = FrameCallbackInvalidations.none
       // The focus-sync convergence loop is the one place the runtime must
       // suspend (the async render). Acquisition is the only strategy
-      // difference (ADR-0021); the per-iteration side effects
+      // difference. The per-iteration side effects
       // (`processFocusSyncIteration`) and post-acquisition body
       // (`applyAcquiredFrame`) are shared with the synchronous driver.
       convergenceLoop: while true {

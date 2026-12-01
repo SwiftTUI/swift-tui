@@ -3,12 +3,10 @@
 /// OKLab makes this arithmetic correspond to perceptually linear color transitions.
 /// In L-a-b space, `a + (b - a) * t` equals the result of ``Color/interpolated(to:progress:method:)`` with ``Color/MixingMethod/perceptual``.
 /// Thus, animation keeps the existing visual behavior.
-/// This behavior comes from Phase 6 of `ANIMATION_PLAN.md`.
 ///
 /// The getter delegates to ``Color/oklab()``.
 /// The setter reconstructs a color through ``Color/_fromOklab(_:alpha:profile:)``.
 /// Then it maps the gamut to the source profile with ``Color/GamutMappingPolicy/compressPerceptual``.
-/// The `perceptual` interpolation path uses the same sequence at `Color.swift:1615-1624`.
 ///
 /// The setter uses `self.profile` for the OKLab reconstruction and the gamut map.
 /// Callers must supply one profile for a cross-profile animation.

@@ -122,9 +122,9 @@ package final class LayoutPassContext: Sendable {
   /// custom-layout compatibility recursion and hosted-collection
   /// (`List`/`Table`) windowed row measurement share one counter, because
   /// they consume the same real stack. Each nesting level re-enters the
-  /// engine on the native stack — measured at up to ~80 KiB per level in
-  /// debug builds, with a ~54 KiB windowed-measurement frame at the tip — so
-  /// this default is calibrated to the smallest stacks a pass can run on:
+  /// engine on the native stack. Keeping the sizing and finish frames off the
+  /// re-entry chain reduced a debug custom-layout level to about 32 KiB.
+  /// This default accounts for the smallest stacks a pass can run on,
   /// the ~512 KiB frame-tail dispatch worker and cooperative-pool threads
   /// that call the engine directly.
   package static let defaultCustomLayoutCompatibilityDepthLimit = 4
@@ -134,8 +134,7 @@ package final class LayoutPassContext: Sendable {
   /// main-actor, and trees nested deeper than the worker budget are
   /// disqualified from worker offload, so the pipeline's pass context can
   /// afford real-world nesting like one split-pane layout per split.
-  /// 24 levels ≈ 2 MiB of worst-case debug stack against the main thread's
-  /// ~8 MiB. WASI keeps the conservative default: it runs everything inline
+  /// WASI keeps the conservative default: it runs everything inline
   /// on one small wasm stack with no offload worker.
   package static let mainActorCustomLayoutCompatibilityDepthLimit: Int = {
     #if os(WASI)

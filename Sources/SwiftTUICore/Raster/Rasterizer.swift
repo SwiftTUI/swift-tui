@@ -464,8 +464,8 @@ package struct Rasterizer: Sendable {
     )
     if incrementalVerificationPolicy == .verifySoundDamage || verifyIncrementalRasterDamage {
       // F13: when damage suppresses painting, verify against a fresh raster
-      // before returning the incremental surface. A mismatch means damage was
-      // incomplete, so the fresh result must force a full presentation repaint.
+      // before returning the incremental surface. On mismatch return the fresh
+      // surface and let the frame tail derive damage by diffing the surfaces.
       // The `verifyIncrementalRasterDamage` path runs this same oracle on the
       // soundness probe's sampled release frames, not just DEBUG/env-forced ones.
       if var freshFallback = freshRasterizationIfIncrementalMismatch(

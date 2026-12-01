@@ -890,8 +890,8 @@ public struct DefaultRenderer {
   /// synchronous one-shot renderer and the abortable async renderer.
   ///
   /// `mode` selects execution-strategy-specific head work: `.abortable`
-  /// captures the five-subsystem checkpoint bundle before each subsystem is
-  /// mutated, while `.oneShot` skips the checkpoint cost. Worker-safe indexed
+  /// captures rollback state for the graph registrations, observation, portal,
+  /// and animation drafts. `.oneShot` skips the rollback checkpoints. Worker-safe indexed
   /// child snapshotting happens after the animation-injection stage.
   @MainActor
   private func computeFrameHead<V: View>(
@@ -1124,9 +1124,7 @@ public struct DefaultRenderer {
   }
 
   /// Records one elided frame, incrementing ``elidedFrameCount``.
-  /// Called from the run loop's elided-frame path (the `.elided` arm in
-  /// `renderPendingFramesAsync`) when a frame is skipped because all drawn
-  /// identities are off-screen.
+  /// The renderer calls this when it commits an elided frame.
   @MainActor
   package func recordElidedFrame() {
     elidedFrameCounter.increment()

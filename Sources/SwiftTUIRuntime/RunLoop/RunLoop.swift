@@ -144,8 +144,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var postActionInvalidationIdentities: Set<Identity> = []
   package var previousRenderedState: State?
   /// Focus identity committed by the previous frame. Compared at the start of
-  /// each frame to detect a focus move, which gates retained `ViewNode` reuse
-  /// off (see ``shouldSuppressRetainedReuseForFrameSafety()``): focus is
+  /// each frame to scope retained-reuse suppression to affected readers and
+  /// focus members in `retainedReuseSuppressionScopeForFrame()`. Focus is
   /// deliberately excluded from `EnvironmentSnapshot` equality, so a reused
   /// focus-reading subtree would otherwise show stale focus.
   package var previousFrameFocusIdentity: Identity?

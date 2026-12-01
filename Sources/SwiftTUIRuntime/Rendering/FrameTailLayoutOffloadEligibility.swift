@@ -7,18 +7,10 @@ import SwiftTUICore
 // file owns that classification: the public eligibility queries the run loop
 // consults before scheduling.
 //
-// Three independent disqualifiers are checked:
-//
-//  - custom layouts whose handle reports `canRunOnWorker == false`,
-//  - indexed child sources that cannot run on a worker,
-//  - layout-realized content, which needs a prepared graph mid-layout.
-//
-// All three are answered in O(1) from the resolve-time
-// `customLayoutFallbackSummary` aggregate that `ResolvedNode` maintains
-// bottom-up (F35). The queries used to run recursive full-tree scans — up to
-// three per call across seven call sites per frame — for a frame-constant
-// answer. The recursive scans survive below only as the DEBUG drift oracle
-// that pins the aggregate to the tree it summarizes.
+// The subtree summary tracks live indexed sources, content realized during
+// layout, and the deepest engine re-entry. The custom-layout fallback count
+// also guards the handle contract. All current author layouts are worker-safe.
+// DEBUG compares the summary with a recursive scan of the resolved tree.
 extension FrameTailRenderer {
   /// The deepest engine-re-entry nesting the ~512 KiB frame-tail dispatch
   /// worker can take: custom layouts (the compatibility recursion) and

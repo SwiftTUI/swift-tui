@@ -2,7 +2,7 @@ import SwiftTUICore
 
 extension RunLoop {
   /// Outcome of the async artifact-acquisition strategy for one focus-sync
-  /// iteration. Models the strategy boundary from ADR-0021: `.rendered`
+  /// iteration. A `.rendered` outcome
   /// carries a frame plus its tail state; `.skipped` reports that the tail
   /// job was cancelled-before-start or dropped-completed and the enclosing
   /// frame must be abandoned without invoking the shared per-frame body;

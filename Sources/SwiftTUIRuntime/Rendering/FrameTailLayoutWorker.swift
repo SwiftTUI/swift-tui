@@ -70,7 +70,7 @@ private struct ImmediateFrameTailLayoutWorker: Sendable {
     _ operation: @escaping @Sendable () -> Value
   ) async -> Value {
     // WASI currently lacks the threaded/Dispatch worker used by native
-    // runtimes. ADR-0020 records the accepted synchronous fallback.
+    // runtimes and executes the layout operation inline.
     operation()
   }
 }

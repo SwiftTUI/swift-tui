@@ -38,7 +38,7 @@ public struct TerminalInputParser: Sendable {
 
   /// True when an incomplete escape envelope cannot yet be
   /// disambiguated between a bare Escape keypress and the first byte of a
-  /// longer escape sequence. The run loop arms an idle escape-timeout whenever
+  /// longer escape sequence. The input reader arms an idle escape-timeout whenever
   /// this is set and calls ``flush()`` on expiry; an arriving continuation
   /// byte clears it by completing (or advancing) the sequence instead.
   package var isAwaitingEscapeDisambiguation: Bool {
@@ -84,7 +84,7 @@ public struct TerminalInputParser: Sendable {
   ///
   /// A bare ESC stays buffered by `parseNextEvent()` because it is
   /// byte-identical to the first byte of a real Escape keypress and of every
-  /// escape sequence. The run loop calls this on a short idle timeout (the vim
+  /// escape sequence. The input reader calls this on a short idle timeout (the vim
   /// `ttimeoutlen` model) to commit a bare Escape once no continuation byte has
   /// followed. If a lone ESC was pending, this function returns `[.key(.escape)]`.
   /// Bare CSI, SS3 and seven-bit control introducers resolve to Alt chords;
@@ -233,7 +233,7 @@ extension TerminalInputParser {
       // Byte-wise the parser cannot yet tell them apart, so keep the ESC
       // buffered like every other incomplete prefix instead of committing it
       // to Escape early (which byte-wise leaked bracketed-paste framing as key
-      // events). Disambiguation lives out of band: the run loop arms a short
+      // events). Disambiguation lives out of band: the input reader arms a short
       // idle "escape timeout" — the vim `ttimeoutlen` model — and calls
       // ``flush()`` to commit a bare Escape once no continuation byte follows.
       // See ``isAwaitingEscapeDisambiguation``.

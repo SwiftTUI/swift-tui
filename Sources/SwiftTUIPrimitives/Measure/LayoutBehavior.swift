@@ -39,8 +39,7 @@ package enum LayoutBehavior: Sendable {
   ///
   /// The styling payload (`foreground`, `background`, `blend`,
   /// `blendPhase`) passes through the layout pass untouched and is
-  /// consumed later by the rasterizer.  See §4.7 of
-  /// `SHAPE_AND_BORDER_APIS.md` for the full design.
+  /// consumed later by the rasterizer.
   ///
   /// Marked `indirect` so the aggregate payload (BorderSet +
   /// BorderEdgeStyle + BorderBackgroundStyle + BorderBlend + sides)
@@ -195,8 +194,7 @@ extension LayoutBehavior {
 
     // `.border` measurement depends on the chosen ``BorderSet``,
     // the ``BorderPlacement``, and the active ``Edge.Set`` — all three feed
-    // ``borderLayoutInsets``, the single function the layout engine
-    // consults at lines 489 and 733 of ``LayoutEngine``.
+    // ``borderLayoutInsets``, which the engine uses to size the border and its child.
     // Specifically: `.inset` placement returns zero ``EdgeInsets()``,
     // while `.outset` returns non-zero insets, so two borders with
     // identical set and sides but different placement produce different

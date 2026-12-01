@@ -14,7 +14,7 @@ struct LatePreferenceReconciliationPolicy: Sendable {
 
   var boundExceededBehavior: BoundExceededBehavior
 
-  /// ADR-0018 now derives the pass budget from the current resolved tree:
+  /// The current resolved tree bounds the pass budget because
   /// every relayout must be justified by at least one finite node producing a
   /// changed late-preference consumer output, plus one pass to confirm
   /// stability. A non-converging author cycle therefore scales with the current

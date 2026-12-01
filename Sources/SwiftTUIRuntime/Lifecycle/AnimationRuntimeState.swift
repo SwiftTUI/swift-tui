@@ -15,7 +15,7 @@ package import SwiftTUIViews
 package enum AnimationKind: Sendable {
   /// A property animation on a specific ``AnimatableSlot``.  The
   /// `from`/`to` values are interpolated and written back through
-  /// ``AnimationController/applyValue``.
+  /// `AnimationPropertyValueApplication`.
   case property(from: AnyAnimatable, to: AnyAnimatable)
   /// A transition-driven insertion offset animation applied at
   /// placed level (cannot route through the slot path because it

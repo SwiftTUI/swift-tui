@@ -224,8 +224,8 @@ package final class LifecycleCoordinator {
 
   /// Cancels the tasks a committed pass retired, at that pass's commit, when
   /// the pass's plan is carried past a suspension point instead of
-  /// dispatching (the focus-sync re-render). Runtime.md orders removal's
-  /// cancel first; a task left running across the re-render's suspended frame
+  /// dispatching (the focus-sync re-render). Cancel the removed task first.
+  /// A task left running across the re-render's suspended frame
   /// tail writes into owners the commit already retired (STUI-1233). The
   /// entries stay in the carried plan, so dispatch-time supersession and the
   /// cancel counters see the plan unchanged; their dispatch finds nothing left
