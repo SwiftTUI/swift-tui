@@ -263,27 +263,6 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
       )
     }
 
-    if frameTailRenderer.canOffloadLayout(draft.frameTailInput) {
-      let layoutPass = await renderFrameTailLayoutAsync(
-        draft.frameTailInput,
-        clock: draft.clock,
-        cancellationToken: nil
-      )
-      guard let layout = layoutPass.layout else {
-        return .cancelledBeforeStart
-      }
-      return .output(
-        AsyncFrameTailLayoutStageOutput(
-          frameTailInput: draft.frameTailInput,
-          layout: layout,
-          resolved: draft.resolved,
-          runtimeIssues: layoutRuntimeIssues(input: draft.frameTailInput, resolved: draft.resolved),
-          suspensionDuration: layoutPass.suspensionDuration
-        ),
-        cancellationToken: nil
-      )
-    }
-
     let layoutResult = await renderLayoutResolvingLatePreferencesAsync(
       draft,
       cancellationToken: nil

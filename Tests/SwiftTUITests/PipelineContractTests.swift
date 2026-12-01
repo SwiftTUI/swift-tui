@@ -81,6 +81,37 @@ struct PipelineContractTests {
     }
   }
 
+  @Test("a selectively rebuilt toolbar strip agrees on sync and non-cancellable async frames")
+  func selectivelyRebuiltToolbar() async throws {
+    func run(asynchronous: Bool) async throws -> RasterSurface {
+      let renderer = DefaultRenderer()
+      let scheduler = FrameScheduler()
+      let updates = ToolbarTitleUpdates()
+      let root = Panel(id: "ChangingToolbarPanel") { StatefulToolbarItem(updates: updates) }
+        .toolbar().toolbarStyle(DefaultBottomToolbarStyle())
+      let identity = testIdentity("ChangingToolbar")
+      var context = ResolveContext(identity: identity)
+      context.invalidationProxy = ResolveInvalidationProxy(invalidator: scheduler)
+      let proposal = ProposedSize(width: 40, height: 5)
+      let initial = renderer.render(root, context: context, proposal: proposal)
+      #expect(initial.rasterSurface.lines.joined().contains("Before"))
+      renderer.enableSelectiveEvaluation()
+      let update = try #require(updates.rename)
+      update()
+      let invalidation = try #require(scheduler.consumeReadyFrame())
+      #expect(!invalidation.invalidatedIdentities.contains(identity))
+      context.invalidatedIdentities = invalidation.invalidatedIdentities
+      if asynchronous {
+        return await renderer.renderAsync(root, context: context, proposal: proposal).rasterSurface
+      }
+      return renderer.render(root, context: context, proposal: proposal).rasterSurface
+    }
+    let sync = try await run(asynchronous: false)
+    let async = try await run(asynchronous: true)
+    #expect(async.lines.joined().contains("After"))
+    #expect(async == sync)
+  }
+
   @Test("runtime render pipeline runs the canonical composed stage order")
   func runtimeRenderPipelineRunsCanonicalStageOrder() {
     let pipeline = RuntimeRenderPipeline()
@@ -727,4 +758,22 @@ private func makePipelineContractArtifacts(
     commitPlan: .init(transaction: .init(), semanticSnapshot: .init()),
     diagnostics: diagnostics
   )
+}
+
+@MainActor
+private final class ToolbarTitleUpdates {
+  var rename: (() -> Void)?
+}
+
+private struct StatefulToolbarItem: View {
+  let updates: ToolbarTitleUpdates
+  @State private var renamed = false
+
+  var body: some View {
+    let _ = updates.rename = { renamed = true }
+    Text("Body").toolbarItem(
+      .init(
+        title: renamed ? "After" : "Before", icon: nil, position: .bottom,
+        isEnabled: true, action: {}))
+  }
 }
