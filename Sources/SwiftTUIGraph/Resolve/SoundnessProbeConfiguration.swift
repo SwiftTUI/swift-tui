@@ -137,6 +137,7 @@ package struct SoundnessCounterSnapshot: Sendable, Equatable {
       count: max(0, teardownGrowth - leakGrowth),
       to: &growth
     )
+    appendGrowth(kind: .teardownCoherenceLeak, count: leakGrowth, to: &growth)
     appendGrowth(
       kind: .teardownBarrierNonConvergence,
       previous: previous.barrierNonConvergenceCount,
@@ -149,11 +150,12 @@ package struct SoundnessCounterSnapshot: Sendable, Equatable {
       current: unclassifiedResolvedNodeCount,
       to: &growth
     )
-    // Registration-publication and teardown-leak are census-pinned T-ratchet
-    // residuals. The lane scan owns those budgets; suite attribution must not
-    // turn known residual growth into an unquarantined test failure. Combined
-    // teardown growth still reports its zero-census over-removal direction
-    // after subtracting leak growth above.
+    appendGrowth(
+      kind: .registrationPublication,
+      previous: previous.registrationPublicationViolationCount,
+      current: registrationPublicationViolationCount,
+      to: &growth
+    )
     appendGrowth(
       kind: .memoUnsoundSkip,
       previous: previous.memoUnsoundSkipCount,
@@ -344,26 +346,21 @@ package enum SoundnessProbeConfiguration {
   /// oracle call site. Always `false` while ``isEnabled`` is `false`.
   package static var isSampledFrame: Bool = false
 
-  /// Soundness alarms used by tests and sampled by the run loop when it
-  /// reports new violations through the runtime issue sink.
+  /// Soundness alarms. Guarded suites attribute growth to tests, and the run
+  /// loop reports sampled violations through the host's runtime issue sink.
   package static var stampCoherenceViolationCount = 0
   package static var deltaCheckpointViolationCount = 0
   package static var checkpointStoreViolationCount = 0
   package static var rasterDamageMismatchCount = 0
   package static var teardownCoherenceViolationCount = 0
   /// The under-removal (leak) subclass of `teardownCoherenceViolationCount`:
-  /// stored nodes unreachable from the committed root (F91). Counted
-  /// separately so the leak residual class is independently watchable — the
-  /// over-removal direction asserts in DEBUG, this one is gated by
-  /// baseline-ratchet tests until the residual burns down to zero.
+  /// stored nodes unreachable from the committed root. Guarded suites report
+  /// leaks separately and subtract them from combined teardown growth.
   package static var teardownCoherenceLeakCount = 0
   package static var barrierNonConvergenceCount = 0
   package static var automaticLifetimeAnchorCount = 0
   package static var unclassifiedResolvedNodeCount = 0
-  /// The unreachable-node census size of the most recent leak record: the
-  /// F91 ratchet asserts this stays at its pinned baseline (a growing census
-  /// is the "residual class grows silently" failure the split exists to
-  /// catch), without parsing the human-facing detail string.
+  /// Number of unreachable nodes in the most recent leak, for diagnostics.
   package static var lastTeardownLeakUnreachableCount = 0
   package static var registrationPublicationViolationCount = 0
   package static var memoUnsoundSkipCount = 0
@@ -499,9 +496,8 @@ package enum SoundnessProbeConfiguration {
 
   /// Records one caught under-removal (leak) census violation (F91): stored
   /// node(s) unreachable from the committed root at the finalize barrier.
-  /// Increments BOTH the combined teardown-coherence counter (so existing
-  /// scenario delta-asserts keep covering both directions) and the
-  /// leak-specific counter the F91 ratchet tests watch.
+  /// Increments the combined teardown counter and the leak-specific counter
+  /// so the suite guard can attribute each violation to its class.
   package static func recordTeardownCoherenceLeak(
     _ detail: @autoclosure () -> String,
     unreachableCount: Int

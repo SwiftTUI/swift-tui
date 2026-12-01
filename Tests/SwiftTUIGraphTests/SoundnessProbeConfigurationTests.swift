@@ -192,14 +192,14 @@ struct SoundnessProbeConfigurationTests {
     }
   }
 
-  @Test("snapshot captures informational and ratchet currencies without failing them")
-  func snapshotPreservesNonFailingTiers() {
+  @Test("snapshot attributes publication and leak growth and excludes informational counters")
+  func snapshotAttributesPublicationAndLeakGrowth() {
     withRestoredProbeState {
       let before = SoundnessCounterSnapshot.current()
       SoundnessProbeConfiguration.recordAutomaticLifetimeAnchor()
-      SoundnessProbeConfiguration.recordRegistrationPublicationViolation("known publication")
+      SoundnessProbeConfiguration.recordRegistrationPublicationViolation("publication")
       SoundnessProbeConfiguration.recordTeardownCoherenceLeak(
-        "known leak",
+        "leak",
         unreachableCount: 7
       )
 
@@ -211,7 +211,11 @@ struct SoundnessProbeConfigurationTests {
       )
       #expect(after.teardownCoherenceLeakCount == before.teardownCoherenceLeakCount + 1)
       #expect(after.lastTeardownLeakUnreachableCount == 7)
-      #expect(after.violationGrowth(since: before).isEmpty)
+      #expect(
+        after.violationGrowth(since: before) == [
+          .init(kind: .teardownCoherenceLeak, count: 1, detail: "leak"),
+          .init(kind: .registrationPublication, count: 1, detail: "publication"),
+        ])
     }
   }
 
