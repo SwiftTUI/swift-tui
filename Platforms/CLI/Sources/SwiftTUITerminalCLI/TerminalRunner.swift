@@ -36,7 +36,7 @@ public enum TerminalRunner {
   /// Runs a scene-based app. Call this from your app type's `main()`.
   @MainActor
   public static func run<A: App>(_ app: A) async throws {
-    try await launch(app, configuration: .default)
+    try await launch(app, configuration: .default, arguments: CommandLine.arguments)
   }
 
   /// Runs a scene-based app with explicit runtime configuration.
@@ -45,14 +45,23 @@ public enum TerminalRunner {
   /// For example, `SwiftTUIArguments` can parse these values.
   @MainActor
   public static func run<A: App>(_ app: A, configuration: RuntimeConfiguration) async throws {
-    try await launch(app, configuration: configuration)
+    try await launch(app, configuration: configuration, mode: .app(instanceName: nil))
   }
 
   @MainActor
   static func launch<A: App>(
     _ app: A,
     configuration: RuntimeConfiguration,
-    arguments: [String] = CommandLine.arguments
+    arguments: [String]
+  ) async throws {
+    try await launch(app, configuration: configuration, mode: CLIMode.parse(arguments))
+  }
+
+  @MainActor
+  static func launch<A: App>(
+    _ app: A,
+    configuration: RuntimeConfiguration,
+    mode: CLIMode
   ) async throws {
     if configuration.printCompanionURL {
       try printCompanionURLs(appName: appNameFromType(A.self))
@@ -60,7 +69,6 @@ public enum TerminalRunner {
     }
     let sessionName = String(reflecting: A.self)
     let appName = appNameFromType(A.self)
-    let mode = CLIMode.parse(arguments)
 
     switch mode {
     case .app(let instanceName):

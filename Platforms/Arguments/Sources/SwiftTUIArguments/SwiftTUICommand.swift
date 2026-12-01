@@ -45,6 +45,9 @@ public func standardOutputIsATTY() -> Bool {
 /// ```
 ///
 /// This protocol adds argument parsing and runtime-configuration resolution to `App`.
+/// A command owns its positional arguments, including `instances`, `scenes`, and `attach`.
+/// To expose the built-in runner verbs from a custom entry point, explicitly route their
+/// invocations to the bare `SwiftTUILauncher.run(_:)` before parsing app arguments.
 /// Runner products such as `SwiftTUICLI` and `SwiftTUIWebHostCLI` own the launch behavior.
 @MainActor
 public protocol SwiftTUICommand: AsyncParsableCommand {

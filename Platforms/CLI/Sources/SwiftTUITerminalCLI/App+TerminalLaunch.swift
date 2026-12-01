@@ -43,7 +43,8 @@ extension App {
       isStdoutTTY: isStdoutTTY
     )
     do {
-      try await TerminalRunner.run(Self.self, configuration: configuration)
+      try await TerminalRunner.launch(
+        Self.init(), configuration: configuration, arguments: CommandLine.arguments)
     } catch {
       exitLaunch(withError: error)
     }

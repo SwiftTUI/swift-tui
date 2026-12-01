@@ -162,16 +162,18 @@
       #expect(code == 0)
     }
 
-    @Test("T-21 a non-verb value still launches the runtime")
-    func nonVerbValueStillLaunchesRuntime() async throws {
+    @Test(
+      "T-21 unclaimed positional values launch the runtime",
+      arguments: [["some.gif"], ["instances"], ["scenes"], ["attach", "x"]])
+    func nonVerbValueStillLaunchesRuntime(arguments: [String]) async throws {
       let result = try await runFixture(
         "EntryPointFixtureVerbDispatch",
-        arguments: ["some.gif"],
+        arguments: arguments,
         stoppingAt: Self.frameMarker,
         watchdog: .seconds(20)
       )
       #expect(
-        result.output.contains("ENTRYPOINTOK some.gif"),
+        result.output.contains("ENTRYPOINTOK " + arguments.joined(separator: " ")),
         "expected a rendered frame carrying the path; got:\n\(result.output)"
       )
       #expect(!result.output.contains("PROBEOK"))

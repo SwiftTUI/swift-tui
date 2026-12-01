@@ -35,18 +35,22 @@
         return .app(instanceName: nil)
       }
 
+      return CLIMode(parsed: parsed)
+    }
+
+    init(parsed: any ParsableCommand) {
       switch parsed {
       case let attach as RunnerCLI.Attach:
-        return .attach(
-          sceneID: attach.sceneID, selector: selector(pid: attach.pid, name: attach.instance))
+        self = .attach(
+          sceneID: attach.sceneID, selector: Self.selector(pid: attach.pid, name: attach.instance))
       case let scenes as RunnerCLI.Scenes:
-        return .listScenes(selector: selector(pid: scenes.pid, name: scenes.instance))
+        self = .listScenes(selector: Self.selector(pid: scenes.pid, name: scenes.instance))
       case is RunnerCLI.Instances:
-        return .listInstances
+        self = .listInstances
       case let run as RunnerCLI.Run:
-        return .app(instanceName: run.instance)
+        self = .app(instanceName: run.instance)
       default:
-        return .app(instanceName: nil)
+        self = .app(instanceName: nil)
       }
     }
 

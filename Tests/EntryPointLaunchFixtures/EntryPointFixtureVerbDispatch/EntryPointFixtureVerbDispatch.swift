@@ -49,11 +49,11 @@ struct EntryPointFixtureVerbDispatch: App {
   )
 
   @OptionGroup(title: "SwiftTUI Options") var swiftTUIOptions: SwiftTUIOptions
-  @Argument var path: String?
+  @Argument var paths: [String] = []
 
   var body: some Scene {
     WindowGroup {
-      Text("ENTRYPOINTOK \(path ?? "none")")
+      Text("ENTRYPOINTOK \(paths.isEmpty ? "none" : paths.joined(separator: " "))")
     }
   }
 
