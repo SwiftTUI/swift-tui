@@ -219,7 +219,19 @@ struct DefaultRendererFrameHeadCoordinator {
       frameTailRenderer.needsIndexedChildSourceWorkerSnapshot(draft.frameTailInput)
     {
       draft.transaction.materializePreparedState()
-      draft.resolved = indexedChildSourceWorkerSnapshot(of: draft.resolved)
+      // Late preferences rebuild the presentation from the canonical tree.
+      // Freeze its sources once so reconciliation and any subsequent layout
+      // pass retain the same rows that made this frame eligible for the worker.
+      let canonical = indexedChildSourceWorkerSnapshot(of: draft.frameTailInput.canonicalResolved)
+      draft.frameTailInput.canonicalResolved = canonical
+      var presented = canonical
+      draft.animationDraft.controller.reapplyCurrentResolvedPresentation(to: &presented)
+      // Removal overlays come from a previous tree and can introduce sources
+      // that were absent from this frame's canonical content.
+      if presented.customLayoutFallbackSummary.mainActorOnlyIndexedChildSourceCount > 0 {
+        presented = indexedChildSourceWorkerSnapshot(of: presented)
+      }
+      draft.resolved = presented
       draft.transaction.recordPreparedGraphState()
       draft.transaction.suspendPreparedState()
     }

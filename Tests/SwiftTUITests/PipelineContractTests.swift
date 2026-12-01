@@ -87,8 +87,13 @@ struct PipelineContractTests {
       let renderer = DefaultRenderer()
       let scheduler = FrameScheduler()
       let updates = ToolbarTitleUpdates()
-      let root = Panel(id: "ChangingToolbarPanel") { StatefulToolbarItem(updates: updates) }
-        .toolbar().toolbarStyle(DefaultBottomToolbarStyle())
+      let root = VStack {
+        Panel(id: "ChangingToolbarPanel") { StatefulToolbarItem(updates: updates) }
+          .toolbar().toolbarStyle(DefaultBottomToolbarStyle())
+        LazyVStack {
+          ForEach(0..<2) { Text("Row \($0)") }
+        }
+      }
       let identity = testIdentity("ChangingToolbar")
       var context = ResolveContext(identity: identity)
       context.invalidationProxy = ResolveInvalidationProxy(invalidator: scheduler)
@@ -102,7 +107,12 @@ struct PipelineContractTests {
       #expect(!invalidation.invalidatedIdentities.contains(identity))
       context.invalidatedIdentities = invalidation.invalidatedIdentities
       if asynchronous {
-        return await renderer.renderAsync(root, context: context, proposal: proposal).rasterSurface
+        let artifacts = await renderer.renderAsync(root, context: context, proposal: proposal)
+        let source = try #require(
+          artifacts.resolvedTree.children.compactMap(\.indexedChildSource).first)
+        #expect(source.canRunOnWorker)
+        #expect(source.workerResolvedChildren?.count == 2)
+        return artifacts.rasterSurface
       }
       return renderer.render(root, context: context, proposal: proposal).rasterSurface
     }
