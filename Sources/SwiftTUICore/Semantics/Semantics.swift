@@ -13,6 +13,7 @@ private struct SemanticCollection {
   var commandHostScopePaths: [[Identity]] = []
   var scrollRoutes: [ScrollRoute] = []
   var programmaticScrollRoutes: [ScrollRoute] = []
+  var navigationRoutes: [NavigationRoute] = []
   var selectionRoutes: [SelectionRoute] = []
   var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect] = [:]
   var modalNodes: [(identity: Identity, scope: [Identity])] = []
@@ -115,6 +116,7 @@ package struct SemanticExtractor: Sendable {
     var snapshot = SemanticSnapshot(
       interactionRegions: collection.interactionRegions,
       focusRegions: collection.focusRegions,
+      navigationRoutes: collection.navigationRoutes,
       scrollRoutes: collection.scrollRoutes,
       scrollTargets: scrollTargets,
       selectionRoutes: collection.selectionRoutes,
@@ -177,6 +179,9 @@ package struct SemanticExtractor: Sendable {
       return
     }
 
+    if node.kind == .view(.navigationStack) {
+      collection.navigationRoutes.append(NavigationRoute(identity: node.identity))
+    }
     if availability.isEnabled, let space = node.semanticMetadata.namedCoordinateSpace {
       collection.namedCoordinateSpaces[space] = node.bounds
     }

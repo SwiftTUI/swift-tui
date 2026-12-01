@@ -18,6 +18,10 @@ struct TypedNavigationPathTests {
     )
     let frame = artifacts.rasterSurface.lines.joined(separator: "\n")
 
+    #expect(
+      artifacts.semanticSnapshot.navigationRoutes == [
+        NavigationRoute(identity: testIdentity("TypedPathDeepLink"))
+      ])
     #expect(frame.contains("detail 2"))
     #expect(!frame.contains("detail 1"))
     #expect(!frame.contains("typed root"))

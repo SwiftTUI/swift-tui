@@ -132,6 +132,7 @@ public struct SemanticSnapshot: Equatable, Sendable {
   package var accessibilityActionRegions: [FocusRegion] = []
   public var interactionRegions: [InteractionRegion]
   public var focusRegions: [FocusRegion]
+  /// One route per mounted visual navigation stack, in tree order.
   public var navigationRoutes: [NavigationRoute]
   public var scrollRoutes: [ScrollRoute]
   /// Every scroll route in frame order, including scroll views that
