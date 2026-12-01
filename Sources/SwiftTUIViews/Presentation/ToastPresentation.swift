@@ -716,11 +716,7 @@ public struct ToastModifier<ToastContent: View>: IterativePrimitiveViewModifier 
       )
       let item = ToastPresentationItem(
         id: portalEntryID,
-        contentPayloads: portalAttachmentDeclaredBuilderChildren(
-          from: toastContent,
-          portalEntryID: portalEntryID,
-          modalPolicy: .nonModal
-        ),
+        contentPayloads: portalDeclaredBuilderChildren(from: toastContent),
         style: style,
         duration: duration,
         sourceEnvironmentValues: context.environmentValues,

@@ -171,10 +171,10 @@ private struct SetERefusalProbe: PrimitiveView, IterativeResolvableView {
         id: presentationAttachmentID(for: context.identity, token: spec.token),
         title: SetERefusalCapture.title,
         surface: spec.prepareSurface(context),
-        actionPayloads: portalAttachmentDeclaredBuilderChildren(
-          from: Button("Dismiss") {}, edge: nil),
-        messagePayloads: portalAttachmentDeclaredBuilderChildren(
-          from: Text("Refusal probe."), edge: nil),
+        actionPayloads: portalDeclaredBuilderChildren(
+          from: Button("Dismiss") {}),
+        messagePayloads: portalDeclaredBuilderChildren(
+          from: Text("Refusal probe.")),
         contentPayloads: [],
         dismiss: {}
       )

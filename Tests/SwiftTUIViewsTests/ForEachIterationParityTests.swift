@@ -268,7 +268,7 @@ struct ForEachIterationParityTests {
   private func resolvedPortalSequenceRows(_ rows: [Row]) -> [ResolvedNode] {
     let payloads = portalDeclaredBuilderChildren(
       from: ForEach(rows, id: \.id) { Text($0.label) }
-    ).map { PortalAttachmentPayload($0) }
+    )
     let sequence = PortalAttachmentSequenceView(payloads: payloads)
     var resolved: [ResolvedNode] = []
     var nextIndex = 0

@@ -154,12 +154,7 @@ where C.Item: PortalPresentationItem, C.Item.ID: Sendable {
       acceptsEscape: coordinator.dismissAction(for: item) != nil,
       dismiss: coordinator.dismissAction(for: item),
       onDismiss: item.entryDismissObserver,
-      payload: PortalAttachmentPayload(
-        edge: PortalAttachmentEdge(
-          portalEntryID: item.portalEntryID,
-          modalPolicy: coordinator.modalPolicy(for: item)
-        )
-      ) {
+      payload: PortalAttachmentPayload {
         coordinator.makeBody(for: item)
       },
       enablementPolicy: item.enablementPolicy

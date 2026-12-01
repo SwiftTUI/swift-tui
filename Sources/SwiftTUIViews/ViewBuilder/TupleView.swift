@@ -77,7 +77,7 @@ public struct TupleView<each Content: View>: PrimitiveView, IterativeResolvableV
     in context: DeclaredPayloadTraversalContext,
     kindName: ViewKind,
     nextIndex: inout Int,
-    into children: inout [PortalAttachmentContentPayload]
+    into children: inout [PortalAttachmentPayload]
   ) {
     for child in repeat each value {
       appendPortalDeclaredBuilderChildren(

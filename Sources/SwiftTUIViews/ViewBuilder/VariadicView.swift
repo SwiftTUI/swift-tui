@@ -82,7 +82,7 @@ public struct VariadicView<Content: View>: PrimitiveView, IterativeResolvableVie
     in context: DeclaredPayloadTraversalContext,
     kindName: ViewKind,
     nextIndex: inout Int,
-    into children: inout [PortalAttachmentContentPayload]
+    into children: inout [PortalAttachmentPayload]
   ) {
     let slotContext = context.indexedChild(
       kind: .init(rawValue: kindName.name),

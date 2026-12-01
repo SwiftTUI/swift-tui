@@ -116,7 +116,7 @@ package protocol DeclaredChildrenView {
     in context: DeclaredPayloadTraversalContext,
     kindName: ViewKind,
     nextIndex: inout Int,
-    into children: inout [PortalAttachmentContentPayload]
+    into children: inout [PortalAttachmentPayload]
   )
 
   /// Enumerates declared children without resolving them, invoking

@@ -259,7 +259,7 @@ extension ControlGroupStyleConfiguration.Content: ResolvableView, DeclaredChildr
 
   package func appendPortalDeclaredChildren(
     in context: DeclaredPayloadTraversalContext, kindName: ViewKind, nextIndex: inout Int,
-    into children: inout [PortalAttachmentContentPayload]
+    into children: inout [PortalAttachmentPayload]
   ) {
     sequence.appendPortalDeclaredChildren(
       in: context, kindName: kindName, nextIndex: &nextIndex, into: &children)

@@ -121,11 +121,7 @@ package struct BuiltinPopoverPresentationModifier<PopoverContent: View>:
         modalPolicy: .disablesBaseInteraction,
         presentation: presentation,
         contentPayloads: withAuthoringContext(popoverContentAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: popoverContent,
-            portalEntryID: portalEntryID,
-            modalPolicy: .disablesBaseInteraction
-          )
+          portalDeclaredBuilderChildren(from: popoverContent)
         },
         dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
           withAuthoringContext(dismissAuthoringContext) {

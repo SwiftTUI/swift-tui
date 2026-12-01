@@ -119,7 +119,7 @@ extension ForEach: DeclaredChildrenView {
     in context: DeclaredPayloadTraversalContext,
     kindName: ViewKind,
     nextIndex: inout Int,
-    into children: inout [PortalAttachmentContentPayload]
+    into children: inout [PortalAttachmentPayload]
   ) {
     let slotContext = context.indexedChild(
       kind: .init(rawValue: kindName.name),
@@ -136,7 +136,7 @@ extension ForEach: DeclaredChildrenView {
       let id = ids[offset]
       let occurrence = occurrences[offset]
       children.append(
-        PortalAttachmentContentPayload(
+        PortalAttachmentPayload(
           hasDeclaredContent: Content.self != EmptyView.self,
           resolveElementsWork: { _, placementRoot in
             let baseContext = slotContext.applying(to: placementRoot)

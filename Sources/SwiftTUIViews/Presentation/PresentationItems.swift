@@ -107,17 +107,15 @@ package struct PromptPresentationItem: PortalPresentationItem {
     onDismiss: (@MainActor @Sendable () -> Void)? = nil,
     actionDismissal: PromptActionDismissal? = nil
   ) {
-    let portalEntryID = id
-    let edge = PortalAttachmentEdge(portalEntryID: portalEntryID)
-    self.portalEntryID = portalEntryID
+    self.portalEntryID = id
     self.enablementPolicy = enablementPolicy
     self.title = title
     self.surface = surface.make(
       messagePayloads.contains { $0.hasDeclaredContent },
       actionPayloads.contains { $0.hasDeclaredContent })
-    self.actionPayloads = actionPayloads.map { $0.attachingEdgeIfMissing(edge) }
-    self.messagePayloads = messagePayloads.map { $0.attachingEdgeIfMissing(edge) }
-    self.contentPayloads = contentPayloads.map { $0.attachingEdgeIfMissing(edge) }
+    self.actionPayloads = actionPayloads
+    self.messagePayloads = messagePayloads
+    self.contentPayloads = contentPayloads
     self.dismiss = dismiss
     self.onDismiss = onDismiss
     self.actionDismissal = actionDismissal
@@ -306,13 +304,8 @@ package struct ToastPresentationItem: PortalPresentationItem {
     dismiss: @escaping @MainActor @Sendable () -> Void,
     onDismiss: (@MainActor @Sendable () -> Void)? = nil
   ) {
-    let portalEntryID = id
-    let edge = PortalAttachmentEdge(
-      portalEntryID: portalEntryID,
-      modalPolicy: .nonModal
-    )
-    self.portalEntryID = portalEntryID
-    self.contentPayloads = contentPayloads.map { $0.attachingEdgeIfMissing(edge) }
+    self.portalEntryID = id
+    self.contentPayloads = contentPayloads
     self.style = style
     self.duration = duration
     self.sourceEnvironmentValues = sourceEnvironmentValues

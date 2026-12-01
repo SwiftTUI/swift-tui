@@ -859,14 +859,8 @@ private func renderTimeAlertItem(
     ),
     title: title,
     surface: spec.prepareSurface(context),
-    actionPayloads: portalAttachmentDeclaredBuilderChildren(
-      from: Button("Dismiss") {},
-      edge: nil
-    ),
-    messagePayloads: portalAttachmentDeclaredBuilderChildren(
-      from: Text("Should never render."),
-      edge: nil
-    ),
+    actionPayloads: portalDeclaredBuilderChildren(from: Button("Dismiss") {}),
+    messagePayloads: portalDeclaredBuilderChildren(from: Text("Should never render.")),
     contentPayloads: [],
     dismiss: {}
   )

@@ -6015,14 +6015,9 @@ private struct ImperativeAlertPresentationHarnessView: View {
               title: "Imperative alert",
               surface: alertPromptPresentationSpec().prepareSurface(
                 .init(identity: testIdentity("ImperativePresentation"))),
-              actionPayloads: portalAttachmentDeclaredBuilderChildren(
-                from: Button("Dismiss") {},
-                edge: nil
-              ),
-              messagePayloads: portalAttachmentDeclaredBuilderChildren(
-                from: Text("Presented after lifecycle commit."),
-                edge: nil
-              ),
+              actionPayloads: portalDeclaredBuilderChildren(from: Button("Dismiss") {}),
+              messagePayloads: portalDeclaredBuilderChildren(
+                from: Text("Presented after lifecycle commit.")),
               contentPayloads: [],
               dismiss: {}
             )

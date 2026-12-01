@@ -79,7 +79,7 @@ public struct Group<Content: View>: PrimitiveView, IterativeResolvableView, Decl
     in context: DeclaredPayloadTraversalContext,
     kindName: ViewKind,
     nextIndex: inout Int,
-    into children: inout [PortalAttachmentContentPayload]
+    into children: inout [PortalAttachmentPayload]
   ) {
     let groupContext = context.indexedChild(
       kind: .init(rawValue: kindName.name),

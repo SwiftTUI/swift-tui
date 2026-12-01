@@ -224,12 +224,6 @@ private enum ConfirmationDialogPresentationCoordinatorHandleKey: EnvironmentKey,
   )
 }
 
-private enum SheetPresentationCoordinatorHandleKey: EnvironmentKey, FrameworkEnvironmentKey {
-  static let defaultValue = PresentationCoordinatorHandle<PromptPresentationItem>.unavailable(
-    "SheetPresentationCoordinatorHandle"
-  )
-}
-
 private enum ToastPresentationCoordinatorHandleKey: EnvironmentKey, FrameworkEnvironmentKey {
   static let defaultValue = PresentationCoordinatorHandle<ToastPresentationItem>.unavailable(
     "ToastPresentationCoordinatorHandle"
@@ -237,21 +231,18 @@ private enum ToastPresentationCoordinatorHandleKey: EnvironmentKey, FrameworkEnv
 }
 
 extension EnvironmentValues {
+  /// Test seam for driving an alert through the portal's live environment.
   package var alertPresentationCoordinator: PresentationCoordinatorHandle<PromptPresentationItem> {
     get { self[AlertPresentationCoordinatorHandleKey.self] }
     set { self[AlertPresentationCoordinatorHandleKey.self] = newValue }
   }
 
+  /// Test seam for driving a confirmation dialog through the portal's live environment.
   package var confirmationDialogPresentationCoordinator:
     PresentationCoordinatorHandle<PromptPresentationItem>
   {
     get { self[ConfirmationDialogPresentationCoordinatorHandleKey.self] }
     set { self[ConfirmationDialogPresentationCoordinatorHandleKey.self] = newValue }
-  }
-
-  package var sheetPresentationCoordinator: PresentationCoordinatorHandle<PromptPresentationItem> {
-    get { self[SheetPresentationCoordinatorHandleKey.self] }
-    set { self[SheetPresentationCoordinatorHandleKey.self] = newValue }
   }
 
   package var toastPresentationCoordinator: PresentationCoordinatorHandle<ToastPresentationItem> {

@@ -148,8 +148,8 @@ private func w2fbPromptItem(
       for: testIdentity("W2FBItem", title), token: spec.token),
     title: title,
     surface: spec.prepareSurface(context),
-    actionPayloads: portalAttachmentDeclaredBuilderChildren(from: Button("Close") {}, edge: nil),
-    messagePayloads: portalAttachmentDeclaredBuilderChildren(from: Text("Body."), edge: nil),
+    actionPayloads: portalDeclaredBuilderChildren(from: Button("Close") {}),
+    messagePayloads: portalDeclaredBuilderChildren(from: Text("Body.")),
     contentPayloads: [],
     dismiss: {}
   )

@@ -49,11 +49,7 @@ package struct BuiltinItemPopoverPresentationModifier<
         modalPolicy: .disablesBaseInteraction,
         presentation: presentation,
         contentPayloads: withAuthoringContext(popoverContentAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: popoverContent(currentItem),
-            portalEntryID: portalEntryID,
-            modalPolicy: .disablesBaseInteraction
-          )
+          portalDeclaredBuilderChildren(from: popoverContent(currentItem))
         },
         dismiss: { [itemBinding, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
           withAuthoringContext(dismissAuthoringContext) {
@@ -178,7 +174,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
         arrowEdge: arrowEdge,
         modalPolicy: tipActions.isEmpty ? .nonModal : .disablesBaseInteraction,
         presentation: presentation,
-        contentPayloads: portalAttachmentDeclaredBuilderChildren(
+        contentPayloads: portalDeclaredBuilderChildren(
           from: PopoverTipContent(
             title: tip.title,
             message: tip.message,
@@ -186,9 +182,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
             actions: tipActions,
             action: performAction,
             dismiss: dismiss
-          ),
-          portalEntryID: portalEntryID,
-          modalPolicy: tipActions.isEmpty ? .nonModal : .disablesBaseInteraction
+          )
         ),
         dismiss: dismiss,
         onDismiss: onDismiss

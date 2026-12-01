@@ -62,13 +62,13 @@ package struct CapturedSubviewSequenceView: PrimitiveView, IterativeResolvableVi
 
   package func appendPortalDeclaredChildren(
     in context: DeclaredPayloadTraversalContext, kindName: ViewKind, nextIndex: inout Int,
-    into children: inout [PortalAttachmentContentPayload]
+    into children: inout [PortalAttachmentPayload]
   ) {
     let sequenceContext = context.indexedChild(
       kind: .init(rawValue: kindName.name), index: nextIndex)
     nextIndex += 1
     children.append(
-      PortalAttachmentContentPayload(resolveElementsWork: { _, placementRoot in
+      PortalAttachmentPayload(resolveElementsWork: { _, placementRoot in
         makeResolveWork(in: sequenceContext.applying(to: placementRoot))
       }))
   }

@@ -238,7 +238,7 @@ package enum LazySubviewLifecyclePolicy: Sendable, Equatable {
 @MainActor
 package enum LazySubviewPayloadStorage: Sendable {
   case scopedContent(ScopedContentPayload)
-  case portal(PortalAttachmentContentPayload)
+  case portal(PortalAttachmentPayload)
 }
 
 @MainActor
@@ -282,7 +282,7 @@ package struct LazySubviewPayload: Sendable {
   }
 
   package init(
-    navigationDestination payload: PortalAttachmentContentPayload,
+    navigationDestination payload: PortalAttachmentPayload,
     debugName: String = "NavigationDestination",
     declarationIdentity: Identity? = nil,
     declarationStructuralPath: StructuralPath? = nil
@@ -304,7 +304,7 @@ package struct LazySubviewPayload: Sendable {
     @ViewBuilder content: @escaping @MainActor () -> V
   ) {
     self.init(
-      navigationDestination: PortalAttachmentContentPayload(
+      navigationDestination: PortalAttachmentPayload(
         authoringContext: authoringContext,
         content: content
       ),

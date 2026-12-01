@@ -2,7 +2,7 @@ import SwiftTUICore
 
 /// Destination-owned content, scheduled at its placement context.
 @MainActor
-package struct PortalAttachmentContentPayload: Sendable {
+package struct PortalAttachmentPayload: Sendable {
   package let hasDeclaredContent: Bool
   private let elements:
     @MainActor @Sendable (ResolveContext, ResolveContext) -> ResolveWork<[ResolvedNode]>
@@ -49,79 +49,6 @@ package struct PortalAttachmentContentPayload: Sendable {
     resolveElementsWork(in: context, placementRoot: placementRoot).map {
       normalizeResolvedElements($0, in: context)
     }
-  }
-}
-
-package struct PortalAttachmentEdge: Sendable, Equatable {
-  package var portalEntryID: PortalEntryID
-  package var modalPolicy: PortalModalPolicy?
-  package var lifecycleActiveWhileHidden: Bool
-
-  package static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.portalEntryID.hasSameAttachment(as: rhs.portalEntryID)
-      && lhs.modalPolicy == rhs.modalPolicy
-      && lhs.lifecycleActiveWhileHidden == rhs.lifecycleActiveWhileHidden
-  }
-
-  package init(
-    portalEntryID: PortalEntryID,
-    modalPolicy: PortalModalPolicy? = nil,
-    lifecycleActiveWhileHidden: Bool = true
-  ) {
-    self.portalEntryID = portalEntryID
-    self.modalPolicy = modalPolicy
-    self.lifecycleActiveWhileHidden = lifecycleActiveWhileHidden
-  }
-}
-
-@MainActor
-package struct PortalAttachmentPayload: Sendable {
-  package var edge: PortalAttachmentEdge?
-  private var payload: PortalAttachmentContentPayload
-
-  package var hasDeclaredContent: Bool { payload.hasDeclaredContent }
-
-  package init(
-    _ payload: PortalAttachmentContentPayload,
-    edge: PortalAttachmentEdge? = nil
-  ) {
-    self.edge = edge
-    self.payload = payload
-  }
-
-  package init<V: View>(
-    authoringContext: AuthoringContext? = currentAuthoringContext(),
-    edge: PortalAttachmentEdge? = nil,
-    @ViewBuilder content: @escaping @MainActor () -> V
-  ) {
-    self.edge = edge
-    payload = PortalAttachmentContentPayload(
-      authoringContext: authoringContext,
-      content: content
-    )
-  }
-
-  package func resolveElementsWork(in context: ResolveContext, placementRoot: ResolveContext? = nil)
-    -> ResolveWork<[ResolvedNode]>
-  {
-    payload.resolveElementsWork(in: context, placementRoot: placementRoot)
-  }
-
-  package func resolveWork(in context: ResolveContext, placementRoot: ResolveContext? = nil)
-    -> ResolveWork<ResolvedNode>
-  {
-    payload.resolveWork(in: context, placementRoot: placementRoot)
-  }
-
-  package func attachingEdgeIfMissing(
-    _ edge: PortalAttachmentEdge
-  ) -> PortalAttachmentPayload {
-    guard self.edge == nil else {
-      return self
-    }
-    var copy = self
-    copy.edge = edge
-    return copy
   }
 }
 
@@ -224,7 +151,7 @@ package struct PortalAttachmentSequenceView: PrimitiveView, IterativeResolvableV
     in context: DeclaredPayloadTraversalContext,
     kindName: ViewKind,
     nextIndex: inout Int,
-    into children: inout [PortalAttachmentContentPayload]
+    into children: inout [PortalAttachmentPayload]
   ) {
     let sequenceContext = context.indexedChild(
       kind: .init(rawValue: kindName.name),
@@ -232,7 +159,7 @@ package struct PortalAttachmentSequenceView: PrimitiveView, IterativeResolvableV
     )
     nextIndex += 1
     children.append(
-      PortalAttachmentContentPayload(
+      PortalAttachmentPayload(
         hasDeclaredContent: payloads.contains { $0.hasDeclaredContent },
         resolveElementsWork: { _, placementRoot in
           makeResolveWork(in: sequenceContext.applying(to: placementRoot))
@@ -274,7 +201,7 @@ package struct PortalAttachmentSequenceView: PrimitiveView, IterativeResolvableV
 @MainActor
 package func appendPortalDeclaredBuilderChildren<V: View>(
   from view: V,
-  into children: inout [PortalAttachmentContentPayload]
+  into children: inout [PortalAttachmentPayload]
 ) {
   var nextIndex = 0
   appendPortalDeclaredBuilderChildren(
@@ -292,7 +219,7 @@ package func appendPortalDeclaredBuilderChildren<V: View>(
   in context: DeclaredPayloadTraversalContext,
   kindName: ViewKind,
   nextIndex: inout Int,
-  into children: inout [PortalAttachmentContentPayload]
+  into children: inout [PortalAttachmentPayload]
 ) {
   let erased: Any = view
   if let structural = erased as? any DeclaredChildrenView {
@@ -306,7 +233,7 @@ package func appendPortalDeclaredBuilderChildren<V: View>(
   }
   nextIndex += 1
   children.append(
-    PortalAttachmentContentPayload {
+    PortalAttachmentPayload {
       view
     }
   )
@@ -315,62 +242,13 @@ package func appendPortalDeclaredBuilderChildren<V: View>(
 @MainActor
 package func portalDeclaredBuilderChildren<V: View>(
   from view: V
-) -> [PortalAttachmentContentPayload] {
-  var children: [PortalAttachmentContentPayload] = []
-  appendPortalDeclaredBuilderChildren(
-    from: view,
-    into: &children
-  )
-  return children
-}
-
-@MainActor
-package func appendPortalAttachmentDeclaredBuilderChildren<V: View>(
-  from view: V,
-  edge: PortalAttachmentEdge?,
-  into children: inout [PortalAttachmentPayload]
-) {
-  var contentPayloads: [PortalAttachmentContentPayload] = []
-  appendPortalDeclaredBuilderChildren(
-    from: view,
-    into: &contentPayloads
-  )
-  children.append(
-    contentsOf: contentPayloads.map {
-      PortalAttachmentPayload($0, edge: edge)
-    }
-  )
-}
-
-@MainActor
-package func portalAttachmentDeclaredBuilderChildren<V: View>(
-  from view: V,
-  edge: PortalAttachmentEdge?
 ) -> [PortalAttachmentPayload] {
   var children: [PortalAttachmentPayload] = []
-  appendPortalAttachmentDeclaredBuilderChildren(
+  appendPortalDeclaredBuilderChildren(
     from: view,
-    edge: edge,
     into: &children
   )
   return children
-}
-
-@MainActor
-package func portalAttachmentDeclaredBuilderChildren<V: View>(
-  from view: V,
-  portalEntryID: PortalEntryID,
-  modalPolicy: PortalModalPolicy? = nil,
-  lifecycleActiveWhileHidden: Bool = true
-) -> [PortalAttachmentPayload] {
-  portalAttachmentDeclaredBuilderChildren(
-    from: view,
-    edge: PortalAttachmentEdge(
-      portalEntryID: portalEntryID,
-      modalPolicy: modalPolicy,
-      lifecycleActiveWhileHidden: lifecycleActiveWhileHidden
-    )
-  )
 }
 
 @MainActor

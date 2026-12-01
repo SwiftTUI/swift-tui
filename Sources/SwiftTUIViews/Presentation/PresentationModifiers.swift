@@ -48,16 +48,10 @@ public struct BuiltinPromptPresentationModifier<Actions: View, Message: View>:
         title: title,
         surface: surface,
         actionPayloads: withAuthoringContext(actionsAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: actions,
-            portalEntryID: portalEntryID
-          )
+          portalDeclaredBuilderChildren(from: actions)
         },
         messagePayloads: withAuthoringContext(messageAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: message,
-            portalEntryID: portalEntryID
-          )
+          portalDeclaredBuilderChildren(from: message)
         },
         contentPayloads: [],
         dismiss: dismiss,
@@ -117,10 +111,7 @@ public struct BuiltinSheetPresentationModifier<SheetContent: View>: IterativePri
         actionPayloads: [],
         messagePayloads: [],
         contentPayloads: withAuthoringContext(sheetContentAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: sheetContent,
-            portalEntryID: portalEntryID
-          )
+          portalDeclaredBuilderChildren(from: sheetContent)
         },
         dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
           withAuthoringContext(dismissAuthoringContext) {
@@ -202,16 +193,10 @@ package struct BuiltinItemPromptPresentationModifier<
         title: title,
         surface: surface,
         actionPayloads: withAuthoringContext(actionsAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: actions(currentItem),
-            portalEntryID: portalEntryID
-          )
+          portalDeclaredBuilderChildren(from: actions(currentItem))
         },
         messagePayloads: withAuthoringContext(messageAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: message(currentItem),
-            portalEntryID: portalEntryID
-          )
+          portalDeclaredBuilderChildren(from: message(currentItem))
         },
         contentPayloads: [],
         dismiss: dismiss,
@@ -273,10 +258,7 @@ package struct BuiltinItemSheetPresentationModifier<
         actionPayloads: [],
         messagePayloads: [],
         contentPayloads: withAuthoringContext(sheetContentAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: sheetContent(currentItem),
-            portalEntryID: portalEntryID
-          )
+          portalDeclaredBuilderChildren(from: sheetContent(currentItem))
         },
         dismiss: { [itemBinding, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
           withAuthoringContext(dismissAuthoringContext) {
@@ -330,11 +312,7 @@ package struct MenuStylePresentationModifier<MenuContent: View>: IterativePrimit
         actionPayloads: [],
         messagePayloads: [],
         contentPayloads: withAuthoringContext(menuContentAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
-            from: menuContent,
-            portalEntryID: portalEntryID,
-            modalPolicy: .nonModal
-          )
+          portalDeclaredBuilderChildren(from: menuContent)
         },
         dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
           withAuthoringContext(dismissAuthoringContext) {
@@ -438,15 +416,14 @@ public struct BuiltinPaletteSheetPresentationModifier: IterativePrimitiveViewMod
         actionPayloads: [],
         messagePayloads: [],
         contentPayloads: withAuthoringContext(sheetContentAuthoringContext) {
-          portalAttachmentDeclaredBuilderChildren(
+          portalDeclaredBuilderChildren(
             from: PaletteStyleHost(
               style: style, title: title, commands: absorbed,
               terminalSize: terminalSize, prominence: prominence,
               styleEnvironment: styleEnvironment,
               isPresented: { [isPresented, dismissAuthoringContext] in
                 withAuthoringContext(dismissAuthoringContext) { isPresented.wrappedValue }
-              }, dismiss: dismiss),
-            portalEntryID: portalEntryID
+              }, dismiss: dismiss)
           )
         },
         dismiss: dismiss,

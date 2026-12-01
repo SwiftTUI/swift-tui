@@ -85,15 +85,6 @@ package final class PresentationPortalState {
         self?.dismissImperatively(id: itemID, on: \.confirmationDialog)
       }
     )
-    environmentValues.sheetPresentationCoordinator = PresentationCoordinatorHandle(
-      snapshotLabel: "SheetPresentation",
-      present: { [weak self] item in
-        self?.presentImperatively(item, on: \.sheet)
-      },
-      dismiss: { [weak self] itemID in
-        self?.dismissImperatively(id: itemID, on: \.sheet)
-      }
-    )
     environmentValues.toastPresentationCoordinator = PresentationCoordinatorHandle(
       snapshotLabel: "ToastPresentation",
       present: { [weak self] item in

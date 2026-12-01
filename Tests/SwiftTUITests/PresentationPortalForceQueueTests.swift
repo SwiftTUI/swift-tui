@@ -384,11 +384,7 @@ extension PresentationPortalForceQueueTests {
     environment.toastPresentationCoordinator.present(
       ToastPresentationItem(
         id: portalEntryID,
-        contentPayloads: portalAttachmentDeclaredBuilderChildren(
-          from: Text("UnitToast"),
-          portalEntryID: portalEntryID,
-          modalPolicy: .nonModal
-        ),
+        contentPayloads: portalDeclaredBuilderChildren(from: Text("UnitToast")),
         style: .info,
         duration: nil,
         dismiss: {}
@@ -664,11 +660,7 @@ private struct ImperativeToastForceQueueButton: View {
         coordinator.present(
           ToastPresentationItem(
             id: portalEntryID,
-            contentPayloads: portalAttachmentDeclaredBuilderChildren(
-              from: Text("ImpToastUp"),
-              portalEntryID: portalEntryID,
-              modalPolicy: .nonModal
-            ),
+            contentPayloads: portalDeclaredBuilderChildren(from: Text("ImpToastUp")),
             style: .info,
             duration: nil,
             dismiss: {}
