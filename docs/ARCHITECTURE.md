@@ -767,6 +767,13 @@ data beside the geometry (`SwiftTUIPrimitives/Animation/AnimatableShapeValue.swi
 the data is an animated slot of the node, and each sample is turned back into
 geometry by the shape, on the main actor, when the controller takes it.
 
+When two samples contain different numbers of elements in an `AnimatableArray`,
+the controller presents the whole target immediately, including the other
+components of an `AnimatablePair`. An empty endpoint follows the same rule.
+For custom variable-length data, authors can expose an `AnimatableArray` or
+compose it into a pair. Other `VectorArithmetic` conformances use the ordinary
+vector arithmetic path.
+
 Inside a transition body such a view or modifier is a site like any other,
 with the name it has in the live tree in every phase. A phase evaluated
 outside the graph asks a sink of its own

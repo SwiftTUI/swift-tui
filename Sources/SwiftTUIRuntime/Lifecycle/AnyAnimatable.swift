@@ -85,9 +85,8 @@ package struct AnyAnimatable: Equatable, Sendable {
   }
 }
 
-/// Reports whether two animatable values are gradients whose stop counts
-/// differ, which makes their `animatableData` structurally non-interpolable.
-private func animatableStructureDiffers<T>(_ lhs: T, _ rhs: T) -> Bool {
+/// Checks shape-specific topology and the dimensions of the value's data.
+private func animatableStructureDiffers<T: Animatable>(_ lhs: T, _ rhs: T) -> Bool {
   if let lhs = lhs as? LinearGradient, let rhs = rhs as? LinearGradient {
     return lhs.gradient.stops.count != rhs.gradient.stops.count
   }
@@ -106,7 +105,8 @@ private func animatableStructureDiffers<T>(_ lhs: T, _ rhs: T) -> Bool {
   if let lhs = lhs as? Path, let rhs = rhs as? Path {
     return !lhs.isInterpolable(to: rhs)
   }
-  return false
+  guard T.AnimatableData.self is any VariableStructureVector.Type else { return false }
+  return !vectorStructuresMatch(lhs.animatableData, rhs.animatableData)
 }
 
 private protocol _AnyAnimatableBox: Sendable {
@@ -194,11 +194,8 @@ private struct _AnimatableBox<T: Animatable & Equatable & Sendable>: _AnyAnimata
       return AnyAnimatable(selfRoll.rolling(to: otherRoll, progress: t))
     }
 
-    // Gradients are variant in stop count: interpolating between differing
-    // stop counts collapses the stops-array subtraction to empty, and the
-    // ``Gradient`` setter then silently drops it (its own count guard), which
-    // would leave a malformed old-stops + interpolated-endpoints gradient.
-    // Snap to the target instead, mirroring the ``TileStyle`` handling above.
+    // A topology change has no interpolation axis. Present the complete
+    // destination, including any fixed-size components paired with an array.
     if animatableStructureDiffers(value, other.value) {
       return AnyAnimatable(other.value)
     }
@@ -231,6 +228,8 @@ private struct _AnimatableBox<T: Animatable & Equatable & Sendable>: _AnyAnimata
     }
     if value is TileStyle || value is TextRollValue || value is CellPlacementValue
       || animatableStructureDiffers(axisFrom.value, axisTo.value)
+      || animatableStructureDiffers(value, deltaTo.value)
+      || animatableStructureDiffers(value, axisFrom.value)
     {
       return nil
     }
