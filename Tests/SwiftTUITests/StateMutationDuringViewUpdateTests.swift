@@ -1,0 +1,46 @@
+@_spi(Testing) import SwiftTUITestSupport
+import Testing
+
+@testable import SwiftTUICore
+@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIViews
+
+@MainActor
+struct StateMutationDuringViewUpdateTests {
+  @Test(arguments: [false, true])
+  func bodyWriteAppliesOnceAndLetsTheSchedulerIdle(throughBinding: Bool) throws {
+    let root = testIdentity("BodyWrite")
+    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 2))
+    let loop = RunLoop(
+      rootIdentity: root, presentationSurface: surface,
+      terminalInputReader: InjectedTerminalInputReader(),
+      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      focusTracker: FocusTracker(invalidationIdentities: [root])
+    ) { _, _ in BodyWritesCounter(throughBinding: throughBinding) }
+    var issues: [RuntimeIssue] = []
+    loop.runtimeIssueSink = RuntimeIssueSink { issues.append($0) }
+
+    loop.scheduler.requestInvalidation(of: [root])
+    var frames = 0
+    try loop.renderPendingFrames(renderedFrames: &frames)
+    #expect(surface.frames.last?.contains("count 1") == true)
+    #expect(frames == 1)
+    #expect(loop.scheduler.nextWakeInstant(after: .now()) == nil)
+    #expect(
+      issues.filter { $0.code == "state.mutationDuringViewUpdate" }.map(\.severity) == [.warning])
+  }
+}
+
+private struct BodyWritesCounter: View {
+  let throughBinding: Bool
+  @State private var count = 0
+
+  var body: some View {
+    if throughBinding {
+      $count.wrappedValue += 1
+    } else {
+      count += 1
+    }
+    return Text("count \(count)")
+  }
+}

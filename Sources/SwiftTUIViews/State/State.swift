@@ -303,6 +303,10 @@ private final class StateBox<Value> {
 /// Interactive runtime callbacks, bindings, and local actions use a graph-scoped storage identity.
 /// Thus, reuse of the same view value in another live graph does not leak mutations between sessions.
 ///
+/// Write state from actions and tasks. A write during view evaluation, including
+/// through a projected binding, records a `state.mutationDuringViewUpdate` warning.
+/// Subsequent reads see the new value. The write does not schedule another frame.
+///
 /// Construction-time, graphless accesses retain the wrapper's local seed.
 /// Once graph-backed, mutations remain scoped to the exact graph-owner lifetime;
 /// a later snapshot or mount never inherits a retired owner's fallback value.
@@ -420,6 +424,11 @@ public struct State<Value> {
         location.setValue(newValue)
         BindingWriteObservation.didWrite?(location.bindingSourceID)
         return
+      }
+      if ViewUpdateGuard.isUpdating {
+        reportStateMutationDuringViewUpdate(
+          slotOrdinal: box.currentOrdinal,
+          declarationFileID: box.declarationFileID)
       }
       // A carried capture that missed names an owner whose committed removal
       // left no occupant. When that owner was a mount lifetime (its graph had
@@ -757,6 +766,11 @@ public struct State<Value> {
         }
       },
       setValue: { [weak box] newValue in
+        let updating = ViewUpdateGuard.isUpdating
+        if updating {
+          reportStateMutationDuringViewUpdate(
+            slotOrdinal: slotOrdinal, declarationFileID: declarationFileID)
+        }
         // Graph-backed writes stay owner-scoped: the slot holds the mutation
         // and the per-owner retained value backs the node-gone read fallback.
         // A live (invalidator-backed) graph never mirrors a write into the
@@ -785,11 +799,16 @@ public struct State<Value> {
             return
           }
           withDormantStateSlotPolicy(dormantPolicy) {
-            liveViewNode.setStateSlot(
-              slotIdentifier,
-              value: newValue,
-              invalidationIdentity: liveViewNode.identity
-            )
+            if updating {
+              _ = liveViewNode.setStateSlotRecordingMutationWithoutGenericInvalidation(
+                slotIdentifier, value: newValue)
+            } else {
+              liveViewNode.setStateSlot(
+                slotIdentifier,
+                value: newValue,
+                invalidationIdentity: liveViewNode.identity
+              )
+            }
           }
           if ownerKind.observe(liveViewNode) {
             box?.updateSnapshotSeedValue(newValue)
@@ -830,6 +849,17 @@ private func withDormantStateSlotPolicy<Result>(
   case .transient:
     return try withTransientDormantStateSlot(body)
   }
+}
+
+@MainActor
+private func reportStateMutationDuringViewUpdate(slotOrdinal: Int, declarationFileID: String) {
+  let site = stateDeclarationSite(slotOrdinal: slotOrdinal, declarationFileID: declarationFileID)
+  ImperativeRuntimeIssueQueue.record(
+    RuntimeIssue(
+      severity: .warning, code: .State.mutationDuringViewUpdate,
+      message: "The @State declared at \(site) was written while evaluating a view."
+        + " Move the write to an action or task to schedule a view update.",
+      identity: ViewNodeContext.current?.identity, source: "@State"))
 }
 
 /// Records the silent-corruption signature as a diagnosable warning: an
