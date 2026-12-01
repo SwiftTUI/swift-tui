@@ -40,7 +40,7 @@ class Session:
 
 
 @contextmanager
-def session(arguments=(), *, trap=False):
+def session(arguments=(), *, signal_name, trap=False):
     master, slave = pty.openpty()
     try:
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 25, 90, 0, 0))
@@ -59,9 +59,11 @@ def session(arguments=(), *, trap=False):
                 # transient kernel state indicating that queued input needs replay.
                 restored[3] &= ~termios.PENDIN
                 original[3] &= ~termios.PENDIN
-                assert restored == original, (arguments, original, restored)
+                assert restored == original, (signal_name, arguments, original, restored)
                 restored_flags = fcntl.fcntl(slave, fcntl.F_GETFL)
-                assert (restored_flags & os.O_NONBLOCK) == (flags & os.O_NONBLOCK), "O_NONBLOCK leaked"
+                assert (restored_flags & os.O_NONBLOCK) == (flags & os.O_NONBLOCK), (
+                    signal_name, arguments, "O_NONBLOCK leaked", flags, restored_flags
+                )
             finally:
                 if process.poll() is None:
                     process.kill()
@@ -93,12 +95,14 @@ def interrupt(child, marker, sig):
 
 if __name__ == "__main__":
     for sig in (signal.SIGABRT, None, signal.SIGHUP, signal.SIGQUIT):
-        with session(trap=sig is None) as primary:
+        with session(signal_name=sig.name if sig else "Swift trap", trap=sig is None) as primary:
             interrupt(primary, b"ENTRYPOINTOK", sig)
 
     for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGABRT):
-        with session() as primary:
+        with session(signal_name="SIGHUP after attach") as primary:
             primary.wait_for(b"ENTRYPOINTOK")
-            with session(["attach", "signal-test", "--pid", str(primary.process.pid)]) as attached:
+            with session(
+                ["attach", "signal-test", "--pid", str(primary.process.pid)], signal_name=sig.name
+            ) as attached:
                 interrupt(attached, b"ATTACHREADY", sig)
             interrupt(primary, b"ENTRYPOINTOK", signal.SIGHUP)

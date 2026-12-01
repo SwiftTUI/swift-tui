@@ -76,7 +76,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     let inputFileDescriptor: Int32
     let outputFileDescriptor: Int32
     private let fallbackSize: CellSize
-    let controller: any TerminalControlling
+    private let baseController: any TerminalControlling
+    private var rawController: (any TerminalControlling)?
+    var controller: any TerminalControlling { rawController ?? baseController }
     let environment: [String: String]
     private let usesNativeAccessibilityPreferences: Bool
     package var acceptsDesktopPreferences: Bool {
@@ -177,7 +179,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       self.inputFileDescriptor = inputFileDescriptor
       self.outputFileDescriptor = outputFileDescriptor
       self.fallbackSize = fallbackSize
-      self.controller = controller
+      self.baseController = controller
       self.usesNativeAccessibilityPreferences = usesNativeAccessibilityPreferences
       self.environment = environment
       self.mouseInputResolution = mouseInputResolution
@@ -253,6 +255,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         input: inputFileDescriptor,
         output: outputFileDescriptor
       )
+      rawController = baseController.forRawSession(output: outputFileDescriptor)
       rawModeSession.readerMode = readerMode
       rawModeSession.activate(
         snapshot: snapshot,
@@ -297,6 +300,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
           // from the session, in the process-exit fallback.
           rawModeSession.abandonFailedEntry(
             restoredOutput: restoredOutput, restoredMode: restoredMode)
+          rawController = nil
         }
       }
 
@@ -363,6 +367,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
           budget: TerminalWriteBudget(deadline: deadline))
       } catch { if outputError == nil { outputError = error } }
 
+      // All writes have joined. A partial restore can already have cleared
+      // O_NONBLOCK, so a later teardown retry must use the borrowed write policy.
+      rawController = nil
       if let savedSnapshot = restorePlan.savedSnapshot {
         // Keep the fallback registered if restore fails. A caller can retry;
         // process exit still has the original snapshot in the meantime.

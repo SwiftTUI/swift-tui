@@ -109,6 +109,60 @@
       try host.drainPendingPresentation()
     }
 
+    @Test("an in-flight raw terminal write preserves flags restored through an alias")
+    func writeFinishingAfterEmergencyRestore() throws {
+      var master: Int32 = -1
+      var slave: Int32 = -1
+      try #require(unsafe openpty(&master, &slave, nil, nil, nil) == 0)
+      defer {
+        _ = close(master)
+        _ = close(slave)
+      }
+      let output = dup(slave)
+      try #require(output >= 0)
+      defer { _ = close(output) }
+      let originalFlags = fcntl(slave, F_GETFL)
+      let host = TerminalHost(
+        inputFileDescriptor: slave, outputFileDescriptor: output,
+        fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
+        capabilityProfile: .previewUnicode, environment: [:])
+      try host.enableRawMode()
+      defer { try? host.disableRawMode() }
+      try #require(fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK) == 0)
+      var bytes = [UInt8](repeating: 0, count: 4096)
+      while unsafe read(master, &bytes, bytes.count) > 0 {}
+
+      // The payload exceeds the PTY's buffer. Its first byte proves the worker
+      // has entered the write, while the remaining payload keeps it in flight.
+      let payload = String(repeating: "x", count: 512 * 1024)
+      let controller = host.controller
+      let done = DispatchSemaphore(value: 0)
+      let failed = Mutex(false)
+      DispatchQueue.global().async {
+        defer { done.signal() }
+        do {
+          try controller.write(
+            payload, to: output, budget: .init(deadline: .now + .seconds(5)))
+        } catch { failed.withLock { $0 = true } }
+      }
+      var readiness = pollfd(fd: master, events: Int16(POLLIN), revents: 0)
+      try #require(unsafe poll(&readiness, 1, 5_000) == 1)
+      let first = unsafe read(master, &bytes, bytes.count)
+      try #require(first > 0 && bytes[0] == UInt8(ascii: "x"))
+      // A fatal signal would restore the shell's shared file description here.
+      try #require(fcntl(slave, F_SETFL, originalFlags) == 0)
+      var received = first
+      while received < payload.utf8.count {
+        try #require(unsafe poll(&readiness, 1, 5_000) == 1)
+        let count = unsafe read(master, &bytes, bytes.count)
+        try #require(count > 0)
+        received += count
+      }
+      try #require(done.wait(timeout: .now() + 5) == .success)
+      #expect(!failed.withLock { $0 })
+      #expect(fcntl(slave, F_GETFL) == originalFlags)
+    }
+
     @Test("process-exit restoration does not wait on blocked reset output")
     func stalledExitReset() throws {
       var master: Int32 = -1

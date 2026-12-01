@@ -45,6 +45,9 @@ import Synchronization
     /// Restores a snapshot captured by `enterRawMode`. Idempotent.
     func restore(_ snapshot: TerminalModeSnapshot, input: Int32, output: Int32) throws
 
+    /// Selects the write policy after raw mode has established the input flags.
+    func forRawSession(output: Int32) -> any TerminalControlling
+
     func write(_ output: String, to fileDescriptor: Int32) throws
     /// Implementations that can block must honor the shared shutdown deadline.
     func write(_ output: String, to fileDescriptor: Int32, budget: TerminalWriteBudget) throws
@@ -61,6 +64,8 @@ import Synchronization
   }
 
   extension TerminalControlling {
+    func forRawSession(output _: Int32) -> any TerminalControlling { self }
+
     func write(_ output: String, to fileDescriptor: Int32, budget: TerminalWriteBudget) throws {
       try budget.check()
       try write(output, to: fileDescriptor)
@@ -88,6 +93,21 @@ import Synchronization
 
 #if canImport(Darwin) || canImport(Glibc) || canImport(Android)
   struct POSIXTerminalController: TerminalControlling {
+    private var nonblockingRawTerminal: Int32?
+
+    init() {}
+
+    func forRawSession(output: Int32) -> any TerminalControlling {
+      // Shells and PTY hosts commonly dup the same open file description
+      // onto stdin and stdout. Raw entry already made it nonblocking. A
+      // worker must never set that flag again after a signal restores stdin.
+      let flags = fcntl(output, F_GETFL)
+      guard flags >= 0, flags & O_NONBLOCK != 0, isATTY(output) else { return self }
+      var controller = self
+      controller.nonblockingRawTerminal = output
+      return controller
+    }
+
     func isATTY(_ fileDescriptor: Int32) -> Bool {
       isatty(fileDescriptor) == 1
     }
@@ -180,15 +200,19 @@ import Synchronization
     }
 
     func write(_ output: String, to fileDescriptor: Int32, budget: TerminalWriteBudget) throws {
-      let flags = fcntl(fileDescriptor, F_GETFL)
-      guard flags >= 0 else { throw TerminalHostError.failedToWrite(errno: errno) }
       #if !canImport(Darwin)
-        // poll alone cannot bound a blocking write, even after POLLOUT.
-        // Darwin scopes this change with SIGPIPE suppression for each syscall.
-        guard fcntl(fileDescriptor, F_SETFL, flags | O_NONBLOCK) >= 0 else {
-          throw TerminalHostError.failedToWrite(errno: errno)
+        var savedFlags: Int32?
+        if fileDescriptor != nonblockingRawTerminal {
+          let flags = fcntl(fileDescriptor, F_GETFL)
+          guard flags >= 0 else { throw TerminalHostError.failedToWrite(errno: errno) }
+          if flags & O_NONBLOCK == 0 {
+            guard fcntl(fileDescriptor, F_SETFL, flags | O_NONBLOCK) >= 0 else {
+              throw TerminalHostError.failedToWrite(errno: errno)
+            }
+            savedFlags = flags
+          }
         }
-        defer { _ = fcntl(fileDescriptor, F_SETFL, flags) }
+        defer { if let savedFlags { _ = fcntl(fileDescriptor, F_SETFL, savedFlags) } }
       #endif
       let bytes = Array(output.utf8)
       let totalBytes = bytes.count
@@ -203,8 +227,15 @@ import Synchronization
           try budget.check()
           let pointer = unsafe baseAddress.advanced(by: bytesWritten)
           #if canImport(Darwin)
-            let result = unsafe terminalPlatformWrite(
-              fileDescriptor, pointer, min(16_384, totalBytes - bytesWritten), nonBlocking: true)
+            let size = min(16_384, totalBytes - bytesWritten)
+            // The raw tty needs neither socket/pipe policy nor flag changes.
+            // A dying process may restore its shared flags while we write.
+            let result =
+              if fileDescriptor == nonblockingRawTerminal {
+                unsafe Darwin.write(fileDescriptor, pointer, size)
+              } else {
+                unsafe terminalPlatformWrite(fileDescriptor, pointer, size, nonBlocking: true)
+              }
           #else
             let result = unsafe terminalPlatformWrite(
               fileDescriptor, pointer, min(16_384, totalBytes - bytesWritten))

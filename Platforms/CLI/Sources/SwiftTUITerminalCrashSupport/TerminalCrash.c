@@ -90,19 +90,39 @@ void stui_windows_crash_uninstall(void) {
 #else
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
+#include <time.h>
 #include <unistd.h>
+
+static int64_t monotonic_milliseconds(void) {
+  struct timespec now;
+  if (clock_gettime(CLOCK_MONOTONIC, &now) < 0) return -1;
+  return (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
 
 void stui_crash_write_reset(int output_fd) {
   const struct reset_bytes *reset = crash_reset();
   if (!reset->length || output_fd < 0) return;
   int flags = fcntl(output_fd, F_GETFL);
   if (flags < 0 || fcntl(output_fd, F_SETFL, flags | O_NONBLOCK) < 0) return;
+  // A concurrent PTY frame write can briefly hold the tty's write lock:
+  // even an empty queue then returns EAGAIN. Retry within a fixed window;
+  // a permanently stalled peer must never prevent termios restoration.
+  const int64_t start = monotonic_milliseconds();
   size_t offset = 0;
   while (offset < reset->length) {
     ssize_t count = write(output_fd, reset->bytes + offset, reset->length - offset);
-    if (count < 0 && errno == EINTR) continue;
-    if (count <= 0) break;
-    offset += (size_t)count;
+    if (count > 0) {
+      offset += (size_t)count;
+      continue;
+    }
+    if (count == 0 || (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK)) break;
+    int64_t now = monotonic_milliseconds();
+    if (start < 0 || now < 0 || now - start >= 50) break;
+    struct pollfd ready = { .fd = output_fd, .events = POLLOUT };
+    int result = poll(&ready, 1, (int)(50 - (now - start)));
+    if (result == 0 || (result < 0 && errno != EINTR)) break;
+    if (result > 0 && !(ready.revents & POLLOUT)) break;
   }
   (void)fcntl(output_fd, F_SETFL, flags);
 }
