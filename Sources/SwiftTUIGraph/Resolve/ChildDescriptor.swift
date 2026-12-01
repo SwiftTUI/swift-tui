@@ -108,6 +108,9 @@ extension ResolvedNode {
         }
       }
 
+      if let source = node.indexedChildSource {
+        issues.append(contentsOf: source.duplicateEntityIssues)
+      }
       for child in node.children {
         visit(child)
       }

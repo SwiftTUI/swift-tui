@@ -951,6 +951,7 @@ package func indexedChildSourceWorkerSnapshot(
     identities: (0..<source.count).map { source.elementIdentity(at: $0) },
     tags: (0..<source.count).map { source.elementSelectionTag(at: $0) },
     segments: (0..<source.count).map { source.estimationSegment(at: $0) },
+    duplicateEntityIssues: source.duplicateEntityIssues,
     tableColumnWidthRetention: source.tableColumnWidthRetention
   )
   return node

@@ -224,6 +224,7 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
   let scope: StructuralPath
   let ids: [ID]
   let entityIdentities: [EntityIdentity]
+  let duplicateEntityIssues: [RuntimeIssue]
   let signature: IndexedChildMeasurementSignature
   /// Per-element identities and selection tags, materialized once per id-set
   /// change instead of per call.
@@ -265,17 +266,28 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
     self.ids = ids
     self.entityIdentities = entityIdentities
     self.integerRangeIDWitness = integerRangeIDWitness
-    elementIdentities = zip(ids, entityIdentities).map { id, entityIdentity in
-      identityRoot.explicitID(id, occurrence: entityIdentity.occurrence)
+    var duplicates: [RuntimeIssue] = []
+    elementIdentities = zip(ids, entityIdentities).map { id, entity in
+      let identity = identityRoot.explicitID(id, occurrence: entity.occurrence)
+      if entity.occurrence > 0 {
+        duplicates.append(
+          RuntimeIssue(
+            severity: .warning, code: .Identity.duplicateEntity,
+            message:
+              "Duplicate entity id \(entity.debugDescription) at occurrence \(entity.occurrence)"
+              + " in ForEach. Each element needs a unique id.",
+            identity: identity, source: "EntityIdentity"))
+      }
+      return identity
     }
+    duplicateEntityIssues = duplicates
     // Derived from the element identities just built, so a fresh mint runs
     // the `explicitID` reflect-and-escape once per element, not twice.
     signature = IndexedChildMeasurementSignature(
       elementPaths: elementIdentities.lazy.map(\.path)
     )
     selectionTags = ids.map { SelectionTag(value: $0, includeOptional: true) }
-    // First occurrence wins: a duplicated id is already a diagnostic elsewhere,
-    // and the earliest row is the one selection semantics resolve to.
+    // Selection resolves to the first row carrying a given ID.
     indexByID = Dictionary(zip(ids, ids.indices), uniquingKeysWith: { first, _ in first })
   }
 
@@ -460,7 +472,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
     }
   }
 
-  // The three frame-constant accessors read `private let` storage of Sendable
+  // The frame-constant accessors read `private let` storage of Sendable
   // type, fixed on the main actor during `init` and never written again, so
   // they are genuinely nonisolated: the compiler proves the absence of a race
   // rather than `withCheckedMainActorAccess` trapping on the absence of the
@@ -473,12 +485,16 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   // on the worker queue (`_swift_task_checkIsolatedSwift`), which is what
   // made `bun run perf:bench` die with no output at all.
   //
-  // `HostedCollectionIndexedChildSource` already forwards these three to its
+  // `HostedCollectionIndexedChildSource` already forwards these values to its
   // base unguarded, so this also makes the two conformers agree.
   //
   // Everything below that touches `cache`, `elementsCache`, `content`, or the
   // captured `mintHost` keeps the guard: those are the real off-main hazards,
   // and the worker must never realize an element.
+  nonisolated package var duplicateEntityIssues: [RuntimeIssue] {
+    identityArtifacts.duplicateEntityIssues
+  }
+
   nonisolated package var count: Int {
     countStorage
   }
@@ -637,6 +653,7 @@ package final class HostedCollectionIndexedChildSource: IndexedChildSource {
     self.transform = transform
   }
 
+  nonisolated package var duplicateEntityIssues: [RuntimeIssue] { base.duplicateEntityIssues }
   nonisolated package var count: Int { base.count }
   nonisolated package var identityRoot: Identity { base.identityRoot }
   nonisolated package var measurementSignature: IndexedChildMeasurementSignature {

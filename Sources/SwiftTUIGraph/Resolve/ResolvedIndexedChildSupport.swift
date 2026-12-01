@@ -80,6 +80,8 @@ package protocol IndexedChildSource: Sendable {
   var count: Int { get }
   var identityRoot: Identity { get }
   var measurementSignature: IndexedChildMeasurementSignature { get }
+  /// Duplicate IDs in the source membership, including unrealized elements.
+  var duplicateEntityIssues: [RuntimeIssue] { get }
   var canRunOnWorker: Bool { get }
   var workerResolvedChildren: [ResolvedNode]? { get }
   /// Shared derived widths survive transitions between live and worker sources.
@@ -148,6 +150,7 @@ package protocol IndexedChildSource: Sendable {
 }
 
 extension IndexedChildSource {
+  package var duplicateEntityIssues: [RuntimeIssue] { [] }
   package var canRunOnWorker: Bool { false }
   package var workerResolvedChildren: [ResolvedNode]? { nil }
   package var tableColumnWidthRetention: TableColumnWidthRetention? { nil }
@@ -295,6 +298,7 @@ package struct IndexedChildSourceSnapshot: IndexedChildSource {
   package let identityRoot: Identity
   package let measurementSignature: IndexedChildMeasurementSignature
   private let children: [ResolvedNode]
+  package let duplicateEntityIssues: [RuntimeIssue]
   private let elements: [[ResolvedNode]]
   private let identities: [Identity]
   private let tags: [SelectionTag?]
@@ -310,6 +314,7 @@ package struct IndexedChildSourceSnapshot: IndexedChildSource {
     self.identityRoot = identityRoot
     self.measurementSignature = measurementSignature
     self.children = children
+    duplicateEntityIssues = children.flatMap { $0.duplicateEntityIdentityRuntimeIssues() }
     elements = children.map { [$0] }
     identities = children.map(\.identity)
     tags = children.map { _ in nil }
@@ -325,6 +330,7 @@ package struct IndexedChildSourceSnapshot: IndexedChildSource {
     identities: [Identity],
     tags: [SelectionTag?],
     segments: [Identity],
+    duplicateEntityIssues: [RuntimeIssue] = [],
     tableColumnWidthRetention: TableColumnWidthRetention? = nil
   ) {
     precondition(
@@ -337,6 +343,7 @@ package struct IndexedChildSourceSnapshot: IndexedChildSource {
     self.identities = identities
     self.tags = tags
     self.segments = segments
+    self.duplicateEntityIssues = duplicateEntityIssues
     self.tableColumnWidthRetention = tableColumnWidthRetention ?? TableColumnWidthRetention()
   }
 

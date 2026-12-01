@@ -86,6 +86,7 @@ package func makeCompositionalIndexedChildSource<V: View>(
 /// Every segment belongs to this resolve generation, including its live producer.
 package struct CompositionalIndexedChildSource: IndexedChildSource {
   package let identityRoot: Identity
+  package let duplicateEntityIssues: [RuntimeIssue]
   package let measurementSignature: IndexedChildMeasurementSignature
   private let sources: [any IndexedChildSource]
   private let ends: [Int]
@@ -100,6 +101,7 @@ package struct CompositionalIndexedChildSource: IndexedChildSource {
       return count
     }
     self.count = count
+    duplicateEntityIssues = sources.flatMap(\.duplicateEntityIssues)
     measurementSignature = .init(
       elementPaths: self.sources.flatMap { source in
         (0..<source.count).map { source.elementIdentity(at: $0).path }

@@ -152,6 +152,7 @@ extension OutlineGroup: IndexedOutlineSourceView {
 private struct OutlineIndexedSource: IndexedChildSource {
   let base: any IndexedChildSource
   let tags: [SelectionTag]
+  var duplicateEntityIssues: [RuntimeIssue] { base.duplicateEntityIssues }
   var count: Int { base.count }
   var identityRoot: Identity { base.identityRoot }
   var measurementSignature: IndexedChildMeasurementSignature { base.measurementSignature }
