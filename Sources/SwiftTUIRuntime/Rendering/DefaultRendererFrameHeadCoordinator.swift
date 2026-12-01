@@ -225,7 +225,7 @@ struct DefaultRendererFrameHeadCoordinator {
       let canonical = indexedChildSourceWorkerSnapshot(of: draft.frameTailInput.canonicalResolved)
       draft.frameTailInput.canonicalResolved = canonical
       let controller = draft.animationDraft.controller
-      controller.snapshotIndexedRemovalSources(forParentsIn: canonical)
+      controller.snapshotIndexedRemovalSourcesForWorker()
       var presented = canonical
       controller.reapplyCurrentResolvedPresentation(to: &presented)
       draft.resolved = presented

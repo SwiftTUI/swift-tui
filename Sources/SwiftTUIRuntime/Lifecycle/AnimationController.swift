@@ -5192,19 +5192,15 @@ package final class AnimationController: Sendable {
 
   /// Freeze indexed rows in the removal overlays this worker-eligible frame
   /// actually presents. Every late-preference pass reinserts the saved overlay.
-  func snapshotIndexedRemovalSources(forParentsIn node: ResolvedNode) {
-    guard !currentResolvedPresentationProjection.removalInjectionsByParent.isEmpty else { return }
-    if let removals = currentResolvedPresentationProjection.removalInjectionsByParent[node.identity]
-    {
-      currentResolvedPresentationProjection.removalInjectionsByParent[node.identity] = removals.map
-      {
+  func snapshotIndexedRemovalSourcesForWorker() {
+    // processResolvedTree refreshed this index from the current canonical tree.
+    for (parent, removals) in currentResolvedPresentationProjection.removalInjectionsByParent
+    where previousIdentities.contains(parent) {
+      currentResolvedPresentationProjection.removalInjectionsByParent[parent] = removals.map {
         guard $0.snapshot.customLayoutFallbackSummary.mainActorOnlyIndexedChildSourceCount > 0
         else { return $0 }
         return ($0.childIndex, indexedChildSourceWorkerSnapshot(of: $0.snapshot))
       }
-    }
-    for child in node.children {
-      snapshotIndexedRemovalSources(forParentsIn: child)
     }
   }
 
