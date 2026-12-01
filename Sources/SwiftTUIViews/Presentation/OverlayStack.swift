@@ -110,16 +110,6 @@ package func composeOverlayStackTreeWork(
     in: overlayContext
   ).map { overlayNode in
 
-    var hostedBaseNode = baseNode
-    hostedBaseNode.semanticMetadata.focusScopeBoundary = false
-    if disablesBaseInteraction {
-      hostedBaseNode.semanticMetadata = hostedBaseNode.semanticMetadata.merging(
-        SemanticMetadata(
-          interactionAvailability: .disabled(reason: .modalOverlay)
-        )
-      )
-    }
-
     var stackSemantics = SemanticMetadata()
     stackSemantics.focusScopeBoundary = true
     if baseNode.semanticMetadata.focusScopeBoundary {
@@ -130,7 +120,7 @@ package func composeOverlayStackTreeWork(
       identity: context.identity,
       structuralPath: context.structuralPath,
       kind: .view(.overlayStack),
-      children: [hostedBaseNode, overlayNode],
+      children: [baseNode, overlayNode],
       environmentSnapshot: hostContext.environment,
       transactionSnapshot: hostContext.transaction,
       layoutBehavior: .overlay(alignment: .topLeading),
@@ -140,7 +130,14 @@ package func composeOverlayStackTreeWork(
         invalidationScope: .fullSurfaceDiff
       ),
       semanticMetadata: stackSemantics
-    )
+    ).decoratingChildren { children in
+      guard !children.isEmpty else { return }
+      children[0].semanticMetadata.focusScopeBoundary = false
+      if disablesBaseInteraction {
+        children[0].semanticMetadata = children[0].semanticMetadata.merging(
+          SemanticMetadata(interactionAvailability: .disabled(reason: .modalOverlay)))
+      }
+    }
   }
 }
 

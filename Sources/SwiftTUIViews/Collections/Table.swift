@@ -270,7 +270,7 @@ extension Table {
     )
     node.drawMetadata.clipsToBounds = true
     node.mergeRuntimeIssues(resolvedContent.runtimeIssues)
-    return node
+    return node.retainingHostedRowDecoration()
   }
 
   /// Stamps each eagerly resolved, tagged row with whether it is selected and

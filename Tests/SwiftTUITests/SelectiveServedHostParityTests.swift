@@ -41,6 +41,40 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct SelectiveServedHostParityTests {
+  @Test("selective frames retain virtual accessibility children", arguments: [true, false])
+  func accessibilityChildrenKeepRootFrameParity(replacesElement: Bool) throws {
+    func exercise(selective: Bool) throws -> (String, [String], [String], [String]) {
+      let harness = try StressRuntimeHarness(
+        rootIdentity: testIdentity("VirtualChildren"), size: .init(width: 30, height: 4),
+        selectiveEvaluation: selective
+      ) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text("go")
+          if replacesElement {
+            ServedHostVisualCounter().accessibilityRepresentation { Button("Semantic only") {} }
+          } else {
+            ServedHostVisualCounter().accessibilityChildren { Button("Semantic only") {} }
+          }
+        }
+      }
+      defer { harness.shutdown() }
+      let frame = try harness.pressKey(KeyPress(.character("a")))
+      let snapshot = harness.runLoop.latestSemanticSnapshot
+      #expect(frame.contains("###"))
+      #expect(!frame.contains("Sem"))
+      let labels = snapshot.accessibilityNodes.compactMap(\.label)
+      #expect(labels.contains("Semantic only"))
+      return (
+        frame, labels,
+        snapshot.accessibilityNodes.map { "\($0.identity.path) \($0.parentIdentity?.path ?? "")" },
+        snapshot.focusRegions.map(\.identity.path)
+      )
+    }
+    let selective = try exercise(selective: true)
+    let control = try exercise(selective: false)
+    #expect(selective == control)
+  }
+
   @Test("a sheet gates the base on the frame that opens it")
   func sheetGatesTheBaseOnItsOwnSelectiveFrame() throws {
     let rootIdentity = testIdentity("ServedHostSheetRoot")
@@ -245,12 +279,14 @@ struct SelectiveServedHostParityTests {
       )
 
       frame = try harness.clickText("Rebuild Owner")
-      #expect(frame.contains("generation \(generation + 1)"), "the owner did not rebuild:\n\(frame)")
+      #expect(
+        frame.contains("generation \(generation + 1)"), "the owner did not rebuild:\n\(frame)")
       #expect(frame.contains("text empty"), "the rebuild did not reset the text:\n\(frame)")
     }
   }
 
-  @Test("an AnyView-hosted exact-.id control publishes its pointer handlers once per selective frame")
+  @Test(
+    "an AnyView-hosted exact-.id control publishes its pointer handlers once per selective frame")
   func anyViewHostedExactIDControlPublishesPointerHandlersOnce() throws {
     let harness = try StressRuntimeHarness(
       rootIdentity: testIdentity("ServedHostAnyViewStepperRoot"),
@@ -284,7 +320,8 @@ struct SelectiveServedHostParityTests {
         "generation \(generation): \(harness.pointerHandlerCount) pointer handlers after the key frame"
       )
       let rebuilt = try harness.clickText("Rebuild Owner")
-      #expect(rebuilt.contains("generation \(generation + 1)"), "the owner did not rebuild:\n\(rebuilt)")
+      #expect(
+        rebuilt.contains("generation \(generation + 1)"), "the owner did not rebuild:\n\(rebuilt)")
       #expect(
         harness.pointerHandlerCount == fullPublicationCount,
         "generation \(generation): \(harness.pointerHandlerCount) pointer handlers after the rebuild"
@@ -489,7 +526,6 @@ private struct ServedHostAddedTapFixture: View {
   }
 }
 
-
 /// The T173 residual's shape: a `Panel`-hosted `TextEditor` with its own exact
 /// `.id`, under a `.frame` wrapper, inside an owner replaced by exact `.id`.
 private struct ServedHostPanelEditorFixture: View {
@@ -559,5 +595,16 @@ private struct ServedHostAnyViewStepperOwner: View {
       Stepper("AnyView Stepper", value: $intValue, in: 0...999)
         .id(ServedHostAnyViewStepperFixture.controlIdentity)
     )
+  }
+}
+
+private struct ServedHostVisualCounter: View {
+  @State private var count = 2
+  var body: some View {
+    Text(String(repeating: "#", count: count)).focusable()
+      .onKeyPress(.character("a")) { _ in
+        count += 1
+        return .handled
+      }
   }
 }

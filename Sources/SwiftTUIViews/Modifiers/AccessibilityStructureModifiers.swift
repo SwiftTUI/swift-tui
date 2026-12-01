@@ -66,28 +66,30 @@ private struct AccessibilityRepresentationModifier<Representation: View>:
       return withAuthoringContext(scope.authoringContext) {
         resolveViewWork(representation, in: virtualContext)
       }.map { representationNode in
-        var visual = completed
-        var virtual = markingVirtualAccessibility(representationNode)
-        if replacesElement {
-          visual.semanticMetadata.accessibilityHidden = true
-        } else {
-          var structure = visual.semanticMetadata.accessibilityStructure ?? .init()
-          structure.children = .ignore
-          structure.keepsVirtualChildren = true
-          visual.semanticMetadata.accessibilityStructure = structure
-          visual.semanticMetadata.accessibilityVisualContent = nil
-          visual.semanticMetadata.accessibilityRole =
-            visual.semanticMetadata.accessibilityRole ?? .group
-          virtual.semanticMetadata.isAccessibilityContent = true
-          virtual.semanticMetadata.accessibilityStructure?.parent = visual.identity
-        }
+        let replacesElement = self.replacesElement
+        let node = ResolvedNode(
+          identity: context.identity, kind: .view(.accessibilityRepresentation),
+          children: [completed, representationNode], environmentSnapshot: context.environment,
+          transactionSnapshot: context.transaction,
+          layoutBehavior: .decoration(primaryIndex: 0, alignment: .topLeading))
         return [
-          ResolvedNode(
-            identity: context.identity, kind: .view(.accessibilityRepresentation),
-            children: [visual, virtual], environmentSnapshot: context.environment,
-            transactionSnapshot: context.transaction,
-            layoutBehavior: .decoration(primaryIndex: 0, alignment: .topLeading),
-            semanticMetadata: .init())
+          node.decoratingChildren { children in
+            guard children.count == 2 else { return }
+            children[1] = markingVirtualAccessibility(children[1])
+            if replacesElement {
+              children[0].semanticMetadata.accessibilityHidden = true
+            } else {
+              var structure = children[0].semanticMetadata.accessibilityStructure ?? .init()
+              structure.children = .ignore
+              structure.keepsVirtualChildren = true
+              children[0].semanticMetadata.accessibilityStructure = structure
+              children[0].semanticMetadata.accessibilityVisualContent = nil
+              children[0].semanticMetadata.accessibilityRole =
+                children[0].semanticMetadata.accessibilityRole ?? .group
+              children[1].semanticMetadata.isAccessibilityContent = true
+              children[1].semanticMetadata.accessibilityStructure?.parent = children[0].identity
+            }
+          }
         ]
       }
     }

@@ -46,6 +46,32 @@ package struct ResolvedNode: Equatable, Sendable {
   /// side" so populated and legacy descriptors still match when their
   /// names agree, keeping the migration churn-free.
   package var typeDiscriminator: ObjectIdentifier?
+  // The parent owns this transformation. Both initial assembly and selective
+  // snapshot rebuilding apply it to the current child values.
+  private var childDecoration: (@Sendable (inout [ResolvedNode]) -> Void)?
+
+  package func decoratingChildren(
+    _ decorate: @escaping @Sendable (inout [ResolvedNode]) -> Void
+  ) -> Self {
+    var result = self
+    if let previous = childDecoration {
+      result.childDecoration = { children in
+        previous(&children)
+        decorate(&children)
+      }
+    } else {
+      result.childDecoration = decorate
+    }
+    decorate(&result.children)
+    return result
+  }
+
+  package mutating func replaceSnapshotChildren(with fresh: [ResolvedNode]) {
+    var fresh = fresh
+    childDecoration?(&fresh)
+    children = fresh
+  }
+
   /// Backing storage for ``children``.  Direct access is
   /// package-scoped so animation tick frames can replace interpolated
   /// children in place via ``setChildrenPreservingDerivedState(_:)``
@@ -569,56 +595,5 @@ extension ResolvedNode {
   ) {
     self.entityIdentity = entityIdentity
     self.entityStructuralPath = entityStructuralPath
-  }
-}
-
-extension ResolvedNode {
-  /// Re-stamps onto this rebuilt child value the semantic decorations only its
-  /// parent authors, read from `slice` — the parent's committed copy of the
-  /// child from the parent's last apply.
-  ///
-  /// A hosted collection (`List`, `Table`) writes each row's
-  /// `hostedCollectionItem` onto ITS copy of the row at resolve time; the row's
-  /// own committed value never carries it, and the semantics pass derives every
-  /// row focus/interaction region from that stamp. A `snapshot()` rebuild that
-  /// re-pulls the children's committed values would otherwise serve the
-  /// collection with unstamped rows until the collection itself re-resolves —
-  /// one frame with zero row regions, which clears focus and silently re-seats
-  /// it on row 0 (swift-tui issue #4).
-  ///
-  /// The presentation overlay stack decorates ITS copy of the hosted base the
-  /// same way: a modal entry disables the base's interaction
-  /// (`.disabled(reason: .modalOverlay)` — no other author writes that
-  /// reason), and the stack absorbs the base's focus-scope boundary by naming
-  /// the base's identity as its own scope (`focusScopeIdentity`, again written
-  /// by no other author). After a selective frame evaluated only the trigger
-  /// and the overlay entry, the served stack's rebuild pulled the base's own
-  /// committed value and dropped both: the semantics walk then emitted the
-  /// base's focus and pointer regions beneath an open sheet, so a click
-  /// behind a modal reached the base action, the focus tracker never
-  /// recorded a modal restoration, and an action-bearing popover tip left
-  /// the base focusable (org task T173).
-  ///
-  /// Only parent-authored decorations are carried: a child never writes its own
-  /// `hostedCollectionItem`, `.modalOverlay` gate, or absorbed scope, so the
-  /// parent's slice is authoritative for them, and positional pairing keeps
-  /// each attached to the same child. `host` is the parent's committed value.
-  package mutating func carryParentAuthoredSemantics(
-    from slice: ResolvedNode,
-    host: ResolvedNode
-  ) {
-    if let hostedCollectionItem = slice.semanticMetadata.hostedCollectionItem {
-      semanticMetadata.hostedCollectionItem = hostedCollectionItem
-    }
-    if slice.semanticMetadata.interactionAvailability == .disabled(reason: .modalOverlay) {
-      semanticMetadata = semanticMetadata.merging(
-        SemanticMetadata(interactionAvailability: .disabled(reason: .modalOverlay))
-      )
-    }
-    if host.semanticMetadata.focusScopeBoundary,
-      host.semanticMetadata.focusScopeIdentity == slice.identity
-    {
-      semanticMetadata.focusScopeBoundary = false
-    }
   }
 }

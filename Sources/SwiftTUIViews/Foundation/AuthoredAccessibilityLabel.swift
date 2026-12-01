@@ -102,8 +102,12 @@ package func retainingAuthoredAccessibilitySlot<Slot: View>(
     ResolvedNode(
       identity: context.identity.child(.named(presentationName)),
       kind: .view(.authoredAccessibilitySlot),
-      children: [styled, markingVirtualAccessibility(source, labelOnly: !isValue)],
+      children: [styled, source],
       environmentSnapshot: context.environment, transactionSnapshot: context.transaction,
-      layoutBehavior: .decoration(primaryIndex: 0, alignment: .topLeading))
+      layoutBehavior: .decoration(primaryIndex: 0, alignment: .topLeading)
+    ).decoratingChildren { children in
+      guard children.count == 2 else { return }
+      children[1] = markingVirtualAccessibility(children[1], labelOnly: !isValue)
+    }
   }
 }

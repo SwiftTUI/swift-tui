@@ -35,6 +35,7 @@ struct ResolvedNodeComparatorTotalityTests {
   /// consult: recomputed from the compared fields (comparing the source
   /// fields subsumes them) or assigned by runtime adoption after resolve.
   private static let universalExemptions: [String: String] = [
+    "childDecoration": "parent-owned snapshot assembly; output is compared through children",
     "subtreeNodeCount": "derived cache recomputed from children — comparing children subsumes it",
     "customLayoutFallbackSummary":
       "derived cache recomputed from indexedChildSource/layoutRealizedContent didSets",

@@ -214,7 +214,7 @@ extension List {
     )
     node.drawMetadata.clipsToBounds = true
     node.mergeRuntimeIssues(resolvedContent.runtimeIssues)
-    return node
+    return node.retainingHostedRowDecoration()
   }
 
   /// Stamps each eagerly resolved, tagged row with whether it is selected and
@@ -657,6 +657,19 @@ extension List {
     }
     if let issue, !result.runtimeIssues.contains(issue) {
       result.runtimeIssues.append(issue)
+    }
+  }
+}
+
+extension ResolvedNode {
+  /// Eager row roles and selection belong to the collection that assembled them.
+  func retainingHostedRowDecoration() -> Self {
+    guard !children.isEmpty else { return self }
+    let items = children.map { $0.semanticMetadata.hostedCollectionItem }
+    return decoratingChildren { fresh in
+      for index in fresh.indices where index < items.count {
+        if let item = items[index] { fresh[index].semanticMetadata.hostedCollectionItem = item }
+      }
     }
   }
 }
