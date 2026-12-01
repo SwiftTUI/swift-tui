@@ -19,6 +19,8 @@ extension App {
   /// Source-compatible default for plain apps that do not declare command
   /// options. Apps with app-specific `@Option`, `@Flag`, or `@Argument`
   /// properties must declare a stored `@OptionGroup var swiftTUIOptions`.
+  /// Completion scripts describe the root command's declared arguments. Declare the
+  /// stored option group to include SwiftTUI flags in the generated script.
   public var swiftTUIOptions: SwiftTUIOptions {
     SwiftTUIOptions()
   }
@@ -35,18 +37,14 @@ extension App {
     var dispatchedCommandType: (any ParsableCommand.Type)?
     do {
       if usesStoredSwiftTUIOptions {
-        try await runParsedCommand(dispatchedCommandType: &dispatchedCommandType)
+        try await runParsedCommand(
+          parseSwiftTUIRootCommand(), dispatchedCommandType: &dispatchedCommandType)
       } else {
-        // An app with no stored `swiftTUIOptions` skips
-        // `parseSwiftTUIRootCommand` entirely, so its verb-dispatch hook would
-        // otherwise be silently ignored on this path. Consult it here too. The
-        // default hook returns nil, so this is a no-op for every app that
-        // declares none.
-        if let subcommand = try swiftTUIRootSubcommand(
-          forRawArguments: Array(CommandLine.arguments.dropFirst())
-        ) {
-          dispatchedCommandType = type(of: subcommand)
-          try await runDispatchedRootSubcommand(subcommand)
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if let command = try completionCommand(forRawArguments: arguments)
+          ?? swiftTUIRootSubcommand(forRawArguments: arguments)
+        {
+          try await runParsedCommand(command, dispatchedCommandType: &dispatchedCommandType)
           return
         }
         try await SwiftTUILauncher.run(Self.self)
@@ -95,9 +93,9 @@ extension App {
   /// thrown by `run()` to the command that threw it.
   @MainActor
   private static func runParsedCommand(
+    _ command: any ParsableCommand,
     dispatchedCommandType: inout (any ParsableCommand.Type)?
   ) async throws {
-    let command = try parseSwiftTUIRootCommand()
     if let script = completionScript(forParsedCommand: command) {
       writeToStandardOutput(script)
       return

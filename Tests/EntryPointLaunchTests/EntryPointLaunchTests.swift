@@ -276,13 +276,15 @@
       #expect(code != 0)
     }
 
-    @Test("T-26 completions still works from a root that dispatches verbs")
-    func completionsStillWorksAlongsideVerbDispatch() async throws {
+    @Test(
+      "T-26 completions works with either option-storage shape",
+      arguments: ["EntryPointFixtureVerbDispatch", "EntryPointFixtureVerbDispatchNoOptions"])
+    func completionsStillWorksAlongsideVerbDispatch(fixture: String) async throws {
       // The framework resolves `completions` before the hook, so a consumer's
       // table can never displace it — including for a root whose own positional
       // would otherwise swallow the verb.
       let result = try await runFixture(
-        "EntryPointFixtureVerbDispatch",
+        fixture,
         arguments: ["completions", "print", "zsh"],
         stoppingAt: nil,
         watchdog: .seconds(20)
