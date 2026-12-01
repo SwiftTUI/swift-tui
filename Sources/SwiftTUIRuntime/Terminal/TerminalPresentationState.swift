@@ -98,6 +98,9 @@ import Synchronization
       var pending: TerminalPresentationFrame?
       // Cursor/control bytes are independent of replaceable cell content.
       var supplementalOutput = ""
+      // Frames share this budget until a drain installs a deadline on the
+      // active run. Later frames then start with a fresh unlimited budget.
+      var nextBudget = TerminalWriteBudget()
       var activeBudget: TerminalWriteBudget?
       var lastCommittedSequence: UInt64 = 0
       var pendingError: TerminalHostError?
@@ -193,7 +196,12 @@ import Synchronization
     }
 
     func finishWithin(_ duration: Duration) {
-      state.withLock { $0.activeBudget }?.finishWithin(duration)
+      state.withLock { state in
+        if let active = state.activeBudget {
+          active.finishWithin(duration)
+          if state.nextBudget === active { state.nextBudget = TerminalWriteBudget() }
+        }
+      }
       drain()
     }
 
@@ -212,7 +220,7 @@ import Synchronization
           return (true, nil)
         }
 
-        let budget = TerminalWriteBudget()
+        let budget = state.nextBudget
         state.activeBudget = budget
         return (true, budget)
       }
