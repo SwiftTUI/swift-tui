@@ -30,6 +30,7 @@ import SwiftTUICore
   }
 
   struct TerminalRawModeSession {
+    var crashResetChanged: (([UInt8]) -> Void)?
     var readerMode = false
     private var savedSnapshot: TerminalModeSnapshot?
     private var processExitCleanupToken: UInt64?
@@ -70,6 +71,7 @@ import SwiftTUICore
     mutating func deactivate() -> TerminalRawModeRestorePlan {
       unregisterProcessExitCleanup()
       let plan = restorePlan
+      crashResetChanged?([])
       reset()
       return plan
     }
@@ -81,6 +83,7 @@ import SwiftTUICore
     /// unrestored snapshot becomes the next entry's saved mode.
     mutating func abandonFailedEntry(restoredOutput: Bool, restoredMode: Bool) {
       if restoredOutput, restoredMode {
+        crashResetChanged?([])
         unregisterProcessExitCleanup()
       } else {
         TerminalProcessExitCleanupRegistry.unregister(owedProcessExitCleanupToken)
@@ -112,12 +115,14 @@ import SwiftTUICore
         return
       }
 
+      let resetBytes = Array(restorePlan.resetOutput.utf8)
+      crashResetChanged?(resetBytes)
       processExitCleanupToken = TerminalProcessExitCleanupRegistry.register(
         .init(
           inputFileDescriptor: inputFileDescriptor,
           outputFileDescriptor: outputFileDescriptor,
           savedSnapshot: savedSnapshot,
-          resetBytes: processExitResetBytes()
+          resetBytes: resetBytes
         )
       )
     }
@@ -136,19 +141,5 @@ import SwiftTUICore
       kittyKeyboardPushed = false
     }
 
-    private func processExitResetBytes() -> [UInt8] {
-      if readerMode {
-        return Array(
-          (TerminalHostEscapeSequences.disableBracketedPaste
-            + TerminalHostEscapeSequences.showCursor + TerminalHostEscapeSequences.resetStyle).utf8)
-      }
-      return Array(
-        TerminalHostEscapeSequences.processExitReset(
-          mouseCoordinateMode: mouseCoordinateMode,
-          hoverEnabled: pointerHoverEnabled,
-          kittyKeyboardPushed: kittyKeyboardPushed
-        ).utf8
-      )
-    }
   }
 #endif

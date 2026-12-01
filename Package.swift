@@ -304,6 +304,11 @@ let package = Package(
       path: "Sources/SwiftTUIPlatformIO",
       swiftSettings: swiftSettings()
     ),
+    .target(
+      name: "SwiftTUITerminalCrashSupport",
+      path: "Platforms/CLI/Sources/SwiftTUITerminalCrashSupport",
+      cSettings: warningCSettings
+    ),
     // POSIX-only attach half of the old SwiftTUICLI: PTY plumbing, Unix
     // sockets, instance discovery, and the attach proxy.
     .target(
@@ -331,6 +336,10 @@ let package = Package(
       dependencies: [
         "SwiftTUIRuntime",
         "SwiftTUIArguments",
+        .target(
+          name: "SwiftTUITerminalCrashSupport",
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android, .windows])
+        ),
         .product(name: "ArgumentParser", package: "swift-argument-parser"),
         .target(
           name: "SwiftTUICLIAttach",
@@ -458,6 +467,7 @@ let package = Package(
     .target(
       name: "SwiftTUIVendorUnixSignals",
       dependencies: [
+        "SwiftTUITerminalCrashSupport",
         "SwiftTUIPlatformIO",
         .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
       ],

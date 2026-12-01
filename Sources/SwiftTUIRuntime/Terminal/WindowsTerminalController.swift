@@ -120,6 +120,11 @@ import SwiftTUICore
     }
 
     func restore(_ snapshot: TerminalModeSnapshot, input: Int32, output: Int32) throws {
+      try Self.restoreConsole(snapshot, input: input, output: output)
+    }
+
+    static func restoreConsole(_ snapshot: TerminalModeSnapshot, input: Int32, output: Int32) throws
+    {
       guard let inputHandle = unsafe win32Handle(for: input),
         let outputHandle = unsafe win32Handle(for: output)
       else {

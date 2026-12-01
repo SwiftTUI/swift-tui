@@ -1,3 +1,4 @@
+import Foundation
 import SwiftTUI
 
 // Regression fixture for `EntryPointLaunchTests`: the supported launch form.
@@ -11,6 +12,14 @@ struct EntryPointFixtureAtMain: App {
   var body: some Scene {
     WindowGroup {
       Text("ENTRYPOINTOK")
+        .onAppear {
+          if ProcessInfo.processInfo.environment["SWIFTTUI_FIXTURE_TRAP"] == "1" {
+            preconditionFailure("fixture trap")
+          }
+        }
+    }
+    WindowGroup("Secondary", id: "signal-test") {
+      Text("ATTACHREADY")
     }
   }
 }

@@ -42,6 +42,53 @@
       let events = Mutex<[String]>([])
     }
 
+    @Test("at-exit cleanup restores both console modes and code pages")
+    func exitRestoresConsole() throws {
+      if unsafe GetConsoleWindow() == nil { _ = AllocConsole() }
+      func openConsole(_ name: String) throws -> Int32 {
+        let handle = name.withCString(encodedAs: UTF16.self) {
+          unsafe CreateFileW(
+            $0, DWORD(GENERIC_READ) | DWORD(GENERIC_WRITE),
+            DWORD(FILE_SHARE_READ) | DWORD(FILE_SHARE_WRITE), nil,
+            DWORD(OPEN_EXISTING), 0, nil)
+        }
+        let valid = try unsafe #require(handle)
+        try #require(unsafe valid != INVALID_HANDLE_VALUE)
+        let fd = _open_osfhandle(Int(bitPattern: valid), 0)
+        try #require(fd >= 0)
+        return fd
+      }
+      let input = try openConsole("CONIN$")
+      defer { _ = _close(input) }
+      let output = try openConsole("CONOUT$")
+      defer { _ = _close(output) }
+      let savedInputCP = GetConsoleCP()
+      let savedOutputCP = GetConsoleOutputCP()
+      defer {
+        SetConsoleCP(savedInputCP)
+        SetConsoleOutputCP(savedOutputCP)
+      }
+      try #require(SetConsoleCP(437) && SetConsoleOutputCP(437))
+      let controller = WindowsTerminalController()
+      let snapshot = try controller.enterRawMode(input: input, output: output)
+      defer { try? controller.restore(snapshot, input: input, output: output) }
+      try #require(GetConsoleCP() == UINT(CP_UTF8) && GetConsoleOutputCP() == UINT(CP_UTF8))
+      let token = TerminalProcessExitCleanupRegistry.register(
+        .init(
+          inputFileDescriptor: input, outputFileDescriptor: output,
+          savedSnapshot: snapshot, resetBytes: []))
+      try #require(token != nil)
+      TerminalProcessExitCleanupRegistry.runForTesting()
+      var inputMode: DWORD = 0
+      var outputMode: DWORD = 0
+      try unsafe #require(GetConsoleMode(win32Handle(for: input), &inputMode))
+      try unsafe #require(GetConsoleMode(win32Handle(for: output), &outputMode))
+      #expect(inputMode == snapshot.consoleInputMode)
+      #expect(outputMode == snapshot.consoleOutputMode)
+      #expect(GetConsoleCP() == 437)
+      #expect(GetConsoleOutputCP() == 437)
+    }
+
     @Test("console records reach InputReader.events() as decoded key presses")
     func recordPumpDecodesInjectedRecords() async throws {
       // A test runner may have no console at all (prlctl / CI service

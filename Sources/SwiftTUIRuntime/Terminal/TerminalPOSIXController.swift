@@ -78,7 +78,6 @@ import Synchronization
   package enum PlatformTerminalController {
     package static func make() -> any TerminalControlling {
       #if canImport(ucrt)
-        // Arrives with Stage 4 of the Windows plan.
         WindowsTerminalController()
       #else
         POSIXTerminalController()

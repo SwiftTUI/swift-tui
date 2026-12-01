@@ -63,8 +63,8 @@ import Synchronization
       // Restores inline rather than through a controller: this runs from an
       // atexit handler, where allocation and actor hops are off-limits.
       #if canImport(ucrt)
-        // The Windows console-mode/code-page restore arrives with Stage 4 of
-        // the Windows plan.
+        try? WindowsTerminalController.restoreConsole(
+          savedSnapshot, input: inputFileDescriptor, output: outputFileDescriptor)
       #else
         _ = fcntl(inputFileDescriptor, F_SETFL, savedSnapshot.inputFileStatusFlags)
         var attributes = savedSnapshot.attributes

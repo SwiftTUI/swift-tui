@@ -97,6 +97,11 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     private let imageRenderer: TerminalImageRenderer
 
     private var rawModeSession = TerminalRawModeSession()
+    /// The primary CLI scene mirrors the raw-mode plan into signal-safe storage.
+    package var crashResetChanged: (([UInt8]) -> Void)? {
+      get { rawModeSession.crashResetChanged }
+      set { rawModeSession.crashResetChanged = newValue }
+    }
     package var readerMode = false
 
     package func setReaderMode(_ enabled: Bool) throws {

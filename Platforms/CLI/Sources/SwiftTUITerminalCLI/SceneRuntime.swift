@@ -12,6 +12,8 @@ import Foundation
 // platform-conditional (it can never build on Windows).
 #if os(macOS) || os(iOS) || os(Linux) || os(Android)
   import SwiftTUIVendorUnixSignals
+#elseif os(Windows)
+  import SwiftTUITerminalCrashSupport
 #endif
 
 #if canImport(Darwin)
@@ -89,6 +91,13 @@ final class SceneRuntime {
       )
       .applying(configuration)
       let terminalHost = TerminalHost(capabilityProfile: capabilityProfile)
+      #if os(Windows)
+        terminalHost.crashResetChanged = { bytes in
+          bytes.withUnsafeBufferPointer { unsafe stui_crash_update_reset($0.baseAddress, $0.count) }
+        }
+      #elseif os(macOS) || os(iOS) || os(Linux) || os(Android)
+        terminalHost.crashResetChanged = CrashSignalHandler.updateResetBytes
+      #endif
       let inputReader = InputReader()
       // The capability probes read the same input descriptor the reader's
       // dispatch source owns; the gate suspends the reader for each probe's
@@ -214,6 +223,8 @@ final class SceneRuntime {
       defer {
         #if os(macOS) || os(iOS) || os(Linux) || os(Android)
           CrashSignalHandler.uninstall()
+        #elseif os(Windows)
+          stui_windows_crash_uninstall()
         #endif
       }
       // Arm the OS signal sources before the session renders its first
@@ -306,10 +317,8 @@ final class SceneRuntime {
   private func installCrashGuard() {
     #if os(macOS) || os(iOS) || os(Linux) || os(Android)
       installPOSIXCrashGuard()
-    #else
-      // No POSIX fatal-signal delivery without the sigaction-based vendor
-      // module (Windows); console-mode restoration on the normal exit paths
-      // is Stage 4 of the Windows plan.
+    #elseif os(Windows)
+      stui_windows_crash_install()
     #endif
   }
 
@@ -320,18 +329,9 @@ final class SceneRuntime {
       var savedTermios = termios()
       let hasTermios = unsafe tcgetattr(STDIN_FILENO, &savedTermios) == 0
 
-      // Build the reset sequence: disable mouse reporting, show cursor,
-      // reset style, exit alternate screen.
-      let resetSequence =
-        "\u{1B}[?1003l\u{1B}[?1002l\u{1B}[?1016l\u{1B}[?1006l"  // disable mouse reporting
-        + "\u{1B}[?25h"  // show cursor
-        + "\u{1B}[0m"  // reset style
-        + "\u{1B}[?1049l"  // exit alternate screen
-      let resetBytes = Array(resetSequence.utf8)
-
       let resetAction = CrashSignalHandler.ResetAction(
         outputFileDescriptor: STDOUT_FILENO,
-        resetBytes: resetBytes,
+        resetBytes: [],
         termiosFileDescriptor: hasTermios ? STDIN_FILENO : nil,
         savedTermios: hasTermios ? savedTermios : nil
       )

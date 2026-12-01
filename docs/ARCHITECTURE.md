@@ -301,6 +301,13 @@ I/O. The discovery server owns its connection tasks and cancels and joins them
 before shutdown returns. `PlatformPOSIX.sceneSocketAddress` refuses paths that
 cannot fit exactly in `sockaddr_un` (including embedded NUL).
 
+On POSIX, SIGINT, SIGTERM, SIGHUP and SIGQUIT request orderly CLI shutdown.
+For fatal signals the primary terminal host publishes its current reset bytes
+to the CLI's `SwiftTUITerminalCrashSupport` C target. The signal handler uses
+those bytes and the saved input flags and termios. The attach client also
+restores its local terminal when interrupted. On Windows an unhandled exception
+or CRT abort restores the shared console modes and code pages.
+
 Except for the explicitly external SwiftUI host, these live in the **root
 package** (`Package.swift`). The `Platforms/` directory holds their sources but
 contains no nested Swift packages.

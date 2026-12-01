@@ -1243,6 +1243,10 @@ if lane_runs_core; then
     "Run entry-point launch tests" \
     "$(swift_command_text test --filter EntryPointLaunchTests)" \
     run_swift test --filter EntryPointLaunchTests
+  fixture_binary="$(run_swift build --show-bin-path)/EntryPointFixtureAtMain"
+  run_step "Check terminal restoration on signals" "$repo_root" \
+    "python3 Scripts/check_terminal_signal_restore.py $fixture_binary" \
+    python3 Scripts/check_terminal_signal_restore.py "$fixture_binary"
 fi
 
 # Absorbed Vendor test targets (sources under Vendor/<pkg>/, targets first-class

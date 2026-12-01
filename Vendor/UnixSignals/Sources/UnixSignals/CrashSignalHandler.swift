@@ -17,6 +17,7 @@
 #endif
 
 #if !os(Windows) && !os(WASI)
+  import SwiftTUITerminalCrashSupport
 
   // ---------------------------------------------------------------------------
   // MARK: - Global state for the signal handler
@@ -29,22 +30,15 @@
   //     completed installation (the sigaction call is the barrier)
   //   - SA_RESETHAND ensures the handler fires at most once
 
-  /// Maximum number of reset bytes we can store (more than enough for
-  /// any terminal escape sequence combination).
-  private let crashResetMaxBytes = 256
-
   /// Maximum number of signals we track for save/restore of previous handlers.
   private let crashMaxSignals = 16
 
   /// The fd to write the reset sequence to.
   nonisolated(unsafe) private var crashResetFD: Int32 = -1
 
-  /// Pre-encoded reset escape sequence bytes.
-  nonisolated(unsafe) private var crashResetBuffer =
-    UnsafeMutableBufferPointer<UInt8>.allocate(capacity: 256)
-
-  /// Number of valid bytes in crashResetBuffer.
-  nonisolated(unsafe) private var crashResetByteCount: Int = 0
+  /// File-status flags captured before raw-mode entry.
+  nonisolated(unsafe) private var crashInputFlags: Int32 = -1
+  nonisolated(unsafe) private var crashOutputFlags: Int32 = -1
 
   /// Whether to attempt termios restoration.
   nonisolated(unsafe) private var crashRestoreTermios = false
@@ -96,11 +90,12 @@
   /// Only async-signal-safe functions may be called here:
   /// write(2), tcsetattr(3) (practically safe), signal(2), raise(2).
   private func crashSignalHandler(_ sig: Int32) {
-    // Write the terminal reset sequence.
-    if unsafe crashResetByteCount > 0, unsafe crashResetFD >= 0 {
-      _ = unsafe crashResetBuffer.withMemoryRebound(to: UInt8.self) { buffer in
-        unsafe write(crashResetFD, buffer.baseAddress, crashResetByteCount)
-      }
+    stui_crash_write_reset(unsafe crashResetFD)
+    if unsafe crashOutputFlags >= 0 {
+      _ = fcntl(unsafe crashResetFD, F_SETFL, unsafe crashOutputFlags)
+    }
+    if unsafe crashInputFlags >= 0, unsafe crashTermiosFD >= 0 {
+      _ = fcntl(unsafe crashTermiosFD, F_SETFL, unsafe crashInputFlags)
     }
 
     // Attempt to restore termios.
@@ -189,11 +184,11 @@
     ) {
       // Store reset state in globals.
       unsafe crashResetFD = reset.outputFileDescriptor
-      let byteCount = min(reset.resetBytes.count, crashResetMaxBytes)
-      for i in 0..<byteCount {
-        (unsafe crashResetBuffer)[i] = reset.resetBytes[i]
+      reset.resetBytes.withUnsafeBufferPointer {
+        unsafe stui_crash_begin_reset($0.baseAddress, $0.count)
       }
-      unsafe crashResetByteCount = byteCount
+      unsafe crashOutputFlags = fcntl(reset.outputFileDescriptor, F_GETFL)
+      unsafe crashInputFlags = reset.termiosFileDescriptor.map { fcntl($0, F_GETFL) } ?? -1
 
       if let savedTermios = reset.savedTermios,
         let termiosFD = reset.termiosFileDescriptor
@@ -244,6 +239,12 @@
       unsafe crashGuardActive = true
     }
 
+    /// Publishes complete reset bytes for the current raw-mode session.
+    /// Call on the same serialized owner as install and uninstall.
+    package static func updateResetBytes(_ bytes: [UInt8]) {
+      bytes.withUnsafeBufferPointer { unsafe stui_crash_update_reset($0.baseAddress, $0.count) }
+    }
+
     /// Removes the crash signal handlers and restores the previous handlers.
     public static func uninstall() {
       guard unsafe crashGuardActive else {
@@ -268,7 +269,7 @@
 
       // Clear global state.
       unsafe crashResetFD = -1
-      unsafe crashResetByteCount = 0
+      unsafe crashInputFlags = -1
       unsafe crashRestoreTermios = false
       unsafe crashTermiosFD = -1
       unsafe crashGuardActive = false

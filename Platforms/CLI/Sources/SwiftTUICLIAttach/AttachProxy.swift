@@ -29,8 +29,9 @@
     /// This puts the current terminal into raw mode, forwards stdin to the slave,
     /// forwards slave output to stdout, and relays SIGWINCH.
     /// Returns when the slave closes or the task is cancelled.
+    @MainActor
     package static func run(slavePath: String) async throws {
-      let slaveFD = sceneOpen(slavePath, O_RDWR | O_NOCTTY)
+      let slaveFD = sceneOpen(slavePath, O_RDWR | O_NOCTTY | O_NONBLOCK)
       guard slaveFD >= 0 else {
         throw AttachProxyError.failedToOpenSlave(
           path: slavePath,
@@ -62,63 +63,86 @@
         throw AttachProxyError.failedToSetRawMode(errno: errno)
       }
 
-      var rawAttrs = savedAttrs
-      unsafe cfmakeraw(&rawAttrs)
-      guard unsafe tcsetattr(STDIN_FILENO, TCSAFLUSH, &rawAttrs) == 0 else {
+      let signals = await UnixSignalsSequence(trapping: [
+        .sigwinch, .sigterm, .sighup, .sigint, .sigquit,
+      ])
+      let reset =
+        "\u{1B}[?2026l\u{1B}[?1003l\u{1B}[?1002l\u{1B}[?1016l\u{1B}[?1006l"
+        + "\u{1B}[<u\u{1B}[?2004l\u{1B}[?25h\u{1B}[0m\u{1B}[?1049l"
+      CrashSignalHandler.install(
+        for: CrashSignalHandler.fatalSignals,
+        reset: .init(
+          outputFileDescriptor: STDOUT_FILENO, resetBytes: Array(reset.utf8),
+          termiosFileDescriptor: STDIN_FILENO, savedTermios: savedAttrs))
+      defer { CrashSignalHandler.uninstall() }
+
+      let flags = fcntl(STDOUT_FILENO, F_GETFL)
+      guard flags >= 0, fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) == 0 else {
         throw AttachProxyError.failedToSetRawMode(errno: errno)
       }
-
-      defer {
-        var attrs = savedAttrs
-        unsafe tcsetattr(STDIN_FILENO, TCSAFLUSH, &attrs)
+      defer { _ = fcntl(STDOUT_FILENO, F_SETFL, flags) }
+      var rawAttrs = savedAttrs
+      unsafe cfmakeraw(&rawAttrs)
+      guard unsafe tcsetattr(STDIN_FILENO, TCSANOW, &rawAttrs) == 0 else {
+        throw AttachProxyError.failedToSetRawMode(errno: errno)
       }
+      defer { _ = unsafe tcsetattr(STDIN_FILENO, TCSANOW, &savedAttrs) }
 
-      // Forward data bidirectionally using poll
-      await withTaskGroup(of: Void.self) { group in
-        // stdin -> slave
+      let interrupted = await withTaskGroup(of: Bool.self) { group in
         group.addTask {
-          var buffer = [UInt8](repeating: 0, count: 4096)
-          while !Task.isCancelled {
-            var pfd = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
-            let ready = unsafe poll(&pfd, 1, 100)
-            guard ready > 0 else { continue }
-
-            let n = unsafe sceneRead(STDIN_FILENO, &buffer, buffer.count)
-            if n <= 0 { break }
-            _ = buffer.withUnsafeBufferPointer { buf in
-              unsafe sceneWrite(slaveFD, buf.baseAddress!, n)
-            }
-          }
+          forward(from: STDIN_FILENO, to: slaveFD)
+          return false
         }
-
-        // slave -> stdout
         group.addTask {
-          var buffer = [UInt8](repeating: 0, count: 4096)
-          while !Task.isCancelled {
-            var pfd = pollfd(fd: slaveFD, events: Int16(POLLIN), revents: 0)
-            let ready = unsafe poll(&pfd, 1, 100)
-            guard ready > 0 else { continue }
-
-            let n = unsafe sceneRead(slaveFD, &buffer, buffer.count)
-            if n <= 0 { break }
-            _ = buffer.withUnsafeBufferPointer { buf in
-              unsafe sceneWrite(STDOUT_FILENO, buf.baseAddress!, n)
-            }
-          }
+          forward(from: slaveFD, to: STDOUT_FILENO)
+          return false
         }
-
-        // SIGWINCH -> sync window size
         group.addTask {
-          let signals = UnixSignalsSequence.stream(for: [.sigwinch])
-          for await _ in signals {
+          for await signal in signals {
+            guard signal == .sigwinch else { return true }
             syncWindowSize(from: STDOUT_FILENO, to: slaveFD)
           }
+          return false
         }
-
-        // Wait for any task to finish (slave closed or stdin closed)
-        // then cancel the rest
-        await group.next()
+        let interrupted = await group.next() ?? false
         group.cancelAll()
+        return interrupted
+      }
+      if interrupted || Task.isCancelled {
+        reset.utf8CString.withUnsafeBufferPointer { buffer in
+          _ = unsafe sceneWrite(STDOUT_FILENO, buffer.baseAddress!, buffer.count - 1)
+        }
+      }
+    }
+
+    /// Nonblocking writes let a termination signal join both pumps even if the
+    /// remote PTY or the local terminal stops accepting output.
+    private static func forward(from input: Int32, to output: Int32) {
+      var buffer = [UInt8](repeating: 0, count: 4096)
+      var offset = 0
+      var count = 0
+      while !Task.isCancelled {
+        let reading = offset == count
+        var fd = pollfd(
+          fd: reading ? input : output, events: Int16(reading ? POLLIN : POLLOUT), revents: 0)
+        let ready = unsafe poll(&fd, 1, 100)
+        if ready < 0, errno != EINTR { return }
+        guard ready > 0 else { continue }
+        let transferred: Int
+        if reading {
+          transferred = unsafe sceneRead(input, &buffer, buffer.count)
+          if transferred > 0 {
+            offset = 0
+            count = transferred
+          }
+        } else {
+          transferred = buffer.withUnsafeBufferPointer { bytes in
+            unsafe sceneWrite(output, bytes.baseAddress!.advanced(by: offset), count - offset)
+          }
+          if transferred > 0 { offset += transferred }
+        }
+        if transferred == 0 { return }
+        if transferred < 0, errno != EINTR, errno != EAGAIN, errno != EWOULDBLOCK { return }
       }
     }
 

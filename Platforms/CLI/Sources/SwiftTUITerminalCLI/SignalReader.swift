@@ -14,7 +14,8 @@
 
     /// Creates a signal reader for the supplied signals.
     public init(signals: [TerminalSignal]? = nil) {
-      var defaults: [TerminalSignal] = [.sigint, .sigterm, .sigwinch]
+      // Treat both hangup and an externally delivered quit as orderly exits.
+      var defaults: [TerminalSignal] = [.sigint, .sigterm, .sighup, .sigquit, .sigwinch]
       #if DEBUG && (os(macOS) || os(Linux))
         if let spool = FeatureFlags.environmentValue(.hotReloadSpool),
           !spool.isEmpty
