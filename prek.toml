@@ -28,7 +28,7 @@ hooks = [
     name = "forbid Foundation imports in library layers",
     entry = "./Scripts/check_foundation_imports.sh",
     language = "system",
-    files = '^(Sources/(SwiftTUICore|SwiftTUIViews|SwiftTUI)|Vendor/swift-figlet/Sources/(EmbeddedFonts|SwiftFiglet))/.*\.swift$',
+    files = '^(Sources/(SwiftTUIPrimitives|SwiftTUIGraph|SwiftTUICore|SwiftTUIViews|SwiftTUIRuntime|SwiftTUIAnimatedImage|SwiftTUI)|Vendor/swift-figlet/Sources/(EmbeddedFonts|SwiftFiglet))/.*\.swift$',
     pass_filenames = false
   },
   {

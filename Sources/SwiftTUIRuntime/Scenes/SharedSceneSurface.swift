@@ -102,7 +102,9 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
       graphics: terminalIsAttached ? local.graphics : presentation.graphics,
       pointer: presentation.pointer, geometry: geometry,
       reduceMotion: presentation.reduceMotion,
-      accessibilityPreferences: presentation.accessibilityPreferences,
+      accessibilityPreferences: presentation.accessibilityPreferences
+        .inheriting(.init(reduceMotion: presentation.reduceMotion))
+        .inheriting(local.accessibilityPreferences),
       paragraphSpacing: paragraphSpacing)
   }
 

@@ -22,6 +22,26 @@ struct AnimatedImageTests {
     }
   }
 
+  #if os(macOS) || os(Linux)
+    @Test("GIF byte limits also apply when reading a pipe")
+    func gifStreamByteLimit() throws {
+      let frame = AnimatedImageFrame(
+        width: 1, height: 1, pixels: [.init(red: 1, green: 2, blue: 3)])
+      let bytes = try AnimatedGIF.encode(.init(frames: [frame], framesPerSecond: 10))
+      func readPipe(limit: Int) throws -> AnimatedImageSequence {
+        let pipe = Pipe()
+        try pipe.fileHandleForWriting.write(contentsOf: Data(bytes))
+        try pipe.fileHandleForWriting.close()
+        return try withExtendedLifetime(pipe) {
+          try AnimatedGIF.decode(
+            contentsOf: "/dev/fd/\(pipe.fileHandleForReading.fileDescriptor)", byteLimit: limit)
+        }
+      }
+      #expect(try readPipe(limit: bytes.count).frames == [frame])
+      #expect(throws: (any Error).self) { try readPipe(limit: bytes.count - 1) }
+    }
+  #endif
+
   @Test("GIF encoding and decoding round-trips pre-composed frames and delays")
   func gifEncodingAndDecodingRoundTripsFramesAndDelays() throws {
     let sequence = AnimatedImageSequence(

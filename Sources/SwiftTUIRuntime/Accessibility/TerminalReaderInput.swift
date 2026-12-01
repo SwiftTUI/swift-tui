@@ -1,4 +1,3 @@
-import Foundation
 import SwiftTUICore
 
 @MainActor
@@ -136,9 +135,11 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
         rejectedLine = true
         return ([], false)
       }
-      let value = TerminalReaderModel.safe(paste.content, limit: 65_536)
-        .replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\t", with: " ")
-      try append(value)
+      let text = TerminalReaderModel.safe(paste.content, limit: 65_536)
+      let singleLine = text.utf8.map { byte in
+        byte == 0x0A || byte == 0x09 ? UInt8(ascii: " ") : byte
+      }
+      try append(String(decoding: singleLine, as: UTF8.self))
     default: break
     }
     return ([], false)

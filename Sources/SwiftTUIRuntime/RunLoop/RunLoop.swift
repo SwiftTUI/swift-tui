@@ -53,7 +53,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   // `RunLoop+Rendering.swift` can read pending move endpoints and clear them
   // at the committed-frame boundary.
   var focusTrackerInvalidationFilter: FocusPresentationInvalidationFilter?
-  private var nativePreferenceObserver: NativeAccessibilityPreferenceObserver?
   package var pendingAccessibilityAnnouncements: [AccessibilityAnnouncement] = []
   package let observationBridge = ObservationBridge()
   package let renderSuspensionDiagnostics = RenderSuspensionDiagnostics()
@@ -339,10 +338,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     registerMemoryMetricProviders()
     // A scroll command that defers to the next layout requests that frame.
     localScrollPositionRegistry.deferredCommandInvalidator = scheduler
-    nativePreferenceObserver = NativeAccessibilityPreferenceObserver(surface: presentationSurface) {
-      [weak self] in
-      self?.scheduler.requestExternalWake(reason: "accessibilityPreferences")
-    }
   }
 
   private func registerMemoryMetricProviders() {

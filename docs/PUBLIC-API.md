@@ -424,7 +424,10 @@ land, classify it here before it becomes a default example elsewhere.
 `AccessibilityPreferences` is the shared optional-override value; absence
 inherits host detection, while explicit false and standard remain choices.
 `RuntimeConfiguration.accessibilityPreferences` and its builder method set
-session overrides. The environment exposes the aggregate and individual
+session overrides. The macOS terminal runner observes the local desktop's display
+preferences for interactive terminals. Hosts that construct a standalone
+`SwiftTUIRuntime.TerminalHost` can supply preferences through the runtime
+configuration. The environment exposes the aggregate and individual
 motion, color-differentiation, transparency and palette choices. Custom styles
 receive the aggregate through `StyleEnvironmentSnapshot.accessibilityPreferences`.
 `TerminalRenderStyle.accessibilityPreferences` combines the host's legacy

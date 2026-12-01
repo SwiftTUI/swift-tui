@@ -1,4 +1,3 @@
-import Foundation
 import SwiftTUIVendorGIF
 
 /// GIF import and export for finite animated image sequences.
@@ -7,27 +6,6 @@ public enum AnimatedGIF {
     contentsOf path: String
   ) throws -> AnimatedImageSequence {
     try decode(contentsOf: path, byteLimit: GIF.DecodingLimits.standard.inputBytes)
-  }
-
-  static func decode(contentsOf path: String, byteLimit: Int) throws -> AnimatedImageSequence {
-    let url = URL(fileURLWithPath: path)
-    if let fileSize = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, fileSize > byteLimit
-    {
-      throw GIF.DecodingError.resourceLimitExceeded(reason: "input bytes")
-    }
-    let file = try FileHandle(forReadingFrom: url)
-    defer { try? file.close() }
-    var bytes: [UInt8] = []
-    // A file may grow or be replaced after the metadata check.
-    while let chunk = try file.read(upToCount: min(65536, byteLimit - bytes.count + 1)),
-      !chunk.isEmpty
-    {
-      guard chunk.count <= byteLimit - bytes.count else {
-        throw GIF.DecodingError.resourceLimitExceeded(reason: "input bytes")
-      }
-      bytes.append(contentsOf: chunk)
-    }
-    return try decode(data: bytes)
   }
 
   public static func decode(

@@ -1,4 +1,3 @@
-import Foundation
 import SwiftTUICore
 
 /// In-process acknowledgements cannot be overwritten by a browser action in the same frame.
@@ -163,7 +162,12 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
   }
   package func emit(_ text: String) throws {
     guard !text.isEmpty else { return }
-    try output?.write(text.replacingOccurrences(of: "\n", with: "\r\n") + "\r\n")
+    var message = ""
+    for scalar in text.unicodeScalars {
+      if scalar == "\n" { message += "\r" }
+      message.unicodeScalars.append(scalar)
+    }
+    try output?.write(message + "\r\n")
   }
   package func echo(_ text: String) throws { try output?.write(text) }
   package func prompt() throws {

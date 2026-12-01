@@ -46,6 +46,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
 #if !canImport(WASILibc)
   /// Default terminal-backed host that owns raw mode and screen presentation.
   public final class TerminalHost: PresentationSurface, DamageAwarePresentationSurface,
+    HostGeometryPresentationSurface,
     ClipboardWritingPresentationSurface, ClipboardReadingPresentationSurface,
     TerminalInputCapabilityProviding,
     TerminalCursorFocusPresentationSurface
@@ -77,7 +78,20 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     private let fallbackSize: CellSize
     let controller: any TerminalControlling
     let environment: [String: String]
-    package let usesNativeAccessibilityPreferences: Bool
+    private let usesNativeAccessibilityPreferences: Bool
+    package var acceptsDesktopPreferences: Bool {
+      usesNativeAccessibilityPreferences && controller.isATTY(outputFileDescriptor)
+        && environment["SSH_CONNECTION"] == nil && environment["SSH_CLIENT"] == nil
+        && environment["REMOTEHOST"] == nil
+    }
+    package var accessibilityPreferences = AccessibilityPreferences()
+
+    package func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
+      .init(
+        size: surfaceSize, appearance: appearance, theme: theme, graphics: graphicsCapabilities,
+        pointer: pointerInputCapabilities, accessibilityPreferences: accessibilityPreferences)
+    }
+
     let mouseInputResolution: TerminalMouseInputResolution
     private let usesTerminalEditOperations: Bool
     private let imageRenderer: TerminalImageRenderer

@@ -37,6 +37,9 @@ final class SceneRuntime {
   #if os(macOS) || os(iOS) || os(Linux) || os(Android)
     private let ptyPair: ScenePty?
   #endif
+  #if os(macOS)
+    private let nativePreferenceObserver: NativeAccessibilityPreferenceObserver?
+  #endif
   private var resources: SceneSessionResources
   private var companionEndpoint: SharedSceneEndpoint?
   private let stateContainer: StateContainer<SceneSessionState>
@@ -161,6 +164,9 @@ final class SceneRuntime {
       #endif
     }
 
+    #if os(macOS)
+      nativePreferenceObserver = NativeAccessibilityPreferenceObserver(resources: self.resources)
+    #endif
     if configuration.output == .tui {
       self.resources = self.resources.withTerminalReader()
     }

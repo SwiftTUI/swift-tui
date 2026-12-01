@@ -11,13 +11,9 @@
 # each module emit a `<Module>.trace.json` listing every `.swiftmodule` it
 # actually loaded transitively. We then assert no Foundation module appears.
 #
-# Scope: SwiftTUICore and SwiftTUIViews — the layers that are Foundation-free
-# through their *entire* transitive graph. Checking them also covers the vendored
-# SwiftTUIVendorFiglet / SwiftTUIVendorFigletEmbeddedFonts modules they depend
-# on (sources still live under Vendor/swift-figlet/). The `SwiftTUI` convenience
-# product is intentionally NOT checked here: it re-exports the terminal/WebHost
-# runner products, which legitimately use Foundation, so it is Foundation-free
-# only at the source level (the no-foundation hook covers that).
+# Audit the library layers and their resolved dependencies, including vendored
+# modules. The SwiftTUI convenience product re-exports host runners and is
+# covered by the source import check only.
 #
 # `_DarwinFoundation1/2/3` are stdlib Darwin overlays present even in pure-stdlib
 # code; they are deliberately not treated as Foundation here.
@@ -44,7 +40,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-layers="SwiftTUIPrimitives SwiftTUIGraph SwiftTUICore SwiftTUIViews"
+layers="SwiftTUIPrimitives SwiftTUIGraph SwiftTUICore SwiftTUIViews SwiftTUIRuntime SwiftTUIAnimatedImage"
 scratch=".build/foundation-audit"
 trace_dir=""
 dump_file=""
@@ -87,19 +83,17 @@ else
   rm -rf "$scratch"
   mkdir -p "$scratch"
 
-  target_args=""
-  for layer in $layers; do
-    target_args="$target_args --target $layer"
+  # The two leaf targets have independent dependency graphs. SwiftPM takes
+  # one --target per build; share the scratch directory for their common layers.
+  for target in SwiftTUIRuntime SwiftTUIAnimatedImage; do
+    echo "[check_foundation_free_layers] Building $target with -emit-loaded-module-trace..." >&2
+    if ! swiftly run swift build --build-system native --scratch-path "$scratch" --target "$target" \
+      -Xswiftc -emit-loaded-module-trace >>"$scratch/build.log" 2>&1; then
+      >&2 echo "[check_foundation_free_layers] build failed:"
+      >&2 tail -40 "$scratch/build.log"
+      exit 1
+    fi
   done
-
-  echo "[check_foundation_free_layers] Building ($layers) with -emit-loaded-module-trace..." >&2
-  # shellcheck disable=SC2086
-  if ! swiftly run swift build --scratch-path "$scratch" $target_args \
-    -Xswiftc -emit-loaded-module-trace >"$scratch/build.log" 2>&1; then
-    >&2 echo "[check_foundation_free_layers] build failed:"
-    >&2 tail -40 "$scratch/build.log"
-    exit 1
-  fi
 fi
 
 violations=$(
@@ -172,17 +166,16 @@ while to_visit:
     visited.add(module)
 
     trace = trace_for(module)
-    if trace is None:
-        if module in layers:
-            failures.append(f"{module}: no loaded-module trace emitted (build issue)")
+    record = last_record(trace) if trace else None
+    if not record or not record.get("swiftmodules"):
+        failures.append(f"{module}: missing or empty loaded-module trace (build issue)")
         continue
 
-    record = last_record(trace) or {}
     found = set()
     for name, path in loaded_modules(record):
         if forbidden.match(name):
             found.add(name)
-        elif scratch in os.path.abspath(path) and name not in visited:
+        elif os.path.commonpath([scratch, os.path.realpath(path)]) == scratch and name not in visited:
             to_visit.append(name)
     if found:
         failures.append(f"{module}: imports {', '.join(sorted(found))}")
@@ -203,7 +196,7 @@ if [ -n "$violations" ]; then
   >&2 echo ""
   >&2 printf '  %s\n' "$violations"
   >&2 echo ""
-  >&2 echo "SwiftTUICore and SwiftTUIViews (and the vendored modules they depend on)"
+  >&2 echo "The audited library layers ($layers) and their dependencies"
   >&2 echo "must stay Foundation-free through the entire dependency graph. Find the"
   >&2 echo "dependency that imports Foundation and remove or replace it."
   exit 1
