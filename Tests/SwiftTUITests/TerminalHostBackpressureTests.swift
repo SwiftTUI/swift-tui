@@ -59,6 +59,56 @@
       try host.disableRawMode()
     }
 
+    enum Control: CaseIterable { case move, clipboard, hover }
+
+    @Test(
+      "control writes bound an in-flight frame and recover after backpressure",
+      arguments: Control.allCases)
+    func stalledControl(_ control: Control) throws {
+      let completed = Mutex(false)
+      DispatchQueue.global().asyncAfter(deadline: .now() + 5) {
+        precondition(completed.withLock { $0 }, "control write watchdog expired")
+      }
+      defer { completed.withLock { $0 = true } }
+      var master: Int32 = -1
+      var slave: Int32 = -1
+      #expect(unsafe openpty(&master, &slave, nil, nil, nil) == 0)
+      defer {
+        _ = close(master)
+        _ = close(slave)
+      }
+      let host = TerminalHost(
+        inputFileDescriptor: slave, outputFileDescriptor: slave,
+        fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
+        capabilityProfile: .previewUnicode, environment: [:],
+        mouseInputResolution: .preResolved(.cell))
+      try host.enableRawMode()
+      var bytes = [UInt8](repeating: 0x61, count: 4096)
+      while unsafe write(slave, &bytes, bytes.count) > 0 {}
+      #expect(errno == EAGAIN || errno == EWOULDBLOCK)
+      // Linux may move queued bytes into another kernel buffer after EAGAIN.
+      // Freeze output flow so even a small reset remains backpressured.
+      #expect(tcflow(slave, TCOOFF) == 0)
+      defer { try? host.disableRawMode() }
+      let surface = RasterSurface(size: .init(width: 1, height: 1), lines: ["x"])
+      _ = try host.present(surface)
+      let start = ContinuousClock.now
+      #expect(throws: TerminalHostError.failedToWrite(errno: ETIMEDOUT)) {
+        switch control {
+        case .move: try host.moveCursor(to: .zero)
+        case .clipboard: _ = try host.writeClipboard("value")
+        case .hover: try host.setPointerHoverEnabled(true)
+        }
+      }
+      #expect(start.duration(to: .now) < .seconds(2))
+      #expect(tcflow(slave, TCOON) == 0)
+      #expect(fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK) == 0)
+      while unsafe read(master, &bytes, bytes.count) > 0 {}
+      let recovery = try host.present(surface)
+      #expect(recovery.strategy == .fullRepaint)
+      try host.drainPendingPresentation()
+    }
+
     @Test("process-exit restoration does not wait on blocked reset output")
     func stalledExitReset() throws {
       var master: Int32 = -1

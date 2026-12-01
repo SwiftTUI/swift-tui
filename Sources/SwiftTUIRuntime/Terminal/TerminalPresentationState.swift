@@ -98,12 +98,11 @@ import Synchronization
       var pending: TerminalPresentationFrame?
       // Cursor/control bytes are independent of replaceable cell content.
       var supplementalOutput = ""
-      var isWriting = false
+      var activeBudget: TerminalWriteBudget?
       var lastCommittedSequence: UInt64 = 0
       var pendingError: TerminalHostError?
     }
 
-    private let writeBudget = TerminalWriteBudget()
     private let controller: any TerminalControlling
     private let outputFileDescriptor: Int32
     private let queue = DispatchQueue(label: "swift-tui.presentation-writer")
@@ -194,7 +193,7 @@ import Synchronization
     }
 
     func finishWithin(_ duration: Duration) {
-      writeBudget.finishWithin(duration)
+      state.withLock { $0.activeBudget }?.finishWithin(duration)
       drain()
     }
 
@@ -202,34 +201,35 @@ import Synchronization
     private func startWriterIfNeeded(
       updatePendingFrame: (inout State) -> Void
     ) -> Bool {
-      let (admitted, shouldStart) = state.withLock { state in
+      let (admitted, budget) = state.withLock { state -> (Bool, TerminalWriteBudget?) in
         guard state.pendingError == nil else {
-          return (false, false)
+          return (false, nil)
         }
 
         updatePendingFrame(&state)
 
-        guard !state.isWriting else {
-          return (true, false)
+        guard state.activeBudget == nil else {
+          return (true, nil)
         }
 
-        state.isWriting = true
-        return (true, true)
+        let budget = TerminalWriteBudget()
+        state.activeBudget = budget
+        return (true, budget)
       }
 
-      if shouldStart {
+      if let budget {
         queue.async { [self] in
-          writePendingFrames()
+          writePendingFrames(budget: budget)
         }
       }
       return admitted
     }
 
-    private func writePendingFrames() {
+    private func writePendingFrames(budget: TerminalWriteBudget) {
       while true {
         let batch: (frame: TerminalPresentationFrame, output: String)? = state.withLock { state in
           guard state.pending != nil || !state.supplementalOutput.isEmpty else {
-            state.isWriting = false
+            state.activeBudget = nil
             return nil
           }
           let frame =
@@ -248,7 +248,7 @@ import Synchronization
         guard let batch else { return }
         let frame = batch.frame
         do {
-          try controller.write(batch.output, to: outputFileDescriptor, budget: writeBudget)
+          try controller.write(batch.output, to: outputFileDescriptor, budget: budget)
           recordWriteCompletion(of: frame)
         } catch let error as TerminalHostError {
           recordWriteFailure(error, frame: frame)
@@ -266,7 +266,7 @@ import Synchronization
         superseded = state.pending
         state.pending = nil
         state.supplementalOutput = ""
-        state.isWriting = false
+        state.activeBudget = nil
         state.pendingError = error
       }
       recordSupersessionIfNeeded(of: superseded)

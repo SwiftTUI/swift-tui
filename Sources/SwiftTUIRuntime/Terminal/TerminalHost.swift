@@ -371,19 +371,23 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     public func write(_ output: String) throws {
-      try drainPendingPresentation()
+      let deadline = ContinuousClock.now + .seconds(1)
+      try drainPendingPresentation(deadline: deadline)
       // Even a throwing controller may already have written a prefix.
       invalidatePresentationState()
-      try writeSynchronously(output)
+      try controller.write(
+        output, to: outputFileDescriptor, budget: TerminalWriteBudget(deadline: deadline))
     }
 
     /// Known nonpainting commands preserve the cell baseline only when the
     /// complete command reaches the terminal. A partial escape sequence makes
     /// subsequent output, and therefore the retained screen, unknowable.
     private func writeControl(_ output: String) throws {
-      try drainPendingPresentation()
+      let deadline = ContinuousClock.now + .seconds(1)
+      try drainPendingPresentation(deadline: deadline)
       do {
-        try writeSynchronously(output)
+        try controller.write(
+          output, to: outputFileDescriptor, budget: TerminalWriteBudget(deadline: deadline))
       } catch {
         invalidatePresentationState()
         throw error
@@ -555,12 +559,14 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       )
     }
 
-    package func drainPendingPresentation() throws {
+    package func drainPendingPresentation(deadline: ContinuousClock.Instant = .now + .seconds(1))
+      throws
+    {
       guard let presentationWriter = presentationSession.writer else {
         return
       }
 
-      presentationWriter.drain()
+      presentationWriter.finishWithin(ContinuousClock.now.duration(to: deadline))
       presentationSession.reconcile(
         lastCommittedSequence: presentationWriter.lastCommittedSequence()
       )
