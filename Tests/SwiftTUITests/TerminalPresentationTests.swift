@@ -640,7 +640,7 @@ struct TerminalPresentationTests {
       )
     )
 
-    #expect(rendered == "\u{001B}[1;37mHi\u{001B}[0m")
+    #expect(rendered == "\u{001B}[1;36mHi\u{001B}[0m")
   }
 
   @Test("true-color renderer lowers semantic color tokens to RGB escapes")
@@ -878,7 +878,7 @@ struct TerminalPresentationTests {
           row: 0,
           anchorColumn: 0,
           renderedBatch:
-            "\u{001B}]8;;https://one.example\u{001B}\\\u{001B}[37mX"
+            "\u{001B}]8;;https://one.example\u{001B}\\\u{001B}[36mX"
             + "\u{001B}[1C"
             + "\u{001B}]8;;\u{001B}\\\u{001B}]8;;https://two.example\u{001B}\\"
             + "\u{001B}[0m\u{001B}[95mY\u{001B}]8;;\u{001B}\\\u{001B}[0m",
@@ -886,7 +886,7 @@ struct TerminalPresentationTests {
             .init(
               row: 0,
               column: 0,
-              renderedSpan: "\u{001B}]8;;https://one.example\u{001B}\\\u{001B}[37mX",
+              renderedSpan: "\u{001B}]8;;https://one.example\u{001B}\\\u{001B}[36mX",
               cellsChanged: 1
             ),
             .init(
