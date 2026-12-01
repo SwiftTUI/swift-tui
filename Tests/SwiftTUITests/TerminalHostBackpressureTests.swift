@@ -121,7 +121,13 @@
       let output = dup(slave)
       try #require(output >= 0)
       defer { _ = close(output) }
+      // Darwin includes the kernel's sticky FWASWRITTEN bit in F_GETFL. Prime
+      // the shared file description before taking the full-word baseline.
+      var marker = UInt8(ascii: "x")
+      try #require(unsafe write(output, &marker, 1) == 1)
+      try #require(unsafe read(master, &marker, 1) == 1)
       let originalFlags = fcntl(slave, F_GETFL)
+      try #require(originalFlags >= 0 && originalFlags & O_NONBLOCK == 0)
       let host = TerminalHost(
         inputFileDescriptor: slave, outputFileDescriptor: output,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
