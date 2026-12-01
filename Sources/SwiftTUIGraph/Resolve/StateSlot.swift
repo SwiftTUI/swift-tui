@@ -98,6 +98,10 @@ package final class StateValueIdentity: Sendable {
   package init() {}
 }
 
+/// Framework-owned value types whose observable contents can only change by
+/// replacing the slot. Every field must have value semantics recursively.
+package protocol MemoReplacementValue: Sendable {}
+
 package struct AnyStateSlot {
   private enum Storage {
     case uninitialized
@@ -109,8 +113,8 @@ package struct AnyStateSlot {
   package let dormantPolicy: DormantStateSlotPolicy
   private var supportsMemoRead = false
 
-  /// Scalar value semantics are known independently of author-supplied ==.
-  /// References, pointers, containers and opaque values remain uncovered.
+  /// Built-in scalars and audited framework values have replacement semantics
+  /// independent of author-supplied equality.
   package var memoReadVersion: StateValueIdentity? {
     supportsMemoRead ? valueIdentity : nil
   }
@@ -121,6 +125,7 @@ package struct AnyStateSlot {
       || type == Int32.self || type == Int64.self || type == UInt.self || type == UInt8.self
       || type == UInt16.self || type == UInt32.self || type == UInt64.self
       || type == Float.self || type == Double.self || type == String.self
+      || type is any MemoReplacementValue.Type
   }
 
   package init() {

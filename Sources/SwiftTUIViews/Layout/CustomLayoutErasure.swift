@@ -192,6 +192,10 @@ struct ConcreteAnyLayoutBox<L: Layout>: AnyLayoutBox {
   }
 }
 
+/// A shared layout whose measurement and placement use only the supplied
+/// subviews and geometry. Its handle must never retain an identity or proposal.
+protocol SharedStatelessLayout: Layout where Cache == Void {}
+
 final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
   LayoutPassContextCustomLayoutProxy
 {
@@ -206,9 +210,10 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
 
   let debugName: String
   private let layout: L
-  private let state = Mutex(State())
+  private let state: Mutex<State>?
 
   init(layout: L) {
+    state = L.self is any SharedStatelessLayout.Type ? nil : Mutex(State())
     self.layout = layout
     debugName = String(describing: L.self)
   }
@@ -794,7 +799,7 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
     passContext: LayoutPassContext?
   ) -> (cache: L.Cache, persisted: Bool) {
     let key = CacheKey(identity: node.identity, proposal: proposal)
-    if var cache = state.withLock({ $0.cachedStates[key] }) {
+    if var cache = state?.withLock({ $0.cachedStates[key] }) {
       layout.updateCache(&cache, subviews: subviews)
       return (cache, false)
     }
@@ -908,7 +913,7 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
     proposal: ProposedSize
   ) {
     let key = CacheKey(identity: node.identity, proposal: proposal)
-    state.withLock { state in
+    state?.withLock { state in
       state.cachedStates[key] = cache
     }
   }
@@ -916,7 +921,7 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
   private func discardPassLocalCacheStates(
     for identity: Identity
   ) {
-    state.withLock { state in
+    state?.withLock { state in
       state.cachedStates = state.cachedStates.filter { $0.key.identity != identity }
     }
   }

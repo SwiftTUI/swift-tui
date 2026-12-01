@@ -23,10 +23,10 @@ struct ControlStyleRow<Content: View>: View {
       }
       content
     }
-    .foregroundStyle(chrome.foregroundStyle)
     .background {
       if isHighlighted { Rectangle().fill(chrome.backgroundStyle) }
     }
     .opacity(chrome.opacity)
+    .foregroundStyle(chrome.foregroundStyle)
   }
 }

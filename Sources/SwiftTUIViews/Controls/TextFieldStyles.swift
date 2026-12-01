@@ -191,7 +191,7 @@ public struct TextFieldStyleConfiguration: Sendable {
 
     /// The captured field content.
     public var body: some View {
-      TextFieldViewportLayout(caretColumn: scrollsToCaret ? caretAnchor?.x : nil) {
+      TextFieldViewportLayout.shared {
         TextInputContent(
           displayText: displayText,
           displayRuns: displayRuns,
@@ -200,6 +200,7 @@ public struct TextFieldStyleConfiguration: Sendable {
           accessibilityText: accessibilityText
         )
         .fixedSize(horizontal: true, vertical: false)
+        .layoutValue(key: TextFieldCaretColumn.self, value: scrollsToCaret ? caretAnchor?.x : nil)
       }
       .clipped()
     }
@@ -558,8 +559,8 @@ package struct PlainTextFieldStyleBody: View {
       : configuration.chrome.foregroundStyle
     let field =
       configuration.fieldContent
-      .foregroundStyle(textStyle)
       .drawMetadata(.init(opacity: configuration.chrome.opacity))
+      .foregroundStyle(textStyle)
 
     if configuration.showsLabel {
       VStack(alignment: .leading, spacing: 0) {
@@ -585,8 +586,8 @@ package struct RoundedBorderTextFieldStyleBody: View {
       : configuration.chrome.foregroundStyle
     let baseField =
       configuration.fieldContent
-      .foregroundStyle(textStyle)
       .drawMetadata(.init(opacity: configuration.chrome.opacity))
+      .foregroundStyle(textStyle)
     let field =
       HStack(alignment: .center, spacing: 0) {
         baseField
@@ -627,10 +628,17 @@ package struct RoundedBorderTextFieldStyleBody: View {
   }
 }
 
-// The protected editing slot owns horizontal visibility. A style can decorate
-// it, but cannot accidentally remove caret tracking by choosing its own frame.
-private struct TextFieldViewportLayout: Layout, StackMinimumLayoutProviding {
-  var caretColumn: Int?
+private enum TextFieldCaretColumn: LayoutValueKey {
+  static let defaultValue: Int? = nil
+}
+
+// The protected editing slot owns horizontal visibility, including when its style adds a frame.
+private struct TextFieldViewportLayout: SharedStatelessLayout, StackMinimumLayoutProviding {
+  @MainActor static let shared = AnyLayout(Self())
+
+  // The caret travels with the subview, so both passes use only their proposal and subview inputs.
+  var measurementReuseSignature: String? { "TextFieldViewportLayout" }
+  var placementReuseSignature: String? { measurementReuseSignature }
 
   func stackMinimumMainSize(
     axis: SwiftTUICore.Axis, idealSize: LayoutSize, contentMinimum: Int
@@ -643,7 +651,7 @@ private struct TextFieldViewportLayout: Layout, StackMinimumLayoutProviding {
   ) -> LayoutSize {
     guard let child = subviews.first else { return .zero }
     let ideal = child.sizeThatFits(.unspecified)
-    let idealWidth = max(ideal.width, caretColumn.map { $0 + 1 } ?? 0)
+    let idealWidth = max(ideal.width, child[TextFieldCaretColumn.self].map { $0 + 1 } ?? 0)
     let width: Int
     if case .finite(let proposed) = proposal.width {
       width = min(idealWidth, max(0, proposed))
@@ -661,7 +669,8 @@ private struct TextFieldViewportLayout: Layout, StackMinimumLayoutProviding {
     let ideal = child.sizeThatFits(.unspecified)
     // Reserve one cell at the caret, including a terminal-native cursor that
     // follows the final glyph without adding a synthetic underscore.
-    let offset = caretColumn.map { max(0, $0 - max(0, bounds.size.width - 1)) } ?? 0
+    let offset =
+      child[TextFieldCaretColumn.self].map { max(0, $0 - max(0, bounds.size.width - 1)) } ?? 0
     child.place(
       at: .init(x: bounds.origin.x - offset, y: bounds.origin.y),
       anchor: .topLeading, proposal: .init(width: ideal.width, height: ideal.height))

@@ -63,7 +63,7 @@ package struct TextSelection: Equatable, Hashable, Sendable {
 }
 
 /// Text and editing state owned by text input controls.
-package struct TextInputValue: Equatable, Sendable {
+package struct TextInputValue: Equatable, MemoReplacementValue {
   package var text: String
   package var selection: TextSelection
   package var composingRange: TextRange?
