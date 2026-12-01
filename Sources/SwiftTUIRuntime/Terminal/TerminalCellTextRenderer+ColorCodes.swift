@@ -95,15 +95,16 @@ extension TerminalCellTextRenderer {
       return cached
     }
 
-    // Preserve the hue of resolved theme and author colors. For visibly chromatic
-    // sRGB, the channel midpoint selects the nearest of ANSI's six hue sectors.
-    // Delta E then selects the normal or bright slot. Muted colors (less than
-    // one sixth of the channel range) can also match the four neutral slots.
+    // Keep the perceptual match when it already carries a hue. For example,
+    // the framework's violet-tinted magenta matches bright magenta by delta E.
+    // If a visibly chromatic color would instead become gray, choose its sRGB
+    // hue sector and use delta E to select the normal or bright slot.
+    let nearest = Self.ansi16Palette.min { color.deltaE(to: $0.1) < color.deltaE(to: $1.1) }!.0
     let rgb = color.converted(to: .sRGB, gamutMapping: .clip)
     let high = max(rgb.red, rgb.green, rgb.blue)
     let low = min(rgb.red, rgb.green, rgb.blue)
     let code: Int
-    if high - low >= 1.0 / 6 {
+    if nearest == 30 || nearest == 37 || nearest == 90 || nearest == 97, high - low >= 1.0 / 6 {
       let midpoint = (high + low) / 2
       let index =
         (rgb.red >= midpoint ? 1 : 0)
@@ -112,7 +113,7 @@ extension TerminalCellTextRenderer {
       let bright = Self.ansi16Palette[index + 8]
       code = color.deltaE(to: normal.1) <= color.deltaE(to: bright.1) ? normal.0 : bright.0
     } else {
-      code = Self.ansi16Palette.min { color.deltaE(to: $0.1) < color.deltaE(to: $1.1) }!.0
+      code = nearest
     }
 
     Self.ansi16Cache.store(color: color, code: code)
