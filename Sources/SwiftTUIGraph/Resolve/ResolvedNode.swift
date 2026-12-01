@@ -46,8 +46,10 @@ package struct ResolvedNode: Equatable, Sendable {
   /// side" so populated and legacy descriptors still match when their
   /// names agree, keeping the migration churn-free.
   package var typeDiscriminator: ObjectIdentifier?
-  // The parent owns this transformation. Both initial assembly and selective
-  // snapshot rebuilding apply it to the current child values.
+  // Resolve owns the recipe for rebuilding this parent's children. Later
+  // phases consume its materialized output through the ordinary child fields.
+  // Applying a freshly resolved parent also commits its latest recipe when
+  // both recipes happen to produce identical children on this frame.
   private var childDecoration: (@Sendable (inout [ResolvedNode]) -> Void)?
 
   package func decoratingChildren(

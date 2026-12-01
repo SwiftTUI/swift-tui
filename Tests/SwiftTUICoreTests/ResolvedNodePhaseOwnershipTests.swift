@@ -14,6 +14,35 @@ struct ResolvedNodePhaseOwnershipTests {
     #expect(parsedFields == manifestFields)
     #expect(Set(manifestFields).count == manifestFields.count)
   }
+
+  @MainActor
+  @Test("resolve retains the latest parent decoration even when the current child already matches")
+  func parentDecorationOwnership() {
+    let parent = ViewNode(viewNodeID: .init(rawValue: 1), identity: testIdentity("parent"))
+    let child = ViewNode(viewNodeID: .init(rawValue: 2), identity: testIdentity("parent", "child"))
+    var leaf = ResolvedNode(identity: child.identity, kind: .view(.emptyView))
+    leaf.semanticMetadata.accessibilityHidden = true
+    child.apply(resolved: leaf, children: [])
+    parent.apply(
+      resolved: ResolvedNode(identity: parent.identity, kind: .root, children: [child.snapshot()]),
+      children: [child])
+
+    let prior = parent.snapshot()
+    let decorated = prior.decoratingChildren { $0[0].semanticMetadata.accessibilityHidden = true }
+    #expect(prior == decorated)
+    #expect(prior.memoReuseEquivalent(to: decorated))
+    parent.apply(resolved: decorated, children: [child])
+
+    leaf.semanticMetadata.accessibilityHidden = false
+    child.apply(resolved: leaf, children: [])
+    let rebuilt = parent.snapshot()
+    var unadorned = prior
+    unadorned.replaceSnapshotChildren(with: [child.snapshot()])
+    #expect(rebuilt.children[0].semanticMetadata.accessibilityHidden == true)
+    #expect(!rebuilt.memoReuseEquivalent(to: unadorned))
+    #expect(rebuilt.isEquivalentForMeasurement(to: unadorned))
+    #expect(rebuilt.placementEquivalence(to: unadorned) == .geometryReusable)
+  }
 }
 
 private enum ResolvedNodePhaseOwnership: String {
@@ -45,6 +74,7 @@ private let resolvedNodePhaseOwnershipManifest:
     ("_boxedDeclarationOwnerEdge", .structure),
     ("kind", .structure),
     ("typeDiscriminator", .structure),
+    ("childDecoration", .resolve),
     ("_storedChildren", .structure),
     ("environmentSnapshot", .semantics),
     ("transactionSnapshot", .commit),
