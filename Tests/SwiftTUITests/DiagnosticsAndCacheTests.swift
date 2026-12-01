@@ -275,6 +275,29 @@ struct DiagnosticsAndCacheTests {
     #expect(second.diagnostics.work.placedNodesReused == 3)
   }
 
+  @Test("a changing foreign grid reuses its stack's measurements")
+  func foreignGridMeasurementReuse() {
+    struct Payload: ForeignSurfacePayload { let grid: ForeignGrid }
+    func payload(_ character: Character) -> Payload {
+      Payload(
+        grid: .init(
+          size: .init(width: 1, height: 1),
+          cells: [[RasterCell(character: character)]]))
+    }
+    #expect(
+      DrawPayload.foreignSurface(payload("A")).isEquivalentForMeasurement(
+        to: .foreignSurface(payload("B"))))
+    let renderer = DefaultRenderer(layoutEngine: .init(cache: MeasurementCache()))
+    for (index, character) in "ABCDE".enumerated() {
+      let root = VStack { ForeignSurface(payload: payload(character)) }
+      let frame = renderer.render(
+        root, context: .init(identity: testIdentity("Grid")),
+        proposal: .init(width: 4, height: 2))
+      #expect(frame.rasterSurface.lines.joined().contains(character))
+      if index > 0 { #expect(frame.diagnostics.work.measuredNodesComputed == 0) }
+    }
+  }
+
   @Test("default renderer recomputes layout when the proposal changes across frames")
   func defaultRendererRecomputesLayoutOnProposalChange() {
     let renderer = DefaultRenderer(

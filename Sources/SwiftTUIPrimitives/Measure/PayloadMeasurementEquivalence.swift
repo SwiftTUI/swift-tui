@@ -21,6 +21,9 @@ extension DrawPayload {
       return true
     case (.rule, .rule):
       return true
+    case (.foreignSurface, .foreignSurface):
+      // LayoutEngine+CellSize fills the proposal. Grid cells are draw inputs.
+      return true
     case (.canvas, .canvas):
       // ``Canvas`` is the arbitrary-drawing escape hatch.  The layout
       // engine reserves a cell frame and the rasterizer calls the user
