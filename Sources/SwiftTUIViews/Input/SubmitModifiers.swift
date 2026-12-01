@@ -59,14 +59,22 @@ public struct SubmitActionModifier: IterativePrimitiveViewModifier, Sendable {
     content: ModifierContentInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
+    let prepared =
+      content.preparedDynamicPropertyContext(in: context)
+      ?? dynamicPropertyContentPreparation(content: content, in: context)!
+    return content.resolveElementsWork(in: prepared)
+  }
+
+  package func dynamicPropertyContentPreparation<Content: View>(
+    content _: ModifierContentInputs<Content>,
+    in context: ResolveContext
+  ) -> ResolveContext? {
     let composed = SubmitAction(
       authoringContext: authoringContext,
       action: action,
       inherited: context.environmentValues.submitAction
     )
-    return content.resolveElementsWork(
-      in: context.settingEnvironment(\.submitAction, to: composed)
-    )
+    return context.settingEnvironment(\.submitAction, to: composed)
   }
 }
 

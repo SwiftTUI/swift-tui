@@ -96,10 +96,13 @@ private struct MeterSibling: View, Equatable {
 }
 
 private struct MeterControls: View {
+  // A chart review tracks its current selection as an optional identifier.
+  @State private var selection: String?
+
   var body: some View {
     VStack {
-      Stepper("Steps", value: .constant(2), in: 0...10)
-      TextField("Search", text: .constant(""))
+      Stepper(selection ?? "Steps", value: .constant(2), in: 0...10)
+      TextField("Search", text: .constant("")).onSubmit { selection = "Found" }
     }
   }
 }

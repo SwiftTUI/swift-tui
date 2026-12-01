@@ -125,6 +125,7 @@ package struct AnyStateSlot {
       || type == Int32.self || type == Int64.self || type == UInt.self || type == UInt8.self
       || type == UInt16.self || type == UInt32.self || type == UInt64.self
       || type == Float.self || type == Double.self || type == String.self
+      || type == String?.self
       || type is any MemoReplacementValue.Type
   }
 

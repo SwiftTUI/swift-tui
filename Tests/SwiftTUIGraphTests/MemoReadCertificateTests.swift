@@ -55,6 +55,29 @@ struct MemoReadCertificateTests {
     #expect(!reader.hasCurrentMemoReadCertificates)
   }
 
+  @Test(
+    "an optional string read is current until replacement, and an optional model stays uncovered")
+  func optionalStateValues() {
+    final class Model { var value = 0 }
+    let graph = ViewGraph()
+    graph.beginFrame()
+    let owner = graph.beginEvaluation(identity: testIdentity("Owner"), invalidator: nil)
+    ViewNodeContext.withValue(owner) { _ = owner.stateSlot(ordinal: 0, seed: String?.none) }
+    _ = owner.finishEvaluation(accessedStateSlots: 0)
+    #expect(owner.hasCurrentMemoReadCertificates)
+    owner.setStateSlotSilently(ordinal: 0, value: String?.some("changed"))
+    #expect(!owner.hasCurrentMemoReadCertificates)
+
+    let model = Model()
+    let reader = graph.beginEvaluation(identity: testIdentity("ModelReader"), invalidator: nil)
+    ViewNodeContext.withValue(reader) {
+      _ = owner.stateSlot(ordinal: 1, seed: Optional(model))?.value
+    }
+    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    model.value += 1
+    #expect(!reader.hasCurrentMemoReadCertificates)
+  }
+
   @Test("reference replacement tokens do not certify mutable model internals")
   func mutableReferencesRemainUncovered() {
     final class Model { var value = 0 }
