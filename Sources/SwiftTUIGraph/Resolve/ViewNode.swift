@@ -763,9 +763,8 @@ package final class ViewNode {
     return slot.value(as: Value.self)
   }
 
-  /// Records a state-read dependency on *this* node's tracker. Used by
-  /// reader-attributed reads so the dependency lands on the evaluating reader
-  /// rather than the slot owner (see ``ReaderAttributionConfiguration``).
+  /// Records a state-read dependency on *this* node's tracker. The reader evaluating
+  /// the body records the dependency even when another node owns the slot.
   package func recordStateReadDependency(
     _ key: StateSlotKey, version: StateValueIdentity? = nil
   ) {
@@ -1473,10 +1472,8 @@ package final class ViewNode {
 
   /// The view value this node was last resolved with, kept to compare against
   /// the next frame's value via ``MemoValueComparator`` for memoized-body reuse.
-  /// Populated only for `Equatable` view values — the production memo gate's
-  /// opt-in (`shouldCaptureMemoViewValue`) — or when the sampled
-  /// ``MemoSkipTrace`` diagnostics are observing this frame; `nil` otherwise,
-  /// so it costs nothing for views that do not opt in. Checkpointed so an aborted
+  /// Captured for view types with a comparison plan and for all values on
+  /// frames observed by ``MemoSkipTrace``. Checkpointed so an aborted
   /// frame does not leave a stale value that would mis-compare on the next frame.
   package var memoViewValue: Any? {
     didSet { recordCheckpointMutation() }
@@ -2307,9 +2304,8 @@ package final class ViewNode {
   /// committed value across the seam, so clearing its freshness would make
   /// `snapshot()`'s rebuild graft a structurally truncated tree (live
   /// children only) and launder it as fresh — erasing the island interior
-  /// from the frame. `hasStaleIslandDescendant` is consumed only by
-  /// `canReuse`, denying retained reuse until the host's body re-resolve
-  /// re-captures the island by value; `apply` clears it.
+  /// from the frame. Both `canReuse` and `canServeMemo` reject the host until
+  /// its body recaptures the island by value and `apply` clears the flag.
   private func invalidateCachedSnapshots(
     startingAt start: ViewNode,
     crossedIslandSeam: Bool = false

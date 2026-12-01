@@ -41,9 +41,6 @@ extension View {
 // MARK: - Transaction public shim
 
 /// A mutable view of the current transaction used with ``View/transaction(_:)``.
-///
-/// Only the animation intent is currently available.
-/// Other SwiftUI transaction fields are not part of the initial public API.
 public struct Transaction: Sendable {
   /// The animation associated with the current transaction, if any.
   ///

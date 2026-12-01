@@ -22,8 +22,7 @@ import SwiftTUICore
 // directly — the totality guard in `HandlerDescriptorIntakeTotalityTests`
 // enforces that by source scrape.
 //
-// The two initializers encode the two capture-preference orders that exist in
-// the tree. They differ only in which scope wins when BOTH are available:
+// Each initializer selects a scope when both captured and ambient scopes exist.
 //
 // - `preferringAuthoringScope:` — the construction-time authoring scope (the
 //   enclosing body that owns the handler's dynamic properties) wins; the
@@ -33,9 +32,9 @@ import SwiftTUICore
 // - `fallbackAuthoringScope:` — the resolve-time
 //   ambient context wins; the stored scope from the public API call
 //   site is the fallback for registrations that resolve outside an authoring
-//   pass. Modifier-family order (toggle, lifecycle).
+//   pass. Used by controls such as Toggle.
 // - `preferringSnapshot:` — a public-API capture wins over the resolve-time
-//   ambient. Handler modifiers such as `keyCommand` use this when their action
+//   ambient. Lifecycle and key-command modifiers use this when their action
 //   closes over the enclosing body's dynamic properties; a lower registration
 //   node is not that storage owner and may retire independently.
 

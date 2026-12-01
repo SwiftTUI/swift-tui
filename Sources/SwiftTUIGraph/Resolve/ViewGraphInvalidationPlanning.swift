@@ -56,9 +56,9 @@ enum ViewGraphInvalidationPlanner {
     // Precise firing: the `withObservationTracking` onChange already fired for
     // exactly the node that read the mutated property, so the firing node alone
     // is the correct dirty set. Dropping the co-reader union stops a `\.hot`
-    // write from dirtying `\.cold`/`\.rare` peers on the same object token. A node
-    // that records an object token cannot be memo-reused, so it always re-resolves
-    // and re-arms its tracking — it cannot go deaf.
+    // write from dirtying `\.cold`/`\.rare` peers on the same object token. The reader whose
+    // tracking fired must re-evaluate. Other readers can serve their memoized
+    // value while their read certificates remain current.
     Set([viewNodeID])
   }
 

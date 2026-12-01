@@ -1,4 +1,4 @@
-/// Thread-safe storage for runtime state with invalidation support.
+/// Main-actor storage for runtime state with invalidation support.
 @MainActor
 public final class StateContainer<State: Equatable & Sendable> {
   private var storage: State

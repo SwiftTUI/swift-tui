@@ -1334,9 +1334,8 @@ package final class ViewGraph {
     // content, so mapping an overlay-entry invalidation onto it sweeps the
     // entire disjoint background into the reuse-conflict cone — the dominant
     // sheet open/close-settle residual. Leaving it unmapped keeps the
-    // identity disjoint from the background, and `installPresentationPortalEvaluator`
-    // already force-queues the portal root for re-resolution whenever the
-    // invalidation set is non-empty, so the overlay still composes.
+    // identity disjoint from the background. Queueing a missing overlay entry
+    // targets its nearest live ancestor, which can be the portal root.
     return nil
   }
 
@@ -3078,8 +3077,8 @@ package final class ViewGraph {
   /// node that ``reusableSnapshot`` rejected *only* because it is a structural
   /// descendant of an invalidated ancestor (its own content is fresh) — when its
   /// freshly-presented view value is structurally equal to the value it was last
-  /// resolved with, it has no recorded dependencies (the conservative safe
-  /// subset), and it passes every non-dirty retained-reuse guard. Routes through
+  /// resolved with, its read certificates cover its dependencies and are current,
+  /// and it passes every non-dirty retained-reuse guard. Routes through
   /// the identical `snapshot()` + `recordReusedSubtree(retained:)` acceptance
   /// path as ``reusableSnapshot``, so all registration/lifecycle/island plumbing
   /// is preserved. Gated by the `Equatable`-only view-value capture — a node

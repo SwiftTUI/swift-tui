@@ -388,8 +388,8 @@ package final class FrameResolveState {
 
   /// When true, the next call to ``prepareInputs(from:proposal:)`` will force
   /// root evaluation regardless of whether environment values changed. The
-  /// RunLoop sets this when the view builder's input changed (state mutation)
-  /// or during focus sync re-renders.
+  /// Focus synchronization and terminal handoff can request this flag. State
+  /// mutations that require a root pass use `ScheduledFrame.forceRootEvaluation`.
   package var forceRootEvaluation: Bool = false
 
   /// Attribution for the pending ``forceRootEvaluation`` request, cleared with

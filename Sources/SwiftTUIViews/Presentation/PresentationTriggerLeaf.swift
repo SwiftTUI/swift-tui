@@ -20,8 +20,7 @@ package enum PresentationTriggerLeafNode {
 /// ancestor and dirties its entire subtree.
 ///
 /// Reading `isPresented` *inside this leaf's own* `ViewNodeContext` instead
-/// attributes the `@State` read to the leaf (under
-/// ``ReaderAttributionConfiguration``). Because the leaf is resolved as a
+/// attributes the `@State` read to the leaf. Because the leaf is resolved as a
 /// disjoint sibling of the background — neither an ancestor nor a descendant of
 /// it — toggling the binding dirties only the leaf, and the existing reuse
 /// machinery spares the background (sheet open becomes O(overlay), not

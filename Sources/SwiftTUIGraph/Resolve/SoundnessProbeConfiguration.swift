@@ -344,9 +344,8 @@ package enum SoundnessProbeConfiguration {
   /// oracle call site. Always `false` while ``isEnabled`` is `false`.
   package static var isSampledFrame: Bool = false
 
-  /// Soundness alarms. Read by tests today; a later increment routes these
-  /// through `RuntimeIssue`/frame diagnostics (SwiftTUICore sits below the
-  /// runtime layer and cannot reach the issue sink directly).
+  /// Soundness alarms used by tests and sampled by the run loop when it
+  /// reports new violations through the runtime issue sink.
   package static var stampCoherenceViolationCount = 0
   package static var deltaCheckpointViolationCount = 0
   package static var checkpointStoreViolationCount = 0

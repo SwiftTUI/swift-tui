@@ -169,14 +169,12 @@ Full policy in [docs/PUBLIC-API.md](docs/PUBLIC-API.md#anyview-policy).
 
 ## Tests
 
-Test suites are split by layer:
+Root test targets cover the following areas.
 
-- `Tests/SwiftTUICoreTests/` — pipeline, layout, raster, focus infrastructure.
-- `Tests/SwiftTUIViewsTests/` — authoring surface, environment, actor isolation.
-- `Tests/SwiftTUIAnimatedImageTests/` — animated image and GIF behavior.
-- `Tests/SwiftTUITests/` — runtime, rendering, fixtures, end-to-end behavior.
-- `Platforms/CLI/Tests/` and `Platforms/WASI/Tests/` — runner and transport
-  behavior.
+- Engine and authoring — `SwiftTUIGraphTests`, `SwiftTUICoreTests`, `SwiftTUIViewsTests`.
+- Runtime and tools — `SwiftTUITests`, `SwiftTUIProfilingTests`, `SwiftTUIAnimatedImageTests`, `SwiftTUIArgumentsTests`, `EntryPointLaunchTests`.
+- Platform integrations — `SwiftTUICLITests`, `SwiftTUIPTYPrimitivesTests`, `SwiftTUIWASISurfaceBridgeTests`, `SwiftTUIWASITests`, `SwiftTUIWebHostTests`, `SwiftTUIAndroidHostTests`.
+- Vendored libraries — `SwiftTUIVendorUnixSignalsTests`, `SwiftTUIVendorFigletTests`, `SwiftTUIVendorGIFTests`, `SwiftTUIVendorJPEGTests`, `SwiftTUIVendorPNGTests`.
 
 Use Swift Testing (`import Testing`, `@Test`, `#expect`) for tests. For runtime
 and animation tests, use real `RunLoop` input-path coverage. Use bounded

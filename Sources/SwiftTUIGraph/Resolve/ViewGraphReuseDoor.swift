@@ -160,8 +160,7 @@ extension ViewGraph {
     // structural descendant of an invalidated ancestor whose own view value
     // is structurally unchanged (and it has no memo-uncovered dependencies
     // and passes every non-dirty reuse guard), the body re-run is redundant.
-    // Behind the suppression gate's *value-verified* variant; `Equatable`-only,
-    // so it is inert on trees that do not opt in.
+    // The value-verified suppression gate admits types with a comparison plan.
     if !stackLeanResolveProfile,
       !inputs.withinChurnedSubtree,
       !inputs.suppressesValueVerifiedReuse,

@@ -296,9 +296,6 @@ extension FrameScheduling {
 public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, IntentRequestTallying,
   Sendable
 {
-  /// The coalescing state mutated by every `request*` call and drained by
-  /// `consumeReadyFrame`. Held behind `coalescingLock` so requests from any
-  /// thread cannot race the main-actor run loop.
   /// One armed wake deadline. `armOrdinal` records arm ORDER (not time) so a
   /// drain pass can be bounded to the deadlines armed before it began — see
   /// ``DrainPassDeadlineCutting``.
@@ -308,6 +305,9 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
     var armOrdinal: UInt64
   }
 
+  /// The coalescing state mutated by every `request*` call and drained by
+  /// `consumeReadyFrame`. Held behind `coalescingLock` so requests from any
+  /// thread cannot race the main-actor run loop.
   private struct CoalescingState {
     var pendingMergedInvalidationCount = 0
     var lastMergeObservedAt: MonotonicInstant?
