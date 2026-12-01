@@ -146,6 +146,17 @@ struct AdversarialSetBColorTests {
     }
   }
 
+  @Test func ansi16PreservesFallbackStatusHues() {
+    let renderer = TerminalCellTextRenderer(capabilityProfile: .ansi16)
+    let theme = TerminalAppearance.fallback.synthesizedTheme()
+    for (color, expected) in [
+      (theme.tint, [36, 96]), (theme.info, [36, 96]),
+      (theme.success, [32, 92]), (theme.warning, [33, 93]), (theme.danger, [31, 91]),
+    ] {
+      #expect(expected.contains(renderer.closestANSI16ForegroundCode(for: color)))
+    }
+  }
+
   // Explicit short formats quantize to nibbles; ARGB formats put alpha first.
   // The CSS parser accepts RGB/RGBA, so reorder an ARGB export before parsing.
   @Test func setB156HexExportRoundTripsAccordingToItsExplicitFormat() throws {
