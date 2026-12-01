@@ -120,7 +120,7 @@ package func markingVirtualAccessibility(_ root: ResolvedNode, labelOnly: Bool =
       }
       let count = source.children.count
       if count > 0 {
-        node.children = Array(completed.suffix(count))
+        node.setChildrenPreservingDerivedState(Array(completed.suffix(count)))
         completed.removeLast(count)
       }
       completed.append(node)

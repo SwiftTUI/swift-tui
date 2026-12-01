@@ -159,6 +159,25 @@ struct CollectionBookkeepingTests {
     #expect(!reportsFork(windowed), "the data-source spelling is already windowed")
   }
 
+  @Test("a virtual collection retains diagnostics authored by the list")
+  func virtualCollectionReportsMissingSelectionTag() {
+    let rendered = DefaultRenderer().render(
+      Text("Visible").accessibilityRepresentation {
+        VStack {
+          List(selection: .constant(nil as String?)) {
+            Text("Untagged row")
+          }
+        }
+      },
+      context: .init(identity: testIdentity("VirtualList")),
+      proposal: .init(width: 24, height: 4))
+    #expect(
+      rendered.diagnostics.runtime.issues.contains {
+        $0.typedCode == .Collection.missingSelectionTag
+      })
+    #expect(rendered.rasterSurface.lines.contains("Visible"))
+  }
+
   @Test("T-46: with no synced geometry the band falls back to a fixed 64")
   func bandFallsBackWithoutGeometry() {
     let listIdentity = testIdentity("BandFallback")

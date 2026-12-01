@@ -52,6 +52,8 @@ package struct ResolvedNode: Equatable, Sendable {
   // both recipes happen to produce identical children on this frame.
   private var childDecoration: (@Sendable (inout [ResolvedNode]) -> Void)?
 
+  /// Decorates semantics on existing children while preserving their structure,
+  /// graph stamps and preferences, including preferences authored by the parent.
   package func decoratingChildren(
     _ decorate: @escaping @Sendable (inout [ResolvedNode]) -> Void
   ) -> Self {
@@ -64,7 +66,7 @@ package struct ResolvedNode: Equatable, Sendable {
     } else {
       result.childDecoration = decorate
     }
-    decorate(&result.children)
+    decorate(&result._storedChildren)
     return result
   }
 
