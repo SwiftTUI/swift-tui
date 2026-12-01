@@ -158,6 +158,8 @@ const EXCLUDED_PRODUCTS: readonly string[] = [];
 export const KNOWN_UNSCANNED_MODULES = [
   // Executable entry-point support; it is not a library product or API surface.
   "CEntryPointImageLocator",
+  // Internal C callbacks restore the console when a terminal host exits.
+  "SwiftTUITerminalCrashSupport",
   // Vendored FIGlet implementation; consumers use SwiftTUI's Image surface.
   "SwiftTUIVendorFiglet",
   // Generated FIGlet font payload support; it is not a standalone product.
