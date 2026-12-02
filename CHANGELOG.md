@@ -9,6 +9,11 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+### Added
+
+- `RunLoopTestHarness` accepts an explicit motion mode through its Testing SPI.
+  Tests can exercise reduced motion on the virtual frame clock.
+
 ### Changed
 
 - Re-vendor the WebHost browser bundle at `swift-tui-web` 0.22.2. The previous

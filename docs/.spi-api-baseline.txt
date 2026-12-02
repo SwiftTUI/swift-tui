@@ -337,6 +337,7 @@ SwiftTUITestSupport.RunLoopTestHarness.advanceToNextWake()
 SwiftTUITestSupport.RunLoopTestHarness.frame
 SwiftTUITestSupport.RunLoopTestHarness.frameCount
 SwiftTUITestSupport.RunLoopTestHarness.init(size:content:)
+SwiftTUITestSupport.RunLoopTestHarness.init(size:motion:content:)
 SwiftTUITestSupport.RunLoopTestHarness.lines
 SwiftTUITestSupport.RunLoopTestHarness.nextWake
 SwiftTUITestSupport.RunLoopTestHarness.now

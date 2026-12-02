@@ -65,7 +65,9 @@ or complexity promises.
 
 `RunLoopTestHarness` builds a view on the real run loop, with a recording
 surface and a virtual frame clock that starts at `MonotonicInstant.zero` and
-moves only when the test moves it. `advance(by:)` renders every frame deadline
+moves only when the test moves it. `init(size:content:)` uses normal motion.
+`init(size:motion:content:)` selects a motion mode explicitly. Neither reads
+the process environment for motion policy. `advance(by:)` renders every frame deadline
 inside the interval at its own instant, one exactly at its end included, and
 leaves the clock at the end of the interval. `advanceToNextWake()` renders the
 next armed frame, or returns `false` when none is armed. `press`, `send`,

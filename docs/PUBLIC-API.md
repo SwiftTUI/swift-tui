@@ -348,6 +348,10 @@ an animation or a transition frame by frame, sends keys, mouse events, pastes
 and resizes through the run loop's input dispatch, and reads each presented
 `RasterSurface`. Nothing sleeps.
 
+The default initializer uses normal motion independently of the process
+environment. Use `init(size:motion:content:)` with `.reduced` to exercise
+reduced motion on the same virtual clock.
+
 The harness is the whole seam. `RunLoop`'s frame clock, its package
 initializer and its frame drivers stay package-only, and the harness exposes
 no animation controller, scheduler or registry: a test reads frames, the

@@ -64,6 +64,41 @@ struct RunLoopTestHarnessTests {
 
   // MARK: - Virtual time
 
+  @Test("configured reduced motion settles an opacity animation on the input frame")
+  func configuredReducedMotionSettlesOpacity() throws {
+    let size = CellSize(width: 24, height: 4)
+    let normal = try RunLoopTestHarness(size: size) { HarnessOpacityScene() }
+    defer { normal.shutdown() }
+    let reduced = try RunLoopTestHarness(size: size, motion: .reduced) {
+      HarnessOpacityScene()
+    }
+    defer { reduced.shutdown() }
+
+    func brightness(_ harness: RunLoopTestHarness<HarnessOpacityScene>) throws -> Double {
+      let cell = try #require(harnessCell(of: "Swatch", in: harness))
+      let color = try #require(harness.frame.cells[cell.y][cell.x].style?.foregroundColor)
+      return color.red
+    }
+
+    let start = try brightness(normal)
+    #expect(try brightness(reduced) == start)
+    try Self.click("Toggle", in: reduced)
+    let target = try brightness(reduced)
+    try #require(target > start)
+    #expect(reduced.nextWake == nil)
+    #expect(try reduced.advanceToNextWake() == false)
+
+    try Self.click("Toggle", in: normal)
+    #expect(try brightness(normal) == start)
+    #expect(normal.nextWake != nil)
+    try normal.advance(by: .milliseconds(500))
+    let middle = try brightness(normal)
+    #expect(start < middle && middle < target)
+    try normal.advance(by: .seconds(1))
+    #expect(try brightness(normal) == target)
+    #expect(normal.nextWake == nil)
+  }
+
   @Test("advanceToNextWake yields each frame of a linear animation, at elapsed / 800")
   func linearAnimationFrameByFrame() throws {
     let log = HarnessLog()
@@ -905,6 +940,19 @@ private final class HarnessWitness: Sendable {
 @MainActor
 private enum HarnessTiming {
   static let linear = Animation.linear(duration: .milliseconds(800))
+}
+
+private struct HarnessOpacityScene: View {
+  @State private var isBright = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Button("Toggle") {
+        withAnimation(.linear(duration: .seconds(1))) { isBright.toggle() }
+      }
+      Text("Swatch").foregroundStyle(Color.white).opacity(isBright ? 0.9 : 0.1)
+    }
+  }
 }
 
 /// A gauge whose level animates from 0 to 1 over 800 ms, with a completion,
