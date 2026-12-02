@@ -67,6 +67,15 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
   package func setPointerHoverEnabled(_ enabled: Bool) throws {
     if !isReading { try output?.setPointerHoverEnabled(enabled) }
   }
+  package func withCursorFocus(
+    at point: CellPoint?, presenting frame: () throws -> PresentationMetrics
+  ) throws -> PresentationMetrics {
+    guard !isReading, let target = terminal as? any TerminalCursorFocusPresentationSurface else {
+      return try frame()
+    }
+    return try target.withCursorFocus(at: point, presenting: frame)
+  }
+
   package func presentAccessibilityCursorFocus(at point: CellPoint?) throws {
     if !isReading {
       try (terminal as? any TerminalCursorFocusPresentationSurface)?

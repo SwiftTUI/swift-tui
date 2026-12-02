@@ -24,7 +24,30 @@ extension RunLoop {
       )
     }
 
-    let metrics: TerminalPresentationMetrics
+    func present() throws -> PresentationMetrics {
+      try presentSurfaceFrame(artifacts, damage: damage, geometry: geometry)
+    }
+    guard runtimeConfiguration.output == .tui,
+      let terminal = presentationSurface as? any TerminalCursorFocusPresentationSurface
+    else { return try present() }
+
+    let point: CellPoint?
+    if runtimeConfiguration.cursorFollowsFocus {
+      point = AccessibilityRuntimePolicy().focusedCursorPoint(
+        in: artifacts.semanticSnapshot, focusedIdentity: focusTracker.currentFocusIdentity)
+    } else {
+      point = focusedTextInputCaret(in: artifacts.semanticSnapshot)
+      // On leaving a text input, hide its caret once.
+      guard point != nil || terminalCursorFocusShowsCursor else { return try present() }
+    }
+    let metrics = try terminal.withCursorFocus(at: point, presenting: present)
+    terminalCursorFocusShowsCursor = point != nil
+    return metrics
+  }
+
+  private func presentSurfaceFrame(
+    _ artifacts: FrameArtifacts, damage: PresentationDamage?, geometry: HostGeometryStamp?
+  ) throws -> PresentationMetrics {
     if let semanticHostFrameSurface =
       presentationSurface as? any SemanticHostFramePresentationSurface
     {
@@ -39,19 +62,17 @@ extension RunLoop {
         preferredLayoutSize: preferredHostLayoutSize(for: artifacts)
       )
       frame.hostGeometryStamp = geometry
-      metrics = try semanticHostFrameSurface.present(frame)
+      return try semanticHostFrameSurface.present(frame)
     } else if let damageAwareHost = presentationSurface as? any DamageAwarePresentationSurface {
-      metrics = try damageAwareHost.present(
+      return try damageAwareHost.present(
         artifacts.rasterSurface,
         damage: damage
       )
     } else if let rasterSurface = presentationSurface as? any RasterPresentationSurface {
-      metrics = try rasterSurface.present(artifacts.rasterSurface)
+      return try rasterSurface.present(artifacts.rasterSurface)
     } else {
       throw PresentationSurfaceRoleError.missingRasterPresentationSurface
     }
-    try applyTerminalCursorFocusPolicy(semanticSnapshot: artifacts.semanticSnapshot)
-    return metrics
   }
 
   /// Returns the snapshot with each scroll route's `contentOffset` populated
@@ -75,40 +96,6 @@ extension RunLoop {
       snapshot.scrollRoutes
     )
     return enriched
-  }
-
-  private func applyTerminalCursorFocusPolicy(
-    semanticSnapshot: SemanticSnapshot
-  ) throws {
-    guard runtimeConfiguration.output == .tui else {
-      return
-    }
-    guard
-      let terminalSurface = presentationSurface as? any TerminalCursorFocusPresentationSurface
-    else {
-      return
-    }
-
-    let cursorPoint: CellPoint?
-    if runtimeConfiguration.cursorFollowsFocus {
-      cursorPoint = AccessibilityRuntimePolicy().focusedCursorPoint(
-        in: semanticSnapshot,
-        focusedIdentity: focusTracker.currentFocusIdentity
-      )
-    } else {
-      // By default the hardware cursor is only a text caret. Show it at the
-      // focused text input's caret; otherwise leave it untouched, except to
-      // hide a caret shown on an earlier frame so it does not linger where
-      // focus left. Editing controls without a caret (Slider, Stepper,
-      // Picker) and authored cursor anchors (used only when cursor-following)
-      // write nothing.
-      cursorPoint = focusedTextInputCaret(in: semanticSnapshot)
-      guard cursorPoint != nil || terminalCursorFocusShowsCursor else {
-        return
-      }
-    }
-    try terminalSurface.presentAccessibilityCursorFocus(at: cursorPoint)
-    terminalCursorFocusShowsCursor = cursorPoint != nil
   }
 
   /// The focused text input's caret cell. A SecureField withholds its

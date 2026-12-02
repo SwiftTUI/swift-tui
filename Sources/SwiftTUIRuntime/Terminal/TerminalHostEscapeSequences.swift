@@ -147,30 +147,27 @@ enum TerminalHostEscapeSequences {
   /// `--mode sync`) a begin/end marker per multi-row frame.
   static let incrementalSynchronizedOutputRowBatchThreshold = 2
 
-  static func wrappedSynchronizedOutput(
-    _ output: String,
+  static func frameOutput(
+    _ drawing: String,
+    cursorOutput: String = "",
     plan: TerminalPresentationPlan,
     capabilityProfile: TerminalCapabilityProfile
-  ) -> String {
-    guard
-      usesSynchronizedOutput(
-        for: output,
-        plan: plan,
-        capabilityProfile: capabilityProfile
-      )
-    else {
-      return output
-    }
-
-    return beginSynchronizedOutput
-      + output
-      + endSynchronizedOutput
+  ) -> (output: String, synchronized: Bool) {
+    let synchronized = usesSynchronizedOutput(
+      for: drawing, plan: plan, capabilityProfile: capabilityProfile,
+      restoresCursor: !cursorOutput.isEmpty)
+    var output = synchronized ? beginSynchronizedOutput : ""
+    output += drawing
+    output += cursorOutput
+    if synchronized { output += endSynchronizedOutput }
+    return (output, synchronized)
   }
 
   static func usesSynchronizedOutput(
     for output: String,
     plan: TerminalPresentationPlan,
-    capabilityProfile: TerminalCapabilityProfile
+    capabilityProfile: TerminalCapabilityProfile,
+    restoresCursor: Bool = false
   ) -> Bool {
     guard !output.isEmpty, capabilityProfile.supportsSynchronizedOutput else {
       return false
@@ -183,7 +180,8 @@ enum TerminalHostEscapeSequences {
       // of rows and any refresh between the SU/SD and the exposed-row
       // repaints would show the band torn — the exact artifact CSI ?2026
       // exists to hide.
-      return plan.scrollRegion != nil
+      // Even one row moves a visible caret while the terminal draws.
+      return restoresCursor || plan.scrollRegion != nil
         || plan.rowBatches.count >= incrementalSynchronizedOutputRowBatchThreshold
     }
   }

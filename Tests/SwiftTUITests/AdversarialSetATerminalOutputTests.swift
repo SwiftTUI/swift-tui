@@ -255,8 +255,9 @@ import Testing
       #expect(plan.rowBatches.isEmpty)
       let output = emission(after, plan: plan, profile: profile).output
       #expect(
-        TerminalHostEscapeSequences.wrappedSynchronizedOutput(
-          output, plan: plan, capabilityProfile: profile)
+        TerminalHostEscapeSequences.frameOutput(
+          output, plan: plan, capabilityProfile: profile
+        ).output
           == "\u{1B}[?2026h\u{1B}[1;3r\u{1B}[1S\u{1B}[r\u{1B}[1;1H\u{1B}[?2026l")
     }
 

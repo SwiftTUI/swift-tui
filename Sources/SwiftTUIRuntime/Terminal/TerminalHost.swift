@@ -128,6 +128,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
     var capabilityProbe = TerminalHostCapabilityProbeState()
     private var presentationSession = TerminalPresentationSession()
+    private var frameCursorOutput: String?
     /// Process-level kill switch for the verified scroll-region emission
     /// (`SWIFTTUI_SCROLL_REGION=0`, default on). Latched once per host: the
     /// per-present cost is a stored-Bool read, and the capability itself is
@@ -425,6 +426,15 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       try writeControl(TerminalHostEscapeSequences.cursor(to: point))
     }
 
+    package func withCursorFocus(
+      at point: CellPoint?, presenting frame: () throws -> PresentationMetrics
+    ) throws -> PresentationMetrics {
+      let previous = frameCursorOutput
+      frameCursorOutput = TerminalHostEscapeSequences.cursorFocus(to: point)
+      defer { frameCursorOutput = previous }
+      return try frame()
+    }
+
     package func presentAccessibilityCursorFocus(at point: CellPoint?) throws {
       let presentationWriter = presentationWriterIfNeeded()
       try consumePendingErrorInvalidatingOnFailure(presentationWriter)
@@ -504,6 +514,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         damage: presentationSession.presentationDamage(requested: damage),
         translationCandidate: scrollRegionEmissionEnabled ? translationCandidate : nil
       )
+      let cursorOutput = presentationSession.cursorOutput(requested: frameCursorOutput)
       presentationSession.requestedDamageTrustsBaseline = true
 
       let emissionBuilder = TerminalHostPresentationEmissionBuilder(
@@ -530,17 +541,12 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       )
       presentationSession.transmittedKittyImages = transmittedKittyImages
       presentationSession.residentKittyImageData = residentKittyImageData
-      let usedSynchronizedOutput = TerminalHostEscapeSequences.usesSynchronizedOutput(
-        for: emission.output,
-        plan: plan,
-        capabilityProfile: capabilityProfile
-      )
-      let bufferedOutput = TerminalHostEscapeSequences.wrappedSynchronizedOutput(
+      let (bufferedOutput, usedSynchronizedOutput) = TerminalHostEscapeSequences.frameOutput(
         emission.output,
+        cursorOutput: cursorOutput,
         plan: plan,
         capabilityProfile: capabilityProfile
       )
-
       if !bufferedOutput.isEmpty {
         let sequence = presentationSession.nextFrameSequence
         presentationSession.nextFrameSequence += 1

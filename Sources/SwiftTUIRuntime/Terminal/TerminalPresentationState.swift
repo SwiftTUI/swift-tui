@@ -342,6 +342,7 @@ import Synchronization
     /// Surface of the last content frame known to have reached the terminal
     /// write — the only sound diff baseline.
     var lastWrittenSurface: RasterSurface?
+    private var lastRequestedCursorOutput = ""
     var inFlightFrame: InFlightFrame?
     var nextFrameSequence: UInt64 = 1
     /// Cleared when an in-flight frame is dropped: the pipeline computes its
@@ -364,6 +365,7 @@ import Synchronization
     mutating func reset() {
       lastWrittenSurface = nil
       inFlightFrame = nil
+      lastRequestedCursorOutput = ""
       nextFrameSequence = 1
       requestedDamageTrustsBaseline = true
       transmittedKittyImages.removeAll()
@@ -397,6 +399,17 @@ import Synchronization
 
     var previousSurface: RasterSurface? {
       lastWrittenSurface
+    }
+
+    /// A focus-loss hide is requested only once. Replay the last request when a
+    /// dropped or failed frame makes its delivery uncertain.
+    mutating func cursorOutput(requested: String?) -> String {
+      if let requested {
+        lastRequestedCursorOutput = requested
+        return requested
+      }
+      return previousSurface == nil || !requestedDamageTrustsBaseline
+        ? lastRequestedCursorOutput : ""
     }
 
     func presentationDamage(

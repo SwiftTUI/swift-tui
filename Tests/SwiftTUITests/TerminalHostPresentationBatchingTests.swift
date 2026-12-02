@@ -2,7 +2,9 @@ import Dispatch
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-@testable import SwiftTUIRuntime
+@testable import SwiftTUICore
+@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIViews
 
 #if canImport(Darwin)
   import Darwin
@@ -61,6 +63,96 @@ struct TerminalHostPresentationBatchingTests {
     try host.drainPendingPresentation()
 
     #expect(controller.writes == ["\u{001B}[?2026h\u{001B}[2J\u{001B}[1;1HABCD\u{001B}[?2026l"])
+  }
+
+  @Test(
+    "a spinner tick restores the focused editor caret in the same write", .timeLimit(.minutes(1)),
+    arguments: [true, false])
+  func spinnerTickRestoresCaret(synchronized: Bool) async throws {
+    let controller = PresentationWriteCountingController(isTTY: true)
+    var profile = TerminalCapabilityProfile.previewUnicode
+    profile.supportsSynchronizedOutput = synchronized
+    let host = TerminalHost(
+      inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 20, height: 6),
+      controller: controller, capabilityProfile: profile)
+    let reader = TerminalReaderSurface(terminal: host, enabled: false)
+    let scene = SharedSceneSurface(terminal: reader, terminalIsAttached: true)
+    let root = testIdentity("SpinnerAndEditor")
+    let editor = testIdentity("Editor")
+    let scheduler = FrameScheduler()
+    let focus = FocusTracker(invalidationIdentities: [root])
+    let runLoop = SwiftTUIRuntime.RunLoop(
+      rootIdentity: root, presentationSurface: scene,
+      inputReader: AnimatorEmptyKeyReader(), signalReader: AnimatorEmptySignalReader(),
+      scheduler: scheduler, stateContainer: StateContainer(initialState: 0),
+      focusTracker: focus, proposal: .init(width: 20, height: 6),
+      viewBuilder: ScopedMapper { _ in
+        VStack(alignment: .leading, spacing: 0) {
+          Spinner().spinnerStyle(GlyphSpinnerStyle(activeFrames: ["A", "B"]))
+          TextEditor(text: .constant("abc")).id(editor).frame(width: 12, height: 4)
+        }
+      })
+    focus.invalidator = scheduler
+    let ticks = AsyncStream<Void>.makeStream()
+    defer {
+      runLoop.lifecycleCoordinator.shutdown()
+      ticks.continuation.finish()
+    }
+    var frames = 0
+    scheduler.requestInvalidation(of: [root])
+    try SpinnerTaskClock.withSleep(
+      .init { _ in
+        for await _ in ticks.stream { break }
+      }
+    ) {
+      try runLoop.renderPendingFrames(renderedFrames: &frames)
+    }
+    _ = focus.setFocus(to: editor)
+    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    #expect(runLoop.handleKeyPress(KeyPress(.arrowLeft)) == nil)
+    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try host.drainPendingPresentation()
+    let caret = try #require(
+      runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.identity == editor }?
+        .cursorAnchor)
+    let beforeTick = controller.writes.count
+
+    ticks.continuation.yield(())
+    await scheduler.waitForPendingFrame()
+    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try host.drainPendingPresentation()
+
+    let writes = controller.writes.dropFirst(beforeTick)
+    #expect(writes.count == 1)
+    let output = try #require(writes.first)
+    #expect(output.hasPrefix(TerminalHostEscapeSequences.beginSynchronizedOutput) == synchronized)
+    let end = synchronized ? TerminalHostEscapeSequences.endSynchronizedOutput : ""
+    #expect(output.hasSuffix("B" + TerminalHostEscapeSequences.cursorFocus(to: caret) + end))
+  }
+
+  @Test("a superseded frame carries its cursor hide into the next repaint")
+  func supersededFramePreservesCursorHide() async throws {
+    let controller = BlockingPresentationWriteController(isTTY: true)
+    var profile = TerminalCapabilityProfile.previewUnicode
+    profile.supportsSynchronizedOutput = true
+    let host = TerminalHost(
+      inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 20, height: 6),
+      controller: controller, capabilityProfile: profile)
+    let size = CellSize(width: 1, height: 1)
+    _ = try host.withCursorFocus(at: .zero) {
+      try host.present(RasterSurface(size: size, lines: ["A"]))
+    }
+    await controller.waitForBlockedWriteToStart()
+    _ = try host.withCursorFocus(at: nil) {
+      try host.present(RasterSurface(size: size, lines: ["B"]))
+    }
+    let metrics = try host.present(RasterSurface(size: size, lines: ["C"]))
+    controller.unblockWrite()
+    try host.drainPendingPresentation()
+    let output = try #require(controller.writes.last)
+    #expect(output == "\u{1B}[?2026h\u{1B}[1;1HC\u{1B}[?25l\u{1B}[?2026l")
+    #expect(metrics.bytesWritten == output.utf8.count)
+    #expect(metrics.usedSynchronizedOutput)
   }
 
   @Test("terminal host batches incremental spans into one write")

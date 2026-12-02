@@ -99,7 +99,7 @@ public struct RuntimeConfiguration: Sendable, Equatable {
   public var web: WebConfig?
   /// Enable framework-internal debug instrumentation (frame timings, render-tree diagnostics).
   public var debug: Bool
-  /// Move the terminal hardware cursor to the focused accessibility node after each TUI commit.
+  /// Move the terminal hardware cursor to the focused accessibility node with each TUI commit.
   public var cursorFollowsFocus: Bool
 
   public init(

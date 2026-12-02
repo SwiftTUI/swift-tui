@@ -90,11 +90,11 @@ struct TerminalScrollRegionEmissionTests {
       transmittedKittyImages: &transmittedKittyImages,
       residentKittyImageData: &residentKittyImageData
     )
-    return TerminalHostEscapeSequences.wrappedSynchronizedOutput(
+    return TerminalHostEscapeSequences.frameOutput(
       emission.output,
       plan: plan,
       capabilityProfile: capabilityProfile
-    )
+    ).output
   }
 
   /// Replays `previous` as a full repaint and then the scroll-region frame's

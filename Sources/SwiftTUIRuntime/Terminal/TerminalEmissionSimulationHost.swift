@@ -145,12 +145,7 @@ import SwiftTUICore
       presentationSession.transmittedKittyImages = transmittedKittyImages
       presentationSession.residentKittyImageData = residentKittyImageData
 
-      let usedSynchronizedOutput = TerminalHostEscapeSequences.usesSynchronizedOutput(
-        for: emission.output,
-        plan: plan,
-        capabilityProfile: capabilityProfile
-      )
-      let bufferedOutput = TerminalHostEscapeSequences.wrappedSynchronizedOutput(
+      let (bufferedOutput, usedSynchronizedOutput) = TerminalHostEscapeSequences.frameOutput(
         emission.output,
         plan: plan,
         capabilityProfile: capabilityProfile

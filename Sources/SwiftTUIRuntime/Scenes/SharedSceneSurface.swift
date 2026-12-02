@@ -129,6 +129,17 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
     if terminalIsAttached { try terminalCommands?.setPointerHoverEnabled(enabled) }
   }
 
+  package func withCursorFocus(
+    at point: CellPoint?, presenting frame: () throws -> PresentationMetrics
+  ) throws -> PresentationMetrics {
+    if terminalIsAttached, let target = terminal as? any TerminalCursorFocusPresentationSurface {
+      return try target.withCursorFocus(at: point, presenting: frame)
+    }
+    let metrics = try frame()
+    try presentAccessibilityCursorFocus(at: point)
+    return metrics
+  }
+
   @discardableResult
   package func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
     var metrics = PresentationMetrics.rasterHostMetrics(
