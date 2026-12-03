@@ -97,7 +97,7 @@ For the terminal counter, add both packages and their products, then run `swift 
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.26.0")),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.27.0")),
 .package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", .upToNextMajor(from: "0.1.0")),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),

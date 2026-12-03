@@ -9,13 +9,26 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-03
+
 ### Added
 
+- `TileStyle.Pattern(cells:)` accepts a grid of `CellContent` values. Each
+  cell can override the tile's foreground and background colors. Canvas
+  drawings can use the same values with `CanvasContext.setCell(_:at:)`.
+- Touch hosts can use the optional `dragRegions` field on wire frames to
+  identify visible cells that capture a drag (STUI-1645).
 - `RunLoopTestHarness` accepts an explicit motion mode through its Testing SPI.
   Tests can exercise reduced motion on the virtual frame clock.
 
 ### Changed
 
+- `CanvasCell` is a deprecated alias for `CellContent`. Existing canvas
+  drawings can migrate by changing the type name.
+- `SwiftTUIRuntime` and `SwiftTUIAnimatedImage` build without Foundation
+  (STUI-1684).
+- The framework's DocC reference is generated from Swift declarations and
+  their documentation comments (STUI-1635).
 - Re-vendor the WebHost browser bundle at `swift-tui-web` 0.22.2. The previous
   bundle came from 0.21.0. The bundled browser client now preserves input
   method editor (IME) confirmation in native editors (STUI-1537). The
@@ -23,6 +36,32 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ### Fixed
 
+- Sheets and full-screen covers keep their local state when switching away
+  from a tab and back. Retained actions read the current environment when
+  invoked, and departed views release their lifecycle registrations
+  (STUI-1328, STUI-880, STUI-798).
+- Scrolling and resizing a list respects hidden row separators. Selective
+  updates preserve row decorations and preferences, and windowed collections
+  diagnose duplicate IDs even across windows (STUI-1617, STUI-1636,
+  STUI-1674).
+- Terminal colors retain status hues on 16-color terminals. With
+  `cursorFollowsFocus` enabled, the terminal presents the hardware cursor
+  at the focused element in the same frame as the content (STUI-1638,
+  STUI-1689).
+- Primary and attached terminal sessions restore terminal modes on process
+  exit and signals. Cursor, clipboard, and hover updates time out if terminal
+  output stalls (STUI-1660, STUI-1661, STUI-1662, STUI-1663, STUI-1666).
+- Apps with default command-line options handle shell completion requests,
+  and arguments consumed by an app stay out of runner dispatch (STUI-1664,
+  STUI-1665).
+- Asynchronous rendering picks up toolbar changes during selective updates.
+  Semantic snapshots include a route for every mounted navigation stack
+  (STUI-1670, STUI-1671).
+- Writing `@State` while evaluating a view records a diagnostic. Later
+  reads see the new value without scheduling another frame (STUI-1673).
+- When an `AnimatableArray` changes length, the whole animatable value
+  immediately takes its target value. Unchanged controls can reuse their
+  bodies while a sibling animates (STUI-1637, STUI-1639).
 - Built-in transitions carry their presented opacity, offset, and scale through
   interruptions. Springs preserve velocity when reversing (STUI-1549).
 - A custom transition follows the active branch of a conditional, including
@@ -3324,7 +3363,8 @@ precomposition work (still images), cache hardening, and glyph-aware backdrops.
 See the GitHub releases for the full per-tag history:
 <https://github.com/SwiftTUI/swift-tui/releases>.
 
-[Unreleased]: https://github.com/SwiftTUI/swift-tui/compare/0.26.0...HEAD
+[Unreleased]: https://github.com/SwiftTUI/swift-tui/compare/0.27.0...HEAD
+[0.27.0]: https://github.com/SwiftTUI/swift-tui/compare/0.26.0...0.27.0
 [0.26.0]: https://github.com/SwiftTUI/swift-tui/compare/0.25.2...0.26.0
 [0.24.0]: https://github.com/SwiftTUI/swift-tui/releases/tag/0.24.0
 [0.23.0]: https://github.com/SwiftTUI/swift-tui/releases/tag/0.23.0
