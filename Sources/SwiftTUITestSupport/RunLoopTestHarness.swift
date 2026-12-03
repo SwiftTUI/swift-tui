@@ -97,7 +97,7 @@ public import SwiftTUIRuntime
   private var isDriving = false
   private var isShutDown = false
 
-  /// Builds `content` on a run loop and renders the first frame.
+  /// Builds `content` on a run loop with normal motion and renders the first frame.
   ///
   /// The run loop presents to a recording surface of `size` cells. The frame
   /// clock is virtual from the start and stands at the instant of the first
@@ -113,6 +113,31 @@ public import SwiftTUIRuntime
   /// - Throws: An error when `size` has a dimension that is not positive,
   ///   and whatever rendering the first frame throws.
   @_spi(Testing) public init(size: CellSize, @ViewBuilder content: @escaping () -> Content) throws {
+    (runLoop, scheduler, surface, clock, announcements, rootIdentity) =
+      try Self.makeRuntime(size: size, configuration: .default, content: content)
+    try renderFirstFrame()
+  }
+
+  /// Builds `content` with the specified motion mode and renders the first frame.
+  ///
+  /// The surface, virtual clock, and errors match ``init(size:content:)``.
+  @_spi(Testing) public init(
+    size: CellSize,
+    motion: RuntimeConfiguration.MotionMode,
+    @ViewBuilder content: @escaping () -> Content
+  ) throws {
+    (runLoop, scheduler, surface, clock, announcements, rootIdentity) =
+      try Self.makeRuntime(
+        size: size, configuration: RuntimeConfiguration(motion: motion), content: content)
+    try renderFirstFrame()
+  }
+
+  private static func makeRuntime(
+    size: CellSize, configuration: RuntimeConfiguration, content: @escaping () -> Content
+  ) throws -> (
+    SwiftTUIRuntime.RunLoop<Int, Content>, FrameScheduler, RunLoopTestHarnessSurface,
+    RunLoopTestHarnessClock, RunLoopTestHarnessAnnouncementRelay, Identity
+  ) {
     guard size.width > 0, size.height > 0 else {
       throw RunLoopTestHarnessError.emptySurface(size)
     }
@@ -129,21 +154,21 @@ public import SwiftTUIRuntime
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
+      runtimeConfiguration: configuration,
       exitKeyBindings: .none,
-      viewBuilder: { _, _ in content() }
+      viewBuilder: .init { _ in content() }
     )
     // Virtual before the first frame: no frame of this run loop ever reads
     // the wall clock.
     runLoop.frameClock = { clock.now }
     // The focus wiring `run()` installs before its first frame.
     runLoop.installFocusTrackerInvalidator()
-    self.runLoop = runLoop
-    self.scheduler = scheduler
-    self.surface = surface
-    self.clock = clock
-    announcements = RunLoopTestHarnessAnnouncementRelay(runLoop)
-    self.rootIdentity = rootIdentity
+    return (
+      runLoop, scheduler, surface, clock, RunLoopTestHarnessAnnouncementRelay(runLoop), rootIdentity
+    )
+  }
 
+  private func renderFirstFrame() throws {
     // The start of `run()`: the first frame under the initial-presentation
     // policy, then selective evaluation, then the frames that are still due.
     scheduler.requestInvalidation(of: [rootIdentity])
