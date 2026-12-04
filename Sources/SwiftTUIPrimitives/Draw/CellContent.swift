@@ -2,7 +2,7 @@
 ///
 /// Use this value with ``CanvasContext/setCell(_:at:)`` or ``TileStyle/Pattern``.
 /// An omitted color inherits the corresponding paint from the canvas or tile.
-public struct CellContent: Equatable, Sendable {
+public struct CanvasCell: Equatable, Sendable {
   /// The glyph written into the terminal cell.
   public var character: Character
 
@@ -23,6 +23,5 @@ public struct CellContent: Equatable, Sendable {
   }
 }
 
-/// The original name for ``CellContent``.
-@available(*, deprecated, renamed: "CellContent")
-public typealias CanvasCell = CellContent
+/// A ``CanvasCell`` for use in a canvas drawing or a tile pattern.
+public typealias CellContent = CanvasCell

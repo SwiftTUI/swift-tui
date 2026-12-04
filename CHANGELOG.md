@@ -16,6 +16,7 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 - `TileStyle.Pattern(cells:)` accepts a grid of `CellContent` values. Each
   cell can override the tile's foreground and background colors. Canvas
   drawings can use the same values with `CanvasContext.setCell(_:at:)`.
+  `CellContent` is an alias for the existing `CanvasCell` struct.
 - Touch hosts can use the optional `dragRegions` field on wire frames to
   identify visible cells that capture a drag (STUI-1645).
 - `RunLoopTestHarness` accepts an explicit motion mode through its Testing SPI.
@@ -23,8 +24,6 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ### Changed
 
-- `CanvasCell` is a deprecated alias for `CellContent`. Existing canvas
-  drawings can migrate by changing the type name.
 - `SwiftTUIRuntime` and `SwiftTUIAnimatedImage` build without Foundation
   (STUI-1684).
 - The framework's DocC reference is generated from Swift declarations and

@@ -315,7 +315,7 @@ public struct CanvasContext: Sendable {
   /// Direct cell writes are painted before Braille writes, so Braille output
   /// can overlay a dense cell background while preserving that background.
   public mutating func setCell(
-    _ cell: CellContent,
+    _ cell: CanvasCell,
     at location: CellPoint
   ) {
     guard directCells.indices.contains(location.y),

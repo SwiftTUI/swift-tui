@@ -1343,6 +1343,10 @@ SwiftTUIPrimitives.ButtonRole.close
 SwiftTUIPrimitives.ButtonRole.confirm
 SwiftTUIPrimitives.ButtonRole.destructive
 SwiftTUIPrimitives.CanvasCell
+SwiftTUIPrimitives.CanvasCell.background
+SwiftTUIPrimitives.CanvasCell.character
+SwiftTUIPrimitives.CanvasCell.foreground
+SwiftTUIPrimitives.CanvasCell.init(character:foreground:background:)
 SwiftTUIPrimitives.CanvasContext
 SwiftTUIPrimitives.CanvasContext.background
 SwiftTUIPrimitives.CanvasContext.clearCell(at:)
@@ -1410,10 +1414,6 @@ SwiftTUIPrimitives.CellCompositeResult.replace(_:)
 SwiftTUIPrimitives.CellCompositingKernel
 SwiftTUIPrimitives.CellCompositingKernel.composite(at:source:backdrop:context:)
 SwiftTUIPrimitives.CellContent
-SwiftTUIPrimitives.CellContent.background
-SwiftTUIPrimitives.CellContent.character
-SwiftTUIPrimitives.CellContent.foreground
-SwiftTUIPrimitives.CellContent.init(character:foreground:background:)
 SwiftTUIPrimitives.CellDistortionKernel
 SwiftTUIPrimitives.CellDistortionKernel.sourcePosition(for:context:)
 SwiftTUIPrimitives.CellDistortionShader

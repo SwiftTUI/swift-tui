@@ -101,9 +101,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .build
-          key: windows-${{ matrix.arch }}-swift-6.4.3-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          # Clang modules embed the absolute module cache path. Hosted Windows
+          # checkouts can live on different drives between runs.
+          key: windows-${{ matrix.arch }}-${{ github.workspace }}-swift-6.4.3-${{ hashFiles('Package.swift', 'Package.resolved') }}
           restore-keys: |
-            windows-${{ matrix.arch }}-swift-6.4.3-
+            windows-${{ matrix.arch }}-${{ github.workspace }}-swift-6.4.3-
 
       - name: Drop cached dependency checkouts
         shell: pwsh

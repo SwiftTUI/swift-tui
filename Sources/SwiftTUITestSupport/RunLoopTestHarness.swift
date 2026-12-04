@@ -121,6 +121,7 @@ public import SwiftTUIRuntime
   /// Builds `content` with the specified motion mode and renders the first frame.
   ///
   /// The surface, virtual clock, and errors match ``init(size:content:)``.
+  @_disfavoredOverload
   @_spi(Testing) public init(
     size: CellSize,
     motion: RuntimeConfiguration.MotionMode,

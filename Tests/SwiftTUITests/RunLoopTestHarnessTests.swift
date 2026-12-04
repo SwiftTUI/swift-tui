@@ -67,7 +67,8 @@ struct RunLoopTestHarnessTests {
   @Test("configured reduced motion settles an opacity animation on the input frame")
   func configuredReducedMotionSettlesOpacity() throws {
     let size = CellSize(width: 24, height: 4)
-    let normal = try RunLoopTestHarness(size: size) { HarnessOpacityScene() }
+    let makeHarness = RunLoopTestHarness<HarnessOpacityScene>.init
+    let normal = try makeHarness(size) { HarnessOpacityScene() }
     defer { normal.shutdown() }
     let reduced = try RunLoopTestHarness(size: size, motion: .reduced) {
       HarnessOpacityScene()

@@ -30,8 +30,8 @@ public struct TileStyle: ShapeStyle, Equatable, Sendable {
     private var overrides: [Colors]?
 
     /// Creates a pattern from nonempty, equal-width rows of single-cell glyphs.
-    public init(rows: [String]) {
-      self.init(glyphRows: rows.map(Array.init))
+    public init(rows sourceRows: [String]) {
+      self.init(glyphRows: sourceRows.map(Array.init))
     }
 
     /// Creates a pattern from nonempty, equal-width rows of single-cell glyphs.
