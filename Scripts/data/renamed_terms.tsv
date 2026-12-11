@@ -470,3 +470,8 @@ focusPresentationFields	focusIndicatorFields	member	internal	all	L1
 focusPresentationKeys	focusIndicatorKeys	member	internal	all	L1
 FOCUS_PRESENTATION_FIELDS	FOCUS_INDICATOR_FIELDS	member	internal	all	L1
 swifttui.host-wire/1	swifttui.host-wire/2	token	wire	path:swift-tui/**,swift-tui-web/**,swift-tui-android/**	L1
+SWIFTTUI_SURFACE_DELTA	SWIFTTUI_HOST_WIRE_DELTA	environment-variable	wire	all	H10
+SWIFTTUI_SURFACE_STYLE_APPEND	SWIFTTUI_HOST_WIRE_STYLE_APPEND	environment-variable	wire	all	H10
+surfaceDelta	hostWireDelta	member	internal	all	H10
+surfaceStyleAppend	hostWireStyleAppend	member	internal	all	H10
+wasiSurfaceDeltaEnabled	wasiHostWireDeltaEnabled	member	internal	all	H10

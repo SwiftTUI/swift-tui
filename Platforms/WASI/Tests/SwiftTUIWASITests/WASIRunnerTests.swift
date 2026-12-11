@@ -51,14 +51,14 @@ struct WASIRunnerTests {
 
   @Test("surface delta parser enables only explicit truthy values")
   func surfaceDeltaParser() {
-    #expect(wasiSurfaceDeltaEnabled(environmentValue: { _ in nil }) == false)
-    #expect(wasiSurfaceDeltaEnabled(environmentValue: { _ in "1" }) == true)
-    #expect(wasiSurfaceDeltaEnabled(environmentValue: { _ in "true" }) == true)
-    #expect(wasiSurfaceDeltaEnabled(environmentValue: { _ in "yes" }) == true)
-    #expect(wasiSurfaceDeltaEnabled(environmentValue: { _ in "on" }) == true)
-    #expect(wasiSurfaceDeltaEnabled(environmentValue: { _ in "0" }) == false)
-    #expect(wasiSurfaceDeltaEnabled(environmentValue: { _ in "false" }) == false)
-    #expect(wasiSurfaceDeltaEnabled(environmentValue: { _ in "off" }) == false)
+    #expect(wasiHostWireDeltaEnabled(environmentValue: { _ in nil }) == false)
+    #expect(wasiHostWireDeltaEnabled(environmentValue: { _ in "1" }) == true)
+    #expect(wasiHostWireDeltaEnabled(environmentValue: { _ in "true" }) == true)
+    #expect(wasiHostWireDeltaEnabled(environmentValue: { _ in "yes" }) == true)
+    #expect(wasiHostWireDeltaEnabled(environmentValue: { _ in "on" }) == true)
+    #expect(wasiHostWireDeltaEnabled(environmentValue: { _ in "0" }) == false)
+    #expect(wasiHostWireDeltaEnabled(environmentValue: { _ in "false" }) == false)
+    #expect(wasiHostWireDeltaEnabled(environmentValue: { _ in "off" }) == false)
   }
 
   @Test("env capability resolution: absence means today's defaults")
@@ -69,12 +69,12 @@ struct WASIRunnerTests {
     )
     #expect(
       wasiHostWireCapabilities(environmentValue: { name in
-        name == "SWIFTTUI_SURFACE_STYLE_APPEND" ? "1" : nil
+        name == "SWIFTTUI_HOST_WIRE_STYLE_APPEND" ? "1" : nil
       }).styleAppend)
     // Delta frames can also be negotiated independently.
     #expect(
       wasiHostWireCapabilities(environmentValue: { name in
-        name == "SWIFTTUI_SURFACE_DELTA" ? "1" : nil
+        name == "SWIFTTUI_HOST_WIRE_DELTA" ? "1" : nil
       })
         == HostWireCapabilities(acceptsDeltaFrames: true)
     )
@@ -90,7 +90,7 @@ struct WASIRunnerTests {
     // transport has only one answer to take, so the key now does nothing.
     let withCeiling = wasiHostWireCapabilities(environmentValue: { name in
       switch name {
-      case "SWIFTTUI_SURFACE_DELTA": "1"
+      case "SWIFTTUI_HOST_WIRE_DELTA": "1"
       case "SWIFTTUI_SURFACE_MAX_VERSION": "2"
       default: nil
       }

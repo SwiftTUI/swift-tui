@@ -496,14 +496,14 @@ package enum HostWireSchema {
     .init(
       "acceptsDeltaFrames",
       defaultValue: "false",
-      wasi: "env SWIFTTUI_SURFACE_DELTA",
+      wasi: "env SWIFTTUI_HOST_WIRE_DELTA",
       webSocket: "caps record key acceptsDeltaFrames",
       android: "declareCapabilities key acceptsDeltaFrames"
     ),
     .init(
       "styleAppend",
       defaultValue: "false",
-      wasi: "env SWIFTTUI_SURFACE_STYLE_APPEND",
+      wasi: "env SWIFTTUI_HOST_WIRE_STYLE_APPEND",
       webSocket: "caps record key styleAppend",
       android: "declareCapabilities key styleAppend"
     ),

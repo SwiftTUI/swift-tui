@@ -40,17 +40,17 @@ package func resolveWASITransportMode(
   }
 }
 
-package func wasiSurfaceDeltaEnabled(
+package func wasiHostWireDeltaEnabled(
   environmentValue: (String) -> String?
 ) -> Bool {
-  FeatureFlags.booleanValue(environmentValue(SwiftTUIEnvironmentVariable.surfaceDelta.rawValue))
+  FeatureFlags.booleanValue(environmentValue(SwiftTUIEnvironmentVariable.hostWireDelta.rawValue))
     ?? false
 }
 
 /// Resolves the WASI browser host's ``HostWireCapabilities`` from the
 /// environment — the WASI capability ingress, named so the manifest has a
-/// declaration site to point at. `SWIFTTUI_SURFACE_DELTA` is the pre-existing
-/// delta opt-in and is the whole declaration; an absent key keeps the
+/// declaration site to point at. `SWIFTTUI_HOST_WIRE_DELTA` is the delta
+/// opt-in and is the whole declaration; an absent key keeps the
 /// default, which is today's bytes. See `HostWireSchema.capabilityMappings`.
 ///
 /// The retired `SWIFTTUI_SURFACE_MAX_VERSION` key used to override a declared
@@ -60,9 +60,9 @@ package func wasiHostWireCapabilities(
   environmentValue: (String) -> String?
 ) -> HostWireCapabilities {
   HostWireCapabilities(
-    acceptsDeltaFrames: wasiSurfaceDeltaEnabled(environmentValue: environmentValue),
+    acceptsDeltaFrames: wasiHostWireDeltaEnabled(environmentValue: environmentValue),
     styleAppend: FeatureFlags.booleanValue(
-      environmentValue(SwiftTUIEnvironmentVariable.surfaceStyleAppend.rawValue)) ?? false,
+      environmentValue(SwiftTUIEnvironmentVariable.hostWireStyleAppend.rawValue)) ?? false,
     geometryRevisions: FeatureFlags.booleanValue(
       environmentValue(SwiftTUIEnvironmentVariable.geometryRevisions.rawValue)) ?? false
   )

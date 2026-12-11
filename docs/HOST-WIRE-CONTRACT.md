@@ -509,7 +509,7 @@ encoding state rather than patching one field.
 
 The ingress lifecycle differs by transport:
 
-- **WASI browser: construction only.** `SWIFTTUI_SURFACE_DELTA` is resolved
+- **WASI browser: construction only.** `SWIFTTUI_HOST_WIRE_DELTA` is resolved
   once when the transport is built. Runtime `caps` input is deliberately
   ignored because reload creates a new in-process transport.
 - **Localhost WebHost: once per connection, before any surface record.** The
