@@ -27,10 +27,10 @@ struct AdversarialSetBDiagnosticsTests {
   @Test("committed diagnostics preserve the observed desired generation at tail completion")
   func committedTailObservation() {
     var sample = SetBSamples.committed()
-    sample.newestDesiredAtTailResult = sample.desiredGeneration + 5
+    sample.newestDesiredAtTailResult = sample.desiredGeneration.rawValue + 5
     let record = FrameRecordDerivation.record(from: .committed(sample))
-    #expect(record.newestDesiredAtTailResult == sample.desiredGeneration + 5)
-    #expect(record.newestDesiredAtTailStart == sample.desiredGeneration)
+    #expect(record.newestDesiredAtTailResult == sample.desiredGeneration.rawValue + 5)
+    #expect(record.newestDesiredAtTailStart == sample.desiredGeneration.rawValue)
   }
 
   // Tools read these two columns as text. Each way a frame can end keeps the

@@ -279,8 +279,8 @@ package enum WebSurfaceFrameEncoder {
   private static func encodeFull(
     _ model: HostWireFrameModel,
     fallbackBackground: Color,
-    epochID: UInt32,
-    generation: UInt64,
+    epochID: HostWireEpochID,
+    generation: HostWireGeneration,
     geometryRevisionsEnabled: Bool,
     sharedViewportEnabled: Bool,
     knownImageIDs: inout Set<ImageWireID>
@@ -311,10 +311,10 @@ package enum WebSurfaceFrameEncoder {
 
     var json = HostWireRecord("\u{001E}surface:{")
     json += "\"version\":\(version)"
-    json += ",\"epoch\":\(epochID)"
-    json += ",\"gen\":\(generation)"
+    json += ",\"epoch\":\(epochID.rawValue)"
+    json += ",\"gen\":\(generation.rawValue)"
     if geometryRevisionsEnabled {
-      json += ",\"geometryRevision\":\(model.geometryRevision ?? 0)"
+      json += ",\"geometryRevision\":\(model.geometryRevision?.rawValue ?? 0)"
     }
     if sharedViewportEnabled, let revision = model.viewportRevision {
       json += ",\"viewportRevision\":\(revision)"
@@ -400,17 +400,17 @@ package enum WebSurfaceFrameEncoder {
       model.accessibilityAnnouncements
     )
     let scrollRegions = try encodeScrollRegions(model.scrollRegions)
-    let baselineGeneration = candidate.recordsEncoded
+    let baselineGeneration = HostWireGeneration(rawValue: candidate.recordsEncoded)
     let generation = candidate.nextGen()
 
     var json = HostWireRecord("\u{001E}surface:{")
     json += "\"version\":3"
     json += ",\"encoding\":\"delta\""
-    json += ",\"epoch\":\(candidate.epochID)"
-    json += ",\"gen\":\(generation)"
-    json += ",\"baselineGen\":\(baselineGeneration)"
+    json += ",\"epoch\":\(candidate.epochID.rawValue)"
+    json += ",\"gen\":\(generation.rawValue)"
+    json += ",\"baselineGen\":\(baselineGeneration.rawValue)"
     if candidate.geometryRevisionsEnabled {
-      json += ",\"geometryRevision\":\(model.geometryRevision ?? 0)"
+      json += ",\"geometryRevision\":\(model.geometryRevision?.rawValue ?? 0)"
     }
     if candidate.sharedViewportEnabled, let revision = model.viewportRevision {
       json += ",\"viewportRevision\":\(revision)"

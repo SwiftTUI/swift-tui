@@ -104,6 +104,24 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   drops it when it is visual-only, for at most two frames in a row. Every
   caller states the policy: there is no default.
 
+### Frame counters
+
+Six counters number different things about a frame. Each one except the frame
+sequence has a type of its own, so the compiler refuses to compare one of them
+with another or to assign one to another. The frame sequence is a public
+`UInt64` member.
+
+| Counter | Type | Who advances it | What one value names |
+| --- | --- | --- | --- |
+| Render generation | `RenderGeneration` (public) | The renderer, for each render pass | One pass of the renderer. One frame intent can take more than one pass. |
+| Scheduler intent ordinal | `RenderIntentOrdinal` | The run loop, for each frame that it acquires from the scheduler | One acquired frame intent. The `desired_generation` diagnostics column prints it. |
+| Commit sequence | `FrameCommitSequence.Reading` | The frame head transaction, for each commit to live state | A point between two commits. A frame head keeps the reading of its baseline. A different reading later means that a sibling frame committed. |
+| Frame sequence | `UInt64`, the public `SemanticHostFrame.sequence` | The producer of host frames, for each frame that it presents | One frame that a host receives. |
+| Wire epoch and generation | `HostWireEpochID` and `HostWireGeneration` | The encoding state: a new epoch for each negotiated state, a new generation for each encoded record | One record on a host wire. The record keys are `epoch`, `gen` and `baselineGen`. |
+| Geometry revision | `HostGeometryRevision` | The host, with each geometry request | The geometry that a frame was laid out for. The record key is `geometryRevision`. |
+
+The graph's frame ID is a different number again; see **Frame ID**.
+
 ## Lifetimes & teardown
 
 - **Lifetime anchor** — `LifetimeAnchorIndex` records why a stored node can stay

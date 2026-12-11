@@ -21,7 +21,7 @@ import SwiftTUICore
 @_spi(Runners) public struct ElidedFrameSample: Sendable {
   package var frameNumber: Int
   package var scheduledFrame: ScheduledFrame
-  package var desiredGeneration: UInt64
+  package var desiredGeneration: RenderIntentOrdinal
   package var coalescedEventBatches: Int
   package var coalescedWakeCauses: Set<WakeCause>
   package var intentRequestCount: Int
@@ -33,7 +33,7 @@ import SwiftTUICore
   package init(
     frameNumber: Int,
     scheduledFrame: ScheduledFrame,
-    desiredGeneration: UInt64,
+    desiredGeneration: RenderIntentOrdinal,
     coalescedEventBatches: Int,
     coalescedWakeCauses: Set<WakeCause>,
     intentRequestCount: Int,
@@ -64,7 +64,7 @@ import SwiftTUICore
   package var frameNumber: Int
   package var scheduledFrame: ScheduledFrame
   package var diagnostics: FrameDiagnostics
-  package var desiredGeneration: UInt64
+  package var desiredGeneration: RenderIntentOrdinal
   package var newestDesiredAtTailResult: UInt64
   package var coalescedEventBatches: Int
   package var coalescedWakeCauses: Set<WakeCause>
@@ -114,7 +114,7 @@ import SwiftTUICore
     frameNumber: Int,
     scheduledFrame: ScheduledFrame,
     diagnostics: FrameDiagnostics,
-    desiredGeneration: UInt64,
+    desiredGeneration: RenderIntentOrdinal,
     coalescedEventBatches: Int,
     coalescedWakeCauses: Set<WakeCause>,
     intentRequestCount: Int,
@@ -139,13 +139,18 @@ import SwiftTUICore
     ),
     translationCandidate: ScrollTranslationCandidate? = nil,
     committedTranslation: CommittedScrollTranslation? = nil,
-    newestDesiredAtTailResult: UInt64? = nil
+    newestDesiredAtTailResult: RenderGeneration? = nil
   ) {
     self.frameNumber = frameNumber
     self.scheduledFrame = scheduledFrame
     self.diagnostics = diagnostics
     self.desiredGeneration = desiredGeneration
-    self.newestDesiredAtTailResult = newestDesiredAtTailResult ?? desiredGeneration
+    // This one column holds two counters. A frame that the cancellable path
+    // committed reports a render generation here; a synchronous frame reports
+    // its intent ordinal. The raw numbers meet here, at the edge of the
+    // diagnostics record, and nowhere before it.
+    self.newestDesiredAtTailResult =
+      newestDesiredAtTailResult?.rawValue ?? desiredGeneration.rawValue
     self.coalescedEventBatches = coalescedEventBatches
     self.coalescedWakeCauses = coalescedWakeCauses
     self.intentRequestCount = intentRequestCount
@@ -177,7 +182,7 @@ import SwiftTUICore
 @_spi(Runners) public struct ZeroArtifactFrameSample: Sendable {
   package var frameNumber: Int
   package var scheduledFrame: ScheduledFrame
-  package var desiredGeneration: UInt64
+  package var desiredGeneration: RenderIntentOrdinal
   package var coalescedEventBatches: Int
   package var coalescedWakeCauses: Set<WakeCause>
   package var intentRequestCount: Int
@@ -200,7 +205,7 @@ import SwiftTUICore
   package init(
     frameNumber: Int,
     scheduledFrame: ScheduledFrame,
-    desiredGeneration: UInt64,
+    desiredGeneration: RenderIntentOrdinal,
     coalescedEventBatches: Int,
     coalescedWakeCauses: Set<WakeCause>,
     intentRequestCount: Int,

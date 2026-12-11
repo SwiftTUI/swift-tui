@@ -177,7 +177,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
   /// still routes through the declaration's negotiated door, because that door
   /// — not a transport — owns what an epoch is.
   func pinWireEncodingEpoch(
-    _ epochID: UInt32
+    _ epochID: HostWireEpochID
   ) {
     state.withLock { state in
       state.webEncodingState = state.wireCapabilities.negotiatedEncodingState(
@@ -607,7 +607,7 @@ public final class AndroidHostSceneHost {
   /// Test-only deterministic epoch pin for the host-wire conformance oracle;
   /// see `AndroidHostSceneHostStateBox.pinWireEncodingEpoch(_:)`.
   func pinWireEncodingEpoch(
-    _ epochID: UInt32
+    _ epochID: HostWireEpochID
   ) {
     state.pinWireEncodingEpoch(epochID)
   }

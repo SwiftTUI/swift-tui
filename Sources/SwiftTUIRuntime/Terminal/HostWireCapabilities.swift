@@ -75,7 +75,7 @@ package struct HostWireCapabilities: Equatable, Sendable {
   /// an exact `epoch`, and a process-global counter cannot reproduce one.
   /// Production paths take the counter-allocated epoch above.
   package func negotiatedEncodingState(
-    epochID: UInt32
+    epochID: HostWireEpochID
   ) -> HostWireEncodingState {
     HostWireEncodingState(
       deltaEnabled: acceptsDeltaFrames,

@@ -41,7 +41,7 @@ struct FrameInstantSamplingTests {
       convergence: .init(), geometry: nil)
     #expect(sink.sample?.newestDesiredAtTailResult == 10)
     #expect(sink.sample?.ending == .skippedStaleBaseline)
-    #expect(loop.nextRenderIntentGeneration == intent.desiredGeneration + 1)
+    #expect(loop.nextRenderIntentGeneration == intent.desiredGeneration.next)
   }
 
   @Test("bounded clock observations cannot spend additional acquisition steps")

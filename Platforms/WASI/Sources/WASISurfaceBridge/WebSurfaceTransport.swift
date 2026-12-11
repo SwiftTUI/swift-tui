@@ -7,7 +7,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
   Sendable
 {
   private struct State: Sendable {
-    var geometryRevision: UInt64 = 0
+    var geometryRevision: HostGeometryRevision = 0
     var paragraphSpacing: Int = 0
     var surfaceSize: CellSize
     var renderStyle: TerminalRenderStyle

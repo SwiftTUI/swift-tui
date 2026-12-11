@@ -12,7 +12,7 @@ extension RunLoop {
     focusedValuesChanged: Bool,
     scrollPositionChanged: Bool,
     preferenceObservationChanged: Bool,
-    newestDesiredAtTailResult: UInt64? = nil,
+    newestDesiredAtTailResult: RenderGeneration? = nil,
     completedFrameDropDecision: CompletedFrameDropDecision?,
     animationControllerHasPendingWork: Bool,
     presentationMetrics: PresentationMetrics,

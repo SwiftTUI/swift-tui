@@ -193,6 +193,57 @@ struct RenderPipelineStructureTests {
     #expect(!tokenStates.contains("staleBaseline"))
   }
 
+  /// Each internal frame counter is stored as a type of its own, so the
+  /// compiler refuses to compare one counter with another or to assign one to
+  /// another. A bare integer in one of these declarations would let two
+  /// counters mix again.
+  @Test("each internal frame counter is stored as its own type")
+  func frameCountersHaveTheirOwnTypes() throws {
+    func source(_ path: String) throws -> String {
+      try String(contentsOf: Self.sourceURL(path), encoding: .utf8)
+    }
+    let runLoop = try source("Sources/SwiftTUIRuntime/RunLoop/RunLoop.swift")
+    #expect(runLoop.contains("var nextRenderIntentGeneration: RenderIntentOrdinal"))
+    let driver = try source("Sources/SwiftTUIRuntime/RunLoop/RunLoop+RenderDriverSupport.swift")
+    #expect(driver.contains("package var desiredGeneration: RenderIntentOrdinal"))
+    let head = try source("Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift")
+    #expect(head.contains("baselineCommitSequence: FrameCommitSequence.Reading"))
+    let geometry = try source("Sources/SwiftTUIRuntime/Terminal/HostGeometry.swift")
+    #expect(geometry.contains("package let revision: HostGeometryRevision"))
+    #expect(!geometry.contains("revision: UInt64"))
+    let wire = try source("Sources/SwiftTUIRuntime/Terminal/HostWireFrameModel.swift")
+    #expect(wire.contains("package let epochID: HostWireEpochID"))
+    #expect(wire.contains("package let geometryRevision: HostGeometryRevision?"))
+    #expect(wire.contains("func nextGen() -> HostWireGeneration"))
+  }
+
+  /// The wire counters go into record text. Each prints as its bare number,
+  /// so an interpolation of the wrapper cannot change the bytes on the wire.
+  @Test("the counter types print as their number")
+  func counterTypesPrintAsTheirNumber() {
+    #expect("\(HostWireEpochID(rawValue: 7))" == "7")
+    #expect("\(HostWireGeneration(rawValue: 8))" == "8")
+    #expect("\(HostGeometryRevision(rawValue: 9))" == "9")
+    #expect("\(RenderIntentOrdinal(rawValue: 10))" == "10")
+    #expect(RenderIntentOrdinal(rawValue: 1).next == 2)
+    #expect(RenderIntentOrdinal(rawValue: .max).next == 0)
+  }
+
+  /// A reading of the commit sequence changes with each commit and with
+  /// nothing else.
+  @Test("a commit sequence reading changes only when a frame commits")
+  func commitSequenceReadingChangesOnCommit() {
+    let sequence = FrameCommitSequence()
+    let baseline = sequence.value
+    #expect(sequence.value == baseline)
+    sequence.bump()
+    #expect(sequence.value != baseline)
+    let afterOne = sequence.value
+    sequence.bump()
+    #expect(sequence.value != afterOne)
+    #expect(sequence.value != baseline)
+  }
+
   /// Wall-clock budget assertions are inherently flaky on shared CI runners:
   /// a starved core inflates the measured time with no real regression. This
   /// blunder-detector is therefore opt-in — set `SWIFTTUI_RUN_WALLCLOCK_PERF` to

@@ -11,7 +11,8 @@ extension RunLoop {
   /// so the frame must reschedule the next deadline and emit its diagnostic
   /// without running the tail or presenting.
   enum FrameAcquisitionOutcome {
-    case rendered(FrameArtifacts, CompletedFrameDropDecision?, HostGeometryStamp?, UInt64?)
+    case rendered(
+      FrameArtifacts, CompletedFrameDropDecision?, HostGeometryStamp?, RenderGeneration?)
     case skipped
     case elided
   }
@@ -40,7 +41,7 @@ extension RunLoop {
         frame.artifacts,
         frame.completedFrameDropDecision,
         geometry,
-        frame.newestDesiredGeneration.rawValue
+        frame.newestDesiredGeneration
       )
     case .elided:
       // The elided commit published state — progress happened.
@@ -192,7 +193,7 @@ extension RunLoop {
       .frameSkipped,
       frameNumber: renderedFrames + 1,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
-      renderGeneration: renderGeneration.rawValue,
+      renderGeneration: renderGeneration,
       ending: ending
     )
   }

@@ -16,12 +16,27 @@ import SwiftTUIViews
 /// state box, leaving a permanent empty-frame invalidation loop).
 @MainActor
 package final class FrameCommitSequence {
-  package private(set) var value: UInt64 = 0
+  /// One reading of the sequence. A reading can only be compared with another
+  /// reading: two readings are equal exactly when no frame committed between
+  /// them. The number inside is not exposed, so a reading cannot be mixed with
+  /// a render generation or with any other frame counter.
+  package struct Reading: Equatable, Sendable {
+    private var commitCount: UInt64 = 0
+
+    /// The reading after one more commit. Wraps at the top of the range.
+    func afterCommit() -> Reading {
+      var reading = self
+      reading.commitCount &+= 1
+      return reading
+    }
+  }
+
+  package private(set) var value = Reading()
 
   package init() {}
 
   package func bump() {
-    value &+= 1
+    value = value.afterCommit()
   }
 }
 
@@ -89,7 +104,7 @@ package final class FrameHeadTransaction {
   private let frameState: FrameResolveState
   private let frameInputs: FrameResolveInputBox
   private let commitSequence: FrameCommitSequence
-  private let baselineCommitSequence: UInt64
+  private let baselineCommitSequence: FrameCommitSequence.Reading
   private var didCommit = false
   private var didDiscard = false
   // After the first rollback to baseline, live @State writes may happen while

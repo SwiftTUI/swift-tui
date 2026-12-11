@@ -20,7 +20,7 @@ package struct WebSurfaceInputParser {
   private var discardingCommand = false
   private var terminalInputParser = TerminalInputParser()
   private var cellPixelSize: PixelSize?
-  private var latestGeometryRevision: UInt64 = 0
+  private var latestGeometryRevision: HostGeometryRevision = 0
 
   private let session: UInt64
   private let fixedCapabilities: HostWireCapabilities?
@@ -165,7 +165,8 @@ package struct WebSurfaceInputParser {
       let cellWidth = Int(parts[4]), let cellHeight = Int(parts[5]),
       let paragraphSpacing = parts.count == 7 ? Int(parts[6]) : 0,
       let request = HostGeometryRequest(
-        revision: revision, size: .init(width: width, height: height),
+        revision: HostGeometryRevision(rawValue: revision),
+        size: .init(width: width, height: height),
         cellPixelSize: .init(width: cellWidth, height: cellHeight),
         paragraphSpacing: paragraphSpacing
       )
@@ -327,14 +328,17 @@ package struct WebSurfaceInputParser {
         let viewport = UInt64(components[2]), viewport > 0,
         viewport <= HostGeometryRequest.maximumRevision
       else { return nil }
-      stamp = HostGeometryStamp(session: session, revision: revision, viewportRevision: viewport)
+      stamp = HostGeometryStamp(
+        session: session, revision: HostGeometryRevision(rawValue: revision),
+        viewportRevision: viewport)
       components.removeSubrange(1...2)
       components[0] = "mouse"
     } else if components.first == "mouseGeometry" {
       guard components.count == 9, let revision = UInt64(components[1]),
         revision > 0, revision <= HostGeometryRequest.maximumRevision
       else { return nil }
-      stamp = HostGeometryStamp(session: session, revision: revision)
+      stamp = HostGeometryStamp(
+        session: session, revision: HostGeometryRevision(rawValue: revision))
       components.remove(at: 1)
       components[0] = "mouse"
     }

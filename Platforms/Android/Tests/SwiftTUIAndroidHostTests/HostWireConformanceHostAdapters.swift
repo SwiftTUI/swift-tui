@@ -31,7 +31,8 @@
       // Fresh host state, no published frame, delta enabled, `styleAppend`
       // disabled — plus the runner's pinned epoch, which is what lets the
       // fixture assert an exact `epoch` on every delivered record.
-      host.pinWireEncodingEpoch(HostWireConformanceCorpus.androidABIRunnerEpochID)
+      host.pinWireEncodingEpoch(
+        HostWireEpochID(rawValue: HostWireConformanceCorpus.androidABIRunnerEpochID))
     }
 
     static func runActiveFixtures(

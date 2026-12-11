@@ -153,12 +153,12 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// scoped retained-reuse safety gate as focus.
   package var previousFramePressedIdentity: Identity?
   package var previousFramePointerPressedIdentity: Identity?
-  package var nextRenderIntentGeneration: UInt64 = 1
+  package var nextRenderIntentGeneration: RenderIntentOrdinal = 1
   /// `nextRenderIntentGeneration` as it was when the run loop last asked the
-  /// event pump for a wake at once. The generation moves on with each frame
+  /// event pump for a wake at once. The ordinal moves on with each frame
   /// the frame driver acquires, so an equal value means that none was
   /// acquired since. See `requestNextWake(using:)`.
-  package var renderIntentGenerationAtLastImmediateWake: UInt64?
+  package var renderIntentGenerationAtLastImmediateWake: RenderIntentOrdinal?
   /// Puts a wake into the event pump of the session that is running, so the
   /// run loop looks at the scheduler again. `nil` outside `run()`.
   package var eventPumpWake: (@Sendable () -> Void)?

@@ -640,7 +640,8 @@
     private static func androidDeliveryCommitScenario() throws -> Scenario {
       var state = HostWireEncodingState(
         deltaEnabled: true,
-        epochID: HostWireConformanceCorpus.androidABIRunnerEpochID
+        epochID: HostWireEpochID(
+          rawValue: HostWireConformanceCorpus.androidABIRunnerEpochID)
       )
       // This scenario's bytes must be the bytes the *Android host seam* emits,
       // not the bytes a bare encoder call emits: the host always encodes with

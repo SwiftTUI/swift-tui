@@ -434,7 +434,8 @@ struct AdversarialSetBGestureTests {
     let moved = Point(x: origin.x + 2, y: origin.y)
     func send(_ kind: MouseEvent.Kind, at point: Point, revision: UInt64) {
       var event = MouseEvent(kind: kind, location: point)
-      event.hostGeometryStamp = .init(session: host.session, revision: revision)
+      event.hostGeometryStamp = .init(
+        session: host.session, revision: .init(rawValue: revision))
       _ = loop.handle(.input(.mouse(event)))
     }
 
@@ -544,7 +545,7 @@ private final class SetBGeometrySurface: HostGeometryPresentationSurface,
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
     .init(
       size: size, appearance: appearance, theme: nil, graphics: .none, pointer: .cellOnly,
-      geometry: .init(session: session, revision: revision)
+      geometry: .init(session: session, revision: .init(rawValue: revision))
     )
   }
 

@@ -430,7 +430,7 @@ struct AdversarialSetAWireTests {
     #expect(rows.first?.compactMap { $0[1] as? String } == ["a", "b", "c"])
   }
 
-  private func deltaState(_ epoch: UInt32) -> HostWireEncodingState {
+  private func deltaState(_ epoch: HostWireEpochID) -> HostWireEncodingState {
     HostWireCapabilities(acceptsDeltaFrames: true, styleAppend: true)
       .negotiatedEncodingState(epochID: epoch)
   }

@@ -498,7 +498,7 @@ extension RunLoop {
       .frameCommitted,
       frameNumber: renderedFrames,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
-      renderGeneration: artifacts.diagnostics.timing.renderGenerations.render.rawValue,
+      renderGeneration: artifacts.diagnostics.timing.renderGenerations.render,
       ending: .committed
     )
 
@@ -775,8 +775,7 @@ extension RunLoop {
             .frameAcquired,
             frameNumber: renderedFrames + 1,
             desiredGeneration: renderIntentDiagnostics.desiredGeneration,
-            renderGeneration: renderedArtifacts.diagnostics.timing.renderGenerations.render
-              .rawValue,
+            renderGeneration: renderedArtifacts.diagnostics.timing.renderGenerations.render,
             ending: .committed
           )
           artifacts = renderedArtifacts

@@ -104,8 +104,8 @@ import SwiftTUICore
   package func record(
     _ kind: RunLoopProgressEvent.Kind,
     frameNumber: Int,
-    desiredGeneration: UInt64? = nil,
-    renderGeneration: UInt64? = nil,
+    desiredGeneration: RenderIntentOrdinal? = nil,
+    renderGeneration: RenderGeneration? = nil,
     ending: FrameEnding? = nil,
     eventCount: Int? = nil,
     coalescedEventBatches: Int? = nil
@@ -114,8 +114,8 @@ import SwiftTUICore
       sequence: nextSequence,
       kind: kind,
       frameNumber: frameNumber,
-      desiredGeneration: desiredGeneration,
-      renderGeneration: renderGeneration,
+      desiredGeneration: desiredGeneration?.rawValue,
+      renderGeneration: renderGeneration?.rawValue,
       tailJobState: ending?.tailJobStateColumn,
       eventCount: eventCount,
       coalescedEventBatches: coalescedEventBatches

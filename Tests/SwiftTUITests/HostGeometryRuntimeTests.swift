@@ -77,7 +77,7 @@ import Testing
       loop.scheduler.requestSignal(named: "SIGWINCH")
       try loop.renderPendingFrames(renderedFrames: &rendered)
       let frame = try #require(host.frames.last)
-      #expect(frame.hostGeometryStamp?.revision == host.revision)
+      #expect(frame.hostGeometryStamp?.revision.rawValue == host.revision)
       let paragraphs = frame.semantics.paragraphs
       #expect(paragraphs.count == 2)
       #expect(paragraphs[1].rect.origin.y - paragraphs[0].rect.origin.y == 1 + spacing)
@@ -263,7 +263,7 @@ import Testing
     let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
     func mouse(_ kind: MouseEvent.Kind, _ revision: UInt64, session: UInt64 = 7) -> MouseEvent {
       var event = MouseEvent(kind: kind, location: point)
-      event.hostGeometryStamp = .init(session: session, revision: revision)
+      event.hostGeometryStamp = .init(session: session, revision: .init(rawValue: revision))
       return event
     }
     _ = loop.handle(.input(.mouse(mouse(.down(.primary), 1))))
@@ -308,7 +308,9 @@ import Testing
       loop.scheduler.requestSignal(named: "SIGWINCH")
       try loop.renderPendingFrames(renderedFrames: &rendered)
       let frame = try #require(host.frames.last)
-      #expect(frame.hostGeometryStamp == .init(session: session, revision: revision))
+      #expect(
+        frame.hostGeometryStamp
+          == .init(session: session, revision: .init(rawValue: revision)))
       return frame
     }
     try request(40)
@@ -422,7 +424,8 @@ private final class GeometryTestSurface: HostGeometryPresentationSurface,
     .init(
       size: size, appearance: appearance, theme: nil,
       graphics: .init(cellPixelSize: pitch), pointer: .cellOnly,
-      geometry: .init(session: session, revision: revision), reduceMotion: reduceMotion,
+      geometry: .init(session: session, revision: .init(rawValue: revision)),
+      reduceMotion: reduceMotion,
       accessibilityPreferences: preferences, paragraphSpacing: paragraphSpacing)
   }
   func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
