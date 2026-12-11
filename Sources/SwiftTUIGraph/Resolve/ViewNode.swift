@@ -825,7 +825,7 @@ package final class ViewNode {
     stateSlots[identifier] = slot
     if didChange {
       let key = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
-      ownerGraph?.queueDirtyForStateChange(key)
+      ownerGraph?.scheduleEvaluationForStateChange(key)
       let invalidationIdentities = stateChangeInvalidationIdentities(
         for: key,
         explicit: invalidationIdentity,
@@ -889,7 +889,7 @@ package final class ViewNode {
   /// `certified`, when provided, replaces reader attribution entirely: the
   /// caller certifies that these identities cover every subtree whose
   /// resolved output can differ because of this write, *beyond the owner's
-  /// own re-evaluation* (which rides `queueDirtyForStateChange` regardless).
+  /// own re-evaluation* (which rides `scheduleEvaluationForStateChange` regardless).
   /// This narrows a self-read presentation slot whose reading owner is a
   /// near-root container — reader attribution would conflict-deny the
   /// owner's whole descendant cone — down to the chrome the write actually
@@ -1072,7 +1072,7 @@ package final class ViewNode {
 
   package func requestInvalidation() {
     InvalidationSourceTrace.note("node-request", [identity])
-    ownerGraph?.queueDirty([identity])
+    ownerGraph?.scheduleEvaluation(of: [identity])
     invalidator?.requestInvalidation(of: [identity])
   }
 
@@ -1123,7 +1123,7 @@ package final class ViewNode {
     }
     RuntimeStateFlipProbe.record()
     InvalidationSourceTrace.note("runtime-state-flip", invalidationIdentities)
-    ownerGraph?.queueDirty(invalidationIdentities)
+    ownerGraph?.scheduleEvaluation(of: invalidationIdentities)
     invalidator?.requestInvalidation(of: invalidationIdentities)
   }
 

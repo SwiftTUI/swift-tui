@@ -301,7 +301,7 @@ struct ViewGraphCheckpointTotalityTests {
       )
     )
     graph.setEvaluator(for: childIdentity) {}
-    graph.invalidateAndQueueDirty([childIdentity])
+    graph.scheduleEvaluation(of: [childIdentity])
 
     let before = graph.debugTotalStateSnapshot()
     let checkpoint = graph.makeCheckpoint()
@@ -326,7 +326,7 @@ struct ViewGraphCheckpointTotalityTests {
         ]
       )
     )
-    graph.invalidateAndQueueDirty([insertedIdentity])
+    graph.scheduleEvaluation(of: [insertedIdentity])
 
     #expect(graph.debugTotalStateSnapshot() != before)
 

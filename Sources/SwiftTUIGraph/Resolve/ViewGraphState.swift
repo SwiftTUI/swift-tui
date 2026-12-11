@@ -115,14 +115,13 @@ extension ViewGraph {
 
   package struct StateMutationOverlay {
     package var stateSlots: [StateMutationSlotKey: AnyStateSlot]
-    package var invalidatedOwnerLifetimeIDs: Set<NodeOwnerLifetimeID>
-    package var graphLocalDirtyOwnerLifetimeIDs: Set<NodeOwnerLifetimeID>
+    /// The dirty ledger's entries, by the lifetime of the node each names.
+    package var dirtyOwners: [NodeOwnerLifetimeID: DirtyLedger.Entry]
     package var stateMutationKeys: Set<GraphStateSlotKey>
     package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
 
     package var isEmpty: Bool {
-      stateSlots.isEmpty && invalidatedOwnerLifetimeIDs.isEmpty
-        && graphLocalDirtyOwnerLifetimeIDs.isEmpty && stateMutationKeys.isEmpty
+      stateSlots.isEmpty && dirtyOwners.isEmpty && stateMutationKeys.isEmpty
         && stateMutationOwnerLifetimeIDsByKey.isEmpty
     }
   }
@@ -162,10 +161,9 @@ package struct DirtyEvaluationPlanDiagnostics: Equatable, Sendable {
   // remapped + dropped == unmapped.
   package var remappedInvalidatedIdentityCount: Int
   package var droppedInvalidatedIdentityCount: Int
-  // Live invalidated nodes the planner had to union into the graph-local
-  // dirty set because the two rails diverged (F10 slice 2). Zero on healthy
-  // selective frames; routine on non-selective frames, where `invalidate()`
-  // fills only the invalidated rail.
+  // Live invalidated nodes that the planner had to add to the scheduled nodes
+  // because an earlier write left them out. Zero since the dirty work has one
+  // ledger.
   package var reconciledInvalidatedNodeCount: Int
   package var selectiveEvaluationDisabledReasons: [String]
 

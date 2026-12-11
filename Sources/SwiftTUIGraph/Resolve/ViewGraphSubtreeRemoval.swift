@@ -617,8 +617,7 @@ extension ViewGraph {
     node.parent = nil
     removeDependencyEdges(for: node)
     visitedNodeIDs.remove(node.viewNodeID)
-    invalidatedNodeIDs.remove(node.viewNodeID)
-    graphLocalDirtyNodeIDs.remove(node.viewNodeID)
+    dirtyLedger.remove(node.viewNodeID)
     removeLifecycleEvaluationLinks(of: node.viewNodeID)
     removeIndexEntries(of: node)
   }

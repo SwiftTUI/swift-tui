@@ -261,7 +261,7 @@ struct ViewGraphCheckpointRestoreTests {
         ]
       )
     )
-    graph.queueDirty([siblingIdentity])
+    graph.scheduleEvaluation(of: [siblingIdentity])
 
     let baseline = graph.debugTotalStateSnapshot()
     let draft = makeDraft(graph)
@@ -281,7 +281,7 @@ struct ViewGraphCheckpointRestoreTests {
       preservingCurrentStateMutations: true
     )
     #expect(
-      graph.debugTotalStateSnapshot().graphLocalDirtyIdentities.contains(
+      graph.debugTotalStateSnapshot().scheduledIdentities.contains(
         siblingIdentity
       )
     )
@@ -291,7 +291,7 @@ struct ViewGraphCheckpointRestoreTests {
       preservingCurrentStateMutations: true
     )
     #expect(
-      graph.debugTotalStateSnapshot().graphLocalDirtyIdentities.contains(
+      graph.debugTotalStateSnapshot().scheduledIdentities.contains(
         siblingIdentity
       )
     )
@@ -301,7 +301,7 @@ struct ViewGraphCheckpointRestoreTests {
       preservingCurrentStateMutations: true
     )
     #expect(
-      graph.debugTotalStateSnapshot().graphLocalDirtyIdentities.contains(
+      graph.debugTotalStateSnapshot().scheduledIdentities.contains(
         siblingIdentity
       )
     )
@@ -367,7 +367,7 @@ struct ViewGraphCheckpointRestoreTests {
     let prepared = graph.debugTotalStateSnapshot()
 
     draft.restoreBaselineState(in: graph)
-    graph.queueDirty([rootIdentity])
+    graph.scheduleEvaluation(of: [rootIdentity])
 
     draft.materializePreparedState(in: graph)
     #expect(graph.debugTotalStateSnapshot() == prepared)

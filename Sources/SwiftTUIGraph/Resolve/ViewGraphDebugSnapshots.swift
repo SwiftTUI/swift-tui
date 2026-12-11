@@ -32,8 +32,7 @@ extension ViewGraph {
     package var structuralDisappearEvents: [LifecycleCommitEntry]
     package var teardownBarrierWork: TeardownBarrierWork
     package var invalidationAncestry: InvalidationAncestry?
-    package var invalidatedNodeIDs: Set<ViewNodeID>
-    package var graphLocalDirtyNodeIDs: Set<ViewNodeID>
+    package var dirtyLedger: DirtyLedger
     package var latestLifecycleEvents: [LifecycleCommitEntry]
     package var stateMutationKeys: Set<GraphStateSlotKey>
     package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
@@ -65,12 +64,12 @@ extension ViewGraph {
     /// preserve — rather than the boxed values.
     package var environmentDriftByBoundary: [ViewNodeID: [String]]
 
-    package var invalidatedIdentities: Set<Identity> {
-      identities(for: invalidatedNodeIDs)
+    package var dirtyIdentities: Set<Identity> {
+      identities(for: Set(dirtyLedger.entriesByNodeID.keys))
     }
 
-    package var graphLocalDirtyIdentities: Set<Identity> {
-      identities(for: graphLocalDirtyNodeIDs)
+    package var scheduledIdentities: Set<Identity> {
+      identities(for: dirtyLedger.scheduledNodeIDs)
     }
 
     private func identities(

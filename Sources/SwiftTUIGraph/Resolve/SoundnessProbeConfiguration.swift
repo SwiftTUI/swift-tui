@@ -589,7 +589,7 @@ package enum SoundnessProbeConfiguration {
   /// Records one dirty-plan escalation caused by a target-less frontier node
   /// (F160): a queued dirty node had no stitchable evaluator anywhere on its
   /// chain. Before F160 the planner silently dropped just that node from the
-  /// plan and `finalizeFrame` wiped the dirty rails — the node's
+  /// plan and `finalizeFrame` cleared the dirty ledger — the node's
   /// re-evaluation was lost for the session. The planner now escalates the
   /// whole plan to a root evaluation (safe), and this counter makes the
   /// class watchable: a nonzero steady-state count means selective

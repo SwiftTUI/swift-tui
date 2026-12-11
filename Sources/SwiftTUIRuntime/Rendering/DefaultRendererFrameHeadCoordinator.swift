@@ -431,10 +431,10 @@ struct DefaultRendererFrameHeadCoordinator {
     resolveContext.presentationTriggerObserver = presentationPortalState.triggerObservations
     viewGraph.beginFrame()
     if resolveInputs.usesSelectiveEvaluation {
-      viewGraph.invalidateAndQueueDirty(resolveInputs.invalidatedIdentities)
-      queueRetainedReuseSuppressionScope(resolveInputs.retainedReuseSuppressionScope)
+      viewGraph.scheduleEvaluation(of: resolveInputs.invalidatedIdentities)
+      scheduleRetainedReuseSuppressionScope(resolveInputs.retainedReuseSuppressionScope)
     } else {
-      viewGraph.invalidate(resolveInputs.invalidatedIdentities)
+      viewGraph.denyReuseForRootPass(resolveInputs.invalidatedIdentities)
     }
     resolveContext.viewGraph = viewGraph
     return resolveContext.observationBridge?.makeDraft(
@@ -442,7 +442,7 @@ struct DefaultRendererFrameHeadCoordinator {
     )
   }
 
-  private func queueRetainedReuseSuppressionScope(
+  private func scheduleRetainedReuseSuppressionScope(
     _ scope: RetainedReuseSuppressionScope
   ) {
     guard !scope.isEmpty,
@@ -450,7 +450,7 @@ struct DefaultRendererFrameHeadCoordinator {
     else {
       return
     }
-    viewGraph.invalidateAndQueueDirtyDescendants(
+    viewGraph.scheduleEvaluationOfDescendants(
       of: scope.identities,
       focusPresentationMembers: scope.focusPresentationMembers
     )
@@ -513,7 +513,7 @@ struct DefaultRendererFrameHeadCoordinator {
     graphDraft: ViewGraphFrameDraft,
     resolveInputs: FrameResolveInputs
   ) {
-    viewGraph.queueDirty([portal.graphRootIdentity])
+    viewGraph.scheduleEvaluation(of: [portal.graphRootIdentity])
     let escalation:
       (
         plan: DirtyEvaluationPlan?,
@@ -553,9 +553,9 @@ struct DefaultRendererFrameHeadCoordinator {
       if requiresRoot, let root = viewGraph.root {
         // A repeated request cannot converge by repeating the same narrow
         // work. Let normal root descent perform every consumption once.
-        viewGraph.queueDirtyEvaluationOwners([root.ownerLifetimeID])
+        viewGraph.scheduleEvaluation(ofOwners: [root.ownerLifetimeID])
       } else {
-        viewGraph.queueDirtyEvaluationOwners(owners)
+        viewGraph.scheduleEvaluation(ofOwners: owners)
       }
       let evaluation = viewGraph.selectiveDirtyEvaluationPlanWithDiagnostics(
         invalidatedIdentities: []
@@ -578,7 +578,7 @@ struct DefaultRendererFrameHeadCoordinator {
   /// newly registered, the controller qualifies the insertions now, on the
   /// tree as resolved so far, starts each site's animation from the data of
   /// the body's `.willAppear` phase, and names the views that have to run
-  /// again. They are queued dirty and evaluated here, like the head's other
+  /// again. They are scheduled and evaluated here, like the head's other
   /// same-frame escalations, so the first presented frame shows the origin
   /// values. The injection stage reads the decisions made here.
   ///
@@ -612,7 +612,7 @@ struct DefaultRendererFrameHeadCoordinator {
     guard !owners.isEmpty else {
       return
     }
-    viewGraph.invalidateAndQueueDirty(owners)
+    viewGraph.scheduleEvaluation(of: owners)
     let evaluation = viewGraph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: RuntimeRegistrationPublicationDiagnosticsConfiguration.isEnabled
         ? owners : []
@@ -670,8 +670,8 @@ struct DefaultRendererFrameHeadCoordinator {
     // ancestor at the queue boundary (`ViewGraph.nodeIDsForInvalidation`,
     // F10 slice 1) — for an absent overlay host that is the portal root
     // itself, whose re-resolve recomposes the overlay.
-    // Pre-plan escalation prediction: a queued-dirty emitter (or one below a
-    // queued dirty ancestor) for a DECLARED source is guaranteed to re-resolve
+    // Pre-plan escalation prediction: a scheduled emitter (or one below a
+    // scheduled ancestor) for a DECLARED source is guaranteed to re-resolve
     // this frame and re-observe, so the post-plan reconcile escalation would
     // root the frame at the portal anyway — after a narrow plan already
     // re-resolved overlapping subtrees. Rooting the plan here runs the frame
@@ -691,14 +691,14 @@ struct DefaultRendererFrameHeadCoordinator {
       guard let emitter = emittersBySource[source] else {
         return false
       }
-      return viewGraph.hasQueuedDirtyEvaluationPath(to: emitter)
+      return viewGraph.hasScheduledEvaluationPath(to: emitter)
     }
     let shouldQueuePresentationPortalRoot =
       !hasExistingPresentationPortalRoot
       || !resolveInputs.usesSelectiveEvaluation
       || predictedReconcileEscalation
     if shouldQueuePresentationPortalRoot {
-      viewGraph.queueDirty([presentationPortalContext.identity])
+      viewGraph.scheduleEvaluation(of: [presentationPortalContext.identity])
     }
 
     return PresentationPortalPreparation(

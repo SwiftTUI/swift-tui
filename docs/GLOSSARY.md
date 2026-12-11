@@ -59,14 +59,18 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **Surface composition role** — `SurfaceCompositionRole` says how a node takes
   part in the composition of the final surface. `ResolvedNode.structuralEdgeRole`
   holds a value of this type. The type has one name.
-- **Rail** — A rail is one of the two ledgers of dirty work in
-  `ViewGraph.DirtyState`: `invalidatedNodeIDs` and `graphLocalDirtyNodeIDs`.
-  The graph reconciles the rails before it plans a selective frame.
+- **Dirty ledger** — `DirtyLedger` is the one record of the nodes that a frame
+  must evaluate again. `ViewGraph.DirtyState` holds it. `record(_:as:)` is the
+  only method that adds an entry, and it marks the node dirty in the same step.
+  An entry is either scheduled (`ViewGraph.scheduleEvaluation(of:)`), or left to
+  the pass that starts at the presentation portal root
+  (`ViewGraph.denyReuseForRootPass(_:)`). The planner reads the scheduled
+  entries. An ID with no live node gets no entry.
 - **Frontier** — The frontier is the set of the highest stitchable evaluator
-  targets that cover all queued graph-local dirty work. `DirtyEvaluationPlan`
+  targets that cover all scheduled nodes. `DirtyEvaluationPlan`
   holds it as `frontierNodeIDs` and `frontierIdentities`. The word names these
-  lifted targets only. The rails are not the frontier, and the highest dirty
-  nodes before the lift are not the frontier.
+  lifted targets only. The dirty ledger is not the frontier, and the highest
+  scheduled nodes before the lift are not the frontier.
 
 ### State slot keys and binding IDs
 

@@ -1,6 +1,7 @@
 struct ViewGraphDirtyEvaluationPlanningInput {
   var hasRoot: Bool
-  var graphLocalDirtyNodeIDs: Set<ViewNodeID>
+  /// The nodes that the dirty ledger holds as scheduled.
+  var scheduledNodeIDs: Set<ViewNodeID>
   var nodesByNodeID: [ViewNodeID: ViewNode]
   var lifecycleEvaluationOwnersByNodeID: [ViewNodeID: ViewNodeID]
   /// The flattening-absorbed authored state owners (see `reindexIdentity`) —
@@ -18,23 +19,20 @@ enum ViewGraphDirtyEvaluationPlanner {
   /// `plan` is `nil` when there is no plannable dirty work — or when any
   /// highest dirty node was target-less (`droppedTargetlessNodeCount > 0`), in
   /// which case the caller must escalate to a full root evaluation: a plan
-  /// covering less than the queued dirty work would strand the dropped
-  /// node's re-evaluation, and `finalizeFrame` wipes the dirty rails
+  /// covering less than the scheduled nodes would strand the dropped
+  /// node's re-evaluation, and `finalizeFrame` clears the dirty ledger
   /// afterwards, losing the work for the session (F160).
   static func targetPlan(
     input: ViewGraphDirtyEvaluationPlanningInput
   ) -> (plan: ViewGraphDirtyEvaluationTargetPlan?, droppedTargetlessNodeCount: Int) {
     guard input.hasRoot,
-      !input.graphLocalDirtyNodeIDs.isEmpty
+      !input.scheduledNodeIDs.isEmpty
     else {
       return (nil, 0)
     }
 
-    // Live invalidated nodes are unioned into `graphLocalDirtyNodeIDs` by
-    // the caller before planning (inter-rail reconciliation, F10 slice 2),
-    // so the dirty set is authoritative here.
     let highest = highestDirtyNodes(
-      graphLocalDirtyNodeIDs: input.graphLocalDirtyNodeIDs,
+      scheduledNodeIDs: input.scheduledNodeIDs,
       nodesByNodeID: input.nodesByNodeID
     )
 
@@ -113,16 +111,16 @@ enum ViewGraphDirtyEvaluationPlanner {
     node.parent ?? node.evaluationHost
   }
 
-  /// The queued dirty nodes that have no queued dirty ancestor. These are not
+  /// The scheduled nodes that have no scheduled dirty ancestor. These are not
   /// yet the frontier: `targetPlan` lifts each one to its evaluator target.
   private static func highestDirtyNodes(
-    graphLocalDirtyNodeIDs: Set<ViewNodeID>,
+    scheduledNodeIDs: Set<ViewNodeID>,
     nodesByNodeID: [ViewNodeID: ViewNode]
   ) -> [ViewNode] {
     var highest: [ViewNode] = []
     var highestNodeIDs: Set<ViewNodeID> = []
 
-    for viewNodeID in graphLocalDirtyNodeIDs {
+    for viewNodeID in scheduledNodeIDs {
       guard let node = nodesByNodeID[viewNodeID],
         node.isDirty
       else {
@@ -138,11 +136,10 @@ enum ViewGraphDirtyEvaluationPlanner {
         guard visitedAncestors.insert(currentID).inserted else {
           break
         }
-        // Defer only to ancestors this plan will actually evaluate (queued
-        // graph-local dirty work). A node can be dirty without being queued —
-        // `invalidate` marks reuse denial without scheduling — and deferring
-        // to such an ancestor would strand the descendant's re-evaluation.
-        if current.isDirty, graphLocalDirtyNodeIDs.contains(current.viewNodeID) {
+        // Defer only to an ancestor that this plan will actually evaluate. A
+        // node can be dirty without being scheduled, and deferring to such an
+        // ancestor would strand the descendant's re-evaluation.
+        if current.isDirty, scheduledNodeIDs.contains(current.viewNodeID) {
           hasDirtyAncestor = true
           break
         }

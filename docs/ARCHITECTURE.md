@@ -964,13 +964,12 @@ uses honest isolation or `Synchronization` primitives.
 - **Fingerprint** — a registration projection that supports equality. SwiftTUI
   uses it to compute publication changes or compare a scoped restore with a
   scratch rebuild.
-- **Frontier** — the highest stitchable evaluator targets that cover all queued
-  graph-local dirty work.
+- **Frontier** — the highest stitchable evaluator targets that cover all
+  scheduled nodes.
 - **Cone** — the self, ancestor, and descendant region whose resolved output can
   change because of an invalidation or structural churn.
-- **Rail** — one of the parallel work ledgers for invalidated nodes and
-  graph-local dirty work. SwiftTUI reconciles these ledgers before frontier
-  planning.
+- **Dirty ledger** — the one record of the nodes that a frame must evaluate
+  again (`DirtyLedger`). Frontier planning reads its scheduled entries.
 - **Strand** — stored, listed, or published graph state that is no longer
   reachable through its ownership path, or that the path no longer retires.
 - **Island** — resolved content connected to its host through `evaluationHost`

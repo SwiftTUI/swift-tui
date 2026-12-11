@@ -219,7 +219,7 @@ import Testing
       #expect(binding.hasPendingRequest)
       invalidator.requests.removeAll()
       _ = graph.finalizeFrame(rootIdentity: ownerIdentity)
-      #expect(graph.debugTotalStateSnapshot().graphLocalDirtyNodeIDs.isEmpty)
+      #expect(graph.dirtyLedger.scheduledNodeIDs.isEmpty)
 
       #expect(
         !binding.applyRuntimeValue(
@@ -235,7 +235,7 @@ import Testing
       )
       let state = graph.debugTotalStateSnapshot()
       #expect(
-        state.graphLocalDirtyNodeIDs.isEmpty,
+        state.dirtyLedger.isEmpty,
         "an equal runtime apply must not leave a genuine value reader graph-dirty"
       )
       #expect(
@@ -270,7 +270,7 @@ import Testing
       )
 
       #expect(invalidator.requests == [[ownerIdentity, registrationIdentity]])
-      #expect(graph.debugTotalStateSnapshot().graphLocalDirtyNodeIDs == [owner.viewNodeID])
+      #expect(graph.dirtyLedger.scheduledNodeIDs == [owner.viewNodeID])
     }
 
     private func resolve<Content: View>(
