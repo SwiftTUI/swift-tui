@@ -584,7 +584,7 @@ private final class FocusTestTerminalHost: TerminalHost {
 }
 
 extension FocusTestTerminalHost: DamageAwareHost {
-  func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
+  func present(_ surface: RasterSurface, damage: HostDamage?) throws
     -> HostOutputMetrics
   {
     try present(surface)

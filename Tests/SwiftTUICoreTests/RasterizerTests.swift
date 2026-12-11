@@ -930,7 +930,7 @@ struct RasterizerTests {
       drawTree(text: "BBBB"),
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 0, columnRanges: [0..<4])])
+      reuseHint: .init(dirtyRows: [0])
     )
 
     let attachment = try #require(result.surface.imageAttachments.first)
@@ -938,7 +938,7 @@ struct RasterizerTests {
     #expect(result.surface.imageAttachments.count == 1)
     #expect(attachment == previousAttachment)
     #expect(
-      result.presentationDamage?.textRows == [
+      result.artifactDamage?.textRows == [
         .init(row: 0, columnRanges: [0..<4])
       ])
   }
@@ -998,10 +998,7 @@ struct RasterizerTests {
       drawTree(topSource: "top-frame-b.png"),
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(textRows: [
-        .init(row: 0, columnRanges: [0..<4]),
-        .init(row: 1, columnRanges: [0..<4]),
-      ])
+      reuseHint: .init(dirtyRows: [0, 1])
     )
 
     #expect(result.incrementalMismatch == nil)
@@ -1010,7 +1007,7 @@ struct RasterizerTests {
     #expect(result.surface.imageAttachments.first?.source == .path("top-frame-b.png"))
     #expect(result.surface.imageAttachments.last == previousBottom)
     #expect(
-      result.presentationDamage
+      result.artifactDamage
         == RasterSurfaceDamageDiff.diff(
           previous: previousSurface, current: result.surface))
   }
@@ -1038,7 +1035,7 @@ struct RasterizerTests {
     let current = tree(current: true)
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       current, minimumSize: .zero, previousSurface: previous,
-      damage: .init(dirtyRows: [0, 2]))
+      reuseHint: .init(dirtyRows: [0, 2]))
     #expect(result.path == .incremental)
     #expect(result.incrementalMismatch == nil)
     #expect(result.surface.cells == previous.cells)
@@ -1049,7 +1046,7 @@ struct RasterizerTests {
     let expected = try #require(
       RasterSurfaceDamageDiff.diff(previous: previous, current: result.surface))
     #expect(expected.dirtyRows.isEmpty == (mutation == "unchanged"))
-    #expect(result.presentationDamage == expected)
+    #expect(result.artifactDamage == expected)
   }
 
   @Test("incremental raster reuse refines row damage to actual changed spans")
@@ -1090,12 +1087,12 @@ struct RasterizerTests {
       draw,
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 0, columnRanges: [4..<5])])
+      reuseHint: .init(dirtyRows: [0])
     )
 
     #expect(result.surface.lines == ["0123X56789"])
     #expect(
-      result.presentationDamage?.textRows == [
+      result.artifactDamage?.textRows == [
         .init(row: 0, columnRanges: [4..<5])
       ])
   }
@@ -1138,12 +1135,12 @@ struct RasterizerTests {
       draw,
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 0, columnRanges: [2..<4])])
+      reuseHint: .init(dirtyRows: [0])
     )
 
     #expect(result.surface.lines == ["ABX"])
     #expect(
-      result.presentationDamage?.textRows == [
+      result.artifactDamage?.textRows == [
         .init(row: 0, columnRanges: [2..<4])
       ])
   }
@@ -1166,7 +1163,7 @@ struct RasterizerTests {
           children: [
             coreRasterTextNode(id: "value", row: 0, text: "Value 2", width: 10)
           ]),
-        damage: .init(textRows: [.init(row: 0, columnRanges: [0..<10])])
+        reuseHint: .init(dirtyRows: [0])
       ),
       .init(
         name: "text shrink clears trailing cells",
@@ -1182,7 +1179,7 @@ struct RasterizerTests {
           children: [
             coreRasterTextNode(id: "shrinking", row: 0, text: "ABX", width: 4)
           ]),
-        damage: .init(textRows: [.init(row: 0, columnRanges: [2..<4])])
+        reuseHint: .init(dirtyRows: [0])
       ),
       .init(
         name: "moved row clears old bounds and paints new bounds",
@@ -1198,11 +1195,7 @@ struct RasterizerTests {
           children: [
             coreRasterTextNode(id: "moving", row: 2, text: "MOVE", width: 6)
           ]),
-        damage: .init(
-          textRows: [
-            .init(row: 0, columnRanges: [0..<6]),
-            .init(row: 2, columnRanges: [0..<6]),
-          ])
+        reuseHint: .init(dirtyRows: [0, 2])
       ),
       .init(
         name: "clean sibling outside dirty rows is retained",
@@ -1220,7 +1213,7 @@ struct RasterizerTests {
             coreRasterTextNode(id: "dirty", row: 0, text: "new", width: 6),
             coreRasterTextNode(id: "clean", row: 2, text: "keep", width: 6),
           ]),
-        damage: .init(textRows: [.init(row: 0, columnRanges: [0..<6])])
+        reuseHint: .init(dirtyRows: [0])
       ),
       .init(
         name: "image attachment outside dirty rows is retained",
@@ -1238,7 +1231,7 @@ struct RasterizerTests {
             coreRasterTextNode(id: "dirtyImageSibling", row: 0, text: "new", width: 6),
             coreRasterImageNode(id: "image", row: 2, source: "demo.png"),
           ]),
-        damage: .init(textRows: [.init(row: 0, columnRanges: [0..<6])])
+        reuseHint: .init(dirtyRows: [0])
       ),
     ]
 
@@ -1255,7 +1248,7 @@ struct RasterizerTests {
         mutation.current,
         minimumSize: mutation.minimumSize,
         previousSurface: previousSurface,
-        damage: mutation.damage
+        reuseHint: mutation.reuseHint
       )
 
       #expect(
@@ -1294,13 +1287,13 @@ struct RasterizerTests {
       current,
       minimumSize: minimumSize,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
     let verified = rasterizer.rasterizeCollectingVisibleIdentities(
       current,
       minimumSize: minimumSize,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 0, columnRanges: [])])
+      reuseHint: .init(dirtyRows: [0])
     )
 
     // The default policy is configuration-dependent by design (see
@@ -1310,10 +1303,10 @@ struct RasterizerTests {
     // test in release, so pin each configuration's contract.
     #if DEBUG
       #expect(verified.surface == fresh.surface)
-      #expect(verified.presentationDamage == nil)
+      #expect(verified.artifactDamage == nil)
     #else
       #expect(verified.surface != fresh.surface)
-      #expect(verified.presentationDamage != nil)
+      #expect(verified.artifactDamage != nil)
       #expect(verified.incrementalMismatch == nil)
     #endif
   }
@@ -1344,13 +1337,13 @@ struct RasterizerTests {
       current,
       minimumSize: minimumSize,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
     let verified = rasterizer.rasterizeCollectingVisibleIdentities(
       current,
       minimumSize: minimumSize,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 0, columnRanges: [])])
+      reuseHint: .init(dirtyRows: [0])
     )
 
     // The repair still happens — but it may no longer happen in silence.
@@ -1427,7 +1420,7 @@ struct RasterizerTests {
       current,
       minimumSize: minimumSize,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 0, columnRanges: [0..<6])])
+      reuseHint: .init(dirtyRows: [0])
     )
 
     #expect(sound.incrementalMismatch == nil)
@@ -1459,17 +1452,17 @@ struct RasterizerTests {
       current,
       minimumSize: minimumSize,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
     let trusted = rasterizer.rasterizeCollectingVisibleIdentities(
       current,
       minimumSize: minimumSize,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 0, columnRanges: [])])
+      reuseHint: .init(dirtyRows: [0])
     )
 
     #expect(trusted.surface != fresh.surface)
-    #expect(trusted.presentationDamage != nil)
+    #expect(trusted.artifactDamage != nil)
   }
 
   @Test("incremental raster reuse falls back to fresh raster for incompatible surface size")
@@ -1490,18 +1483,18 @@ struct RasterizerTests {
       current,
       minimumSize: .zero,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
 
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       current,
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 0, columnRanges: [0..<5])])
+      reuseHint: .init(dirtyRows: [0])
     )
 
     #expect(result.surface == fresh.surface)
-    #expect(result.presentationDamage == nil)
+    #expect(result.artifactDamage == nil)
   }
 
   @Test("incremental raster reuse falls back to fresh raster for empty damage rows")
@@ -1518,92 +1511,18 @@ struct RasterizerTests {
       current,
       minimumSize: .zero,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
 
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       current,
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(textRows: [])
+      reuseHint: .init(dirtyRows: [])
     )
 
     #expect(result.surface == fresh.surface)
-    #expect(result.presentationDamage == nil)
-  }
-
-  @Test("incremental raster reuse falls back to fresh raster for full text repaint")
-  func incrementalRasterReuseFallsBackForFullTextRepaint() {
-    let rasterizer = Rasterizer()
-    let previous = coreRasterRoot(
-      children: [
-        coreRasterTextNode(id: "dirty", row: 0, text: "A", width: 4),
-        coreRasterTextNode(id: "missed", row: 1, text: "OLD", width: 4),
-      ]
-    )
-    let current = coreRasterRoot(
-      children: [
-        coreRasterTextNode(id: "dirty", row: 0, text: "B", width: 4),
-        coreRasterTextNode(id: "missed", row: 1, text: "NEW", width: 4),
-      ]
-    )
-    let previousSurface = rasterizer.rasterize(previous, minimumSize: .zero)
-    let fresh = rasterizer.rasterizeCollectingVisibleIdentities(
-      current,
-      minimumSize: .zero,
-      previousSurface: nil,
-      damage: nil
-    )
-
-    let result = rasterizer.rasterizeCollectingVisibleIdentities(
-      current,
-      minimumSize: .zero,
-      previousSurface: previousSurface,
-      damage: .init(
-        textRows: [.init(row: 0, columnRanges: [0..<4])],
-        requiresFullTextRepaint: true
-      )
-    )
-
-    #expect(result.surface == fresh.surface)
-    #expect(result.presentationDamage == nil)
-  }
-
-  @Test("incremental raster reuse falls back to fresh raster for full graphics replay")
-  func incrementalRasterReuseFallsBackForFullGraphicsReplay() {
-    let rasterizer = Rasterizer()
-    let previous = coreRasterRoot(
-      children: [
-        coreRasterTextNode(id: "dirty", row: 0, text: "A", width: 4),
-        coreRasterImageNode(id: "image", row: 1, source: "old.png"),
-      ]
-    )
-    let current = coreRasterRoot(
-      children: [
-        coreRasterTextNode(id: "dirty", row: 0, text: "B", width: 4),
-        coreRasterImageNode(id: "image", row: 1, source: "new.png"),
-      ]
-    )
-    let previousSurface = rasterizer.rasterize(previous, minimumSize: .zero)
-    let fresh = rasterizer.rasterizeCollectingVisibleIdentities(
-      current,
-      minimumSize: .zero,
-      previousSurface: nil,
-      damage: nil
-    )
-
-    let result = rasterizer.rasterizeCollectingVisibleIdentities(
-      current,
-      minimumSize: .zero,
-      previousSurface: previousSurface,
-      damage: .init(
-        textRows: [.init(row: 0, columnRanges: [0..<4])],
-        requiresFullGraphicsReplay: true
-      )
-    )
-
-    #expect(result.surface == fresh.surface)
-    #expect(result.presentationDamage == nil)
+    #expect(result.artifactDamage == nil)
   }
 
   // MARK: - Visible-identity collection
@@ -1661,7 +1580,7 @@ struct RasterizerTests {
       draw,
       minimumSize: .zero,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
 
     #expect(result.visibleIdentities.contains(viewportIdentity))
@@ -1709,7 +1628,7 @@ struct RasterizerTests {
       drawTree(clipHeight: 2),
       minimumSize: .zero,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
     #expect(!frame1.visibleIdentities.contains(movingIdentity))
 
@@ -1720,7 +1639,7 @@ struct RasterizerTests {
       drawTree(clipHeight: 5),
       minimumSize: .zero,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
     #expect(frame2.visibleIdentities.contains(movingIdentity))
   }
@@ -1750,13 +1669,7 @@ struct RasterizerTests {
           ),
         ])
     }
-    let damage = PresentationDamage(
-      textRows: [
-        .init(row: 0, columnRanges: []),
-        .init(row: 1, columnRanges: []),
-        .init(row: 5, columnRanges: []),
-        .init(row: 6, columnRanges: []),
-      ])
+    let reuseHint = RasterReuseHint(dirtyRows: [0, 1, 5, 6])
 
     let previousSurface = rasterizer.rasterize(
       tree(top: "Alpha", bottom: "Omega"),
@@ -1770,7 +1683,7 @@ struct RasterizerTests {
       tree(top: "Beta", bottom: "Sigma"),
       minimumSize: .init(width: 12, height: 8),
       previousSurface: previousSurface,
-      damage: damage
+      reuseHint: reuseHint
     )
 
     #expect(
@@ -1802,11 +1715,9 @@ struct RasterizerTests {
           ),
         ])
     }
-    // The label's slot is the only claimed change; columns 6..<12 of row 0
-    // sit outside every range but share the dirty row.
-    let damage = PresentationDamage(
-      textRows: [.init(row: 0, columnRanges: [0..<6])]
-    )
+    // Only the label's slot changes; columns 6..<12 of row 0 do not change but
+    // share the dirty row.
+    let reuseHint = RasterReuseHint(dirtyRows: [0])
 
     let previousSurface = rasterizer.rasterize(
       tree(label: "Alpha"),
@@ -1820,7 +1731,7 @@ struct RasterizerTests {
       tree(label: "Beta"),
       minimumSize: .init(width: 12, height: 2),
       previousSurface: previousSurface,
-      damage: damage
+      reuseHint: reuseHint
     )
 
     #expect(
@@ -1842,11 +1753,7 @@ struct RasterizerTests {
           coreRasterImageNode(id: "gapImage", row: 3, source: "demo.png"),
         ])
     }
-    let damage = PresentationDamage(
-      textRows: [
-        .init(row: 0, columnRanges: []),
-        .init(row: 6, columnRanges: []),
-      ])
+    let reuseHint = RasterReuseHint(dirtyRows: [0, 6])
 
     let previousSurface = rasterizer.rasterize(
       tree(top: "Alpha", bottom: "Omega"),
@@ -1860,7 +1767,7 @@ struct RasterizerTests {
       tree(top: "Beta", bottom: "Sigma"),
       minimumSize: .init(width: 12, height: 8),
       previousSurface: previousSurface,
-      damage: damage
+      reuseHint: reuseHint
     )
 
     #expect(incremental.imageAttachments.count == fresh.imageAttachments.count)
@@ -1914,7 +1821,7 @@ private struct CoreRasterRepaintMutation {
   var name: String
   var previous: DrawNode
   var current: DrawNode
-  var damage: PresentationDamage
+  var reuseHint: RasterReuseHint
   var minimumSize = CellSize(width: 12, height: 4)
 }
 

@@ -59,7 +59,7 @@ struct ShapeClippingTests {
     let replay = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
       .rasterizeCollectingVisibleIdentities(
         snapshot.drawTree, minimumSize: .zero,
-        previousSurface: snapshot.rasterSurface, damage: .init(textRows: [.init(row: 1)]))
+        previousSurface: snapshot.rasterSurface, reuseHint: .init(dirtyRows: [1]))
     #expect(replay.path == .incremental)
     #expect(replay.surface == snapshot.rasterSurface)
   }
@@ -85,7 +85,7 @@ struct ShapeClippingTests {
     let replay = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
       .rasterizeCollectingVisibleIdentities(
         snapshot.drawTree, minimumSize: .zero,
-        previousSurface: snapshot.rasterSurface, damage: .init(textRows: [.init(row: 3)]))
+        previousSurface: snapshot.rasterSurface, reuseHint: .init(dirtyRows: [3]))
     #expect(replay.path == .fresh)
     #expect(replay.surface == snapshot.rasterSurface)
     let introduced = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
@@ -93,7 +93,7 @@ struct ShapeClippingTests {
         snapshot.drawTree, minimumSize: .zero,
         previousSurface: .init(
           size: snapshot.rasterSurface.size, cells: snapshot.rasterSurface.cells),
-        damage: .init(textRows: (0..<8).map { .init(row: $0) }))
+        reuseHint: .init(dirtyRows: Set(0..<8)))
     #expect(introduced.path == .fresh)
     #expect(introduced.surface == snapshot.rasterSurface)
   }

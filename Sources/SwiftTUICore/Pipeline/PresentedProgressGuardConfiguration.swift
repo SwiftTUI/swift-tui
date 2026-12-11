@@ -3,7 +3,7 @@
 ///
 /// With the guard on, a completed frame that differs from the last presented
 /// surface is never drop-eligible
-/// (``FrameDropBlocker/undeliveredPresentationDamage``): the bounded
+/// (``FrameDropBlocker/undeliveredHostDamage``): the bounded
 /// completed-frame starvation backstop becomes the invariant "undelivered
 /// pixels are never droppable", uniformly for every host. This is the Tier-2
 /// insurance from docs/plans/2026-07-20-001 — the browser 0.1.9 coalescing

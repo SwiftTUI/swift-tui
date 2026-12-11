@@ -138,7 +138,7 @@ extension FrameDiagnostics {
     invalidatedIdentities: Set<Identity> = [],
     resolveWork: ResolveWorkMetrics? = nil,
     layoutWork: LayoutWorkMetrics? = nil,
-    presentationDamage: PresentationDamage? = nil,
+    artifactDamage: ArtifactDamage? = nil,
     rasterSurfaceWidth: Int = 0,
     phaseTimings: FramePhaseTimings? = nil,
     headTimings: FrameHeadTimings? = nil,
@@ -192,7 +192,7 @@ extension FrameDiagnostics {
         ),
         work: work),
       raster: .init(
-        damage: presentationDamage.map {
+        damage: artifactDamage.map {
           .init(
             damage: $0,
             surfaceWidth: rasterSurfaceWidth

@@ -95,10 +95,10 @@ struct SurfaceDamageContractTests {
     assertDamageEqualsActualDiff(
       previous: first.rasterSurface,
       current: second.rasterSurface,
-      damage: second.presentationDamage
+      damage: second.hostDamage
     )
-    let diagnostics = second.presentationDamage.map {
-      PresentationDamageDiagnostics(
+    let diagnostics = second.phaseArtifacts?.artifactDamage.map {
+      ArtifactDamageDiagnostics(
         damage: $0,
         surfaceWidth: second.rasterSurface.size.width
       )
@@ -146,7 +146,7 @@ private struct SurfaceDamageTextFixture: View {
 
 private struct SurfaceDamageRecordedFrame {
   var surface: RasterSurface
-  var damage: PresentationDamage?
+  var damage: HostDamage?
 }
 
 private final class SurfaceDamageRecordingSurface:
@@ -176,7 +176,7 @@ private final class SurfaceDamageRecordingSurface:
   @discardableResult
   func present(
     _ surface: RasterSurface,
-    damage: PresentationDamage?
+    damage: HostDamage?
   ) throws -> HostOutputMetrics {
     records.append(.init(surface: surface, damage: damage))
     return HostOutputMetrics.rasterHostMetrics(for: surface, damage: damage)
@@ -202,10 +202,11 @@ private final class SurfaceDamageEmptySignalReader: SignalReading {
 private func assertDamageEqualsActualDiff(
   previous: RasterSurface,
   current: RasterSurface,
-  damage: PresentationDamage?,
+  damage: HostDamage?,
   sourceLocation: SourceLocation = #_sourceLocation
 ) {
   let expected = RasterSurfaceDamageDiff.diff(previous: previous, current: current)
+    .map { HostDamage($0) }
   #expect(
     damage == expected,
     "expected host damage to equal actual raster diff",

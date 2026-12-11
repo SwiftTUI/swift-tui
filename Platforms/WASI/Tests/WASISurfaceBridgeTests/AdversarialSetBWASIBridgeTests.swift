@@ -52,7 +52,7 @@
             ])
           _ = WebSurfaceFrameEncoder.encode(short, damage: nil, state: &state)
           _ = WebSurfaceFrameEncoder.encode(
-            short, damage: PresentationDamage(dirtyRows: [2]), state: &state)
+            short, damage: HostDamage(dirtyRows: [2]), state: &state)
         }
       }
     }

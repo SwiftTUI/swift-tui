@@ -120,8 +120,7 @@ extension Rasterizer {
     })
   }
 
-  /// Clears every dirty row **in full**, even when the damage carries column
-  /// ranges.
+  /// Clears every dirty row **in full**.
   ///
   /// Every incremental clamp in the paint walk — `write`, `tintCell`, the
   /// per-line text culls, the fill and grid-copy row culls — is row-granular,
@@ -131,37 +130,40 @@ extension Rasterizer {
   /// destination-reading paints drift — a translucent fill re-tints its own
   /// prior output and an opacity-baked foreground re-bakes against the stale
   /// committed background. That is the column analog of the F125 gap-row
-  /// drift, and honoring the ranges here is what let it ship. Column ranges
-  /// stay meaningful on host-facing damage (the wire diff); they must not
-  /// narrow this clear.
+  /// drift, and clearing only the damaged columns is what let it ship. So a
+  /// ``RasterReuseHint`` has no column ranges. They stay meaningful on
+  /// host-facing damage (the wire diff).
   internal func clear(
     cells: inout [[RasterCell]],
-    for damage: PresentationDamage,
+    dirtyRows: Set<Int>,
     surfaceWidth: Int
   ) {
     let emptyRow = Array(repeating: RasterCell.empty, count: surfaceWidth)
-    for textRow in damage.textRows {
-      guard textRow.row >= 0, textRow.row < cells.count else {
+    for row in dirtyRows {
+      guard row >= 0, row < cells.count else {
         continue
       }
-      cells[textRow.row] = emptyRow
+      cells[row] = emptyRow
     }
   }
 
-  internal func refinedPresentationDamage(
-    from damage: PresentationDamage,
+  /// Compares the repainted rows of the two surfaces cell by cell. A repainted
+  /// row whose cells did not change is not damage.
+  internal func artifactDamage(
+    inDirtyRows dirtyRows: Set<Int>,
     previousSurface: RasterSurface,
     currentSurface: RasterSurface
-  ) -> PresentationDamage {
+  ) -> ArtifactDamage {
     let rowCount = max(
       max(previousSurface.cells.count, currentSurface.cells.count),
       max(previousSurface.size.height, currentSurface.size.height)
     )
     let width = max(previousSurface.size.width, currentSurface.size.width)
-    let refinedRows = damage.dirtyRows
+    let refinedRows =
+      dirtyRows
       .filter { $0 >= 0 && $0 < rowCount }
       .sorted()
-      .compactMap { row -> PresentationDamage.TextRow? in
+      .compactMap { row -> ArtifactDamage.TextRow? in
         let previousRow = row < previousSurface.cells.count ? previousSurface.cells[row] : []
         let currentRow = row < currentSurface.cells.count ? currentSurface.cells[row] : []
         let changedRanges = changedRanges(
@@ -179,13 +181,10 @@ extension Rasterizer {
     RasterSurfaceDamageDiff.appendNonCellDiffs(
       previous: previousSurface, current: currentSurface, to: &rowRanges)
 
-    return PresentationDamage(
+    return ArtifactDamage(
       textRows: rowRanges.keys.sorted().map {
         .init(row: $0, columnRanges: rowRanges[$0] ?? [])
-      },
-      graphicsInvalidation: damage.graphicsInvalidation,
-      requiresFullTextRepaint: damage.requiresFullTextRepaint,
-      requiresFullGraphicsReplay: damage.requiresFullGraphicsReplay
+      }
     )
   }
 

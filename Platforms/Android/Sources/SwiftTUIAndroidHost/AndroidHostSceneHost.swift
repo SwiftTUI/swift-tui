@@ -28,7 +28,7 @@ private struct AndroidHostSceneHostState: Sendable {
   // The accumulated damage the candidate encode consumed. Held aside rather
   // than dropped so an abandoned handshake can fold it back into the live
   // accumulator; dropped for good only at commit.
-  var candidateDamage: PresentationDamage?
+  var candidateDamage: HostDamage?
   var hasCandidateDamage = false
   var latestEncodingErrorDescription: String?
   // Converged web-surface emission (convergence proposal 2026-07-22-002;
@@ -41,7 +41,7 @@ private struct AndroidHostSceneHostState: Sendable {
   // model skips frames, so a consumed frame's own damage (relative to the
   // previous COMMIT) under-covers the diff against the previous CONSUMED
   // frame. `nil` while valid means full repaint. Reset per consumed encode.
-  var pendingDamage: PresentationDamage?
+  var pendingDamage: HostDamage?
   var hasPendingDamage = false
   var focusPresentation: FocusPresentation = .none
   var surfaceSize: CellSize
@@ -200,14 +200,14 @@ private final class AndroidHostSceneHostStateBox: Sendable {
   }
 
   private static func unionDamage(
-    _ accumulated: PresentationDamage?,
-    _ next: PresentationDamage?
-  ) -> PresentationDamage? {
+    _ accumulated: HostDamage?,
+    _ next: HostDamage?
+  ) -> HostDamage? {
     guard let accumulated, let next else {
       // Either side demanding a full repaint keeps the union at full.
       return nil
     }
-    return PresentationDamage(
+    return HostDamage(
       textRows: accumulated.textRows + next.textRows,
       requiresFullTextRepaint: accumulated.requiresFullTextRepaint
         || next.requiresFullTextRepaint,
@@ -310,7 +310,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
   /// returns the union the next encode must cover.
   private static func unionAccumulatedDamage(
     _ state: inout AndroidHostSceneHostState
-  ) -> (damage: PresentationDamage?, hasDamage: Bool) {
+  ) -> (damage: HostDamage?, hasDamage: Bool) {
     guard state.hasCandidateDamage else {
       return (state.pendingDamage, state.hasPendingDamage)
     }

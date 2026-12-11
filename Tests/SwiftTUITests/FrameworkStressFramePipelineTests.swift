@@ -231,7 +231,7 @@ extension FrameworkStressFramePipelineTests {
     #expect(clean.diagnostics.work.resolvedNodesComputed == 0)
     #expect(clean.diagnostics.work.resolvedNodesReused == 0)
     #expect(clean.rasterSurface == dirty.rasterSurface)
-    #expect(clean.presentationDamage?.dirtyRows.isEmpty == true)
+    #expect(clean.hostDamage?.dirtyRows.isEmpty == true)
   }
 }
 
@@ -403,7 +403,7 @@ private func framePipelineArtifacts(
     semanticSnapshot: .init(),
     drawTree: draw(root),
     rasterSurface: .init(size: root.bounds.size, lines: [rasterLine]),
-    presentationDamage: nil,
+    artifactDamage: nil,
     drawnIdentities: drawnIdentities ?? identities(root),
     commitEffects: commitEffects,
     diagnostics: diagnostics
@@ -1654,7 +1654,7 @@ extension FrameworkStressFramePipelineTests {
     _ = try #require(retainedIndex.resolvedNode(for: dirtyIdentity))
     _ = try #require(retainedIndex.placedPath(to: dirtyIdentity))
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: rootIdentity,
       placed: current.placedTree,
       draw: current.drawTree,
@@ -1662,22 +1662,12 @@ extension FrameworkStressFramePipelineTests {
       previousDraw: previous.drawTree,
       previousSurfaceTopology: retained.previousSurfaceTopology
     )
-    let damage = try #require(plan.damage)
+    let hint = try #require(plan.hint)
 
     #expect(plan.barriers.isEmpty)
     // The dirty subtree's old (2,1 4x2) and new (7,4 3x2) extents, each with
     // the one-cell margin the renderer's half-block painters reach into.
-    #expect(
-      damage.textRows == [
-        .init(row: 0, columnRanges: [1..<7]),
-        .init(row: 1, columnRanges: [1..<7]),
-        .init(row: 2, columnRanges: [1..<7]),
-        .init(row: 3, columnRanges: [1..<11]),
-        .init(row: 4, columnRanges: [6..<11]),
-        .init(row: 5, columnRanges: [6..<11]),
-        .init(row: 6, columnRanges: [6..<11]),
-      ]
-    )
+    #expect(hint.dirtyRows == [0, 1, 2, 3, 4, 5, 6])
   }
 }
 
@@ -1736,7 +1726,7 @@ extension FrameworkStressFramePipelineTests {
       proposal: .init(width: 12, height: 5)
     )
     let retained = state.input(invalidatedIdentities: [firstIdentity, secondIdentity])
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: rootIdentity,
       placed: current.placedTree,
       draw: current.drawTree,
@@ -1744,21 +1734,11 @@ extension FrameworkStressFramePipelineTests {
       previousDraw: previous.drawTree,
       previousSurfaceTopology: retained.previousSurfaceTopology
     )
-    let damage = try #require(plan.damage)
+    let hint = try #require(plan.hint)
 
     #expect(plan.barriers.isEmpty)
-    // Both dirty siblings' extents plus their one-cell margins, unioned and
-    // normalized: overlapping spans on a row must merge into one range.
-    #expect(
-      damage.textRows == [
-        .init(row: 0, columnRanges: [0..<7]),
-        .init(row: 1, columnRanges: [0..<10]),
-        .init(row: 2, columnRanges: [0..<10]),
-        .init(row: 3, columnRanges: [0..<10]),
-        .init(row: 4, columnRanges: [3..<10]),
-      ]
-    )
-    #expect(damage.columnRanges(for: 2) == [0..<10])
+    // The union of both dirty siblings' extents and their one-cell margins.
+    #expect(hint.dirtyRows == [0, 1, 2, 3, 4])
   }
 }
 
@@ -1769,19 +1749,16 @@ extension FrameworkStressFramePipelineTests {
   func framePipeline032FullRowDominatesPartialDamageMetrics() {
     // Hypothesis: combining previous/current partial spans with a later full-row
     // contribution can retain hidden spans and undercount diagnostic coverage.
-    let graphicsA = testIdentity("FramePipeline032", "GraphicsA")
-    let graphicsB = testIdentity("FramePipeline032", "GraphicsB")
-    let damage = PresentationDamage(
+    let damage = ArtifactDamage(
       textRows: [
         .init(row: 2, columnRanges: [2..<5]),
         .init(row: 1, columnRanges: [1..<4]),
         .init(row: 3, columnRanges: [-3..<2, 2..<4, 8..<8]),
         .init(row: 2),
         .init(row: 1, columnRanges: [3..<8]),
-      ],
-      graphicsInvalidation: [graphicsA, graphicsB]
+      ]
     )
-    let diagnostics = PresentationDamageDiagnostics(
+    let diagnostics = ArtifactDamageDiagnostics(
       damage: damage,
       surfaceWidth: 10
     )
@@ -1798,7 +1775,7 @@ extension FrameworkStressFramePipelineTests {
     #expect(diagnostics.rangeAwareTextRowCount == 2)
     #expect(diagnostics.textSpanCount == 3)
     #expect(diagnostics.textCellCount == 21)
-    #expect(diagnostics.graphicsInvalidationCount == 2)
+    #expect(diagnostics.graphicsInvalidationCount == 0)
     #expect(!diagnostics.requiresFullTextRepaint)
     #expect(!diagnostics.requiresFullGraphicsReplay)
   }

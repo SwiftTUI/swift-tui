@@ -243,7 +243,7 @@ struct ScrollTranslationCandidateTests {
     session.reconcile(lastCommittedSequence: 2)
 
     #expect(session.outputTranslationCandidate(requested: candidate) == nil)
-    #expect(session.presentationDamage(requested: PresentationDamage(dirtyRows: [0])) == nil)
+    #expect(session.hostDamage(requested: HostDamage(dirtyRows: [0])) == nil)
 
     // The next plan re-arms the latch after consuming (ignoring) the stale
     // hint — from then on candidates flow again.

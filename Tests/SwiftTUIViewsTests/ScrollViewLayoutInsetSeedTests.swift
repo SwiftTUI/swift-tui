@@ -158,7 +158,7 @@ struct ScrollViewLayoutInsetSeedTests {
         bounds: .init(origin: .zero, size: firstMeasured.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
 
@@ -229,7 +229,7 @@ struct ScrollViewLayoutInsetSeedTests {
         bounds: .init(origin: .zero, size: firstMeasured.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
 

@@ -36,7 +36,7 @@ struct OffscreenFrameElisionRuntimeTests {
       semanticSnapshot: .init(),
       drawTree: DrawNode(identity: identity, bounds: .init(origin: .zero, size: .zero)),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       drawnIdentities: expected,
       commitEffects: CommitEffects(
         transaction: .init(), semanticSnapshot: .init(), lifecycle: [], handlerInstallations: []),
@@ -1865,7 +1865,7 @@ private func makeStoredArtifacts(
     semanticSnapshot: semantics,
     drawTree: draw,
     rasterSurface: .init(),
-    presentationDamage: nil,
+    artifactDamage: nil,
     drawnIdentities: [],
     commitEffects: CommitEffects(
       transaction: .init(), semanticSnapshot: semantics, lifecycle: [], handlerInstallations: []),

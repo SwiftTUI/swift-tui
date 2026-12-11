@@ -272,8 +272,8 @@
           semantics: SemanticSnapshot(),
           focusedIdentity: nil,
           rasterDamage: damageRow.map { row in
-            PresentationDamage(
-              textRows: [PresentationDamage.TextRow(row: row, columnRanges: [0..<2])]
+            HostDamage(
+              textRows: [HostDamage.TextRow(row: row, columnRanges: [0..<2])]
             )
           }
         )
@@ -334,7 +334,7 @@
     func present(
       _ sequence: SemanticFrameSequence,
       character: Character,
-      damage: PresentationDamage?
+      damage: HostDamage?
     ) throws {
       _ = try host.rasterHost.present(
         SemanticFrame(
@@ -366,7 +366,7 @@
     _ = try copyRecordBytes()
 
     let unpolledCommitCount = 10_000
-    let oneCellDamage = PresentationDamage(
+    let oneCellDamage = HostDamage(
       textRows: [.init(row: 0, columnRanges: [0..<1])]
     )
     for offset in 0..<unpolledCommitCount {
@@ -384,7 +384,7 @@
     let textRows = try #require(damage["textRows"] as? [[Any]])
 
     // D15 is refuted at implementation HEAD. Although the host's union spells
-    // the operation as array concatenation, PresentationDamage.init normalizes
+    // the operation as array concatenation, HostDamage.init normalizes
     // duplicate rows and merges overlapping column ranges on every commit.
     // The public copy seam therefore observes one grid-bounded row after 10,000
     // unpolled commits, not one retained entry per commit.

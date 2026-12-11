@@ -6,17 +6,17 @@ struct CommittedFramePresentResult {
 }
 
 extension RunLoop {
-  func presentationDamage(
+  func hostDamage(
     for artifacts: FrameArtifacts,
     convergence _: FocusSyncConvergenceState
-  ) -> PresentationDamage? {
+  ) -> HostDamage? {
     // Async acquisition may commit renderer artifacts that are later withheld
     // from the host. A host consumes damage relative to the
     // last surface that it received, so derive that contract here.
     RasterSurfaceDamageDiff.diff(
       previous: previousPresentedRasterSurface,
       current: artifacts.rasterSurface
-    )
+    ).map { HostDamage($0) }
   }
 
   func recordPresentedRasterSurface(_ surface: RasterSurface) {
@@ -25,7 +25,7 @@ extension RunLoop {
 
   func presentCommittedFrameWithDiagnosticsTiming(
     _ artifacts: FrameArtifacts,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     geometry: HostGeometryStamp? = nil,
     translationCandidate: ScrollTranslationCandidate? = nil,
     hasFrameSink: Bool,

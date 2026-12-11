@@ -96,7 +96,7 @@ public struct HostOutputMetrics: Equatable, Sendable {
 
   @_spi(Host) @_spi(Runners) public static func rasterHostMetrics(
     for surface: RasterSurface,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     bytesWritten: Int = 0,
     graphicsReplayScope: GraphicsReplayScope? = nil,
     graphicsAttachmentsReplayed: Int? = nil
@@ -197,7 +197,7 @@ package protocol DamageAwareHost: RasterHost {
   @discardableResult
   func present(
     _ surface: RasterSurface,
-    damage: PresentationDamage?
+    damage: HostDamage?
   ) throws -> HostOutputMetrics
 }
 
@@ -287,7 +287,7 @@ public struct SemanticFrame: Equatable, Sendable {
   public var raster: RasterSurface
   public var semantics: SemanticSnapshot
   public var focusedIdentity: Identity?
-  public var rasterDamage: PresentationDamage?
+  public var rasterDamage: HostDamage?
   public var preferredLayoutSize: CellSize?
 
   public init(
@@ -295,7 +295,7 @@ public struct SemanticFrame: Equatable, Sendable {
     raster: RasterSurface,
     semantics: SemanticSnapshot,
     focusedIdentity: Identity?,
-    rasterDamage: PresentationDamage? = nil,
+    rasterDamage: HostDamage? = nil,
     preferredLayoutSize: CellSize? = nil
   ) {
     self.sequence = sequence

@@ -47,7 +47,7 @@ struct TerminalOutputContractTests {
       capabilityProfile: .previewUnicode,
       graphicsCapabilities: .init(supportedProtocols: [.kitty], preferredProtocol: .kitty))
     for full in [false, true] {
-      let damage = PresentationDamage(
+      let damage = HostDamage(
         dirtyRows: [], graphicsInvalidation: full ? [] : [image.identity],
         requiresFullGraphicsReplay: full)
       let plan = planner.plan(previousSurface: surface, currentSurface: surface, damage: damage)
@@ -68,9 +68,9 @@ struct TerminalOutputContractTests {
     var session = TerminalOutputSession()
     session.lastWrittenSurface = RasterSurface(size: .init(width: 4, height: 3), lines: ["old"])
     session.requestedDamageTrustsBaseline = false
-    let requested = PresentationDamage(
+    let requested = HostDamage(
       dirtyRows: [2], requiresFullTextRepaint: true, requiresFullGraphicsReplay: true)
-    let recovered = session.presentationDamage(requested: requested)
+    let recovered = session.hostDamage(requested: requested)
     #expect(recovered?.requiresFullTextRepaint == true)
     #expect(recovered?.requiresFullGraphicsReplay == true)
     #expect(recovered?.dirtyRows == [0, 1, 2])

@@ -1044,7 +1044,7 @@ extension FrameworkStressSceneHostTests {
         generation.isMultiple(of: 2)
         ? .init(width: 10 + generation, height: 4 + generation % 3)
         : nil
-      let damage: PresentationDamage? =
+      let damage: HostDamage? =
         generation.isMultiple(of: 3)
         ? .init(textRows: [.init(row: generation % 4, columnRanges: [0..<(1 + generation % 6)])])
         : nil

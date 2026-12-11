@@ -24,7 +24,7 @@ import SwiftTUICore
   ///
   /// Baseline semantics reuse ``TerminalOutputSession`` faithfully: the
   /// planner diffs against `lastWrittenSurface` and the damage hint flows
-  /// through `presentationDamage(requested:)`. The sink is synchronous, so
+  /// through `hostDamage(requested:)`. The sink is synchronous, so
   /// every emission "reaches the terminal": the prepared surface becomes the
   /// written baseline immediately, no frame can drop, and the trust latch
   /// never trips. That matches the run loop's previously-presented damage
@@ -99,7 +99,7 @@ import SwiftTUICore
     @discardableResult
     public func present(
       _ surface: RasterSurface,
-      damage: PresentationDamage?
+      damage: HostDamage?
     ) throws -> HostOutputMetrics {
       let preparedSurface = imageRenderer.preparedSurface(
         for: surface,
@@ -121,7 +121,7 @@ import SwiftTUICore
       ).plan(
         previousSurface: outputSession.previousSurface,
         currentSurface: preparedSurface,
-        damage: outputSession.presentationDamage(requested: damage),
+        damage: outputSession.hostDamage(requested: damage),
         translationCandidate: scrollRegionEmissionEnabled ? translationCandidate : nil
       )
       outputSession.requestedDamageTrustsBaseline = true

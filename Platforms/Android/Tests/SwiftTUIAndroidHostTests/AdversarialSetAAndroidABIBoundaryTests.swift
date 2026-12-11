@@ -281,7 +281,7 @@
           sequence: sequence, raster: RasterSurface(size: .init(width: 4, height: 2), lines: lines),
           semantics: .init(), focusedIdentity: nil,
           rasterDamage: damageRow.map {
-            PresentationDamage(textRows: [.init(row: $0, columnRanges: [0..<4])])
+            HostDamage(textRows: [.init(row: $0, columnRanges: [0..<4])])
           }))
       #expect(host.latestFrame?.sequence == sequence)
     }

@@ -64,7 +64,7 @@ struct RasterizerOffsetDamageTests {
       offsetTree(childText: "NEW"),
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(textRows: [.init(row: 10, columnRanges: [0..<3])])
+      reuseHint: .init(dirtyRows: [10])
     )
 
     // Before the fix the wrapper was culled on its own row-0 bounds, so the
@@ -116,7 +116,7 @@ struct RasterizerOffsetDamageTests {
       children: [wrapper]
     )
     let result = Rasterizer().rasterizeCollectingVisibleIdentities(
-      root, minimumSize: .zero, previousSurface: nil, damage: nil)
+      root, minimumSize: .zero, previousSurface: nil, reuseHint: nil)
     if explicitlyClipped {
       #expect(!result.surface.lines.contains("NEW"))
       #expect(!result.visibleIdentities.contains(testIdentity("offset-wrapper", "child")))

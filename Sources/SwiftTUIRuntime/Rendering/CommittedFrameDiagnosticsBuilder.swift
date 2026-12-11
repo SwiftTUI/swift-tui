@@ -30,7 +30,7 @@ extension CommittedFrameArtifactBuilder {
       invalidatedIdentities: input.draft.frameContext.invalidatedIdentities,
       resolveWork: input.draft.resolveContext.resolveWorkMetricsRecorder?.snapshot,
       layoutWork: input.tail.diagnostics.layoutWork,
-      presentationDamage: input.tail.presentationDamage,
+      artifactDamage: input.tail.artifactDamage,
       rasterSurfaceWidth: input.tail.raster.size.width,
       phaseTimings: input.phaseTimings,
       headTimings: input.headTimings,

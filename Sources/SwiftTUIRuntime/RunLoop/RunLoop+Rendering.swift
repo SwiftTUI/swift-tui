@@ -419,7 +419,7 @@ extension RunLoop {
     appliedHostGeometry = acquisition.geometry
     let presentResult = try presentCommittedFrameWithDiagnosticsTiming(
       artifacts,
-      damage: presentationDamage(for: artifacts, convergence: convergence),
+      damage: hostDamage(for: artifacts, convergence: convergence),
       geometry: acquisition.geometry,
       translationCandidate: presentScrollTranslationCandidate(
         committed: artifacts.committedScrollTranslation,

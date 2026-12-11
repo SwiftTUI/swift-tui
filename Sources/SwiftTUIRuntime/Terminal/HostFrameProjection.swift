@@ -49,7 +49,7 @@ package struct HostFrameProjection: Equatable, Sendable {
   package var focusedIdentity: Identity?
 
   /// Per-frame raster damage relative to the previous committed frame.
-  package var rasterDamage: PresentationDamage?
+  package var rasterDamage: HostDamage?
 
   /// Projects `frame` for host serialization. The single seam through which both
   /// host encoders read frame/semantic data.

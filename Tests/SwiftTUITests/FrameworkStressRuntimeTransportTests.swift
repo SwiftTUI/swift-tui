@@ -57,7 +57,7 @@ extension FrameworkStressRuntimeTransportTests {
       size: .init(width: 10, height: 1),
       lines: ["abXdefgYij"]
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [.init(row: 0, columnRanges: [7..<8, 2..<3])]
     )
 
@@ -208,7 +208,7 @@ extension FrameworkStressRuntimeTransportTests {
       size: .init(width: 12, height: 3),
       lines: ["alpha", "bravo", "charlie"]
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [.init(row: 1, columnRanges: [1..<5])]
     )
 

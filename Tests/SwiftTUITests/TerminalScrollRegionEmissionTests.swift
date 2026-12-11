@@ -58,7 +58,7 @@ struct TerminalScrollRegionEmissionTests {
   private static func plan(
     previous: RasterSurface = previousSurface,
     current: RasterSurface,
-    damage: PresentationDamage? = nil,
+    damage: HostDamage? = nil,
     candidate: ScrollTranslationCandidate?,
     capabilityProfile: TerminalCapabilityProfile = scrollRegionProfile
   ) -> TerminalOutputPlan {
@@ -254,7 +254,7 @@ struct TerminalScrollRegionEmissionTests {
     )
     let plan = Self.plan(
       current: current,
-      damage: PresentationDamage(dirtyRows: [0, 2, 3, 4, 5, 6]),
+      damage: HostDamage(dirtyRows: [0, 2, 3, 4, 5, 6]),
       candidate: Self.candidate(dy: -1)
     )
 
@@ -281,7 +281,7 @@ struct TerminalScrollRegionEmissionTests {
       current: current,
       // The hint claims only rows 5 and 6 changed — true against the
       // unshifted baseline, incomplete under translation.
-      damage: PresentationDamage(dirtyRows: [5, 6]),
+      damage: HostDamage(dirtyRows: [5, 6]),
       candidate: Self.candidate(dy: -1)
     )
 
@@ -328,7 +328,7 @@ struct TerminalScrollRegionEmissionTests {
       current: current,
       // Narrow hinted ranges: one cell on each band row (5 of the band's 60
       // cells) — well below the 15% band share the pre-gate requires.
-      damage: PresentationDamage(
+      damage: HostDamage(
         textRows: (2..<7).map { .init(row: $0, columnRanges: [5..<6]) }
       ),
       candidate: Self.candidate(dy: -1)
@@ -451,7 +451,7 @@ struct TerminalScrollRegionEmissionTests {
     // identity provenance this shape stays on the plain diff (R2.3's
     // deliberate forfeit). Identity rows are proven for free, so the region
     // is attempted and emitted.
-    let narrowHint = PresentationDamage(textRows: [.init(row: 6, columnRanges: [0..<7])])
+    let narrowHint = HostDamage(textRows: [.init(row: 6, columnRanges: [0..<7])])
     let plan = Self.plan(
       current: current,
       damage: narrowHint,
@@ -469,7 +469,7 @@ struct TerminalScrollRegionEmissionTests {
     let current = Self.surface(
       bandRows: ["item 11", "item 12", "item 13", "item 14", "item 15"]
     )
-    let narrowHint = PresentationDamage(textRows: [.init(row: 6, columnRanges: [0..<7])])
+    let narrowHint = HostDamage(textRows: [.init(row: 6, columnRanges: [0..<7])])
     let plan = Self.plan(
       current: current,
       damage: narrowHint,
@@ -490,7 +490,7 @@ struct TerminalScrollRegionEmissionTests {
     current.cells[4] = selected.cells[4]
     let plan = Self.plan(
       current: current,
-      damage: PresentationDamage(dirtyRows: [4, 6]),
+      damage: HostDamage(dirtyRows: [4, 6]),
       candidate: Self.candidate(dy: -1)
     )
     let region = try #require(plan.scrollRegion)

@@ -681,7 +681,7 @@ private final class TextInputRuntimeTerminalHost: TerminalHost,
 }
 
 extension TextInputRuntimeTerminalHost: DamageAwareHost {
-  func present(_ surface: RasterSurface, damage _: PresentationDamage?) throws
+  func present(_ surface: RasterSurface, damage _: HostDamage?) throws
     -> HostOutputMetrics
   {
     try present(surface)

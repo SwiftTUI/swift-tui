@@ -846,7 +846,7 @@ forward-looking. The rows below describe only the state at this package's
 
 The Stage SV investigation also tested the claimed unbounded Android damage
 union. That claim is **refuted**, not a current gap:
-`PresentationDamage` normalizes duplicate rows and overlapping ranges during
+`HostDamage` normalizes duplicate rows and overlapping ranges during
 construction. After 10,000 unpolled one-cell commits, the public copy seam
 still emitted one row and one range. There is no required S3c stage unless
 different evidence establishes a separate bound problem.
@@ -903,7 +903,7 @@ The principal Swift sources for this contract are:
 - `Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostServer.swift`
 - `Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostSceneHost.swift`
 - `Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostABI.swift`
-- `Sources/SwiftTUICore/Commit/PresentationDamage.swift`
+- `Sources/SwiftTUICore/Commit/HostDamage.swift`
 
 Consumer behavior is implemented in the sibling repositories by
 `swift-tui-web/packages/web/src/WebHostSurfaceTransport.ts`, its DOM and canvas

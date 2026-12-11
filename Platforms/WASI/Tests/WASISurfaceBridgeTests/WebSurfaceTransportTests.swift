@@ -63,7 +63,7 @@
         outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
         renderStyle: .init(appearance: .fallback)
       )
-      let damage = PresentationDamage(
+      let damage = HostDamage(
         textRows: [.init(row: 1, columnRanges: [0..<1])]
       )
 
@@ -149,7 +149,7 @@
             raster: Self.changedSurface(),
             semantics: .init(),
             focusedIdentity: nil,
-            rasterDamage: PresentationDamage(textRows: [.init(row: 1, columnRanges: [0..<1])])
+            rasterDamage: HostDamage(textRows: [.init(row: 1, columnRanges: [0..<1])])
           )
         )
         pipe.fileHandleForWriting.closeFile()
@@ -176,7 +176,7 @@
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
           Self.basicSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 1, columnRanges: [0..<1])]),
+          damage: HostDamage(textRows: [.init(row: 1, columnRanges: [0..<1])]),
           state: &state
         )
       )
@@ -194,14 +194,14 @@
       let first = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
           Self.imageSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
       let second = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
           Self.imageSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -224,7 +224,7 @@
       var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
       _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
 
-      let damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
+      let damage = HostDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
           Self.changedSurface(),
@@ -266,7 +266,7 @@
           raster: Self.changedSurface(),
           semantics: .init(),
           focusedIdentity: nil,
-          rasterDamage: PresentationDamage(textRows: [.init(row: 1)])
+          rasterDamage: HostDamage(textRows: [.init(row: 1)])
         )
       )
       transport.requestResync(.init(scope: .keyframe))
@@ -276,7 +276,7 @@
           raster: Self.changedSurface(),
           semantics: .init(),
           focusedIdentity: nil,
-          rasterDamage: PresentationDamage(textRows: [.init(row: 1)])
+          rasterDamage: HostDamage(textRows: [.init(row: 1)])
         )
       )
       pipe.fileHandleForWriting.closeFile()
@@ -302,7 +302,7 @@
       let delta = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
           Self.changedSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])]),
+          damage: HostDamage(textRows: [.init(row: 1, columnRanges: [1..<2])]),
           state: &state
         )
       )
@@ -320,7 +320,7 @@
     func deltaEnabledEncoderEmitsDuplicateDamagedRowsOnce() throws {
       var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
       _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
-      var damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
+      var damage = HostDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
       damage.textRows.append(.init(row: 1, columnRanges: [0..<1]))
 
       let frame = try Self.decodedSurfaceFrame(
@@ -342,7 +342,7 @@
       _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
-          Self.changedSurface(), damage: PresentationDamage(textRows: [.init(row: row)]),
+          Self.changedSurface(), damage: HostDamage(textRows: [.init(row: row)]),
           state: &state
         )
       )
@@ -358,7 +358,7 @@
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
           Self.changedSurface(),
-          damage: PresentationDamage(
+          damage: HostDamage(
             textRows: [.init(row: 1, columnRanges: [1..<2])],
             requiresFullTextRepaint: true
           ),
@@ -379,7 +379,7 @@
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
           Self.wideSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -394,7 +394,7 @@
     func deltaFrameIsSmallerThanEquivalentFullFrameForOneDirtyRow() throws {
       let base = Self.largeSurface(dirtyRowText: "unchanged")
       let changed = Self.largeSurface(dirtyRowText: "changed  ")
-      let damage = PresentationDamage(textRows: [.init(row: 5, columnRanges: [0..<8])])
+      let damage = HostDamage(textRows: [.init(row: 5, columnRanges: [0..<8])])
       var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
       _ = WebSurfaceFrameEncoder.encode(base, state: &state)
 
@@ -408,7 +408,7 @@
     func belowBudgetDeltaKeepsEstablishedByteShape() {
       var state = WebSurfaceFrameEncodingState(deltaEnabled: true, epochID: 1)
       _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
-      let damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
+      let damage = HostDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
 
       let output = WebSurfaceFrameEncoder.encode(
         Self.changedSurface(),
@@ -501,7 +501,7 @@
           sequence: 2,
           semanticSnapshot: nil,
           focusedIdentity: nil,
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -524,7 +524,7 @@
           sequence: 3,
           semanticSnapshot: nil,
           focusedIdentity: nil,
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -559,7 +559,7 @@
           sequence: 2,
           semanticSnapshot: nil,
           focusedIdentity: nil,
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -574,7 +574,7 @@
     @Test("300 animated 80x24 frames keep style epochs and record bytes bounded")
     func animatedFramesKeepStyleEpochsAndRecordBytesBounded() throws {
       let size = CellSize(width: 80, height: 24)
-      let damage = PresentationDamage(
+      let damage = HostDamage(
         textRows: (0..<size.height).map { .init(row: $0) }
       )
       var state = HostWireEncodingState(deltaEnabled: true)
@@ -612,7 +612,7 @@
       let size = CellSize(width: 80, height: 24)
       let frameCount = 300
       let styledCellCount = 200
-      let damage = PresentationDamage(
+      let damage = HostDamage(
         textRows: [
           .init(row: 0, columnRanges: [0..<80]),
           .init(row: 1, columnRanges: [0..<80]),
@@ -692,7 +692,7 @@
 
       _ = WebSurfaceFrameEncoder.encode(
         Self.singleCellSurface(size: resizedSize, style: Self.wireStyle(identifier: 20_000)),
-        damage: PresentationDamage(textRows: [.init(row: 0)]),
+        damage: HostDamage(textRows: [.init(row: 0)]),
         state: &state
       )
 
@@ -1152,12 +1152,12 @@
       #expect(state.knownImageIDs.count == 300)
     }
 
-    @Test("encoder emits presentation damage for browser partial redraws")
-    func encoderEmitsPresentationDamage() throws {
+    @Test("encoder emits host damage for browser partial redraws")
+    func encoderEmitsHostDamage() throws {
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
           Self.basicSurface(),
-          damage: PresentationDamage(
+          damage: HostDamage(
             textRows: [
               .init(row: 1, columnRanges: [0..<1, 1..<2])
             ]

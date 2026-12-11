@@ -78,8 +78,8 @@ struct HostWireSchemaContractTests {
         )
       ),
       ("FocusPresentation", FocusPresentation.none),
-      ("PresentationDamage", PresentationDamage()),
-      ("PresentationDamage.TextRow", PresentationDamage.TextRow(row: 0)),
+      ("HostDamage", HostDamage()),
+      ("HostDamage.TextRow", HostDamage.TextRow(row: 0)),
     ]
   }
 

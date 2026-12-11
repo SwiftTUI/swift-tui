@@ -138,7 +138,7 @@ struct AdversarialSetARenderTests {
           commands: [text("ABCDEF", in: bounds)]),
       ])
     let result = Rasterizer().rasterizeCollectingVisibleIdentities(
-      node, minimumSize: bounds.size, previousSurface: nil, damage: nil)
+      node, minimumSize: bounds.size, previousSurface: nil, reuseHint: nil)
     #expect(result.surface.lines == [" BCDE"])
     #expect(!result.visibleIdentities.contains(testIdentity("setA133", "hidden")))
     #expect(result.visibleIdentities.contains(testIdentity("setA133", "visible")))
@@ -320,7 +320,7 @@ struct AdversarialSetARenderTests {
     let priorSurface = rasterizer.rasterize(previous)
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       current, minimumSize: bounds.size, previousSurface: priorSurface,
-      damage: .init(dirtyRows: [1]))
+      reuseHint: .init(dirtyRows: [1]))
     #expect(result.path == .incremental)
     #expect(result.surface == rasterizer.rasterize(current))
     #expect(result.surface.imageAttachments.isEmpty)
@@ -347,7 +347,7 @@ struct AdversarialSetARenderTests {
     let rasterizer = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       current, minimumSize: bounds.size, previousSurface: rasterizer.rasterize(previous),
-      damage: .init(dirtyRows: [0, 3]))
+      reuseHint: .init(dirtyRows: [0, 3]))
     #expect(result.path == .incremental)
     #expect(result.surface == rasterizer.rasterize(current))
     #expect(result.surface.cells[0].allSatisfy { $0 == .empty })
@@ -364,7 +364,7 @@ struct AdversarialSetARenderTests {
     let rasterizer = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       current, minimumSize: bounds.size, previousSurface: rasterizer.rasterize(previous),
-      damage: .init(dirtyRows: [1]))
+      reuseHint: .init(dirtyRows: [1]))
     #expect(result.path == .incremental)
     #expect(result.surface == rasterizer.rasterize(current))
     #expect(result.surface.cells[1][1].character == "界")
@@ -388,7 +388,7 @@ struct AdversarialSetARenderTests {
     #expect(previous.lines == current.lines)
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [.init(row: 0, columnRanges: [1..<3])]))
+        == ArtifactDamage(textRows: [.init(row: 0, columnRanges: [1..<3])]))
   }
 
   @Test("set A 147: shifted wide glyph damage merges overlapping spans without filling gaps")
@@ -398,7 +398,7 @@ struct AdversarialSetARenderTests {
     let current = RasterSurface(size: size, lines: ["A 界BC!D"])
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [.init(row: 0, columnRanges: [1..<4, 6..<7])]))
+        == ArtifactDamage(textRows: [.init(row: 0, columnRanges: [1..<4, 6..<7])]))
   }
 
   @Test("set A 148: translucent background composition is independent of source color encoding")

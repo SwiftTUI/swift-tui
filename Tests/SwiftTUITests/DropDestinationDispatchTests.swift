@@ -338,7 +338,7 @@ private final class DropDispatchTerminalHost: TerminalHost {
 }
 
 extension DropDispatchTerminalHost: DamageAwareHost {
-  func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
+  func present(_ surface: RasterSurface, damage: HostDamage?) throws
     -> HostOutputMetrics
   {
     try present(surface)

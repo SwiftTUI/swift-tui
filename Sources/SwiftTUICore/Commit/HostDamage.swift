@@ -1,72 +1,10 @@
-public struct PresentationDamageDiagnostics: Equatable, Sendable {
-  public var textRowCount: Int
-  public var rangeAwareTextRowCount: Int
-  public var textSpanCount: Int
-  public var textCellCount: Int
-  public var graphicsInvalidationCount: Int
-  public var requiresFullTextRepaint: Bool
-  public var requiresFullGraphicsReplay: Bool
-
-  public init(
-    textRowCount: Int = 0,
-    rangeAwareTextRowCount: Int = 0,
-    textSpanCount: Int = 0,
-    textCellCount: Int = 0,
-    graphicsInvalidationCount: Int = 0,
-    requiresFullTextRepaint: Bool = false,
-    requiresFullGraphicsReplay: Bool = false
-  ) {
-    self.textRowCount = max(0, textRowCount)
-    self.rangeAwareTextRowCount = max(0, rangeAwareTextRowCount)
-    self.textSpanCount = max(0, textSpanCount)
-    self.textCellCount = max(0, textCellCount)
-    self.graphicsInvalidationCount = max(0, graphicsInvalidationCount)
-    self.requiresFullTextRepaint = requiresFullTextRepaint
-    self.requiresFullGraphicsReplay = requiresFullGraphicsReplay
-  }
-}
-
-extension PresentationDamageDiagnostics {
-  package init(
-    damage: PresentationDamage,
-    surfaceWidth: Int
-  ) {
-    let clampedSurfaceWidth = max(0, surfaceWidth)
-    var rangeAwareTextRowCount = 0
-    var textSpanCount = 0
-    var textCellCount = 0
-
-    for textRow in damage.textRows {
-      if textRow.columnRanges.isEmpty {
-        textSpanCount += 1
-        textCellCount += clampedSurfaceWidth
-        continue
-      }
-
-      rangeAwareTextRowCount += 1
-      textSpanCount += textRow.columnRanges.count
-      textCellCount += textRow.columnRanges.reduce(0) { partial, range in
-        partial + max(0, range.upperBound - range.lowerBound)
-      }
-    }
-
-    self.init(
-      textRowCount: damage.textRows.count,
-      rangeAwareTextRowCount: rangeAwareTextRowCount,
-      textSpanCount: textSpanCount,
-      textCellCount: textCellCount,
-      graphicsInvalidationCount: damage.graphicsInvalidation.count,
-      requiresFullTextRepaint: damage.requiresFullTextRepaint,
-      requiresFullGraphicsReplay: damage.requiresFullGraphicsReplay
-    )
-  }
-}
-/// Optional retained-frame presentation damage produced by the renderer.
+/// The rows in which a frame differs from the frame that the host was last
+/// given.
 ///
 /// Hosts can use this value to avoid repainting a full ``RasterSurface``.
 /// The previous submitted frame must remain compatible.
 /// A `nil` damage value means that the host must treat the frame as a full repaint.
-public struct PresentationDamage: Equatable, Sendable {
+public struct HostDamage: Equatable, Sendable {
   /// A dirty text row and the column ranges changed within that row.
   ///
   /// An empty ``columnRanges`` array means the entire row is dirty.
@@ -79,7 +17,7 @@ public struct PresentationDamage: Equatable, Sendable {
       columnRanges: [Range<Int>] = []
     ) {
       self.row = row
-      self.columnRanges = PresentationDamage.normalizeColumnRanges(columnRanges)
+      self.columnRanges = HostDamage.normalizeColumnRanges(columnRanges)
     }
   }
 
@@ -133,7 +71,7 @@ public struct PresentationDamage: Equatable, Sendable {
     requiresFullTextRepaint: Bool = false,
     requiresFullGraphicsReplay: Bool = false
   ) {
-    self.textRows = PresentationDamage.normalizeTextRows(textRows)
+    self.textRows = HostDamage.normalizeTextRows(textRows)
     self.graphicsInvalidation = graphicsInvalidation
     self.requiresFullTextRepaint = requiresFullTextRepaint
     self.requiresFullGraphicsReplay = requiresFullGraphicsReplay
@@ -147,7 +85,7 @@ public struct PresentationDamage: Equatable, Sendable {
     textRows.first { $0.row == row }?.columnRanges
   }
 
-  private static func normalizeTextRows(
+  package static func normalizeTextRows(
     _ textRows: [TextRow]
   ) -> [TextRow] {
     var groupedRanges: [Int: [Range<Int>]] = [:]

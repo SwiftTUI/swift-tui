@@ -76,8 +76,8 @@ struct HostFrameProjectionContractTests {
         ]
       ),
       focusedIdentity: focused,
-      rasterDamage: PresentationDamage(
-        textRows: [PresentationDamage.TextRow(row: 1, columnRanges: [0..<2])]
+      rasterDamage: HostDamage(
+        textRows: [HostDamage.TextRow(row: 1, columnRanges: [0..<2])]
       ),
       preferredLayoutSize: CellSize(width: 9, height: 8)
     )

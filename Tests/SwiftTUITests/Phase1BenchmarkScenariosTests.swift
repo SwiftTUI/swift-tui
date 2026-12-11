@@ -425,7 +425,7 @@ private final class BenchmarkHarness {
     let artifacts = renderer.render(view, context: context)
     let presentation = try host.present(
       artifacts.rasterSurface,
-      damage: artifacts.presentationDamage
+      damage: artifacts.hostDamage
     )
     try host.drainPendingOutput()
     return BenchmarkFrame(

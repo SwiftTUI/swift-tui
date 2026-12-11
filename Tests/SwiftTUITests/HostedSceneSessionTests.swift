@@ -475,7 +475,7 @@ struct HostedSceneSessionTests {
         == RasterSurfaceDamageDiff.diff(
           previous: previous.raster,
           current: second.raster
-        )
+        ).map { HostDamage($0) }
     )
 
     let stopExitReason = try await session.stopAndWait()
@@ -683,7 +683,7 @@ private final class SemanticFrameRecorder {
       surface: RasterSurface,
       snapshot: SemanticSnapshot,
       focused: Identity?,
-      damage: PresentationDamage?
+      damage: HostDamage?
     )] =
       []
 

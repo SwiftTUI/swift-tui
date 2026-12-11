@@ -163,7 +163,7 @@ struct TerminalOutputPlanner {
   func plan(
     previousSurface: RasterSurface?,
     currentSurface: RasterSurface,
-    damage: PresentationDamage? = nil,
+    damage: HostDamage? = nil,
     translationCandidate: ScrollTranslationCandidate? = nil
   ) -> TerminalOutputPlan {
     guard damage?.requiresFullTextRepaint != true,
@@ -239,7 +239,7 @@ struct TerminalOutputPlanner {
   }
 
   private func rowsToDiff(
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     rowCount: Int
   ) -> [Int] {
     if let damage {
@@ -255,7 +255,7 @@ struct TerminalOutputPlanner {
     rows: [Int],
     previousSurface: RasterSurface,
     currentSurface: RasterSurface,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     renderer: TerminalSurfaceRenderer,
     to rowBatches: inout [TerminalOutputPlan.RowBatch]
   ) {
@@ -314,7 +314,7 @@ struct TerminalOutputPlanner {
     for candidate: ScrollTranslationCandidate,
     previousSurface: RasterSurface,
     currentSurface: RasterSurface,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     renderer: TerminalSurfaceRenderer,
     rowCount: Int
   ) -> TerminalOutputPlan? {
@@ -490,7 +490,7 @@ struct TerminalOutputPlanner {
   /// compares against. A dirty row without column ranges is a full-row
   /// repaint.
   private func hintedCellCount(
-    damage: PresentationDamage,
+    damage: HostDamage,
     bandRows: Range<Int>,
     surfaceWidth: Int
   ) -> Int {
@@ -571,7 +571,7 @@ struct TerminalOutputPlanner {
     previousAttachments: [RasterImageAttachment],
     currentAttachments: [RasterImageAttachment],
     dirtyRows: Set<Int>,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     supportsIncrementalGraphicsReplay: Bool
   ) -> TerminalOutputPlan.GraphicsReplayPlan {
     guard supportsIncrementalGraphicsReplay else {

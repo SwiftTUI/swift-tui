@@ -28,7 +28,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       damage
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 3, columnRanges: [2..<6]),
           .init(row: 4, columnRanges: [2..<6]),
         ])
@@ -48,7 +48,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: surface, current: surface)
-        == PresentationDamage(textRows: [])
+        == ArtifactDamage(textRows: [])
     )
   }
 
@@ -59,7 +59,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 0, columnRanges: [2..<4])
         ])
     )
@@ -78,7 +78,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 0, columnRanges: [1..<3])
         ])
     )
@@ -91,7 +91,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 0, columnRanges: [1..<3])
         ])
     )
@@ -139,7 +139,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 1, columnRanges: [1..<3]),
           .init(row: 2, columnRanges: [1..<3, 4..<6]),
         ])
@@ -183,7 +183,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 1, columnRanges: [1..<3]),
           .init(row: 2, columnRanges: [1..<3]),
         ])
@@ -239,7 +239,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 1, columnRanges: [1..<3]),
           .init(row: 2, columnRanges: [1..<3]),
         ])
@@ -271,7 +271,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [])
+        == ArtifactDamage(textRows: [])
     )
   }
 
@@ -305,7 +305,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [])
+        == ArtifactDamage(textRows: [])
     )
   }
 
@@ -340,7 +340,7 @@ struct RasterSurfaceDamageDiffTests {
     // its own bounds — not the union of every layer on the surface.
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 1, columnRanges: [0..<2])
         ])
     )
@@ -382,7 +382,7 @@ struct RasterSurfaceDamageDiffTests {
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
-        == PresentationDamage(textRows: [
+        == ArtifactDamage(textRows: [
           .init(row: 0, columnRanges: [2..<3, 0..<1, 0..<1, 2..<3])
         ])
     )

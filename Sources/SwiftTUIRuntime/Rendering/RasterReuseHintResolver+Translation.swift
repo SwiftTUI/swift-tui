@@ -13,7 +13,7 @@ import SwiftTUICore
 // to the translated cells. Everything the walk cannot prove is *tainted* —
 // moved onto the ordinary repaint path — so a wrong hypothesis costs
 // performance, never correctness; the F13 oracle sits on top unchanged.
-extension FrameTailPresentationDamageResolver {
+extension RasterReuseHintResolver {
   /// Produces the raster blit plan for a committed translation candidate, or
   /// `nil` when the walk cannot serve any band row.
   ///

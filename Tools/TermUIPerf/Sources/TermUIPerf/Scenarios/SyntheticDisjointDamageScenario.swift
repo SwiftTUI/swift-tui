@@ -25,7 +25,7 @@ import Observation
 /// existence it reported *no* difference across the span-cull A/B, because the
 /// runtime never reached the incremental rasterizer at all: every frame of
 /// every scenario barriered out of damage production, so
-/// `FrameTailPresentationDamageResolver` returned `damage: nil` and the tail
+/// `RasterReuseHintResolver` returned no hint and the tail
 /// took the fresh-raster path. Two things were wrong — `placedPath` climbed the
 /// purely lexical `Identity.parent` chain and so ran off the top of any real
 /// app's placed tree, and the damage model itself keyed on the subtree extents
@@ -118,7 +118,7 @@ public struct SyntheticDisjointDamageScenario: PerfScenario {
 /// ancestor.
 ///
 /// Damage production keys on the **subtree extent of each directly-invalidated
-/// identity** (`FrameTailPresentationDamageResolver`). A `@State` hoisted above
+/// identity** (`RasterReuseHintResolver`). A `@State` hoisted above
 /// both counters invalidates that ancestor, whose subtree spans the whole
 /// screen — one screen-wide damage region with no clean gap, and nothing for
 /// any cull to skip. Observing the same value from two independent leaves makes

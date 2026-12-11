@@ -15,7 +15,7 @@
     let height = 4
     let expectedMaximumRangesPerRow = (width + 1) / 2
     let checkerboardRanges = stride(from: 0, to: width, by: 2).map { $0..<($0 + 1) }
-    let checkerboardDamage = PresentationDamage(
+    let checkerboardDamage = HostDamage(
       textRows: (0..<height).map {
         .init(row: $0, columnRanges: checkerboardRanges)
       }
@@ -98,7 +98,7 @@
     width: Int,
     height: Int,
     character: Character,
-    damage: PresentationDamage?
+    damage: HostDamage?
   ) throws {
     let cells = Array(
       repeating: Array(repeating: RasterCell(character: character), count: width),

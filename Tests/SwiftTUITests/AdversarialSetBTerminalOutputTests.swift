@@ -41,7 +41,7 @@ struct AdversarialSetBTerminalOutputTests {
     let before = controller.writes.count
     let metrics = try (host as any DamageAwareHost).present(
       surface(["ALPHA", "SAME"], width: 8, height: 2),
-      damage: PresentationDamage(requiresFullTextRepaint: true))
+      damage: HostDamage(requiresFullTextRepaint: true))
     try host.drainPendingOutput()
     let written = controller.writes.dropFirst(before).joined()
     do {
@@ -51,7 +51,7 @@ struct AdversarialSetBTerminalOutputTests {
     let afterHint = controller.writes.count
     _ = try (host as any DamageAwareHost).present(
       surface(["omega", "SAME"], width: 8, height: 2),
-      damage: PresentationDamage(dirtyRows: [0, 1]))
+      damage: HostDamage(dirtyRows: [0, 1]))
     try host.drainPendingOutput()
     let repainted = controller.writes.dropFirst(afterHint).joined()
     #expect(
@@ -169,7 +169,7 @@ struct AdversarialSetBTerminalOutputTests {
       planner.plan(
         previousSurface: RasterSurface(size: .init(width: 4, height: 1), cells: [previous]),
         currentSurface: RasterSurface(size: .init(width: 4, height: 1), cells: [current]),
-        damage: PresentationDamage(textRows: [.init(row: 0, columnRanges: [hint])])
+        damage: HostDamage(textRows: [.init(row: 0, columnRanges: [hint])])
       ).rowBatches.first
     }
     let wholeGlyph = try #require(plan(hint: 1..<3), "a hint over the whole glyph repaints it")

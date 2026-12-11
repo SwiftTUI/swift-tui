@@ -404,7 +404,7 @@ private final class GalleryStyleTerminalHost: TerminalHost {
 }
 
 extension GalleryStyleTerminalHost: DamageAwareHost {
-  func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
+  func present(_ surface: RasterSurface, damage: HostDamage?) throws
     -> HostOutputMetrics
   {
     try present(surface)

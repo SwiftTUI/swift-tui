@@ -206,7 +206,7 @@ import Testing
   }
 
   @Test func rendererDamageIsClippedAndDeduplicatedBeforeWireEncoding() throws {
-    var damage = PresentationDamage(textRows: [.init(row: 0, columnRanges: [-10..<100])])
+    var damage = HostDamage(textRows: [.init(row: 0, columnRanges: [-10..<100])])
     damage.textRows.append(.init(row: 0, columnRanges: [0..<1]))
     damage.textRows.append(.init(row: 99))
     let normalized = try #require(

@@ -95,10 +95,10 @@ struct PerfTerminalHostTests {
       size: CellSize(width: 6, height: 2),
       lines: ["ABCDEF", "stable"]
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [
-        PresentationDamage.TextRow(row: 0, columnRanges: [2..<4]),
-        PresentationDamage.TextRow(row: 1),
+        HostDamage.TextRow(row: 0, columnRanges: [2..<4]),
+        HostDamage.TextRow(row: 1),
       ]
     )
 
@@ -149,7 +149,7 @@ struct PerfTerminalHostTests {
         size: CellSize(width: 8, height: 3),
         lines: ["alpXa", "bravo", "charlie"]
       ),
-      damage: PresentationDamage(dirtyRows: [0])
+      damage: HostDamage(dirtyRows: [0])
     )
     #expect(secondMetrics.strategy == .incremental)
     #expect(secondMetrics.linesTouched == 1)
@@ -165,7 +165,7 @@ struct PerfTerminalHostTests {
         size: CellSize(width: 8, height: 3),
         lines: ["alpYa", "brZvo", "charlie"]
       ),
-      damage: PresentationDamage(dirtyRows: [0, 1])
+      damage: HostDamage(dirtyRows: [0, 1])
     )
     #expect(thirdMetrics.strategy == .incremental)
     #expect(thirdMetrics.linesTouched == 2)
@@ -178,7 +178,7 @@ struct PerfTerminalHostTests {
         size: CellSize(width: 8, height: 3),
         lines: ["alpYa", "brZvo", "charlie"]
       ),
-      damage: PresentationDamage(dirtyRows: [])
+      damage: HostDamage(dirtyRows: [])
     )
     #expect(idleMetrics.bytesWritten == 0)
     #expect(!idleMetrics.usedSynchronizedOutput)

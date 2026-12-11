@@ -347,7 +347,7 @@ struct PerTickPresentCadenceTests {
     #expect(rows.allSatisfy { $0["drop_decision"] != "drop_visual_only" })
     #expect(
       rows.contains { row in
-        (row["drop_blockers"] ?? "").contains("undeliveredPresentationDamage")
+        (row["drop_blockers"] ?? "").contains("undeliveredHostDamage")
       }
     )
   }

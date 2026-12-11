@@ -14,7 +14,7 @@ extension RunLoop {
 
   package func presentCommittedFrame(
     _ artifacts: FrameArtifacts,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     geometry: HostGeometryStamp? = nil
   ) throws -> HostOutputMetrics {
     if runtimeConfiguration.output == .json {
@@ -46,7 +46,7 @@ extension RunLoop {
   }
 
   private func presentSurfaceFrame(
-    _ artifacts: FrameArtifacts, damage: PresentationDamage?, geometry: HostGeometryStamp?
+    _ artifacts: FrameArtifacts, damage: HostDamage?, geometry: HostGeometryStamp?
   ) throws -> HostOutputMetrics {
     if let semanticFrameHost =
       host as? any SemanticFrameHost

@@ -589,7 +589,7 @@ private final class KeyCommandTerminalHost: TerminalHost {
 }
 
 extension KeyCommandTerminalHost: DamageAwareHost {
-  func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
+  func present(_ surface: RasterSurface, damage: HostDamage?) throws
     -> HostOutputMetrics
   {
     try present(surface)

@@ -112,7 +112,7 @@ struct TSVFileSinkTests {
   }
 
   @Test("Frames without a presentation leave damage unknown instead of reporting full repaint")
-  func noPresentationDamageIsUnknown() throws {
+  func noDamageIsUnknown() throws {
     guard case .zeroArtifact(var cancelled) = makeZeroArtifactSample() else {
       Issue.record("Expected a zero-artifact sample")
       return

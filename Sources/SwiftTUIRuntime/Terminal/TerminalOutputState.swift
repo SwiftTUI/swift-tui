@@ -410,16 +410,16 @@ import Synchronization
         ? lastRequestedCursorOutput : ""
     }
 
-    func presentationDamage(
-      requested damage: PresentationDamage?
-    ) -> PresentationDamage? {
+    func hostDamage(
+      requested damage: HostDamage?
+    ) -> HostDamage? {
       guard !requestedDamageTrustsBaseline, let damage else { return damage }
       guard
         damage.requiresFullTextRepaint || damage.requiresFullGraphicsReplay
           || !damage.graphicsInvalidation.isEmpty
       else { return nil }
       guard let surface = previousSurface else { return damage }
-      return PresentationDamage(
+      return HostDamage(
         dirtyRows: Set(0..<max(0, surface.size.height)),
         graphicsInvalidation: damage.graphicsInvalidation,
         requiresFullTextRepaint: damage.requiresFullTextRepaint,
@@ -433,7 +433,7 @@ import Synchronization
     /// rolled back, so the claim is unsound for exactly the one recovery
     /// frame the latch already flags for the damage hint. Must be read at
     /// plan time, BEFORE the latch re-arms, like
-    /// ``presentationDamage(requested:)``.
+    /// ``hostDamage(requested:)``.
     func outputTranslationCandidate(
       requested candidate: ScrollTranslationCandidate?
     ) -> ScrollTranslationCandidate? {

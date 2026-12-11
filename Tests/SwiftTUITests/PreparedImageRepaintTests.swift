@@ -113,15 +113,15 @@ struct PreparedImageRepaintTests {
     let result = current.rasterSurface
     var raster = renderer.rasterizer
     raster.cellPreparationFrame = CellPreparationFrame(at: now)
-    let damage = PresentationDamage(textRows: [.init(row: 0, columnRanges: [1..<3])])
+    let reuseHint = RasterReuseHint(dirtyRows: [0])
     let repaint = raster.rasterizeCollectingVisibleIdentities(
       current.drawTree, minimumSize: .init(width: 7, height: 1),
-      previousSurface: previous.rasterSurface, damage: damage)
+      previousSurface: previous.rasterSurface, reuseHint: reuseHint)
     #expect(repaint.surface == result)
     #expect(repaint.incrementalMismatch == nil)
     let retry = raster.rasterizeCollectingVisibleIdentities(
       current.drawTree, minimumSize: .init(width: 7, height: 1),
-      previousSurface: previous.rasterSurface, damage: damage)
+      previousSurface: previous.rasterSurface, reuseHint: reuseHint)
     #expect(retry.path == .incremental)
     #expect(retry.surface == result)
     #expect(retry.incrementalMismatch == nil)
@@ -170,7 +170,7 @@ struct PreparedImageRepaintTests {
       let full = raster.rasterize(snapshot.drawTree, minimumSize: bounds)
       let partial = raster.rasterizeCollectingVisibleIdentities(
         snapshot.drawTree, minimumSize: bounds, previousSurface: prior,
-        damage: prior == nil ? nil : .init(textRows: [.init(row: 0, columnRanges: [0..<1])]))
+        reuseHint: prior == nil ? nil : .init(dirtyRows: [0]))
       #expect(full == snapshot.rasterSurface)
       #expect(full.cells[0][0].character == Character(glyph))
       #expect(full.cells[1][0].character == ["A", "A", "B"][i])

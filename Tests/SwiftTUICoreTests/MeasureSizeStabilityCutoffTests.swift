@@ -72,7 +72,7 @@ struct MeasureSizeStabilityCutoffTests {
         bounds: .init(origin: .zero, size: measured.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     return LayoutReuseSession(

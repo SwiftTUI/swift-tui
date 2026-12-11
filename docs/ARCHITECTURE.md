@@ -700,7 +700,7 @@ phases** (`resolve → measure → place → semantics → draw → raster → c
 Each phase produces a distinct package-owned product (`ResolvedNode`, `MeasuredNode`,
 `PlacedNode`, `SemanticSnapshot`, `DrawNode`, `RasterSurface`, `CommitEffects`).
 The public one-shot renderer returns a `RenderSnapshot`. It exposes the
-committed raster, semantic snapshot, presentation damage, and diagnostics. The
+committed raster, semantic snapshot, host damage, and diagnostics. The
 intermediate phase IR remains package-only.
 The runtime prepares the frame head on the main actor: it resolves the tree.
 It then drives the other phases through a small **stage pipeline**

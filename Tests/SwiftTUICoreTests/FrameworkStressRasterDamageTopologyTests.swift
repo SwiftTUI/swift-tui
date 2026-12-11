@@ -413,7 +413,7 @@ struct FrameworkStressRasterDamageTopologyTests {
 private func rasterDamage(
   _ previous: RasterSurface,
   _ current: RasterSurface
-) -> [PresentationDamage.TextRow] {
+) -> [ArtifactDamage.TextRow] {
   RasterSurfaceDamageDiff.diff(previous: previous, current: current)?.textRows ?? []
 }
 

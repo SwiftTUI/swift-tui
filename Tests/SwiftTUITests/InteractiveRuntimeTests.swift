@@ -4970,7 +4970,7 @@ private final class DamageRecordingTerminalHost: TerminalHost,
   @discardableResult
   func present(
     _ surface: RasterSurface,
-    damage: PresentationDamage?
+    damage: HostDamage?
   ) throws -> HostOutputMetrics {
     let presentedMetrics = state.withLock { state in
       let renderer = TerminalSurfaceRenderer(

@@ -166,7 +166,7 @@ struct RasterizerTranslationBlitTests {
     let current = Self.drawTree(firstDataset: 11, selectedDataset: 14)
 
     let plan = try #require(
-      FrameTailPresentationDamageResolver.translationPlan(
+      RasterReuseHintResolver.translationPlan(
         candidate: Self.candidate(),
         surfaceSize: Self.surfaceSize,
         previousDraw: previous,
@@ -199,7 +199,7 @@ struct RasterizerTranslationBlitTests {
       band: Self.band,
       dy: -2
     )
-    let plan = FrameTailPresentationDamageResolver.translationPlan(
+    let plan = RasterReuseHintResolver.translationPlan(
       candidate: wrong,
       surfaceSize: Self.surfaceSize,
       previousDraw: previous,
@@ -218,7 +218,7 @@ struct RasterizerTranslationBlitTests {
 
     let previousSurface = rasterizer.rasterize(previous, minimumSize: Self.surfaceSize)
     let plan = try #require(
-      FrameTailPresentationDamageResolver.translationPlan(
+      RasterReuseHintResolver.translationPlan(
         candidate: Self.candidate(),
         surfaceSize: Self.surfaceSize,
         previousDraw: previous,
@@ -229,7 +229,7 @@ struct RasterizerTranslationBlitTests {
       current,
       minimumSize: Self.surfaceSize,
       previousSurface: previousSurface,
-      damage: PresentationDamage(dirtyRows: Set(1..<13)),
+      reuseHint: RasterReuseHint(dirtyRows: Set(1..<13)),
       verifyIncrementalRasterDamage: true,
       translation: plan
     )
@@ -240,7 +240,7 @@ struct RasterizerTranslationBlitTests {
     #expect(result.surface == fresh)
     // The artifact damage must cover every served row — the cells at those
     // rows changed on screen.
-    let artifactDamage = try #require(result.presentationDamage)
+    let artifactDamage = try #require(result.artifactDamage)
     #expect(Set(plan.translatedRows).isSubset(of: artifactDamage.dirtyRows))
   }
 
@@ -252,7 +252,7 @@ struct RasterizerTranslationBlitTests {
 
     let previousSurface = rasterizer.rasterize(previous, minimumSize: Self.surfaceSize)
     let plan = try #require(
-      FrameTailPresentationDamageResolver.translationPlan(
+      RasterReuseHintResolver.translationPlan(
         candidate: Self.candidate(),
         surfaceSize: Self.surfaceSize,
         previousDraw: previous,
@@ -263,7 +263,7 @@ struct RasterizerTranslationBlitTests {
       current,
       minimumSize: Self.surfaceSize,
       previousSurface: previousSurface,
-      damage: PresentationDamage(dirtyRows: Set(1..<13)),
+      reuseHint: RasterReuseHint(dirtyRows: Set(1..<13)),
       translation: plan
     )
     #expect(result.path == .incrementalTranslated)
@@ -294,7 +294,7 @@ struct RasterizerTranslationBlitTests {
 
     let previousSurface = rasterizer.rasterize(previous, minimumSize: Self.surfaceSize)
     let plan = try #require(
-      FrameTailPresentationDamageResolver.translationPlan(
+      RasterReuseHintResolver.translationPlan(
         candidate: Self.candidate(),
         surfaceSize: Self.surfaceSize,
         previousDraw: previous,
@@ -305,7 +305,7 @@ struct RasterizerTranslationBlitTests {
       current,
       minimumSize: Self.surfaceSize,
       previousSurface: previousSurface,
-      damage: PresentationDamage(dirtyRows: Set(1..<13)),
+      reuseHint: RasterReuseHint(dirtyRows: Set(1..<13)),
       verifyIncrementalRasterDamage: true,
       translation: plan
     )
@@ -325,13 +325,13 @@ struct RasterizerTranslationBlitTests {
     let current = Self.drawTree(firstDataset: 11, selectedDataset: 14, flankMarkRow: 8)
     let rasterizer = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
     let previousSurface = rasterizer.rasterize(previous, minimumSize: Self.surfaceSize)
-    let plan = FrameTailPresentationDamageResolver.translationPlan(
+    let plan = RasterReuseHintResolver.translationPlan(
       candidate: Self.candidate(), surfaceSize: Self.surfaceSize,
       previousDraw: previous, currentDraw: current)
     #expect(plan == nil || plan?.repaintRows.contains(8) == true)
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       current, minimumSize: Self.surfaceSize, previousSurface: previousSurface,
-      damage: PresentationDamage(dirtyRows: Set(1..<13)),
+      reuseHint: RasterReuseHint(dirtyRows: Set(1..<13)),
       verifyIncrementalRasterDamage: true, translation: plan)
     #expect(result.path == .incrementalTranslated || result.path == .incremental)
     #expect(result.surface == rasterizer.rasterize(current, minimumSize: Self.surfaceSize))
@@ -377,7 +377,7 @@ struct RasterizerTranslationBlitTests {
     }
     let previous = chain(rowY: 7)
     let current = chain(rowY: 6)
-    let plan = FrameTailPresentationDamageResolver.translationPlan(
+    let plan = RasterReuseHintResolver.translationPlan(
       candidate: Self.candidate(),
       surfaceSize: Self.surfaceSize,
       previousDraw: previous,

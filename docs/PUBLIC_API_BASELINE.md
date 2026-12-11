@@ -673,6 +673,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 - `AccessibilityAnnouncement` — struct — 3 members
 - `AccessibilityFocusPresentation` — struct — 5 members
+- `ArtifactDamageDiagnostics` — struct — 8 members
 - `CanvasPixelGridDrawing` — struct — 6 members
 - `CanvasPixelGridMode` — enum — 3 members
 - `DrawCommand` — enum — 14 members
@@ -692,6 +693,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `FramePhaseTimings` — struct — 9 members
 - `FrameRenderGenerations` — struct — 6 members
 - `FrameWorkerTimings` — struct — 6 members
+- `HostDamage` — struct — 11 members
 - `InteractionRegion` — struct — 8 members
 - `layoutText(for:options:)` — func
 - `layoutText(for:width:lineLimit:truncationMode:wrappingStrategy:)` — func
@@ -699,8 +701,6 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `NavigationRoute` — struct — 2 members
 - `PreformattedTextLine` — struct — 3 members
 - `PreformattedTextRun` — struct — 3 members
-- `PresentationDamage` — struct — 11 members
-- `PresentationDamageDiagnostics` — struct — 8 members
 - `RasterStyleRun` — struct — 6 members
 - `RasterSurface` — struct — 10 members
 - `RenderGeneration` — struct — 4 members

@@ -340,7 +340,7 @@ package enum HostWireSchema {
       .init("focusedIdentity", wire: .key("focusedIdentity")),
       .init("semantics", wire: .key("semantics")),
     ],
-    "PresentationDamage": [
+    "HostDamage": [
       .init("textRows", wire: .key("textRows")),
       .init(
         "graphicsInvalidation",
@@ -352,7 +352,7 @@ package enum HostWireSchema {
         "requiresFullGraphicsReplay",
         wire: .key("requiresFullGraphicsReplay")),
     ],
-    "PresentationDamage.TextRow": [
+    "HostDamage.TextRow": [
       .init(
         "row",
         wire: .tupleSlot(0, of: "textRow")),

@@ -94,7 +94,8 @@ struct RasterizerStrokeBackgroundTests {
       strokeBackgroundRoot(
         size: size,
         children: [
-          strokeBackgroundFill(id: "surface", bounds: strokeBackgroundRect(0, 0, 10, 6), color: .blue),
+          strokeBackgroundFill(
+            id: "surface", bounds: strokeBackgroundRect(0, 0, 10, 6), color: .blue),
           strokeBackgroundStroke(id: "ring", bounds: strokeBackgroundRect(0, 1, 8, 3)),
           strokeBackgroundText(id: "label", bounds: strokeBackgroundRect(1, 2, 6, 1), text: label),
           strokeBackgroundFill(id: "button", bounds: strokeBackgroundRect(0, 4, 4, 1), color: .red),
@@ -109,7 +110,7 @@ struct RasterizerStrokeBackgroundTests {
       current,
       minimumSize: size,
       previousSurface: nil,
-      damage: nil
+      reuseHint: nil
     )
     // The label on row 2 changed; the draw-tree diff dilates that by one cell
     // on every side, so the ring's edge rows are dirty but row 4 is not. The
@@ -119,7 +120,7 @@ struct RasterizerStrokeBackgroundTests {
       current,
       minimumSize: size,
       previousSurface: previousSurface,
-      damage: .init(textRows: [1, 2, 3].map { .init(row: $0) })
+      reuseHint: .init(dirtyRows: [1, 2, 3])
     )
 
     #expect(

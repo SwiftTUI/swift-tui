@@ -2,7 +2,7 @@ package enum RasterSurfaceDamageDiff {
   package static func diff(
     previous: RasterSurface?,
     current: RasterSurface
-  ) -> PresentationDamage? {
+  ) -> ArtifactDamage? {
     guard let previous else {
       return nil
     }
@@ -17,9 +17,9 @@ package enum RasterSurfaceDamageDiff {
     appendCellDiffs(previous: previous, current: current, to: &rowRanges)
     appendNonCellDiffs(previous: previous, current: current, to: &rowRanges)
 
-    return PresentationDamage(
+    return ArtifactDamage(
       textRows: rowRanges.keys.sorted().map { row in
-        PresentationDamage.TextRow(
+        ArtifactDamage.TextRow(
           row: row,
           columnRanges: rowRanges[row] ?? []
         )

@@ -206,7 +206,7 @@ struct OrderedImageCompositionTests {
     let replay = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
       .rasterizeCollectingVisibleIdentities(
         after.drawTree, minimumSize: .zero,
-        previousSurface: before.rasterSurface, damage: .init(textRows: [.init(row: 0)]))
+        previousSurface: before.rasterSurface, reuseHint: .init(dirtyRows: [0]))
     #expect(replay.path == .incremental)
     let compositor = ImageBlendCompositor()
     let fresh = compositor.orderedAttachments(in: after.rasterSurface, fallbackBackground: .white)

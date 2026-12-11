@@ -207,7 +207,7 @@ struct RasterImageOcclusionTests {
       currentDraw,
       minimumSize: .zero,
       previousSurface: previous,
-      damage: .init(dirtyRows: [3])
+      reuseHint: .init(dirtyRows: [3])
     )
 
     let freshImage = try #require(fresh.imageAttachments.first)
@@ -262,7 +262,7 @@ struct RasterImageOcclusionTests {
       currentDraw,
       minimumSize: .zero,
       previousSurface: previous,
-      damage: .init(dirtyRows: [2])
+      reuseHint: .init(dirtyRows: [2])
     )
 
     let freshImage = try #require(fresh.imageAttachments.first)

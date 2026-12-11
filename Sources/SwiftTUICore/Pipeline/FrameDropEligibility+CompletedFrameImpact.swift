@@ -41,7 +41,7 @@ extension FrameDropEligibility {
         animation = true
       case .retainedLayoutBaseline, .retainedRasterBaseline:
         retainedBaselines = true
-      case .hostFullRepaint, .graphicsReplay, .undeliveredPresentationDamage:
+      case .hostFullRepaint, .graphicsReplay, .undeliveredHostDamage:
         presentRecovery = true
       case .diagnosticsFullRecord:
         diagnostics = true

@@ -41,8 +41,8 @@ package enum HostWireBudget {
   /// Renderer damage can name an old grid or contain duplicate rows after
   /// public mutation. Canonicalize only that exceptional case, with storage
   /// bounded by the current grid rather than by the incoming range count.
-  package static func clippedDamage(_ damage: PresentationDamage?, in size: CellSize)
-    -> PresentationDamage?
+  package static func clippedDamage(_ damage: HostDamage?, in size: CellSize)
+    -> HostDamage?
   {
     guard let damage, admits(size) else { return nil }
     var seen: Set<Int> = []
@@ -77,7 +77,7 @@ package enum HostWireBudget {
         }
       }
     }
-    let rows = columnsByRow.keys.sorted().compactMap { y -> PresentationDamage.TextRow? in
+    let rows = columnsByRow.keys.sorted().compactMap { y -> HostDamage.TextRow? in
       guard let columns = columnsByRow[y] else { return nil }
       var ranges: [Range<Int>] = []
       var start: Int?
@@ -90,9 +90,9 @@ package enum HostWireBudget {
         }
       }
       guard !ranges.isEmpty else { return nil }
-      return PresentationDamage.TextRow(row: y, columnRanges: ranges)
+      return HostDamage.TextRow(row: y, columnRanges: ranges)
     }
-    return PresentationDamage(
+    return HostDamage(
       textRows: rows, graphicsInvalidation: damage.graphicsInvalidation,
       requiresFullTextRepaint: damage.requiresFullTextRepaint || discardedCoverage,
       requiresFullGraphicsReplay: damage.requiresFullGraphicsReplay

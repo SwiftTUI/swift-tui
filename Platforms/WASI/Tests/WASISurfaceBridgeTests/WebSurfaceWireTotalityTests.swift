@@ -31,7 +31,7 @@ struct WebSurfaceWireTotalityTests {
         "name": name, "record": record, "expected": expected, "geometryRevision": revision,
       ])
       frame.sequence = frame.sequence.next
-      frame.rasterDamage = PresentationDamage()
+      frame.rasterDamage = HostDamage()
     }
     append("acknowledgement", revision: 0)
     append("first-layout", revision: 1)
@@ -286,8 +286,8 @@ struct WebSurfaceWireTotalityTests {
         HostWireFrameModel(
           Self.fullyPopulatedFrame(
             sequence: 100,
-            damage: PresentationDamage(
-              textRows: [PresentationDamage.TextRow(row: 0, columnRanges: [0..<2])]
+            damage: HostDamage(
+              textRows: [HostDamage.TextRow(row: 0, columnRanges: [0..<2])]
             )
           ).hostProjection,
           terminalStyle: Self.totalityTerminalStyle
@@ -475,8 +475,8 @@ struct WebSurfaceWireTotalityTests {
   /// layout size.
   private static func fullyPopulatedFrame(
     sequence: SemanticFrameSequence = 99,
-    damage: PresentationDamage? = PresentationDamage(
-      textRows: [PresentationDamage.TextRow(row: 1, columnRanges: [0..<2])]
+    damage: HostDamage? = HostDamage(
+      textRows: [HostDamage.TextRow(row: 1, columnRanges: [0..<2])]
     )
   ) -> SemanticFrame {
     let focused = Identity(components: ["root", "field"])

@@ -31,7 +31,7 @@ struct LayoutShadowOracleTests {
       drawTree: .init(
         identity: tree.identity,
         bounds: .init(origin: .zero, size: measured.measuredSize)), rasterSurface: .init(),
-      presentationDamage: nil, commitEffects: .init())
+      artifactDamage: nil, commitEffects: .init())
     let retained = LayoutReuseSession(
       previousFrameIndex: .init(frame: frame),
       invalidatedIdentities: [nested.identity])
@@ -541,7 +541,7 @@ struct LayoutShadowOracleTests {
         bounds: .init(origin: .zero, size: firstMeasured.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let session = LayoutReuseSession(
@@ -635,7 +635,7 @@ struct LayoutShadowOracleTests {
         bounds: .init(origin: .zero, size: fullMeasured.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let session = LayoutReuseSession(

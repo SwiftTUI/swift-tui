@@ -255,7 +255,7 @@ struct AdversarialSetACanvasCompositionTests {
     let current = tree(true)
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       current, minimumSize: bounds.size,
-      previousSurface: previous, damage: .init(dirtyRows: [0, 4]),
+      previousSurface: previous, reuseHint: .init(dirtyRows: [0, 4]),
       verifyIncrementalRasterDamage: false)
     #expect(result.path == .incremental)
     #expect(result.surface.cells[2] == previous.cells[2])

@@ -1176,9 +1176,9 @@ struct TerminalOutputTests {
     #expect(plan.graphicsReplay == .none)
   }
 
-  @Test("presentation damage normalizes overlapping row ranges")
-  func presentationDamageNormalizesOverlappingRowRanges() {
-    let damage = PresentationDamage(
+  @Test("host damage normalizes overlapping row ranges")
+  func hostDamageNormalizesOverlappingRowRanges() {
+    let damage = HostDamage(
       textRows: [
         .init(row: 2, columnRanges: [0..<2, 1..<4]),
         .init(row: 2, columnRanges: [4..<6]),
@@ -1207,7 +1207,7 @@ struct TerminalOutputTests {
       size: .init(width: 8, height: 3),
       lines: ["alpXa", "bravo", "chZrlXe"]
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [
         .init(row: 2, columnRanges: [5..<6])
       ]

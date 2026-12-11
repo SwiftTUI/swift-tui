@@ -23,8 +23,8 @@ import Testing
 /// so these fixtures use non-empty roots (the shape real apps produce) *and*
 /// trees that actually differ.
 @MainActor
-@Suite("Frame tail presentation damage reachability")
-struct FrameTailPresentationDamageReachabilityTests {
+@Suite("Raster reuse hint reachability")
+struct RasterReuseHintReachabilityTests {
   @Test("a placed tree rooted below the identity root still resolves damage")
   func nonEmptyPlacedRootResolvesDamage() throws {
     // The real-app shape: the placed root is `App/scene`, so the lexical
@@ -68,7 +68,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     let previousPlaced = tree(dirtyRow: 3)
     let currentPlaced = tree(dirtyRow: 4)
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
@@ -85,7 +85,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     #expect(plan.barriers.isEmpty)
     // The changed leaf moves from row 3 to row 4; each rect carries the
     // one-cell margin the half-block painters need (rows 2 and 5).
-    #expect(plan.damage?.dirtyRows == [2, 3, 4, 5])
+    #expect(plan.hint?.dirtyRows == [2, 3, 4, 5])
   }
 
   @Test("a placed child that skips a lexical level still resolves damage")
@@ -120,7 +120,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     let previousPlaced = tree(dirtyRow: 2)
     let currentPlaced = tree(dirtyRow: 3)
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
@@ -135,7 +135,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     )
 
     #expect(plan.barriers.isEmpty)
-    #expect(plan.damage?.dirtyRows == [1, 2, 3, 4])
+    #expect(plan.hint?.dirtyRows == [1, 2, 3, 4])
   }
 
   @Test("a changed node that was never invalidated is still damaged")
@@ -174,7 +174,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     let previousPlaced = tree(labelWidth: 7)
     let currentPlaced = tree(labelWidth: 9)
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
@@ -191,7 +191,7 @@ struct FrameTailPresentationDamageReachabilityTests {
 
     #expect(plan.barriers.isEmpty)
     // Row 1 is the changed label; rows 0 and 2 are its one-cell margin.
-    #expect(plan.damage?.dirtyRows == [0, 1, 2])
+    #expect(plan.hint?.dirtyRows == [0, 1, 2])
   }
 
   @Test("a departed child's previous ink is damaged")
@@ -219,7 +219,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     let previousPlaced = tree(children: [row(keptIdentity, 0), row(departedIdentity, 1)])
     let currentPlaced = tree(children: [row(keptIdentity, 0)])
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
@@ -234,7 +234,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     )
 
     #expect(plan.barriers.isEmpty)
-    #expect(plan.damage?.dirtyRows == [0, 1, 2])
+    #expect(plan.hint?.dirtyRows == [0, 1, 2])
   }
 
   @Test("a re-rooted placed tree barriers instead of comparing paths")
@@ -265,7 +265,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     let previousPlaced = tree(rootIdentity: previousSceneIdentity)
     let currentPlaced = tree(rootIdentity: currentSceneIdentity)
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: currentSceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
@@ -279,7 +279,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       previousSurfaceTopology: SurfaceTopologySignature(placedRoot: previousPlaced)
     )
 
-    #expect(plan.damage == nil)
+    #expect(plan.hint == nil)
     #expect(plan.barriers == [.placedRootChanged])
   }
 
@@ -314,7 +314,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       ]
     )
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: sceneIdentity,
       placed: placed,
       draw: Self.drawTree(from: placed),
@@ -328,7 +328,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       previousSurfaceTopology: SurfaceTopologySignature(placedRoot: placed)
     )
 
-    #expect(plan.damage == nil)
+    #expect(plan.hint == nil)
     #expect(plan.barriers == [.duplicateInvalidatedIdentity])
   }
 
@@ -358,7 +358,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       children: [row(0), row(1)]
     )
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
@@ -372,7 +372,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       previousSurfaceTopology: SurfaceTopologySignature(placedRoot: previousPlaced)
     )
 
-    #expect(plan.damage == nil)
+    #expect(plan.hint == nil)
     #expect(plan.barriers == [.duplicateInvalidatedIdentity])
   }
 
@@ -400,7 +400,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     let currentPlaced = tree(dirtyRow: 2)
 
     func plan(animationRedrawIdentities: Set<Identity>) -> FrameTailRasterReusePlan {
-      FrameTailPresentationDamageResolver.resolve(
+      RasterReuseHintResolver.resolve(
         rootIdentity: sceneIdentity,
         placed: currentPlaced,
         draw: Self.drawTree(from: currentPlaced),
@@ -420,10 +420,10 @@ struct FrameTailPresentationDamageReachabilityTests {
     // guard is removed rather than vacuously passing on an unrelated barrier.
     let control = plan(animationRedrawIdentities: [])
     #expect(control.barriers.isEmpty)
-    #expect(control.damage != nil)
+    #expect(control.hint != nil)
 
     let animated = plan(animationRedrawIdentities: [dirtyIdentity])
-    #expect(animated.damage == nil)
+    #expect(animated.hint == nil)
     #expect(animated.barriers == [.animationInterpolationApplied])
   }
 
@@ -451,7 +451,7 @@ struct FrameTailPresentationDamageReachabilityTests {
     let currentPlaced = tree(dirtyRow: 2)
 
     func plan(overlaySnapshot: PlacedAnimationOverlaySnapshot) -> FrameTailRasterReusePlan {
-      FrameTailPresentationDamageResolver.resolve(
+      RasterReuseHintResolver.resolve(
         rootIdentity: sceneIdentity,
         placed: currentPlaced,
         draw: Self.drawTree(from: currentPlaced),
@@ -469,14 +469,14 @@ struct FrameTailPresentationDamageReachabilityTests {
 
     let control = plan(overlaySnapshot: .init())
     #expect(control.barriers.isEmpty)
-    #expect(control.damage != nil)
+    #expect(control.hint != nil)
 
     let decorated = plan(
       overlaySnapshot: .init(
         insertionOffsets: [.init(identity: dirtyIdentity, dx: 0, dy: 1)]
       )
     )
-    #expect(decorated.damage == nil)
+    #expect(decorated.hint == nil)
     #expect(decorated.barriers == [.animationOverlayDecorated])
 
     // Co-present matched-geometry adoption is steady-state decoration, not an
@@ -488,13 +488,13 @@ struct FrameTailPresentationDamageReachabilityTests {
       )
     )
     #expect(adopted.barriers.isEmpty)
-    #expect(adopted.damage != nil)
+    #expect(adopted.hint != nil)
   }
 }
 
 // MARK: - Shared fixture support
 
-extension FrameTailPresentationDamageReachabilityTests {
+extension RasterReuseHintReachabilityTests {
   fileprivate func damageFrameArtifacts(
     placed: PlacedNode,
     resolved: ResolvedNode? = nil
@@ -506,7 +506,7 @@ extension FrameTailPresentationDamageReachabilityTests {
       semanticSnapshot: .init(),
       drawTree: Self.drawTree(from: placed),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       drawnIdentities: [],
       commitEffects: .init()
     )

@@ -26,7 +26,7 @@ struct TextRasterClippingTests {
       identity: testIdentity("clipped-text"), bounds: bounds, clipBounds: clip,
       commands: [family.command(bounds: bounds, lines: (0..<20).map { "abc\($0)XYZ" })])
     let result = Rasterizer().rasterizeCollectingVisibleIdentities(
-      node, minimumSize: size, previousSurface: nil, damage: nil)
+      node, minimumSize: size, previousSurface: nil, reuseHint: nil)
 
     #expect(result.surface.lines == expectedRows)
     #expect(result.visibleIdentities == [node.identity])
@@ -95,7 +95,7 @@ struct TextRasterClippingTests {
     let probe = RasterWorkProbe()
     let incremental = Rasterizer.$workProbe.withValue(probe) {
       rasterizer.rasterizeCollectingVisibleIdentities(
-        node, minimumSize: size, previousSurface: previous, damage: .init(dirtyRows: [1, 5]))
+        node, minimumSize: size, previousSurface: previous, reuseHint: .init(dirtyRows: [1, 5]))
     }
     // Six candidates reach the line loop even though only two rows are dirty.
     #expect(probe.snapshot().textLineVisits == 6)
@@ -120,7 +120,7 @@ struct TextRasterClippingTests {
     let rasterizer = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
     let previous = rasterizer.rasterize(node, minimumSize: .init(width: 24, height: 10))
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
-      node, minimumSize: previous.size, previousSurface: previous, damage: .init(dirtyRows: [9]))
+      node, minimumSize: previous.size, previousSurface: previous, reuseHint: .init(dirtyRows: [9]))
     #expect(result.surface == previous)
   }
 

@@ -134,7 +134,7 @@ private final class ParityTestTerminalHost: TerminalHost, DamageAwareHost {
   @discardableResult
   func present(
     _ surface: RasterSurface,
-    damage _: PresentationDamage?
+    damage _: HostDamage?
   ) throws -> HostOutputMetrics {
     try present(surface)
   }

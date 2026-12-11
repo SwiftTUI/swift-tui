@@ -468,6 +468,14 @@ The graph's frame ID is a different number again; see **Frame ID**.
   The *output baseline* is the surface that the terminal is known to show.
   `writeInvalidatingBaseline(_:)` writes other bytes and forgets the baseline,
   so the next frame is written in full.
+- **Reuse hint, artifact damage, host damage** — Three sets of rows, each
+  with its own type. `RasterReuseHint` names the rows that the rasterizer must
+  paint again. The frame tail makes it before the raster stage from two draw
+  trees, so it can name a row that does not change. `ArtifactDamage` names the
+  cells that the raster stage changed since the renderer's previous frame.
+  Diagnostics and the drop policy read it. `HostDamage` names the cells that
+  changed since the frame that the host was last given, which is not always
+  the renderer's previous frame. Only `HostDamage` is public.
 - **Terminal session** — The time between `enterSession()` and
   `exitSession()`, when the host owns the terminal: raw mode, the alternate
   screen, mouse reports, bracketed paste and the keyboard protocol.

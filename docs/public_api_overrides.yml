@@ -664,6 +664,7 @@ classifications:
     - SwiftTUIPrimitives.AnyID
     - SwiftTUIPrimitives.AnyShapeStyle
     - SwiftTUIPrimitives.AppearanceSource
+    - SwiftTUICore.ArtifactDamageDiagnostics
     - SwiftTUIPrimitives.Axis
     - SwiftTUIPrimitives.AxisSet
     - SwiftTUIPrimitives.BaseStyle
@@ -765,6 +766,7 @@ classifications:
     - SwiftTUIPrimitives.HexFormat
     - SwiftTUIPrimitives.HexLetterCase
     - SwiftTUIPrimitives.HorizontalAlignment
+    - SwiftTUICore.HostDamage
     - SwiftTUIPrimitives.HoverPhase
     - SwiftTUIPrimitives.HueInterpolationPath
     - SwiftTUIPrimitives.Identity
@@ -829,8 +831,6 @@ classifications:
     - SwiftTUIGraph.PreferenceKey
     - SwiftTUICore.PreformattedTextLine
     - SwiftTUICore.PreformattedTextRun
-    - SwiftTUICore.PresentationDamage
-    - SwiftTUICore.PresentationDamageDiagnostics
     - SwiftTUIPrimitives.ProposedDimension
     - SwiftTUIPrimitives.ProposedSize
     - SwiftTUIPrimitives.RadialGradient

@@ -479,7 +479,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     @discardableResult
     package func present(
       _ surface: RasterSurface,
-      damage: PresentationDamage?
+      damage: HostDamage?
     ) throws -> HostOutputMetrics {
       try synchronizeOutputState()
       if !surface.imageAttachments.isEmpty, !capabilityProbe.hasProbedGraphicsCapabilities {
@@ -511,7 +511,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       ).plan(
         previousSurface: outputSession.previousSurface,
         currentSurface: preparedSurface,
-        damage: outputSession.presentationDamage(requested: damage),
+        damage: outputSession.hostDamage(requested: damage),
         translationCandidate: scrollRegionEmissionEnabled ? translationCandidate : nil
       )
       let cursorOutput = outputSession.cursorOutput(requested: frameCursorOutput)

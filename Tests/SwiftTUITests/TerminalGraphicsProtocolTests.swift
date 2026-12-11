@@ -1483,7 +1483,7 @@ struct TerminalGraphicsProtocolTests {
     #expect(session.inFlightFrame == nil)
     // The pipeline's damage hint references the dropped frame — stale for the
     // rolled-back baseline.
-    #expect(session.presentationDamage(requested: .init(dirtyRows: [1])) == nil)
+    #expect(session.hostDamage(requested: .init(dirtyRows: [1])) == nil)
   }
 
   @Test("kitty bookkeeping is kept when the in-flight frame committed")
@@ -1508,8 +1508,8 @@ struct TerminalGraphicsProtocolTests {
     #expect(session.residentKittyImageData == [10, 30])
     #expect(session.lastWrittenSurface == submittedSurface)
     #expect(session.inFlightFrame == nil)
-    let damage = PresentationDamage(dirtyRows: [1])
-    #expect(session.presentationDamage(requested: damage) == damage)
+    let damage = HostDamage(dirtyRows: [1])
+    #expect(session.hostDamage(requested: damage) == damage)
   }
 
   @Test("resident kitty image data survives retained-state invalidation so recovery can free it")

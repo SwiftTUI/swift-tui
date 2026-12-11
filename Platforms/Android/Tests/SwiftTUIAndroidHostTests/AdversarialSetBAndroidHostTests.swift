@@ -396,7 +396,7 @@
     _ host: AndroidHostSceneHost,
     sequence: SemanticFrameSequence,
     cells: [[RasterCell]],
-    damage: PresentationDamage? = nil
+    damage: HostDamage? = nil
   ) async throws {
     let width = cells.first?.count ?? 0
     _ = try host.rasterHost.present(
@@ -415,8 +415,8 @@
     lines.map { line in line.map { RasterCell(character: $0) } }
   }
 
-  private func setBRowDamage(_ row: Int, _ ranges: [Range<Int>]) -> PresentationDamage {
-    PresentationDamage(textRows: [.init(row: row, columnRanges: ranges)])
+  private func setBRowDamage(_ row: Int, _ ranges: [Range<Int>]) -> HostDamage {
+    HostDamage(textRows: [.init(row: row, columnRanges: ranges)])
   }
 
   private func setBSizeQuery(_ handle: Int64) -> Int32 {

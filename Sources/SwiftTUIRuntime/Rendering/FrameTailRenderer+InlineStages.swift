@@ -152,7 +152,7 @@ struct FrameTailInlineStageRenderer: Sendable {
     // extraction reuses retained subtrees, so the draw tree — not the placed
     // tree — is the last product the raster is a pure function of, and the only
     // sound diff basis.
-    let rasterReusePlan = FrameTailPresentationDamageResolver.resolve(
+    let rasterReusePlan = RasterReuseHintResolver.resolve(
       rootIdentity: input.rootIdentity,
       placed: placed,
       draw: draw.draw,
@@ -175,16 +175,16 @@ struct FrameTailInlineStageRenderer: Sendable {
     )
     // R3.2b: the translation blit rides the incremental path only — the
     // resolver's barriers (animation, topology change, duplicate identities)
-    // already produced `damage == nil` for every frame whose committed
+    // already produced `hint == nil` for every frame whose committed
     // products cannot back a translation claim.
     let translationPlan: RasterTranslationPlan? =
       if Self.scrollBlitEnabled,
-        rasterReusePlan.damage != nil,
+        rasterReusePlan.hint != nil,
         let committedScrollTranslation,
         let previousSurface = input.retained.previousRasterSurface,
         let previousDraw = input.retained.previousPhaseProducts?.draw
       {
-        FrameTailPresentationDamageResolver.translationPlan(
+        RasterReuseHintResolver.translationPlan(
           candidate: committedScrollTranslation,
           surfaceSize: previousSurface.size,
           previousDraw: previousDraw,
@@ -196,7 +196,7 @@ struct FrameTailInlineStageRenderer: Sendable {
     let raster = rasterizeDrawTree(
       input,
       draw: draw.draw,
-      rasterReuseDamage: rasterReusePlan.damage,
+      reuseHint: rasterReusePlan.hint,
       verifyIncrementalRasterDamage: verifyIncrementalRasterDamage,
       translation: translationPlan,
       clock: clock,
@@ -225,7 +225,7 @@ struct FrameTailInlineStageRenderer: Sendable {
       draw: draw.draw,
       raster: raster.surface,
       drawnIdentities: raster.drawnIdentities,
-      presentationDamage: raster.presentationDamage,
+      artifactDamage: raster.artifactDamage,
       incrementalMismatch: raster.incrementalMismatch,
       committedScrollRoutes: committedScrollRoutes,
       committedScrollTranslation: committedScrollTranslation?.clamped(
@@ -282,7 +282,7 @@ struct FrameTailInlineStageRenderer: Sendable {
   private func rasterizeDrawTree(
     _ input: FrameTailInput,
     draw: DrawNode,
-    rasterReuseDamage: PresentationDamage?,
+    reuseHint: RasterReuseHint?,
     verifyIncrementalRasterDamage: Bool,
     translation: RasterTranslationPlan? = nil,
     clock: ContinuousClock?,
@@ -301,13 +301,13 @@ struct FrameTailInlineStageRenderer: Sendable {
         maximumSize: input.boundsRasterSurfaceToProposal
           ? maximumRasterSurfaceSize(for: input.proposal) : nil,
         previousSurface: previousSurface,
-        damage: rasterReuseDamage,
+        reuseHint: reuseHint,
         verifyIncrementalRasterDamage: verifyIncrementalRasterDamage,
         translation: translation
       )
     }
-    let finalPresentationDamage =
-      rasterized.presentationDamage
+    let artifactDamage =
+      rasterized.artifactDamage
       ?? RasterSurfaceDamageDiff.diff(
         previous: previousSurface,
         current: rasterized.surface
@@ -316,7 +316,7 @@ struct FrameTailInlineStageRenderer: Sendable {
       path: rasterized.path,
       surface: rasterized.surface,
       drawnIdentities: rasterized.visibleIdentities,
-      presentationDamage: finalPresentationDamage,
+      artifactDamage: artifactDamage,
       incrementalMismatch: rasterized.incrementalMismatch,
       duration: duration
     )

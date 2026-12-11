@@ -14,8 +14,8 @@ import Testing
 /// F06 mismatch counter). The consumer-side cull fix (`e552ad98`) cannot help:
 /// rows the producer never marks dirty are never repainted at all.
 @MainActor
-@Suite("Frame tail presentation damage producer")
-struct FrameTailPresentationDamageProducerTests {
+@Suite("Raster reuse hint producer")
+struct RasterReuseHintProducerTests {
   @Test("an invalidated offset wrapper damages the rows its subtree paints")
   func invalidatedOffsetWrapperDamagesSubtreeRows() {
     let rootIdentity = testIdentity()
@@ -37,7 +37,7 @@ struct FrameTailPresentationDamageProducerTests {
       contentRow: 12
     )
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: rootIdentity,
       placed: currentPlaced,
       draw: drawTree(from: currentPlaced),
@@ -52,7 +52,7 @@ struct FrameTailPresentationDamageProducerTests {
     )
 
     #expect(plan.barriers.isEmpty)
-    let dirtyRows = plan.damage?.dirtyRows ?? []
+    let dirtyRows = plan.hint?.dirtyRows ?? []
     #expect(dirtyRows.contains(10), "the subtree's previous rows must be erased")
     #expect(dirtyRows.contains(12), "the subtree's current rows must be painted")
     // The wrapper's own slot (row 1) is deliberately NOT damaged: the wrapper's
@@ -85,7 +85,7 @@ struct FrameTailPresentationDamageProducerTests {
       contentWidth: 12
     )
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: rootIdentity,
       placed: currentPlaced,
       draw: drawTree(from: currentPlaced),
@@ -100,7 +100,7 @@ struct FrameTailPresentationDamageProducerTests {
     )
 
     #expect(plan.barriers.isEmpty)
-    #expect(plan.damage?.dirtyRows == [0, 1, 2])
+    #expect(plan.hint?.dirtyRows == [0, 1, 2])
   }
 
   @Test("a foreign surface whose grid changes at the same bounds damages its rows")
@@ -142,7 +142,7 @@ struct FrameTailPresentationDamageProducerTests {
       )
     }
 
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: rootIdentity,
       placed: placed,
       draw: draw(label: "after", grid: "CD"),
@@ -155,7 +155,7 @@ struct FrameTailPresentationDamageProducerTests {
     )
 
     #expect(plan.barriers.isEmpty)
-    #expect(plan.damage?.dirtyRows == [0, 1, 3, 4, 5])
+    #expect(plan.hint?.dirtyRows == [0, 1, 3, 4, 5])
   }
 
   @Test(
@@ -183,21 +183,21 @@ struct FrameTailPresentationDamageProducerTests {
     }
     let previous = draw(.red)
     let current = draw(.blue)
-    let plan = FrameTailPresentationDamageResolver.resolve(
+    let plan = RasterReuseHintResolver.resolve(
       rootIdentity: root, placed: placed, draw: current,
       layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(frame: frameArtifacts(placed: placed)),
         invalidatedIdentities: [content]),
       previousDraw: previous, previousSurfaceTopology: SurfaceTopologySignature(placedRoot: placed))
     #expect(plan.barriers.isEmpty)
-    let damage = try #require(plan.damage)
-    #expect(damage.dirtyRows.contains(7))
-    #expect(damage.dirtyRows.contains(13))
+    let hint = try #require(plan.hint)
+    #expect(hint.dirtyRows.contains(7))
+    #expect(hint.dirtyRows.contains(13))
     let rasterizer = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
     let size = CellSize(width: 20, height: 20)
     let old = rasterizer.rasterize(previous, minimumSize: size)
     let next = rasterizer.rasterizeCollectingVisibleIdentities(
-      current, minimumSize: size, previousSurface: old, damage: damage,
+      current, minimumSize: size, previousSurface: old, reuseHint: hint,
       verifyIncrementalRasterDamage: false)
     #expect(next.path == .incremental)
     #expect(next.surface.cells == Rasterizer().rasterize(current, minimumSize: size).cells)
@@ -242,7 +242,7 @@ struct FrameTailPresentationDamageProducerTests {
       semanticSnapshot: .init(),
       drawTree: drawTree(from: placed),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       drawnIdentities: [],
       commitEffects: .init()
     )

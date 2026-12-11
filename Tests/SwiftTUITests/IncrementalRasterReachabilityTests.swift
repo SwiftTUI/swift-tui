@@ -9,9 +9,9 @@ import Testing
 /// rasterizer.
 ///
 /// This is the regression that keeps the tier from going dormant again. It was
-/// dormant for the whole of its existence: `FrameTailPresentationDamageResolver`
-/// barriered on *every* frame of *every* app, so `rasterizeDrawTree` always got
-/// `damage: nil` and the four TermUIPerf lanes checked in to measure the
+/// dormant for the whole of its existence: `RasterReuseHintResolver`
+/// barriered on *every* frame of *every* app, so `rasterizeDrawTree` never got
+/// a hint and the four TermUIPerf lanes checked in to measure the
 /// incremental win measured a flat zero. Nothing in the codebase reported that
 /// — establishing it required hand-patching the rasterizer — which is why the
 /// path is now a committed frame diagnostic and why this test asserts on it.

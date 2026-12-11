@@ -1,12 +1,11 @@
 import SwiftTUICore
 
-/// Computes a conservative private raster reuse hint for a frame tail.
+/// Computes a conservative ``RasterReuseHint`` for a frame tail.
 ///
-/// The returned damage may be passed to the rasterizer so it can reuse clean
-/// rows from the previous raster surface. This is not the host-facing damage
-/// contract; committed artifacts derive that contract from the actual previous
-/// and current raster surfaces after rasterization.
-enum FrameTailPresentationDamageResolver {
+/// The rasterizer can use the hint to copy clean rows from the previous raster
+/// surface. The hint is not damage: ``ArtifactDamage`` and ``HostDamage`` come
+/// from a comparison of two raster surfaces after rasterization.
+enum RasterReuseHintResolver {
   static func resolve(
     rootIdentity: Identity,
     placed: PlacedNode,
@@ -41,7 +40,7 @@ enum FrameTailPresentationDamageResolver {
     // path (e.g. damaging `redrawIdentities` subtree extents) must first prove
     // those remote invariants, not merely that the redraw set is exhaustive.
     guard animationRedrawIdentities.isEmpty else {
-      return .init(damage: nil, barriers: [.animationInterpolationApplied])
+      return .init(hint: nil, barriers: [.animationInterpolationApplied])
     }
     // Co-present adoption is not a barrier: it decorates the tree the same
     // way on every frame with the same layout, the previous committed draw
@@ -49,7 +48,7 @@ enum FrameTailPresentationDamageResolver {
     // below sees an adopted node's rect move exactly as it sees any other
     // bounds change. Only animation *samples* barrier.
     guard !animationOverlaySnapshot.hasTransientDecoration else {
-      return .init(damage: nil, barriers: [.animationOverlayDecorated])
+      return .init(hint: nil, barriers: [.animationOverlayDecorated])
     }
 
     let currentSurfaceTopology = SurfaceTopologySignature(placedRoot: placed)
@@ -69,23 +68,23 @@ enum FrameTailPresentationDamageResolver {
           currentSurfaceTopology: currentSurfaceTopology
         )
       {
-        return .init(damage: bounded, barriers: [])
+        return .init(hint: bounded, barriers: [])
       }
-      return .init(damage: nil, barriers: [.surfaceTopologyChanged])
+      return .init(hint: nil, barriers: [.surfaceTopologyChanged])
     }
 
     guard let layoutReuse,
       let previousFrameIndex = layoutReuse.previousFrameIndex
     else {
-      return .init(damage: nil, barriers: [.missingRetainedFrame])
+      return .init(hint: nil, barriers: [.missingRetainedFrame])
     }
 
     let directlyInvalidated = layoutReuse.invalidationSummary.directlyInvalidated
     guard !directlyInvalidated.isEmpty else {
-      return .init(damage: nil, barriers: [.emptyInvalidation])
+      return .init(hint: nil, barriers: [.emptyInvalidation])
     }
     guard !directlyInvalidated.contains(rootIdentity) else {
-      return .init(damage: nil, barriers: [.rootInvalidated])
+      return .init(hint: nil, barriers: [.rootInvalidated])
     }
 
     // Damage is derived by diffing the previous committed *draw* tree against
@@ -105,14 +104,14 @@ enum FrameTailPresentationDamageResolver {
     // The raster is a pure function of the draw tree, so diffing draw trees is
     // sound by construction — it is the last product before the cells.
     guard let previousDraw else {
-      return .init(damage: nil, barriers: [.missingRetainedFrame])
+      return .init(hint: nil, barriers: [.missingRetainedFrame])
     }
     // Both trees' diffs are rooted together; a re-rooted tree has nothing to
     // pair against. Topology-signature equality above should already imply
     // this, but the resolver is a soundness gate and must not rely on another
     // check's side effects.
     guard previousDraw.identity == draw.identity else {
-      return .init(damage: nil, barriers: [.placedRootChanged])
+      return .init(hint: nil, barriers: [.placedRootChanged])
     }
 
     // G12: the identity-keyed retained tables collapse duplicate explicit ids
@@ -123,26 +122,16 @@ enum FrameTailPresentationDamageResolver {
     guard !hasCollidingPlacedIdentities(placed),
       previousFrameIndex.duplicateRuntimeIdentities.isEmpty
     else {
-      return .init(damage: nil, barriers: [.duplicateInvalidatedIdentity])
+      return .init(hint: nil, barriers: [.duplicateInvalidatedIdentity])
     }
 
-    var textRowRanges: [Int: [Range<Int>]] = [:]
+    var dirtyRows: Set<Int> = []
     collectDrawTreeDamage(
       previous: previousDraw,
       current: draw,
-      into: &textRowRanges
+      into: &dirtyRows
     )
-    return .init(
-      damage: PresentationDamage(
-        textRows: textRowRanges.keys.sorted().map { row in
-          .init(
-            row: row,
-            columnRanges: textRowRanges[row] ?? []
-          )
-        }
-      ),
-      barriers: []
-    )
+    return .init(hint: RasterReuseHint(dirtyRows: dirtyRows), barriers: [])
   }
 
   /// Diffs the previous committed draw tree against this frame's and records
@@ -166,7 +155,7 @@ enum FrameTailPresentationDamageResolver {
   private static func collectDrawTreeDamage(
     previous previousRoot: DrawNode,
     current currentRoot: DrawNode,
-    into textRowRanges: inout [Int: [Range<Int>]]
+    into dirtyRows: inout Set<Int>
   ) {
     var stack: [(previous: DrawNode, current: DrawNode)] = [(previousRoot, currentRoot)]
 
@@ -185,10 +174,10 @@ enum FrameTailPresentationDamageResolver {
           || previous.drawEffects != current.drawEffects
         damage(
           changesDescendantContext ? current.subtreeBounds : current.paintBounds,
-          into: &textRowRanges)
+          into: &dirtyRows)
         damage(
           changesDescendantContext ? previous.subtreeBounds : previous.paintBounds,
-          into: &textRowRanges)
+          into: &dirtyRows)
       }
 
       let pairedCount = min(previous.children.count, current.children.count)
@@ -198,8 +187,8 @@ enum FrameTailPresentationDamageResolver {
         guard previousChild.identity == currentChild.identity else {
           // A re-key at this slot: the two subtrees are unrelated, so both the
           // ink that leaves and the ink that arrives has to be repainted.
-          damage(previousChild.subtreeBounds, into: &textRowRanges)
-          damage(currentChild.subtreeBounds, into: &textRowRanges)
+          damage(previousChild.subtreeBounds, into: &dirtyRows)
+          damage(currentChild.subtreeBounds, into: &dirtyRows)
           continue
         }
         stack.append((previousChild, currentChild))
@@ -207,10 +196,10 @@ enum FrameTailPresentationDamageResolver {
       // Departed children paint nothing now, so their previous ink has to be
       // erased explicitly; arrived children are all new ink.
       for index in pairedCount..<previous.children.count {
-        damage(previous.children[index].subtreeBounds, into: &textRowRanges)
+        damage(previous.children[index].subtreeBounds, into: &dirtyRows)
       }
       for index in pairedCount..<current.children.count {
-        damage(current.children[index].subtreeBounds, into: &textRowRanges)
+        damage(current.children[index].subtreeBounds, into: &dirtyRows)
       }
     }
   }
@@ -241,13 +230,13 @@ enum FrameTailPresentationDamageResolver {
   /// quietly — provided some suite paints it on an incremental frame.
   private static func damage(
     _ bounds: CellRect,
-    into textRowRanges: inout [Int: [Range<Int>]]
+    into dirtyRows: inout Set<Int>
   ) {
     guard bounds.size.width > 0, bounds.size.height > 0 else {
       return
     }
-    textRows(
-      for: CellRect(
+    addOnScreenRows(
+      of: CellRect(
         origin: .init(
           x: SaturatingConversion.subtracting(bounds.origin.x, 1),
           y: SaturatingConversion.subtracting(bounds.origin.y, 1)),
@@ -255,7 +244,7 @@ enum FrameTailPresentationDamageResolver {
           width: SaturatingConversion.adding(bounds.size.width, 2),
           height: SaturatingConversion.adding(bounds.size.height, 2))
       ),
-      into: &textRowRanges
+      into: &dirtyRows
     )
   }
 
@@ -323,9 +312,9 @@ enum FrameTailPresentationDamageResolver {
     return index
   }
 
-  private static func textRows(
-    for bounds: CellRect,
-    into textRowRanges: inout [Int: [Range<Int>]]
+  private static func addOnScreenRows(
+    of bounds: CellRect,
+    into dirtyRows: inout Set<Int>
   ) {
     guard bounds.size.width > 0,
       bounds.size.height > 0
@@ -345,9 +334,7 @@ enum FrameTailPresentationDamageResolver {
       return
     }
 
-    for row in lowerBound..<upperBound {
-      textRowRanges[row, default: []].append(leadingColumn..<trailingColumn)
-    }
+    dirtyRows.formUnion(lowerBound..<upperBound)
   }
 
   // MARK: - Additive-overlay bounded damage (prototype, opt-in)
@@ -376,7 +363,7 @@ enum FrameTailPresentationDamageResolver {
     }
   }
 
-  /// Returns bounded raster-reuse damage when the surface-topology change is
+  /// Returns a bounded reuse hint when the surface-topology change is
   /// purely the appearance of a presentation overlay over an unchanged
   /// background. Returns `nil` (the caller then forces a full re-raster) for any
   /// other change, so this only ever *relaxes* the full-diff in the safe case.
@@ -396,7 +383,7 @@ enum FrameTailPresentationDamageResolver {
     layoutReuse: LayoutReuseSession?,
     previousSurfaceTopology: SurfaceTopologySignature?,
     currentSurfaceTopology: SurfaceTopologySignature
-  ) -> PresentationDamage? {
+  ) -> RasterReuseHint? {
     guard let layoutReuse,
       let previousFrameIndex = layoutReuse.previousFrameIndex,
       let previousSurfaceTopology
@@ -446,7 +433,7 @@ enum FrameTailPresentationDamageResolver {
     guard !dirtyRows.isEmpty else {
       return nil
     }
-    return PresentationDamage(dirtyRows: dirtyRows)
+    return RasterReuseHint(dirtyRows: dirtyRows)
   }
 
   private static func backgroundTopologyMatches(
@@ -506,6 +493,6 @@ enum FrameTailPresentationDamageResolver {
 }
 
 struct FrameTailRasterReusePlan: Sendable {
-  var damage: PresentationDamage?
+  var hint: RasterReuseHint?
   var barriers: Set<FrameTailRasterReuseBarrier>
 }

@@ -28,7 +28,7 @@ public enum FrameDropBlocker: String, Sendable, CaseIterable, Hashable {
   /// A later frame must repaint them.
   /// The browser 0.1.9 incident exposed this bounded-starvation coalescing class. With the guard on,
   /// undelivered pixels are never droppable, uniformly for every host.
-  case undeliveredPresentationDamage
+  case undeliveredHostDamage
   case diagnosticsFullRecord
   case unobservable
 }

@@ -82,7 +82,7 @@ package enum WebSurfaceFrameEncoder {
 
   package static func encode(
     _ surface: RasterSurface,
-    damage: PresentationDamage?
+    damage: HostDamage?
   ) -> String {
     var state = HostWireCapabilities().negotiatedEncodingState()
     return encode(surface, damage: damage, state: &state)
@@ -106,7 +106,7 @@ package enum WebSurfaceFrameEncoder {
 
   package static func encode(
     _ surface: RasterSurface,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     fallbackBackground: Color = TerminalAppearance.fallback.backgroundColor,
     state: inout HostWireEncodingState
   ) -> String {
@@ -145,7 +145,7 @@ package enum WebSurfaceFrameEncoder {
     sequence: SemanticFrameSequence?,
     semanticSnapshot: SemanticSnapshot?,
     focusedIdentity: Identity?,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     preferredLayoutSize: CellSize? = nil,
     fallbackBackground: Color = TerminalAppearance.fallback.backgroundColor,
     state: inout HostWireEncodingState
@@ -371,7 +371,7 @@ package enum WebSurfaceFrameEncoder {
 
   private static func encodeDelta(
     _ model: HostWireFrameModel,
-    damage: PresentationDamage,
+    damage: HostDamage,
     fallbackBackground: Color,
     state: inout HostWireEncodingState
   ) throws -> String? {
@@ -571,7 +571,7 @@ package enum WebSurfaceFrameEncoder {
   }
 
   private static func encodeDamage(
-    _ damage: PresentationDamage
+    _ damage: HostDamage
   ) throws -> String {
     let fields = [
       "\"textRows\":[\(try HostWireBudget.joined(damage.textRows.lazy.map(encodeDamageTextRow)))]",
@@ -582,7 +582,7 @@ package enum WebSurfaceFrameEncoder {
   }
 
   private static func encodeDamageTextRow(
-    _ row: PresentationDamage.TextRow
+    _ row: HostDamage.TextRow
   ) -> String {
     let ranges = row.columnRanges.map { range in
       "[\(range.lowerBound),\(range.upperBound)]"

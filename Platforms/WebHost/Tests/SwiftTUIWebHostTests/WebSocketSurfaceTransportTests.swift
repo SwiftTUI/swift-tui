@@ -471,8 +471,8 @@ struct WebSocketSurfaceTransportTests {
       ),
       semantics: SemanticSnapshot(),
       focusedIdentity: nil,
-      rasterDamage: PresentationDamage(
-        textRows: [PresentationDamage.TextRow(row: 0, columnRanges: [0..<1])]
+      rasterDamage: HostDamage(
+        textRows: [HostDamage.TextRow(row: 0, columnRanges: [0..<1])]
       )
     )
   }
@@ -513,7 +513,7 @@ struct WebSocketSurfaceTransportTests {
       surfaceSize: .init(width: 2, height: 2),
       sink: sink
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [
         .init(row: 1, columnRanges: [0..<1])
       ]
