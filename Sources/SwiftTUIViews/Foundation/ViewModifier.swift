@@ -281,26 +281,34 @@ package protocol PrimitiveViewModifier: ViewModifier where Body == Never {
     content: ModifierContentInputs<Base>,
     in context: ResolveContext
   ) -> [ResolvedNode]
+}
 
-  /// Returns the exact same-node context in which this modifier will resolve
-  /// its content, when the modifier can prove that mapping before `resolve`.
+/// A primitive modifier that resolves its content at its own node, under a
+/// context it derives from the one it was given: an environment write, a
+/// composed action.
+///
+/// `ModifiedContent` updates its content's dynamic properties before the
+/// modifier resolves, and it can do that only under the exact context the
+/// content will see. This protocol is where a modifier states that context;
+/// the requirement has no default, so a conforming modifier cannot omit it.
+///
+/// A primitive modifier that does not conform states nothing. Structural,
+/// entity-routing, and arbitrary-context modifiers are in that group. Their
+/// content updates at the nested central resolve, which owns the update and
+/// the lease, and a content with a dynamic-property surface denies the outer
+/// reuse door. `ContextEditingModifierTotalityTests` lists every modifier that
+/// edits its content's context and still states nothing.
+@MainActor
+package protocol ContextEditingPrimitiveViewModifier: PrimitiveViewModifier {
+  /// Returns the exact same-node context in which this modifier resolves its
+  /// content.
   ///
-  /// `nil` is the conservative default. Structural, entity-routing, and
-  /// arbitrary-context modifiers then deny their outer reuse door and let the
-  /// actual nested central resolve own the content update and lease.
+  /// The result must keep the identity and the structural path of `context`.
+  /// `ModifiedContent` treats a result that moves either as uncertified.
   func dynamicPropertyContentPreparation<Base: View>(
     content: ModifierContentInputs<Base>,
     in context: ResolveContext
-  ) -> ResolveContext?
-}
-
-extension PrimitiveViewModifier {
-  package func dynamicPropertyContentPreparation<Base: View>(
-    content _: ModifierContentInputs<Base>,
-    in _: ResolveContext
-  ) -> ResolveContext? {
-    nil
-  }
+  ) -> ResolveContext
 }
 
 extension PrimitiveViewModifier {
@@ -423,10 +431,14 @@ where Content: View, Modifier: ViewModifier {
     // copy the body evaluation consumes, so a wrapper's stored mutation in a
     // composed modifier is visible to the modifier body that runs next.
     var result = runForwardedDynamicPropertyUpdates(on: &modifier, in: context)
-    guard let primitive = modifier as? any PrimitiveViewModifier else {
+    guard let contextEditing = modifier as? any ContextEditingPrimitiveViewModifier else {
       // A composed modifier may place Content anywhere in an arbitrary body,
-      // so the outer wrapper cannot invent a preparation context. Deny outer
-      // reuse; the ViewModifierContent carrier updates once at its real node.
+      // and a primitive modifier that states no content context is
+      // structural, entity-routing, or keeps its context edit to its own
+      // resolve. The outer wrapper cannot invent a preparation context for
+      // either. Deny outer reuse; the content updates once at its real node:
+      // the ViewModifierContent carrier, or the primitive's content edge,
+      // which enters resolveView with the exact child or routed context.
       return hasDynamicPropertyUpdateSurface(content)
         ? result.merging(.uncertified)
         : result
@@ -436,16 +448,15 @@ where Content: View, Modifier: ViewModifier {
       base: content,
       authoringScope: authoringScope
     )
+    let contentContext = contextEditing.dynamicPropertyContentPreparation(
+      content: inputs,
+      in: context.resolveContext
+    )
     guard
-      let contentContext = primitive.dynamicPropertyContentPreparation(
-        content: inputs,
-        in: context.resolveContext
-      ),
       contentContext.identity == context.resolveContext.identity,
       contentContext.structuralPath == context.resolveContext.structuralPath
     else {
-      // Unknown and structural primitives are fail-closed. Their actual
-      // content edge enters resolveView with the exact child/routed context.
+      // A stated context that moves the node is fail-closed.
       return hasDynamicPropertyUpdateSurface(content)
         ? result.merging(.uncertified)
         : result

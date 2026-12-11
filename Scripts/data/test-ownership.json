@@ -3186,6 +3186,10 @@
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
+    "Tests/SwiftTUIViewsTests/ContextEditingModifierTotalityTests.swift": {
+      "category": "view-authoring",
+      "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
+    },
     "Tests/SwiftTUIViewsTests/ContinuationResolveParityTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."

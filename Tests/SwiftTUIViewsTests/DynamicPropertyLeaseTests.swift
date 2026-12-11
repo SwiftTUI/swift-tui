@@ -80,11 +80,13 @@ private struct LeaseBoundaryRoot<Content: View>: View {
 }
 
 @MainActor
-private struct LeaseTransparentMemoModifier: IterativePrimitiveViewModifier, Equatable {
+private struct LeaseTransparentMemoModifier: IterativePrimitiveViewModifier,
+  ContextEditingPrimitiveViewModifier, Equatable
+{
   func dynamicPropertyContentPreparation<Base: View>(
     content _: ModifierContentInputs<Base>,
     in context: ResolveContext
-  ) -> ResolveContext? {
+  ) -> ResolveContext {
     context
   }
 

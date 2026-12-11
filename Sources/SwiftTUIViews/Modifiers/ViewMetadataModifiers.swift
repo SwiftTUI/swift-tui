@@ -581,7 +581,9 @@ extension SemanticMetadataModifier: TabItemMetadataProvidingModifier {
   }
 }
 
-public struct EnvironmentWritingModifier<Value>: IterativePrimitiveViewModifier {
+public struct EnvironmentWritingModifier<Value>: IterativePrimitiveViewModifier,
+  ContextEditingPrimitiveViewModifier
+{
   package var keyPath: WritableKeyPath<EnvironmentValues, Value>
   package var value: Value
 
@@ -591,19 +593,21 @@ public struct EnvironmentWritingModifier<Value>: IterativePrimitiveViewModifier 
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveElementsWork(
       in: content.preparedDynamicPropertyContext(in: context)
-        ?? dynamicPropertyContentPreparation(content: content, in: context)!
+        ?? dynamicPropertyContentPreparation(content: content, in: context)
     )
   }
 
   package func dynamicPropertyContentPreparation<Base: View>(
     content _: ModifierContentInputs<Base>,
     in context: ResolveContext
-  ) -> ResolveContext? {
+  ) -> ResolveContext {
     recordingScopedStyleWrite(keyPath, in: context.settingEnvironment(keyPath, to: value))
   }
 }
 
-public struct EnvironmentTransformModifier<Value>: IterativePrimitiveViewModifier {
+public struct EnvironmentTransformModifier<Value>: IterativePrimitiveViewModifier,
+  ContextEditingPrimitiveViewModifier
+{
   package var keyPath: WritableKeyPath<EnvironmentValues, Value>
   package var transform: (inout Value) -> Void
 
@@ -613,14 +617,14 @@ public struct EnvironmentTransformModifier<Value>: IterativePrimitiveViewModifie
   ) -> ResolveWork<[ResolvedNode]> {
     let transformed =
       content.preparedDynamicPropertyContext(in: context)
-      ?? dynamicPropertyContentPreparation(content: content, in: context)!
+      ?? dynamicPropertyContentPreparation(content: content, in: context)
     return content.resolveElementsWork(in: transformed)
   }
 
   package func dynamicPropertyContentPreparation<Base: View>(
     content: ModifierContentInputs<Base>,
     in context: ResolveContext
-  ) -> ResolveContext? {
+  ) -> ResolveContext {
     let transformed = context.transformingEnvironment(keyPath) { value in
       content.withAuthoredClosureScope {
         transform(&value)

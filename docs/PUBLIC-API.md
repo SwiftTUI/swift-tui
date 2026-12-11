@@ -402,8 +402,8 @@ not part of the public API story and must not shape app authoring:
 - Render phase products and engines — package-only implementation detail behind
   `DefaultRenderer` and `RunLoop`.
 - The local runtime registries and lifecycle replay helpers used by `RunLoop`.
-- `PrimitiveViewModifier` and `ModifierContentInputs` — primitive
-  modifier-lowering hooks.
+- `PrimitiveViewModifier`, `ContextEditingPrimitiveViewModifier` and
+  `ModifierContentInputs` — primitive modifier-lowering hooks.
 
 ## Adding public API: checklist
 

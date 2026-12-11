@@ -79,6 +79,16 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   `ReaderAttributedEnvironmentKey` marker. A key from outside the framework
   qualifies without a marker, because its only reads are public and recorded.
   A framework key carries exactly one of the two markers.
+- **Context-editing modifier** — A primitive modifier that resolves its
+  content at its own node, under a context that it derives from the given
+  one, and that states this context through
+  `ContextEditingPrimitiveViewModifier.dynamicPropertyContentPreparation`.
+  `ModifiedContent` then updates the dynamic properties of the content under
+  the stated context, so the modifier keeps its outer reuse door. The
+  requirement has no default. A primitive modifier that edits the context and
+  does not conform denies its outer reuse door when its content has a
+  dynamic-property surface. `ContextEditingModifierTotalityTests` lists each
+  such modifier with the reason.
 - **Island seam** — This seam is an `evaluationHost` boundary in the node tree.
   The upward staleness walk changes signals at this boundary. Below the seam,
   the walk clears freshness. Above the seam, it sets
