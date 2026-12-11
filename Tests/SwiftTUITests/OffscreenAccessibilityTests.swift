@@ -151,7 +151,7 @@ struct OffscreenAccessibilityTests {
         == .accepted)
     _ = try harness.render()
     let revealDuration = reveal.duration(to: clock.now)
-    let nodes = harness.runLoop.renderer.viewGraph.runtimeRegistrationLiveNodeCount
+    let nodes = harness.runLoop.renderer.viewGraph.runtimeRegistrationVisitedNodeCount
     #expect(
       harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
         $0.label == "Record \(count - 1)"

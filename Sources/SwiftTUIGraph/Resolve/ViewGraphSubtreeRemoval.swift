@@ -616,7 +616,7 @@ extension ViewGraph {
     node.parent?.noteChildReseatedAway()
     node.parent = nil
     removeDependencyEdges(for: node)
-    liveNodeIDs.remove(node.viewNodeID)
+    visitedNodeIDs.remove(node.viewNodeID)
     invalidatedNodeIDs.remove(node.viewNodeID)
     graphLocalDirtyNodeIDs.remove(node.viewNodeID)
     removeLifecycleEvaluationLinks(of: node.viewNodeID)

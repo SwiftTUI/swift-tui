@@ -51,6 +51,6 @@ struct StyleRegistrationRestoreCostTests {
         + Double(components.attoseconds) / 1_000_000_000_000) / 20
     print(
       "style-registration rows=\(rows) roots=\(roots.count) restored=\(restored) "
-        + "live=\(graph.runtimeRegistrationLiveNodeCount) mean_us=\(microseconds)")
+        + "live=\(graph.runtimeRegistrationVisitedNodeCount) mean_us=\(microseconds)")
   }
 }

@@ -470,10 +470,10 @@ package final class ViewGraph {
   package var animationInputMutationToken: UInt64 {
     frameCommit.animationInputMutationToken
   }
-  var liveNodeIDs: Set<ViewNodeID> {
-    get { frameCommit.liveNodeIDs }
-    set { frameCommit.liveNodeIDs = newValue }
-    _modify { yield &frameCommit.liveNodeIDs }
+  var visitedNodeIDs: Set<ViewNodeID> {
+    get { frameCommit.visitedNodeIDs }
+    set { frameCommit.visitedNodeIDs = newValue }
+    _modify { yield &frameCommit.visitedNodeIDs }
   }
   var resolvedNodeReuseCache: [ResolvedNodeReuseCacheKey: ResolvedNodeReuseCacheEntry] {
     get { frameCommit.resolvedNodeReuseCache }
@@ -840,7 +840,7 @@ package final class ViewGraph {
       name: "ViewGraph.nodesByIdentity",
       count: nodesByNodeID.count,
       detail: [
-        "liveNodeIDs": liveNodeIDs.count,
+        "liveNodeIDs": visitedNodeIDs.count,
         "invalidatedNodeIDs": invalidatedNodeIDs.count,
       ]
     )
@@ -922,7 +922,7 @@ package final class ViewGraph {
       environmentKeyWriters: debugObjectDependencySnapshot(environmentKeyWriters),
       currentFrameID: currentFrameID,
       animationInputMutationToken: animationInputMutationToken,
-      liveNodeIDs: liveNodeIDs,
+      visitedNodeIDs: visitedNodeIDs,
       resolvedNodeReuseCache: resolvedNodeReuseCache,
       changeObservationValues: changeObservationValues.mapValues {
         $0.current.storedTypeDescription
@@ -2627,7 +2627,7 @@ package final class ViewGraph {
   /// resolution is that subtree's only lifetime anchor. When source-cardinality
   /// churn re-records a NEW detached-hosted root under a still-live host, the
   /// SUPERSEDED prior root is reachable through neither committed children nor
-  /// the arriving resolution, yet it lingers in `liveNodeIDs` (a union that
+  /// the arriving resolution, yet it lingers in `visitedNodeIDs` (a union that
   /// only shrinks through `removeSubtree`) and keeps republishing its runtime
   /// registrations every frame — the host never departs, so the relation's own
   /// host-departure teardown never fires. (Its identity-keyed registration is
@@ -3700,9 +3700,9 @@ package final class ViewGraph {
 
     // A node visited this frame can be gone by commit (a mid-resolve
     // displacement eviction of an already-visited occupant, a reclaimed
-    // shadowed mint) — carrying its ID into `liveNodeIDs` would strand a dead
+    // shadowed mint) — carrying its ID into `visitedNodeIDs` would strand a dead
     // entry there forever.
-    liveNodeIDs.formUnion(frameOrder.filter { nodesByNodeID[$0] != nil })
+    visitedNodeIDs.formUnion(frameOrder.filter { nodesByNodeID[$0] != nil })
     if SoundnessProbeConfiguration.isSampledFrame {
       // Teardown can intentionally leave inert child value copies in an
       // ancestor's committed tree until that ancestor next applies. Refresh
@@ -3714,10 +3714,10 @@ package final class ViewGraph {
       // rewiring as a handler-loss defect.
       let canonicalRootNodeID = root?.viewNodeID
       let canonicalRootInventory = root?.committed.handlerInventory
-      let committedLiveNodeIDs = liveNodeIDs
+      let committedVisitedNodeIDs = visitedNodeIDs
       let committedNodesByNodeID = nodesByNodeID
       root?.reconcileCommittedHandlerInventory { viewNodeID in
-        guard committedLiveNodeIDs.contains(viewNodeID) else {
+        guard committedVisitedNodeIDs.contains(viewNodeID) else {
           return nil
         }
         if viewNodeID == canonicalRootNodeID {
@@ -3803,7 +3803,7 @@ package final class ViewGraph {
   /// content payloads, portal attachments, lazy tab bodies, lazy viewport
   /// entries) are deliberately reachable from their host only through body
   /// resolution, so automatic resolve scopes record durable lifetime-relation
-  /// edges instead of requiring a children slot. `liveNodeIDs` is deliberately not
+  /// edges instead of requiring a children slot. `visitedNodeIDs` is deliberately not
   /// consulted — it records frame-visitation for the registration
   /// fingerprint, not liveness (deferred hosts are stored and referenced
   /// without ever entering a finalized frame's order).
@@ -3979,12 +3979,12 @@ package final class ViewGraph {
     identities(for: observableDependents[key] ?? [])
   }
 
-  package func liveIdentitySnapshot() -> Set<Identity> {
-    identities(for: liveNodeIDs)
+  package func visitedIdentitySnapshot() -> Set<Identity> {
+    identities(for: visitedNodeIDs)
   }
 
-  package func liveNodeIDSnapshot() -> Set<ViewNodeID> {
-    liveNodeIDs
+  package func visitedNodeIDSnapshot() -> Set<ViewNodeID> {
+    visitedNodeIDs
   }
 
   package func restoreRuntimeRegistrations(
@@ -4019,7 +4019,7 @@ package final class ViewGraph {
     from registrations: RuntimeRegistrationSet
   ) {
     registrations.removeUnjustifiedRegistrations { viewNodeID in
-      guard liveNodeIDs.contains(viewNodeID) else {
+      guard visitedNodeIDs.contains(viewNodeID) else {
         return nil
       }
       return nodesByNodeID[viewNodeID]?.registeredHandlers
@@ -4030,14 +4030,14 @@ package final class ViewGraph {
     into registrations: RuntimeRegistrationSet
   ) {
     ViewGraphRuntimeRegistrationRestorer.restoreLiveIdentities(
-      liveNodeIDs,
+      visitedNodeIDs,
       into: registrations,
       nodesByNodeID: nodesByNodeID
     )
   }
 
-  package var runtimeRegistrationLiveNodeCount: Int {
-    liveNodeIDs.count
+  package var runtimeRegistrationVisitedNodeCount: Int {
+    visitedNodeIDs.count
   }
 
   package func runtimeRegistrationPublicationDeltaForCurrentFrame()
@@ -4064,7 +4064,7 @@ package final class ViewGraph {
 
   /// Records the committed fingerprint. The `.all` commit branch already builds
   /// the current fingerprint to compute its publication delta; pass it back here
-  /// to avoid rebuilding the full O(liveNodeIDs) fingerprint a second time on the
+  /// to avoid rebuilding the full O(visitedNodeIDs) fingerprint a second time on the
   /// same frame. The `.all` ops between delta and record mutate only the live
   /// registration set, never the fingerprint's node sources, so the precomputed
   /// value is byte-identical to a rebuild. Other branches pass `nil` and rebuild.
@@ -4077,7 +4077,7 @@ package final class ViewGraph {
   /// The `.unchanged`-publication commit record: nothing was re-evaluated
   /// this frame, so no node's registrations mutated and no node entered or
   /// left the live set — the previously committed fingerprint is still
-  /// byte-accurate. Keeping it skips the full O(liveNodeIDs) rebuild that
+  /// byte-accurate. Keeping it skips the full O(visitedNodeIDs) rebuild that
   /// `.unchanged` commits used to pay every frame (F63). The DEBUG recompute
   /// pins that premise; the first frame (no committed fingerprint yet) still
   /// rebuilds.
@@ -4134,7 +4134,7 @@ package final class ViewGraph {
   {
     RuntimeRegistrationGraphFingerprint(
       entriesByNodeID: Dictionary(
-        uniqueKeysWithValues: liveNodeIDs.compactMap { viewNodeID in
+        uniqueKeysWithValues: visitedNodeIDs.compactMap { viewNodeID in
           guard
             let entry = nodesByNodeID[viewNodeID]?
               .runtimeRegistrationFingerprintEntry()
@@ -4199,7 +4199,7 @@ package final class ViewGraph {
       }
       collectRuntimeRegistrationSubtreeNodeIDs(node, into: &nodeIDs)
     }
-    for nodeID in liveNodeIDs where !nodeIDs.contains(nodeID) {
+    for nodeID in visitedNodeIDs where !nodeIDs.contains(nodeID) {
       guard let node = nodesByNodeID[nodeID] else {
         continue
       }
@@ -4383,7 +4383,7 @@ package final class ViewGraph {
     registrations.lifecycleRegistry?.reset()
     registrations.taskRegistry?.reset()
     registrations.preferenceObservationRegistry?.reset()
-    for nodeID in effectRegistrationOwnerNodeIDs where liveNodeIDs.contains(nodeID) {
+    for nodeID in effectRegistrationOwnerNodeIDs where visitedNodeIDs.contains(nodeID) {
       nodesByNodeID[nodeID]?.restoreOwnEffectRegistrations(into: registrations)
     }
   }

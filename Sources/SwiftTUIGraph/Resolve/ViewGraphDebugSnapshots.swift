@@ -51,7 +51,7 @@ extension ViewGraph {
     package var environmentKeyWriters: [ObjectDependencySnapshot]
     package var currentFrameID: UInt64
     package var animationInputMutationToken: UInt64
-    package var liveNodeIDs: Set<ViewNodeID>
+    package var visitedNodeIDs: Set<ViewNodeID>
     package var resolvedNodeReuseCache: [ResolvedNodeReuseCacheKey: ResolvedNodeReuseCacheEntry]
     package var changeObservationValues: [ChangeObservationValueKey: String]
     package var committedRuntimeRegistrationFingerprint: RuntimeRegistrationGraphFingerprint?

@@ -29,6 +29,12 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **runFrame(applying:)** — This `ViewGraph` function runs a whole frame that
   takes a given resolved tree as its result. Tests and snapshot hosting use it.
   Production resolve does not.
+- **Visited node IDs** — `ViewGraph.visitedNodeIDs` holds the stored nodes that
+  a finalized frame visited. Each finalized frame adds its frame order, and
+  only subtree removal takes a node out. The registration fingerprint, the
+  restore of runtime registrations and the pruning of registries read this
+  set. The set records visitation and not liveness. A lifetime anchor decides
+  liveness (see "Lifetime anchor").
 - **Rail** — A rail is one of the two ledgers of dirty work in
   `ViewGraph.DirtyState`: `invalidatedNodeIDs` and `graphLocalDirtyNodeIDs`.
   The graph reconciles the rails before it plans a selective frame.

@@ -1035,8 +1035,8 @@ public struct DefaultRenderer {
   }
 
   @MainActor
-  package func liveIdentitySnapshot() -> Set<Identity> {
-    viewGraph.liveIdentitySnapshot()
+  package func visitedIdentitySnapshot() -> Set<Identity> {
+    viewGraph.visitedIdentitySnapshot()
   }
 
   /// Whether the queue boundary can still resolve an invalidation of
@@ -1098,8 +1098,8 @@ public struct DefaultRenderer {
   }
 
   @MainActor
-  package func liveNodeIDSnapshot() -> Set<ViewNodeID> {
-    viewGraph.liveNodeIDSnapshot()
+  package func visitedNodeIDSnapshot() -> Set<ViewNodeID> {
+    viewGraph.visitedNodeIDSnapshot()
   }
 
   @MainActor

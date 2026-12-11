@@ -48,7 +48,7 @@ struct EffectRegistrationOwnerIndexTests {
     }
 
     let allNodes = [lifecycleOwner, taskOwner, preferenceOwner, actionOnly, empty]
-    graph.liveNodeIDs = Set(allNodes.map(\.viewNodeID))
+    graph.visitedNodeIDs = Set(allNodes.map(\.viewNodeID))
 
     // The index enrolls exactly the effect owners: action-only and empty
     // nodes never note ownership.
@@ -63,7 +63,7 @@ struct EffectRegistrationOwnerIndexTests {
     historical.lifecycleRegistry?.reset()
     historical.taskRegistry?.reset()
     historical.preferenceObservationRegistry?.reset()
-    for nodeID in graph.liveNodeIDs {
+    for nodeID in graph.visitedNodeIDs {
       graph.nodesByNodeID[nodeID]?.restoreOwnEffectRegistrations(into: historical)
     }
 
@@ -94,7 +94,7 @@ struct EffectRegistrationOwnerIndexTests {
     }
     // The owner stays in `nodesByNodeID` (detached-hosted shape) but is not
     // live this frame; membership in the index is independent of liveness.
-    graph.liveNodeIDs = [liveEmpty.viewNodeID]
+    graph.visitedNodeIDs = [liveEmpty.viewNodeID]
     #expect(graph.effectRegistrationOwnerNodeIDs.contains(detachedOwner.viewNodeID))
 
     let scoped = RuntimeRegistrationSet.scratch()
@@ -103,7 +103,7 @@ struct EffectRegistrationOwnerIndexTests {
 
     // Returning to the live set re-exposes the owner without re-recording —
     // the index kept it while the node was resident.
-    graph.liveNodeIDs = [detachedOwner.viewNodeID, liveEmpty.viewNodeID]
+    graph.visitedNodeIDs = [detachedOwner.viewNodeID, liveEmpty.viewNodeID]
     let relive = RuntimeRegistrationSet.scratch()
     graph.republishAllEffectRegistrations(into: relive)
     #expect(!relive.publicationOracleFingerprint().isEmpty)
@@ -118,7 +118,7 @@ struct EffectRegistrationOwnerIndexTests {
     ViewNodeContext.withValue(owner) {
       RegistrationKindDriver.record(.task, on: owner, identity: owner.identity)
     }
-    graph.liveNodeIDs = [owner.viewNodeID]
+    graph.visitedNodeIDs = [owner.viewNodeID]
     #expect(graph.effectRegistrationOwnerNodeIDs.contains(owner.viewNodeID))
 
     // A node visited in the CURRENT frame that owns its identity index entry
@@ -151,7 +151,7 @@ struct EffectRegistrationOwnerIndexTests {
 
     // Only the absorber is live (the departing node is being reclaimed); its
     // adopted task entries must still reach the republication.
-    graph.liveNodeIDs = [absorber.viewNodeID]
+    graph.visitedNodeIDs = [absorber.viewNodeID]
     let scoped = RuntimeRegistrationSet.scratch()
     graph.republishAllEffectRegistrations(into: scoped)
     #expect(!scoped.publicationOracleFingerprint().isEmpty)
@@ -178,7 +178,7 @@ struct EffectRegistrationOwnerIndexTests {
     // only decides which nodes are looked at.
     #expect(graph.effectRegistrationOwnerNodeIDs.contains(node.viewNodeID))
 
-    graph.liveNodeIDs = [node.viewNodeID]
+    graph.visitedNodeIDs = [node.viewNodeID]
     let scoped = RuntimeRegistrationSet.scratch()
     graph.republishAllEffectRegistrations(into: scoped)
     #expect(scoped.publicationOracleFingerprint().isEmpty)

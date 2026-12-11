@@ -312,7 +312,7 @@ extension RunLoop {
   /// live captures that the re-key path exists to preserve.
   private func reconcilePointerInteractionsWithRenderedTree() throws {
     runtimeRegistrations.pruneOrphanedGestures(
-      keeping: renderer.liveNodeIDSnapshot()
+      keeping: renderer.visitedNodeIDSnapshot()
     )
     try updateTerminalPointerHoverModeIfNeeded()
     rekeyOrReleasePointerCapture()

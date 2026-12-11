@@ -32,3 +32,7 @@ applySnapshot	runFrame	member	internal	all	G3
 BodyChangeTracker.Snapshot	BodyChangeTracker.Storage	type	internal	all	G3
 debugBodyChanges.snapshot	debugBodyChanges.storage	member	internal	all	G3
 dirtyFrontierNodes	highestDirtyNodes	member	internal	all	G5
+liveNodeIDs	visitedNodeIDs	member	internal	manual	G10
+liveNodeIDSnapshot	visitedNodeIDSnapshot	member	internal	all	G10
+liveIdentitySnapshot	visitedIdentitySnapshot	member	internal	all	G10
+runtimeRegistrationLiveNodeCount	runtimeRegistrationVisitedNodeCount	member	internal	all	G10

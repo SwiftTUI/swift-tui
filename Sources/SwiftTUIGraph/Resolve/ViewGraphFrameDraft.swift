@@ -186,7 +186,7 @@ package final class ViewGraphFrameDraft {
     var restoredNodeCount: Int?
     // On `.all` frames the publication-delta check below already builds the
     // current fingerprint; reuse it for the commit record instead of rebuilding
-    // the full O(liveNodeIDs) fingerprint a second time. Other branches leave
+    // the full O(visitedNodeIDs) fingerprint a second time. Other branches leave
     // this nil and the record call rebuilds.
     var committedFingerprint: RuntimeRegistrationGraphFingerprint?
     var usedScopedRestore = false
@@ -255,7 +255,7 @@ package final class ViewGraphFrameDraft {
       //    the per-node scoped restore O(live) even when almost no
       //    registration actually changed. Narrow, non-root frontiers keep the
       //    O(cover) scoped restore.
-      let liveNodeCount = viewGraph.runtimeRegistrationLiveNodeCount
+      let liveNodeCount = viewGraph.runtimeRegistrationVisitedNodeCount
       if viewGraph.runtimeRegistrationRootsRequireFullPublication(roots)
         || viewGraph.runtimeRegistrationSubtreeCoverReaches(
           (liveNodeCount + 1) / 2,
@@ -489,7 +489,7 @@ package final class ViewGraphFrameDraft {
       viewGraph.republishAllEffectRegistrations(into: liveRegistrations)
     } else {
       if publicationDiagnosticsEnabled {
-        restoredNodeCount = viewGraph.runtimeRegistrationLiveNodeCount
+        restoredNodeCount = viewGraph.runtimeRegistrationVisitedNodeCount
       }
       liveRegistrations.resetAll()
       viewGraph.restoreCurrentFrameRuntimeRegistrations(into: liveRegistrations)

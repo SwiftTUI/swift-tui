@@ -96,7 +96,7 @@ struct DormantTabStateTests {
       replaceOwner: replaceOwner, asynchronous: asynchronous)
     let released = probe.isReleased
     #expect(released)
-    #expect(renderer.viewGraph.debugTotalStateSnapshot().liveNodeIDs.count > 0)
+    #expect(renderer.viewGraph.debugTotalStateSnapshot().visitedNodeIDs.count > 0)
   }
 
   private func referenceOwnershipJourney(replaceOwner: Bool, asynchronous: Bool) async
@@ -785,7 +785,7 @@ struct DormantTabStateTests {
     }
 
     let graph = renderer.viewGraph.debugTotalStateSnapshot()
-    #expect(graph.effectRegistrationOwnerNodeIDs.isSubset(of: graph.liveNodeIDs))
+    #expect(graph.effectRegistrationOwnerNodeIDs.isSubset(of: graph.visitedNodeIDs))
     #expect(graph.nodesByNodeID.count < 60)
     assertNoDormantRestorePlaceholders(in: renderer.viewGraph)
   }
@@ -1342,8 +1342,8 @@ struct DormantTabStateTests {
     }
 
     let graph = renderer.viewGraph.debugTotalStateSnapshot()
-    #expect(Set(graph.nodesByNodeID.keys) == graph.liveNodeIDs)
-    #expect(graph.effectRegistrationOwnerNodeIDs.isSubset(of: graph.liveNodeIDs))
+    #expect(Set(graph.nodesByNodeID.keys) == graph.visitedNodeIDs)
+    #expect(graph.effectRegistrationOwnerNodeIDs.isSubset(of: graph.visitedNodeIDs))
     #expect(graph.nodesByNodeID.count < 40)
 
     let archive = tabDormantRegistrySnapshot(in: renderer.viewGraph.node(at: root))

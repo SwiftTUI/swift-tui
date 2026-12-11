@@ -147,7 +147,11 @@ extension ViewGraph {
     /// controller. Checkpoint restore carries the token with the graph state;
     /// a separate monotonic sequencer on `ViewGraph` mints ABA-safe successors.
     package var animationInputMutationToken: UInt64 = 0
-    package var liveNodeIDs: Set<ViewNodeID> = []
+    /// The stored nodes that a finalized frame visited. Each finalized frame
+    /// adds its frame order, and only `removeSubtree` takes a node out. This
+    /// is a record of visitation, not of liveness: a deferred host is stored
+    /// and referenced and can stay out of every finalized frame's order.
+    package var visitedNodeIDs: Set<ViewNodeID> = []
     package var resolvedNodeReuseCache: [ResolvedNodeReuseCacheKey: ResolvedNodeReuseCacheEntry] =
       [:]
     // `onChange` previous-value memory, keyed by resolved identity for ordinary

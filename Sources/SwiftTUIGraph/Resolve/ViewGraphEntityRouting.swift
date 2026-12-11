@@ -318,10 +318,10 @@ extension ViewGraph {
     activeEntities: Set<EntityIdentity>
   ) {
     let releasedNodeIDs = entityRoutingTable.nodeIDByEntity.compactMap { entity, nodeID in
-      activeEntities.contains(entity) && liveNodeIDs.contains(nodeID) ? nil : nodeID
+      activeEntities.contains(entity) && visitedNodeIDs.contains(nodeID) ? nil : nodeID
     }
     entityRoutingTable.releaseEntities(notIn: activeEntities)
-    entityRoutingTable.releaseNodes(notIn: liveNodeIDs)
+    entityRoutingTable.releaseNodes(notIn: visitedNodeIDs)
     for nodeID in releasedNodeIDs {
       lifetimeAnchors.removeEntityHome(for: nodeID)
     }

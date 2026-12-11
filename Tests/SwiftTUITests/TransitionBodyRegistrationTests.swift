@@ -238,7 +238,7 @@ struct TransitionBodyRegistrationTests {
         activeAnimationKeys: snapshot.activeAnimationKeys,
         registeredAnimationCount: snapshot.registeredAnimationCount,
         completionBatches: snapshot.completionClosureBatchIDs,
-        liveNodes: renderer.liveNodeIDSnapshot(),
+        liveNodes: renderer.visitedNodeIDSnapshot(),
         lifecycle: harness.lifecycleRegistrationCount,
         tasks: harness.activeTaskCount,
         taskDescriptors: harness.activeTaskDescriptorCount,
@@ -325,7 +325,7 @@ struct TransitionBodyRegistrationTests {
         log.appears, harness.activeTaskCount, harness.lifecycleRegistrationCount,
         harness.actionRegistrationCount,
         controller.debugStateSnapshot().transitionIdentities.count,
-        harness.runLoop.renderer.liveNodeIDSnapshot().count,
+        harness.runLoop.renderer.visitedNodeIDSnapshot().count,
       ])
     }
     #expect(observed[0] == observed[1])
