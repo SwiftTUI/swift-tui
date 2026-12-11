@@ -251,3 +251,8 @@ dropDestinationRegistry	liveDropDestinationRegistry	member	internal	manual	I2
 scrollCommandRegistry	liveScrollPositionRegistry	member	internal	all	I2
 focusArrivalRegistry	liveFocusBindingRegistry	member	internal	all	I2
 gestureDispatchRegistry	liveGestureRegistry	member	internal	all	I2
+DormantStateSlotSnapshot	ArchivedStateSlot	type	internal	all	G3
+dormantSnapshot	archivedSlot	member	internal	all	G3
+ScrollPositionRegistrationSnapshot	ScrollPositionRegistration	type	internal	all	G3
+WorkerCustomLayoutSnapshot	ClosureWorkerCustomLayoutProxy	type	internal	all	G3
+FocusStateSnapshot	FocusStateRecord	type	internal	all	G3

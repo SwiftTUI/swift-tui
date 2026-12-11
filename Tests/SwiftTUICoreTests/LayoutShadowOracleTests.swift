@@ -785,7 +785,7 @@ private func customContainer(
   _ name: String,
   child: ResolvedNode
 ) -> ResolvedNode {
-  let snapshot = WorkerCustomLayoutSnapshot(
+  let snapshot = ClosureWorkerCustomLayoutProxy(
     debugName: "ShadowDepthProbeLayout",
     measureContainer: { engine, node, proposal, passContext in
       guard let child = node.children.first else {

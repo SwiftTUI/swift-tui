@@ -4783,8 +4783,8 @@ private struct AsyncFrameTailWorkerCustomLayout<Content: View>: PrimitiveView,
 
 private func asyncFrameTailWorkerCustomLayoutSnapshot(
   recorder: AsyncFrameTailWorkerCustomLayoutRecorder
-) -> WorkerCustomLayoutSnapshot {
-  WorkerCustomLayoutSnapshot(
+) -> ClosureWorkerCustomLayoutProxy {
+  ClosureWorkerCustomLayoutProxy(
     debugName: "AsyncFrameTailWorkerCustomLayout",
     measureContainer: { engine, node, _, passContext in
       recorder.recordMeasure()

@@ -77,7 +77,7 @@ struct AdversarialSetAIdentityCurrencyTests {
   @Test func setA756DormantReconstructionKeepsItsEquatableComparator() throws {
     // Hypothesis: reconstructing type-erased dormant storage replaces its concrete comparator with always-changed equality.
     let slot = withPersistentDormantStateSlot { AnyStateSlot(SetACurrencyPair(x: 2, y: 9)) }
-    let snapshot = try #require(slot.dormantSnapshot())
+    let snapshot = try #require(slot.archivedSlot())
     var restored = AnyStateSlot(restoringDormant: snapshot)
     let unchanged = restored.set(SetACurrencyPair(x: 2, y: 9))
     let changed = restored.set(SetACurrencyPair(x: 2, y: 10))
@@ -109,9 +109,9 @@ struct AdversarialSetAIdentityCurrencyTests {
     withOwnedDormantStateSlot { _ = transient.set(8) }
     #expect(persistent.dormantPolicy == .persistent)
     #expect(transient.dormantPolicy == .transient)
-    let archived = try #require(persistent.dormantSnapshot())
+    let archived = try #require(persistent.archivedSlot())
     #expect(AnyStateSlot(restoringDormant: archived).value(as: Int.self) == 7)
-    #expect(transient.dormantSnapshot() == nil)
+    #expect(transient.archivedSlot() == nil)
   }
 
   @Test func setA759NestedComposedPropertiesKeepTheirQualifiedSlotsDistinct() throws {

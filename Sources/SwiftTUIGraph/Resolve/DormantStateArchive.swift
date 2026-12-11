@@ -13,7 +13,7 @@ package struct DormantStateArchive {
   package struct NodeRecord {
     package var identity: Identity
     package var entityIdentity: EntityIdentity?
-    package var stateSlots: [StateSlotIdentifier: DormantStateSlotSnapshot]
+    package var stateSlots: [StateSlotIdentifier: ArchivedStateSlot]
     package var declarationNames: [StateSlotIdentifier: [String]] = [:]
   }
 
@@ -147,10 +147,10 @@ extension ViewGraph {
         continue
       }
 
-      var persistentSlots: [StateSlotIdentifier: DormantStateSlotSnapshot] = [:]
+      var persistentSlots: [StateSlotIdentifier: ArchivedStateSlot] = [:]
       for (identifier, slot) in node.stateSlots where slot.dormantPolicy.survivesDormancy {
-        if let snapshot = slot.dormantSnapshot() {
-          persistentSlots[identifier] = snapshot
+        if let archived = slot.archivedSlot() {
+          persistentSlots[identifier] = archived
         } else if slot.isInitialized {
           recordFrameRuntimeIssue(
             RuntimeIssue(

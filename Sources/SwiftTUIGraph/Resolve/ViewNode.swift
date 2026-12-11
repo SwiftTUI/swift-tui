@@ -1973,7 +1973,7 @@ package final class ViewNode {
   }
 
   package func recordScrollPositionRegistration(
-    _ registration: ScrollPositionRegistrationSnapshot
+    _ registration: ScrollPositionRegistration
   ) {
     var registration = registration
     registration.ownerViewNodeID = registration.ownerViewNodeID ?? viewNodeID

@@ -9,7 +9,7 @@ extension FocusState: HotReloadSlotDeclaring {
   }
 }
 
-private struct FocusStateSnapshot<Value: Equatable>: Equatable {
+private struct FocusStateRecord<Value: Equatable>: Equatable {
   var value: Value
   var hasPendingRequest: Bool
   /// Monotonic count of authored requests (`requestValue` calls). Runtime
@@ -26,28 +26,28 @@ private struct FocusStateSnapshot<Value: Equatable>: Equatable {
 }
 
 private struct FocusStateStorage<Value: Equatable>: Equatable {
-  private var snapshot: FocusStateSnapshot<Value>
+  private var record: FocusStateRecord<Value>
 
   init(
     value: Value,
     hasPendingRequest: Bool = false,
     requestGeneration: UInt64 = 0
   ) {
-    snapshot = .init(
+    record = .init(
       value: value,
       hasPendingRequest: hasPendingRequest,
       requestGeneration: requestGeneration
     )
   }
 
-  func currentSnapshot() -> FocusStateSnapshot<Value> {
-    snapshot
+  func currentSnapshot() -> FocusStateRecord<Value> {
+    record
   }
 
   mutating func requestValue(_ newValue: Value) {
-    snapshot.value = newValue
-    snapshot.hasPendingRequest = true
-    snapshot.requestGeneration &+= 1
+    record.value = newValue
+    record.hasPendingRequest = true
+    record.requestGeneration &+= 1
   }
 
   @discardableResult
@@ -55,17 +55,17 @@ private struct FocusStateStorage<Value: Equatable>: Equatable {
     _ newValue: Value,
     observedRequestGeneration: UInt64
   ) -> Bool {
-    guard observedRequestGeneration == snapshot.requestGeneration else {
+    guard observedRequestGeneration == record.requestGeneration else {
       // An authored request landed after the caller's registration was
       // resolved. Consuming it here would destroy a request no resolve has
-      // seen yet (see ``FocusStateSnapshot/requestGeneration``); leave the
+      // seen yet (see ``FocusStateRecord/requestGeneration``); leave the
       // storage untouched and let the request's own invalidation drive the
       // follow-up resolve that consumes it.
       return false
     }
-    let didChange = snapshot.value != newValue
-    snapshot.value = newValue
-    snapshot.hasPendingRequest = false
+    let didChange = record.value != newValue
+    record.value = newValue
+    record.hasPendingRequest = false
     return didChange
   }
 }
@@ -79,7 +79,7 @@ private struct FocusStateStorage<Value: Equatable>: Equatable {
 /// return never clears or steals focus.
 extension FocusStateStorage: DormantStateReactivating {
   func reactivatedAfterDormancy() -> Self {
-    let current = snapshot
+    let current = record
     guard focusStateValueNamesTarget(current.value) else {
       return self
     }
@@ -103,7 +103,7 @@ private func focusStateValueNamesTarget<Value>(_ value: Value) -> Bool {
 extension FocusStateStorage: Encodable where Value: Encodable {
   func encode(to encoder: any Encoder) throws {
     var container = encoder.singleValueContainer()
-    try container.encode(snapshot.value)
+    try container.encode(record.value)
   }
 }
 
@@ -121,7 +121,7 @@ private final class FocusStateStorageCell<Value: Equatable> {
     self.storage = storage
   }
 
-  func currentSnapshot() -> FocusStateSnapshot<Value> {
+  func currentSnapshot() -> FocusStateRecord<Value> {
     storage.currentSnapshot()
   }
 
@@ -151,14 +151,14 @@ private struct FocusStateLocation<Value: Equatable> {
   /// owner's whole cone back into every runtime flip's reader-attributed
   /// invalidation.
   var prime: () -> Void
-  var snapshot: () -> FocusStateSnapshot<Value>
+  var snapshot: () -> FocusStateRecord<Value>
   /// `snapshot` without read attribution, for registry bookkeeping (the
   /// `.focused()` registration's captured `isSelected`/`hasPendingRequest`/
   /// generation): those captures parameterize the focus registry, not the
   /// resolved output — the flip path keeps them fresh by invalidating the
   /// registration identity itself, so recording them as value reads would
   /// only re-broaden the flip cone to the registration's whole hosting node.
-  var bookkeepingSnapshot: () -> FocusStateSnapshot<Value>
+  var bookkeepingSnapshot: () -> FocusStateRecord<Value>
   var requestValue: (Value) -> Void
   /// Applies a runtime focus flip. `registrationIdentity` is the resolved
   /// identity of the `.focused()` registration site that received the flip;
@@ -192,7 +192,7 @@ private final class FocusStateBox<Value: Equatable> {
     localStorage = FocusStateStorageCell(.init(value: seedValue))
   }
 
-  func currentLocalSnapshot() -> FocusStateSnapshot<Value> {
+  func currentLocalSnapshot() -> FocusStateRecord<Value> {
     localStorage.currentSnapshot()
   }
 

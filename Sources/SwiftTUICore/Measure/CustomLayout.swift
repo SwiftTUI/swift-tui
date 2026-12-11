@@ -118,9 +118,9 @@ extension WorkerCustomLayoutProxy {
   }
 }
 
-/// Sendable closure-backed snapshot for custom layouts that can execute on the
+/// Sendable closure-backed proxy for custom layouts that can execute on the
 /// frame-tail worker.
-package struct WorkerCustomLayoutSnapshot: WorkerCustomLayoutProxy {
+package struct ClosureWorkerCustomLayoutProxy: WorkerCustomLayoutProxy {
   package typealias MeasureContainerHandler =
     @Sendable (LayoutEngine, ResolvedNode, ProposedSize, LayoutPassContext?) -> CellSize
   package typealias PreMeasureChildrenHandler =

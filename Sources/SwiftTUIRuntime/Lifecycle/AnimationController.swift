@@ -1300,9 +1300,10 @@ package final class AnimationController: Sendable {
   /// Whether the *live* controller still holds animation work that needs another
   /// frame to drain (active animations / removals) or to fire a pending
   /// `withAnimation` completion. Used to keep the run loop's animation pump alive
-  /// across SKIPPED / elided async frames: a cancelled-before-start /
-  /// dropped-completed frame abandons its draft without committing, so — unlike
-  /// the committed path — it never reschedules the next deadline. If the skipped
+  /// across SKIPPED / elided async frames: a cancelled-before-start,
+  /// dropped-completed or stale-baseline frame abandons its draft without
+  /// committing, so — unlike the committed path — it never reschedules the next
+  /// deadline. If the skipped
   /// frame was the one draining an animation, the live controller keeps that
   /// animation active but no deadline is armed, the run loop idles, and the
   /// deferred completion (e.g. a `PhaseAnimator` loop's per-phase completion)

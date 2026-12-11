@@ -465,7 +465,7 @@ package struct FocusedValuesNodeRecord: RuntimeNodeRecord {
 }
 
 package struct ScrollPositionNodeRecord: RuntimeNodeRecord {
-  package var registrations: [ScrollPositionRegistrationSnapshot] = []
+  package var registrations: [ScrollPositionRegistration] = []
 
   package init() {}
 
@@ -484,7 +484,7 @@ package struct ScrollPositionNodeRecord: RuntimeNodeRecord {
   }
 
   @MainActor
-  package mutating func record(_ registration: ScrollPositionRegistrationSnapshot) {
+  package mutating func record(_ registration: ScrollPositionRegistration) {
     if let existingIndex = registrations.firstIndex(where: {
       $0.identity == registration.identity
     }) {
@@ -945,7 +945,7 @@ package struct NodeHandlers {
   }
 
   package mutating func recordScrollPosition(
-    _ registration: ScrollPositionRegistrationSnapshot
+    _ registration: ScrollPositionRegistration
   ) {
     scrollPosition.record(registration)
   }

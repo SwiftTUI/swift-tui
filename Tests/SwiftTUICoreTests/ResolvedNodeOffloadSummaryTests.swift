@@ -315,7 +315,7 @@ private func makeWorkerCapableCustomNode(
     layoutBehavior: .custom(
       CustomLayoutHandle(
         OffloadSummaryCustomLayoutProxy(),
-        workerProxy: WorkerCustomLayoutSnapshot(
+        workerProxy: ClosureWorkerCustomLayoutProxy(
           debugName: "OffloadSummaryWorkerCustomLayout",
           measureContainer: { _, _, _, _ in .init(width: 1, height: 1) },
           placeSubviews: { _, _, _, _, _ in [] }

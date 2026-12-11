@@ -46,7 +46,7 @@ package func withOwnedDormantStateSlot<Result>(
 /// Detached state ownership, without the slot's comparator or live graph owner.
 /// Authored model references remain shared across archive/checkpoint copies;
 /// rollback restores ownership and slot replacement, not a model's internals.
-package struct DormantStateSlotSnapshot {
+package struct ArchivedStateSlot {
   fileprivate var value: Any
   fileprivate var valueType: Any.Type
   fileprivate var policy: DormantStateSlotPolicy = .persistent
@@ -66,8 +66,8 @@ package protocol DormantStateReactivating {
   @MainActor func reactivatedAfterDormancy() -> Self
 }
 
-extension DormantStateSlotSnapshot {
-  /// The snapshot a dormant restore installs: a reactivating value re-arms
+extension ArchivedStateSlot {
+  /// The slot that a dormant restore installs: a reactivating value re-arms
   /// its intent, every other value is restored as archived.
   @MainActor package func reactivatedAfterDormancy() -> Self {
     guard let reactivating = value as? any DormantStateReactivating else {
@@ -158,10 +158,10 @@ package struct AnyStateSlot {
     supportsMemoRead = Self.supportsMemoRead(T.self)
   }
 
-  package init(restoringDormant snapshot: DormantStateSlotSnapshot) {
-    storage = Self.makeStorage(value: snapshot.value, valueType: snapshot.valueType)
-    dormantPolicy = snapshot.policy
-    supportsMemoRead = Self.supportsMemoRead(snapshot.valueType)
+  package init(restoringDormant archived: ArchivedStateSlot) {
+    storage = Self.makeStorage(value: archived.value, valueType: archived.valueType)
+    dormantPolicy = archived.policy
+    supportsMemoRead = Self.supportsMemoRead(archived.valueType)
   }
 
   private static func makeStorage<T>(
@@ -245,7 +245,7 @@ package struct AnyStateSlot {
   /// Returns a detached reconstruction payload. Authored ownership permits
   /// model references; framework persistence requires value-only storage.
   /// Direct task handles, bindings and other runtime handles remain excluded.
-  @MainActor package func dormantSnapshot() -> DormantStateSlotSnapshot? {
+  @MainActor package func archivedSlot() -> ArchivedStateSlot? {
     guard dormantPolicy.survivesDormancy,
       case .value(let storedValue, let valueType, _) = storage
     else {
@@ -261,14 +261,14 @@ package struct AnyStateSlot {
     guard Self.isDormantValueOnly(value, allowsOwnedReferences: dormantPolicy == .owned) else {
       return nil
     }
-    return DormantStateSlotSnapshot(value: value, valueType: valueType, policy: dormantPolicy)
+    return ArchivedStateSlot(value: value, valueType: valueType, policy: dormantPolicy)
   }
 
   /// Test-only invariant probe for the framework-owned nested-archive envelope.
   /// The envelope's metatype is trusted only when it exactly identifies the
   /// enclosed value.
   package static func malformedDormantSnapshotIsRejectedForTesting() -> Bool {
-    let malformed = DormantStateSlotSnapshot(value: 1, valueType: String.self)
+    let malformed = ArchivedStateSlot(value: 1, valueType: String.self)
     return !isDormantValueOnly(malformed)
   }
 
@@ -313,8 +313,8 @@ package struct AnyStateSlot {
     // envelopes. The metatype is trusted only as envelope metadata and must
     // exactly describe the already-audited payload; a user-authored metatype
     // stored as state still reaches the direct rejection below.
-    if let snapshot = value as? DormantStateSlotSnapshot {
-      guard snapshot.valueType == type(of: snapshot.value) else {
+    if let archived = value as? ArchivedStateSlot {
+      guard archived.valueType == type(of: archived.value) else {
         return false
       }
       // This framework-created envelope was checked when captured. In

@@ -13,7 +13,7 @@ package struct ScrollOffset: Hashable, Sendable {
   package static let zero = Self()
 }
 
-package struct ScrollPositionRegistrationSnapshot {
+package struct ScrollPositionRegistration {
   package var identity: Identity
   package var ownerViewNodeID: ViewNodeID?
   package var axes: AxisSet
@@ -82,7 +82,7 @@ package struct ScrollPositionRegistrationSnapshot {
 
 @MainActor
 package final class ScrollPositionRegistry: Equatable {
-  private var registrations: [Identity: ScrollPositionRegistrationSnapshot] = [:]
+  private var registrations: [Identity: ScrollPositionRegistration] = [:]
   private var latestScrollRoutes: [ScrollRoute] = []
   private var latestScrollTargets: [ScrollTarget] = []
   /// Offsets when the latest geometry was published, before sync applies focus
@@ -189,7 +189,7 @@ package final class ScrollPositionRegistry: Equatable {
     collectionTargetIndex: (@MainActor (ScrollTargetQuery) -> Int?)? = nil,
     scrollToEdge: (@MainActor (Edge) -> Bool)? = nil
   ) {
-    let registration = ScrollPositionRegistrationSnapshot(
+    let registration = ScrollPositionRegistration(
       identity: identity,
       ownerViewNodeID: ViewNodeContext.current?.viewNodeID,
       axes: axes, resolvedOffset: currentOffset(),
@@ -206,7 +206,7 @@ package final class ScrollPositionRegistry: Equatable {
   }
 
   /// The registered binding's source token for `identity`, when its producer
-  /// supplied one (see ``ScrollPositionRegistrationSnapshot/bindingSourceID``).
+  /// supplied one (see ``ScrollPositionRegistration/bindingSourceID``).
   package func bindingSourceID(for identity: Identity) -> AnyID? {
     registrations[identity]?.bindingSourceID
   }
@@ -361,7 +361,7 @@ package final class ScrollPositionRegistry: Equatable {
     var routePairs:
       [(
         route: ScrollRoute, previous: ScrollRoute,
-        registration: ScrollPositionRegistrationSnapshot, position: SyncedPosition
+        registration: ScrollPositionRegistration, position: SyncedPosition
       )] = []
     // Validate the whole chain before changing any offset. A deliberate scroll
     // or replaced owner at any containing viewport takes precedence throughout.
@@ -571,7 +571,7 @@ package final class ScrollPositionRegistry: Equatable {
   /// view a target even when the row has never been placed.
   private func revealHostedRow(
     _ query: ScrollTargetQuery, anchor: UnitPoint?, in route: ScrollRoute,
-    registration: ScrollPositionRegistrationSnapshot
+    registration: ScrollPositionRegistration
   ) -> Bool? {
     guard let layout = route.collectionScrollLayout,
       layout.visibleLines == 0..<layout.geometry.displayLineCount,
@@ -644,7 +644,7 @@ package final class ScrollPositionRegistry: Equatable {
   private func recordCollectionTarget(
     _ query: ScrollTargetQuery,
     anchor: UnitPoint?,
-    registration: ScrollPositionRegistrationSnapshot,
+    registration: ScrollPositionRegistration,
     changed: Bool
   ) {
     guard let requestedAnchor = registration.currentCollectionAnchor() else { return }
@@ -663,7 +663,7 @@ package final class ScrollPositionRegistry: Equatable {
     rect placedRect: CellRect,
     anchor: UnitPoint?,
     route: ScrollRoute,
-    registration: ScrollPositionRegistrationSnapshot,
+    registration: ScrollPositionRegistration,
     placedAt placedOffset: ScrollOffset? = nil
   ) -> Bool {
     let currentOffset = registration.currentOffset()
@@ -1145,7 +1145,7 @@ package final class ScrollPositionRegistry: Equatable {
     }
   }
 
-  package func restore(_ snapshot: [ScrollPositionRegistrationSnapshot]) {
+  package func restore(_ snapshot: [ScrollPositionRegistration]) {
     guard !snapshot.isEmpty else {
       return
     }
@@ -1155,7 +1155,7 @@ package final class ScrollPositionRegistry: Equatable {
     }
   }
 
-  package func snapshot() -> [ScrollPositionRegistrationSnapshot] {
+  package func snapshot() -> [ScrollPositionRegistration] {
     Array(registrations.values)
   }
 
@@ -1194,7 +1194,7 @@ package final class ScrollPositionRegistry: Equatable {
 
   private func hasNewScrollInput(
     in route: ScrollRoute,
-    registration: ScrollPositionRegistrationSnapshot
+    registration: ScrollPositionRegistration
   ) -> Bool {
     if pendingExplicitScrollRoutes.contains(route.identity) { return true }
     guard let previous = lastSyncedPositions[route.identity] else { return false }

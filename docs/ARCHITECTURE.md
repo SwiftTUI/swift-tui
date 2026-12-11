@@ -497,7 +497,7 @@ content. Runtime captures those slots before departure and publishes them only
 with an accepted commit. Runtime registrations and presentation hosts depart
 normally. Lazy tabs also retain authored model references, under the distinct
 owned-state provenance. Retained archives project into detached
-`DormantStateSlotSnapshot` records at that boundary; framework persistent
+`ArchivedStateSlot` records at that boundary; framework persistent
 slots retain the recursive value audit.
 
 `TabViews/TabSelectionState.swift` owns tab selection, tag-qualified strip focus,

@@ -34,11 +34,11 @@ extension HostlessContentState: DormantStateProjecting {
     if dormantArchive != nil { return self }
     var projected: [DormantStateArchive.NodeRecord] = []
     for record in records {
-      var slots: [StateSlotIdentifier: DormantStateSlotSnapshot] = [:]
+      var slots: [StateSlotIdentifier: ArchivedStateSlot] = [:]
       for (identifier, slot) in record.slots {
         // Project slot storage without carrying its comparator or live owner.
-        guard let snapshot = slot.dormantSnapshot() else { return nil }
-        slots[identifier] = snapshot
+        guard let archived = slot.archivedSlot() else { return nil }
+        slots[identifier] = archived
       }
       projected.append(
         .init(

@@ -19,7 +19,7 @@ struct OwnedDormantStateTests {
     let model = Model()
     probe.value = model
     let slot = withOwnedDormantStateSlot { AnyStateSlot(model) }
-    let snapshot = slot.dormantSnapshot()!
+    let snapshot = slot.archivedSlot()!
     let restored = AnyStateSlot(restoringDormant: snapshot)
     #expect(restored.dormantPolicy == .owned)
   }
@@ -28,15 +28,15 @@ struct OwnedDormantStateTests {
   func ownedProjection() throws {
     let model = Model()
     let slot = withOwnedDormantStateSlot { AnyStateSlot(Payload(models: ["model": model])) }
-    let snapshot = try #require(slot.dormantSnapshot())
+    let snapshot = try #require(slot.archivedSlot())
     let restored = AnyStateSlot(restoringDormant: snapshot)
     #expect(restored.dormantPolicy == .owned)
     #expect(restored.value(as: Payload.self).models["model"]! === model)
-    #expect(restored.dormantSnapshot() != nil)
+    #expect(restored.archivedSlot() != nil)
     let frameworkSlot = withPersistentDormantStateSlot { AnyStateSlot(model) }
-    #expect(frameworkSlot.dormantSnapshot() == nil)
+    #expect(frameworkSlot.archivedSlot() == nil)
     let nested = withPersistentDormantStateSlot { AnyStateSlot([snapshot]) }
-    #expect(nested.dormantSnapshot() != nil)
+    #expect(nested.archivedSlot() != nil)
   }
 
   @Test("owned state still rejects direct closures and runtime identities")
@@ -44,9 +44,9 @@ struct OwnedDormantStateTests {
     let closure = withOwnedDormantStateSlot { AnyStateSlot({ 1 }) }
     let metatype = withOwnedDormantStateSlot { AnyStateSlot(Model.self) }
     let identity = withOwnedDormantStateSlot { AnyStateSlot(ObjectIdentifier(Model())) }
-    #expect(closure.dormantSnapshot() == nil)
-    #expect(metatype.dormantSnapshot() == nil)
-    #expect(identity.dormantSnapshot() == nil)
+    #expect(closure.archivedSlot() == nil)
+    #expect(metatype.archivedSlot() == nil)
+    #expect(identity.archivedSlot() == nil)
   }
 
   private struct Palette: Equatable {
@@ -85,7 +85,7 @@ struct OwnedDormantStateTests {
 
     func archived<Value: Equatable>(_ value: Value) throws -> Value {
       let slot = withPersistentDormantStateSlot { AnyStateSlot(value) }
-      let snapshot = try #require(slot.dormantSnapshot(), "\(Value.self) was refused")
+      let snapshot = try #require(slot.archivedSlot(), "\(Value.self) was refused")
       return AnyStateSlot(restoringDormant: snapshot).value(as: Value.self)
     }
 
@@ -103,9 +103,9 @@ struct OwnedDormantStateTests {
   @Test("a custom mirror the framework cannot vouch for is still refused")
   func untrustedCustomMirrorIsRefused() {
     let slot = withPersistentDormantStateSlot { AnyStateSlot(Redacted()) }
-    #expect(slot.dormantSnapshot() == nil)
+    #expect(slot.archivedSlot() == nil)
     let nested = withPersistentDormantStateSlot { AnyStateSlot([Redacted()]) }
-    #expect(nested.dormantSnapshot() == nil)
+    #expect(nested.archivedSlot() == nil)
   }
 
   @Test("checkpoint rollback restores reference ownership without cloning models")

@@ -147,7 +147,7 @@ struct ScrollPositionRegistryTests {
     let owner = ViewNodeID(rawValue: 1)
     var offset = ScrollOffset.zero
     registry.restore([
-      ScrollPositionRegistrationSnapshot(
+      ScrollPositionRegistration(
         identity: scroll, ownerViewNodeID: owner,
         currentOffset: { offset }, applyOffset: { offset = $0 })
     ])
@@ -431,7 +431,7 @@ struct ScrollPositionRegistryTests {
     let currentOwner = ViewNodeID(rawValue: 2)
     var revealCalls = 0
     var offsetWrites = 0
-    let registration = ScrollPositionRegistrationSnapshot(
+    let registration = ScrollPositionRegistration(
       identity: collection,
       ownerViewNodeID: currentOwner,
       currentOffset: { ScrollOffset(x: 0, y: 3) },
@@ -442,7 +442,7 @@ struct ScrollPositionRegistryTests {
         return true
       }
     )
-    let siblingRegistration = ScrollPositionRegistrationSnapshot(
+    let siblingRegistration = ScrollPositionRegistration(
       identity: sibling,
       ownerViewNodeID: departedOwner,
       currentOffset: { ScrollOffset(x: 0, y: 5) },
@@ -744,7 +744,7 @@ struct ScrollPositionRegistryTests {
     var offset = ScrollOffset(y: 16)
     func register(source: String = "original") {
       registry.restore([
-        ScrollPositionRegistrationSnapshot(
+        ScrollPositionRegistration(
           identity: scrollIdentity, ownerViewNodeID: owner, resolvedOffset: offset,
           currentOffset: { offset }, applyOffset: { offset = $0 }, bindingSourceID: AnyID(source))
       ])

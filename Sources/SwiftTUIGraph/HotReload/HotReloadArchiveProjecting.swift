@@ -18,7 +18,7 @@ extension HostlessContentState: HotReloadArchiveProjecting {
     let records = restorationRecords.map { record in
       DormantStateArchive.NodeRecord(
         identity: record.identity, entityIdentity: nil,
-        stateSlots: record.slots.compactMapValues { $0.dormantSnapshot() })
+        stateSlots: record.slots.compactMapValues { $0.archivedSlot() })
     }
     return [DormantStateArchive(records: records)]
   }

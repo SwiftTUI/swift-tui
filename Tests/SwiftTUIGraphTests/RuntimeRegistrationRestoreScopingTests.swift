@@ -2364,7 +2364,7 @@ struct RuntimeRegistrationRestoreScopingTests {
         )
       )
       node.recordScrollPositionRegistration(
-        ScrollPositionRegistrationSnapshot(
+        ScrollPositionRegistration(
           identity: identity,
           currentOffset: { RuntimeRegistrationProbeValues.scrollOffset(for: marker) },
           applyOffset: { offset in
@@ -2668,7 +2668,7 @@ struct RuntimeRegistrationRestoreScopingTests {
 
   @MainActor
   private func scrollOffsets(
-    _ registrations: [ScrollPositionRegistrationSnapshot]
+    _ registrations: [ScrollPositionRegistration]
   ) -> [Identity: ScrollOffset] {
     Dictionary(
       uniqueKeysWithValues: registrations.map { registration in

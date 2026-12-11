@@ -109,7 +109,7 @@ enum RegistrationKindDriver {
       )
     case .scrollPosition:
       node.recordScrollPositionRegistration(
-        ScrollPositionRegistrationSnapshot(
+        ScrollPositionRegistration(
           identity: identity,
           currentOffset: { ScrollOffset(x: 0, y: 0) },
           applyOffset: { _ in }
