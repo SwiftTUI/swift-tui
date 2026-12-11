@@ -8,7 +8,7 @@ public import SwiftTUICore
 /// reverse dependency index for it contains *only* genuine focused-value readers.
 /// (Recording infrastructure reads instead would attribute every node,
 /// because `ResolveContext.init` reads `environmentValues.focusedValues` per node.)
-private enum FocusedValuesDependencyKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum FocusedValuesDependencyKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = false
 }
 

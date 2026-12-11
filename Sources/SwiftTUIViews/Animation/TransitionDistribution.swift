@@ -137,7 +137,7 @@ package final class ElementModifierPassage: Sendable {
   @MainActor private static var lastSerial: UInt64 = 0
 }
 
-private struct ElementModifierPassageEnvironmentKey: EnvironmentKey, FrameworkEnvironmentKey {
+private struct ElementModifierPassageEnvironmentKey: EnvironmentKey, UnattributedEnvironmentKey {
   static var defaultValue: UInt64? { nil }
 }
 

@@ -416,12 +416,14 @@ That scope names the enclosing control's owner for captured state and
 registrations. State the style itself declares binds to the style body's own
 node, so each styled control keeps its own copy.
 
-Framework environment keys explicitly conform to `FrameworkEnvironmentKey`.
-Only keys qualified for tracked resolve-time consumption adopt
-`ReaderAttributedFrameworkEnvironmentKey`; the classification cache tests these
-markers instead of reflected module/type names. External keys retain public
-reader attribution. The production-key ownership test guards marker coverage;
-memo shadow and dedicated boundary tests remain the certification evidence.
+Each framework environment key explicitly conforms to one of two markers. A
+key with `UnattributedEnvironmentKey` may be read without a recorded reader,
+so a change of its value denies reuse. Only keys qualified for tracked
+resolve-time consumption adopt `ReaderAttributedEnvironmentKey` instead; the
+classification cache tests the first marker instead of reflected module/type
+names. External keys retain public reader attribution. The production-key
+ownership test requires exactly one marker on each key; memo shadow and
+dedicated boundary tests remain the certification evidence.
 
 `Controls/ToggleStyles.swift`, `DisclosureGroupStyles.swift`, and
 `ProgressViewStyles.swift` own their style families. The shared

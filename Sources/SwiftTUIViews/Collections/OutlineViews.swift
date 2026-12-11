@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-private enum OutlineStyleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum OutlineStyleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = AnyOutlineStyle.automatic
 }
 

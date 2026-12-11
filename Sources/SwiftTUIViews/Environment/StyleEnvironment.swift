@@ -1,180 +1,180 @@
 public import SwiftTUICore
 
-private enum LinkStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum LinkStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyLinkStyle.automatic
 }
 
-private enum ScrollViewStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum ScrollViewStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyScrollViewStyle.automatic
 }
 
-private enum SliderStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum SliderStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnySliderStyle.automatic
 }
 
-private enum StepperStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum StepperStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyStepperStyle.automatic
 }
 
-enum ThemeKey: EnvironmentKey, FrameworkEnvironmentKey {
+enum ThemeKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: Theme? = nil
 }
 
-private enum ForegroundStyleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ForegroundStyleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: AnyShapeStyle? = nil
 }
 
-private enum TintStyleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TintStyleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: AnyShapeStyle? = nil
 }
 
-private enum TerminalAppearanceKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TerminalAppearanceKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = TerminalAppearance.fallback
 }
 
-private enum TerminalSizeKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TerminalSizeKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = CellSize(width: 80, height: 24)
 }
 
-private enum SafeAreaInsetsKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum SafeAreaInsetsKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = EdgeInsets.zero
 }
 
-private enum ControlProminenceKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ControlProminenceKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = ControlProminence.standard
 }
 
-private enum ButtonBorderShapeKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ButtonBorderShapeKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = ButtonBorderShape.automatic
 }
 
-private enum ButtonStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum ButtonStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyButtonStyle.automatic
 }
 
-private enum ToggleStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum ToggleStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyToggleStyle.automatic
 }
 
-private enum DisclosureGroupStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum DisclosureGroupStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyDisclosureGroupStyle.automatic
 }
 
-private enum TextEditorStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum TextEditorStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyTextEditorStyle.automatic
 }
 
-private enum ProgressViewStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum ProgressViewStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyProgressViewStyle.automatic
 }
 
-private enum LabelStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum LabelStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyLabelStyle.automatic
 }
 
-private enum LabeledContentStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum LabeledContentStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyLabeledContentStyle.automatic
 }
 
-private enum ControlGroupStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum ControlGroupStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyControlGroupStyle.automatic
 }
 
-private enum MenuStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum MenuStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyMenuStyle.automatic
 }
 
-private enum PaletteStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum PaletteStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyPaletteStyle.automatic
 }
 
-private enum GroupBoxStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum GroupBoxStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyGroupBoxStyle.automatic
 }
 
-private enum TextFieldStyleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TextFieldStyleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = AnyTextFieldStyle.automatic
 }
 
-private enum PickerStyleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum PickerStyleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = AnyPickerStyle.automatic
 }
 
-private enum ListStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum ListStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyListStyle.automatic
 }
 
-private enum TableStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum TableStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyTableStyle.automatic
 }
 
-private enum SpinnerStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum SpinnerStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnySpinnerStyle.automatic
 }
 
-private enum ToolbarStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum ToolbarStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyToolbarStyle.defaultTop
 }
 
-private enum SheetStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum SheetStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnySheetStyle.automatic
 }
 
-private enum PromptStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum PromptStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyPromptStyle.automatic
 }
 
-private enum FullScreenCoverStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum FullScreenCoverStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyFullScreenCoverStyle.automatic
 }
 
-private enum PopoverStyleKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum PopoverStyleKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = AnyPopoverStyle.automatic
 }
 
-private enum TabViewStyleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TabViewStyleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = AnyTabViewStyle.automatic
 }
 
-private enum ScrollIndicatorVisibilityKey: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum ScrollIndicatorVisibilityKey: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = ScrollIndicatorVisibility.automatic
 }
 
 private enum HorizontalScrollIndicatorVisibilityKey: EnvironmentKey,
-  ReaderAttributedFrameworkEnvironmentKey
+  ReaderAttributedEnvironmentKey
 {
   static let defaultValue = ScrollIndicatorVisibility.automatic
 }
 
-private enum TableHeaderVisibilityKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TableHeaderVisibilityKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = TableHeaderVisibility.automatic
 }
 
-private enum IsEnabledKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum IsEnabledKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = true
 }
 
-private enum FocusedIdentityKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum FocusedIdentityKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: Identity? = nil
 }
 
-private enum PointerPressedIdentityKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum PointerPressedIdentityKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: Identity? = nil
 }
 
-private enum PressedIdentityKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum PressedIdentityKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: Identity? = nil
 }
 
-private enum IsFocusEffectEnabledKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum IsFocusEffectEnabledKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = true
 }
 
-private enum PickerViewportLineCountKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum PickerViewportLineCountKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: Int? = nil
 }
 
-private enum PickerLineWidthKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum PickerLineWidthKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: Int? = nil
 }
 

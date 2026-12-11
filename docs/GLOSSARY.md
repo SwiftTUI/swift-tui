@@ -43,6 +43,16 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **Suppression** — The run loop denies reuse for identities affected by focus
   or press state. The subset invariant is suppresses-value-verified ⊆
   suppresses-retained.
+- **Unattributed environment key** — A framework environment key that carries
+  the `UnattributedEnvironmentKey` marker. Some read of its value is not
+  recorded against the node that reads. Thus, a change of the value denies
+  reuse.
+- **Reader-attributed environment key** — A key whose every read is recorded
+  against the node that reads. A change of its value denies reuse only for
+  the subtrees that recorded a read of it. A framework key qualifies with the
+  `ReaderAttributedEnvironmentKey` marker. A key from outside the framework
+  qualifies without a marker, because its only reads are public and recorded.
+  A framework key carries exactly one of the two markers.
 - **Island seam** — This seam is an `evaluationHost` boundary in the node tree.
   The upward staleness walk changes signals at this boundary. Below the seam,
   the walk clears freshness. Above the seam, it sets

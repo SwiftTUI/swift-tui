@@ -1,6 +1,6 @@
 public import SwiftTUICore
 
-private enum PointerInputCapabilitiesKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum PointerInputCapabilitiesKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: PointerInputCapabilities = .cellOnly
 }
 

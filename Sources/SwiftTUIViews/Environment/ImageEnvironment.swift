@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-private enum ImageResourceRootsKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ImageResourceRootsKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: [String] = []
 }
 

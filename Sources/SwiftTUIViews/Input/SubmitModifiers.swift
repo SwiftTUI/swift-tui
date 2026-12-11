@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-private enum SubmitActionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum SubmitActionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: SubmitAction? = nil
 }
 

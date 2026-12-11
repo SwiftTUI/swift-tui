@@ -29,3 +29,5 @@ Tests/SwiftTUITests/SoundnessGuardConcurrencyTests.swift	Tests/SwiftTUITests/Fai
 SoundnessGuardConcurrencyTests	FailOnSoundnessViolationGrowthConcurrencyTests	type	internal	all	R6
 SoundnessGuardNestedSuiteTests	FailOnSoundnessViolationGrowthNestedSuiteTests	type	internal	all	R6
 SoundnessGuard	FailOnSoundnessViolationGrowth	prose	doc	all	R6
+FrameworkEnvironmentKey	UnattributedEnvironmentKey	type	internal	all	R9
+ReaderAttributedFrameworkEnvironmentKey	ReaderAttributedEnvironmentKey	type	internal	all	R9
