@@ -119,99 +119,101 @@ public indirect enum DrawCommand: Equatable, Sendable {
 }
 
 extension DrawCommand {
+  // The switch has no `default`: a new case does not compile until it has an
+  // arm here. With a `default`, a new case would compile and a value of it
+  // would be unequal to itself.
   public static func == (lhs: DrawCommand, rhs: DrawCommand) -> Bool {
-    switch (lhs, rhs) {
-    case (.group(let lhsBounds, let lhsChildren), .group(let rhsBounds, let rhsChildren)):
+    switch lhs {
+    case .group(let lhsBounds, let lhsChildren):
+      guard case .group(let rhsBounds, let rhsChildren) = rhs else { return false }
       return lhsBounds == rhsBounds && lhsChildren == rhsChildren
-    case (
-      .text(
-        let lhsBounds,
-        let lhsContent,
-        let lhsStyle,
-        let lhsLineLimit,
-        let lhsTruncationMode,
-        let lhsWrappingStrategy
-      ),
-      .text(
-        let rhsBounds,
-        let rhsContent,
-        let rhsStyle,
-        let rhsLineLimit,
-        let rhsTruncationMode,
-        let rhsWrappingStrategy
-      )
+    case .text(
+      let lhsBounds,
+      let lhsContent,
+      let lhsStyle,
+      let lhsLineLimit,
+      let lhsTruncationMode,
+      let lhsWrappingStrategy
     ):
+      guard
+        case .text(
+          let rhsBounds,
+          let rhsContent,
+          let rhsStyle,
+          let rhsLineLimit,
+          let rhsTruncationMode,
+          let rhsWrappingStrategy
+        ) = rhs
+      else { return false }
       return lhsBounds == rhsBounds
         && lhsContent == rhsContent
         && lhsStyle == rhsStyle
         && lhsLineLimit == rhsLineLimit
         && lhsTruncationMode == rhsTruncationMode
         && lhsWrappingStrategy == rhsWrappingStrategy
-    case (
-      .preformattedText(let lhsBounds, let lhsLines, let lhsStyle),
-      .preformattedText(let rhsBounds, let rhsLines, let rhsStyle)
-    ):
+    case .preformattedText(let lhsBounds, let lhsLines, let lhsStyle):
+      guard case .preformattedText(let rhsBounds, let rhsLines, let rhsStyle) = rhs
+      else { return false }
       return lhsBounds == rhsBounds && lhsLines == rhsLines && lhsStyle == rhsStyle
-    case (
-      .styledPreformattedText(let lhsBounds, let lhsLines, let lhsStyle),
-      .styledPreformattedText(let rhsBounds, let rhsLines, let rhsStyle)
-    ):
+    case .styledPreformattedText(let lhsBounds, let lhsLines, let lhsStyle):
+      guard case .styledPreformattedText(let rhsBounds, let rhsLines, let rhsStyle) = rhs
+      else { return false }
       return lhsBounds == rhsBounds && lhsLines == rhsLines && lhsStyle == rhsStyle
-    case (
-      .richText(
-        let lhsBounds,
-        let lhsPayload,
-        let lhsLineLimit,
-        let lhsTruncationMode,
-        let lhsWrappingStrategy
-      ),
-      .richText(
-        let rhsBounds,
-        let rhsPayload,
-        let rhsLineLimit,
-        let rhsTruncationMode,
-        let rhsWrappingStrategy
-      )
+    case .richText(
+      let lhsBounds,
+      let lhsPayload,
+      let lhsLineLimit,
+      let lhsTruncationMode,
+      let lhsWrappingStrategy
     ):
+      guard
+        case .richText(
+          let rhsBounds,
+          let rhsPayload,
+          let rhsLineLimit,
+          let rhsTruncationMode,
+          let rhsWrappingStrategy
+        ) = rhs
+      else { return false }
       return lhsBounds == rhsBounds
         && lhsPayload == rhsPayload
         && lhsLineLimit == rhsLineLimit
         && lhsTruncationMode == rhsTruncationMode
         && lhsWrappingStrategy == rhsWrappingStrategy
-    case (
-      .image(let lhsBounds, let lhsIdentity, let lhsPayload),
-      .image(let rhsBounds, let rhsIdentity, let rhsPayload)
-    ):
+    case .image(let lhsBounds, let lhsIdentity, let lhsPayload):
+      guard case .image(let rhsBounds, let rhsIdentity, let rhsPayload) = rhs
+      else { return false }
       return lhsBounds == rhsBounds && lhsIdentity == rhsIdentity && lhsPayload == rhsPayload
-    case (
-      .fill(let lhsBounds, let lhsGeometry, let lhsInsetAmount, let lhsStyle, let lhsMode),
-      .fill(let rhsBounds, let rhsGeometry, let rhsInsetAmount, let rhsStyle, let rhsMode)
-    ):
+    case .fill(let lhsBounds, let lhsGeometry, let lhsInsetAmount, let lhsStyle, let lhsMode):
+      guard
+        case .fill(let rhsBounds, let rhsGeometry, let rhsInsetAmount, let rhsStyle, let rhsMode) =
+          rhs
+      else { return false }
       return lhsBounds == rhsBounds
         && lhsGeometry == rhsGeometry
         && lhsInsetAmount == rhsInsetAmount
         && lhsStyle == rhsStyle
         && lhsMode == rhsMode
-    case (
-      .stroke(
-        let lhsBounds,
-        let lhsGeometry,
-        let lhsInsetAmount,
-        let lhsStyle,
-        let lhsStrokeStyle,
-        let lhsStrokeBorder,
-        let lhsBackgroundStyle
-      ),
-      .stroke(
-        let rhsBounds,
-        let rhsGeometry,
-        let rhsInsetAmount,
-        let rhsStyle,
-        let rhsStrokeStyle,
-        let rhsStrokeBorder,
-        let rhsBackgroundStyle
-      )
+    case .stroke(
+      let lhsBounds,
+      let lhsGeometry,
+      let lhsInsetAmount,
+      let lhsStyle,
+      let lhsStrokeStyle,
+      let lhsStrokeBorder,
+      let lhsBackgroundStyle
     ):
+      guard
+        case .stroke(
+          let rhsBounds,
+          let rhsGeometry,
+          let rhsInsetAmount,
+          let rhsStyle,
+          let rhsStrokeStyle,
+          let rhsStrokeBorder,
+          let rhsBackgroundStyle
+        ) = rhs
+      else { return false }
       return lhsBounds == rhsBounds
         && lhsGeometry == rhsGeometry
         && lhsInsetAmount == rhsInsetAmount
@@ -219,34 +221,33 @@ extension DrawCommand {
         && lhsStrokeStyle == rhsStrokeStyle
         && lhsStrokeBorder == rhsStrokeBorder
         && lhsBackgroundStyle == rhsBackgroundStyle
-    case (
-      .rule(let lhsBounds, let lhsStyle, let lhsStrokeStyle, let lhsStackAxis),
-      .rule(let rhsBounds, let rhsStyle, let rhsStrokeStyle, let rhsStackAxis)
-    ):
+    case .rule(let lhsBounds, let lhsStyle, let lhsStrokeStyle, let lhsStackAxis):
+      guard case .rule(let rhsBounds, let rhsStyle, let rhsStrokeStyle, let rhsStackAxis) = rhs
+      else { return false }
       return lhsBounds == rhsBounds
         && lhsStyle == rhsStyle
         && lhsStrokeStyle == rhsStrokeStyle
         && lhsStackAxis == rhsStackAxis
-    case (
-      .border(
-        let lhsBounds,
-        let lhsSet,
-        let lhsForeground,
-        let lhsBackground,
-        let lhsBlend,
-        let lhsBlendPhase,
-        let lhsSides
-      ),
-      .border(
-        let rhsBounds,
-        let rhsSet,
-        let rhsForeground,
-        let rhsBackground,
-        let rhsBlend,
-        let rhsBlendPhase,
-        let rhsSides
-      )
+    case .border(
+      let lhsBounds,
+      let lhsSet,
+      let lhsForeground,
+      let lhsBackground,
+      let lhsBlend,
+      let lhsBlendPhase,
+      let lhsSides
     ):
+      guard
+        case .border(
+          let rhsBounds,
+          let rhsSet,
+          let rhsForeground,
+          let rhsBackground,
+          let rhsBlend,
+          let rhsBlendPhase,
+          let rhsSides
+        ) = rhs
+      else { return false }
       return lhsBounds == rhsBounds
         && lhsSet == rhsSet
         && lhsForeground == rhsForeground
@@ -254,24 +255,20 @@ extension DrawCommand {
         && lhsBlend == rhsBlend
         && lhsBlendPhase == rhsBlendPhase
         && lhsSides == rhsSides
-    case (
-      .canvas(let lhsBounds, let lhsPayload, let lhsForegroundStyle),
-      .canvas(let rhsBounds, let rhsPayload, let rhsForegroundStyle)
-    ):
+    case .canvas(let lhsBounds, let lhsPayload, let lhsForegroundStyle):
+      guard case .canvas(let rhsBounds, let rhsPayload, let rhsForegroundStyle) = rhs
+      else { return false }
       return lhsBounds == rhsBounds
         && lhsPayload == rhsPayload
         && lhsForegroundStyle == rhsForegroundStyle
-    case (
-      .foreignSurface(let lhsBounds, let lhsPayload),
-      .foreignSurface(let rhsBounds, let rhsPayload)
-    ):
+    case .foreignSurface(let lhsBounds, let lhsPayload):
+      guard case .foreignSurface(let rhsBounds, let rhsPayload) = rhs else { return false }
       // The grid is all the rasterizer paints, and `DrawPayload` compares it
       // the same way.
       return lhsBounds == rhsBounds && lhsPayload.grid == rhsPayload.grid
-    case (.clip(let lhsBounds, let lhsChild), .clip(let rhsBounds, let rhsChild)):
+    case .clip(let lhsBounds, let lhsChild):
+      guard case .clip(let rhsBounds, let rhsChild) = rhs else { return false }
       return lhsBounds == rhsBounds && lhsChild == rhsChild
-    default:
-      return false
     }
   }
 }

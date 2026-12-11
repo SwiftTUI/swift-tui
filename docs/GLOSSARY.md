@@ -46,6 +46,14 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **Foreign-parented child** — A node still lists this child, but another parent
   owns the live child. Upward walks cannot reach the original node through this
   child. Thus, the committed snapshot of the original node can become stale.
+- **Equality relations of a payload** — `DrawPayload` and `LayoutBehavior` each
+  have three relations with the same names. `==` is full equality.
+  `isEquivalentForMeasurement(to:)` is true when the two values cannot measure
+  differently, and the measurement cache uses it.
+  `isEquivalentForPlacement(to:)` is true when a retained placed node can stand
+  for the new one, and the retained placement cache uses it. For `DrawPayload`
+  the placement relation is `==`. `ResolvedNode` has the two equivalences under
+  the same names and calls these.
 
 ## The frame
 
