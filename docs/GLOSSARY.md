@@ -49,6 +49,14 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   the toolbar strip uses it. `signatureCachedResolvedNode` serves an entry
   while the signature, the environment, and the transaction still match. Its
   denial reasons are the `cache-*` tokens of the reuse-denial trace.
+- **Layout reuse** — The layout engine's reuse of the previous frame's
+  measured and placed products. It is a mechanism of the layout pass, apart
+  from the three resolve mechanisms above. A `LayoutReuseSession` carries the
+  previous products into the pass, and `reusedMeasurement` and
+  `reusedPlacement` serve from it. Measurement reuse and placement reuse are
+  its two halves. `ResolvedNode.supportsLayoutReuse` says whether a subtree
+  qualifies. Retained reuse reads the separate flag `supportsRetainedReuse`.
+  The two flags hold the same conditions today.
 - **Reuse door** — `ViewGraph.reuseResolvedSubtree(inputs:viewValue:)` is the
   single interface for reuse. It owns the retained-before-memo order,
   suppression logic, and graph acceptance path. It returns `.retained`,

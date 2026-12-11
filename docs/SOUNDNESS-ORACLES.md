@@ -546,7 +546,7 @@ passes with a "reduce the ledger" warning on stderr. CI never rewrites the
 ledger; reductions are manual commits. The suite also fails on drift in
 either direction between the ledger's rows and its own fixture coverage, so
 a row cannot silently outlive (or predate) its fixture. A request is counted
-at its issue site and still counts when a cache or retained serve answers
+at its issue site and still counts when a cache or layout reuse serve answers
 it — the ledger pins *shape*; cache warmth changes cost, which the unledgered
 computation counters report separately.
 
@@ -561,7 +561,7 @@ architecture real.
 
 The `layout-shadow-divergence` row closes the former measure/place blind spot:
 on a sampled frame the tail's layout stage re-runs measure and place with every
-reuse tier disabled (no measurement cache, no retained session) and pair-walks
+reuse tier disabled (no measurement cache, no layout reuse session) and pair-walks
 the production trees against the fresh ones on identity, `measuredSize`, and
 placed `bounds`, without repairing the production value before recording. Its
 measured holes are deliberate and there are exactly two. First, subtrees under

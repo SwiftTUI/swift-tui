@@ -51,3 +51,15 @@ compareEquatable	compareForReuseEquatableTier	member	internal	all	R4
 compare	diagnosticReflectiveCompare	member	internal	manual	R4
 canMemoReuse	canMemoReuseWithEqualEnvironment	member	internal	manual	R5
 canMemoReuseIgnoringEnvironment	canMemoReuse	member	internal	all	R5
+RetainedLayoutSession	LayoutReuseSession	type	internal	all	R2
+retainedLayout	layoutReuse	member	internal	all	R2
+supportsRetainedLayoutReuse	supportsLayoutReuse	member	internal	all	R2
+retainedMeasurement	reusedMeasurement	member	internal	all	R2
+retainedPlacement	reusedPlacement	member	internal	all	R2
+RetainedPlacementResult	ReusedPlacementResult	type	internal	all	R2
+Sources/SwiftTUICore/Measure/LayoutEngine+RetainedLayout.swift	Sources/SwiftTUICore/Measure/LayoutEngine+LayoutReuse.swift	file	internal	all	R2
+Tests/SwiftTUICoreTests/RetainedReuseInvariantTests.swift	Tests/SwiftTUICoreTests/LayoutReuseInvariantTests.swift	file	internal	all	R2
+RetainedReuseInvariantTests	LayoutReuseInvariantTests	type	internal	all	R2
+retained layout	layout reuse	prose	doc	all	R2
+retained measurement	measurement reuse	prose	doc	manual	R2
+retained placement	placement reuse	prose	doc	manual	R2

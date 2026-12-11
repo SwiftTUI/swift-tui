@@ -755,7 +755,7 @@ extension DrawExtractor {
     for placed: borrowing PlacedNode
   ) -> BorderMask? {
     // Draw-only projection for background/overlay masking. This is not a
-    // retained-layout input; retained placement is keyed by the canonical placed
+    // layout reuse input; placement reuse is keyed by the canonical placed
     // tree and refreshed resolved metadata before draw extraction reads it.
     if case .shape(let payload) = placed.drawPayload,
       case .stroke(_, let strokeStyle, let strokeBorder, _) = payload.operation,

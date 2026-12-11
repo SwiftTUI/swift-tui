@@ -586,7 +586,7 @@
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
-    "Tests/SwiftTUICoreTests/RetainedReuseInvariantTests.swift": {
+    "Tests/SwiftTUICoreTests/LayoutReuseInvariantTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },

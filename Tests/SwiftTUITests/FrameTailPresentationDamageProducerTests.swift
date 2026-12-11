@@ -41,7 +41,7 @@ struct FrameTailPresentationDamageProducerTests {
       rootIdentity: rootIdentity,
       placed: currentPlaced,
       draw: drawTree(from: currentPlaced),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: frameArtifacts(placed: previousPlaced)
         ),
@@ -89,7 +89,7 @@ struct FrameTailPresentationDamageProducerTests {
       rootIdentity: rootIdentity,
       placed: currentPlaced,
       draw: drawTree(from: currentPlaced),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: frameArtifacts(placed: previousPlaced)
         ),
@@ -146,7 +146,7 @@ struct FrameTailPresentationDamageProducerTests {
       rootIdentity: rootIdentity,
       placed: placed,
       draw: draw(label: "after", grid: "CD"),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(frame: frameArtifacts(placed: placed)),
         invalidatedIdentities: [labelIdentity]
       ),
@@ -185,7 +185,7 @@ struct FrameTailPresentationDamageProducerTests {
     let current = draw(.blue)
     let plan = FrameTailPresentationDamageResolver.resolve(
       rootIdentity: root, placed: placed, draw: current,
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(frame: frameArtifacts(placed: placed)),
         invalidatedIdentities: [content]),
       previousDraw: previous, previousSurfaceTopology: SurfaceTopologySignature(placedRoot: placed))

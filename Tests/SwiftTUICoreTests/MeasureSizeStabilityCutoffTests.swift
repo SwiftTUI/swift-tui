@@ -58,7 +58,7 @@ struct MeasureSizeStabilityCutoffTests {
     for engine: LayoutEngine,
     previousTree: ResolvedNode,
     invalidated: Set<Identity>
-  ) -> RetainedLayoutSession {
+  ) -> LayoutReuseSession {
     let context = LayoutPassContext()
     let measured = engine.measure(previousTree, proposal: proposal, passContext: context)
     let placed = engine.place(previousTree, measured: measured, passContext: context)
@@ -75,7 +75,7 @@ struct MeasureSizeStabilityCutoffTests {
       presentationDamage: nil,
       commitEffects: .init()
     )
-    return RetainedLayoutSession(
+    return LayoutReuseSession(
       previousFrameIndex: .init(frame: artifacts),
       invalidatedIdentities: invalidated
     )
@@ -90,7 +90,7 @@ struct MeasureSizeStabilityCutoffTests {
 
     let current = tree(leafBSize: .init(width: 4, height: 1))
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [bIdentity]
     )
     let result = try #require(
@@ -138,7 +138,7 @@ struct MeasureSizeStabilityCutoffTests {
     let result = try #require(
       engine.preMeasureCutoffPrePass(
         resolved: current,
-        passContext: LayoutPassContext(retainedLayout: retained, invalidatedIdentities: [identity]),
+        passContext: LayoutPassContext(layoutReuse: retained, invalidatedIdentities: [identity]),
         animationExcludedIdentities: []))
     #expect(result.metrics.deniedIneligibleSpine == 1)
     #expect(result.certificates.isEmpty)
@@ -153,7 +153,7 @@ struct MeasureSizeStabilityCutoffTests {
 
     let current = tree(leafBSize: .init(width: 6, height: 2))
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [bIdentity]
     )
     let result = try #require(
@@ -181,7 +181,7 @@ struct MeasureSizeStabilityCutoffTests {
     let retained = session(for: engine, previousTree: previous, invalidated: [bIdentity])
 
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [bIdentity]
     )
     let result = try #require(
@@ -204,7 +204,7 @@ struct MeasureSizeStabilityCutoffTests {
     let retained = session(for: engine, previousTree: previous, invalidated: [bIdentity])
 
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [bIdentity]
     )
     let result = try #require(
@@ -260,7 +260,7 @@ struct MeasureSizeStabilityCutoffTests {
     let retained = session(for: engine, previousTree: lazyTree(), invalidated: [bIdentity])
 
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [bIdentity]
     )
     let result = try #require(
@@ -283,7 +283,7 @@ struct MeasureSizeStabilityCutoffTests {
     let retained = session(for: engine, previousTree: previous, invalidated: [rootIdentity])
 
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [rootIdentity]
     )
     let result = try #require(
@@ -349,7 +349,7 @@ struct MeasureSizeStabilityCutoffTests {
     // win is exactly this shape — same size, different internal layout.
     let current = fixedFrameTree(innerLeafWidth: 3)
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [frameIdentity]
     )
     let prePass = try #require(
@@ -368,7 +368,7 @@ struct MeasureSizeStabilityCutoffTests {
 
     let measured = engine.measure(current, proposal: proposal, passContext: context)
 
-    // The spine served wholesale: the tree root's retained serve covers the
+    // The spine served wholesale: the tree root's layout reuse serve covers the
     // whole product, and the served tree carries the FRESH subtree.
     #expect(context.workMetrics.measuredNodesReused >= measured.subtreeNodeCount)
     let servedFrame = try #require(
@@ -413,7 +413,7 @@ struct MeasureSizeStabilityCutoffTests {
     // widening this test owns.
     let current = tree(leafBSize: .init(width: 4, height: 1))
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [bIdentity]
     )
     let prePass = try #require(
@@ -469,7 +469,7 @@ struct MeasureSizeStabilityCutoffTests {
     let retained = session(for: engine, previousTree: previous, invalidated: [bIdentity])
 
     let context = LayoutPassContext(
-      retainedLayout: retained,
+      layoutReuse: retained,
       invalidatedIdentities: [bIdentity]
     )
     let hint = MeasureViewportHint(

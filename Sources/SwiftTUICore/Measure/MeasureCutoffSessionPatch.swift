@@ -8,17 +8,17 @@
 /// — previous resolved subtree by the current one, previous measured subtree
 /// by the fresh pre-pass product — so the equivalence walk compares current
 /// against current and the served spine product already carries the fresh
-/// subtree. `retainedMeasurement` itself is untouched; with the patched
+/// subtree. `reusedMeasurement` itself is untouched; with the patched
 /// session its existing guards pass naturally at every spine node.
 ///
 /// The measure pass alone reads the patched copy
 /// (`LayoutPassContext.measureSessionForReuse`); the place pass, the damage
 /// resolver, and diagnostics keep the original session, so placement stays
 /// conservative (D5) and damage still sees the real invalidation set.
-extension RetainedLayoutSession {
+extension LayoutReuseSession {
   package func patchingCertifiedSubtrees(
     _ certificates: [MeasureCutoffCertificate]
-  ) -> RetainedLayoutSession? {
+  ) -> LayoutReuseSession? {
     guard let index = previousFrameIndex, !certificates.isEmpty else {
       return nil
     }
@@ -74,7 +74,7 @@ extension RetainedLayoutSession {
         index.placedFrameEntryRangesByStructuralIdentity,
       derivedByPatching: true
     )
-    return RetainedLayoutSession(
+    return LayoutReuseSession(
       previousFrameIndex: derivedIndex,
       invalidatedIdentities: liftedInvalidations
     )

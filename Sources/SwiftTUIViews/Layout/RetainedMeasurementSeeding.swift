@@ -4,7 +4,7 @@ import SwiftTUICore
 // R1.3, plan 2026-08-08-001).
 //
 // `LayoutWorkerProxy` consults this protocol before driving a custom layout's
-// `sizeThatFits`/`placeSubviews`: when the pass carries a retained layout
+// `sizeThatFits`/`placeSubviews`: when the pass carries a layout reuse
 // session that holds this container's previous-frame measured product under
 // the SAME proposal, the proxy hands the layout that product's inputs. The
 // layout may derive whatever convergence state it wants from them — the

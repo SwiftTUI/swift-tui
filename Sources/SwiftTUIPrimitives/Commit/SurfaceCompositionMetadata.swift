@@ -1,7 +1,7 @@
 /// Describes how a node participates in final surface composition.
 ///
 /// This is not a terminal concept. It is shared metadata used by the render
-/// pipeline to decide whether retained-layout raster reuse is compatible with
+/// pipeline to decide whether raster reuse under layout reuse is compatible with
 /// the previous committed frame.
 package struct SurfaceCompositionMetadata: Equatable, Sendable {
   private var bits: UInt8

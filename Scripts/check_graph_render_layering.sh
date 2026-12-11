@@ -66,7 +66,7 @@ deny_types=(
   OffscreenFrameElision
   StructuralFrameIndex
   RetainedFrameIndex
-  RetainedLayoutSession
+  LayoutReuseSession
 )
 
 # ---- allowlist --------------------------------------------------------------

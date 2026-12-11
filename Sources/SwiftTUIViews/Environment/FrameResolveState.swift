@@ -415,7 +415,7 @@ package final class FrameResolveState {
   /// rather than elide: `commitElided()` publishes the prepared selector
   /// state — including the latched proposal — without presenting anything,
   /// so eliding such a frame permanently swallows the resize (every later
-  /// frame compares equal and serves retained layout at the stale size).
+  /// frame compares equal and layout reuse serves the stale size).
   package var lastPreparedProposal: ProposedSize? { previousProposal }
 
   /// The single selective-evaluation eligibility formula (F177). Both the

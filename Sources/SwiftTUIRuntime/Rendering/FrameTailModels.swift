@@ -5,8 +5,8 @@ import Synchronization
 // in `FrameTailRetainedState.swift`. This file holds the value-type models.
 
 struct FrameTailRetainedInput {
-  /// Previous committed baseline layout products for retained measure/place.
-  var retainedLayout: RetainedLayoutSession
+  /// Previous committed baseline layout products for layout reuse.
+  var layoutReuse: LayoutReuseSession
   /// Previous committed raster surface used for actual raster damage.
   var previousRasterSurface: RasterSurface?
   /// Previous committed effective visual surface topology.
@@ -43,7 +43,7 @@ struct FrameTailRetainedInput {
     {
       return .wholeTreeIdentical
     }
-    guard let previousFrameIndex = retainedLayout.previousFrameIndex else {
+    guard let previousFrameIndex = layoutReuse.previousFrameIndex else {
       return .none
     }
 
@@ -52,7 +52,7 @@ struct FrameTailRetainedInput {
       placed,
       inheritedOpacity: 1,
       previousFrameIndex: previousFrameIndex,
-      invalidationSummary: retainedLayout.invalidationSummary,
+      invalidationSummary: layoutReuse.invalidationSummary,
       reusableRoots: &reusableRoots
     )
     return reusableRoots.isEmpty ? .none : .subtreesIdentical(reusableRoots)

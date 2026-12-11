@@ -2,7 +2,7 @@
 ///
 /// The individual phase products keep their own ownership contracts. This
 /// bundle preserves the current-frame products together with diagnostics,
-/// presentation hints, and the commit effects. Retained-layout indexes must use a
+/// presentation hints, and the commit effects. Layout reuse indexes must use a
 /// canonical baseline placed tree rather than an animation-decorated placed tree
 /// when storing these artifacts for a later frame.
 ///
@@ -11,7 +11,7 @@
 /// - Canonical phase products: ``resolvedTree``, ``measuredTree``,
 ///   ``semanticSnapshot``, ``drawTree``, and ``rasterSurface``.
 /// - Decorated/baseline-sensitive projection: ``placedTree``. A current frame
-///   may commit an animation-decorated placed tree, but retained-layout
+///   may commit an animation-decorated placed tree, but layout reuse
 ///   baselines must store the canonical placement product.
 /// - Renderer artifact raster damage: ``presentationDamage``.
 /// - Advisory visibility signals: ``drawnIdentities``.
@@ -32,7 +32,7 @@ package struct FrameArtifacts: Equatable, Sendable {
   /// incompatible or unavailable. Runtime presentation code re-derives
   /// host-facing damage from the previous actually presented surface so skipped
   /// async artifacts cannot leak retained renderer history to frontends.
-  /// Private retained-layout reuse hints must not be exposed through this field
+  /// Private layout reuse hints must not be exposed through this field
   /// unless they have been proven to cover the actual renderer-surface diff.
   package var presentationDamage: PresentationDamage?
   /// Identities whose ``DrawNode`` had a non-empty visible rect after

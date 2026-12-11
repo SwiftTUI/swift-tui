@@ -33,7 +33,7 @@ repo_root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 # false positives from bounded helpers. Widen once this has been clean for a
 # while (the plan's open question 3).
 WATCHED_FILES="Sources/SwiftTUIGraph/Resolve/ResolvedNodeEquivalence.swift
-Sources/SwiftTUICore/Measure/LayoutEngine+RetainedLayout.swift
+Sources/SwiftTUICore/Measure/LayoutEngine+LayoutReuse.swift
 Sources/SwiftTUICore/Place/LayoutEngine+Placement.swift
 Sources/SwiftTUICore/Measure/MeasuredNode.swift
 Sources/SwiftTUICore/Place/PlacedNode.swift"

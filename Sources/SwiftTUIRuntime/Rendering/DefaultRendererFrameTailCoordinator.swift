@@ -38,7 +38,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
   ///
   /// Capture the baseline placed tree, before overlays, for two reasons:
   /// 1. The animation controller's removal-snapshot lookup on the next frame.
-  /// 2. The retained-layout store, which must cache canonical layout rather
+  /// 2. The layout reuse store, which must cache canonical layout rather
   ///    than animation-decorated transient nodes.
   @MainActor
   private func prepareAnimationOverlaySnapshot(

@@ -331,7 +331,7 @@ extension LayoutEngine {
   /// Translates a placed subtree by `delta`.
   ///
   /// Iterative post-order rebuild: reached from the frame tail through
-  /// `retainedPlacement`'s viewport-translation leg, over deep scroll content,
+  /// `reusedPlacement`'s viewport-translation leg, over deep scroll content,
   /// on the worker's small Dispatch stack. Each frame translates its own node's
   /// geometry immediately and keeps the untranslated children as placeholders;
   /// completed children are written back into the parent frame's value-typed

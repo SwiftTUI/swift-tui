@@ -88,7 +88,7 @@ struct LayoutReuseAncestorInvalidationTests {
 
     // With the size-stability cutoff on by default (plan 2026-08-11-002
     // Stage 4), the invalidated-but-unchanged branch certifies in the
-    // pre-pass and serves retained measurements instead of recomputing
+    // pre-pass and serves reused measurements instead of recomputing
     // (computed 3 -> 2, reused 4 -> 5). Placement is deliberately not
     // certified (D5), so the placed economy is unchanged.
     #expect(updated.diagnostics.work.measuredNodesComputed == 2)

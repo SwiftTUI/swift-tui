@@ -62,7 +62,7 @@ package struct LayoutShadowComparisonSummary: Sendable, Equatable {
 /// On a sampled frame the frame tail re-runs measure and place over the same
 /// resolved tree and proposal with every reuse tier disabled — a shadow
 /// `LayoutEngine` with no measurement cache, and a scratch `LayoutPassContext`
-/// with no retained session and an empty hint stack — then pair-walks the
+/// with no layout reuse session and an empty hint stack — then pair-walks the
 /// production trees against the shadow trees on identity, `measuredSize`, and
 /// placed `bounds`. This is the check `isEquivalentForMeasurement` cannot make
 /// from inside: it proves a reuse decision against the fresh pass it stands in
@@ -73,7 +73,7 @@ package enum LayoutShadowOracle {
   /// `scrollViewportContext` and `customLayoutCompatibilityDepthLimit` seed
   /// the scratch context with the production pass's environment; everything
   /// stateful (hints, metrics, placed-frame table) starts empty by design.
-  /// `measurementSeedSession` carries the production pass's retained session
+  /// `measurementSeedSession` carries the production pass's layout reuse session
   /// for the custom-layout hysteresis-seeding seam ONLY: seeds select among
   /// in-pass-verified fixed points (the scroll indicator gutter is bistable
   /// by design), so the fresh pass must evaluate the same seeds production
@@ -85,7 +85,7 @@ package enum LayoutShadowOracle {
     productionPlaced: PlacedNode,
     scrollViewportContext: ScrollViewportContext?,
     customLayoutCompatibilityDepthLimit: Int,
-    measurementSeedSession: RetainedLayoutSession? = nil,
+    measurementSeedSession: LayoutReuseSession? = nil,
     productionLayoutRealizations: [LayoutDependentContentRealization] = []
   ) -> LayoutShadowComparisonSummary {
     let shadowEngine = LayoutEngine(cache: nil)
@@ -98,7 +98,7 @@ package enum LayoutShadowOracle {
     // and the scratch pass is observe-only by construction.
     let scratchContext = LayoutPassContext(
       purpose: .shadowOracle,
-      retainedLayout: nil,
+      layoutReuse: nil,
       invalidatedIdentities: [],
       scrollViewportContext: scrollViewportContext,
       customLayoutCompatibilityDepthLimit: customLayoutCompatibilityDepthLimit,

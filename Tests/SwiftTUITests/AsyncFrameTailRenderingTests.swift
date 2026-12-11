@@ -1207,8 +1207,8 @@ struct AsyncFrameTailRenderingTests {
       ])
   }
 
-  @Test("public SendableLayout reuses retained layout across draw-only async frames")
-  func publicSendableLayoutReusesRetainedLayoutAcrossDrawOnlyAsyncFrames() async throws {
+  @Test("public SendableLayout keeps layout reuse across draw-only async frames")
+  func publicSendableLayoutKeepsLayoutReuseAcrossDrawOnlyAsyncFrames() async throws {
     let rootIdentity = testIdentity("AsyncSendableLayoutReuseRoot")
     let recorder = AsyncFrameTailSendableLayoutRecorder()
     let renderer = DefaultRenderer()
@@ -5175,7 +5175,7 @@ private func diagnosticRows(_ text: String) -> [[String: String]] {
 /// D72 end-to-end canary: a node-hosted `List` with deep authored row subtrees
 /// rendered for two frames with a geometry-stable metadata change between them.
 ///
-/// The second frame drives `retainedPlacement` on the real frame-tail worker,
+/// The second frame drives `reusedPlacement` on the real frame-tail worker,
 /// which runs `placementEquivalence`, `MeasuredNode ==`, and — because the
 /// change is metadata-only — the `.geometryReusable` `synchronizeRetainedPhase`
 /// sync leg. Each of those was a recursive walker over the authored row

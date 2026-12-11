@@ -13,7 +13,7 @@ import Testing
 /// derives the canonical field set from the production source (the F96
 /// technique; parsing helpers are file-private per this target's convention —
 /// consolidation candidate with `ResolvedNodePhaseOwnershipTests` /
-/// `RetainedReuseInvariantTests`) and requires every mirror to mention or
+/// `LayoutReuseInvariantTests`) and requires every mirror to mention or
 /// explicitly exempt every stored field.
 @Suite("PlacedNode mirror totality")
 struct PlacedNodeMirrorTotalityTests {
@@ -84,7 +84,7 @@ struct PlacedNodeMirrorTotalityTests {
       return functionBodyText(named: "==", in: source)
     case "resolvedMetadata":
       // The projection type's own stored fields are the mirror list; the
-      // existing round-trip + manifest tests in `RetainedReuseInvariantTests`
+      // existing round-trip + manifest tests in `LayoutReuseInvariantTests`
       // tie the getter/applier to that list.
       let source = try sourceText(relativePath: Self.placedNodePath)
       return try typeBody(kind: "struct", name: "PlacedNodeResolvedMetadata", in: source)

@@ -14,7 +14,7 @@ extension MeasuredNode {
   /// structural slot stays layout-reusable, and the graph keeps the node's
   /// `ViewNodeID` across it. Both serve tiers can therefore hand out a product
   /// measured under the previous runtime identities — the measurement cache
-  /// when the changed node itself is looked up, and the retained session when
+  /// when the changed node itself is looked up, and the layout reuse session when
   /// the change sits under a served ancestor whose own identity chain carries
   /// no invalidation. The placed tier already re-syncs its resolved-phase
   /// mirror on exactly this case (`synchronizeRetainedPhaseMetadata`); the

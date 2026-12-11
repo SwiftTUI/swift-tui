@@ -851,7 +851,7 @@ struct DefaultRendererFrameHeadCoordinator {
     // limit: the small-stack worker only ever sees trees within its budget.
     let layoutPassContext = LayoutPassContext(
       customLayoutCacheStore: customLayoutCacheStore,
-      retainedLayout: frameTailRetainedInput.retainedLayout,
+      layoutReuse: frameTailRetainedInput.layoutReuse,
       invalidatedIdentities: resolveInputs.invalidatedIdentities,
       customLayoutCompatibilityDepthLimit:
         LayoutPassContext.mainActorCustomLayoutCompatibilityDepthLimit,

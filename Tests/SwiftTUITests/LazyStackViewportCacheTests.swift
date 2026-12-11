@@ -176,7 +176,7 @@ struct LazyStackViewportCacheTests {
   func layoutShadowAgreesWithViewportDependentLazyShapes(shape: String) async {
     // Rows of varying width or height, both axes, wrapped and fixed-frame
     // stacks, and a zero-height viewport followed by a finite one under one
-    // renderer (the retained session then holds the vacuous product). A
+    // renderer (the layout reuse session then holds the vacuous product). A
     // divergence traps the child, which fails this case alone.
     await #expect(processExitsWith: .success) { [shape] in
       await MainActor.run {

@@ -19,7 +19,7 @@ package enum SemanticRole: String, Equatable, Sendable {
 /// storage shape.
 package struct PlacedNodeResolvedMetadata: Equatable, Sendable {
   package var viewNodeID: ViewNodeID?
-  /// The resolved node's identity. A retained-placement reuse pairs cached
+  /// The resolved node's identity. A placement reuse pairs cached
   /// placed nodes with current resolved nodes positionally, and a pure
   /// identity move (two content-identical siblings swapping order — an open
   /// menu's duplicate-label rows reversing) is invisible to the geometry

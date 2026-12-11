@@ -366,7 +366,7 @@ struct LatePreferenceReconciliationStage {
     let presented = projectResolvedPresentation(canonicalResolved)
     let layoutPassContext = LayoutPassContext(
       customLayoutCacheStore: input.layoutPassContext.customLayoutCacheStore,
-      retainedLayout: input.retained.retainedLayout,
+      layoutReuse: input.retained.layoutReuse,
       invalidatedIdentities: input.layoutPassContext.invalidatedIdentities,
       customLayoutCompatibilityDepthLimit:
         LayoutPassContext.mainActorCustomLayoutCompatibilityDepthLimit,

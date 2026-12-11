@@ -5,7 +5,7 @@
 /// Resolve owns the lowered tree shape, identity, environment, transaction,
 /// layout behavior, metadata, handlers, draw payloads, and authored-state
 /// snapshots that later phases consume.  Fields such as `preferenceValues`,
-/// `subtreeNodeCount`, `supportsRetainedReuse`, and
+/// `subtreeNodeCount`, `supportsRetainedReuse`, `supportsLayoutReuse`, and
 /// `subtreeRuntimeNodeIDsStamped` are derived cache inputs
 /// maintained beside the authoritative resolved data.  Later phase products may
 /// mirror subsets of this data, but every retained reuse path must refresh those
@@ -91,7 +91,7 @@ package struct ResolvedNode: Equatable, Sendable {
       recomputeSubtreeNodeCount()
       recomputeCustomLayoutFallbackSummary()
       recomputeSubtreeDynamicPropertyReuseCertification()
-      recomputeSupportsRetainedReuse()
+      recomputeReuseSupport()
       recomputeSubtreeRuntimeNodeIDsStamped()
     }
   }
@@ -100,11 +100,11 @@ package struct ResolvedNode: Equatable, Sendable {
   /// triggered by the normal ``children`` setter.  Intended for
   /// animation tick frames, where each child is replaced with an
   /// interpolated copy that has the same shape — so the derived
-  /// subtree node count, preference aggregate, and retained-reuse bit
+  /// subtree node count, preference aggregate, and reuse-support bits
   /// cannot change.
   ///
-  /// If the replacement changes the child count, preference set, or
-  /// support-retained-reuse bit, use the normal setter instead — this
+  /// If the replacement changes the child count, preference set, or a
+  /// reuse-support bit, use the normal setter instead — this
   /// method makes no correctness guarantee for structural changes.
   package mutating func setChildrenPreservingDerivedState(_ newChildren: [ResolvedNode]) {
     _storedChildren = newChildren
@@ -114,7 +114,7 @@ package struct ResolvedNode: Equatable, Sendable {
   /// Backing storage for ``layoutBehavior``.  Direct access is
   /// package-scoped so animation tick frames can overwrite the
   /// layout behavior with an interpolated copy without paying for
-  /// the ``recomputeSupportsRetainedReuse`` recompute, which is a
+  /// the ``recomputeReuseSupport`` recompute, which is a
   /// no-op for animation tick frames that only change numeric
   /// dimensions within the same layout variant.
   package var _storedLayoutBehavior: LayoutBehavior
@@ -123,16 +123,16 @@ package struct ResolvedNode: Equatable, Sendable {
     set {
       _storedLayoutBehavior = newValue
       recomputeCustomLayoutFallbackSummary()
-      recomputeSupportsRetainedReuse()
+      recomputeReuseSupport()
     }
   }
 
   /// Package-only write path that skips the
-  /// ``recomputeSupportsRetainedReuse`` call fired by the normal
+  /// ``recomputeReuseSupport`` call fired by the normal
   /// ``layoutBehavior`` setter.  Intended for animation tick frames
   /// that mutate numeric dimensions within the same layout variant
   /// (e.g. updating `.frame(width:)` or `.padding(_:)` without
-  /// changing the variant itself), where the reuse bit is stable.
+  /// changing the variant itself), where the reuse-support bits are stable.
   package mutating func setLayoutBehaviorPreservingDerivedState(_ newBehavior: LayoutBehavior) {
     _storedLayoutBehavior = newBehavior
     recomputeCustomLayoutFallbackSummary()
@@ -158,13 +158,13 @@ package struct ResolvedNode: Equatable, Sendable {
         structuralEdgeRole = .normal
       }
       recomputeCustomLayoutFallbackSummary()
-      recomputeSupportsRetainedReuse()
+      recomputeReuseSupport()
     }
   }
   package var layoutRealizedContent: LayoutRealizedContentBoundary? {
     didSet {
       recomputeCustomLayoutFallbackSummary()
-      recomputeSupportsRetainedReuse()
+      recomputeReuseSupport()
     }
   }
   package var preferenceValues: PreferenceValues
@@ -176,14 +176,21 @@ package struct ResolvedNode: Equatable, Sendable {
   package var directDynamicPropertyReuseCertified: Bool {
     didSet {
       recomputeSubtreeDynamicPropertyReuseCertification()
-      recomputeSupportsRetainedReuse()
+      recomputeReuseSupport()
     }
   }
   /// Transitive dynamic-property certification kept independently from layout
   /// reuse capability so child/layout recomputes cannot launder a direct
   /// uncertified result back to reusable.
   package private(set) var subtreeDynamicPropertyReuseCertified: Bool
+  /// Derived cache: whether resolve may serve this subtree by retained reuse.
+  /// ``ViewNode`` reads it at the reuse door.
   package var supportsRetainedReuse: Bool
+  /// Derived cache: whether the layout engine may serve this subtree's
+  /// measured and placed products by layout reuse. Resolve does not read it.
+  /// Its conditions equal ``supportsRetainedReuse``'s today; the two are
+  /// separate so that each decision can keep only the conditions it needs.
+  package var supportsLayoutReuse: Bool
   /// Derived cache: `true` when this node and every descendant in
   /// `_storedChildren` carry a non-nil `viewNodeID`.  `ViewNode`'s runtime-ID
   /// stamping walk early-returns on fully stamped subtree values, which keeps
@@ -283,11 +290,12 @@ package struct ResolvedNode: Equatable, Sendable {
     directDynamicPropertyReuseCertified = true
     subtreeDynamicPropertyReuseCertified = true
     self.supportsRetainedReuse = true
+    self.supportsLayoutReuse = true
     subtreeRuntimeNodeIDsStamped = false
     recomputeSubtreeNodeCount()
     recomputeCustomLayoutFallbackSummary()
     recomputeSubtreeDynamicPropertyReuseCertification()
-    recomputeSupportsRetainedReuse()
+    recomputeReuseSupport()
     recomputeSubtreeRuntimeNodeIDsStamped()
   }
 
@@ -345,11 +353,12 @@ package struct ResolvedNode: Equatable, Sendable {
     directDynamicPropertyReuseCertified = true
     subtreeDynamicPropertyReuseCertified = true
     self.supportsRetainedReuse = true
+    self.supportsLayoutReuse = true
     subtreeRuntimeNodeIDsStamped = false
     recomputeSubtreeNodeCount()
     recomputeCustomLayoutFallbackSummary()
     recomputeSubtreeDynamicPropertyReuseCertification()
-    recomputeSupportsRetainedReuse()
+    recomputeReuseSupport()
     recomputeSubtreeRuntimeNodeIDsStamped()
   }
 
@@ -377,8 +386,15 @@ package struct ResolvedNode: Equatable, Sendable {
       && children.allSatisfy(\.subtreeDynamicPropertyReuseCertified)
   }
 
-  private mutating func recomputeSupportsRetainedReuse() {
+  private mutating func recomputeReuseSupport() {
     supportsRetainedReuse = Self.computeSupportsRetainedReuse(
+      layoutBehavior: layoutBehavior,
+      children: children,
+      structuralEdgeRole: structuralEdgeRole,
+      layoutRealizedContent: layoutRealizedContent,
+      subtreeDynamicPropertyReuseCertified: subtreeDynamicPropertyReuseCertified
+    )
+    supportsLayoutReuse = Self.computeSupportsLayoutReuse(
       layoutBehavior: layoutBehavior,
       children: children,
       structuralEdgeRole: structuralEdgeRole,
@@ -533,6 +549,13 @@ package struct ResolvedNode: Equatable, Sendable {
     return summary
   }
 
+  /// The conditions under which resolve may serve this subtree by retained
+  /// reuse (``supportsRetainedReuse``).
+  ///
+  /// ``computeSupportsLayoutReuse`` applies the same conditions today. They
+  /// are two functions because they answer two decisions: this one is
+  /// resolve's, about a committed snapshot; that one is the layout engine's,
+  /// about measured and placed products.
   private static func computeSupportsRetainedReuse(
     layoutBehavior: LayoutBehavior,
     children: [ResolvedNode],
@@ -565,6 +588,41 @@ package struct ResolvedNode: Equatable, Sendable {
         && children.allSatisfy(\.supportsRetainedReuse)
     default:
       return children.allSatisfy(\.supportsRetainedReuse)
+    }
+  }
+
+  /// The conditions under which the layout engine may serve this subtree's
+  /// measured and placed products by layout reuse (``supportsLayoutReuse``).
+  /// See ``computeSupportsRetainedReuse`` for why the two are separate.
+  private static func computeSupportsLayoutReuse(
+    layoutBehavior: LayoutBehavior,
+    children: [ResolvedNode],
+    structuralEdgeRole: StructuralEdgeRole,
+    layoutRealizedContent: LayoutRealizedContentBoundary?,
+    subtreeDynamicPropertyReuseCertified: Bool
+  ) -> Bool {
+    if !subtreeDynamicPropertyReuseCertified {
+      return false
+    }
+    // A viewport barrier's placed children are a viewport-clipped subset, and
+    // layout-realized content is produced inside the layout pass. Neither
+    // interior has a whole product to serve.
+    if structuralEdgeRole == .viewportBarrier {
+      return false
+    }
+    if layoutRealizedContent != nil {
+      return false
+    }
+
+    switch layoutBehavior {
+    case .viewThatFits:
+      return false
+    case .custom(let handle):
+      return handle.measurementReuseSignature != nil
+        && handle.placementReuseSignature != nil
+        && children.allSatisfy(\.supportsLayoutReuse)
+    default:
+      return children.allSatisfy(\.supportsLayoutReuse)
     }
   }
 

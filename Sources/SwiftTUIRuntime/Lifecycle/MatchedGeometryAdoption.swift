@@ -7,7 +7,7 @@
 /// screen. SwiftTUI applies that as a placed-level, per-frame override — the
 /// non-source is laid out at its own slot and *rendered* at the adopted rect
 /// (plan 2026-08-25-003 Stage A). Adoption is a position, not a curve: it
-/// takes no clock, plans no animation, and leaves the retained layout
+/// takes no clock, plans no animation, and leaves the layout reuse
 /// baseline untouched.
 package struct MatchedGeometryAdoptionPair: Sendable, Equatable {
   package var nonSource: Identity

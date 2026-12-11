@@ -724,13 +724,13 @@ presents the same frame in one pass.
 `Lifecycle/NestedMatchedGeometryPlacement.swift` resolves co-present adoption
 dependencies in displayed coordinates. The placed overlay walk composes nested
 offsets, and frozen removal snapshots retain each descendant's absolute adoption
-displacement while the retained layout baseline stays unchanged.
+displacement while the layout reuse baseline stays unchanged.
 
 The same main-actor seam after layout enrolls numeric text and tint from realized
 collection rows in the animation ledger and reprojects the head's current
 samples onto eager rows. `PlacedNodeResolvedMetadata.presentationAnimationTransaction`
 carries text transitions' and tinted painting nodes' authored intent through
-sparse placed metadata storage. Retained layout keeps destination values and geometry; the placed
+sparse placed metadata storage. Layout reuse keeps destination values and geometry; the placed
 overlay snapshot owns each frame's text roll and tint sample. Eviction drops
 the realized row's curves and completion ownership.
 

@@ -772,7 +772,7 @@ struct OffscreenFrameElisionRuntimeTests {
   /// consumed the new proposal and `commitElidedFrame` committed the latched
   /// selector state while presenting nothing — every later frame then
   /// compared proposal-equal, took selective evaluation with a clean tree,
-  /// and served retained layout at the stale size. The terminal never
+  /// and layout reuse served the stale size. The terminal never
   /// resized again.
   ///
   /// Three phases: (A) an unchanged-proposal off-screen tick still elides

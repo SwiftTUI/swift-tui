@@ -26,7 +26,7 @@ private final class StressLayoutLifecycleProbe {
 extension FrameworkStressLayoutLifecycleTests {
   @Test("stress 001 ViewThatFits selection tracks changing candidate fit")
   func stress001ViewThatFitsSelectionTracksChangingCandidateFit() throws {
-    // Hypothesis: retained layout may keep the previously selected candidate
+    // Hypothesis: layout reuse may keep the previously selected candidate
     // after the first candidate crosses the proposal boundary.
     let harness = try StressRuntimeHarness(
       rootIdentity: testIdentity("StressLL001", "Root"),

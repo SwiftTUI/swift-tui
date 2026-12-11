@@ -348,7 +348,7 @@ extension FrameworkStressTextContentTests {
 extension FrameworkStressTextContentTests {
   @Test("stress text content 010 mixed-width proposal revisits match fresh geometry")
   func textContent010MixedWidthProposalRevisitsMatchFreshGeometry() {
-    // Hypothesis: retained measurement can reuse an ASCII-derived proposal entry when mixed CJK
+    // Hypothesis: measurement reuse can serve an ASCII-derived proposal entry when mixed CJK
     // clusters revisit an older width after intervening wider and narrower layouts.
     let renderer = DefaultRenderer(layoutEngine: .init(cache: MeasurementCache()))
     let rootIdentity = testIdentity("TextContent010")

@@ -702,7 +702,7 @@ struct LayoutEngineTests {
 
     let measured = engine.measure(lazy, proposal: .init(width: 8, height: 4))
     let passContext = LayoutPassContext(
-      retainedLayout: nil,
+      layoutReuse: nil,
       scrollViewportContext: .init(
         axes: [.horizontal],
         viewportRect: .init(origin: .zero, size: .init(width: 1, height: 4)),
@@ -745,7 +745,7 @@ struct LayoutEngineTests {
     // intersects the two absolute ranges (`contentOffset` no longer feeds
     // the range directly).
     let passContext = LayoutPassContext(
-      retainedLayout: nil,
+      layoutReuse: nil,
       scrollViewportContext: .init(
         axes: [.vertical],
         viewportRect: .init(origin: .zero, size: .init(width: 8, height: 1)),
@@ -790,7 +790,7 @@ struct LayoutEngineTests {
     // Production-shaped: scrolled right by 1 means the stack sits at
     // absolute x = -1 (see the vertical variant's comment).
     let passContext = LayoutPassContext(
-      retainedLayout: nil,
+      layoutReuse: nil,
       scrollViewportContext: .init(
         axes: [.horizontal],
         viewportRect: .init(origin: .zero, size: .init(width: 1, height: 8)),
@@ -855,7 +855,7 @@ struct LayoutEngineTests {
     // Production-shaped: scrolled down by 1 -> stack absolute origin y = -1;
     // the visible row is row-1, which lands at absolute y = 0.
     let passContext = LayoutPassContext(
-      retainedLayout: nil,
+      layoutReuse: nil,
       scrollViewportContext: .init(
         axes: [.vertical],
         viewportRect: .init(origin: .zero, size: .init(width: 8, height: 1)),
@@ -898,7 +898,7 @@ struct LayoutEngineTests {
 
     let measured = engine.measure(lazy, proposal: .init(width: 8, height: 6))
     let passContext = LayoutPassContext(
-      retainedLayout: nil,
+      layoutReuse: nil,
       scrollViewportContext: .init(
         axes: [.vertical],
         viewportRect: .init(origin: .zero, size: .init(width: 8, height: 2)),
@@ -957,7 +957,7 @@ struct LayoutEngineTests {
         viewportRect: .init(origin: .zero, size: .init(width: 8, height: 1)),
         contentOffset: .zero
       ),
-      passContext: LayoutPassContext(retainedLayout: nil)
+      passContext: LayoutPassContext(layoutReuse: nil)
     )
 
     let placedLazy = placed.children[0]
@@ -982,7 +982,7 @@ struct LayoutEngineTests {
       children: rows,
       realizationCounter: counter
     )
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
     passContext.pushMeasureViewportHint(
       .init(
         axes: [.vertical],
@@ -1032,7 +1032,7 @@ struct LayoutEngineTests {
     let measured = engine.measure(
       lazy,
       proposal: ProposedSize(width: .finite(8), height: .unspecified),
-      passContext: LayoutPassContext(retainedLayout: nil)
+      passContext: LayoutPassContext(layoutReuse: nil)
     )
     let snapshot = try #require(measured.containerAllocationSnapshot?.lazyStack)
 
@@ -1053,7 +1053,7 @@ struct LayoutEngineTests {
       children: rows,
       realizationCounter: counter
     )
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
     passContext.pushMeasureViewportHint(
       .init(
         axes: [.vertical],
@@ -1106,7 +1106,7 @@ struct LayoutEngineTests {
       )
     }
     let lazy = indexedLazyStack("lazy", axis: .vertical, children: rows)
-    let measureContext = LayoutPassContext(retainedLayout: nil)
+    let measureContext = LayoutPassContext(layoutReuse: nil)
     measureContext.pushMeasureViewportHint(
       .init(
         axes: [.vertical],
@@ -1136,7 +1136,7 @@ struct LayoutEngineTests {
         viewportRect: .init(origin: .zero, size: .init(width: 8, height: 60)),
         contentOffset: .zero
       ),
-      passContext: LayoutPassContext(retainedLayout: nil)
+      passContext: LayoutPassContext(layoutReuse: nil)
     )
 
     // The refined (real) heights pack the estimated-visible run down to
@@ -1167,7 +1167,7 @@ struct LayoutEngineTests {
       leaf("row-\(index)", size: .init(width: 4, height: index == 3 ? 1 : 3))
     }
     let lazy = indexedLazyStack("lazy", axis: .vertical, children: rows)
-    let measureContext = LayoutPassContext(retainedLayout: nil)
+    let measureContext = LayoutPassContext(layoutReuse: nil)
     measureContext.pushMeasureViewportHint(
       .init(
         axes: [.vertical],
@@ -1198,7 +1198,7 @@ struct LayoutEngineTests {
           viewportRect: .init(origin: .zero, size: .init(width: 8, height: 48)),
           contentOffset: .init(x: 0, y: offset)
         ),
-        passContext: LayoutPassContext(retainedLayout: nil)
+        passContext: LayoutPassContext(layoutReuse: nil)
       )
     }
 
@@ -1223,7 +1223,7 @@ struct LayoutEngineTests {
       leaf("row-\(index)", size: .init(width: 4, height: index < 50 ? 1 : 3))
     }
     let lazy = indexedLazyStack("lazy", axis: .vertical, children: rows)
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
 
     passContext.pushMeasureViewportHint(
       .init(
@@ -1323,7 +1323,7 @@ struct LayoutEngineTests {
     )
 
     func windowedProduct(_ node: ResolvedNode) -> MeasuredNode {
-      let passContext = LayoutPassContext(retainedLayout: nil)
+      let passContext = LayoutPassContext(layoutReuse: nil)
       passContext.pushMeasureViewportHint(
         .init(
           axes: [.vertical],
@@ -1384,7 +1384,7 @@ struct LayoutEngineTests {
       realizationCounter: outerCounter
     )
 
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
     passContext.pushMeasureViewportHint(
       .init(
         axes: [.vertical],
@@ -1418,7 +1418,7 @@ struct LayoutEngineTests {
       leaf("row-\(index)", size: .init(width: 4, height: index == 0 ? 1 : 5))
     }
     let lazy = indexedLazyStack("lazy", axis: .vertical, children: rows)
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
     passContext.pushMeasureViewportHint(
       .init(
         axes: [.vertical],
@@ -1461,7 +1461,7 @@ struct LayoutEngineTests {
     let ideal = engine.measure(
       lazy,
       proposal: ProposedSize(width: .finite(8), height: .unspecified),
-      passContext: LayoutPassContext(retainedLayout: nil)
+      passContext: LayoutPassContext(layoutReuse: nil)
     )
     #expect(ideal.measuredSize.height == 9)
     let maximum = engine.derivedMaximumMainSize(
@@ -1487,7 +1487,7 @@ struct LayoutEngineTests {
       "lazy", axis: .vertical, children: rows, realizationCounter: counter
     )
 
-    let firstContext = LayoutPassContext(retainedLayout: nil)
+    let firstContext = LayoutPassContext(layoutReuse: nil)
     firstContext.pushMeasureViewportHint(
       .init(
         axes: [.vertical],
@@ -1525,7 +1525,7 @@ struct LayoutEngineTests {
       commitEffects: .init()
     )
     let secondContext = LayoutPassContext(
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: .init(frame: previousFrame),
         invalidatedIdentities: [lazy.identity]
       )
@@ -1571,7 +1571,7 @@ struct LayoutEngineTests {
       elementIdentities: rows.indices.map { testIdentity("derived-row-\($0)") }
     )
 
-    let firstContext = LayoutPassContext(retainedLayout: nil)
+    let firstContext = LayoutPassContext(layoutReuse: nil)
     firstContext.pushMeasureViewportHint(
       .init(
         axes: [.vertical],
@@ -1609,7 +1609,7 @@ struct LayoutEngineTests {
       commitEffects: .init()
     )
     let secondContext = LayoutPassContext(
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: .init(frame: previousFrame),
         invalidatedIdentities: [lazy.identity]
       )
@@ -1678,7 +1678,7 @@ struct LayoutEngineTests {
     let exhaustive = engine.measure(
       lazy,
       proposal: ProposedSize(width: .finite(8), height: .unspecified),
-      passContext: LayoutPassContext(retainedLayout: nil)
+      passContext: LayoutPassContext(layoutReuse: nil)
     )
     #expect(exhaustive.containerAllocationSnapshot?.lazyStack?.measuredWindow == nil)
     // 20 rows × 2 + 19 × 1 spacing = 59.
@@ -1704,7 +1704,7 @@ struct LayoutEngineTests {
       commitEffects: .init()
     )
     let passContext = LayoutPassContext(
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: .init(frame: previousFrame),
         invalidatedIdentities: [lazy.identity]
       )
@@ -1755,7 +1755,7 @@ struct LayoutEngineTests {
       viewportSize: .init(width: 8, height: 5)
     )
 
-    let firstContext = LayoutPassContext(retainedLayout: nil)
+    let firstContext = LayoutPassContext(layoutReuse: nil)
     firstContext.pushMeasureViewportHint(hint)
     let firstProduct = engine.measure(
       lazy,
@@ -1786,7 +1786,7 @@ struct LayoutEngineTests {
 
     func remeasure(offset: Int) -> (MeasuredNode, Int) {
       let passContext = LayoutPassContext(
-        retainedLayout: RetainedLayoutSession(
+        layoutReuse: LayoutReuseSession(
           previousFrameIndex: .init(frame: previousFrame),
           invalidatedIdentities: []
         )
@@ -1829,7 +1829,7 @@ struct LayoutEngineTests {
 
   @Test("hint claims are identity-keyed and re-entrant for the claimer")
   func hintClaimsAreIdentityKeyedAndReentrant() {
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
     let hint = MeasureViewportHint(
       axes: [.vertical],
       contentOffset: .zero,
@@ -1876,7 +1876,7 @@ struct LayoutEngineTests {
     let engine = LayoutEngine(cache: cache)
     let root = viewportDependenceFixture(wrapped: wrapped)
     let proposal = ProposedSize(width: .finite(8), height: .unspecified)
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
     let vacuous = MeasureViewportHint(
       axes: [.vertical], contentOffset: .zero, viewportSize: .init(width: 8, height: 0))
     let finite = MeasureViewportHint(
@@ -1896,7 +1896,7 @@ struct LayoutEngineTests {
     #expect(
       secondLazy.measuredWindow != nil,
       "the finite round was served the vacuous round's exhaustive product")
-    let coldContext = LayoutPassContext(retainedLayout: nil)
+    let coldContext = LayoutPassContext(layoutReuse: nil)
     let cold = coldContext.withMeasureViewportHint(finite) {
       LayoutEngine().measure(root, proposal: proposal, passContext: coldContext)
     }
@@ -1917,7 +1917,7 @@ struct LayoutEngineTests {
     let engine = LayoutEngine(cache: cache)
     let root = viewportDependenceFixture(wrapped: false)
     let proposal = ProposedSize(width: .finite(8), height: .unspecified)
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
     let hint = MeasureViewportHint(
       axes: [.vertical], contentOffset: .zero, viewportSize: .init(width: 8, height: 5))
     if denied {
@@ -2052,12 +2052,12 @@ struct LayoutEngineTests {
       #expect(cross(measured.measuredSize) == 2, "\(name)")
       let placed = engine.place(
         node, measured: measured, in: .init(origin: .zero, size: measured.measuredSize),
-        viewportContext: viewportContext, passContext: LayoutPassContext(retainedLayout: nil))
+        viewportContext: viewportContext, passContext: LayoutPassContext(layoutReuse: nil))
       #expect(placed.children.map { cross($0.bounds.origin) } == [0, 0], "\(name)")
     }
 
     // The windowed product stores its cross line in the allocation snapshot.
-    let passContext = LayoutPassContext(retainedLayout: nil)
+    let passContext = LayoutPassContext(layoutReuse: nil)
     passContext.pushMeasureViewportHint(
       .init(axes: viewport.axes, contentOffset: .zero, viewportSize: .init(width: 8, height: 8)))
     let windowedMeasurement = engine.measure(
@@ -2365,7 +2365,7 @@ struct LayoutEngineTests {
     #expect(negative.measuredSize == .zero)
   }
 
-  @Test("retained reuse support updates when layout behavior or children change")
+  @Test("reuse support updates when layout behavior or children change")
   func supportsRetainedReuseTracksResolvedMutations() {
     var parent = ResolvedNode(
       identity: testIdentity("parent"),
@@ -2374,9 +2374,11 @@ struct LayoutEngineTests {
     )
 
     #expect(parent.supportsRetainedReuse)
+    #expect(parent.supportsLayoutReuse)
 
     parent.layoutBehavior = .viewThatFits(.horizontal)
     #expect(!parent.supportsRetainedReuse)
+    #expect(!parent.supportsLayoutReuse)
 
     parent.layoutBehavior = .intrinsic
     parent.children = [
@@ -2387,6 +2389,7 @@ struct LayoutEngineTests {
       )
     ]
     #expect(!parent.supportsRetainedReuse)
+    #expect(!parent.supportsLayoutReuse)
 
     parent.children = [
       ResolvedNode(
@@ -2400,6 +2403,7 @@ struct LayoutEngineTests {
       )
     ]
     #expect(!parent.supportsRetainedReuse)
+    #expect(!parent.supportsLayoutReuse)
 
     parent.children = [
       ResolvedNode(
@@ -2414,6 +2418,30 @@ struct LayoutEngineTests {
       )
     ]
     #expect(parent.supportsRetainedReuse)
+    #expect(parent.supportsLayoutReuse)
+  }
+
+  @Test("the layout engine reads layout reuse support, not retained reuse support")
+  func layoutEngineReadsLayoutReuseSupport() {
+    var node = ResolvedNode(
+      identity: testIdentity("split"),
+      kind: .view(.init("Container")),
+      children: [leaf("child", size: .init(width: 1, height: 1))]
+    )
+    let engine = LayoutEngine()
+    #expect(node.supportsRetainedReuse)
+    #expect(node.supportsLayoutReuse)
+    #expect(engine.supportsLayoutReuse(for: node))
+
+    // The two flags gate two decisions. Withdrawing resolve's leaves the
+    // layout engine's standing, and the other way round.
+    node.supportsRetainedReuse = false
+    #expect(engine.supportsLayoutReuse(for: node))
+
+    node.supportsRetainedReuse = true
+    node.supportsLayoutReuse = false
+    #expect(node.supportsRetainedReuse)
+    #expect(!engine.supportsLayoutReuse(for: node))
   }
 
   @Test("custom layout handles default to main actor execution")
@@ -2436,8 +2464,8 @@ struct LayoutEngineTests {
     #expect(try #require(handle.workerProxy).debugName == "NoOpWorkerCustomLayoutProxy")
   }
 
-  @Test("retained placement translates eager scroll subtrees when only viewport origin changes")
-  func retainedPlacementTranslatesEagerViewportShift() {
+  @Test("placement reuse translates eager scroll subtrees when only viewport origin changes")
+  func placementReuseTranslatesEagerViewportShift() {
     let engine = LayoutEngine()
     let resolved = stack(
       "scroll-content",
@@ -2471,12 +2499,12 @@ struct LayoutEngineTests {
       presentationDamage: nil,
       commitEffects: .init()
     )
-    let retainedLayout = RetainedLayoutSession(
+    let layoutReuse = LayoutReuseSession(
       previousFrameIndex: .init(frame: previousFrame),
       invalidatedIdentities: []
     )
     let passContext = LayoutPassContext(
-      retainedLayout: retainedLayout,
+      layoutReuse: layoutReuse,
       scrollViewportContext: .init(
         axes: [.vertical],
         viewportRect: .init(origin: .zero, size: .init(width: 8, height: 1)),
@@ -2504,8 +2532,8 @@ struct LayoutEngineTests {
     #expect(passContext.workMetrics.placedFrameTableEntriesReused == 4)
   }
 
-  @Test("retained placement carries identical placed frame table fragments")
-  func retainedPlacementCarriesIdenticalPlacedFrameTableFragments() {
+  @Test("placement reuse carries identical placed frame table fragments")
+  func placementReuseCarriesIdenticalPlacedFrameTableFragments() {
     let engine = LayoutEngine()
     let resolved = stack(
       "container",
@@ -2543,11 +2571,11 @@ struct LayoutEngineTests {
       presentationDamage: nil,
       commitEffects: .init()
     )
-    let retainedLayout = RetainedLayoutSession(
+    let layoutReuse = LayoutReuseSession(
       previousFrameIndex: .init(frame: previousFrame),
       invalidatedIdentities: []
     )
-    let passContext = LayoutPassContext(retainedLayout: retainedLayout)
+    let passContext = LayoutPassContext(layoutReuse: layoutReuse)
 
     let placed = engine.place(
       resolved,
@@ -2574,8 +2602,8 @@ struct LayoutEngineTests {
     )
   }
 
-  @Test("retained placement synchronizes geometry-stable resolved metadata")
-  func retainedPlacementSynchronizesGeometryStableResolvedMetadata() {
+  @Test("placement reuse synchronizes geometry-stable resolved metadata")
+  func placementReuseSynchronizesGeometryStableResolvedMetadata() {
     let engine = LayoutEngine()
     let environment = EnvironmentSnapshot(
       debugSignature: "retained-sync",
@@ -2657,11 +2685,11 @@ struct LayoutEngineTests {
       presentationDamage: nil,
       commitEffects: .init()
     )
-    let retainedLayout = RetainedLayoutSession(
+    let layoutReuse = LayoutReuseSession(
       previousFrameIndex: .init(frame: previousFrame),
       invalidatedIdentities: []
     )
-    let passContext = LayoutPassContext(retainedLayout: retainedLayout)
+    let passContext = LayoutPassContext(layoutReuse: layoutReuse)
     let updatedMeasured = engine.measure(updated, proposal: .init(width: 8, height: 1))
 
     let placed = engine.place(

@@ -11,7 +11,7 @@ enum FrameTailPresentationDamageResolver {
     rootIdentity: Identity,
     placed: PlacedNode,
     draw: DrawNode,
-    retainedLayout: RetainedLayoutSession?,
+    layoutReuse: LayoutReuseSession?,
     previousDraw: DrawNode?,
     previousSurfaceTopology: SurfaceTopologySignature?,
     animationRedrawIdentities: Set<Identity> = [],
@@ -64,7 +64,7 @@ enum FrameTailPresentationDamageResolver {
         let bounded = additiveOverlayBoundedDamage(
           rootIdentity: rootIdentity,
           placed: placed,
-          retainedLayout: retainedLayout,
+          layoutReuse: layoutReuse,
           previousSurfaceTopology: previousSurfaceTopology,
           currentSurfaceTopology: currentSurfaceTopology
         )
@@ -74,13 +74,13 @@ enum FrameTailPresentationDamageResolver {
       return .init(damage: nil, barriers: [.surfaceTopologyChanged])
     }
 
-    guard let retainedLayout,
-      let previousFrameIndex = retainedLayout.previousFrameIndex
+    guard let layoutReuse,
+      let previousFrameIndex = layoutReuse.previousFrameIndex
     else {
       return .init(damage: nil, barriers: [.missingRetainedFrame])
     }
 
-    let directlyInvalidated = retainedLayout.invalidationSummary.directlyInvalidated
+    let directlyInvalidated = layoutReuse.invalidationSummary.directlyInvalidated
     guard !directlyInvalidated.isEmpty else {
       return .init(damage: nil, barriers: [.emptyInvalidation])
     }
@@ -393,12 +393,12 @@ enum FrameTailPresentationDamageResolver {
   private static func additiveOverlayBoundedDamage(
     rootIdentity: Identity,
     placed: PlacedNode,
-    retainedLayout: RetainedLayoutSession?,
+    layoutReuse: LayoutReuseSession?,
     previousSurfaceTopology: SurfaceTopologySignature?,
     currentSurfaceTopology: SurfaceTopologySignature
   ) -> PresentationDamage? {
-    guard let retainedLayout,
-      let previousFrameIndex = retainedLayout.previousFrameIndex,
+    guard let layoutReuse,
+      let previousFrameIndex = layoutReuse.previousFrameIndex,
       let previousSurfaceTopology
     else {
       return nil
@@ -427,7 +427,7 @@ enum FrameTailPresentationDamageResolver {
     // 3) Union the directly-invalidated trigger (the control whose state toggled
     //    the presentation), previous + current bounds, so its own repaint is not
     //    dropped.
-    let directlyInvalidated = retainedLayout.invalidationSummary.directlyInvalidated
+    let directlyInvalidated = layoutReuse.invalidationSummary.directlyInvalidated
     guard !directlyInvalidated.contains(rootIdentity) else {
       return nil
     }

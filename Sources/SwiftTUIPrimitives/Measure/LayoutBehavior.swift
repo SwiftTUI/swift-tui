@@ -208,7 +208,7 @@ extension LayoutBehavior {
     // measurement-equivalent lets the layout cache reuse measurements
     // across animation ticks that interpolate ``blendPhase``: each
     // tick mutates the phase on the resolved tree, and without this
-    // carve-out the cache (and the retained-layout cache, which routes
+    // carve-out the cache (and layout reuse, which routes
     // through this same predicate via
     // ``ResolvedNode.isEquivalentForPlacement``) would invalidate on
     // every frame.  That cascades up the ancestor chain because each

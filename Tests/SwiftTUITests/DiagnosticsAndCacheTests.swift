@@ -418,8 +418,8 @@ struct DiagnosticsAndCacheTests {
     #expect(second.diagnostics.work.placedNodesReused > 0)
   }
 
-  @Test("retained placement respects ScrollView position changes")
-  func retainedPlacementRespectsScrollViewPositionChanges() {
+  @Test("placement reuse respects ScrollView position changes")
+  func placementReuseRespectsScrollViewPositionChanges() {
     let renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )

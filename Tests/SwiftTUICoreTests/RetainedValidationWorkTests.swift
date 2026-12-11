@@ -107,7 +107,7 @@ struct RetainedValidationWorkTests {
     #expect(combined.retainedValidation?.comparison.measurementNodes == 6)
   }
 
-  @Test("retained placement counts measured equality, translation checks, and metadata copies")
+  @Test("placement reuse counts measured equality, translation checks, and metadata copies")
   func placedProductWork() {
     let original = tree()
     let engine = LayoutEngine()

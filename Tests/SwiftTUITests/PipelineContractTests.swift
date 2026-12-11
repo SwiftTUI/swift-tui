@@ -321,8 +321,8 @@ struct PipelineContractTests {
     #expect(surface.semanticFrames.last?.focusedIdentity == focusTracker.currentFocusIdentity)
   }
 
-  @Test("retained placement refreshes semantic metadata in renderer path")
-  func retainedPlacementRefreshesSemanticMetadataInRendererPath() throws {
+  @Test("placement reuse refreshes semantic metadata in renderer path")
+  func placementReuseRefreshesSemanticMetadataInRendererPath() throws {
     let renderer = DefaultRenderer()
     let rootIdentity = testIdentity("PipelineContractRetainedMetadataRoot")
     let buttonIdentity = testIdentity("PipelineContractRetainedMetadataButton")
