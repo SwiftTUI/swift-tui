@@ -140,6 +140,10 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   of `body(content:)`, wraps one. `ModifiedContent` stores a view and its
   modifier. `PlaceholderContentView` is the stand-in that a closure-taking
   modifier gives to its closure.
+- **ResolveWorkMetricsRecorder** — This thread-safe object counts the nodes
+  that a resolve pass computes and the nodes that it reuses. Its snapshot is a
+  `ResolveWorkMetrics` value, which frame diagnostics read. It has no relation
+  to `ResolveWork`, the continuation that a resolve step returns.
 - **ForEachIteration** — This model owns five coupled parts of collection
   iteration. They are entity scope, occurrence, explicit identity, authoring
   scope, and route attachment. These parts previously changed independently.

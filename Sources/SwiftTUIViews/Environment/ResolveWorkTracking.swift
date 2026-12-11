@@ -8,9 +8,10 @@ import Synchronization
 // They are split out of `Environment.swift` so that file stays focused on the
 // environment values and `ResolveContext` itself.
 
-/// Thread-safe counter for resolved-node computation vs. reuse during a
-/// resolve pass; the totals feed frame diagnostics.
-package final class ResolveWorkTracker: Sendable {
+/// Thread-safe recorder of `ResolveWorkMetrics`: resolved-node computation
+/// vs. reuse during a resolve pass. The totals feed frame diagnostics. It does
+/// not hold or follow `ResolveWork` continuations.
+package final class ResolveWorkMetricsRecorder: Sendable {
   private let workMetrics: Mutex<ResolveWorkMetrics>
 
   package init(

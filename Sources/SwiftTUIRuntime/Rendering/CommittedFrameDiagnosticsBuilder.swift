@@ -28,7 +28,7 @@ extension CommittedFrameArtifactBuilder {
       semantics: input.tail.semantics,
       draw: input.tail.draw,
       invalidatedIdentities: input.draft.frameContext.invalidatedIdentities,
-      resolveWork: input.draft.resolveContext.resolveWorkTracker?.snapshot,
+      resolveWork: input.draft.resolveContext.resolveWorkMetricsRecorder?.snapshot,
       layoutWork: input.tail.diagnostics.layoutWork,
       presentationDamage: input.tail.presentationDamage,
       presentationSurfaceWidth: input.tail.raster.size.width,

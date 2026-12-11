@@ -173,7 +173,7 @@ package struct FrameResolveInputs {
   package var focusedValues: FocusedValues
   package var transaction: TransactionSnapshot
   package var animationSegments: [AnimationInvalidationSegment]
-  package var resolveWorkTracker: ResolveWorkTracker?
+  package var resolveWorkMetricsRecorder: ResolveWorkMetricsRecorder?
   package var proposal: ProposedSize
   package var usesSelectiveEvaluation: Bool
   package var environmentRequiresRootEvaluation: Bool
@@ -196,7 +196,7 @@ package struct FrameResolveInputs {
     focusedValues: FocusedValues,
     transaction: TransactionSnapshot,
     animationSegments: [AnimationInvalidationSegment] = [],
-    resolveWorkTracker: ResolveWorkTracker?,
+    resolveWorkMetricsRecorder: ResolveWorkMetricsRecorder?,
     proposal: ProposedSize,
     usesSelectiveEvaluation: Bool,
     environmentRequiresRootEvaluation: Bool,
@@ -211,7 +211,7 @@ package struct FrameResolveInputs {
     self.focusedValues = focusedValues
     self.transaction = transaction
     self.animationSegments = AnimationInvalidationSegments.normalized(animationSegments)
-    self.resolveWorkTracker = resolveWorkTracker
+    self.resolveWorkMetricsRecorder = resolveWorkMetricsRecorder
     self.proposal = proposal
     self.usesSelectiveEvaluation = usesSelectiveEvaluation
     self.environmentRequiresRootEvaluation = environmentRequiresRootEvaluation
@@ -514,7 +514,7 @@ package final class FrameResolveState {
       focusedValues: context.focusedValues,
       transaction: context.transaction,
       animationSegments: context.animationSegments,
-      resolveWorkTracker: context.resolveWorkTracker,
+      resolveWorkMetricsRecorder: context.resolveWorkMetricsRecorder,
       proposal: proposal,
       usesSelectiveEvaluation: usesSelectiveEvaluation,
       environmentRequiresRootEvaluation: environmentRequiresRootEvaluation,

@@ -140,7 +140,7 @@ struct FrameTailInput {
   /// O(1) ViewGraph animation-input currency captured with the canonical tree.
   var graphAnimationInputToken: UInt64
   /// Declarations freshly evaluated while producing the canonical tree. This
-  /// complements the resolve work tracker in the animation skip proof.
+  /// complements the resolve work metrics in the animation skip proof.
   var evaluatedNodeIDs: Set<ViewNodeID>
   /// Identities whose rendered cells the head's animation-injection stage
   /// rewrote *after* resolve, from ``AnimationTickResult/redrawIdentities``.

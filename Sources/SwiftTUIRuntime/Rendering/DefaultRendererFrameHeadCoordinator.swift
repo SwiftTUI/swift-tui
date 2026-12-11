@@ -153,10 +153,10 @@ struct DefaultRendererFrameHeadCoordinator {
     }
 
     // Drain the graph's per-frame anchor-projection tallies into this
-    // draft's work tracker (serve-path plan 2026-08-12-003 counters). The
+    // draft's work metrics (serve-path plan 2026-08-12-003 counters). The
     // injection stage drains again for any post-head applies, so the two
     // merges together cover every resolve this draft performed.
-    resolveContext.resolveWorkTracker?.recordLifetimeAnchorTallies(
+    resolveContext.resolveWorkMetricsRecorder?.recordLifetimeAnchorTallies(
       viewGraph.resolveDiagnostics.takeLifetimeAnchorTallies()
     )
 
@@ -199,7 +199,7 @@ struct DefaultRendererFrameHeadCoordinator {
         ),
         timestamp: animationTimestamp,
         surfaceSize: animationSurfaceSize(for: draft.frameTailInput.proposal),
-        resolvedNodesComputed: draft.resolveContext.resolveWorkTracker?
+        resolvedNodesComputed: draft.resolveContext.resolveWorkMetricsRecorder?
           .snapshot.resolvedNodesComputed,
         evaluatedNodeIDs: draft.frameTailInput.evaluatedNodeIDs,
         graphAnimationInputToken: draft.frameTailInput.graphAnimationInputToken,
@@ -235,7 +235,7 @@ struct DefaultRendererFrameHeadCoordinator {
 
     // Second drain: any anchor-projection work the injection stage's applies
     // performed lands on the same per-draft tracker (see computeFrameHead).
-    draft.resolveContext.resolveWorkTracker?.recordLifetimeAnchorTallies(
+    draft.resolveContext.resolveWorkMetricsRecorder?.recordLifetimeAnchorTallies(
       viewGraph.resolveDiagnostics.takeLifetimeAnchorTallies()
     )
 
@@ -1004,8 +1004,8 @@ private struct AnimationInjectionStage {
     let controller = animationDraft.controller
     frameHeadTransaction.measureHeadTiming(.animationProcessResolvedTree) {
       // A fully-reused resolve hands the controller a tree animation-process
-      // equivalent to the one it last processed. Only the resolve work tracker
-      // proves that reuse: synthetic/direct composition can compute resolved
+      // equivalent to the one it last processed. Only the resolve work metrics
+      // prove that reuse: synthetic/direct composition can compute resolved
       // nodes without adding entries to the graph's freshly-evaluated set.
       // Animation-process equivalence deliberately ignores transaction changes
       // when the animatable target snapshot itself is unchanged.

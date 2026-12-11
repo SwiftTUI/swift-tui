@@ -66,3 +66,5 @@ Sources/SwiftTUIViews/State/AuthoringContext.swift	Sources/SwiftTUIViews/State/S
 Tests/SwiftTUIViewsTests/ImperativeAuthoringContextPreservationTests.swift	Tests/SwiftTUIViewsTests/ImperativeStateOwnerScopePreservationTests.swift	file	internal	all	V3
 Tests/SwiftTUITests/ImperativeAuthoringContextDispatchTests.swift	Tests/SwiftTUITests/ImperativeStateOwnerScopeDispatchTests.swift	file	internal	all	V3
 ModifierContentInputs	ModifierResolveInputs	type	internal	all	V4
+ResolveWorkTracker	ResolveWorkMetricsRecorder	type	internal	all	V5
+resolveWorkTracker	resolveWorkMetricsRecorder	member	internal	all	V5
