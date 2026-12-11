@@ -12,7 +12,7 @@ struct PointerCallbackDepartureTests {
     let condition = (id - 1) % 4
     let identity = Identity(components: [IdentityComponent(rawValue: "departure-\(id)")])
     let node = ViewNodeID(rawValue: 1)
-    let route = RouteID(identity: identity)
+    let route = OwnedRoute(identity: identity)
     let owner = RuntimeRegistrationOwnerKey(
       viewNodeID: condition == 3 ? nil : node, identity: identity
     )
@@ -28,12 +28,12 @@ struct PointerCallbackDepartureTests {
             }
           ]
         ],
-        ownersByRouteID: [route: owner], recency: 10
+        ownersByRoute: [route: owner], recency: 10
       )
     } else {
       registry.restoreHover(
         [route: [{ _ in calls.count += 1 }]],
-        ownersByRouteID: [route: owner], recency: 10
+        ownersByRoute: [route: owner], recency: 10
       )
     }
     #expect(isWheel ? registry.snapshotWheel().count == 1 : registry.snapshotHover().count == 1)
@@ -50,7 +50,7 @@ struct PointerCallbackDepartureTests {
     )
     if isWheel {
       let result = registry.dispatch(
-        routeID: route,
+        route: route,
         event: LocalPointerEvent(
           kind: .scrolled(deltaX: 0, deltaY: 1), location: Point(x: 0, y: 0),
           targetRect: CellRect(origin: .zero, size: .init(width: 1, height: 1))
@@ -58,7 +58,7 @@ struct PointerCallbackDepartureTests {
       )
       #expect(result == (shouldRemain ? .claimed : .ignored))
     } else {
-      registry.dispatchHover(routeID: route, phase: .exited)
+      registry.dispatchHover(route: route, phase: .exited)
     }
     #expect(calls.count == (shouldRemain ? 1 : 0))
   }

@@ -266,6 +266,10 @@ behind a `Binding`. Each of the five has its own scope.
   stay suspended while the tail runs, and it can be discarded when the frame
   does not commit. Both asynchronous strategies use `checkpointed`: the one
   that can cancel a queued tail and the one that cannot.
+- **Render result** — `RenderResult` is the public value that
+  `DefaultRenderer.render` returns: the raster surface, the semantic snapshot,
+  the presentation damage and the diagnostics. `FrameArtifacts` is the
+  package-only value that holds all seven phase products of the same frame.
 - **Artifact text printer** — `ArtifactTextPrinter` prints frame artifacts
   (the resolved, measured, placed and draw trees, the semantic snapshot, the
   raster surface) as readable text for fixtures and diagnostics. It renders
@@ -314,6 +318,12 @@ The graph's frame ID is a different number again; see **Frame ID**.
   `origin`, `lease` and `admission`, and the event pump sets `arrival` when it
   queues the event. `RunLoop.handle(_:)` is the one entry that dispatches an
   event.
+- **Key and key press** — A `Key` is a key of the keyboard. A `KeyPress` is a
+  `Key` with the modifiers that were held, and it is what handlers receive. A
+  `KeyBinding` is the pair that a key command claims. Two results answer a key
+  press: a view's `onKeyPress` handler returns a `KeyPressResult`, and the
+  app's `StateKeyHandler` returns an `AppKeyHandlerResult`, which can also end
+  the run loop.
 - **Drain pass and run-loop idle** — A drain pass is one call of a frame driver.
   The progress probe records `drain_pass_ended` at the end of every pass,
   including a pass that stops at its acquisition limit, for pending input or at
@@ -324,8 +334,23 @@ The graph's frame ID is a different number again; see **Frame ID**.
 - **Acquired frames** — `acquiredFrames` counts the frames that a session
   acquired and finished. An elided frame is in the count, although it presents
   nothing. A skipped acquisition is not. Frame diagnostics use the count as the
-  frame number, and `RunLoopResult.renderedFrames` reports it to the caller of
+  frame number, and `RunLoopResult.acquiredFrames` reports it to the caller of
   `run()`.
+- **Scene state store** — `SceneStateStore` holds the one state value that a
+  scene's run loop passes to its content builder and its key handler. A change
+  to the value invalidates the root. It does not hold the `@State` values of
+  the views: the view graph does.
+- **Launcher and runners** — `SwiftTUILauncher` starts an app and chooses where
+  it runs. A runner is one of the places: `TerminalRunner` runs an app on a
+  terminal and `WebHostRunner` serves it to a browser. The launcher knows the
+  web host only after `SwiftTUILauncher.installWebHost()`. `App.main()` in
+  `SwiftTUI` makes both calls.
+- **Scene session and terminal scene supervisor** — `SceneSession` builds the
+  run loop of one scene and runs it once. `TerminalSceneSupervisor` is around
+  it in a command-line app, one for each scene: it makes the scene's terminal
+  host, and for a scene on a PTY it runs a session for each client that
+  attaches. `HostedSceneSession` is the session that a native host owns,
+  starts and stops.
 - **Frame drivers** — A frame driver runs one drain pass: it acquires the
   frames that are ready, up to the limit of its drain policy, and applies and
   presents each. There are two. `renderPendingFramesAsync` is the one a
@@ -364,12 +389,13 @@ The graph's frame ID is a different number again; see **Frame ID**.
 - **Text input display** — `TextInputDisplay` is what a text control shows for a
   value: the text with its prompt or its mask, the runs, the caret and the
   selection. `TextInputValue` is the value itself.
-- **Route key and route ID** — A `RouteKey` is the logical address of a route:
-  the control's identity and the route's kind. A `RouteID` adds the view node
-  that minted the route, and its equality includes that node. When a control's
-  chrome is minted again, the `RouteID` changes and the `key` does not. Handler
-  tables use the `RouteID`. Code that asks whether two routes address the same
-  control compares keys.
+- **Route ID and owned route** — A `RouteID` is the key of a route: the
+  control's identity and the route's kind. An `OwnedRoute` is a route ID with
+  the view node that minted the route, and its equality includes that node. When
+  a control's chrome is minted again, the owned route changes and its `id` does
+  not. Handler tables use the owned route. Code that asks whether two routes
+  address the same control compares route IDs. `InteractionRegion.routeID` is
+  the public part of the region's `route`.
 - **Draft and live registries** — Each family of runtime registrations
   (actions, key handlers, gestures, scroll positions and so on) has a live
   registry that the run loop owns, such as `RunLoop.liveActionRegistry`. Input
@@ -417,6 +443,10 @@ The graph's frame ID is a different number again; see **Frame ID**.
   frame: an entry stays until the disappear of its subtree dispatches or its
   identity leaves the graph, and a newer registration replaces it.
   `retainedTaskRegistrations` is the same store for tasks.
+- **Task descriptor** — `TaskDescriptor` names a task that a view owns. Its
+  `id` is the key of the task among the tasks of its owner. Two descriptors are
+  equal when owner, `id` and priority are equal: the lifecycle diff then keeps
+  the running task. `displayLabel` is text for a message and takes no part.
 - **Shutdown** — `cancelTasksForShutdown()` cancels every running task and
   refuses later task starts. The retained handlers stay, so the last frames of
   a quitting app still dispatch their handlers. `shutdown()` does the same and
@@ -626,6 +656,11 @@ The graph's frame ID is a different number again; see **Frame ID**.
 
 ## Support types
 
+- **Accessibility palette and RGB color profile** — `AccessibilityPalette` is the
+  user's choice of a palette, such as one for reduced red sensitivity. The
+  option `--accessibility-palette`, `SWIFTTUI_ACCESSIBILITY_PALETTE` and the key
+  `accessibilityPalette` of a host's render style carry it. `RGBColorProfile`
+  belongs to one color: it says what the numbers of its channels mean.
 - **PlatformLock** — This package class is a lock around one state value. It
   wraps the standard library `Mutex`, so the same code builds on Apple
   platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's

@@ -353,7 +353,7 @@ struct CommittedHandlerResolutionOracleTests {
         recognizer: AnyGestureRecognizer(TotalityProbeGesture())
       )
       registrations.pointerHandlerRegistry?.register(
-        routeID: RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 41))
+        route: OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 41))
       ) { _ in .ignored }
       let root = nestedRoot(
         inventory: CommittedHandlerInventory(gestureRouteIdentities: [identity])
@@ -368,7 +368,7 @@ struct CommittedHandlerResolutionOracleTests {
           == before.gestureRouteResolutionViolationCount
       )
       #expect(
-        registrations.pointerHandlerRegistry?.hasHandler(routeID: RouteID(identity: identity))
+        registrations.pointerHandlerRegistry?.hasHandler(route: OwnedRoute(identity: identity))
           == false)
     }
   }
@@ -554,7 +554,7 @@ struct CommittedHandlerResolutionOracleTests {
       recognizer: AnyGestureRecognizer(TotalityProbeGesture())
     )
     registrations.pointerHandlerRegistry?.register(
-      routeID: RouteID(identity: identity)
+      route: OwnedRoute(identity: identity)
     ) { _ in .ignored }
   }
 

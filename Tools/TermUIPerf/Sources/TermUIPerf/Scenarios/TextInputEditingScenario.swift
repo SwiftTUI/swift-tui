@@ -49,7 +49,7 @@ public struct TextInputEditingScenario: PerfScenario {
       // typed character verifies focus and editing through the real input path.
 
       var buffer = ""
-      @MainActor func type(_ key: KeyEvent, expect: String) async throws {
+      @MainActor func type(_ key: Key, expect: String) async throws {
         driver.inputReader.send(.key(key))
         let frame = try await driver.waitForFrame(
           containing: "buf:\(expect)|",

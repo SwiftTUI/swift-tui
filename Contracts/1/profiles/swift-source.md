@@ -56,9 +56,9 @@ builds. The ordinary initializer schedules callbacks on the main actor.
 
 `ViewTestRenderer` renders on the main actor. `ViewTestContext` supplies identity,
 environment and explicit invalidations without a graph, renderer-stage or phase
-tree API. The returned `RenderSnapshot` contains owned committed values and
+tree API. The returned `RenderResult` contains owned committed values and
 diagnostics, with no retained private phase tree. `reset()` discards renderer
-state without invalidating earlier snapshots. This is synchronous rendering;
+state without invalidating earlier results. This is synchronous rendering;
 application tasks, event loops and user actions require the real runtime. Node
 counts and diagnostic labels are observational instrumentation, not fixed layout
 or complexity promises.

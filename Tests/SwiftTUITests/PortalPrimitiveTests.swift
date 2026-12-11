@@ -35,7 +35,7 @@ struct PortalPrimitiveTests {
       host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -93,7 +93,7 @@ struct PortalPrimitiveTests {
       host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -140,7 +140,7 @@ struct PortalPrimitiveTests {
       host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

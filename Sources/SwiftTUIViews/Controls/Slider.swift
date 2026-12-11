@@ -141,12 +141,12 @@ extension Slider {
         adjust(1)
       }
       registerValueAdjustmentInput(intake: intake, identity: context.identity, adjust: adjust)
-      let trackRouteID = runtimePrimaryRouteID(
+      let trackRoute = runtimePrimaryRoute(
         for: sliderTrackIdentity(for: context.identity)
       )
 
       let trackStep = trackStep
-      intake.registerPointerHandler(routeID: trackRouteID) { event in
+      intake.registerPointerHandler(route: trackRoute) { event in
         switch event.kind {
         case .down(.primary), .dragged(.primary), .up(.primary):
           let preserveMarker: Bool

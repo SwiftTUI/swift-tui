@@ -5,7 +5,7 @@
 /// Renders authored terminal views through the full frame pipeline.
 ///
 /// `DefaultRenderer` is the public one-shot entry point for turning a `View`
-/// into a committed-frame `RenderSnapshot` for previews, snapshot tests,
+/// into a committed-frame `RenderResult` for previews, snapshot tests,
 /// diagnostics, or custom presentation.
 ///
 /// A renderer keeps its view graph, its caches and its last committed frame
@@ -191,7 +191,7 @@ public final class DefaultRenderer {
   // Test-only pipeline-stage hooks live in
   // `DefaultRenderer+TestingHooks.swift`.
 
-  /// Renders `root` into a committed frame snapshot.
+  /// Renders `root` into a committed frame.
   ///
   /// This is a one-shot entry point for snapshots and previews.
   /// It is **not safe for focus or press reuse across successive calls on the same renderer**.
@@ -204,7 +204,7 @@ public final class DefaultRenderer {
   /// (`TerminalRunner`/host integration), which suppresses reuse of focus/press
   /// cones. Use `render(_:)` for snapshots, previews, and tests.
   ///
-  /// The snapshot's raster surface keeps the content's natural extent, which
+  /// The result's raster surface keeps the content's natural extent, which
   /// can exceed `proposal`, up to 65,536 cells on either axis and 1,048,576
   /// cells in all; content beyond that bound is clipped. An interactive run
   /// loop instead clips its frames to the host's size.
@@ -213,13 +213,13 @@ public final class DefaultRenderer {
     context: ResolveContext = .init(),
     proposal: ProposedSize = .unspecified,
     frameInstant: MonotonicInstant = .now()
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     renderArtifacts(
       root,
       context: context,
       proposal: proposal,
       frameInstant: frameInstant
-    ).renderSnapshot
+    ).renderResult
   }
 
   /// Renders `root` into complete frame artifacts for package tests and runtime
@@ -247,20 +247,20 @@ public final class DefaultRenderer {
     }
   }
 
-  /// Renders `root` into a committed frame snapshot, suspending while the
+  /// Renders `root` into a committed frame, suspending while the
   /// frame-tail worker computes the Sendable semantics, draw, and raster phases.
   public func renderAsync<V: View>(
     _ root: V,
     context: ResolveContext = .init(),
     proposal: ProposedSize = .unspecified,
     frameInstant: MonotonicInstant = .now()
-  ) async -> RenderSnapshot {
+  ) async -> RenderResult {
     await renderArtifactsAsync(
       root,
       context: context,
       proposal: proposal,
       frameInstant: frameInstant
-    ).renderSnapshot
+    ).renderResult
   }
 
   /// Renders `root` into complete frame artifacts for package tests and runtime

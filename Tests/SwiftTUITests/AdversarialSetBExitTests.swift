@@ -31,7 +31,7 @@ struct AdversarialSetBExitTests {
       host: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, _ in
         guard key == KeyPress(.space) else { return .ignored }
@@ -51,7 +51,7 @@ struct AdversarialSetBExitTests {
     #expect(recorder.requests == [.userExit(exitKey)])
     #expect(recorder.quitTaps == 0)
     #expect(!recorder.quitAccepted)
-    #expect(result.renderedFrames == 1)
+    #expect(result.acquiredFrames == 1)
     #expect(surface.frames.count == 1)
     #expect(!runLoop.hasPendingProgrammaticTermination)
     #expect(!runLoop.isSessionActive)
@@ -72,7 +72,7 @@ struct AdversarialSetBExitTests {
       host: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, _ in
         guard key == KeyPress(.space) else { return .ignored }
@@ -93,7 +93,7 @@ struct AdversarialSetBExitTests {
     #expect(recorder.quitAccepted)
     #expect(recorder.requests == [.userExit(exitKey), .programmatic])
     #expect(result.exitReason == .programmatic)
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(surface.frames.count == 2)
     #expect(!runLoop.hasPendingProgrammaticTermination)
   }
@@ -111,7 +111,7 @@ struct AdversarialSetBExitTests {
         host: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         viewBuilder: { _, _ in
           SetBReentrantFixture(recorder: recorder, vetoReentry: vetoReentry)
@@ -147,7 +147,7 @@ struct AdversarialSetBExitTests {
       host: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -165,10 +165,10 @@ struct AdversarialSetBExitTests {
     let bound = type(of: runLoop).maxFramesPerDrainPass
     #expect(result.exitReason == .userExit(exitKey))
     #expect(result.finalState == 1)
-    #expect(result.renderedFrames >= 3)
-    #expect(result.renderedFrames <= 1 + bound)
+    #expect(result.acquiredFrames >= 3)
+    #expect(result.acquiredFrames <= 1 + bound)
     #expect(recorder.chainWrites <= bound)
-    #expect(surface.frames.count == result.renderedFrames)
+    #expect(surface.frames.count == result.acquiredFrames)
     #expect(surface.frames.last?.contains("value 1") == true)
     #expect(!runLoop.isSessionActive)
   }
@@ -223,7 +223,7 @@ struct AdversarialSetBExitTests {
         host: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         keyHandler: { key, _, _ in
           recorder.keys.append(key)
@@ -277,7 +277,7 @@ struct AdversarialSetBExitTests {
         host: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         keyHandler: { key, _, _ in
           recorder.keys.append(key)
@@ -302,14 +302,14 @@ struct AdversarialSetBExitTests {
     let box = SetBActionBox()
     let root = testIdentity("SetBExit", "ImmediateEOF")
     let surface = SetBTerminalHost()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let runLoop = RunLoop(
       rootIdentity: root,
       host: surface,
       terminalInputReader: SetBStreamInputReader(events: [], finishAfterEvents: true),
       signalReader: SetBSignalReader(signals: []),
       scheduler: FrameScheduler(),
-      stateContainer: state,
+      sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { value, _ in
         SetBEndOfInputFixture(value: value, recorder: recorder, state: state, box: box)
@@ -322,7 +322,7 @@ struct AdversarialSetBExitTests {
     #expect(result.exitReason == .inputEnded)
     #expect(recorder.requests == [.inputEnded])
     #expect(result.finalState == 9)
-    #expect(result.renderedFrames == surface.frames.count)
+    #expect(result.acquiredFrames == surface.frames.count)
     #expect(surface.sessionEvents == ["enter", "exit"])
     #expect(!runLoop.isSessionActive)
     #expect(runLoop.lifecycleCoordinator.activeTaskCount == 0)
@@ -342,7 +342,7 @@ struct AdversarialSetBExitTests {
         terminalInputReader: SetBStreamInputReader(events: [], finishAfterEvents: false),
         signalReader: SetBSignalReader(signals: ["SIGTERM", "SIGINT"]),
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         viewBuilder: { _, _ in
           Text("signal pair").onTerminationRequest { request in
@@ -361,15 +361,15 @@ struct AdversarialSetBExitTests {
         // single-acquisition flush.
         #expect(result.exitReason == .signal("SIGINT"))
         #expect(recorder.requests == [.signal("SIGTERM"), .signal("SIGINT")])
-        #expect(result.renderedFrames == 2)
+        #expect(result.acquiredFrames == 2)
       } else {
         // The first accepted signal exits; the queued second signal is never
         // dispatched.
         #expect(result.exitReason == .signal("SIGTERM"))
         #expect(recorder.requests == [.signal("SIGTERM")])
-        #expect(result.renderedFrames == 1)
+        #expect(result.acquiredFrames == 1)
       }
-      #expect(surface.frames.count == result.renderedFrames, "cancelFirst=\(cancelFirst)")
+      #expect(surface.frames.count == result.acquiredFrames, "cancelFirst=\(cancelFirst)")
       #expect(!runLoop.isSessionActive, "cancelFirst=\(cancelFirst)")
     }
   }
@@ -391,7 +391,7 @@ struct AdversarialSetBExitTests {
       terminalInputReader: input,
       signalReader: signals,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -408,7 +408,7 @@ struct AdversarialSetBExitTests {
     // lands during that presentation is unrelated late work and stays undrained.
     #expect(result.exitReason == .userExit(exitKey))
     #expect(sink.fired)
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(surface.frames.count == 2)
     #expect(surface.frameSizes == [SetBTerminalHost.initialSize, SetBTerminalHost.initialSize])
     #expect(surface.frames.last?.contains("value 1") == true)
@@ -430,7 +430,7 @@ struct AdversarialSetBExitTests {
         host: surface,
         terminalInputReader: input,
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         keyHandler: { key, _, state in
           guard key == KeyPress(.return) else { return .ignored }
@@ -544,7 +544,7 @@ private struct SetBChainFixture: View {
 private struct SetBEndOfInputFixture: View {
   let value: Int
   let recorder: SetBTerminationRecorder
-  let state: StateContainer<Int>
+  let state: SceneStateStore<Int>
   let box: SetBActionBox
   @Environment(\.requestTermination) private var requestTermination
 

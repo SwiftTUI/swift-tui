@@ -13,7 +13,7 @@ package struct SwiftTUIEnvironmentVariable: RawRepresentable, Hashable, Sendable
   package static let bind = Self(rawValue: "SWIFTTUI_BIND")
   package static let collectionProbes = Self(rawValue: "SWIFTTUI_COLLECTION_PROBES")
   package static let collectionResolveReuse = Self(rawValue: "SWIFTTUI_COLLECTION_RESOLVE_REUSE")
-  package static let colorProfile = Self(rawValue: "SWIFTTUI_COLOR_PROFILE")
+  package static let accessibilityPalette = Self(rawValue: "SWIFTTUI_ACCESSIBILITY_PALETTE")
   package static let columns = Self(rawValue: "SWIFTTUI_COLUMNS")
   package static let companion = Self(rawValue: "SWIFTTUI_COMPANION")
   package static let companionPort = Self(rawValue: "SWIFTTUI_COMPANION_PORT")

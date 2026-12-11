@@ -33,7 +33,7 @@ struct StateSlotClaimWindowTests {
     // `ObjectIdentifier` that merely LOOKS like the same claimant.
     let hosts = (1...3).map { ClaimWindowHost(tick: $0) }
 
-    func render(tick: Int) -> RenderSnapshot {
+    func render(tick: Int) -> RenderResult {
       renderer.render(
         hosts[tick - 1],
         context: .init(
@@ -42,7 +42,7 @@ struct StateSlotClaimWindowTests {
         )
       )
     }
-    func duplicateClaims(_ snapshot: RenderSnapshot) -> [RuntimeIssue] {
+    func duplicateClaims(_ snapshot: RenderResult) -> [RuntimeIssue] {
       snapshot.diagnostics.runtime.issues.filter { $0.typedCode == .State.duplicateSlotClaim }
     }
 

@@ -61,7 +61,7 @@ struct ToolbarStripPublicationTests {
       terminalInputReader: ToolbarStripScriptedInput(),
       signalReader: ToolbarStripEmptySignals(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

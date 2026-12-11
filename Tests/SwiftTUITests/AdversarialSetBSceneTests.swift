@@ -270,12 +270,12 @@ struct AdversarialSetBSceneTests {
       resources: SceneSessionResources(
         host: terminal as any HostMetricsProvider,
         terminalInputReader: input, sceneHostKind: .custom("setb-scenes")),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: SceneSessionState(), invalidationIdentities: [selection.rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [selection.rootIdentity]))
     #expect(result.exitReason == .programmatic)
     // The first frame plus the exit-flush frame that consumes the request.
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(terminal.frames.count == 2, "\(terminal.frames)")
     #expect(terminal.frames.first?.contains("first frame") == true, "\(terminal.frames)")
     #expect(recorder.results == [true, true])

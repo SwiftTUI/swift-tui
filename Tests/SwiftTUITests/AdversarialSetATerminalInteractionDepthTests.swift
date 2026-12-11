@@ -729,7 +729,7 @@ private final class DepthHarness<Content: View> {
     loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, host: surface,
       inputReader: DepthInput(), signalReader: DepthSignals(), scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,
       viewBuilder: { _, _ in content() })
     focus.invalidator = scheduler
@@ -748,7 +748,7 @@ private final class DepthHarness<Content: View> {
     #expect(loop.withRuntimeRegistrationScope { loop.handle(event) } == nil)
     try render()
   }
-  func key(_ event: KeyEvent, modifiers: EventModifiers = []) throws {
+  func key(_ event: Key, modifiers: EventModifiers = []) throws {
     try send(.input(.key(.init(event, modifiers: modifiers))))
   }
   func paste(_ text: String) throws { try send(.input(.paste(.init(content: text)))) }

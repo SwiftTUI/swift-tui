@@ -177,18 +177,18 @@ private struct W2FBPresentationProbe: PrimitiveView, IterativeResolvableView {
 @MainActor
 private func w2fbRender(
   _ renderer: DefaultRenderer, _ probe: W2FBPresentationProbe
-) -> RenderSnapshot {
+) -> RenderResult {
   renderer.render(
     probe, context: .init(identity: testIdentity("W2FBPresentation")),
     proposal: .init(width: 40, height: 10))
 }
 
-private func w2fbSurface(_ snapshot: RenderSnapshot) -> String {
+private func w2fbSurface(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 
 @MainActor
-private func w2fbMutationWarnings(_ snapshot: RenderSnapshot) -> [RuntimeIssue] {
+private func w2fbMutationWarnings(_ snapshot: RenderResult) -> [RuntimeIssue] {
   snapshot.diagnostics.runtime.issues.filter {
     $0.code == PresentationMutationGuard.mutationDuringViewUpdateCode
   }

@@ -37,10 +37,10 @@ extension EnvironmentValues {
     set { accessibilityPreferences.reduceTransparency = newValue }
   }
 
-  /// The user-selected color profile; unspecified hosts use the standard palette.
-  public var accessibilityColorProfile: AccessibilityColorProfile {
-    get { accessibilityPreferences.colorProfile ?? .standard }
-    set { accessibilityPreferences.colorProfile = newValue }
+  /// The palette that the user asks for; unspecified hosts use the standard one.
+  public var accessibilityPalette: AccessibilityPalette {
+    get { accessibilityPreferences.accessibilityPalette ?? .standard }
+    set { accessibilityPreferences.accessibilityPalette = newValue }
   }
 
   /// Framework rendering policy that produces deterministic captured output

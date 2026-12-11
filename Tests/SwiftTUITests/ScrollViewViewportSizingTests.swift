@@ -7,7 +7,7 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct ScrollViewViewportSizingTests {
-  private func render(_ view: some View, width: Int = 20, height: Int = 10) -> RenderSnapshot {
+  private func render(_ view: some View, width: Int = 20, height: Int = 10) -> RenderResult {
     DefaultRenderer().render(
       view,
       context: .init(identity: testIdentity("ScrollViewportSizing")),

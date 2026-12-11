@@ -744,7 +744,7 @@ extension FrameworkStressSceneHostTests {
   @Test("stress scene host 017 replacement sessions reset state and discard stale actions")
   func sceneHost017ReplacementSessionsResetStateAndDiscardStaleActions() async throws {
     // Hypothesis: replacing a session on one surface can restore the departed
-    // state container or dispatch a key command through an earlier run loop.
+    // scene state store or dispatch a key command through an earlier run loop.
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 24, height: 5),
       appearance: .fallback,

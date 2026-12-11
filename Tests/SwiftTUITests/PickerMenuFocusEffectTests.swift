@@ -187,7 +187,7 @@ struct PickerMenuFocusEffectTests {
     struct RecordingMenuPickerStyle: PickerStyle {
       let recording: RecordingBox
       var wantsTriggerPointerRoute: Bool { MenuPickerStyle().wantsTriggerPointerRoute }
-      func selectionDelta(for event: KeyEvent) -> Int? {
+      func selectionDelta(for event: Key) -> Int? {
         MenuPickerStyle().selectionDelta(for: event)
       }
       func makeBody(configuration: PickerStyleConfiguration) -> some View {

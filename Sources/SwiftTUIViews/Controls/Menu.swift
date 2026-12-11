@@ -161,7 +161,7 @@ extension Menu {
         return true
       }
       intake.registerPointerHandler(
-        routeID: runtimePrimaryRouteID(for: menuTriggerIdentity(for: context.identity))
+        route: runtimePrimaryRoute(for: menuTriggerIdentity(for: context.identity))
       ) { event in
         switch event.kind {
         case .down(.primary):

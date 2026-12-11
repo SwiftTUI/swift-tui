@@ -412,7 +412,7 @@ struct AdversarialSetATextFigureBoundaryTests {
 
   private func render<V: View>(
     _ view: V, proposal: ProposedSize = .unspecified, paragraphSpacing: Int = 0
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     var environment = EnvironmentValues()
     environment.hostParagraphSpacing = paragraphSpacing
     return DefaultRenderer().render(

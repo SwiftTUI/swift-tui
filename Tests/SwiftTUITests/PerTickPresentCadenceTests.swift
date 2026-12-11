@@ -120,7 +120,7 @@ struct PerTickPresentCadenceTests {
     }
     phase("awaiting held tail")
     await harness.gate.waitUntilBlocked()
-    harness.stateContainer.replace(with: 1)
+    harness.sceneStateStore.replace(with: 1)
     phase("awaiting injected pending intent")
     await harness.scheduler.waitForPendingFrame(at: .now())
     let ticksBeforeRelease = distinctTickValues(in: harness.terminal.frames)
@@ -146,7 +146,7 @@ struct PerTickPresentCadenceTests {
     #expect(acquired == committed)
     #expect(committed >= distinctTickValues(in: harness.terminal.frames).count)
     #expect(harness.runLoop.cancelledRenderCount == 0)
-    #expect(result.renderedFrames == committed)
+    #expect(result.acquiredFrames == committed)
   }
 
   @MainActor
@@ -227,7 +227,7 @@ struct PerTickPresentCadenceTests {
     }
     phase("awaiting held tail")
     await harness.gate.waitUntilBlocked()
-    harness.stateContainer.replace(with: 1)
+    harness.sceneStateStore.replace(with: 1)
     phase("awaiting injected pending intent")
     await harness.scheduler.waitForPendingFrame(at: .now())
     harness.gate.release()
@@ -311,7 +311,7 @@ struct PerTickPresentCadenceTests {
     }
     phase("awaiting held tail")
     await harness.gate.waitUntilBlocked()
-    harness.stateContainer.replace(with: 1)
+    harness.sceneStateStore.replace(with: 1)
     phase("awaiting injected pending intent")
     await harness.scheduler.waitForPendingFrame(at: .now())
     let ticksBeforeRelease = distinctTickValues(in: harness.terminal.frames)
@@ -365,7 +365,7 @@ private final class PerTickCadenceHarness {
   let gate: AsyncFrameTailBlockingGate
   let probe: RunLoopProgressProbe
   let scheduler: FrameScheduler
-  let stateContainer: StateContainer<Int>
+  let sceneStateStore: SceneStateStore<Int>
   let model: PerTickProbeModel
   let runLoop: SwiftTUIRuntime.RunLoop<Int, PerTickAutonomousProbeView>
   let diagnosticsURL: URL
@@ -396,7 +396,7 @@ private final class PerTickCadenceHarness {
         gate.beforeRaster()
       })
     )
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -407,7 +407,7 @@ private final class PerTickCadenceHarness {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: scheduler,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       keyHandler: { keyPress, _, _ in
         if keyPress == KeyPress(.character("c"), modifiers: .ctrl) {
@@ -431,7 +431,7 @@ private final class PerTickCadenceHarness {
     self.gate = gate
     self.probe = probe
     self.scheduler = scheduler
-    self.stateContainer = stateContainer
+    self.sceneStateStore = sceneStateStore
     self.model = model
     self.runLoop = runLoop
   }

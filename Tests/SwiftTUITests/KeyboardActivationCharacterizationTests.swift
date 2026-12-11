@@ -1112,7 +1112,7 @@ private final class KeyboardActivationSession {
       host: host,
       terminalInputReader: input,
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       environmentValues: environment,
       proposal: .init(width: size.width, height: size.height),
@@ -1130,7 +1130,7 @@ private final class KeyboardActivationSession {
           pointer: runLoop.pointerPressedIdentity,
           pressed: runLoop.pressedIdentity)
       })
-    session.runTask = Task { try await runLoop.run().renderedFrames }
+    session.runTask = Task { try await runLoop.run().acquiredFrames }
     try await session.settle("the first frame", after: 0)
     return session
   }

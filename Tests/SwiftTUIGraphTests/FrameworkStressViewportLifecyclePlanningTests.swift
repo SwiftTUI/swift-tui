@@ -737,7 +737,7 @@ private func lifecycleViewNode(
 
 private func lifecycleTask(
   _ id: String,
-  priority: TaskPriority = .medium
+  priority: ViewTaskPriority = .medium
 ) -> TaskDescriptor {
   TaskDescriptor(id: id, priority: priority)
 }

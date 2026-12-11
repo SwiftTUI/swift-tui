@@ -366,7 +366,7 @@ struct AdversarialSetCLayoutBoundsTests {
   /// that make the twin a valid oracle.
   @Test(arguments: [Int.max, Int.min, Int.max / 2, 0, 1], [false, true])
   func lazyStackMatchesEagerTwinAtExtremeSpacing(spacing: Int, horizontal: Bool) {
-    func render(_ view: some View) -> RenderSnapshot {
+    func render(_ view: some View) -> RenderResult {
       DefaultRenderer().render(
         view, context: .init(identity: testIdentity("setCLazyTwin")),
         proposal: .init(width: 20, height: 6))
@@ -1032,7 +1032,7 @@ enum SetCFarFocus: CaseIterable, Sendable, CustomTestStringConvertible {
 
   var testDescription: String { "\(self)" }
 
-  var keys: [KeyEvent] {
+  var keys: [Key] {
     switch self {
     case .rightToOffsetMaxX: [.arrowRight, .arrowLeft, .arrowRight]
     case .leftToOffsetMinX: [.arrowLeft, .arrowRight, .arrowLeft]

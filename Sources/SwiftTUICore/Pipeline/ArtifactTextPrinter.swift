@@ -22,7 +22,7 @@ package struct ArtifactTextPrinter {
     lines.append("interactionRegions: \(snapshot.interactionRegions.count)")
     for region in snapshot.interactionRegions {
       lines.append(
-        "  \(region.identity.path) rect=\(describe(region.rect)) route=\(region.routeID)")
+        "  \(region.identity.path) rect=\(describe(region.rect)) route=\(region.route)")
     }
     lines.append("focusRegions: \(snapshot.focusRegions.count)")
     for region in snapshot.focusRegions {

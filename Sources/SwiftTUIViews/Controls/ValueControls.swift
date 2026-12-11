@@ -332,7 +332,7 @@ extension DisclosureGroup {
       // activation; a press on the expanded content reaches neither it nor
       // the action above.
       intake.registerPointerHandler(
-        routeID: runtimePrimaryRouteID(for: disclosureGroupTriggerIdentity(for: context.identity))
+        route: runtimePrimaryRoute(for: disclosureGroupTriggerIdentity(for: context.identity))
       ) { event in
         switch event.kind {
         case .down(.primary):

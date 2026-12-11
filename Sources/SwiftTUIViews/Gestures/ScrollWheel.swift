@@ -63,12 +63,12 @@ public struct ScrollWheelModifier: IterativePrimitiveViewModifier, Sendable {
       guard context.environmentValues.isEnabled else { return [node] }
 
       let routeIdentity = gestureRouteIdentity(for: node)
-      let routeID = runtimePrimaryRouteID(for: routeIdentity)
+      let route = runtimePrimaryRoute(for: routeIdentity)
       let intake = HandlerDescriptorIntake(
         context: context,
         preferringSnapshot: stateOwnerScope
       )
-      intake.registerPointerWheelHandler(routeID: routeID, structuralKey: node.identity) { event in
+      intake.registerPointerWheelHandler(route: route, structuralKey: node.identity) { event in
         guard case .scrolled(let deltaX, let deltaY) = event.kind else {
           return .ignored
         }

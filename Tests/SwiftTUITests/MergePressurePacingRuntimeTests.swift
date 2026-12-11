@@ -118,21 +118,21 @@ private final class PacingHarness: FrameDiagnosticSink {
   var renderCost: Duration = .zero
   let root = testIdentity("PacingRuntime")
   let scheduler: FrameScheduler
-  let state: StateContainer<Int>
+  let state: SceneStateStore<Int>
   var loop: RunLoop<Int, AnyView>!
   var frames = 0
   var samples: [CommittedFrameSample] = []
 
   init(enabled: Bool = true, profiled: Bool = true, scroll: Bool = false) throws {
     scheduler = FrameScheduler(mergePressurePacingEnabled: enabled)
-    state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     state.invalidator = scheduler
     let size = CellSize(width: 24, height: 4)
     loop = RunLoop(
       rootIdentity: root,
       host: FrameRecordingTerminalHost(surfaceSize: size),
       inputReader: PacingInputReader(), signalReader: PacingSignalReader(),
-      scheduler: scheduler, stateContainer: state,
+      scheduler: scheduler, sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { [weak self] state, _ in
         if let self { self.now = self.now.advanced(by: self.renderCost) }

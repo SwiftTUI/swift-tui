@@ -36,8 +36,8 @@ extension SwiftTUIOptions {
       preferences.differentiateWithoutColor = differentiateWithoutColor.boolValue
     }
     if let reduceTransparency { preferences.reduceTransparency = reduceTransparency.boolValue }
-    if let colorProfile {
-      preferences.colorProfile = AccessibilityColorProfile(rawValue: colorProfile)
+    if let accessibilityPalette {
+      preferences.accessibilityPalette = AccessibilityPalette(rawValue: accessibilityPalette)
     }
 
     // --accessible expands to --reduce-motion --cursor-follows-focus.

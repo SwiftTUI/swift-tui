@@ -44,11 +44,11 @@ struct TabViewStyleParityTests {
         ]
     )
 
-    let routeID = tabItemRouteID(for: tabsIdentity, index: 1)
-    #expect(pointerRegistry.hasHandler(pairingWith: routeID))
+    let route = tabItemRoute(for: tabsIdentity, index: 1)
+    #expect(pointerRegistry.hasHandler(pairingWith: route))
     #expect(
       pointerRegistry.dispatch(
-        routeID: routeID,
+        route: route,
         event: primaryPointerDownEvent()
       ).wantsPointerStream
     )
@@ -80,11 +80,11 @@ struct TabViewStyleParityTests {
       proposal: .init(width: 30, height: 8)
     )
 
-    let triggerRouteID = tabOverflowTriggerRouteID(for: tabsIdentity)
-    #expect(pointerRegistry.hasHandler(pairingWith: triggerRouteID))
+    let triggerRoute = tabOverflowTriggerRoute(for: tabsIdentity)
+    #expect(pointerRegistry.hasHandler(pairingWith: triggerRoute))
     #expect(
       pointerRegistry.dispatch(
-        routeID: triggerRouteID,
+        route: triggerRoute,
         event: primaryPointerDownEvent()
       ).wantsPointerStream
     )
@@ -111,11 +111,11 @@ struct TabViewStyleParityTests {
         ]
     )
 
-    let overflowItemRouteID = tabOverflowItemRouteID(for: tabsIdentity, index: 2)
-    #expect(pointerRegistry.hasHandler(pairingWith: overflowItemRouteID))
+    let overflowItemRoute = tabOverflowItemRoute(for: tabsIdentity, index: 2)
+    #expect(pointerRegistry.hasHandler(pairingWith: overflowItemRoute))
     #expect(
       pointerRegistry.dispatch(
-        routeID: overflowItemRouteID,
+        route: overflowItemRoute,
         event: primaryPointerDownEvent()
       ).wantsPointerStream
     )
@@ -265,28 +265,28 @@ private func trimTrailingSpaces(
   String(line.reversed().drop(while: { $0 == " " }).reversed())
 }
 
-private func tabItemRouteID(
+private func tabItemRoute(
   for tabsIdentity: Identity,
   index: Int
-) -> RouteID {
-  primaryRouteID(
+) -> OwnedRoute {
+  primaryRoute(
     for: tabsIdentity.child(.indexed("TabItem", index: index))
   )
 }
 
-private func tabOverflowTriggerRouteID(
+private func tabOverflowTriggerRoute(
   for tabsIdentity: Identity
-) -> RouteID {
-  primaryRouteID(
+) -> OwnedRoute {
+  primaryRoute(
     for: tabsIdentity.child(.named("TabOverflowTrigger"))
   )
 }
 
-private func tabOverflowItemRouteID(
+private func tabOverflowItemRoute(
   for tabsIdentity: Identity,
   index: Int
-) -> RouteID {
-  primaryRouteID(
+) -> OwnedRoute {
+  primaryRoute(
     for: tabsIdentity.child(.indexed("TabOverflowItem", index: index))
   )
 }

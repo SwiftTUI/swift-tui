@@ -215,7 +215,7 @@ private enum SetCPalette {
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: identity, host: host,
       terminalInputReader: SetCPaletteInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
     ) { _, _ in SetCPaletteFixture(probe: probe) }
     loop.scheduler.requestSignal(named: "SIGWINCH")

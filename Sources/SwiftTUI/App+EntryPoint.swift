@@ -85,8 +85,9 @@ extension App where Self: SwiftTUICommand {
   ///
   /// `main()` calls this after it parses the command line. A root command that
   /// registers the app as a subcommand calls it too. Implement it to do other
-  /// work for some arguments, and call `WebHostCLIRunner.run(_:configuration:)`
-  /// to launch.
+  /// work for some arguments, and call `SwiftTUILauncher.run(_:configuration:)`
+  /// to launch. `main()` has installed the web host by then; a root command
+  /// that is not the app calls `SwiftTUILauncher.installWebHost()` first.
   @MainActor public func run() async throws {
     installWebLaunch()
     try await SwiftTUILauncher.run(self, configuration: runtimeConfiguration())
@@ -126,7 +127,7 @@ extension App where Self: SwiftTUICommand {
 /// not-linked diagnostic.
 private func installWebLaunch() {
   #if os(macOS) || os(iOS) || os(Linux) || os(Android) || os(Windows)
-    installWebHostRunner()
+    SwiftTUILauncher.installWebHost()
   #endif
 }
 

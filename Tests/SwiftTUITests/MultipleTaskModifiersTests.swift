@@ -20,7 +20,7 @@ struct MultipleTaskModifiersTests {
       applyEnvironmentValues: true)
     let first = renderer.render(Inner().task {}, context: context)
     #expect(startedDescriptors(first).count == 2)
-    #expect(Set(startedDescriptors(first).map(\.typedID)).count == 2)
+    #expect(Set(startedDescriptors(first).map(\.id)).count == 2)
     let second = renderer.render(Inner().task {}, context: context)
     #expect(startedDescriptors(second).isEmpty)
     #expect(registry.snapshot().values.flatMap { $0 }.count == 2)
@@ -37,7 +37,7 @@ struct MultipleTaskModifiersTests {
       host: FrameRecordingTerminalHost(surfaceSize: .init(width: 30, height: 8)),
       terminalInputReader: MultiTaskInput(), signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       environmentValues: .init(), proposal: .init(width: 30, height: 8),
       viewBuilder: { _, _ in MultiTaskRoot(model: model) })
@@ -77,7 +77,7 @@ struct MultipleTaskModifiersTests {
   }
 
   private func render(_ view: some View) -> (
-    artifacts: RenderSnapshot,
+    artifacts: RenderResult,
     lifecycleRegistry: LifecycleRegistry,
     taskRegistry: TaskRegistry
   ) {
@@ -95,7 +95,7 @@ struct MultipleTaskModifiersTests {
     return (artifacts, lifecycleRegistry, taskRegistry)
   }
 
-  private func startedDescriptors(_ artifacts: RenderSnapshot) -> [TaskDescriptor] {
+  private func startedDescriptors(_ artifacts: RenderResult) -> [TaskDescriptor] {
     artifacts.commitEffects.lifecycle.compactMap { entry in
       if case .taskStart(let descriptor) = entry.operation {
         return descriptor

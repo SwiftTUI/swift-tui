@@ -89,7 +89,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, host: surface,
       terminalInputReader: SetDFiniteInput([]), signalReader: nil, scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,
       viewBuilder: { _, _ in
         VStack(alignment: .leading, spacing: 0) {

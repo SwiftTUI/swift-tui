@@ -75,13 +75,13 @@ struct CommittedHandlerInventoryTests {
       // The gesture's coupled pointer route is present, but the inventory
       // currency comes from the recognizer key rather than pointer storage.
       node.recordPointerHandlerRegistration(
-        routeID: RouteID(identity: gesture)
+        route: OwnedRoute(identity: gesture)
       ) { _ in .ignored }
       node.recordPointerHandlerRegistration(
-        routeID: RouteID(identity: pointerOnly)
+        route: OwnedRoute(identity: pointerOnly)
       ) { _ in .ignored }
       node.recordPointerHoverHandlerRegistration(
-        routeID: RouteID(identity: hoverOnly)
+        route: OwnedRoute(identity: hoverOnly)
       ) { _ in }
     }
 

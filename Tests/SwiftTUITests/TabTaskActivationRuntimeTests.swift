@@ -74,7 +74,7 @@ struct TabTaskActivationRuntimeTests {
         terminal.frames.contains { $0.contains("WORK tick:1") }
       },
       signalReader: TabTaskEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

@@ -37,7 +37,7 @@ struct FocusTransitionTests {
 
   private func renderArtifacts(
     focusedIdentity: Identity? = nil
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = focusedIdentity
     return DefaultRenderer().render(
@@ -299,7 +299,7 @@ struct FocusTransitionTests {
       terminalInputReader: FocusTestInputReader(events: []),
       signalReader: FocusTestSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       environmentValues: environmentValues,
       proposal: .init(width: terminalSize.width, height: terminalSize.height),
@@ -376,7 +376,7 @@ struct FocusTransitionTests {
       terminalInputReader: FocusTestInputReader(events: []),
       signalReader: FocusTestSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       environmentValues: environmentValues,
       proposal: .init(width: terminalSize.width, height: terminalSize.height),
@@ -444,7 +444,7 @@ struct FocusTransitionTests {
       terminalInputReader: FocusTestInputReader(events: []),
       signalReader: FocusTestSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       environmentValues: environmentValues,
       proposal: .init(width: terminalSize.width, height: terminalSize.height),
@@ -506,7 +506,7 @@ struct FocusTransitionTests {
       terminalInputReader: FocusTestInputReader(events: []),
       signalReader: FocusTestSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       environmentValues: environmentValues,
       proposal: .init(width: terminalSize.width, height: terminalSize.height),

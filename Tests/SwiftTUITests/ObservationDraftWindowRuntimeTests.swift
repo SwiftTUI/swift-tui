@@ -62,7 +62,7 @@ struct ObservationDraftWindowRuntimeTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

@@ -640,7 +640,7 @@ struct AccessibilityRuntimePolicyTests {
     let surface = SemanticOnlyHostFrameSurface()
     let rootIdentity = testIdentity("SemanticOnlyRoot")
     let valueIdentity = testIdentity("SemanticOnlyValue")
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [valueIdentity]
     )
@@ -651,7 +651,7 @@ struct AccessibilityRuntimePolicyTests {
       terminalInputReader: CursorFocusTestInputReader(),
       signalReader: CursorFocusTestSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: focusTracker,
       runtimeConfiguration: .default,
       proposal: .init(width: surface.surfaceSize.width, height: surface.surfaceSize.height),
@@ -665,14 +665,14 @@ struct AccessibilityRuntimePolicyTests {
     #expect(!(erasedSurface is any RasterHost))
     #expect(!(erasedSurface is any TerminalCommandHost))
 
-    stateContainer.invalidator = runLoop.scheduler
+    sceneStateStore.invalidator = runLoop.scheduler
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     var acquiredFrames = 0
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
-    stateContainer.mutate { $0 = 1 }
+    sceneStateStore.mutate { $0 = 1 }
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     #expect(surface.frames.count >= 2)
@@ -701,7 +701,7 @@ private func semanticFrameDispatchRunLoop(
     terminalInputReader: CursorFocusTestInputReader(),
     signalReader: CursorFocusTestSignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+    sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
     focusTracker: focusTracker,
     runtimeConfiguration: .default,
     proposal: .init(width: surface.surfaceSize.width, height: surface.surfaceSize.height),
@@ -747,7 +747,7 @@ private func cursorFocusRunLoop<Content: View>(
     terminalInputReader: CursorFocusTestInputReader(),
     signalReader: CursorFocusTestSignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+    sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
     focusTracker: focusTracker,
     environmentValues: environmentValues,
     runtimeConfiguration: runtimeConfiguration,
@@ -1107,7 +1107,7 @@ struct AccessibilityActionRuntimeTests {
       rootIdentity: root, host: surface,
       terminalInputReader: CursorFocusTestInputReader(),
       signalReader: CursorFocusTestSignalReader(), scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, runtimeConfiguration: .default,
       proposal: .init(width: 24, height: 6),
       viewBuilder: ScopedMapper { _ in

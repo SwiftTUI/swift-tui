@@ -12,7 +12,7 @@ import Testing
     let root = testIdentity("NarrowFormFocusRecovery")
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, host: host, terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in GeometryReflowForm() }
     defer { loop.lifecycleCoordinator.shutdown() }
@@ -62,7 +62,7 @@ import Testing
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       VStack(alignment: .leading, spacing: 0) {
@@ -87,10 +87,10 @@ import Testing
   @Test func cancellationPreservesPendingKeyboardTraversalAndItsContinuation() throws {
     let host = GeometryTestSurface()
     let root = testIdentity("CancelFocusContinuation")
-    let state = StateContainer(initialState: true, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: true, invalidationIdentities: [root])
     let loop = RunLoop(
       rootIdentity: root, host: host,
-      terminalInputReader: GeometryTestInput(), stateContainer: state,
+      terminalInputReader: GeometryTestInput(), sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { showSecond, _ in
       VStack(spacing: 0) {
@@ -123,7 +123,7 @@ import Testing
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       Button("Activate") { activations += 1 }
@@ -163,7 +163,7 @@ import Testing
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in EnvironmentReader(\.accessibilityReduceMotion) { Text($0 ? "Reduced" : "Normal") } }
     var rendered = 0
@@ -186,7 +186,7 @@ import Testing
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       if !changed {
@@ -229,7 +229,7 @@ import Testing
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in Text("Unchanged") }
     loop.scheduler.requestSignal(named: "SIGWINCH")
@@ -253,7 +253,7 @@ import Testing
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in Button("Activate") { activations += 1 } }
     loop.scheduler.requestSignal(named: "SIGWINCH")
@@ -282,7 +282,7 @@ import Testing
     #expect(activations == 1)
     #expect(loop.rejectedHostGeometryPointerCount == 3)
     #expect(loop.cancelledHostGeometryGestureCount == 1)
-    #expect(loop.reportedRuntimeIssues.contains { $0.typedCode == .Host.geometryStalepointer })
+    #expect(loop.reportedRuntimeIssues.contains { $0.typedCode == .Host.geometryStalePointer })
   }
 
   @Test func accessibilityAcknowledgementDoesNotOutliveItsHostSession() throws {
@@ -291,7 +291,7 @@ import Testing
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in Button("Activate") {} }
     loop.scheduler.requestSignal(named: "SIGWINCH")
@@ -332,7 +332,7 @@ import Testing
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       TextField(
@@ -455,7 +455,7 @@ extension HostGeometryRuntimeTests {
     var activations = 0
     let loop = RunLoop(
       rootIdentity: root, host: shared, terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in Button("Activate") { activations += 1 } }
     var rendered = 0
@@ -503,7 +503,7 @@ extension HostGeometryRuntimeTests {
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       Text("X").foregroundStyle(Color.red.opacity(0.3)).cellBackground(Color.blue).opacity(0.5)
@@ -530,13 +530,13 @@ extension HostGeometryRuntimeTests {
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       VStack {
         EnvironmentReader(\.accessibilityPreferences) { preferences in
           Text("Motion \(preferences.reduceMotion == true ? "reduced" : "normal")")
-          Text("Profile \(preferences.colorProfile?.rawValue ?? "auto")")
+          Text("Profile \(preferences.accessibilityPalette?.rawValue ?? "auto")")
         }
         Button("Probe") {}.buttonStyle(AccessibilityPreferenceStyleProbe())
       }
@@ -546,7 +546,7 @@ extension HostGeometryRuntimeTests {
       host.preferences = .init(
         reduceMotion: false, contrast: enabled ? .increased : .standard,
         differentiateWithoutColor: enabled, reduceTransparency: enabled,
-        colorProfile: enabled ? .monochrome : .standard)
+        accessibilityPalette: enabled ? .monochrome : .standard)
       loop.scheduler.requestSignal(named: "SIGWINCH")
       try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       let painted = try #require(host.frames.last).raster.lines.joined(separator: "\n")
@@ -567,7 +567,7 @@ extension HostGeometryRuntimeTests {
     let root = testIdentity("ExplicitPreferences")
     let loop = RunLoop(
       rootIdentity: root, host: host, terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       runtimeConfiguration: configuration,
       viewBuilder: ScopedMapper { _ in
@@ -623,7 +623,7 @@ extension HostGeometryRuntimeTests {
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       TextField(
@@ -678,7 +678,7 @@ extension HostGeometryRuntimeTests {
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in Button("Activate") { activations += 1 } }
     loop.scheduler.requestSignal(named: "SIGWINCH")
@@ -715,7 +715,7 @@ extension HostGeometryRuntimeTests {
     var activations = 0
     let loop = RunLoop(
       rootIdentity: root, host: shared, terminalInputReader: GeometryTestInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in Button("Activate") { activations += 1 } }
     var rendered = 0

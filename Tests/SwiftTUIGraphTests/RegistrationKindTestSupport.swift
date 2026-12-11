@@ -61,10 +61,10 @@ enum RegistrationKindDriver {
     case .termination:
       node.recordTerminationHandlerRegistration(identity: identity) { _ in .allow }
     case .pointerHandler:
-      let routeID = RouteID(identity: identity)
-      node.recordPointerHandlerRegistration(routeID: routeID) { _ in .ignored }
-      node.recordPointerHoverHandlerRegistration(routeID: routeID) { _ in }
-      node.recordPointerWheelHandlerRegistration(routeID: routeID) { _ in .ignored }
+      let route = OwnedRoute(identity: identity)
+      node.recordPointerHandlerRegistration(route: route) { _ in .ignored }
+      node.recordPointerHoverHandlerRegistration(route: route) { _ in }
+      node.recordPointerWheelHandlerRegistration(route: route) { _ in .ignored }
     case .gesture:
       node.recordGestureRegistration(
         identity: identity,

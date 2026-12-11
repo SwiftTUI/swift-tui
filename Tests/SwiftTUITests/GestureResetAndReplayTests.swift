@@ -111,12 +111,12 @@ struct GestureResetAndReplayTests {
 
     let region = try #require(artifacts2.semanticSnapshot.interactionRegions.first)
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary), location: Point(region.rect.origin), targetRect: region.rect)
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .up(.primary), location: Point(region.rect.origin), targetRect: region.rect)
     )

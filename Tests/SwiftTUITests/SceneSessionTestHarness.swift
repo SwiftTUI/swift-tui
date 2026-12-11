@@ -44,7 +44,7 @@ func runTestSceneSession<S: Scene>(
       signalReader: signalReader,
       scheduler: scheduler
     ),
-    StateContainer(
+    SceneStateStore(
       initialState: SceneSessionState(),
       invalidationIdentities: [selection.rootIdentity]
     ),
@@ -71,7 +71,7 @@ private struct TestSceneSessionSelection {
   let run:
     (
       SceneSessionResources,
-      StateContainer<SceneSessionState>,
+      SceneStateStore<SceneSessionState>,
       FocusTracker
     ) async throws -> RunLoopResult<SceneSessionState>
 }
@@ -89,11 +89,11 @@ private struct TestSceneSessionSelectionVisitor: WindowSceneConfigurationVisitor
     return .finish(
       TestSceneSessionSelection(
         rootIdentity: configuration.rootIdentity,
-        run: { resources, stateContainer, focusTracker in
+        run: { resources, sceneStateStore, focusTracker in
           try await SceneSession.run(
             configuration: configuration,
             sessionName: sessionName,
-            stateContainer: stateContainer,
+            sceneStateStore: sceneStateStore,
             focusTracker: focusTracker,
             resources: resources
           )

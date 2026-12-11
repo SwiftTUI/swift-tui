@@ -29,7 +29,7 @@ struct AdversarialSetDBatchedControlTests {
       rootIdentity: root, host: surface,
       terminalInputReader: SetDFiniteInput(input), signalReader: ImmediateFinishSignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, proposal: .init(width: 40, height: 8),
       viewBuilder: { _, _ in SetDControlForm(kind: kind, model: model) })
     loop.renderMode = .asyncNoCancel

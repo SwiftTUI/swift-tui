@@ -18,7 +18,7 @@ public enum HostedSceneSessionError: Error, Equatable, Sendable, CustomStringCon
 package typealias HostedSceneRunner =
   (
     SceneSessionResources,
-    StateContainer<SceneSessionState>,
+    SceneStateStore<SceneSessionState>,
     FocusTracker
   ) async throws -> RunLoopResult<SceneSessionState>
 
@@ -32,7 +32,7 @@ public final class HostedSceneSession {
   private var inputReader: InjectedTerminalInputReader
   private var signalReader: InProcessSignalReader
   private let scheduler: any FrameScheduling
-  private let stateContainer: StateContainer<SceneSessionState>
+  private let sceneStateStore: SceneStateStore<SceneSessionState>
   private let focusTracker: FocusTracker
   private let runScene: HostedSceneRunner
   private let renderMode: RuntimeRenderMode?
@@ -68,11 +68,11 @@ public final class HostedSceneSession {
       rootIdentity: selection.rootIdentity,
       sessionName: sessionName,
       host: host,
-      runScene: { resources, stateContainer, focusTracker in
+      runScene: { resources, sceneStateStore, focusTracker in
         try await selection.run(
           sessionName: sessionName,
           resources: resources,
-          stateContainer: stateContainer,
+          sceneStateStore: sceneStateStore,
           focusTracker: focusTracker
         )
       },
@@ -109,11 +109,11 @@ public final class HostedSceneSession {
       rootIdentity: selection.rootIdentity,
       sessionName: sessionName,
       host: host,
-      runScene: { resources, stateContainer, focusTracker in
+      runScene: { resources, sceneStateStore, focusTracker in
         try await selection.run(
           sessionName: sessionName,
           resources: resources,
-          stateContainer: stateContainer,
+          sceneStateStore: sceneStateStore,
           focusTracker: focusTracker
         )
       },
@@ -142,7 +142,7 @@ public final class HostedSceneSession {
     self.host = host
     inputReader = Self.makeInputReader(signalReader: signalReader, host: host)
     scheduler = FrameScheduler()
-    stateContainer = StateContainer(
+    sceneStateStore = SceneStateStore(
       initialState: SceneSessionState(),
       invalidationIdentities: [rootIdentity]
     )
@@ -181,20 +181,20 @@ public final class HostedSceneSession {
 
     #if os(Android)
       let task = Task.immediate {
-        @MainActor [runScene, stateContainer, focusTracker, resources] in
+        @MainActor [runScene, sceneStateStore, focusTracker, resources] in
         let result = try await runScene(
           resources,
-          stateContainer,
+          sceneStateStore,
           focusTracker
         )
         return result.exitReason
       }
     #else
       let task = Task {
-        @MainActor [runScene, stateContainer, focusTracker, resources] in
+        @MainActor [runScene, sceneStateStore, focusTracker, resources] in
         let result = try await runScene(
           resources,
-          stateContainer,
+          sceneStateStore,
           focusTracker
         )
         return result.exitReason

@@ -48,7 +48,7 @@ struct AdversarialSetBEnvironmentTests {
   }
 
   private func render<V: View>(_ view: V, _ name: String, width: Int? = 30, height: Int? = 6)
-    -> RenderSnapshot
+    -> RenderResult
   {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("SetBEnvironment", name)),

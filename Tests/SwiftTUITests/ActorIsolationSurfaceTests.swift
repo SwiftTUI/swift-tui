@@ -151,7 +151,7 @@ struct ActorIsolationSurfaceTests {
         rootIdentity: identity,
         host: SurfaceTerminalHost(),
         inputReader: SurfaceInputReader(),
-        stateContainer: StateContainer(initialState: 0),
+        sceneStateStore: SceneStateStore(initialState: 0),
         focusTracker: FocusTracker(invalidationIdentities: [identity]),
         viewBuilder: viewBuilder
       )
@@ -169,7 +169,7 @@ struct ActorIsolationSurfaceTests {
 private struct ActorIsolationSceneSelection {
   let identifier: WindowIdentifier
   let rootIdentity: Identity
-  let artifacts: RenderSnapshot
+  let artifacts: RenderResult
 }
 
 @MainActor

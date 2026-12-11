@@ -167,7 +167,7 @@ struct BranchMountTaskSingleStartTests {
       host: terminal,
       inputReader: inputReader,
       signalReader: BranchTaskEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -266,7 +266,7 @@ struct BranchMountTaskSingleStartTests {
       host: terminal,
       inputReader: inputReader,
       signalReader: BranchTaskEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

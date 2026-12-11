@@ -413,7 +413,7 @@ struct AdversarialSetBGestureTests {
     let loop = RunLoop(
       rootIdentity: root, host: host,
       terminalInputReader: SetBGeometryInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       Button("Activate") { probe.acts += 1 }
@@ -470,7 +470,7 @@ struct AdversarialSetBGestureTests {
     #expect(probe.changes == [0, 2, 0, 0])
     #expect(loop.rejectedHostGeometryPointerCount == 3)
     #expect(loop.cancelledHostGeometryGestureCount == 1)
-    let stale = loop.reportedRuntimeIssues.filter { $0.typedCode == .Host.geometryStalepointer }
+    let stale = loop.reportedRuntimeIssues.filter { $0.typedCode == .Host.geometryStalePointer }
     #expect(!stale.isEmpty)
   }
 }

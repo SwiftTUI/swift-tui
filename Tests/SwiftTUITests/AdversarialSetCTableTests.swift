@@ -316,7 +316,7 @@ struct AdversarialSetCTableTests {
     defer { h.shutdown() }
     _ = try h.pressKey(.init(.tab))
     if paged {
-      for key in [KeyEvent.home, .pageDown, .pageDown] { _ = try h.pressKey(.init(key)) }
+      for key in [Key.home, .pageDown, .pageDown] { _ = try h.pressKey(.init(key)) }
     }
     _ = try h.pressKey(.init(.end))
     let visible = SetCTable.bandRows(h.frame)

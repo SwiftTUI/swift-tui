@@ -60,7 +60,7 @@ struct GestureIntegrationTests {
 
     let start = region.rect.origin
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary),
         location: Point(start),
@@ -68,7 +68,7 @@ struct GestureIntegrationTests {
       )
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .dragged(.primary),
         location: Point(CellPoint(x: start.x + 5, y: start.y + 2)),
@@ -76,7 +76,7 @@ struct GestureIntegrationTests {
       )
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .up(.primary),
         location: Point(CellPoint(x: start.x + 5, y: start.y + 2)),
@@ -128,12 +128,12 @@ struct GestureIntegrationTests {
     // Two taps — double-tap wins.
     for _ in 0..<2 {
       _ = pointerRegistry.dispatch(
-        routeID: region.routeID,
+        route: region.route,
         event: .init(
           kind: .down(.primary), location: Point(region.rect.origin), targetRect: region.rect)
       )
       _ = pointerRegistry.dispatch(
-        routeID: region.routeID,
+        route: region.route,
         event: .init(
           kind: .up(.primary), location: Point(region.rect.origin), targetRect: region.rect)
       )

@@ -326,7 +326,8 @@ contains no nested Swift packages.
   depends on this leaf value; its `UnixSignal` spelling is a compatibility
   alias, so existing typed signal arrays still work with `SignalReader`;
   `SwiftTUIWASI` (`WASIRunner`), `SwiftTUIWebHost` (`WebHostRunner`),
-  `SwiftTUIWebHostCLI` (`WebHostCLIRunner`), `SwiftTUIAndroidHost`, and
+  `SwiftTUIWebHostCLI` (`SwiftTUILauncher.installWebHost()`),
+  `SwiftTUIAndroidHost`, and
   `SwiftTUIArguments` (argument parsing and `RuntimeConfiguration` flags).
   `SwiftTUITerminalCLI`, `SwiftTUICLIAttach`, and `SwiftTUIPlatformIO` are
   non-product support targets. External packages select `SwiftTUICLI` or another
@@ -699,7 +700,7 @@ A frame is built by running an authored view tree through **seven typed
 phases** (`resolve → measure → place → semantics → draw → raster → commit`).
 Each phase produces a distinct package-owned product (`ResolvedNode`, `MeasuredNode`,
 `PlacedNode`, `SemanticSnapshot`, `DrawNode`, `RasterSurface`, `CommitEffects`).
-The public one-shot renderer returns a `RenderSnapshot`. It exposes the
+The public one-shot renderer returns a `RenderResult`. It exposes the
 committed raster, semantic snapshot, host damage, and diagnostics. The
 intermediate phase IR remains package-only.
 The runtime prepares the frame head on the main actor: it resolves the tree.
@@ -937,7 +938,7 @@ uses honest isolation or `Synchronization` primitives.
 - **Phase product** — the package-only typed value that a pipeline phase emits
   (`ResolvedNode`, `MeasuredNode`, `PlacedNode`, `SemanticSnapshot`, `DrawNode`,
   `RasterSurface`, `CommitEffects`). All seven are gathered on package-only
-  `FrameArtifacts`. Public snapshot and host code consumes `RenderSnapshot`,
+  `FrameArtifacts`. Public snapshot and host code consumes `RenderResult`,
   `RasterSurface`, `SemanticSnapshot`, or `SemanticFrame`.
 - **Resolve** — turning an authored `View` tree into a `ResolvedNode` graph
   with the resolved identity projection, structural position, entity identity,
@@ -1101,9 +1102,9 @@ separate placements of the same content slot. No layout wrapper is inserted,
 and authored text and control roles remain intact.
 
 Accessibility preferences use the inert `AccessibilityPreferences` and
-`AccessibilityColorProfile` vocabulary in `SwiftTUIPrimitives/Styling`.
-`RuntimePolicyEnvironment` exposes effective choices to views and style snapshots;
-the runtime captures host choices with geometry and applies explicit session
+`AccessibilityPalette` vocabulary in `SwiftTUIPrimitives/Styling`.
+The members of `EnvironmentValues` in `HostPreferenceEnvironmentKeys.swift`
+expose effective choices to views and style snapshots; the runtime captures host choices with geometry and applies explicit session
 overrides before resolution. `RuntimeRootEnvironmentSignature` includes all
 choices so preference-only changes invalidate retained views. The style codec
 carries additive optional string fields through WASI and WebSocket hosts.

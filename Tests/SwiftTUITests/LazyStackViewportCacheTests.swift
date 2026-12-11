@@ -344,7 +344,7 @@ struct LazyStackViewportCacheTests {
   /// so these characterize what production places without its assertion.
   private func renderWithoutLayoutShadow(
     _ view: some View, identity: Identity, rows: Int
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     let savedEnabled = SoundnessProbeConfiguration.isEnabled
     SoundnessProbeConfiguration.isEnabled = false
     defer { SoundnessProbeConfiguration.isEnabled = savedEnabled }

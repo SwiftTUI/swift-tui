@@ -32,7 +32,7 @@ classifications:
   canonical:
     - SwiftTUIAndroidHost.AndroidMainExecutorPump
     - SwiftTUIPrimitives.AccessibilityPreferences
-    - SwiftTUIPrimitives.AccessibilityColorProfile
+    - SwiftTUIPrimitives.AccessibilityPalette
     - SwiftTUIViews.AccessibilityFocusState
     - SwiftTUICore.AccessibilityFocusRequest
     - SwiftTUIViews.AccessibilityTraits
@@ -175,7 +175,7 @@ classifications:
     - SwiftTUIRuntime.InputEvent
     - SwiftTUIRuntime.InputReader
     - SwiftTUIRuntime.InputReading
-    - SwiftTUIRuntime.KeyHandlingResult
+    - SwiftTUIRuntime.AppKeyHandlerResult
     - SwiftTUIRuntime.KeyParser
     - SwiftTUIRuntime.MouseButton
     - SwiftTUIRuntime.MouseEvent
@@ -184,7 +184,7 @@ classifications:
     - SwiftTUIRuntime.PasteEvent
     - SwiftTUIRuntime.POSIXTerminalHost
     - SwiftTUIRuntime.RasterHost
-    - SwiftTUIRuntime.RenderSnapshot
+    - SwiftTUIRuntime.RenderResult
     - SwiftTUIRuntime.RunLoop
     - SwiftTUIRuntime.RunLoopExitReason
     - SwiftTUIRuntime.RunLoopResult
@@ -249,7 +249,8 @@ classifications:
     - SwiftTUIWebHost.WebHostConfig
     - SwiftTUIWebHost.WebHostRunner
     - SwiftTUIWebHost.WebHostRunnerError
-    - SwiftTUIWebHostCLI.WebHostCLIRunner
+    # The extension that adds the web host to the launcher.
+    - SwiftTUIWebHostCLI.SwiftTUILauncher
     - SwiftTUIAndroidHost.AndroidHostHandleRegistry
     - SwiftTUIAndroidHost.AndroidHostSceneHost
     - SwiftTUIAndroidHost.AndroidHostStyle
@@ -783,7 +784,7 @@ classifications:
     - SwiftTUIGraph.DynamicPropertyInvalidationLease
     - SwiftTUIGraph.DynamicPropertyUpdateResult
     - SwiftTUIGraph.ThreadSafeInvalidating
-    - SwiftTUIGraph.KeyEvent
+    - SwiftTUIGraph.Key
     - SwiftTUIGraph.KeyPress
     - SwiftTUIGraph.KeyPressResult
     - SwiftTUIPrimitives.LabColor
@@ -881,7 +882,7 @@ classifications:
     - SwiftTUIPrimitives.ShapeStyle
     - SwiftTUIPrimitives.Size
     - SwiftTUIPrimitives.Spacing
-    - SwiftTUIGraph.StateContainer
+    - SwiftTUIGraph.SceneStateStore
     - SwiftTUIPrimitives.StrokeStyle
     - SwiftTUIPrimitives.StyleEnvironmentSnapshot
     - SwiftTUIGraph.TabItemLabel
@@ -895,7 +896,7 @@ classifications:
     - SwiftTUIPrimitives.TablePayload
     - SwiftTUIPrimitives.TableRowPayload
     - SwiftTUIGraph.TaskDescriptor
-    - SwiftTUIGraph.TaskPriority
+    - SwiftTUIGraph.ViewTaskPriority
     - SwiftTUIPrimitives.TerminalAppearance
     - SwiftTUIPrimitives.TerminalChromeStyle
     - SwiftTUIPrimitives.TerminalEnvironmentMatch
@@ -969,6 +970,8 @@ classifications:
     # so SwiftUI's ScrollPosition name is no longer claimed by raw-offset
     # semantics.
     - SwiftTUIViews.ScrollPosition
+    # Folded into SwiftTUITerminalCLI.SwiftTUILauncher.
+    - SwiftTUIWebHostCLI.WebHostCLIRunner
     - SwiftTUIRuntime.FileOpenError
     - SwiftTUIRuntime.Standard
     - SwiftTUIViews.ErrorToastStyle

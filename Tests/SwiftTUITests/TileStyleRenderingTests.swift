@@ -146,12 +146,13 @@ struct TileStyleRenderingTests {
     ])
     let tile = TileStyle(pattern, foreground: ink, background: paper)
     for style in [tile.opacity(0.5), AnyShapeStyle.opacity(.tileStyle(tile), 0.5)] {
-      for profile in [AccessibilityColorProfile.standard, .monochrome] {
+      for palette in [AccessibilityPalette.standard, .monochrome] {
         for enabled in [true, false] {
           for reduced in [true, false] {
             var env = EnvironmentValues()
             env.isEnabled = enabled
-            env.accessibilityPreferences = .init(reduceTransparency: reduced, colorProfile: profile)
+            env.accessibilityPreferences = .init(
+              reduceTransparency: reduced, accessibilityPalette: palette)
             let cells = DefaultRenderer().render(
               Rectangle().fill(style).frame(width: 3, height: 1),
               context: .init(identity: testIdentity("tile-color-policies"), environmentValues: env)
@@ -160,7 +161,7 @@ struct TileStyleRenderingTests {
             #expect(cells[0].character == "X")
             #expect(cells[2].style == nil)
             #expect(cells[2].character == " ")
-            if profile == .standard && enabled {
+            if palette == .standard && enabled {
               let result = try #require(cells[0].style)
               #expect(result.foregroundColor == (reduced ? .red : ink.opacity(0.5)))
               #expect(result.backgroundColor == (reduced ? .blue : paper.opacity(0.5)))

@@ -70,7 +70,7 @@ final class TaskRunner {
     guard !refuseStartIfShuttingDown() else { return nil }
     let descriptor = registration.descriptor
     let key = ActiveTaskKey(
-      identity: descriptor.owner, viewNodeID: viewNodeID, descriptorID: descriptor.typedID)
+      identity: descriptor.owner, viewNodeID: viewNodeID, descriptorID: descriptor.id)
     cancel(key: key)
 
     // A node's viewNodeID can churn — a fresh id for the *same* identity on
@@ -78,7 +78,7 @@ final class TaskRunner {
     // Without this lookup, the old id's task is left running, and the lifecycle
     // diff can miss the transient disappearance. Keep the lookup per descriptor
     // so sibling task modifiers on the same identity do not cancel each other.
-    let logicalKey = LogicalTaskKey(identity: identity, descriptorID: descriptor.typedID)
+    let logicalKey = LogicalTaskKey(identity: identity, descriptorID: descriptor.id)
     if let staleKey = keyByLogicalTask[logicalKey] {
       cancel(key: staleKey)
     }
@@ -114,9 +114,9 @@ final class TaskRunner {
   ) {
     guard !isShuttingDown, source != destination else { return }
     let sourceKey = ActiveTaskKey(
-      identity: descriptor.owner, viewNodeID: source, descriptorID: descriptor.typedID)
+      identity: descriptor.owner, viewNodeID: source, descriptorID: descriptor.id)
     let destinationKey = ActiveTaskKey(
-      identity: descriptor.owner, viewNodeID: destination, descriptorID: descriptor.typedID)
+      identity: descriptor.owner, viewNodeID: destination, descriptorID: descriptor.id)
     guard let activeTask = activeTasks[sourceKey],
       activeTask.identity == identity, activeTask.descriptor == descriptor
     else { return }
@@ -130,7 +130,7 @@ final class TaskRunner {
     activeTask.ownership.key = destinationKey
     activeTasks[destinationKey] = activeTask
     keysByNode[destination, default: []].insert(destinationKey)
-    keyByLogicalTask[LogicalTaskKey(identity: identity, descriptorID: descriptor.typedID)] =
+    keyByLogicalTask[LogicalTaskKey(identity: identity, descriptorID: descriptor.id)] =
       destinationKey
   }
 
@@ -141,12 +141,12 @@ final class TaskRunner {
     guard !isShuttingDown else { return }
     if let descriptor {
       let key = ActiveTaskKey(
-        identity: descriptor.owner, viewNodeID: viewNodeID, descriptorID: descriptor.typedID)
+        identity: descriptor.owner, viewNodeID: viewNodeID, descriptorID: descriptor.id)
       if activeTasks[key]?.descriptor == descriptor {
         cancel(key: key)
       } else if let identity = descriptor.owner,
         let previousKey = keyByLogicalTask[
-          LogicalTaskKey(identity: identity, descriptorID: descriptor.typedID)],
+          LogicalTaskKey(identity: identity, descriptorID: descriptor.id)],
         activeTasks[previousKey]?.descriptor == descriptor
       {
         // Identity claimants may migrate after the task starts. The complete
@@ -211,8 +211,8 @@ final class TaskRunner {
   }
 
   private func taskPriority(
-    for priority: SwiftTUICore.TaskPriority
-  ) -> _Concurrency.TaskPriority {
+    for priority: ViewTaskPriority
+  ) -> TaskPriority {
     switch priority {
     case .userInitiated:
       return .userInitiated

@@ -168,8 +168,8 @@ extension EnvironmentValues {
 package func handleFocusedInteractiveDemoInput(
   keyPress: KeyPress,
   focusedIdentity: Identity?,
-  stateContainer: StateContainer<InteractiveDemoState>
-) -> KeyHandlingResult {
+  sceneStateStore: SceneStateStore<InteractiveDemoState>
+) -> AppKeyHandlerResult {
   guard keyPress.modifiers.isEmpty else {
     return .ignored
   }
@@ -178,7 +178,7 @@ package func handleFocusedInteractiveDemoInput(
   case InteractiveDemoIdentity.presetList:
     switch keyPress.key {
     case .return, .space:
-      _ = stateContainer.mutate { state in
+      _ = sceneStateStore.mutate { state in
         state.applySelectedPreset()
       }
       return .handled
@@ -189,7 +189,7 @@ package func handleFocusedInteractiveDemoInput(
   case InteractiveDemoIdentity.inputField:
     switch keyPress.key {
     case .return:
-      _ = stateContainer.mutate { state in
+      _ = sceneStateStore.mutate { state in
         _ = state.applyInput()
       }
       return .handled
@@ -239,29 +239,29 @@ package struct InteractiveDemoBindings {
 
 @MainActor
 package func interactiveDemoBindings(
-  stateContainer: StateContainer<InteractiveDemoState>
+  sceneStateStore: SceneStateStore<InteractiveDemoState>
 ) -> InteractiveDemoBindings {
   InteractiveDemoBindings(
     accentPreviewEnabled: Binding(
-      get: { stateContainer.state.accentPreviewEnabled },
+      get: { sceneStateStore.state.accentPreviewEnabled },
       set: { newValue in
-        _ = stateContainer.mutate { state in
+        _ = sceneStateStore.mutate { state in
           state.accentPreviewEnabled = newValue
         }
       }
     ),
     value: Binding(
-      get: { stateContainer.state.value },
+      get: { sceneStateStore.state.value },
       set: { newValue in
-        _ = stateContainer.mutate { state in
+        _ = sceneStateStore.mutate { state in
           state.applyValue(newValue)
         }
       }
     ),
     selectedPresetIndex: Binding(
-      get: { stateContainer.state.selectedPresetIndex },
+      get: { sceneStateStore.state.selectedPresetIndex },
       set: { newValue in
-        _ = stateContainer.mutate { state in
+        _ = sceneStateStore.mutate { state in
           state.selectedPresetIndex = min(
             max(0, newValue),
             max(0, state.presets.count - 1)
@@ -270,25 +270,25 @@ package func interactiveDemoBindings(
       }
     ),
     inputBuffer: Binding(
-      get: { stateContainer.state.inputBuffer },
+      get: { sceneStateStore.state.inputBuffer },
       set: { newValue in
-        _ = stateContainer.mutate { state in
+        _ = sceneStateStore.mutate { state in
           state.inputBuffer = newValue
         }
       }
     ),
     selectionMode: Binding(
-      get: { stateContainer.state.selectionMode },
+      get: { sceneStateStore.state.selectionMode },
       set: { newValue in
-        _ = stateContainer.mutate { state in
+        _ = sceneStateStore.mutate { state in
           state.selectionMode = newValue
         }
       }
     ),
     textLabExpanded: Binding(
-      get: { stateContainer.state.textLabExpanded },
+      get: { sceneStateStore.state.textLabExpanded },
       set: { newValue in
-        _ = stateContainer.mutate { state in
+        _ = sceneStateStore.mutate { state in
           state.textLabExpanded = newValue
         }
       }

@@ -95,7 +95,7 @@ The canonical public surface is the API ordinary app code uses first:
   use `RunLoopTestHarness`.
 - Runtime integration in `SwiftTUIRuntime`: `DefaultRenderer`, `RunLoop`,
   `RuntimeConfiguration`, `App`, `Scene`, `WindowGroup`, the scene builder
-  artifacts, `RenderSnapshot`, `HostedSceneSession`, `NativeRasterHost`,
+  artifacts, `RenderResult`, `HostedSceneSession`, `NativeRasterHost`,
   `SemanticFrame`, and the host roles: `HostMetricsProvider`, `RasterHost`,
   `TerminalCommandHost`, and `TerminalHost`, which joins them.
 - The default animated-image surface from `SwiftTUIAnimatedImage`. Charting
@@ -304,7 +304,7 @@ ordinary app writes only `import SwiftTUI`. `SwiftTUIRuntime` stays the
 platform-neutral runtime import for host products and custom launchers.
 `SwiftTUICore` is target-level pipeline infrastructure, re-exported through
 `SwiftTUIRuntime` rather than published as its own product. Public host code
-uses `RenderSnapshot`, `RasterSurface`, `SemanticSnapshot`, and
+uses `RenderResult`, `RasterSurface`, `SemanticSnapshot`, and
 `SemanticFrame`. Resolved/measured/placed/draw/commit phase IR stays
 package-only.
 
@@ -334,7 +334,7 @@ compiles. In a debug build its launch stops and names the conformance to add.
 | Product | The app's `main()` calls |
 | --- | --- |
 | `SwiftTUICLI` | `TerminalRunner.run(_:)` |
-| `SwiftTUIWebHostCLI` | `WebHostCLIRunner.run(_:)` |
+| `SwiftTUIWebHostCLI` | `SwiftTUILauncher.installWebHost()`, then `SwiftTUILauncher.run(_:)` |
 | `SwiftTUIWASI` | `WASIRunner.run(_:)` |
 
 On `SwiftTUICLI` or `SwiftTUIWebHostCLI` alone, an app with arguments can
@@ -425,7 +425,7 @@ These migration-era APIs are no longer public:
   `MeasuredNode`, `PlacedNode`, `DrawNode`, `FrameArtifacts`, `CommitEffects`,
   `CommitEffectsBuilder`, `LayoutEngine`, `SemanticExtractor`, `DrawExtractor`,
   `Rasterizer`, `ArtifactTextPrinter`, and `FrameDropEligibility`. The public
-  one-shot renderer result is `RenderSnapshot`. Public diagnostics use
+  one-shot renderer result is `RenderResult`. Public diagnostics use
   `FrameDropBlocker` for completed-frame drop blocker vocabulary.
 
 ## Package-Only Transitional Seams

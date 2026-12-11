@@ -50,17 +50,17 @@ struct KittyKeyboardProtocolParserTests {
   @Test(
     "Modified control keys map through with their modifiers",
     arguments: [
-      ("\u{1B}[13;2u", KeyEvent.return, EventModifiers.shift),
-      ("\u{1B}[9;5u", KeyEvent.tab, EventModifiers.ctrl),
-      ("\u{1B}[32;5u", KeyEvent.space, EventModifiers.ctrl),
-      ("\u{1B}[127;3u", KeyEvent.backspace, EventModifiers.alt),
-      ("\u{1B}[106;6u", KeyEvent.character("j"), EventModifiers([.ctrl, .shift])),
-      ("\u{1B}[111;3u", KeyEvent.character("o"), EventModifiers.alt),
-    ] as [(String, KeyEvent, EventModifiers)]
+      ("\u{1B}[13;2u", Key.return, EventModifiers.shift),
+      ("\u{1B}[9;5u", Key.tab, EventModifiers.ctrl),
+      ("\u{1B}[32;5u", Key.space, EventModifiers.ctrl),
+      ("\u{1B}[127;3u", Key.backspace, EventModifiers.alt),
+      ("\u{1B}[106;6u", Key.character("j"), EventModifiers([.ctrl, .shift])),
+      ("\u{1B}[111;3u", Key.character("o"), EventModifiers.alt),
+    ] as [(String, Key, EventModifiers)]
   )
   func modifiedKeysMapThrough(
     sequence: String,
-    key: KeyEvent,
+    key: Key,
     modifiers: EventModifiers
   ) {
     var parser = TerminalInputParser()
@@ -90,7 +90,7 @@ struct KittyKeyboardProtocolParserTests {
   @Test("Unmapped private-use functional codes are consumed without an event")
   func unmappedFunctionalCodesConsumeSilently() {
     var parser = TerminalInputParser()
-    // KP_0 (57399) and CAPS_LOCK (57358) have no KeyEvent mapping. The
+    // KP_0 (57399) and CAPS_LOCK (57358) have no Key mapping. The
     // envelope must vanish whole — never an Escape plus literal text.
     let events = parser.feed(Array("\u{1B}[57399u\u{1B}[57358ua".utf8))
     #expect(events == [.key(KeyPress(.character("a")))])

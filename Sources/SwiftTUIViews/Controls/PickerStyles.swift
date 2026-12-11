@@ -25,8 +25,8 @@ public import SwiftTUICore
 ///
 /// ```swift
 /// struct CompactPickerStyle: PickerStyle {
-///   func selectionDelta(for event: KeyEvent) -> Int? {
-///     switch event {
+///   func selectionDelta(for key: Key) -> Int? {
+///     switch key {
 ///     case .arrowLeft: -1
 ///     case .arrowRight: 1
 ///     default: nil
@@ -59,24 +59,24 @@ public protocol PickerStyle: Sendable {
   /// The assistive selection pattern. Custom styles default to a list.
   var accessibilitySelectionPattern: AccessibilitySelectionPattern { get }
 
-  /// Maps a key event to a step in the picker's selection.
+  /// Maps a key to a step in the picker's selection.
   ///
   /// Return `-1` for the previous option, `1` for the next, or any other offset
-  /// to move further; return `nil` to leave the event unhandled so the primitive
+  /// to move further; return `nil` to leave the key unhandled so the primitive
   /// can pass it on. The primitive applies the step and writes the selection
   /// binding, so a style never mutates the selection itself.
   ///
-  /// The default implementation returns `nil` for every event, which means a
+  /// The default implementation returns `nil` for every key, which means a
   /// style that does not implement it has no keyboard selection at all. The
   /// built-ins step on Up and Down, except ``SegmentedPickerStyle``, which steps
   /// on Left and Right.
   ///
-  /// - Parameter event: The key event delivered while the picker is focused.
+  /// - Parameter key: The key pressed while the picker is focused.
   /// - Returns: The offset to apply to the selected index, or `nil` when the
   ///   style does not handle the key.
   @MainActor
   func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int?
 
   /// Enables the primitive's menu expansion actions. Compose the trigger with
@@ -132,13 +132,13 @@ extension PickerStyle {
   /// Handles no keys at all.
   ///
   /// A style that does not implement ``PickerStyle/selectionDelta(for:)`` gets
-  /// no keyboard selection: every event is left to the primitive.
+  /// no keyboard selection: every key is left to the primitive.
   ///
-  /// - Parameter event: The key event, ignored.
+  /// - Parameter key: The key, ignored.
   /// - Returns: `nil`.
   @MainActor
   public func selectionDelta(
-    for _: KeyEvent
+    for _: Key
   ) -> Int? {
     nil
   }
@@ -464,9 +464,9 @@ public struct AnyPickerStyle: Sendable, CustomStringConvertible, CustomDebugStri
 
   @MainActor
   package func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int? {
-    box.selectionDelta(for: event)
+    box.selectionDelta(for: key)
   }
 
   @MainActor
@@ -513,13 +513,13 @@ public struct AutomaticPickerStyle: Sendable, PickerStyle {
   /// Steps one option back on Up and one forward on Down, and handles no other
   /// key.
   ///
-  /// - Parameter event: The key event delivered while the picker is focused.
+  /// - Parameter key: The key pressed while the picker is focused.
   /// - Returns: `-1`, `1`, or `nil`.
   @MainActor
   public func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int? {
-    switch event {
+    switch key {
     case .arrowUp:
       -1
     case .arrowDown:
@@ -563,13 +563,13 @@ public struct InlinePickerStyle: Sendable, PickerStyle {
   /// Steps one option back on Up and one forward on Down, and handles no other
   /// key.
   ///
-  /// - Parameter event: The key event delivered while the picker is focused.
+  /// - Parameter key: The key pressed while the picker is focused.
   /// - Returns: `-1`, `1`, or `nil`.
   @MainActor
   public func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int? {
-    switch event {
+    switch key {
     case .arrowUp:
       -1
     case .arrowDown:
@@ -614,13 +614,13 @@ public struct SegmentedPickerStyle: Sendable, PickerStyle {
   /// Steps one option back on Left and one forward on Right, and handles no
   /// other key. This is the one built-in that does not use Up and Down.
   ///
-  /// - Parameter event: The key event delivered while the picker is focused.
+  /// - Parameter key: The key pressed while the picker is focused.
   /// - Returns: `-1`, `1`, or `nil`.
   @MainActor
   public func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int? {
-    switch event {
+    switch key {
     case .arrowLeft:
       -1
     case .arrowRight:
@@ -664,13 +664,13 @@ public struct RadioGroupPickerStyle: Sendable, PickerStyle {
   /// Steps one option back on Up and one forward on Down, and handles no other
   /// key.
   ///
-  /// - Parameter event: The key event delivered while the picker is focused.
+  /// - Parameter key: The key pressed while the picker is focused.
   /// - Returns: `-1`, `1`, or `nil`.
   @MainActor
   public func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int? {
-    switch event {
+    switch key {
     case .arrowUp:
       -1
     case .arrowDown:
@@ -721,13 +721,13 @@ public struct MenuPickerStyle: Sendable, PickerStyle {
   /// Steps one option back on Up and one forward on Down, and handles no other
   /// key.
   ///
-  /// - Parameter event: The key event delivered while the picker is focused.
+  /// - Parameter key: The key pressed while the picker is focused.
   /// - Returns: `-1`, `1`, or `nil`.
   @MainActor
   public func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int? {
-    switch event {
+    switch key {
     case .arrowUp:
       -1
     case .arrowDown:
@@ -762,7 +762,7 @@ private protocol AnyPickerStyleBox: AnyStyleBox {
 
   @MainActor
   func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int?
 
   @MainActor
@@ -779,9 +779,9 @@ extension ConcreteStyleBox: AnyPickerStyleBox where S: PickerStyle {
 
   @MainActor
   func selectionDelta(
-    for event: KeyEvent
+    for key: Key
   ) -> Int? {
-    style.selectionDelta(for: event)
+    style.selectionDelta(for: key)
   }
 
   @MainActor

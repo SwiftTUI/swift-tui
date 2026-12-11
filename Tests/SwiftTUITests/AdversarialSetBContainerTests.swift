@@ -16,8 +16,7 @@ import Testing
 @MainActor
 @Suite("Adversarial set B: layout containers")
 struct AdversarialSetBContainerTests {
-  private func render<V: View>(_ view: V, _ name: String, width: Int, height: Int) -> RenderSnapshot
-  {
+  private func render<V: View>(_ view: V, _ name: String, width: Int, height: Int) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("SetBContainer", name)),
       proposal: .init(width: width, height: height))

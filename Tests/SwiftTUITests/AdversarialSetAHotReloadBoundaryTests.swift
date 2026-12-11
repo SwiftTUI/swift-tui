@@ -497,11 +497,11 @@ private final class SetAReloadHarness {
     loop = RunLoop(
       rootIdentity: root, host: surface,
       terminalInputReader: InjectedTerminalInputReader(), scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       runtimeConfiguration: .init(motion: .reduced),
       viewBuilder: .init { _ in HotReloadHost(session: session) })
-    loop.stateContainer.invalidator = scheduler
+    loop.sceneStateStore.invalidator = scheduler
     loop.installFocusTrackerInvalidator()
     loop.installHotReloadSession(session)
     scheduler.requestInvalidation(of: [root])
@@ -510,7 +510,7 @@ private final class SetAReloadHarness {
   }
   var text: String { surface.frames.last ?? "" }
   func drain() throws { try loop.renderPendingFramesSync(acquiredFrames: &frames) }
-  func press(_ key: KeyEvent) throws {
+  func press(_ key: Key) throws {
     #expect(loop.handle(.input(.key(KeyPress(key)))) == nil)
     try drain()
   }

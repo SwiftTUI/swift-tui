@@ -10,7 +10,7 @@ struct DirtyTrackingCoherenceTests {
   func stateChangeAndGraphDirtyAgree() throws {
     let rootIdentity = testIdentity("DirtyTrackingRoot")
     let scheduler = FrameScheduler()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -20,13 +20,13 @@ struct DirtyTrackingCoherenceTests {
       terminalInputReader: DirtyTrackingInputReader(),
       signalReader: DirtyTrackingSignalReader(),
       scheduler: scheduler,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: 20, height: 4)
     ) { _, _ in
       DirtyTrackingCounterView()
     }
-    stateContainer.invalidator = scheduler
+    sceneStateStore.invalidator = scheduler
     runLoop.focusTracker.invalidator = scheduler
 
     scheduler.requestInvalidation(of: [rootIdentity])
@@ -36,7 +36,7 @@ struct DirtyTrackingCoherenceTests {
 
     #expect(acquiredFrames == 1)
     #expect(!scheduler.hasPendingFrame(at: .now()))
-    #expect(runLoop.previousRenderedState == stateContainer.state)
+    #expect(runLoop.previousRenderedState == sceneStateStore.state)
     #expect(!runLoop.hasGraphDirtyWork)
 
     let incrementButtonIdentity = try #require(
@@ -46,7 +46,7 @@ struct DirtyTrackingCoherenceTests {
     #expect(scheduler.hasPendingFrame(at: .now()))
     #expect(runLoop.hasGraphDirtyWork)
     #expect(
-      runLoop.previousRenderedState == stateContainer.state,
+      runLoop.previousRenderedState == sceneStateStore.state,
       "local @State dirties the graph, not the external RunLoop state signal"
     )
 
@@ -55,7 +55,7 @@ struct DirtyTrackingCoherenceTests {
     #expect(acquiredFrames == 2)
     #expect(!scheduler.hasPendingFrame(at: .now()))
     #expect(!runLoop.hasGraphDirtyWork)
-    #expect(runLoop.previousRenderedState == stateContainer.state)
+    #expect(runLoop.previousRenderedState == sceneStateStore.state)
   }
 
   @Test("External state drift is reconciled through scheduled invalidations")

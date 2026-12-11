@@ -19,7 +19,7 @@ public import SwiftTUIArguments
   import CRT
 #endif
 
-/// Orchestrates scene-based app launch, CLI mode routing, and scene lifecycle.
+/// Orchestrates scene-based app launch, verb routing, and scene lifecycle.
 ///
 /// This is the public CLI launch entry point for scene-based SwiftTUI apps.
 public enum TerminalRunner {
@@ -64,7 +64,7 @@ public enum TerminalRunner {
   /// For example, `SwiftTUIArguments` can parse these values.
   @MainActor
   public static func run<A: App>(_ app: A, configuration: RuntimeConfiguration) async throws {
-    try await launch(app, configuration: configuration, mode: .app(instanceName: nil))
+    try await launch(app, configuration: configuration, verb: .run(instanceName: nil))
   }
 
   @MainActor
@@ -73,14 +73,14 @@ public enum TerminalRunner {
     configuration: RuntimeConfiguration,
     arguments: [String]
   ) async throws {
-    try await launch(app, configuration: configuration, mode: CLIMode.parse(arguments))
+    try await launch(app, configuration: configuration, verb: RunnerVerb.parse(arguments))
   }
 
   @MainActor
   static func launch<A: App>(
     _ app: A,
     configuration: RuntimeConfiguration,
-    mode: CLIMode
+    verb: RunnerVerb
   ) async throws {
     if configuration.printCompanionURL {
       try printCompanionURLs(appName: appNameFromType(A.self))
@@ -89,8 +89,8 @@ public enum TerminalRunner {
     let sessionName = String(reflecting: A.self)
     let appName = appNameFromType(A.self)
 
-    switch mode {
-    case .app(let instanceName):
+    switch verb {
+    case .run(let instanceName):
       guard configuration.web == nil else { throw TerminalRunnerError.webHostNotLinked }
       let selections = collectWindowSceneSelections(from: app.body)
       try validateWindowSceneIdentifiers(selections.map(\.descriptor))
@@ -136,23 +136,23 @@ public enum TerminalRunner {
   ) async throws {
     let startsCompanion = shouldStartCompanion(
       configuration: configuration, isInteractive: interactiveTerminal)
-    // Create scene runtimes
-    var sceneRuntimes: [SceneRuntime] = []
+    // Create one supervisor for each scene
+    var sceneSupervisors: [TerminalSceneSupervisor] = []
     for (index, selection) in selections.enumerated() {
-      let runtime = try SceneRuntime(
+      let supervisor = try TerminalSceneSupervisor(
         selection: selection,
         isPrimary: index == 0,
         configuration: configuration,
         browserOnlySecondary: startsCompanion || configuration.output == .tui
       )
-      sceneRuntimes.append(runtime)
+      sceneSupervisors.append(supervisor)
     }
 
     // The local reader must reach every scene even with the browser companion disabled.
     let readerEndpoints =
-      configuration.output == .tui ? sceneRuntimes.map { $0.enableCompanion() } : []
+      configuration.output == .tui ? sceneSupervisors.map { $0.enableCompanion() } : []
     let readerHub = TerminalReaderSceneHub(endpoints: readerEndpoints)
-    sceneRuntimes.first?.connectReader(to: readerHub)
+    sceneSupervisors.first?.connectReader(to: readerHub)
     defer { readerHub.reset() }
 
     let companion: SharedSceneCompanionSession?
@@ -161,9 +161,9 @@ public enum TerminalRunner {
         throw TerminalRunnerError.webHostNotLinked
       }
       do {
-        companion = try await start(sceneRuntimes.map { $0.enableCompanion() }, configuration)
+        companion = try await start(sceneSupervisors.map { $0.enableCompanion() }, configuration)
       } catch {
-        for runtime in sceneRuntimes { runtime.shutdown() }
+        for supervisor in sceneSupervisors { supervisor.shutdown() }
         throw CompanionLaunchError(underlying: String(describing: error))
       }
     } else {
@@ -178,7 +178,7 @@ public enum TerminalRunner {
         }
       } catch {
         await companion?.stop()
-        for runtime in sceneRuntimes { runtime.shutdown() }
+        for supervisor in sceneSupervisors { supervisor.shutdown() }
         throw CompanionLaunchError(underlying: String(describing: error))
       }
       defer { discovery?.remove() }
@@ -186,12 +186,12 @@ public enum TerminalRunner {
 
     #if os(macOS) || os(iOS) || os(Linux) || os(Android)
       let registry = SceneInfoRegistry(
-        entries: sceneRuntimes.map { runtime in
+        entries: sceneSupervisors.map { supervisor in
           .init(
-            id: runtime.selection.identifier,
-            title: runtime.selection.title,
-            ptyPath: runtime.attachPtyPath,
-            isPrimary: runtime.isPrimary
+            id: supervisor.selection.identifier,
+            title: supervisor.selection.title,
+            ptyPath: supervisor.attachPtyPath,
+            isPrimary: supervisor.isPrimary
           )
         }
       )
@@ -212,11 +212,11 @@ public enum TerminalRunner {
     #endif
 
     var sceneTasks: [Task<RunLoopResult<SceneSessionState>, any Error>] = []
-    for runtime in sceneRuntimes {
-      let sceneID = runtime.selection.identifier
+    for supervisor in sceneSupervisors {
+      let sceneID = supervisor.selection.identifier
       let task = Task { @MainActor in
         #if os(macOS) || os(iOS) || os(Linux) || os(Android)
-          try await runtime.run(
+          try await supervisor.run(
             sessionName: sessionName,
             onAttachmentChanged: { isAttached in
               if isAttached {
@@ -228,7 +228,7 @@ public enum TerminalRunner {
           )
         #else
           _ = sceneID
-          return try await runtime.run(sessionName: sessionName)
+          return try await supervisor.run(sessionName: sessionName)
         #endif
       }
       sceneTasks.append(task)
@@ -238,8 +238,8 @@ public enum TerminalRunner {
       for task in sceneTasks {
         task.cancel()
       }
-      for runtime in sceneRuntimes {
-        runtime.shutdown()
+      for supervisor in sceneSupervisors {
+        supervisor.shutdown()
       }
     }
 
@@ -262,8 +262,8 @@ public enum TerminalRunner {
           for task in sceneTasks {
             task.cancel()
           }
-          for runtime in sceneRuntimes {
-            runtime.shutdown()
+          for supervisor in sceneSupervisors {
+            supervisor.shutdown()
           }
           group.cancelAll()
           throw error
@@ -272,8 +272,8 @@ public enum TerminalRunner {
         for task in sceneTasks {
           task.cancel()
         }
-        for runtime in sceneRuntimes {
-          runtime.shutdown()
+        for supervisor in sceneSupervisors {
+          supervisor.shutdown()
         }
         group.cancelAll()
       }
@@ -480,9 +480,9 @@ public enum TerminalRunnerError: Error, Equatable, Sendable, CustomStringConvert
   public var description: String {
     switch self {
     case .webHostNotLinked:
-      return "--web requires the opt-in WebHost runner, but this executable was built with "
-        + "terminal-only SwiftTUICLI. Link the SwiftTUI" + "WebHostCLI product and call "
-        + "WebHostCLIRunner.run(...), or remove --web."
+      return "--web requires the web host, but this executable did not install it. "
+        + "Link the SwiftTUI" + "WebHostCLI product and call "
+        + "SwiftTUILauncher.installWebHost() before SwiftTUILauncher.run(...), or remove --web."
     }
   }
 }

@@ -262,7 +262,7 @@ struct MatchedGeometryTransitionTests {
     func context(_ transaction: TransactionSnapshot = .init()) -> ResolveContext {
       ResolveContext(identity: rootIdentity, transaction: transaction)
     }
-    func backgrounds(_ frame: RenderSnapshot) throws -> [Color?] {
+    func backgrounds(_ frame: RenderResult) throws -> [Color?] {
       try #require(frame.rasterSurface.cells.first).map { $0.style?.backgroundColor }
     }
 

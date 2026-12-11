@@ -339,7 +339,7 @@ final class FirstFrameHarness {
       recorder.renderPassStarted()
       return FirstFrameRoot(tree: tree, recorder: recorder)
     }
-    let stateContainer = StateContainer(initialState: 0, invalidationIdentities: [rootIdentity])
+    let sceneStateStore = SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity])
     let proposal = ProposedSize(width: Self.surfaceSize.width, height: Self.surfaceSize.height)
     switch driver {
     case .synchronous:
@@ -349,7 +349,7 @@ final class FirstFrameHarness {
         terminalInputReader: FinishedInputReader(),
         signalReader: ImmediateFinishSignalReader(),
         scheduler: FrameScheduler(),
-        stateContainer: stateContainer,
+        sceneStateStore: sceneStateStore,
         focusTracker: focusTracker,
         environmentValues: environmentValues,
         proposal: proposal,
@@ -367,7 +367,7 @@ final class FirstFrameHarness {
         ),
         signalReader: ImmediateFinishSignalReader(),
         scheduler: FrameScheduler(),
-        stateContainer: stateContainer,
+        sceneStateStore: sceneStateStore,
         focusTracker: focusTracker,
         environmentValues: environmentValues,
         proposal: proposal,

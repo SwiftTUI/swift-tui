@@ -168,7 +168,7 @@ struct DemonstrationRunLoopTests {
   private func panelReading(
     _ harness: RunLoopTestHarness<LiveTransitionHost>, rowsDown: Int
   ) -> PanelReading {
-    RenderSnapshot(rasterSurface: harness.frame, semanticSnapshot: SemanticSnapshot())
+    RenderResult(rasterSurface: harness.frame, semanticSnapshot: SemanticSnapshot())
       .panel(origin: TransitionHost.panelOrigin, rowsDown: rowsDown)
   }
 

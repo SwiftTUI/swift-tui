@@ -34,7 +34,7 @@ public import SwiftTUIRuntime
     context: ViewTestContext = .init(),
     proposal: ProposedSize = .unspecified,
     frameInstant: MonotonicInstant = .now()
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     let frame = renderer.render(
       content,
       context: .init(
@@ -46,7 +46,7 @@ public import SwiftTUIRuntime
       frameInstant: frameInstant
     )
     // The public initializer deliberately does not retain the private phase trees.
-    return RenderSnapshot(
+    return RenderResult(
       rasterSurface: frame.rasterSurface,
       semanticSnapshot: frame.semanticSnapshot,
       hostDamage: frame.hostDamage,

@@ -453,7 +453,7 @@ struct AdversarialSetACustomLayoutTests {
   }
 
   private func render<L: Layout, V: View>(_ layout: L, @ViewBuilder content: () -> V)
-    -> RenderSnapshot
+    -> RenderResult
   {
     DefaultRenderer().render(
       layout { content() }, context: .init(identity: testIdentity("SetACustomLayout")))

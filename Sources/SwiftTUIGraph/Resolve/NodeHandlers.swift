@@ -187,28 +187,28 @@ package struct TerminationNodeRecord: RuntimeNodeRecord {
 }
 
 package struct PointerNodeRecord: RuntimeNodeRecord {
-  package var handlers: [RouteID: PointerHandlerRegistry.Handler] = [:]
-  package var handlerOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
+  package var handlers: [OwnedRoute: PointerHandlerRegistry.Handler] = [:]
+  package var handlerOwners: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:]
   // Ordered stack per route: stacked `.onPointerHover` levels on one chain
-  // node share the exact route key, and every level must keep receiving
+  // node share the exact route, and every level must keep receiving
   // phases — a single-slot map would silently drop all but the last-recorded
   // level. The capture-session reset keeps the append idempotent per pass.
-  package var hoverHandlers: [RouteID: [PointerHandlerRegistry.HoverHandler]] = [:]
-  package var hoverOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
-  package var wheelHandlers: [RouteID: [PointerHandlerRegistry.Handler]] = [:]
-  package var wheelOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
-  package var wheelStructuralRoutes: [Identity: RouteID] = [:]
+  package var hoverHandlers: [OwnedRoute: [PointerHandlerRegistry.HoverHandler]] = [:]
+  package var hoverOwners: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:]
+  package var wheelHandlers: [OwnedRoute: [PointerHandlerRegistry.Handler]] = [:]
+  package var wheelOwners: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:]
+  package var wheelStructuralRoutes: [Identity: OwnedRoute] = [:]
   /// Latest route recorded per authored site (the registering modifier's
   /// structural identity). A derived (entity-keyed) gesture route changes
   /// value when the entity below the site re-mints; out-of-session record
   /// refreshes then land under a NEW dictionary key while the old entry
   /// stays — this map lets a site's re-registration replace its previous
   /// route instead of accumulating one per generation.
-  package var structuralRoutes: [Identity: RouteID] = [:]
+  package var structuralRoutes: [Identity: OwnedRoute] = [:]
   /// Hover twin of ``structuralRoutes`` — hover routes derive from the same
   /// entity descent, so a churned entity below a surviving hover site needs
   /// the same per-site replacement.
-  package var hoverStructuralRoutes: [Identity: RouteID] = [:]
+  package var hoverStructuralRoutes: [Identity: OwnedRoute] = [:]
 
   package init() {}
 
@@ -265,60 +265,60 @@ package struct PointerNodeRecord: RuntimeNodeRecord {
 
   @MainActor
   package mutating func record(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.Handler
   ) {
     if let structuralKey {
-      if let previousRoute = structuralRoutes[structuralKey], previousRoute != routeID {
+      if let previousRoute = structuralRoutes[structuralKey], previousRoute != route {
         handlers.removeValue(forKey: previousRoute)
         handlerOwners.removeValue(forKey: previousRoute)
       }
-      structuralRoutes[structuralKey] = routeID
+      structuralRoutes[structuralKey] = route
     }
-    handlerOwners[routeID] = .current(identity: routeID.identity)
-    handlers[routeID] = handler
+    handlerOwners[route] = .current(identity: route.identity)
+    handlers[route] = handler
   }
 
   @MainActor
   package mutating func recordHover(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.HoverHandler
   ) {
     if let structuralKey {
-      if let previousRoute = hoverStructuralRoutes[structuralKey], previousRoute != routeID {
+      if let previousRoute = hoverStructuralRoutes[structuralKey], previousRoute != route {
         hoverHandlers.removeValue(forKey: previousRoute)
         hoverOwners.removeValue(forKey: previousRoute)
       }
-      hoverStructuralRoutes[structuralKey] = routeID
+      hoverStructuralRoutes[structuralKey] = route
     }
     // Owner the record under the authored (structural) identity: a derived
     // entity route lives in a re-rooted identity space that subtree-removal
     // prefixes never reach, while the authored site's identity is inside the
     // removable subtree.
-    hoverOwners[routeID] = .current(identity: structuralKey ?? routeID.identity)
-    hoverHandlers[routeID, default: []].append(handler)
+    hoverOwners[route] = .current(identity: structuralKey ?? route.identity)
+    hoverHandlers[route, default: []].append(handler)
   }
   @MainActor
   package mutating func recordWheel(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.Handler
   ) {
     if let structuralKey {
-      if let previousRoute = wheelStructuralRoutes[structuralKey], previousRoute != routeID {
+      if let previousRoute = wheelStructuralRoutes[structuralKey], previousRoute != route {
         wheelHandlers.removeValue(forKey: previousRoute)
         wheelOwners.removeValue(forKey: previousRoute)
       }
-      wheelStructuralRoutes[structuralKey] = routeID
+      wheelStructuralRoutes[structuralKey] = route
     }
     // Owner the record under the authored (structural) identity: a derived
     // entity route lives in a re-rooted identity space that subtree-removal
     // prefixes never reach, while the authored site's identity is inside the
     // removable subtree.
-    wheelOwners[routeID] = .current(identity: structuralKey ?? routeID.identity)
-    wheelHandlers[routeID, default: []].append(handler)
+    wheelOwners[route] = .current(identity: structuralKey ?? route.identity)
+    wheelHandlers[route, default: []].append(handler)
   }
 }
 
@@ -511,8 +511,8 @@ package struct TaskNodeRecord: RuntimeNodeRecord {
     // both records name the same task slot, matching TaskRegistry.restore.
     for (identity, adopted) in departing.registrations {
       var current = registrations[identity] ?? []
-      let currentIDs = Set(current.map { $0.descriptor.typedID })
-      current.append(contentsOf: adopted.filter { !currentIDs.contains($0.descriptor.typedID) })
+      let currentIDs = Set(current.map { $0.descriptor.id })
+      current.append(contentsOf: adopted.filter { !currentIDs.contains($0.descriptor.id) })
       registrations[identity] = current
     }
     owners.merge(departing.owners, uniquingKeysWith: mergeKeepingCurrent)
@@ -533,7 +533,7 @@ package struct TaskNodeRecord: RuntimeNodeRecord {
     owners[identity] = .current(identity: identity)
     var identityRegistrations = registrations[identity] ?? []
     if let index = identityRegistrations.firstIndex(where: {
-      $0.descriptor.typedID == registration.descriptor.typedID
+      $0.descriptor.id == registration.descriptor.id
     }) {
       identityRegistrations[index] = registration
     } else {
@@ -882,27 +882,27 @@ package struct NodeHandlers {
   }
 
   package mutating func recordPointerHandler(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.Handler
   ) {
-    pointer.record(routeID: routeID, structuralKey: structuralKey, handler: handler)
+    pointer.record(route: route, structuralKey: structuralKey, handler: handler)
   }
 
   package mutating func recordPointerHoverHandler(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.HoverHandler
   ) {
-    pointer.recordHover(routeID: routeID, structuralKey: structuralKey, handler: handler)
+    pointer.recordHover(route: route, structuralKey: structuralKey, handler: handler)
   }
 
   package mutating func recordPointerWheelHandler(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.Handler
   ) {
-    pointer.recordWheel(routeID: routeID, structuralKey: structuralKey, handler: handler)
+    pointer.recordWheel(route: route, structuralKey: structuralKey, handler: handler)
   }
 
   package mutating func recordGesture(

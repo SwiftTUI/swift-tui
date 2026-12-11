@@ -124,7 +124,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
             guard keyPress.modifiers.isEmpty else {
               return false
             }
-            let event = keyPress.key
+            let key = keyPress.key
             // Home can reset its own binding even before geometry is published.
             if keyPress.key == .home, let liveScrollPositionRegistry,
               liveScrollPositionRegistry.scrollTo(
@@ -159,7 +159,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
 
             let current = binding.wrappedValue
             var next = current
-            guard applyScrollKey(event, to: &next, targetAxis: targetAxis) else {
+            guard applyScrollKey(key, to: &next, targetAxis: targetAxis) else {
               return false
             }
             // Clamp against the route's live geometry: without this the
@@ -187,14 +187,14 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
           .horizontal
         )
 
-        let rootRouteID = runtimePrimaryRouteID(for: context.identity)
-        // `RouteID` carries the registering node's `ownerNodeID`, so a re-minted
+        let rootRoute = runtimePrimaryRoute(for: context.identity)
+        // `OwnedRoute` carries the registering node's `ownerNodeID`, so a re-minted
         // owner mints a NEW key instead of replacing the previous one. The
         // structural key is the authored site, which lets
         // `PointerNodeRecord.absorbAdopted` retire the site's previous route
         // instead of accumulating one per generation.
         intake.registerPointerHandler(
-          routeID: rootRouteID,
+          route: rootRoute,
           structuralKey: context.identity,
           handler: makeScrollBodyPointerHandler(
             scrollAxes: axes,
@@ -206,9 +206,9 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
 
         let registerIndicatorPointerHandler: (ScrollIndicatorAxis, Identity) -> Void = {
           axis, identity in
-          let routeID = runtimePrimaryRouteID(for: identity)
+          let route = runtimePrimaryRoute(for: identity)
           intake.registerPointerHandler(
-            routeID: routeID,
+            route: route,
             structuralKey: identity,
             handler: makeIndicatorPointerHandler(
               axis: axis,

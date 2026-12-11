@@ -106,13 +106,13 @@ struct AppRuntimeTests {
       host: RecordingTerminalHost(),
       inputReader: ScriptedInputReader(events: [exitKey]),
       signalReader: EmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { _, _, stateContainer in
-        stateContainer.mutate { $0 += 1 }
+      keyHandler: { _, _, sceneStateStore in
+        sceneStateStore.mutate { $0 += 1 }
         return .handled
       },
       exitKeyBindings: ExitKeyBindings([exitKey]),
@@ -257,7 +257,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames >= 2)
+    #expect(result.acquiredFrames >= 2)
 
     let firstFrame = try #require(terminal.frames.first)
     let lastFrame = try #require(terminal.frames.last)
@@ -285,7 +285,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames >= 2)
+    #expect(result.acquiredFrames >= 2)
 
     let firstFrame = try #require(terminal.frames.first)
     let lastFrame = try #require(terminal.frames.last)
@@ -395,7 +395,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -448,7 +448,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -503,7 +503,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -559,7 +559,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -615,7 +615,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -692,7 +692,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -791,7 +791,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -867,7 +867,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -927,7 +927,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -994,7 +994,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1090,7 +1090,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames >= 3)
+    #expect(result.acquiredFrames >= 3)
 
     let firstFrame = try #require(terminal.frames.first)
     let sheetFrame = try #require(
@@ -1121,7 +1121,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
 
     let firstFrame = try #require(terminal.frames.first)
     let secondFrame = try #require(terminal.frames.last)
@@ -1150,7 +1150,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames >= 2)
+    #expect(result.acquiredFrames >= 2)
 
     let lastFrame = try #require(terminal.frames.last)
     #expect(lastFrame.contains("Focus: FirstFocus"))
@@ -1175,7 +1175,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
 
     let lastFrame = try #require(terminal.frames.last)
     #expect(lastFrame.contains("Focus: Geometry/TopRight"))
@@ -1414,7 +1414,7 @@ struct AppRuntimeTests {
 private struct AppRuntimeSceneSelection {
   let identifier: WindowIdentifier
   let rootIdentity: Identity
-  let artifacts: RenderSnapshot
+  let artifacts: RenderResult
 }
 
 @MainActor
@@ -2331,7 +2331,7 @@ private final class ScriptedInputReader: InputReading {
     scriptedEvents = events
   }
 
-  convenience init(events: [KeyEvent]) {
+  convenience init(events: [Key]) {
     self.init(events: events.map { KeyPress($0) })
   }
 

@@ -168,7 +168,7 @@ public enum WebHostRunner {
     sessionName: String,
     resources: SceneSessionResources
   ) async throws -> RunLoopResult<SceneSessionState> {
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: SceneSessionState(),
       invalidationIdentities: [selection.rootIdentity]
     )
@@ -179,7 +179,7 @@ public enum WebHostRunner {
     return try await selection.run(
       sessionName: sessionName,
       resources: resources,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: focusTracker
     )
   }

@@ -16,8 +16,8 @@ struct PointerCallbackRepairRegressionTests {
     let identity = Identity(components: [IdentityComponent(rawValue: "w1h-\(id)")])
     let old = ViewNodeID(rawValue: 1)
     let live = ViewNodeID(rawValue: 2)
-    let route = RouteID(identity: identity, ownerNodeID: old)
-    let fresh = RouteID(identity: identity, ownerNodeID: live)
+    let route = OwnedRoute(identity: identity, ownerNodeID: old)
+    let fresh = OwnedRoute(identity: identity, ownerNodeID: live)
     let wheel = id % 2 == 1
     let calls = RepairCallbackCalls()
 
@@ -47,7 +47,7 @@ struct PointerCallbackRepairRegressionTests {
         install(registry, wheel: wheel, route: fresh, owner: live, calls: calls, recency: 2)
         registry.removeUnpairedGestureFamilyRoutes(pairedIdentities: [], keeping: [live])
         #expect(keys(registry, wheel: wheel) == [fresh])
-        dispatch(registry, wheel: wheel, route: RouteID(identity: identity))
+        dispatch(registry, wheel: wheel, route: OwnedRoute(identity: identity))
         #expect(calls.count == 1)
         #expect(oldCalls.count == 0)
       case 3:
@@ -57,13 +57,13 @@ struct PointerCallbackRepairRegressionTests {
         try #require(count(registry, wheel: wheel) == 2)
         registry.removeUnpairedGestureFamilyRoutes(pairedIdentities: [], keeping: [live])
         #expect(keys(registry, wheel: wheel) == [fresh])
-        dispatch(registry, wheel: wheel, route: RouteID(identity: identity))
+        dispatch(registry, wheel: wheel, route: OwnedRoute(identity: identity))
         #expect(calls.count == 1)
       case 4:
         // w1h009 / w1h010: recognizer identity isolation (replaces the
         // unauthorable two-kind scenarios; RouteKind has one case).
         let paired = identity.child(IdentityComponent(rawValue: "paired"))
-        let pairedRoute = RouteID(identity: paired, ownerNodeID: old)
+        let pairedRoute = OwnedRoute(identity: paired, ownerNodeID: old)
         install(registry, wheel: wheel, route: route, owner: old, calls: calls)
         install(registry, wheel: wheel, route: pairedRoute, owner: old, calls: calls)
         registry.removeUnpairedGestureFamilyRoutes(pairedIdentities: [paired], keeping: [])
@@ -89,8 +89,8 @@ struct PointerCallbackRepairRegressionTests {
           record.hoverOwners[route] = owner
         }
         record.rehomeAdoptedOwners(from: old, to: live)
-        registry.restoreWheel(record.wheelHandlers, ownersByRouteID: record.wheelOwners)
-        registry.restoreHover(record.hoverHandlers, ownersByRouteID: record.hoverOwners)
+        registry.restoreWheel(record.wheelHandlers, ownersByRoute: record.wheelOwners)
+        registry.restoreHover(record.hoverHandlers, ownersByRoute: record.hoverOwners)
         registry.removeUnpairedGestureFamilyRoutes(pairedIdentities: [], keeping: [live])
         #expect(keys(registry, wheel: wheel) == [route])
         dispatch(registry, wheel: wheel, route: route)
@@ -142,19 +142,19 @@ struct PointerCallbackRepairRegressionTests {
             return .claimed
           }
         ],
-        ownersByRouteID: [route: .init(viewNodeID: id == 19 ? old : live, identity: identity)],
+        ownersByRoute: [route: .init(viewNodeID: id == 19 ? old : live, identity: identity)],
         structuralRoutes: id == 20 ? [identity: route] : [:]
       )
       registry.removeUnpairedGestureFamilyRoutes(pairedIdentities: [], keeping: [live])
       #expect(registry.snapshot().keys.contains(route))
-      let result = registry.dispatch(routeID: route, event: wheelEvent)
+      let result = registry.dispatch(route: route, event: wheelEvent)
       #expect(result == .claimed)
       #expect(calls.count == 1)
     }
   }
 
   private func install(
-    _ registry: PointerHandlerRegistry, wheel: Bool, route: RouteID,
+    _ registry: PointerHandlerRegistry, wheel: Bool, route: OwnedRoute,
     owner: ViewNodeID?, calls: RepairCallbackCalls, recency: UInt64 = 1,
     structural: Identity? = nil, levels: Int = 1
   ) {
@@ -169,27 +169,27 @@ struct PointerCallbackRepairRegressionTests {
         return .ignored
       }
       registry.restoreWheel(
-        [route: Array(repeating: callback, count: levels)], ownersByRouteID: owners,
+        [route: Array(repeating: callback, count: levels)], ownersByRoute: owners,
         recency: recency
       )
     } else {
       let callback: PointerHandlerRegistry.HoverHandler = { _ in calls.count += 1 }
       registry.restoreHover(
-        [route: Array(repeating: callback, count: levels)], ownersByRouteID: owners,
+        [route: Array(repeating: callback, count: levels)], ownersByRoute: owners,
         recency: recency
       )
     }
   }
 
   private func installCapturedOwner(
-    _ registry: PointerHandlerRegistry, wheel: Bool, route: RouteID, owner: ViewNodeID
+    _ registry: PointerHandlerRegistry, wheel: Bool, route: OwnedRoute, owner: ViewNodeID
   ) -> RepairCallbackCalls {
     let calls = RepairCallbackCalls()
     install(registry, wheel: wheel, route: route, owner: owner, calls: calls, levels: 2)
     return calls
   }
 
-  private func keys(_ registry: PointerHandlerRegistry, wheel: Bool) -> Set<RouteID> {
+  private func keys(_ registry: PointerHandlerRegistry, wheel: Bool) -> Set<OwnedRoute> {
     wheel ? Set(registry.snapshotWheel().keys) : Set(registry.snapshotHover().keys)
   }
 
@@ -199,11 +199,11 @@ struct PointerCallbackRepairRegressionTests {
       : registry.snapshotHover().values.reduce(0) { $0 + $1.count }
   }
 
-  private func dispatch(_ registry: PointerHandlerRegistry, wheel: Bool, route: RouteID) {
+  private func dispatch(_ registry: PointerHandlerRegistry, wheel: Bool, route: OwnedRoute) {
     if wheel {
-      registry.dispatch(routeID: route, event: wheelEvent)
+      registry.dispatch(route: route, event: wheelEvent)
     } else {
-      registry.dispatchHover(routeID: route, phase: .exited)
+      registry.dispatchHover(route: route, phase: .exited)
     }
   }
 

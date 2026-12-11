@@ -115,7 +115,7 @@
       let loop = RunLoop(
         rootIdentity: identity, host: surface,
         terminalInputReader: InjectedTerminalInputReader(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
         focusTracker: FocusTracker(invalidationIdentities: [identity]),
         proposal: .init(width: 40, height: 6)
       ) { _, _ in HotReloadHost(session: session) }

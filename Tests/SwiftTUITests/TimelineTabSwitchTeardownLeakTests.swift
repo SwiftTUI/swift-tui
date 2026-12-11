@@ -142,7 +142,7 @@ private final class TimelineTabLeakHarness {
       inputReader: TimelineTabLeakEmptyKeyReader(),
       signalReader: TimelineTabLeakEmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       proposal: .init(width: size.width, height: size.height),
       viewBuilder: { _, _ in TimelineTabLeakFixture() }

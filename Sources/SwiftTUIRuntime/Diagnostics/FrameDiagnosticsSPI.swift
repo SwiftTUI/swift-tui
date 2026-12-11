@@ -37,7 +37,7 @@ extension FrameDiagnosticWork {
 
 /// SPI snapshot of the plan-2026-08-11-004 branching-factor counters for
 /// external harnesses: TermUIPerf's cold benchmark lane (plan 2026-08-11-005)
-/// reads its work census off the public one-shot `RenderSnapshot`, and these
+/// reads its work census off the public one-shot `RenderResult`, and these
 /// counters are otherwise package-internal. A mirror rather than an exposure
 /// of `LayoutBranchingMetrics`: the public work surface stays frozen and the
 /// package type stays free to move.
@@ -68,7 +68,7 @@ extension FrameDiagnosticWork {
 /// SPI mirror of the committed-value anchor-projection walk tallies
 /// (serve-path plan 2026-08-12-003 counters), same contract as
 /// ``LayoutBranchingCounterSnapshot``: the cold bench lane reads its work
-/// census off the one-shot `RenderSnapshot`, and the package type stays
+/// census off the one-shot `RenderResult`, and the package type stays
 /// free to move.
 @_spi(Runners) public struct LifetimeAnchorCounterSnapshot: Equatable, Sendable {
   public let nodesWalked: Int

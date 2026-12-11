@@ -183,7 +183,7 @@ private final class CohortHarness {
       host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: 24, height: 70),
       viewBuilder: { _, _ in CohortFixture(count: count, ledger: ledger) }

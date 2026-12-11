@@ -38,7 +38,7 @@ public struct PointerHoverModifier: IterativePrimitiveViewModifier, Sendable {
       // conditional branches, so a branch flip at a stable `.id` would re-key
       // the route and fabricate a fresh enter instead of continuing the hover.
       let routeIdentity = gestureRouteIdentity(for: node)
-      let routeID = runtimePrimaryRouteID(for: routeIdentity)
+      let route = runtimePrimaryRoute(for: routeIdentity)
       // Restore the imperative authoring scope when dispatching, matching
       // `Button`/`onKeyPress`: without it a `@State` mutation inside the hover
       // handler is not attributed to an owner node, so it never schedules a frame
@@ -48,7 +48,7 @@ public struct PointerHoverModifier: IterativePrimitiveViewModifier, Sendable {
         preferringSnapshot: stateOwnerScope
       )
       intake.registerPointerHoverHandler(
-        routeID: routeID,
+        route: route,
         structuralKey: node.identity,
         handler: action
       )

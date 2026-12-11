@@ -1342,7 +1342,7 @@ extension FrameworkStressAccessibilityFocusTests {
       inputReader: StressAF025EmptyKeyReader(),
       signalReader: StressAF025EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       proposal: .init(width: 48, height: 7),
       viewBuilder: { _, _ in StressAF025Fixture() }

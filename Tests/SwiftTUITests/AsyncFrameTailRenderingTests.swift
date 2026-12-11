@@ -34,7 +34,7 @@ struct AsyncFrameTailRenderingTests {
   func tableRetainsWidthsAcrossFrames(rowCount: Int, wideRow: Int) async throws {
     let identity = testIdentity("AsyncTableColumnWidths")
     let terminal = AsyncFrameTailTerminalHost(size: .init(width: 48, height: 10))
-    let state = StateContainer(initialState: 0, invalidationIdentities: [identity])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [identity])
     let renderer = DefaultRenderer()
     let loop = RunLoop(
       rootIdentity: identity,
@@ -42,7 +42,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: state,
+      sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       proposal: terminal.proposal,
       viewBuilder: { selected, _ in
@@ -128,7 +128,7 @@ struct AsyncFrameTailRenderingTests {
     let inputReader = InjectedTerminalInputReader()
     let terminal = AsyncFrameTailTerminalHost()
     let lifecycleRecorder = AsyncFrameTailLifecycleRecorder()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -138,11 +138,11 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
+      keyHandler: { keyPress, _, sceneStateStore in
         if keyPress == KeyPress(.character("i")) {
-          stateContainer.mutate { value in
+          sceneStateStore.mutate { value in
             value += 1
           }
           return .handled
@@ -207,7 +207,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -246,7 +246,7 @@ struct AsyncFrameTailRenderingTests {
     )
     #expect(terminal.frames.last?.contains("phase 0 count 0") == true)
 
-    runLoop.stateContainer.mutate { phase in
+    runLoop.sceneStateStore.mutate { phase in
       phase = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -325,7 +325,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -354,7 +354,7 @@ struct AsyncFrameTailRenderingTests {
         gate.beforeRaster()
       })
     )
-    runLoop.stateContainer.mutate { phase in
+    runLoop.sceneStateStore.mutate { phase in
       phase = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -421,7 +421,7 @@ struct AsyncFrameTailRenderingTests {
     let inputReader = InjectedTerminalInputReader()
     let terminal = AsyncFrameTailTerminalHost()
     let lifecycleRecorder = AsyncFrameTailLifecycleRecorder()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -431,11 +431,11 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
+      keyHandler: { keyPress, _, sceneStateStore in
         if keyPress == KeyPress(.character("i")) {
-          stateContainer.mutate { value in
+          sceneStateStore.mutate { value in
             value += 1
           }
           return .handled
@@ -501,7 +501,7 @@ struct AsyncFrameTailRenderingTests {
     let inputReader = InjectedTerminalInputReader()
     let terminal = AsyncFrameTailTerminalHost()
     let lifecycleRecorder = AsyncFrameTailLifecycleRecorder()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -511,11 +511,11 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
+      keyHandler: { keyPress, _, sceneStateStore in
         if keyPress == KeyPress(.character("i")) {
-          stateContainer.mutate { value in
+          sceneStateStore.mutate { value in
             value += 1
           }
           return .handled
@@ -623,7 +623,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -682,7 +682,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       keyHandler: { keyPress, _, _ in
         if keyPress == KeyPress(.character("c"), modifiers: .ctrl) {
@@ -1259,7 +1259,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1374,7 +1374,7 @@ struct AsyncFrameTailRenderingTests {
     let terminal = AsyncFrameTailTerminalHost(
       size: .init(width: 96, height: 12)
     )
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 1,
       invalidationIdentities: [rootIdentity]
     )
@@ -1384,7 +1384,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: terminal.proposal,
       viewBuilder: { columnCount, _ in
@@ -1399,7 +1399,7 @@ struct AsyncFrameTailRenderingTests {
     try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
     #expect(terminal.frames.last?.contains("column 0") == true)
 
-    stateContainer.replace(with: 2)
+    sceneStateStore.replace(with: 2)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
 
@@ -1525,7 +1525,7 @@ struct AsyncFrameTailRenderingTests {
     defer {
       try? FileManager.default.removeItem(at: diagnosticsURL)
     }
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1535,11 +1535,11 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
+      keyHandler: { keyPress, _, sceneStateStore in
         if keyPress == KeyPress(.character("i")) {
-          stateContainer.mutate { value in
+          sceneStateStore.mutate { value in
             value += 1
           }
           return .handled
@@ -1588,7 +1588,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(result.finalState == 3)
-    #expect((3...4).contains(result.renderedFrames))
+    #expect((3...4).contains(result.acquiredFrames))
     let value1Index = terminal.frames.firstIndex { $0.contains("value 1") }
     let value2Index = terminal.frames.firstIndex { $0.contains("value 2") }
     let value3Index = terminal.frames.firstIndex { $0.contains("value 3") }
@@ -1631,7 +1631,7 @@ struct AsyncFrameTailRenderingTests {
     defer {
       try? FileManager.default.removeItem(at: diagnosticsURL)
     }
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1641,11 +1641,11 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
+      keyHandler: { keyPress, _, sceneStateStore in
         if keyPress == KeyPress(.character("i")) {
-          stateContainer.mutate { value in
+          sceneStateStore.mutate { value in
             value += 1
           }
           return .handled
@@ -1679,13 +1679,13 @@ struct AsyncFrameTailRenderingTests {
     }
     await workerGate.waitUntilBlocked()
 
-    stateContainer.replace(with: 1)
+    sceneStateStore.replace(with: 1)
     try await waitUntil {
       runLoop.renderSuspensionDiagnostics.isSuspended
     }
     #expect(terminal.frames.contains { $0.contains("value 1") } == false)
 
-    stateContainer.replace(with: 2)
+    sceneStateStore.replace(with: 2)
     try await waitUntil {
       runLoop.cancelledRenderCount >= 1
     }
@@ -1704,7 +1704,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(result.finalState == 2)
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(terminal.frames.contains { $0.contains("value 1") } == false)
     #expect(terminal.frames.last?.contains("value 2") == true)
 
@@ -1735,7 +1735,7 @@ struct AsyncFrameTailRenderingTests {
     defer {
       try? FileManager.default.removeItem(at: diagnosticsURL)
     }
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1745,7 +1745,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: terminal.proposal,
       viewBuilder: { value, _ in
@@ -1769,7 +1769,7 @@ struct AsyncFrameTailRenderingTests {
     }
     await workerGate.waitUntilBlocked()
 
-    stateContainer.replace(with: 1)
+    sceneStateStore.replace(with: 1)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
     workerGate.release()
@@ -1801,7 +1801,7 @@ struct AsyncFrameTailRenderingTests {
     defer {
       try? FileManager.default.removeItem(at: diagnosticsURL)
     }
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1811,7 +1811,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       keyHandler: { keyPress, _, _ in
         if keyPress == KeyPress(.character("c"), modifiers: .ctrl) {
@@ -1843,13 +1843,13 @@ struct AsyncFrameTailRenderingTests {
     }
     await workerGate.waitUntilBlocked()
 
-    stateContainer.replace(with: 1)
+    sceneStateStore.replace(with: 1)
     try await waitUntil {
       runLoop.renderSuspensionDiagnostics.isSuspended
     }
     #expect(terminal.frames.contains { $0.contains("value 1") } == false)
 
-    stateContainer.replace(with: 2)
+    sceneStateStore.replace(with: 2)
     try await waitUntil {
       runLoop.scheduler.hasPendingFrame(at: .now())
     }
@@ -1868,7 +1868,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(result.finalState == 2)
-    #expect(result.renderedFrames == 3)
+    #expect(result.acquiredFrames == 3)
     #expect(runLoop.cancelledRenderCount == 0)
     let value1Index = terminal.frames.firstIndex { $0.contains("value 1") }
     let value2Index = terminal.frames.firstIndex { $0.contains("value 2") }
@@ -1906,7 +1906,7 @@ struct AsyncFrameTailRenderingTests {
     let writes = DropReaderBindings()
     let inputReader = InjectedTerminalInputReader()
     let terminal = AsyncFrameTailTerminalHost()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1916,7 +1916,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: scheduler,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: terminal.proposal,
       viewBuilder: { value, _ in
@@ -1944,7 +1944,7 @@ struct AsyncFrameTailRenderingTests {
     if disjointReaders {
       try #require(writes.left).wrappedValue = 1
     } else {
-      stateContainer.replace(with: 1)
+      sceneStateStore.replace(with: 1)
       scheduler.requestInvalidation(of: [rootIdentity])
     }
     let firstIdentities = scheduler.pendingInvalidatedIdentities
@@ -1973,7 +1973,7 @@ struct AsyncFrameTailRenderingTests {
     if disjointReaders {
       try #require(writes.right).wrappedValue = 1
     } else {
-      stateContainer.replace(with: 2)
+      sceneStateStore.replace(with: 2)
       scheduler.requestInvalidation(of: [rootIdentity])
     }
     let newerIdentities = scheduler.pendingInvalidatedIdentities
@@ -1995,7 +1995,7 @@ struct AsyncFrameTailRenderingTests {
       #expect(terminal.frames.last?.contains("left 1") == true)
       #expect(terminal.frames.last?.contains("right 1") == true)
     } else {
-      #expect(stateContainer.state == 2)
+      #expect(sceneStateStore.state == 2)
       #expect(terminal.frames.contains { $0.contains("visual 1") } == false)
       #expect(terminal.frames.last?.contains("visual 2") == true)
     }
@@ -2031,7 +2031,7 @@ struct AsyncFrameTailRenderingTests {
 
     let inputReader = InjectedTerminalInputReader()
     let terminal = AsyncFrameTailTerminalHost()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -2041,11 +2041,11 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
+      keyHandler: { keyPress, _, sceneStateStore in
         if keyPress == KeyPress(.character("i")) {
-          stateContainer.mutate { value in
+          sceneStateStore.mutate { value in
             value += 1
           }
           return .handled
@@ -2076,7 +2076,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(terminal.frames.contains { $0.contains("visual 0") })
 
-    stateContainer.replace(with: 1)
+    sceneStateStore.replace(with: 1)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     let eventPump = RunLoop<Int, AsyncSkippedStableInteractionVisualOnlyView>.EventPump(
       stream: AsyncStream { continuation in
@@ -2100,7 +2100,7 @@ struct AsyncFrameTailRenderingTests {
     }
     #expect(terminal.frames.contains { $0.contains("visual 1") } == false)
 
-    stateContainer.replace(with: 2)
+    sceneStateStore.replace(with: 2)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     try await waitUntil {
       runLoop.scheduler.hasPendingFrame(at: .now())
@@ -2111,7 +2111,7 @@ struct AsyncFrameTailRenderingTests {
     }
 
     #expect(acquiredFrames == 2)
-    #expect(stateContainer.state == 2)
+    #expect(sceneStateStore.state == 2)
     #expect(terminal.frames.contains { $0.contains("visual 1") } == false)
     #expect(terminal.frames.last?.contains("visual 2") == true)
 
@@ -2144,7 +2144,7 @@ struct AsyncFrameTailRenderingTests {
 
     let inputReader = InjectedTerminalInputReader()
     let terminal = AsyncFrameTailTerminalHost()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -2154,7 +2154,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: terminal.proposal,
       viewBuilder: { value, _ in
@@ -2178,7 +2178,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(terminal.frames.contains { $0.contains("visual 0") })
 
-    stateContainer.replace(with: 1)
+    sceneStateStore.replace(with: 1)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     let eventPump = RunLoop<Int, AsyncSkippedVisualOnlyView>.EventPump(
       stream: AsyncStream { continuation in
@@ -2202,7 +2202,7 @@ struct AsyncFrameTailRenderingTests {
     }
     #expect(terminal.frames.contains { $0.contains("visual 1") } == false)
 
-    stateContainer.replace(with: 2)
+    sceneStateStore.replace(with: 2)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     try await waitUntil {
       runLoop.scheduler.hasPendingFrame(at: .now())
@@ -2213,7 +2213,7 @@ struct AsyncFrameTailRenderingTests {
     }
 
     #expect(acquiredFrames == 3)
-    #expect(stateContainer.state == 2)
+    #expect(sceneStateStore.state == 2)
     let value1Index = terminal.frames.firstIndex { $0.contains("visual 1") }
     let value2Index = terminal.frames.firstIndex { $0.contains("visual 2") }
     #expect(value1Index != nil)
@@ -2252,7 +2252,7 @@ struct AsyncFrameTailRenderingTests {
     defer {
       try? FileManager.default.removeItem(at: diagnosticsURL)
     }
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -2262,7 +2262,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: terminal.proposal,
       viewBuilder: { value, _ in
@@ -2291,14 +2291,14 @@ struct AsyncFrameTailRenderingTests {
       await workerGate.waitUntilBlocked()
 
       withAnimation(.linear(duration: .milliseconds(400))) {
-        stateContainer.replace(with: 1)
+        sceneStateStore.replace(with: 1)
       }
       try await waitUntil {
         runLoop.renderSuspensionDiagnostics.isSuspended
       }
       #expect(terminal.frames.contains { $0.contains("value 1") } == false)
 
-      stateContainer.replace(with: 2)
+      sceneStateStore.replace(with: 2)
       try await waitUntil {
         runLoop.cancelledRenderCount >= 1
       }
@@ -2474,7 +2474,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: AsyncFrameHeadAbortScaffoldState(),
         invalidationIdentities: [rootIdentity]
       ),
@@ -2535,7 +2535,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: AsyncFrameHeadAbortScaffoldState(),
         invalidationIdentities: [rootIdentity]
       ),
@@ -2588,7 +2588,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: AsyncFrameHeadAbortScaffoldState(),
         invalidationIdentities: [rootIdentity]
       ),
@@ -2655,7 +2655,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -2693,7 +2693,7 @@ struct AsyncFrameTailRenderingTests {
       gate.release()
     }
 
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -2736,7 +2736,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -2829,7 +2829,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -2859,7 +2859,7 @@ struct AsyncFrameTailRenderingTests {
       gate.release()
     }
 
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -2897,7 +2897,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -2934,7 +2934,7 @@ struct AsyncFrameTailRenderingTests {
       gate.release()
     }
 
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -2985,7 +2985,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3007,7 +3007,7 @@ struct AsyncFrameTailRenderingTests {
       runLoop.routingSemanticSnapshot.interactionRegions.first { region in
         // Pairing (not exact) match: the snapshot's region carries the minting
         // node's `ownerNodeID`; the test addresses it by identity + kind.
-        region.routeID.key == primaryRouteID(for: buttonIdentity).key
+        region.route.id == primaryRoute(for: buttonIdentity).id
       }?.rect
     )
     let clickLocation = asyncFrameHeadCenterPoint(of: buttonRect)
@@ -3024,7 +3024,7 @@ struct AsyncFrameTailRenderingTests {
     }
 
     recorder.reset()
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -3066,7 +3066,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3110,7 +3110,7 @@ struct AsyncFrameTailRenderingTests {
     }
 
     recorder.reset()
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -3155,7 +3155,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3186,7 +3186,7 @@ struct AsyncFrameTailRenderingTests {
     }
 
     recorder.reset()
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -3226,7 +3226,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3248,7 +3248,7 @@ struct AsyncFrameTailRenderingTests {
     #expect(runLoop.focusTracker.currentFocusIdentity != nil)
 
     recorder.reset()
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     let draft = renderer.prepareFrameHeadForCancellationTesting(
@@ -3273,7 +3273,7 @@ struct AsyncFrameTailRenderingTests {
       )
     )
 
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 0
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -3284,7 +3284,7 @@ struct AsyncFrameTailRenderingTests {
     #expect(!recorder.events.contains("task:revealed"))
 
     recorder.reset()
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -3313,7 +3313,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3412,7 +3412,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: AsyncFrameHeadAbortScaffoldState(),
         invalidationIdentities: [rootIdentity]
       ),
@@ -3713,7 +3713,7 @@ struct AsyncFrameTailRenderingTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3730,7 +3730,7 @@ struct AsyncFrameTailRenderingTests {
     let initialTerminalFrameCount = terminal.frames.count
     let initialLiveIdentities = renderer.visitedIdentitySnapshot()
 
-    runLoop.stateContainer.mutate { value in
+    runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     let draft = renderer.prepareFrameHeadForCancellationTesting(
@@ -4960,7 +4960,7 @@ extension SwiftTUIRuntime.RunLoop {
   fileprivate func currentView() -> ScopedBuilder<Content> {
     viewBuilder(
       (
-        state: stateContainer.state,
+        state: sceneStateStore.state,
         focusedIdentity: focusTracker.currentFocusIdentity
       )
     )
@@ -5190,7 +5190,7 @@ struct DeepHostedRowFrameTailCanaryTests {
     let rootIdentity = testIdentity("DeepHostedRowCanaryRoot")
     let renderer = DefaultRenderer()
     let terminal = AsyncFrameTailTerminalHost(size: .init(width: 60, height: 16))
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 1,
       invalidationIdentities: [rootIdentity]
     )
@@ -5200,7 +5200,7 @@ struct DeepHostedRowFrameTailCanaryTests {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: terminal.proposal,
       viewBuilder: { generation, _ in
@@ -5216,7 +5216,7 @@ struct DeepHostedRowFrameTailCanaryTests {
     // Generation 2 changes only an accessibility label deep inside each row —
     // geometry-stable, so placement is reused and the metadata sync leg walks
     // the whole authored subtree.
-    stateContainer.replace(with: 2)
+    sceneStateStore.replace(with: 2)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
 

@@ -246,7 +246,7 @@ struct PipelineContractTests {
       host: surface,
       terminalInputReader: EmptyPipelineContractInputReader(),
       signalReader: EmptyPipelineContractSignalReader(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker
     ) { _, _ in
       PipelineContractSemanticHostView()
@@ -278,7 +278,7 @@ struct PipelineContractTests {
   @Test("focus convergence uses current semantic snapshot after target churn")
   func focusConvergenceUsesCurrentSemanticSnapshotAfterTargetChurn() throws {
     let rootIdentity = testIdentity("PipelineContractDefaultFocusRoot")
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: PipelineContractFocusState(showsSecond: true),
       invalidationIdentities: [rootIdentity]
     )
@@ -289,13 +289,13 @@ struct PipelineContractTests {
       host: surface,
       terminalInputReader: EmptyPipelineContractInputReader(),
       signalReader: EmptyPipelineContractSignalReader(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: focusTracker
     ) { state, _ in
       PipelineContractDefaultFocusView(showsSecond: state.showsSecond)
     }
 
-    stateContainer.invalidator = runLoop.scheduler
+    sceneStateStore.invalidator = runLoop.scheduler
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var acquiredFrames = 0
@@ -306,7 +306,7 @@ struct PipelineContractTests {
       runLoop.routingSemanticSnapshot.focusRegions.map(\.identity)
         .contains(testIdentity("PipelineContractFocus", "Second")))
 
-    stateContainer.replace(with: PipelineContractFocusState(showsSecond: false))
+    sceneStateStore.replace(with: PipelineContractFocusState(showsSecond: false))
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let focusRegionIDs = runLoop.routingSemanticSnapshot.focusRegions.map(\.identity)
@@ -509,7 +509,7 @@ struct PipelineContractTests {
       rootIdentity: rootIdentity,
       host: PipelineContractSemanticSurface(),
       terminalInputReader: EmptyPipelineContractInputReader(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity])
     ) { _, _ in
       Text("Ready")

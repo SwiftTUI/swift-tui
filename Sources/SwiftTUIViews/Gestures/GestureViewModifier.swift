@@ -184,14 +184,14 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
       // preserves an `isActive` recognizer across rebuilds — so the
       // recognizer resolved here on one resolve may end up being kept
       // across the next, and we must route events to whichever wins.
-      let routeID = runtimePrimaryRouteID(for: routeIdentity)
+      let route = runtimePrimaryRoute(for: routeIdentity)
       // Dispatch through the LIVE registry, not this frame's draft: the draft
       // is discarded at commit while this closure outlives it, and the live
       // entry can later differ from what the draft authored (see
       // `ResolveContext.liveGestureRegistry`).
       let gestureRegistryRef = context.liveGestureRegistry ?? gestureRegistry
       let handlerIdentity = routeIdentity
-      pointerRegistry.register(routeID: routeID, structuralKey: node.identity) { event in
+      pointerRegistry.register(route: route, structuralKey: node.identity) { event in
         guard let current = gestureRegistryRef.recognizer(for: handlerIdentity) else {
           return .ignored
         }

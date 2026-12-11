@@ -16,7 +16,7 @@ extension ActionScope where Self: View & Sendable {
   @MainActor
   public func keyCommand(
     _ description: String,
-    key: KeyEvent,
+    key: Key,
     modifiers: EventModifiers,
     isEnabled: Bool = true,
     action: @escaping @MainActor @Sendable () -> Void

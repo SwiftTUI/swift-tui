@@ -29,7 +29,7 @@ struct DeclaredStateOwnershipTests {
     _ view: V,
     with renderer: DefaultRenderer = DefaultRenderer(),
     invalidating invalidated: Set<Identity> = []
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     renderer.render(
       view,
       context: .init(identity: root, invalidatedIdentities: invalidated),
@@ -37,11 +37,11 @@ struct DeclaredStateOwnershipTests {
     )
   }
 
-  private func text(_ snapshot: RenderSnapshot) -> String {
+  private func text(_ snapshot: RenderResult) -> String {
     snapshot.rasterSurface.lines.joined(separator: "|")
   }
 
-  private func duplicateClaims(_ snapshot: RenderSnapshot) -> [RuntimeIssue] {
+  private func duplicateClaims(_ snapshot: RenderResult) -> [RuntimeIssue] {
     snapshot.diagnostics.runtime.issues.filter { $0.typedCode == .State.duplicateSlotClaim }
   }
 

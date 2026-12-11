@@ -74,7 +74,7 @@ struct MenuStyleFallbackTests {
   }
 }
 
-private func missingRouteIssues(in frame: RenderSnapshot) -> [RuntimeIssue] {
+private func missingRouteIssues(in frame: RenderResult) -> [RuntimeIssue] {
   frame.diagnostics.runtime.issues.filter { $0.typedCode == .Style.missingRequiredRoute }
 }
 

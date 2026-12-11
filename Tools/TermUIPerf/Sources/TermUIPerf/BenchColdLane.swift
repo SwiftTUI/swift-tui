@@ -138,7 +138,7 @@ enum BenchColdLane {
       let root = scenario.makeColdRoot()
       let renderer = DefaultRenderer()
       let start = monotonicSeconds()
-      let snapshot: RenderSnapshot
+      let result: RenderResult
       let textLineVisits: Int?
 
       // Measure text line visits if the member has the corresponding toggle
@@ -147,15 +147,15 @@ enum BenchColdLane {
         let measured = TextRasterWorkProbe.measure {
           renderer.render(root, proposal: proposal)
         }
-        snapshot = measured.result
+        result = measured.result
         textLineVisits = measured.textLineVisits
       } else {
-        snapshot = renderer.render(root, proposal: proposal)
+        result = renderer.render(root, proposal: proposal)
         textLineVisits = nil
       }
       let elapsedMs = (monotonicSeconds() - start) * 1000
 
-      var counters = coldCounters(from: snapshot)
+      var counters = coldCounters(from: result)
       counters.textLineVisits = textLineVisits
       if let canonical {
         guard counters == canonical else {
@@ -173,7 +173,7 @@ enum BenchColdLane {
         firstRenderMs = elapsedMs
       } else if iteration > 1 + discardedWarmupIterations {
         renderTimes.append(elapsedMs)
-        if let timings = snapshot.diagnostics.timing.phaseTimings {
+        if let timings = result.diagnostics.timing.phaseTimings {
           phaseTimes.append(timings)
         }
       }
@@ -196,11 +196,11 @@ enum BenchColdLane {
   /// pipeline already returns — nothing is re-instrumented (plan mechanism
   /// point 2).
   @MainActor
-  static func coldCounters(from snapshot: RenderSnapshot) -> PerfDeterministicCounters {
-    let work = snapshot.diagnostics.work
-    let counts = snapshot.diagnostics.counts
+  static func coldCounters(from result: RenderResult) -> PerfDeterministicCounters {
+    let work = result.diagnostics.work
+    let counts = result.diagnostics.counts
     let branching = work.layoutBranchingCounters
-    let rasterImageAttachments = snapshot.rasterSurface.imageAttachments.count
+    let rasterImageAttachments = result.rasterSurface.imageAttachments.count
     return PerfDeterministicCounters(
       committedFrames: 1,
       answeredInputs: 0,
@@ -211,7 +211,7 @@ enum BenchColdLane {
       // Preserve absence for non-image scenarios. The still-image baseline's
       // value 1 becomes `stale` if image resolution ever silently disappears.
       rasterImageAttachments: rasterImageAttachments > 0 ? rasterImageAttachments : nil,
-      presentCells: rasterizedCells(snapshot.rasterSurface),
+      presentCells: rasterizedCells(result.rasterSurface),
       builtinContainerMeasures: branching.builtinContainerMeasures,
       builtinChildMeasureRequests: branching.builtinChildMeasureRequests,
       builtinChildMeasureRequestsProbe: branching.builtinChildMeasureRequestsProbe,

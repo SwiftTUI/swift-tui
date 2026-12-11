@@ -394,7 +394,7 @@ private func makeHandoffRunLoop(
     ),
     terminalInputReader: HandoffInputReader(recorder: recorder),
     scheduler: scheduler,
-    stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+    sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
     focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
     environmentValues: environmentValues,
     viewBuilder: { _, _ in Text("handoff") }

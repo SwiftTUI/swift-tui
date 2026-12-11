@@ -562,12 +562,14 @@ struct SwiftUISurfaceTests {
     #expect(counters.taskCount == 0)
     #expect(resolved.lifecycleMetadata.appearHandlerIDs == ["Root#appear[0]"])
     #expect(resolved.lifecycleMetadata.disappearHandlerIDs == ["Root#disappear[0]"])
-    #expect(resolved.lifecycleMetadata.tasks == [.init(id: "Root#task", priority: .high)])
+    #expect(
+      resolved.lifecycleMetadata.tasks.map(\.labelOnly)
+        == [.init(id: "Root#task", priority: .high)])
     #expect(lifecycleRegistry.appearHandler(for: "Root#appear[0]") != nil)
     #expect(lifecycleRegistry.disappearHandler(for: "Root#disappear[0]") != nil)
 
     let taskRegistration = try #require(taskRegistry.registration(for: testIdentity("Root")))
-    #expect(taskRegistration.descriptor == TaskDescriptor(id: "Root#task", priority: .high))
+    #expect([taskRegistration.descriptor] == resolved.lifecycleMetadata.tasks)
 
     await MainActor.run {
       lifecycleRegistry.appearHandler(for: "Root#appear[0]")?()
@@ -624,7 +626,7 @@ struct SwiftUISurfaceTests {
     #expect(box.events.isEmpty)
     #expect(initialArtifacts.commitEffects.lifecycle.map(\.identity) == [testIdentity("Root")])
     #expect(
-      initialArtifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
+      initialArtifacts.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .change(handlerIDs: ["Root#change[0]"])
       ]
     )
@@ -647,7 +649,7 @@ struct SwiftUISurfaceTests {
 
     #expect(updatedArtifacts.commitEffects.lifecycle.map(\.identity) == [testIdentity("Root")])
     #expect(
-      updatedArtifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
+      updatedArtifacts.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .change(handlerIDs: ["Root#change[0]"])
       ]
     )
@@ -805,7 +807,7 @@ struct SwiftUISurfaceTests {
 
     #expect(artifacts.commitEffects.lifecycle.map(\.identity) == [testIdentity("Root")])
     #expect(
-      artifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
+      artifacts.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .change(handlerIDs: ["Root#change[0]"])
       ]
     )
@@ -844,7 +846,7 @@ struct SwiftUISurfaceTests {
     #expect(
       hidden.lifecycleMetadata.appearHandlerIDs == ["Root/Group[0]/false/Group[0]#appear[0]"])
     #expect(
-      shown.lifecycleMetadata.tasks
+      shown.lifecycleMetadata.tasks.map(\.labelOnly)
         == [
           .init(
             id: "Root/Group[0]/true/Group[0]#task[id:Swift.String]",
@@ -852,7 +854,7 @@ struct SwiftUISurfaceTests {
           )
         ])
     #expect(
-      hidden.lifecycleMetadata.tasks
+      hidden.lifecycleMetadata.tasks.map(\.labelOnly)
         == [
           .init(
             id: "Root/Group[0]/false/Group[0]#task[id:Swift.String]",
@@ -898,7 +900,7 @@ struct SwiftUISurfaceTests {
     let rowIdentity = testIdentity("Root", "VStack[0]", "true", "VStack[0]")
     #expect(shownArtifacts.commitEffects.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
     #expect(
-      shownArtifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
+      shownArtifacts.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .appear(handlerIDs: ["Root/VStack[0]/true/VStack[0]#appear[0]"]),
         .taskStart(
           .init(id: "Root/VStack[0]/true/VStack[0]#task[id:1]", priority: .userInitiated)),
@@ -908,7 +910,7 @@ struct SwiftUISurfaceTests {
     #expect(
       updatedTaskArtifacts.commitEffects.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
     #expect(
-      updatedTaskArtifacts.commitEffects.lifecycle.map(\.operation) == [
+      updatedTaskArtifacts.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .taskCancel(
           .init(id: "Root/VStack[0]/true/VStack[0]#task[id:1]", priority: .userInitiated)),
         .taskStart(
@@ -919,7 +921,7 @@ struct SwiftUISurfaceTests {
       updatedTaskArtifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true, true])
     #expect(removedArtifacts.commitEffects.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
     #expect(
-      removedArtifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
+      removedArtifacts.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .taskCancel(
           .init(id: "Root/VStack[0]/true/VStack[0]#task[id:2]", priority: .userInitiated)),
         .disappear(handlerIDs: ["Root/VStack[0]/true/VStack[0]#disappear[0]"]),
@@ -1018,7 +1020,7 @@ struct SwiftUISurfaceTests {
     #expect(oldTask.priority == newTask.priority)
     // The author-facing owner is stable, but the replacement graph lifetime
     // owns a new id-less task token. Cancellation must name the old token.
-    #expect(oldTask.typedID != newTask.typedID)
+    #expect(oldTask.id != newTask.id)
     let taskOwnerIDs = updated.commitEffects.lifecycle.compactMap(\.viewNodeID)
     #expect(taskOwnerIDs.count == 2)
     #expect(taskOwnerIDs.first != taskOwnerIDs.last)
@@ -2727,13 +2729,13 @@ struct SwiftUISurfaceTests {
       context: context
     )
 
-    let routeID = primaryRouteID(for: sliderTrackIdentity(for: controlIdentity))
+    let route = primaryRoute(for: sliderTrackIdentity(for: controlIdentity))
     let targetRect = CellRect(origin: .zero, size: .init(width: 4, height: 1))
     let metrics = CellPixelMetrics(width: 10, height: 20, source: .reported)
 
     #expect(
       pointerRegistry.dispatch(
-        routeID: routeID,
+        route: route,
         event: .init(
           kind: .down(.primary),
           location: .subCell(
@@ -2750,7 +2752,7 @@ struct SwiftUISurfaceTests {
 
     #expect(
       pointerRegistry.dispatch(
-        routeID: routeID,
+        route: route,
         event: .init(
           kind: .dragged(.primary),
           location: .cellFallback(.init(x: 2, y: 0)),

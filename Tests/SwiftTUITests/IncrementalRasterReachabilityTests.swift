@@ -32,7 +32,7 @@ struct IncrementalRasterReachabilityTests {
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: 40, height: 6),
       viewBuilder: { _, _ in IncrementalRasterProbeView() }
@@ -98,7 +98,7 @@ struct IncrementalRasterReachabilityTests {
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: 40, height: 8),
       viewBuilder: { _, _ in RootAdjacentScrollProbeView() }
@@ -168,7 +168,7 @@ struct IncrementalRasterReachabilityTests {
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: 40, height: 10),
       viewBuilder: { _, _ in NestedSpineScrollProbeView() }

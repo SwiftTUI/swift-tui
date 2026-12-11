@@ -506,7 +506,7 @@ struct ToolbarTests {
       terminalInputReader: EmptyToolbarIssueInput(),
       signalReader: EmptyToolbarIssueSignals(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -905,7 +905,7 @@ private func render<V: View>(
   _ view: V,
   terminalSize: CellSize,
   safeAreaInsets: EdgeInsets
-) -> RenderSnapshot {
+) -> RenderResult {
   var environmentValues = EnvironmentValues()
   environmentValues.terminalSize = terminalSize
   environmentValues.safeAreaInsets = safeAreaInsets

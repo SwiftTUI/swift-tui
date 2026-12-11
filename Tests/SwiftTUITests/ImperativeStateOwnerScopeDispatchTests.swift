@@ -579,7 +579,7 @@ struct ImperativeStateOwnerScopeDispatchTests {
 
     #expect(
       primary.runLoop.livePointerHandlerRegistry.dispatch(
-        routeID: primaryRouteID(for: testIdentity("ScopedScrollView")),
+        route: primaryRoute(for: testIdentity("ScopedScrollView")),
         event: .init(
           kind: .scrolled(deltaX: 0, deltaY: 1),
           location: .zero,
@@ -1158,7 +1158,7 @@ private func makeRunLoop<V: View>(
     terminalInputReader: ImperativeScopeInputReader(),
     signalReader: ImperativeScopeSignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+    sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
     focusTracker: focusTracker,
     environmentValues: environmentValues,
     proposal: .init(width: terminalSize.width, height: terminalSize.height),

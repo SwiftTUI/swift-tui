@@ -15,7 +15,7 @@ struct SpinnerStyleValidationTests {
     style: some SpinnerStyle,
     identity: Identity,
     invalidated: Bool
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     renderer.render(
       Spinner().spinnerStyle(style),
       context: ResolveContext(
@@ -28,7 +28,7 @@ struct SpinnerStyleValidationTests {
   }
 
   private func invalidResolutionIssues(
-    in artifacts: RenderSnapshot,
+    in artifacts: RenderResult,
     label: String
   ) -> [RuntimeIssue] {
     artifacts.diagnostics.runtime.issues.filter {

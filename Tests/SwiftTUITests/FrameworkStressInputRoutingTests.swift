@@ -948,7 +948,7 @@ extension FrameworkStressInputRoutingTests {
 extension FrameworkStressInputRoutingTests {
   @Test("Delete removes the character after the focused TextField caret")
   func stressInputRouting016DeletePerformsForwardDeletion() throws {
-    // Hypothesis: the parser emits KeyEvent.delete but the text-input command
+    // Hypothesis: the parser emits Key.delete but the text-input command
     // mapper may omit the forward-delete command already supported by reducer.
     let text = StressInputBox("abcd")
     let harness = try StressRuntimeHarness(
@@ -987,7 +987,7 @@ extension FrameworkStressInputRoutingTests {
   func stressInputRouting017FallbackPastePreservesExtendedGraphemes() throws {
     // Hypothesis: scalar-wise fallback dispatch may split a composed emoji into
     // several independently handled character events.
-    let keys = StressInputBox<[KeyEvent]>([])
+    let keys = StressInputBox<[Key]>([])
     let harness = try StressRuntimeHarness(
       rootIdentity: testIdentity("StressInput017Root"),
       size: .init(width: 36, height: 6)
@@ -1006,7 +1006,7 @@ extension FrameworkStressInputRoutingTests {
 private struct StressInput017Fixture: View {
   static let focusIdentity = testIdentity("StressInput017", "Focus")
 
-  let keys: StressInputBox<[KeyEvent]>
+  let keys: StressInputBox<[Key]>
 
   var body: some View {
     Text("Grapheme paste target")

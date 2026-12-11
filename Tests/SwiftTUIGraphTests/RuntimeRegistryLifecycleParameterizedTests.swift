@@ -15,15 +15,15 @@ import Testing
 struct RuntimeRegistryLifecycleParameterizedTests {
   @Test("pointer fingerprints pair across owner replacements and distinguish structural paths")
   func pointerRoutePairing() {
-    let original = RouteID(identity: testIdentity("a/b"), ownerNodeID: .init(rawValue: 1))
-    let replaced = RouteID(identity: original.identity, ownerNodeID: .init(rawValue: 2))
-    let nested = RouteID(identity: testIdentity("a", "b"))
+    let original = OwnedRoute(identity: testIdentity("a/b"), ownerNodeID: .init(rawValue: 1))
+    let replaced = OwnedRoute(identity: original.identity, ownerNodeID: .init(rawValue: 2))
+    let nested = OwnedRoute(identity: testIdentity("a", "b"))
     #expect(original != replaced)
-    #expect(original.key == replaced.key)
+    #expect(original.id == replaced.id)
     var builder = RuntimeRegistrationFingerprintBuilder()
-    for route in [original, replaced, nested] { builder.add(.pointer, .route(route.key)) }
+    for route in [original, replaced, nested] { builder.add(.pointer, .route(route.id)) }
     #expect(builder.fingerprint.count == 2)
-    #expect(builder.fingerprint[.init(family: .pointer, subject: .route(original.key))] == 2)
+    #expect(builder.fingerprint[.init(family: .pointer, subject: .route(original.id))] == 2)
   }
 
   private func populatedSet(

@@ -70,7 +70,7 @@ package struct Rasterizer: Sendable {
     case sampledAngular(AngularGradient, aspectRatio: Double)
     case sampledMesh(PreparedMeshGradient)
     case tile(ResolvedTileColorMode)
-    case accessibility(ResolvedShapeColorMode, AccessibilityColorProfile)
+    case accessibility(ResolvedShapeColorMode, AccessibilityPalette)
     case opaque(ResolvedShapeColorMode)
   }
 

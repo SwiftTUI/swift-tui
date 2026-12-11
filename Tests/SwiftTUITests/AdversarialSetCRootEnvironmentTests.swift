@@ -177,7 +177,7 @@ private enum SetCRootEnvironment {
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: identity, host: host,
       terminalInputReader: SetCHostInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
     ) { _, _ in content() }
     try wake(loop)

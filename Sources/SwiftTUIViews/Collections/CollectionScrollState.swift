@@ -509,15 +509,15 @@ package func setStoredCollectionScrollAnchor(
   }
 }
 
-/// Maps a key event to a scroll movement on a collection, mirroring the
+/// Maps a key to a scroll movement on a collection, mirroring the
 /// vocabulary `ScrollView` already answers to. Returns `false` for keys the
 /// collection does not own so selection handling still sees them.
 @MainActor
 package func applyCollectionScrollKey(
-  _ event: KeyEvent,
+  _ key: Key,
   to currency: CollectionScrollCurrency
 ) -> Bool {
-  switch event {
+  switch key {
   case .pageDown:
     return currency.page(by: 1)
   case .pageUp:

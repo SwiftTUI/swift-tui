@@ -27,7 +27,7 @@ struct TabViewSurfaceTests {
     style: AnyTabViewStyle = .automatic,
     focused: Bool = false,
     selection: String = "home"
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     var environmentValues = EnvironmentValues()
     if focused {
       environmentValues.focusedIdentity = testIdentity("Tabs")
@@ -199,7 +199,7 @@ struct TabViewSurfaceTests {
     focused: Bool = false,
     terminalWidth: Int = 24,
     proposalWidth: Int = 24
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = CellSize(width: terminalWidth, height: 8)
     if focused {
@@ -708,13 +708,13 @@ struct TabViewSurfaceTests {
       proposal: .init(width: 24, height: 8)
     )
 
-    let triggerRouteID = primaryRouteID(
+    let triggerRoute = primaryRoute(
       for: testIdentity("Tabs").child(.named("TabOverflowTrigger"))
     )
-    #expect(pointerRegistry.hasHandler(pairingWith: triggerRouteID))
+    #expect(pointerRegistry.hasHandler(pairingWith: triggerRoute))
     #expect(
       pointerRegistry.dispatch(
-        routeID: triggerRouteID,
+        route: triggerRoute,
         event: .init(kind: .down(.primary), location: .zero, targetRect: .zero)
       ).wantsPointerStream
     )
@@ -728,13 +728,13 @@ struct TabViewSurfaceTests {
     #expect(expandedSurface.contains("Three"))
     #expect(expandedSurface.contains("Four"))
 
-    let hiddenRouteID = primaryRouteID(
+    let hiddenRoute = primaryRoute(
       for: testIdentity("Tabs").child(.indexed("TabOverflowItem", index: 3))
     )
-    #expect(pointerRegistry.hasHandler(pairingWith: hiddenRouteID))
+    #expect(pointerRegistry.hasHandler(pairingWith: hiddenRoute))
     #expect(
       pointerRegistry.dispatch(
-        routeID: hiddenRouteID,
+        route: hiddenRoute,
         event: .init(kind: .down(.primary), location: .zero, targetRect: .zero)
       ).wantsPointerStream
     )
@@ -835,12 +835,12 @@ struct TabViewSurfaceTests {
       proposal: .init(width: 24, height: 8)
     )
 
-    let triggerRouteID = primaryRouteID(
+    let triggerRoute = primaryRoute(
       for: testIdentity("Tabs").child(.named("TabOverflowTrigger"))
     )
     #expect(
       pointerRegistry.dispatch(
-        routeID: triggerRouteID,
+        route: triggerRoute,
         event: .init(kind: .down(.primary), location: .zero, targetRect: .zero)
       ).wantsPointerStream
     )
@@ -886,12 +886,12 @@ struct TabViewSurfaceTests {
       proposal: .init(width: 24, height: 8)
     )
 
-    let triggerRouteID = primaryRouteID(
+    let triggerRoute = primaryRoute(
       for: testIdentity("Tabs").child(.named("TabOverflowTrigger"))
     )
     #expect(
       pointerRegistry.dispatch(
-        routeID: triggerRouteID,
+        route: triggerRoute,
         event: .init(kind: .down(.primary), location: .zero, targetRect: .zero)
       ).wantsPointerStream
     )
@@ -947,12 +947,12 @@ struct TabViewSurfaceTests {
       proposal: .init(width: 80, height: 24)
     )
 
-    let triggerRouteID = primaryRouteID(
+    let triggerRoute = primaryRoute(
       for: testIdentity("Tabs").child(.named("TabOverflowTrigger"))
     )
     #expect(
       pointerRegistry.dispatch(
-        routeID: triggerRouteID,
+        route: triggerRoute,
         event: .init(kind: .down(.primary), location: .zero, targetRect: .zero)
       ).wantsPointerStream
     )

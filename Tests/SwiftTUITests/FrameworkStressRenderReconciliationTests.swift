@@ -9,7 +9,7 @@ import Testing
 @Suite(.serialized, FailOnSoundnessViolationGrowth())
 struct FrameworkStressRenderReconciliationTests {}
 
-private func renderStressText(_ snapshot: RenderSnapshot) -> String {
+private func renderStressText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 

@@ -14,7 +14,7 @@ import Testing
 )
 struct FrameworkStressTableOutlineTests {}
 
-private func tableOutlineText(_ snapshot: RenderSnapshot) -> String {
+private func tableOutlineText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 
@@ -924,7 +924,7 @@ extension FrameworkStressTableOutlineTests {
           result.focusRegions[index].ownerNodeID = nil
         }
         for index in result.interactionRegions.indices {
-          result.interactionRegions[index].routeID.ownerNodeID = nil
+          result.interactionRegions[index].route.ownerNodeID = nil
         }
         return result
       }

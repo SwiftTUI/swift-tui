@@ -92,7 +92,7 @@ package struct RegistrationFingerprintKey: Hashable, Sendable, CustomStringConve
   }
   package enum Subject: Hashable, Sendable {
     case identity(Identity)
-    case route(RouteKey)
+    case route(RouteID)
     case lifecycle(LifecycleHandlerID)
     case focus(FocusBindingDomain, Identity, FocusBindingKey)
     case preference(Identity, PreferenceObservationKey)

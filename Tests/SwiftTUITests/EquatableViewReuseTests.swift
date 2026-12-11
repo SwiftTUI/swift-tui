@@ -46,7 +46,7 @@ struct EquatableBoundaryReuseTests {
     dynamic1: String,
     chrome2: String,
     dynamic2: String
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     let renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )
@@ -149,7 +149,7 @@ struct EquatableBoundaryReuseTests {
     let renderer = DefaultRenderer(layoutEngine: .init(cache: MeasurementCache()))
     let rootIdentity = testIdentity("Root")
 
-    func render(focused: Bool, invalidate: Bool) -> RenderSnapshot {
+    func render(focused: Bool, invalidate: Bool) -> RenderResult {
       var environmentValues = EnvironmentValues()
       environmentValues.focusedIdentity = focused ? rootIdentity : nil
       return renderer.render(
@@ -210,7 +210,7 @@ struct EquatableBoundaryReuseTests {
     let renderer = DefaultRenderer(layoutEngine: .init(cache: MeasurementCache()))
     let rootIdentity = testIdentity("Root")
 
-    func render(focused: Bool, invalidate: Bool) -> RenderSnapshot {
+    func render(focused: Bool, invalidate: Bool) -> RenderResult {
       var environmentValues = EnvironmentValues()
       environmentValues.focusedIdentity = focused ? rootIdentity : nil
       return renderer.render(
@@ -260,7 +260,7 @@ struct EquatableBoundaryReuseTests {
     let renderer = DefaultRenderer(layoutEngine: .init(cache: MeasurementCache()))
     let rootIdentity = testIdentity("Root")
 
-    func renderFrames() -> RenderSnapshot {
+    func renderFrames() -> RenderResult {
       _ = renderer.render(ListRoot(dynamic: "v1"), context: .init(identity: rootIdentity))
       return renderer.render(
         ListRoot(dynamic: "v2"),

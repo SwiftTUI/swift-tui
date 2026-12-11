@@ -165,7 +165,7 @@ struct ListRowFocusRebuildTests {
     // state-slot reconciliation marks the list dirty without re-resolving it,
     // which is what leaves the list's committed snapshot stale for the next
     // no-invalidation input frame (the operator's `Escape` in the report).
-    func press(_ key: KeyEvent) async throws {
+    func press(_ key: Key) async throws {
       #expect(harness.runLoop.handle(.input(.key(KeyPress(key)))) == nil)
       var rendered = 0
       try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &rendered)

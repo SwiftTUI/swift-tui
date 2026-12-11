@@ -23,7 +23,7 @@ import Testing
 struct AdversarialSetBTextFigureTests {
   private func render<V: View>(
     _ view: V, _ name: String, proposal: ProposedSize = .unspecified
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("SetBTextFigure", name)), proposal: proposal)
   }
@@ -147,7 +147,7 @@ struct AdversarialSetBTextFigureTests {
     let baseline = render(TextFigure("Hi"), "baseline", proposal: proposal)
     #expect(baseline.measuredTree.measuredSize == CellSize(width: 7, height: 12))
     #expect(baseline.rasterSurface.lines.count == 12, "\(baseline.rasterSurface.lines)")
-    let variants: [(String, RenderSnapshot)] = [
+    let variants: [(String, RenderResult)] = [
       ("limited", render(TextFigure("Hi").lineLimit(1), "limited", proposal: proposal)),
       ("cleared", render(TextFigure("Hi").lineLimit(0), "cleared", proposal: proposal)),
       (

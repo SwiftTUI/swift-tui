@@ -183,7 +183,7 @@ private struct PortalStyleJourney: View {
 @MainActor
 private func portalStyleFrame(
   family: PortalTestFamily, invalid: Bool, presented: Bool = true
-) -> RenderSnapshot {
+) -> RenderResult {
   DefaultRenderer().render(
     InvalidPortalStyleFixture(family: family, invalid: invalid, presented: presented),
     context: .init(identity: testIdentity("Root")), proposal: .init(width: 50, height: 20))

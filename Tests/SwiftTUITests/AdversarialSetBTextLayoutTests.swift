@@ -17,7 +17,7 @@ import Testing
 @Suite("Adversarial set B: text layout")
 struct AdversarialSetBTextLayoutTests {
   private func render<V: View>(_ view: V, _ name: String, width: Int, height: Int)
-    -> RenderSnapshot
+    -> RenderResult
   {
     DefaultRenderer().render(
       view,

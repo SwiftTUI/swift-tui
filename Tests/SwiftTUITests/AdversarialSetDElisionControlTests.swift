@@ -18,7 +18,7 @@ struct AdversarialSetDElisionControlTests {
     let loop = RunLoop(
       rootIdentity: root, host: surface,
       terminalInputReader: SetDFiniteInput([]), signalReader: nil, scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,
       viewBuilder: { _, _ in
         VStack(alignment: .leading, spacing: 0) {
@@ -48,7 +48,7 @@ struct AdversarialSetDElisionControlTests {
       try #require(loop.renderer.elidedFrameCount > elided)
       #expect(surface.presentCount == presented)
       #expect(focus.currentFocusIdentity == identity)
-      @MainActor func key(_ key: KeyEvent) throws {
+      @MainActor func key(_ key: Key) throws {
         #expect(loop.withRuntimeRegistrationScope { loop.handleKeyPress(.init(key)) } == nil)
         try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       }

@@ -104,7 +104,7 @@ private func verifyModifierInteractionRetainedMatchesFresh<Content: View>(
   }
 }
 
-private func modifierInteractionText(_ snapshot: RenderSnapshot) -> String {
+private func modifierInteractionText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 

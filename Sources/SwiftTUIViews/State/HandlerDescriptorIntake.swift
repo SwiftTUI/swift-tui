@@ -230,13 +230,13 @@ package struct HandlerDescriptorIntake {
   // MARK: Pointer family
 
   package func registerPointerHandler(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping @MainActor (LocalPointerEvent) -> PointerDispatchOutcome
   ) {
     let scope = dispatchScope
     context.draftPointerHandlerRegistry?.register(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: { event in
         withImperativeStateOwnerScope(scope) {
@@ -247,13 +247,13 @@ package struct HandlerDescriptorIntake {
   }
 
   package func registerPointerWheelHandler(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping @MainActor (LocalPointerEvent) -> PointerDispatchOutcome
   ) {
     let scope = dispatchScope
     context.draftPointerHandlerRegistry?.registerWheel(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: { event in
         withImperativeStateOwnerScope(scope) {
@@ -264,13 +264,13 @@ package struct HandlerDescriptorIntake {
   }
 
   package func registerPointerHoverHandler(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping @MainActor @Sendable (HoverPhase) -> Void
   ) {
     let scope = dispatchScope
     context.draftPointerHandlerRegistry?.registerHover(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: { phase in
         withImperativeStateOwnerScope(scope) {

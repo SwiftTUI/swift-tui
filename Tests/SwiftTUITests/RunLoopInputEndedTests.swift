@@ -107,13 +107,13 @@ private final class InputEndedHarness {
       terminalInputReader: inputReader ?? FinishingInputReader(events: events),
       signalReader: NeverEndingSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { _, _, stateContainer in
-        stateContainer.mutate { $0 += 1 }
+      keyHandler: { _, _, sceneStateStore in
+        sceneStateStore.mutate { $0 += 1 }
         return .handled
       },
       exitKeyBindings: .none,

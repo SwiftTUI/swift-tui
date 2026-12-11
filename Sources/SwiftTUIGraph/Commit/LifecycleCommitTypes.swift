@@ -1,5 +1,7 @@
-/// A scheduling priority for lifecycle-owned tasks.
-public enum TaskPriority: String, Equatable, Sendable {
+/// The scheduling priority of a task that a view owns, as `View.task` takes it.
+///
+/// The task runs at the standard library's `TaskPriority` of the same name.
+public enum ViewTaskPriority: String, Equatable, Sendable {
   case userInitiated
   case high
   case medium
@@ -7,9 +9,15 @@ public enum TaskPriority: String, Equatable, Sendable {
   case background
 }
 
-/// Identifies a lifecycle-owned task.
+/// A task that a view owns, as the lifecycle diff and the task runner know it.
+///
+/// Two descriptors are equal when they name the same task at the same priority:
+/// the same owner, the same `id` and the same `priority`.
+/// `displayLabel` takes no part. It is text for a person, and two different
+/// tasks can have the same label.
 public struct TaskDescriptor: Equatable, Sendable {
-  /// A task site within its owning identity, including the generation of a changing task ID.
+  /// The key of a task among the tasks of one owner, including the generation of
+  /// a changing task ID.
   public struct ID: Hashable, Sendable {
     package enum Site: Hashable, Sendable {
       case authored(String)
@@ -19,22 +27,23 @@ public struct TaskDescriptor: Equatable, Sendable {
     package let site: Site
   }
 
-  public private(set) var typedID: ID
+  public private(set) var id: ID
   package private(set) var owner: Identity?
   private var detachedTypeName: String?
-  public var priority: TaskPriority
+  public var priority: ViewTaskPriority
 
-  public var id: String {
-    get {
-      switch typedID.site {
-      case .authored(let value): return value
-      case .modifier(let ordinal, let token):
-        return label(ordinal: ordinal, token: token.map(String.init))
-      case .detached(let ordinal, _):
-        return label(ordinal: ordinal, token: detachedTypeName)
-      }
+  /// The task in words, for a message or a log: the path of the owner, the
+  /// ordinal of the modifier and the generation of the task ID.
+  ///
+  /// A descriptor made from a string shows that string.
+  public var displayLabel: String {
+    switch id.site {
+    case .authored(let value): return value
+    case .modifier(let ordinal, let token):
+      return label(ordinal: ordinal, token: token.map(String.init))
+    case .detached(let ordinal, _):
+      return label(ordinal: ordinal, token: detachedTypeName)
     }
-    set { self = Self(id: newValue, priority: priority) }
   }
 
   private func label(ordinal: Int, token: String?) -> String {
@@ -43,31 +52,29 @@ public struct TaskDescriptor: Equatable, Sendable {
     return "\(owner?.path ?? "")#task\(suffix)"
   }
 
-  public init(id: String, priority: TaskPriority) {
-    typedID = ID(site: .authored(id))
+  /// Creates a descriptor without an owner. The string is its key.
+  public init(id: String, priority: ViewTaskPriority) {
+    self.id = ID(site: .authored(id))
     self.priority = priority
   }
 
   package init(
-    owner: Identity, ordinal: Int, token: UInt64?, detachedType: Any.Type?, priority: TaskPriority
+    owner: Identity, ordinal: Int, token: UInt64?, detachedType: Any.Type?,
+    priority: ViewTaskPriority
   ) {
     self.owner = owner
     self.priority = priority
     if let detachedType {
-      typedID = ID(site: .detached(ordinal: ordinal, type: ObjectIdentifier(detachedType)))
+      id = ID(site: .detached(ordinal: ordinal, type: ObjectIdentifier(detachedType)))
       detachedTypeName = String(reflecting: detachedType)
     } else {
-      typedID = ID(site: .modifier(ordinal: ordinal, token: token))
+      id = ID(site: .modifier(ordinal: ordinal, token: token))
     }
   }
 
   public static func == (lhs: Self, rhs: Self) -> Bool {
-    guard lhs.priority == rhs.priority else { return false }
-    // The public string initializer can reconstruct a descriptor from its projection.
-    if lhs.owner == rhs.owner && lhs.typedID == rhs.typedID { return true }
-    return lhs.id == rhs.id
+    lhs.priority == rhs.priority && lhs.id == rhs.id && lhs.owner == rhs.owner
   }
-
 }
 
 /// A lifecycle operation that the commit effects carry.

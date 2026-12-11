@@ -133,7 +133,8 @@ package enum HostWireSchema {
         "reduceTransparency",
         wire: .notSerialized("Host input preference, applied before rendering")),
       .init(
-        "colorProfile", wire: .notSerialized("Host input preference, applied before rendering")),
+        "accessibilityPalette",
+        wire: .notSerialized("Host input preference, applied before rendering")),
     ],
     "TerminalAppearance": [
       .init("foregroundColor", wire: .key("foregroundColor")),

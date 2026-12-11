@@ -1836,13 +1836,13 @@ package final class ViewNode {
   }
 
   package func recordPointerHandlerRegistration(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.Handler
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordPointerHandler(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: handler
     )
@@ -1850,13 +1850,13 @@ package final class ViewNode {
   }
 
   package func recordPointerHoverHandlerRegistration(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.HoverHandler
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordPointerHoverHandler(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: handler
     )
@@ -1864,13 +1864,13 @@ package final class ViewNode {
   }
 
   package func recordPointerWheelHandlerRegistration(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping PointerHandlerRegistry.Handler
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordPointerWheelHandler(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: handler
     )

@@ -1,8 +1,8 @@
 /// Records a handler that must be installed for the committed frame.
 package struct HandlerInstallation: Equatable, Sendable {
-  package var handlerID: RouteID
+  package var handlerID: OwnedRoute
 
-  package init(handlerID: RouteID) {
+  package init(handlerID: OwnedRoute) {
     self.handlerID = handlerID
   }
 }

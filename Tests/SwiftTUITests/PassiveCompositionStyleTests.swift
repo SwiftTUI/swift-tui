@@ -243,7 +243,7 @@ struct PassiveCompositionStyleTests {
       "actual: \(actualFrame.rasterSurface.lines) expected: \(expectedFrame.rasterSurface.lines)")
   }
 
-  private func render<V: View>(_ view: V, height: Int = 8) -> RenderSnapshot {
+  private func render<V: View>(_ view: V, height: Int = 8) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("Root")),
       proposal: .init(width: 32, height: height))

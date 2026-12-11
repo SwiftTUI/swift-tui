@@ -18,9 +18,9 @@ struct AccessibilityColorPolicyTests {
 
   @Test(
     "selected profiles qualify composited explicit text pairs after wire quantization",
-    arguments: AccessibilityColorProfile.allCases, [false, true])
-  func explicitPairs(profile: AccessibilityColorProfile, enhanced: Bool) throws {
-    if profile == .standard && !enhanced { return }
+    arguments: AccessibilityPalette.allCases, [false, true])
+  func explicitPairs(palette: AccessibilityPalette, enhanced: Bool) throws {
+    if palette == .standard && !enhanced { return }
     let colors: [Color] = [
       .black, .white, .red, .green, .blue, .yellow,
       Color(white: 0.45), Color(white: 0.735),
@@ -29,7 +29,7 @@ struct AccessibilityColorPolicyTests {
       for foreground in colors {
         var environment = EnvironmentValues()
         environment.accessibilityPreferences = .init(
-          contrast: enhanced ? .increased : .standard, colorProfile: profile)
+          contrast: enhanced ? .increased : .standard, accessibilityPalette: palette)
         let raster = DefaultRenderer().render(
           Text("X").underline(color: foreground.opacity(0.5)).strikethrough(color: foreground)
             .foregroundStyle(foreground.opacity(0.5)).cellBackground(background)
@@ -42,7 +42,7 @@ struct AccessibilityColorPolicyTests {
         let bg = try Color(hex: #require(style.backgroundColor).hexString())
         #expect(
           fg.contrastRatio(to: bg) >= (enhanced ? 7 : 4.5),
-          "\(profile) foreground \(fg.hexString()) background \(bg.hexString())")
+          "\(palette) foreground \(fg.hexString()) background \(bg.hexString())")
         func sgr(_ color: Color) -> Color {
           Color(
             red: Double(Int(color.red * 255)) / 255,
@@ -54,7 +54,7 @@ struct AccessibilityColorPolicyTests {
         #expect(terminalFG.contrastRatio(to: terminalBG) >= (enhanced ? 7 : 4.5))
         #expect(try #require(style.underlineStyle?.color).contrastRatio(to: bg) >= 3)
         #expect(try #require(style.strikethroughStyle?.color).contrastRatio(to: bg) >= 3)
-        if profile == .monochrome {
+        if palette == .monochrome {
           #expect(abs(fg.red - fg.green) < 0.005 && abs(fg.green - fg.blue) < 0.005)
           #expect(abs(bg.red - bg.green) < 0.005 && abs(bg.green - bg.blue) < 0.005)
         }
@@ -72,10 +72,11 @@ struct AccessibilityColorPolicyTests {
 
   @Test(
     "direct Canvas text reaches enhanced contrast on middle-luminance backgrounds",
-    arguments: AccessibilityColorProfile.allCases)
-  func directCanvasText(profile: AccessibilityColorProfile) throws {
+    arguments: AccessibilityPalette.allCases)
+  func directCanvasText(palette: AccessibilityPalette) throws {
     var environment = EnvironmentValues()
-    environment.accessibilityPreferences = .init(contrast: .increased, colorProfile: profile)
+    environment.accessibilityPreferences = .init(
+      contrast: .increased, accessibilityPalette: palette)
     for background in [Color(white: 0.45), Color(white: 0.735), .red, .blue] {
       let raster = DefaultRenderer().render(
         Canvas(DirectText(background: background)).frame(width: 1, height: 1),
@@ -94,7 +95,7 @@ struct AccessibilityColorPolicyTests {
   func graphics() throws {
     let gradient = LinearGradient(colors: [.red, .blue], startPoint: .leading, endPoint: .trailing)
     var environment = EnvironmentValues()
-    environment.accessibilityPreferences.colorProfile = .monochrome
+    environment.accessibilityPreferences.accessibilityPalette = .monochrome
     func verify<V: View>(_ view: V, tile: Bool = false) throws {
       let surface = DefaultRenderer().render(
         view,
@@ -156,12 +157,12 @@ struct AccessibilityColorPolicyTests {
           cell.character.isLetter || cell.character.isNumber ? (enhanced ? 7.0 : 4.5) : 3.0
         #expect(
           fg.contrastRatio(to: bg) >= threshold,
-          "\(String(reflecting: V.self)) profile \(environment.accessibilityPreferences.colorProfile?.rawValue ?? "nil") glyph \(cell.character) pair \(fg.hexString()) / \(bg.hexString())"
+          "\(String(reflecting: V.self)) palette \(environment.accessibilityPreferences.accessibilityPalette?.rawValue ?? "nil") glyph \(cell.character) pair \(fg.hexString()) / \(bg.hexString())"
         )
       }
     }
-    for profile in AccessibilityColorProfile.allCases {
-      environment.accessibilityPreferences.colorProfile = profile
+    for palette in AccessibilityPalette.allCases {
+      environment.accessibilityPreferences.accessibilityPalette = palette
       for style in [AnyButtonStyle.automatic, .plain, .bordered, .borderedProminent, .link] {
         try verify(Button("Action") {}.buttonStyle(style))
       }

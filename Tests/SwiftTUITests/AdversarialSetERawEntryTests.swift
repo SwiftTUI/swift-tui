@@ -260,7 +260,7 @@
       let loop = RunLoop(
         rootIdentity: identity, host: host, terminalInputReader: input,
         signalReader: signals, scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
         focusTracker: FocusTracker(invalidationIdentities: [identity]),
         viewBuilder: { _, _ in Text("Session").task { probe.started += 1 } })
       input.finish()

@@ -21,7 +21,7 @@ private func textContentRetainedAndFresh<Content: View>(
   generation: Int,
   proposal: ProposedSize,
   content: Content
-) -> (retained: RenderSnapshot, fresh: RenderSnapshot) {
+) -> (retained: RenderResult, fresh: RenderResult) {
   let retained = renderer.render(
     content,
     context: .init(

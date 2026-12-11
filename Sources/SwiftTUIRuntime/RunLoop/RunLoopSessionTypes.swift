@@ -10,13 +10,14 @@ package typealias ViewBuilderInput<State: Equatable & Sendable> = (
 package typealias DeferredStateBodyBuilder<State: Equatable & Sendable, Content: View> =
   ScopedMapper<ViewBuilderInput<State>, Content>
 
-/// Handles a key event and can change the run-loop state.
+/// Handles a key press that no focused view handled and no exit key binding
+/// matched. It can change the run-loop state.
 public typealias StateKeyHandler<State: Equatable & Sendable> =
-  (_ keyPress: KeyPress, _ focusedIdentity: Identity?, _ stateContainer: StateContainer<State>) ->
-  KeyHandlingResult
+  (_ keyPress: KeyPress, _ focusedIdentity: Identity?, _ sceneStateStore: SceneStateStore<State>) ->
+  AppKeyHandlerResult
 
-/// The result of low-level key handling inside a ``RunLoop``.
-public enum KeyHandlingResult: Equatable, Sendable {
+/// What a ``StateKeyHandler`` did with a key press.
+public enum AppKeyHandlerResult: Equatable, Sendable {
   case ignored
   case handled
   case exit(RunLoopExitReason)
@@ -42,16 +43,20 @@ public enum RunLoopExitReason: Equatable, Sendable {
 /// Final summary data produced by a completed ``RunLoop`` session.
 public struct RunLoopResult<State: Equatable & Sendable>: Equatable, Sendable {
   public var finalState: State
-  public var renderedFrames: Int
+  /// The frames that the session acquired and finished.
+  ///
+  /// An elided frame is in the count, although it presents nothing. An
+  /// acquisition that was skipped is not.
+  public var acquiredFrames: Int
   public var exitReason: RunLoopExitReason
 
   public init(
     finalState: State,
-    renderedFrames: Int,
+    acquiredFrames: Int,
     exitReason: RunLoopExitReason
   ) {
     self.finalState = finalState
-    self.renderedFrames = renderedFrames
+    self.acquiredFrames = acquiredFrames
     self.exitReason = exitReason
   }
 }

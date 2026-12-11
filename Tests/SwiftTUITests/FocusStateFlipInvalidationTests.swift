@@ -171,7 +171,7 @@ private final class FocusFlipHarness<Root: View> {
       terminalInputReader: FocusFlipInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       environmentValues: environmentValues,
       proposal: .init(width: terminalSize.width, height: terminalSize.height),

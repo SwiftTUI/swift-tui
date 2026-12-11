@@ -48,7 +48,8 @@ struct BoundStyleFixtureTests {
     var hiddenFocus = config
     hiddenFocus.isFocused = true
     hiddenFocus.showsFocusEffect = false
-    #expect(!text(AutomaticDisclosureGroupStyle().makeBody(configuration: hiddenFocus)).contains("▌"))
+    #expect(
+      !text(AutomaticDisclosureGroupStyle().makeBody(configuration: hiddenFocus)).contains("▌"))
   }
 
   @Test("editor fixtures render inert protected content")
@@ -93,7 +94,7 @@ struct BoundStyleFixtureTests {
     render(view).rasterSurface.lines.joined(separator: "\n")
   }
 
-  private func render<V: View>(_ view: V) -> RenderSnapshot {
+  private func render<V: View>(_ view: V) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: Identity(components: ["Fixture"])),
       proposal: .init(width: 24, height: 8))

@@ -710,7 +710,7 @@ private final class AnyViewRecordingInvalidator: Invalidating {
 
 private func lifecycleOperations(
   for identity: Identity,
-  in artifacts: RenderSnapshot
+  in artifacts: RenderResult
 ) -> [LifecycleCommitOperation] {
   artifacts.commitEffects.lifecycle
     .filter { $0.identity == identity }
@@ -719,7 +719,7 @@ private func lifecycleOperations(
 
 private func focusIdentity(
   containing marker: String,
-  in artifacts: RenderSnapshot
+  in artifacts: RenderResult
 ) -> Identity? {
   artifacts.semanticSnapshot.focusRegions.first {
     $0.identity.path.contains(marker)

@@ -58,7 +58,7 @@ extension View {
   /// Starts a task when this view appears. Removing the view or ending its
   /// session requests cancellation of the task.
   public func task(
-    priority: TaskPriority = .userInitiated,
+    priority: ViewTaskPriority = .userInitiated,
     @_inheritActorContext
     _ action: sending @escaping @isolated(any) () async -> Void
   ) -> some View {
@@ -76,7 +76,7 @@ extension View {
   /// Removing the view or ending its session requests cancellation of the task.
   public func task<ID: Equatable>(
     id value: ID,
-    priority: TaskPriority = .userInitiated,
+    priority: ViewTaskPriority = .userInitiated,
     @_inheritActorContext
     _ action: sending @escaping @isolated(any) () async -> Void
   ) -> some View {
@@ -310,13 +310,13 @@ private struct TaskLifecycleDescriptorIdentity {
 }
 
 public struct TaskLifecycleModifier: IterativePrimitiveViewModifier {
-  var priority: TaskPriority
+  var priority: ViewTaskPriority
   fileprivate var descriptorIdentity: TaskLifecycleDescriptorIdentity?
   fileprivate var stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   let action: () async -> Void
 
   fileprivate init(
-    priority: TaskPriority,
+    priority: ViewTaskPriority,
     descriptorIdentity: TaskLifecycleDescriptorIdentity?,
     stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping () async -> Void

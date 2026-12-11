@@ -23,7 +23,7 @@ struct AnimationScopedReuseRuntimeTests {
       terminalInputReader: ScopedReuseEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -79,7 +79,7 @@ struct AnimationScopedReuseRuntimeTests {
       terminalInputReader: ScopedReuseEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -165,7 +165,7 @@ extension AnimationScopedReuseRuntimeTests {
       terminalInputReader: ScopedReuseEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

@@ -190,7 +190,7 @@ struct TextFigureSurfaceTests {
   private func render<V: View>(
     _ view: V,
     proposal: ProposedSize = .unspecified
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     DefaultRenderer().render(
       view,
       context: .init(identity: testIdentity("Root")),
@@ -206,7 +206,7 @@ struct TextFigureSurfaceTests {
   }
 
   private func foregroundColors(
-    in artifacts: RenderSnapshot
+    in artifacts: RenderResult
   ) -> [Color] {
     artifacts.rasterSurface.styleRuns.compactMap(\.style.foregroundColor)
   }

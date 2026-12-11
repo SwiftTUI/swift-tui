@@ -321,7 +321,7 @@ struct ValueControlStyleTests {
     #expect(matches, "actual: \(actual.lines) expected: \(expected.lines)")
   }
 
-  private func render<V: View>(_ view: V) -> RenderSnapshot {
+  private func render<V: View>(_ view: V) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("Root")), proposal: .init(width: 48, height: 14))
   }

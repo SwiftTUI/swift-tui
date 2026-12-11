@@ -116,7 +116,7 @@ private final class SpinnerCancellationHarness {
     return snapshot.rasterSurface.lines.first ?? ""
   }
 
-  private func render() -> RenderSnapshot {
+  private func render() -> RenderResult {
     var context = ResolveContext(
       identity: identity,
       invalidatedIdentities: [identity],

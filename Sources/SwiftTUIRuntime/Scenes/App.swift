@@ -148,7 +148,7 @@ public struct WindowGroup<Content: View>: Scene {
   /// to `exitOnKeys([KeyPress(key, modifiers: modifiers)])` and shares
   /// its replacement semantics.
   public func exitOnKey(
-    _ key: KeyEvent,
+    _ key: Key,
     modifiers: EventModifiers = []
   ) -> WindowGroup<Content> {
     exitOnKeys([KeyPress(key, modifiers: modifiers)])

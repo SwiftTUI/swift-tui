@@ -24,9 +24,9 @@ struct TerminalRunnerConfigurationTests {
       Issue.record("Expected TerminalRunner to reject web mode.")
     } catch let error as TerminalRunnerError {
       let expected =
-        "--web requires the opt-in WebHost runner, but this executable was built with "
-        + "terminal-only SwiftTUICLI. Link the SwiftTUI" + "WebHostCLI product and call "
-        + "WebHostCLIRunner.run(...), or remove --web."
+        "--web requires the web host, but this executable did not install it. "
+        + "Link the SwiftTUI" + "WebHostCLI product and call "
+        + "SwiftTUILauncher.installWebHost() before SwiftTUILauncher.run(...), or remove --web."
       #expect(error == .webHostNotLinked)
       #expect(error.description == expected)
     } catch {

@@ -469,11 +469,11 @@ package final class LifecycleCoordinator {
   private struct SupersededTaskKey: Hashable {
     var identity: Identity
     var descriptorID: TaskDescriptor.ID
-    var priority: TaskPriority
+    var priority: ViewTaskPriority
 
     init(identity: Identity, descriptor: TaskDescriptor) {
       self.identity = identity
-      descriptorID = descriptor.typedID
+      descriptorID = descriptor.id
       priority = descriptor.priority
     }
   }
@@ -539,7 +539,7 @@ package final class LifecycleCoordinator {
       severity: .warning,
       code: .Lifecycle.taskStartSkipped,
       message:
-        "committed task '\(descriptor.id)' never started: "
+        "committed task '\(descriptor.displayLabel)' never started: "
         + "no \(missing.joined(separator: " or ")) at commit",
       identity: entry.identity,
       source: "LifecycleCoordinator"

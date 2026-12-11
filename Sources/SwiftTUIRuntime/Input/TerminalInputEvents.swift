@@ -101,9 +101,9 @@ public enum InputEvent: Equatable, Sendable {
 
   /// Convenience for creating a key event with optional modifiers.
   public static func key(
-    _ keyEvent: KeyEvent,
+    _ key: Key,
     modifiers: EventModifiers = []
   ) -> Self {
-    .key(KeyPress(keyEvent, modifiers: modifiers))
+    .key(KeyPress(key, modifiers: modifiers))
   }
 }

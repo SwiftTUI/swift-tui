@@ -101,7 +101,7 @@ extension RunLoop {
     )
 
     let dispatch = dispatchPointerEventResolvingHandler(
-      preferredRouteID: hitTarget.region.routeID,
+      preferredRoute: hitTarget.region.route,
       identity: hitTarget.region.identity,
       event: pointerEvent
     )
@@ -113,19 +113,19 @@ extension RunLoop {
         recordClickFocusRestore(landing: focusIdentity)
         _ = focusTracker.setFocus(to: focusIdentity)
       }
-      if shouldCapturePointer(routeID: hitTarget.region.routeID) {
+      if shouldCapturePointer(route: hitTarget.region.route) {
         pointerInteraction.capture(
-          hitTarget.region.routeID,
-          pointerHandlerIdentity: dispatch.handlerRouteID?.identity
+          hitTarget.region.route,
+          pointerHandlerIdentity: dispatch.handlerRoute?.identity
         )
       } else {
         // Non-capturing gestures like TapGesture still need the rest of the
         // pressed interaction stream so they can observe drag cancellation and
         // the eventual release.
         pointerInteraction.arm(
-          hitTarget.region.routeID,
+          hitTarget.region.route,
           usesPointerHandler: true,
-          pointerHandlerIdentity: dispatch.handlerRouteID?.identity
+          pointerHandlerIdentity: dispatch.handlerRoute?.identity
         )
       }
       setPressedIdentity(hitTarget.focusIdentity, transient: false)
@@ -137,7 +137,7 @@ extension RunLoop {
     {
       recordClickFocusRestore(landing: focusIdentity)
       _ = focusTracker.setFocus(to: focusIdentity)
-      pointerInteraction.arm(hitTarget.region.routeID, usesPointerHandler: false)
+      pointerInteraction.arm(hitTarget.region.route, usesPointerHandler: false)
       setPressedIdentity(focusIdentity, transient: false)
       return
     }
@@ -164,12 +164,12 @@ extension RunLoop {
     // the same press/release straddle the armed path below tolerates. Without
     // it the release is dropped entirely: capture nils the armed route, so
     // there is no second chance.
-    if let capturedRouteID = pointerInteraction.capturedRouteID,
-      let region = pairedInteractionRegion(for: capturedRouteID)
+    if let capturedRoute = pointerInteraction.capturedRoute,
+      let region = pairedInteractionRegion(for: capturedRoute)
     {
       let dispatchOutcome = pointerInteraction.releaseOutcome(
         combining: dispatchPointerEvent(
-          preferredRouteID: region.routeID,
+          preferredRoute: region.route,
           identity: region.identity,
           event: .init(
             kind: .up(.primary),
@@ -196,7 +196,7 @@ extension RunLoop {
       {
         dispatchReleaseActivation(
           identity: actionIdentity,
-          hitOwnerNodeID: region.routeID.ownerNodeID
+          hitOwnerNodeID: region.route.ownerNodeID
         )
       }
       // A captured *scroll* pan that releases with velocity flings; the `defer`
@@ -210,7 +210,7 @@ extension RunLoop {
       return
     }
 
-    guard let armedRouteID = pointerInteraction.armedRouteID else {
+    guard let armedRoute = pointerInteraction.armedRoute else {
       return
     }
 
@@ -218,19 +218,19 @@ extension RunLoop {
     // The armed route's region may have re-minted between press and release: an
     // owner `.id` churn (or any interaction that forces a re-resolve on the
     // mid-press frame) rebuilds the control's chrome with a fresh `ViewNodeID`,
-    // so the region's `RouteID.ownerNodeID` changes while its stable identity and
-    // kind do not. An exact match then fails and the release is dropped — a click
-    // whose press/release straddle a churn stops dispatching. Pair by identity +
-    // kind so the release still reaches the same logical control. The action
-    // itself is registered at the control's stable identity, so dispatch below
-    // is unaffected.
-    guard let region = pairedInteractionRegion(for: armedRouteID) else {
+    // so the region's `OwnedRoute.ownerNodeID` changes while its `RouteID` does
+    // not. An exact match then fails and the release is dropped — a click whose
+    // press/release straddle a churn stops dispatching. Pair by route ID so the
+    // release still reaches the same logical control. The action itself is
+    // registered at the control's stable identity, so dispatch below is
+    // unaffected.
+    guard let region = pairedInteractionRegion(for: armedRoute) else {
       return
     }
 
     let dispatchOutcome = pointerInteraction.releaseOutcome(
       combining: dispatchPointerEvent(
-        preferredRouteID: armedRouteID,
+        preferredRoute: armedRoute,
         identity: region.identity,
         event: .init(
           kind: .up(.primary),
@@ -248,9 +248,9 @@ extension RunLoop {
 
     // Same owner-agnostic tolerance as the region lookup above: the release must
     // still be over the armed control, but a mid-press re-mint changes only the
-    // hit region's `ownerNodeID`, not its identity, so compare owner-agnostically.
-    guard let upRouteID = hitTarget?.region.routeID,
-      upRouteID.key == armedRouteID.key
+    // hit region's `ownerNodeID`, not its route ID, so compare route IDs.
+    guard let upRoute = hitTarget?.region.route,
+      upRoute.id == armedRoute.id
     else {
       return
     }
@@ -272,7 +272,7 @@ extension RunLoop {
     if let actionIdentity {
       dispatchReleaseActivation(
         identity: actionIdentity,
-        hitOwnerNodeID: hitTarget?.region.routeID.ownerNodeID
+        hitOwnerNodeID: hitTarget?.region.route.ownerNodeID
       )
     }
   }
@@ -355,21 +355,21 @@ extension RunLoop {
     location: PointerLocation,
     timestamp: MonotonicInstant
   ) {
-    guard pointerInteraction.armedRouteID != nil else {
+    guard pointerInteraction.armedRoute != nil else {
       return
     }
     if pointerInteraction.armedRouteUsesPointerHandler,
-      let armedRouteID = pointerInteraction.armedRouteID,
-      let region = pairedInteractionRegion(for: armedRouteID)
+      let armedRoute = pointerInteraction.armedRoute,
+      let region = pairedInteractionRegion(for: armedRoute)
     {
       // A churn frame mid-press re-minted the armed control's chrome; the
       // paired region carries the fresh route, so adopt it for the rest of
       // the interaction.
-      if region.routeID != armedRouteID {
-        pointerInteraction.rekeyArmedRoute(to: region.routeID)
+      if region.route != armedRoute {
+        pointerInteraction.rekeyArmedRoute(to: region.route)
       }
       let dispatchOutcome = dispatchPointerEvent(
-        preferredRouteID: region.routeID,
+        preferredRoute: region.route,
         identity: region.identity,
         event: .init(
           kind: .dragged(.primary),
@@ -404,20 +404,20 @@ extension RunLoop {
       return
     }
 
-    if let capturedRouteID = pointerInteraction.capturedRouteID,
-      let region = pairedInteractionRegion(for: capturedRouteID)
+    if let capturedRoute = pointerInteraction.capturedRoute,
+      let region = pairedInteractionRegion(for: capturedRoute)
     {
       // A churn frame mid-gesture re-minted the captured control's chrome;
       // adopt the paired region's fresh route so later events match exactly.
-      if region.routeID != capturedRouteID {
-        pointerInteraction.rekeyCapturedRoute(to: region.routeID)
+      if region.route != capturedRoute {
+        pointerInteraction.rekeyCapturedRoute(to: region.route)
       }
       // Sample the captured pan so a release can estimate fling velocity. Cheap
       // and harmless for non-scroll captured routes (consumed only at a scroll
       // route's `.up`).
       recordScrollPanSample(location: location, timestamp: timestamp)
       _ = dispatchPointerEvent(
-        preferredRouteID: region.routeID,
+        preferredRoute: region.route,
         identity: region.identity,
         event: .init(
           kind: .dragged(.primary),
@@ -449,7 +449,7 @@ extension RunLoop {
     if let initialScrollRoute {
       cancelScrollMomentum(containing: initialScrollRoute.identity)
     }
-    var visitedHandlerRoutes: Set<RouteID> = []
+    var visitedHandlerRoutes: Set<OwnedRoute> = []
     if let hitTarget = hitTarget(at: location) {
       let event = LocalPointerEvent(
         kind: .scrolled(deltaX: deltaX, deltaY: deltaY),
@@ -463,11 +463,11 @@ extension RunLoop {
       // wheel modifier can itself occupy a non-overflowing scroll body's route.
       if initialScrollRoute == nil {
         let dispatch = dispatchPointerEventResolvingHandler(
-          preferredRouteID: hitTarget.region.routeID,
+          preferredRoute: hitTarget.region.route,
           identity: hitTarget.region.identity,
           event: event
         )
-        if let acceptedRoute = dispatch.handlerRouteID {
+        if let acceptedRoute = dispatch.handlerRoute {
           scheduler.requestInvalidation(
             of: scrollPointerInvalidationIdentities(for: acceptedRoute.identity)
           )
@@ -475,7 +475,7 @@ extension RunLoop {
         return
       }
       if dispatchWheelEvent(
-        preferredRouteID: hitTarget.region.routeID,
+        preferredRoute: hitTarget.region.route,
         identity: hitTarget.region.identity,
         event: event,
         includesPreferredScrollBody: false,
@@ -492,12 +492,12 @@ extension RunLoop {
         // A wheel notch is an explicit reposition: cancel any fling on that route
         // so the discrete scroll wins instead of fighting the decay.
         cancelScrollMomentum(containing: scrollRoute.identity)
-        let routeID = primaryRouteID(
+        let route = primaryRoute(
           for: scrollRoute.identity,
           ownerNodeID: scrollRoute.viewNodeID
         )
         let handled = dispatchWheelEvent(
-          preferredRouteID: routeID,
+          preferredRoute: route,
           identity: scrollRoute.identity,
           event: .init(
             kind: .scrolled(deltaX: deltaX, deltaY: deltaY),
@@ -539,23 +539,23 @@ extension RunLoop {
   /// spatial retry loop. Invalidate the accepting handler's identity rather
   /// than the original hit, which may be a child with an untracked binding.
   private func dispatchWheelEvent(
-    preferredRouteID: RouteID,
+    preferredRoute: OwnedRoute,
     identity: Identity,
     event: LocalPointerEvent,
     includesPreferredScrollBody: Bool,
-    visitedHandlerRoutes: inout Set<RouteID>
+    visitedHandlerRoutes: inout Set<OwnedRoute>
   ) -> Bool {
     guard case .scrolled(let deltaX, let deltaY) = event.kind else { return false }
     let candidates =
-      [preferredRouteID]
-      + fallbackPrimaryRouteIDs(
-        startingAt: identity, excluding: preferredRouteID
+      [preferredRoute]
+      + fallbackPrimaryRoutes(
+        startingAt: identity, excluding: preferredRoute
       )
     for candidate in candidates {
       var candidateEvent = event
-      if !(includesPreferredScrollBody && candidate == preferredRouteID),
+      if !(includesPreferredScrollBody && candidate == preferredRoute),
         let scrollBody = routingSemanticSnapshot.scrollRoutes.first(where: { route in
-          primaryRouteID(for: route.identity, ownerNodeID: route.viewNodeID).key == candidate.key
+          primaryRoute(for: route.identity, ownerNodeID: route.viewNodeID).id == candidate.id
         })
       {
         // First refusal excludes every scroll body. After the preferred
@@ -572,10 +572,10 @@ extension RunLoop {
           contentBounds: scrollBody.contentBounds
         )
       }
-      guard let resolved = livePointerHandlerRegistry.handlerRouteID(pairingWith: candidate),
+      guard let resolved = livePointerHandlerRegistry.handlerRoute(pairingWith: candidate),
         visitedHandlerRoutes.insert(resolved).inserted
       else { continue }
-      if livePointerHandlerRegistry.dispatch(routeID: resolved, event: candidateEvent)
+      if livePointerHandlerRegistry.dispatch(route: resolved, event: candidateEvent)
         .wantsPointerStream
       {
         scheduler.requestInvalidation(

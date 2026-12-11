@@ -107,7 +107,7 @@ struct DormantTabStateTests {
     let renderer = DefaultRenderer()
     let root = testIdentity("ReferenceDormantTabs")
     let invalidator = DormantReferenceInvalidator()
-    func render() async -> RenderSnapshot {
+    func render() async -> RenderResult {
       var context = dormantContext(root: root, actions: ActionRegistry())
       context.invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
       if asynchronous {
@@ -954,7 +954,7 @@ struct DormantTabStateTests {
     let root = testIdentity("DormantTabsNavigation")
     let coordinator = LifecycleCoordinator()
 
-    func render() -> RenderSnapshot {
+    func render() -> RenderResult {
       let lifecycle = LifecycleRegistry()
       let tasks = TaskRegistry()
       let snapshot = renderer.render(
@@ -1399,7 +1399,7 @@ struct DormantTabStateTests {
     let probe = DepartingLayoutHopProbe()
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantTabsLayoutHopWrite")
-    func render() async -> RenderSnapshot {
+    func render() async -> RenderResult {
       await renderer.renderAsync(
         DepartingLayoutHopFixture(model: model, probe: probe),
         context: dormantContext(root: root, actions: ActionRegistry())
@@ -2125,7 +2125,7 @@ private func dormantContext(
   return context
 }
 
-private func surfaceText(_ snapshot: RenderSnapshot) -> String {
+private func surfaceText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 
@@ -2210,7 +2210,7 @@ extension DormantTabStateTests {
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantDuplicateForEach")
 
-    func render(_ actions: ActionRegistry) -> RenderSnapshot {
+    func render(_ actions: ActionRegistry) -> RenderResult {
       renderer.render(
         DuplicateForEachTabFixture(model: model),
         context: dormantContext(root: root, actions: actions)
@@ -2274,7 +2274,7 @@ extension DormantTabStateTests {
     let renderer = DefaultRenderer()
     let root = testIdentity(
       "DormantTabsRasterWriteLayoutRealizedArrival", textEditor ? "editor" : "geometry")
-    func render() async -> RenderSnapshot {
+    func render() async -> RenderResult {
       let context = dormantContext(root: root, actions: ActionRegistry())
       if textEditor {
         return await renderer.renderAsync(

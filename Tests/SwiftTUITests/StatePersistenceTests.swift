@@ -91,7 +91,7 @@ struct StatePersistenceTests {
         testIdentity("StatefulOnChangeInitial")
       ])
     #expect(
-      artifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
+      artifacts.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .change(handlerIDs: ["StatefulOnChangeInitial#change[0]"])
       ])
     #expect(artifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true])
@@ -146,7 +146,7 @@ struct StatePersistenceTests {
         testIdentity("StatefulOnChangeRerender")
       ])
     #expect(
-      updated.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
+      updated.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .change(handlerIDs: ["StatefulOnChangeRerender#change[0]"])
       ])
     #expect(updated.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true])

@@ -51,7 +51,7 @@ function normalizeWebHostTerminalStyle(style = {}) {
     ...style.contrast === void 0 ? {} : { contrast: style.contrast },
     ...style.differentiateWithoutColor === void 0 ? {} : { differentiateWithoutColor: style.differentiateWithoutColor },
     ...style.reduceTransparency === void 0 ? {} : { reduceTransparency: style.reduceTransparency },
-    ...style.colorProfile === void 0 ? {} : { colorProfile: style.colorProfile },
+    ...style.accessibilityPalette === void 0 ? {} : { accessibilityPalette: style.accessibilityPalette },
     palette,
     theme
   };
@@ -75,7 +75,7 @@ function resolveWebHostAccessibilityPreferences(style) {
     contrast: style.contrast ?? contrast,
     differentiateWithoutColor: style.differentiateWithoutColor ?? (forced ? !0 : void 0),
     reduceTransparency: style.reduceTransparency ?? media("(prefers-reduced-transparency: reduce)"),
-    colorProfile: style.colorProfile
+    accessibilityPalette: style.accessibilityPalette
   };
 }
 function resolveWebHostTerminalRenderStyle(style) {
@@ -85,7 +85,7 @@ function resolveWebHostTerminalRenderStyle(style) {
     ...preferences.contrast === void 0 ? {} : { contrast: preferences.contrast },
     ...preferences.differentiateWithoutColor === void 0 ? {} : { differentiateWithoutColor: preferences.differentiateWithoutColor ? "true" : "false" },
     ...preferences.reduceTransparency === void 0 ? {} : { reduceTransparency: preferences.reduceTransparency ? "true" : "false" },
-    ...preferences.colorProfile === void 0 ? {} : { colorProfile: preferences.colorProfile },
+    ...preferences.accessibilityPalette === void 0 ? {} : { accessibilityPalette: preferences.accessibilityPalette },
     appearance: {
       foregroundColor: normalized.theme.foreground,
       backgroundColor: normalized.theme.background,
@@ -282,7 +282,7 @@ function resolvedSurfaceBackground(style, terminalStyle) {
 }
 
 // dist/src/WebHostAccessibilitySettings.js
-var profiles = [
+var palettes = [
   "standard",
   "monochrome",
   "protanopia",
@@ -307,9 +307,9 @@ function readWebHostAccessibilityPreferences() {
     let contrast = value.contrast;
     if (contrast === "standard" || contrast === "increased")
       result.contrast = contrast;
-    let profile = value.colorProfile;
-    if (profiles.some((candidate) => candidate === profile))
-      result.colorProfile = profile;
+    let palette = value.accessibilityPalette;
+    if (palettes.some((candidate) => candidate === palette))
+      result.accessibilityPalette = palette;
     return result;
   } catch {
     return {};
@@ -372,9 +372,9 @@ function createWebHostAccessibilitySettings(document2, initial, changed) {
       ]
     ],
     [
-      "colorProfile",
-      "Color profile",
-      ["auto", ...profiles]
+      "accessibilityPalette",
+      "Palette",
+      ["auto", ...palettes]
     ]
   ], read = () => {
     let result = {};
@@ -384,8 +384,8 @@ function createWebHostAccessibilitySettings(document2, initial, changed) {
     }
     let contrast = selectors.get("contrast")?.value ?? "auto";
     result.contrast = contrast === "auto" ? void 0 : contrast;
-    let profile = selectors.get("colorProfile")?.value ?? "auto";
-    return result.colorProfile = profile === "auto" ? void 0 : profile, result;
+    let palette = selectors.get("accessibilityPalette")?.value ?? "auto";
+    return result.accessibilityPalette = palette === "auto" ? void 0 : palette, result;
   }, commit = () => {
     let preferences = read();
     try {

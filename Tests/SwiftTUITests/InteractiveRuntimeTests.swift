@@ -28,39 +28,39 @@ private enum FocusedTitleKey: FocusedValueKey {
 struct InteractiveRuntimeTests {
   private let lifecycleProbeIdentity = testIdentity("LifecycleRuntimeRoot", "RuntimeRoot[0]")
 
-  @Test("state container requests invalidation when state changes")
-  func stateContainerRequestsInvalidation() {
+  @Test("scene state store requests invalidation when state changes")
+  func sceneStateStoreRequestsInvalidation() {
     let invalidator = RecordingInvalidator()
-    let container = StateContainer(
+    let store = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [testIdentity("RuntimeRoot")]
     )
-    container.invalidator = invalidator
+    store.invalidator = invalidator
 
-    let didChange = container.mutate { state in
+    let didChange = store.mutate { state in
       state = 1
     }
 
     #expect(didChange)
-    #expect(container.state == 1)
+    #expect(store.state == 1)
     #expect(invalidator.requests == [[testIdentity("RuntimeRoot")]])
   }
 
-  @Test("state container ignores unchanged replacements and mutations")
-  func stateContainerIgnoresUnchangedUpdates() {
+  @Test("scene state store ignores unchanged replacements and mutations")
+  func sceneStateStoreIgnoresUnchangedUpdates() {
     let invalidator = RecordingInvalidator()
-    let container = StateContainer(
+    let store = SceneStateStore(
       initialState: 7,
       invalidationIdentities: [testIdentity("RuntimeRoot")]
     )
-    container.invalidator = invalidator
+    store.invalidator = invalidator
 
-    #expect(!container.replace(with: 7))
+    #expect(!store.replace(with: 7))
     #expect(
-      !container.mutate { state in
+      !store.mutate { state in
         state = 7
       })
-    #expect(container.state == 7)
+    #expect(store.state == 7)
     #expect(invalidator.requests.isEmpty)
   }
 
@@ -998,7 +998,7 @@ struct InteractiveRuntimeTests {
     let recorder = RunLoopInvalidationRecorder()
     let rootIdentity = testIdentity("RunLoopProbe")
     let childIdentity = rootIdentity.child(.init(rawValue: "ProbeRoot[0]"))
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [childIdentity]
     )
@@ -1011,13 +1011,13 @@ struct InteractiveRuntimeTests {
       ]),
       signalReader: EmptySignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
+      keyHandler: { keyPress, _, sceneStateStore in
         guard keyPress == KeyPress(.return) else {
           return .ignored
         }
-        _ = stateContainer.mutate { $0 += 1 }
+        _ = sceneStateStore.mutate { $0 += 1 }
         return .handled
       },
       viewBuilder: { state, _ in
@@ -1080,7 +1080,7 @@ struct InteractiveRuntimeTests {
       inputReader: ScriptedInputReader(events: [] as [KeyPress]),
       signalReader: EmptySignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       keyHandler: { _, _, _ in .ignored },
       viewBuilder: { state, _ in
@@ -1221,7 +1221,7 @@ struct InteractiveRuntimeTests {
       .id(linkIdentity)
     let rect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: linkIdentity),
+        for: primaryRoute(for: linkIdentity),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1500,7 +1500,7 @@ struct InteractiveRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(terminal.presentedSurfaceSizes == [initialSize, resizedSize])
   }
 
@@ -1550,7 +1550,7 @@ struct InteractiveRuntimeTests {
     let secondFrame = try #require(terminal.frames.last)
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(terminal.presentedSurfaceSizes == [initialSize, resizedSize])
     #expect(firstFrame.contains("▾") == false)
     #expect(secondFrame.contains("▾"))
@@ -1563,7 +1563,7 @@ struct InteractiveRuntimeTests {
     let terminalSize = CellSize(width: 32, height: 8)
     let terminal = RecordingTerminalHost(surfaceSizeProvider: { terminalSize })
     let rootIdentity = testIdentity("ToastRuntimeRoot")
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1576,7 +1576,7 @@ struct InteractiveRuntimeTests {
         gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: EmptySignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(
         invalidationIdentities: [rootIdentity]
       ),
@@ -1615,7 +1615,7 @@ struct InteractiveRuntimeTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(dismissalFrame.kind == .frameCommitted)
-    #expect(result.renderedFrames >= 2)
+    #expect(result.acquiredFrames >= 2)
     #expect(firstFrame.contains("Action performed"))
     #expect(!lastFrame.contains("Action performed"))
   }
@@ -1638,7 +1638,7 @@ struct InteractiveRuntimeTests {
         gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: terminalSize.width, height: terminalSize.height),
       viewBuilder: { _, _ in Text("Idle") }
@@ -1685,7 +1685,7 @@ struct InteractiveRuntimeTests {
     let terminalSize = CellSize(width: 40, height: 10)
     let terminal = RecordingTerminalHost(surfaceSizeProvider: { terminalSize })
     let rootIdentity = testIdentity("ImperativePresentationRuntimeRoot")
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1702,7 +1702,7 @@ struct InteractiveRuntimeTests {
         frameCount: { terminal.frames.count }
       ),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(
         invalidationIdentities: [rootIdentity]
       ),
@@ -1717,7 +1717,7 @@ struct InteractiveRuntimeTests {
     let lastFrame = try #require(terminal.frames.last)
 
     #expect(result.exitReason == .signal("SIGTERM"))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(!firstFrame.contains("Imperative alert"))
     #expect(lastFrame.contains("Imperative alert"))
   }
@@ -1733,7 +1733,7 @@ struct InteractiveRuntimeTests {
 
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Button")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Button")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1741,7 +1741,7 @@ struct InteractiveRuntimeTests {
     )
     let stepperRootRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Stepper")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Stepper")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1749,7 +1749,7 @@ struct InteractiveRuntimeTests {
     )
     let stepperIncrementRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: stepperIncrementIdentity(for: testIdentity("MouseFixture", "Stepper"))
         ),
         in: view,
@@ -1759,7 +1759,7 @@ struct InteractiveRuntimeTests {
     )
     let sliderTrackRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: sliderTrackIdentity(for: testIdentity("MouseFixture", "Slider"))
         ),
         in: view,
@@ -1769,7 +1769,7 @@ struct InteractiveRuntimeTests {
     )
     let pickerRootRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Picker")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Picker")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1777,7 +1777,7 @@ struct InteractiveRuntimeTests {
     )
     let pickerOptionRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: pickerOptionIdentity(for: testIdentity("MouseFixture", "Picker"), index: 2)
         ),
         in: view,
@@ -1787,7 +1787,7 @@ struct InteractiveRuntimeTests {
     )
     let listRootRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "List")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "List")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1795,7 +1795,7 @@ struct InteractiveRuntimeTests {
     )
     let listRowRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: listRowIdentity(for: testIdentity("MouseFixture", "List"), rowIndex: 2)
         ),
         in: view,
@@ -1805,7 +1805,7 @@ struct InteractiveRuntimeTests {
     )
     let tableRootRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Table")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Table")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1821,7 +1821,7 @@ struct InteractiveRuntimeTests {
     )
     let fieldRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Field")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Field")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1898,7 +1898,7 @@ struct InteractiveRuntimeTests {
 
     let indicatorRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: verticalScrollIndicatorIdentity(
             for: testIdentity("ScrollIndicatorClickFixture", "Scroll")
           )
@@ -1948,7 +1948,7 @@ struct InteractiveRuntimeTests {
 
     let indicatorRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: verticalScrollIndicatorIdentity(
             for: testIdentity("ScrollIndicatorDragFixture", "Scroll")
           )
@@ -2021,7 +2021,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -2119,7 +2119,7 @@ struct InteractiveRuntimeTests {
     )
     let indicatorRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: verticalScrollIndicatorIdentity(
             for: testIdentity("ImplicitPointerScrollFixture", "Scroll")
           )
@@ -2506,7 +2506,7 @@ struct InteractiveRuntimeTests {
     )
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: buttonIdentity),
+        for: primaryRoute(for: buttonIdentity),
         in: makeView(),
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -2570,7 +2570,7 @@ struct InteractiveRuntimeTests {
 
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: buttonIdentity),
+        for: primaryRoute(for: buttonIdentity),
         in: makeView(),
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -2712,7 +2712,7 @@ struct InteractiveRuntimeTests {
     )
     let indicatorRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: verticalScrollIndicatorIdentity(
             for: testIdentity("ImplicitPointerLazyScrollFixture", "Scroll")
           )
@@ -3733,7 +3733,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3810,7 +3810,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3895,7 +3895,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -4297,7 +4297,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -4424,7 +4424,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -4469,7 +4469,7 @@ struct InteractiveRuntimeTests {
 
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("CancelFixture", "Button")),
+        for: primaryRoute(for: testIdentity("CancelFixture", "Button")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -4523,7 +4523,7 @@ struct InteractiveRuntimeTests {
 
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("HoverFixture", "Button")),
+        for: primaryRoute(for: testIdentity("HoverFixture", "Button")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -4540,7 +4540,7 @@ struct InteractiveRuntimeTests {
       viewBuilder: { view }
     )
 
-    #expect(result.renderedFrames == 1)
+    #expect(result.acquiredFrames == 1)
     #expect(box.buttonTaps == 0)
   }
 
@@ -4610,7 +4610,7 @@ struct InteractiveRuntimeTests {
     )
 
     #expect(result.exitReason == .inputEnded)
-    #expect(result.renderedFrames <= 6)
+    #expect(result.acquiredFrames <= 6)
     #expect(box.position.y == 20)
   }
 
@@ -4680,7 +4680,7 @@ struct InteractiveRuntimeTests {
     )
 
     #expect(result.exitReason == .inputEnded)
-    #expect(result.renderedFrames <= 6)
+    #expect(result.acquiredFrames <= 6)
     #expect(box.position.y == 20)
   }
 
@@ -5234,7 +5234,7 @@ private struct RunLoopInvalidationProbeRoot: PrimitiveView, IterativeResolvableV
 private final class ReusedHandlerRecorder: Sendable {
   private struct State: Sendable {
     var actionCount = 0
-    var keyEvents: [KeyEvent] = []
+    var keyEvents: [Key] = []
   }
 
   private let state = LockedBox(State())
@@ -5244,7 +5244,7 @@ private final class ReusedHandlerRecorder: Sendable {
     set { state.withLock { $0.actionCount = newValue } }
   }
 
-  private(set) var keyEvents: [KeyEvent] {
+  private(set) var keyEvents: [Key] {
     get { state.value.keyEvents }
     set { state.withLock { $0.keyEvents = newValue } }
   }
@@ -5253,7 +5253,7 @@ private final class ReusedHandlerRecorder: Sendable {
     state.withLock { $0.actionCount += 1 }
   }
 
-  func recordKey(_ event: KeyEvent) {
+  func recordKey(_ event: Key) {
     state.withLock { $0.keyEvents.append(event) }
   }
 }
@@ -5324,7 +5324,7 @@ private final class ScriptedInputReader: InputReading {
     scriptedEvents = events
   }
 
-  convenience init(events: [KeyEvent]) {
+  convenience init(events: [Key]) {
     self.init(events: events.map { KeyPress($0) })
   }
 
@@ -5463,7 +5463,7 @@ private final class GateInputReader: InputReading {
 
   convenience init(
     gate: AsyncEventGate,
-    event: KeyEvent
+    event: Key
   ) {
     self.init(gate: gate, event: KeyPress(event))
   }
@@ -5535,7 +5535,7 @@ private final class TimedInputReader: InputReading {
   }
 
   convenience init(
-    events: [TimedRuntimeEvent<KeyEvent>],
+    events: [TimedRuntimeEvent<Key>],
     frameSignal: MainActorConditionSignal,
     frameCount: @escaping @MainActor () -> Int,
     finishAfterEvents: Bool = true
@@ -5871,7 +5871,7 @@ private func makeRuntimeHarness(
   let inputReader = ScriptedInputReader(events: events)
   let signalReader = EmptySignalReader()
   let scheduler = FrameScheduler()
-  let stateContainer = StateContainer(
+  let sceneStateStore = SceneStateStore(
     initialState: InteractiveDemoState(),
     invalidationIdentities: [InteractiveDemoIdentity.root]
   )
@@ -5888,17 +5888,17 @@ private func makeRuntimeHarness(
     inputReader: inputReader,
     signalReader: signalReader,
     scheduler: scheduler,
-    stateContainer: stateContainer,
+    sceneStateStore: sceneStateStore,
     focusTracker: focusTracker,
     keyHandler: handleFocusedInteractiveDemoInput(
-      keyPress:focusedIdentity:stateContainer:
+      keyPress:focusedIdentity:sceneStateStore:
     ),
     environmentValues: environmentValues,
     viewBuilder: { state, focusedIdentity in
       interactiveDemoScene(
         state: state,
         focusedIdentity: focusedIdentity,
-        bindings: interactiveDemoBindings(stateContainer: stateContainer)
+        bindings: interactiveDemoBindings(sceneStateStore: sceneStateStore)
       )
     }
   )
@@ -5909,7 +5909,7 @@ private func makeRuntimeHarness(
 @MainActor
 private func makeRuntimeHarness(
   terminal: RecordingTerminalHost,
-  events: [KeyEvent]
+  events: [Key]
 ) async throws -> RunLoopResult<InteractiveDemoState> {
   try await makeRuntimeHarness(
     terminal: terminal,
@@ -5948,18 +5948,18 @@ private func makeLifecycleRuntimeHarness(
       beforeEvents: waitForTaskEntry
     ),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: LifecycleRuntimeState(),
       invalidationIdentities: [testIdentity("LifecycleRuntimeRoot")]
     ),
     focusTracker: FocusTracker(
       invalidationIdentities: [testIdentity("LifecycleRuntimeRoot")]
     ),
-    keyHandler: { keyPress, _, stateContainer in
+    keyHandler: { keyPress, _, sceneStateStore in
       guard keyPress == KeyPress(.character("t")) else {
         return .ignored
       }
-      _ = stateContainer.mutate { state in
+      _ = sceneStateStore.mutate { state in
         state.showChild.toggle()
       }
       return .handled
@@ -5981,7 +5981,7 @@ private func makeLifecycleRuntimeHarness(
   terminal: RecordingTerminalHost,
   recorder: RuntimeLifecycleRecorder,
   focusable: Bool = false,
-  events: [TimedRuntimeEvent<KeyEvent>],
+  events: [TimedRuntimeEvent<Key>],
   signals: [TimedRuntimeEvent<String>] = []
 ) async throws -> RunLoopResult<LifecycleRuntimeState> {
   try await makeLifecycleRuntimeHarness(
@@ -6123,7 +6123,7 @@ private func mountedMomentumRunLoop<V: View>(
     terminalInputReader: ScriptedTerminalInputReader(events: []),
     signalReader: EmptySignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),
@@ -6168,7 +6168,7 @@ private func runTerminalInputHarness<V: View>(
     terminalInputReader: inputReader ?? ScriptedTerminalInputReader(events: events),
     signalReader: EmptySignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),
@@ -6187,7 +6187,7 @@ private func runTerminalInputHarness<V: View>(
 
 @MainActor
 private func renderedInteractionRect<V: View>(
-  for routeID: RouteID,
+  for route: OwnedRoute,
   in view: V,
   rootIdentity: Identity,
   terminalSize: CellSize,
@@ -6209,7 +6209,7 @@ private func renderedInteractionRect<V: View>(
   // Pairing (not exact) match: tests address regions by identity + kind, while
   // every snapshot region carries the minting node's `ownerNodeID`.
   return artifacts.semanticSnapshot.interactionRegions.first { region in
-    region.routeID.key == routeID.key
+    region.route.id == route.id
   }?.rect
 }
 

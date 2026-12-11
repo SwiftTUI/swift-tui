@@ -17,7 +17,7 @@ func registerValueAdjustmentInput(
     default: return false
     }
   }
-  intake.registerPointerHandler(routeID: runtimePrimaryRouteID(for: identity)) { event in
+  intake.registerPointerHandler(route: runtimePrimaryRoute(for: identity)) { event in
     valueAdjustmentWheelOutcome(event, adjust: adjust)
   }
 }

@@ -29,7 +29,7 @@ struct DirectionalCommandRuntimeTests {
     ) { CommandRouteFixture(log: log) }
     defer { harness.shutdown() }
     _ = try harness.clickText("First target")
-    for key in [KeyEvent.arrowUp, .arrowDown, .arrowLeft, .arrowRight] {
+    for key in [Key.arrowUp, .arrowDown, .arrowLeft, .arrowRight] {
       _ = try harness.pressKey(KeyPress(key))
     }
     #expect(log.moves == [.down, .left, .right])

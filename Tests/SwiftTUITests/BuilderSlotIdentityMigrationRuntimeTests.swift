@@ -76,18 +76,18 @@ struct BuilderSlotIdentityMigrationRuntimeTests {
     defer { harness.shutdown() }
 
     #expect(recorder.appearCount == 1)
-    let initialTaskDescriptorIDs =
+    let initialTaskLabels =
       harness.runLoop.lifecycleCoordinator.activeTaskDescriptors.values
-      .flatMap { $0.map(\.id) }
-    #expect(initialTaskDescriptorIDs.count == 1)
+      .flatMap { $0.map(\.displayLabel) }
+    #expect(initialTaskLabels.count == 1)
 
     _ = try harness.clickText("Toggle ownership prefix")
     #expect(recorder.appearCount == 1)
     #expect(recorder.disappearCount == 0)
-    let currentTaskDescriptorIDs =
+    let currentTaskLabels =
       harness.runLoop.lifecycleCoordinator.activeTaskDescriptors.values
-      .flatMap { $0.map(\.id) }
-    #expect(currentTaskDescriptorIDs == initialTaskDescriptorIDs)
+      .flatMap { $0.map(\.displayLabel) }
+    #expect(currentTaskLabels == initialTaskLabels)
   }
 
   @Test("conditional cardinality does not transition a trailing sibling")

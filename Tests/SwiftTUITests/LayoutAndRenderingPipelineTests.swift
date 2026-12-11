@@ -83,17 +83,17 @@ struct LayoutAndRenderingPipelineTests {
     #expect(artifacts.placedTree.children[1].identity == testIdentity("Root", "VStack[1]"))
     #expect(artifacts.semanticSnapshot.focusRegions.count == 1)
     #expect(artifacts.semanticSnapshot.interactionRegions.count == 1)
-    // Key (not exact) matches: pipeline-minted routes carry the producing
+    // ID (not exact) matches: pipeline-minted routes carry the producing
     // node's `ownerNodeID`; the test addresses them by identity + kind.
     #expect(
-      artifacts.semanticSnapshot.interactionRegions[0].routeID.key
-        == testRoute("Root", "VStack[1]").key)
+      artifacts.semanticSnapshot.interactionRegions[0].route.id
+        == testRoute("Root", "VStack[1]").id)
     #expect(artifacts.drawTree.children.count == 2)
     #expect(artifacts.rasterSurface.lines == ["Hello", "", "Tap"])
     #expect(artifacts.commitEffects.handlerInstallations.count == 1)
     #expect(
-      artifacts.commitEffects.handlerInstallations.first?.handlerID.key
-        == testRoute("Root", "VStack[1]").key)
+      artifacts.commitEffects.handlerInstallations.first?.handlerID.id
+        == testRoute("Root", "VStack[1]").id)
   }
 
   @Test("overlay layout places children at the same origin and raster keeps last draw visible")
@@ -230,11 +230,14 @@ struct LayoutAndRenderingPipelineTests {
       ])
     let taskRegistration = try #require(taskRegistry.registration(for: testIdentity("Root")))
     #expect(
-      artifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
+      artifacts.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .appear(handlerIDs: ["Root#appear[0]"]),
-        .taskStart(taskRegistration.descriptor),
+        .taskStart(taskRegistration.descriptor.labelOnly),
       ]
     )
+    #expect(
+      artifacts.commitEffects.lifecycle.last?.operation
+        == .taskStart(taskRegistration.descriptor))
     #expect(artifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [false, true])
     #expect(lifecycleRegistry.appearHandler(for: "Root#appear[0]") != nil)
     #expect(lifecycleRegistry.disappearHandler(for: "Root#disappear[0]") != nil)
@@ -323,13 +326,23 @@ private func isPaintedCell(
 }
 
 extension LifecycleCommitOperation {
-  /// Compare public spellings in rendering fixtures. The registry tests exercise owner identity.
-  var handlerLabels: Self {
+  /// The operation with each handler ID and each task replaced by its label, so
+  /// that a rendering test can write the expected value. The registry tests
+  /// exercise owner identity, and `TaskLifecycleDiffTests` the equality of tasks.
+  var displayLabels: Self {
     switch self {
     case .appear(let ids): .appear(handlerIDs: ids.map { .legacy($0.description) })
     case .disappear(let ids): .disappear(handlerIDs: ids.map { .legacy($0.description) })
     case .change(let ids): .change(handlerIDs: ids.map { .legacy($0.description) })
-    default: self
+    case .taskStart(let task): .taskStart(task.labelOnly)
+    case .taskCancel(let task): .taskCancel(task.labelOnly)
+    case .taskTransfer(let source, let task):
+      .taskTransfer(from: source, descriptor: task.labelOnly)
     }
   }
+}
+
+extension TaskDescriptor {
+  /// A descriptor whose key is the label of this one.
+  var labelOnly: Self { Self(id: displayLabel, priority: priority) }
 }

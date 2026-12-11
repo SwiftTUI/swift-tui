@@ -159,9 +159,9 @@ if rg -U -n -P --quiet -- '(nonisolated(\(nonsending\))?|@concurrent)(\s+(public
   fail "DefaultRenderer.render must stay @MainActor."
 fi
 
-if ! rg -U -n -P --quiet -- 'public struct RenderSnapshot\s*:\s*Equatable,\s*Sendable\s*\{' \
-  Sources/SwiftTUIRuntime/Rendering/RenderSnapshot.swift; then
-  fail "RenderSnapshot must stay the public committed-frame renderer product."
+if ! rg -U -n -P --quiet -- 'public struct RenderResult\s*:\s*Equatable,\s*Sendable\s*\{' \
+  Sources/SwiftTUIRuntime/Rendering/RenderResult.swift; then
+  fail "RenderResult must stay the public committed-frame renderer product."
 fi
 
 while IFS= read -r pattern; do

@@ -99,7 +99,7 @@ extension EnvironmentValues {
   }
 }
 
-private func environmentStyleText(_ snapshot: RenderSnapshot) -> String {
+private func environmentStyleText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 

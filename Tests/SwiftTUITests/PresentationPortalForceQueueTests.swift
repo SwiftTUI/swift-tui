@@ -443,7 +443,7 @@ private func runPortalForceQueueScenario<V: View>(
     host: terminal,
     inputReader: inputReader,
     signalReader: PortalForceQueueEmptySignalReader(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),

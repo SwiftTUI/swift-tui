@@ -96,7 +96,7 @@ struct JSONFrameRendererTests {
       terminalInputReader: JSONRuntimeInputReader(events: [
         .key(KeyPress(.character("c"), modifiers: .ctrl))
       ]),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       runtimeConfiguration: RuntimeConfiguration(output: .json),
       proposal: .init(width: terminalSize.width, height: terminalSize.height),

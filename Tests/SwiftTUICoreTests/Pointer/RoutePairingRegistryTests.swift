@@ -9,9 +9,9 @@ struct RoutePairingRegistryTests {
   @Test("paired pointer handlers prefer registration recency over node allocation")
   func pairedPointerRecency() {
     let identity = testIdentity("PointerRecency")
-    let stale = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
-    let live = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
-    let probe = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 12))
+    let stale = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
+    let live = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
+    let probe = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 12))
     let registry = PointerHandlerRegistry()
     var received: [String] = []
     registry.restore(
@@ -35,39 +35,55 @@ struct RoutePairingRegistryTests {
           return .claimed
         }
       ], recency: 1)
-    #expect(registry.handlerRouteID(pairingWith: probe) == live)
+    #expect(registry.handlerRoute(pairingWith: probe) == live)
     registry.dispatch(
-      routeID: probe,
+      route: probe,
       event: .init(
         kind: .down(.primary), location: Point.zero, targetRect: .zero))
     #expect(received == ["live"])
     registry.reset(preservingRouteHandlersFor: [identity])
-    #expect(registry.handlerRouteID(pairingWith: probe) == live)
+    #expect(registry.handlerRoute(pairingWith: probe) == live)
     registry.removeSubtrees(rootedAt: [identity])
-    #expect(registry.handlerRouteID(pairingWith: probe) == nil)
+    #expect(registry.handlerRoute(pairingWith: probe) == nil)
     registry.restore([stale: { _ in .claimed }], recency: 0)
-    #expect(registry.handlerRouteID(pairingWith: probe) == stale)
+    #expect(registry.handlerRoute(pairingWith: probe) == stale)
     registry.reset()
-    #expect(registry.handlerRouteID(pairingWith: probe) == nil)
+    #expect(registry.handlerRoute(pairingWith: probe) == nil)
   }
 
-  // MARK: - RouteID equality vs pairing
+  // MARK: - Equality of a route and of its ID
 
-  @Test("RouteID equality is strict across owners; route keys ignore them")
-  func routeIDEqualityIsStrictAndRouteKeysIgnoreOwners() {
+  @Test("two owned routes with different owners are different, and their route IDs are equal")
+  func ownedRouteEqualityIncludesTheOwner() {
     let identity = testIdentity("PairingRoot", "control")
-    let unowned = RouteID(identity: identity)
-    let ownedByFive = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
-    let ownedByNine = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
-    let otherIdentity = RouteID(identity: testIdentity("PairingRoot", "other"))
+    let unowned = OwnedRoute(identity: identity)
+    let ownedByFive = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
+    let ownedByNine = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
+    let otherIdentity = OwnedRoute(identity: testIdentity("PairingRoot", "other"))
 
     #expect(unowned != ownedByFive)
     #expect(ownedByFive != ownedByNine)
-    #expect(ownedByFive == RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5)))
+    #expect(ownedByFive == OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5)))
 
-    #expect(unowned.key == ownedByFive.key)
-    #expect(ownedByFive.key == ownedByNine.key)
-    #expect(otherIdentity.key != ownedByFive.key)
+    #expect(unowned.id == ownedByFive.id)
+    #expect(ownedByFive.id == ownedByNine.id)
+    #expect(otherIdentity.id != ownedByFive.id)
+  }
+
+  @Test("interaction regions of two mints have one route ID, and are not equal")
+  func interactionRegionEqualityIncludesTheOwner() {
+    func region(owner: UInt64) -> InteractionRegion {
+      InteractionRegion(
+        identity: testIdentity("control"),
+        rect: .zero,
+        route: OwnedRoute(
+          identity: testIdentity("control"), ownerNodeID: ViewNodeID(rawValue: owner))
+      )
+    }
+    #expect(region(owner: 5).routeID == RouteID(identity: testIdentity("control")))
+    #expect(region(owner: 5).routeID == region(owner: 9).routeID)
+    #expect(region(owner: 5) == region(owner: 5))
+    #expect(region(owner: 5) != region(owner: 9))
   }
 
   // MARK: - Pointer handler pairing
@@ -76,16 +92,16 @@ struct RoutePairingRegistryTests {
   @Test("paired pointer dispatch deterministically prefers the freshest owner")
   func pairedPointerDispatchPrefersFreshestOwner() {
     let identity = testIdentity("PairingRoot", "control")
-    let staleRoute = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
-    let freshRoute = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
+    let staleRoute = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
+    let freshRoute = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
     let registry = PointerHandlerRegistry()
 
     var received: [String] = []
-    registry.register(routeID: staleRoute) { _ in
+    registry.register(route: staleRoute) { _ in
       received.append("stale")
       return .claimed
     }
-    registry.register(routeID: freshRoute) { _ in
+    registry.register(route: freshRoute) { _ in
       received.append("fresh")
       return .claimed
     }
@@ -96,8 +112,8 @@ struct RoutePairingRegistryTests {
       targetRect: .zero
     )
 
-    // An exact key still dispatches exactly.
-    #expect(registry.dispatch(routeID: staleRoute, event: event) == .claimed)
+    // An exact route still dispatches exactly.
+    #expect(registry.dispatch(route: staleRoute, event: event) == .claimed)
     #expect(received == ["stale"])
     received = []
 
@@ -105,27 +121,27 @@ struct RoutePairingRegistryTests {
     // both entries; the freshest owner must win — the old wildcard `==` left
     // this to hash-seeded dictionary probe order.
     #expect(
-      registry.dispatch(routeID: RouteID(identity: identity), event: event)
+      registry.dispatch(route: OwnedRoute(identity: identity), event: event)
         == .claimed
     )
     #expect(received == ["fresh"])
     received = []
 
     // A probe carrying a re-minted (unknown) owner pairs the same way.
-    let reMinted = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 12))
-    #expect(registry.dispatch(routeID: reMinted, event: event) == .claimed)
+    let reMinted = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 12))
+    #expect(registry.dispatch(route: reMinted, event: event) == .claimed)
     #expect(received == ["fresh"])
-    #expect(registry.handlerRouteID(pairingWith: reMinted) == freshRoute)
+    #expect(registry.handlerRoute(pairingWith: reMinted) == freshRoute)
     #expect(registry.hasHandler(pairingWith: reMinted))
-    #expect(!registry.hasHandler(routeID: reMinted))
+    #expect(!registry.hasHandler(route: reMinted))
   }
 
   @MainActor
   @Test("paired hover dispatch prefers the freshest recency, then owner")
   func pairedHoverDispatchPrefersFreshestRecency() {
     let identity = testIdentity("PairingRoot", "hoverable")
-    let olderRoute = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
-    let fresherRoute = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
+    let olderRoute = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
+    let fresherRoute = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
     let registry = PointerHandlerRegistry()
 
     var received: [String] = []
@@ -135,7 +151,7 @@ struct RoutePairingRegistryTests {
     registry.restoreHover([fresherRoute: [{ _ in received.append("fresher") }]], recency: 2)
 
     registry.dispatchHover(
-      routeID: RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 12)),
+      route: OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 12)),
       phase: .exited
     )
     #expect(received == ["fresher"])
@@ -143,8 +159,8 @@ struct RoutePairingRegistryTests {
 
     // Equal recency keeps genuinely stacked entries; the owner tiebreak makes
     // the paired pick deterministic.
-    let stackedLow = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 21))
-    let stackedHigh = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 22))
+    let stackedLow = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 21))
+    let stackedHigh = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 22))
     registry.restoreHover(
       [
         stackedLow: [{ _ in received.append("low") }],
@@ -152,7 +168,7 @@ struct RoutePairingRegistryTests {
       ],
       recency: 3
     )
-    registry.dispatchHover(routeID: RouteID(identity: identity), phase: .exited)
+    registry.dispatchHover(route: OwnedRoute(identity: identity), phase: .exited)
     #expect(received == ["high"])
   }
 
@@ -160,17 +176,17 @@ struct RoutePairingRegistryTests {
   @Test("stacked hover levels on one route all receive each phase in order")
   func stackedHoverLevelsAllReceiveEachPhase() {
     let identity = testIdentity("PairingRoot", "stackedHover")
-    let route = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 7))
+    let route = OwnedRoute(identity: identity, ownerNodeID: ViewNodeID(rawValue: 7))
     let registry = PointerHandlerRegistry()
 
     var received: [String] = []
-    // One route key carrying a two-level stack — the shape stacked
+    // One route carrying a two-level stack — the shape stacked
     // `.onPointerHover` modifiers on a single chain node produce.
     registry.restoreHover(
       [route: [{ _ in received.append("inner") }, { _ in received.append("outer") }]],
       recency: 1
     )
-    registry.dispatchHover(routeID: RouteID(identity: identity), phase: .exited)
+    registry.dispatchHover(route: OwnedRoute(identity: identity), phase: .exited)
     #expect(received == ["inner", "outer"])
     received = []
 
@@ -180,7 +196,7 @@ struct RoutePairingRegistryTests {
       [route: [{ _ in received.append("inner") }, { _ in received.append("outer") }]],
       recency: 1
     )
-    registry.dispatchHover(routeID: RouteID(identity: identity), phase: .exited)
+    registry.dispatchHover(route: OwnedRoute(identity: identity), phase: .exited)
     #expect(received == ["inner", "outer"])
   }
 

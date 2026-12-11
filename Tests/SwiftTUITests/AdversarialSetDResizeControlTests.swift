@@ -18,7 +18,7 @@ struct AdversarialSetDResizeControlTests {
     let loop = RunLoop(
       rootIdentity: root, host: surface,
       terminalInputReader: SetDFiniteInput([]), signalReader: nil, scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, viewBuilder: { _, _ in SetDControlForm(kind: kind, model: model) })
     focus.invalidator = scheduler
     defer { loop.lifecycleCoordinator.shutdown() }
@@ -30,7 +30,7 @@ struct AdversarialSetDResizeControlTests {
     let moved = focus.setFocus(to: identity)
     #expect(moved || focus.currentFocusIdentity == identity)
     try loop.renderPendingFramesSync(acquiredFrames: &rendered)
-    func key(_ key: KeyEvent) throws {
+    func key(_ key: Key) throws {
       #expect(loop.withRuntimeRegistrationScope { loop.handleKeyPress(.init(key)) } == nil)
       try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }

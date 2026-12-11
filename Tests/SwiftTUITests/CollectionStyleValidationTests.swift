@@ -19,14 +19,14 @@ struct CollectionStyleValidationTests {
       result.rasterSurface.styleRuns.contains { $0.y == row && $0.style.foregroundColor == .red })
   }
 
-  private func render(_ view: some View) -> RenderSnapshot {
+  private func render(_ view: some View) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("CollectionValidation")),
       proposal: .init(width: 30, height: 14))
   }
 
   private func expectFallback(
-    _ actual: RenderSnapshot, _ baseline: RenderSnapshot, family: String, resolves: Int = 1
+    _ actual: RenderResult, _ baseline: RenderResult, family: String, resolves: Int = 1
   ) {
     #expect(actual.rasterSurface.lines == baseline.rasterSurface.lines)
     let issues = actual.diagnostics.runtime.issues.filter {

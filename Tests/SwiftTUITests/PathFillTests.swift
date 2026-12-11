@@ -63,8 +63,8 @@ struct PathFillTests {
       .trimmedPath(from: 0.4, to: 0.6).scaledBy(sx: 1 / 40, sy: 1 / 40)
     let expectedShape = UnitPathShape(pathValue: expectedPath)
     let actualShape = Circle().trim(from: 0.4, to: 0.6)
-    let actual: RenderSnapshot
-    let expected: RenderSnapshot
+    let actual: RenderResult
+    let expected: RenderResult
     if clipping {
       actual = DefaultRenderer().render(
         Rectangle().fill(Color.white).frame(width: 40, height: 20).clipShape(actualShape))

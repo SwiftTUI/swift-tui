@@ -180,7 +180,7 @@ struct ReaderScopedEnvironmentReuseTests {
     }
     let probe = Probe()
     let renderer = makeRenderer()
-    func frame(_ theme: String, dirty: Set<Identity> = []) -> RenderSnapshot {
+    func frame(_ theme: String, dirty: Set<Identity> = []) -> RenderResult {
       renderer.render(
         Root(theme: theme, probe: probe),
         context: .init(identity: rootIdentity, invalidatedIdentities: dirty))

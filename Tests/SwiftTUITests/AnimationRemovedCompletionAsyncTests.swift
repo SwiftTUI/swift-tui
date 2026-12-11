@@ -31,7 +31,7 @@ struct AnimationRemovedCompletionAsyncTests {
       terminalInputReader: reader,
       signalReader: RemovedCompletionSignals(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: size.width, height: size.height),
       viewBuilder: { _, _ in

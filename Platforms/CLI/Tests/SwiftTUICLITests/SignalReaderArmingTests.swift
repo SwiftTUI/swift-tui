@@ -65,7 +65,7 @@
 
       let reader = ArmRecordingSignalReader()
       let armedWhenSessionRan = Mutex<Bool?>(nil)
-      let runtime = try SceneRuntime(
+      let supervisor = try TerminalSceneSupervisor(
         selection: selection,
         isPrimary: true,
         resources: SceneSessionResources(
@@ -77,13 +77,13 @@
           armedWhenSessionRan.withLock { $0 = reader.isArmed }
           return RunLoopResult(
             finalState: SceneSessionState(),
-            renderedFrames: 0,
+            acquiredFrames: 0,
             exitReason: .inputEnded
           )
         }
       )
 
-      _ = try await runtime.run(sessionName: "signal-arming")
+      _ = try await supervisor.run(sessionName: "signal-arming")
       #expect(armedWhenSessionRan.withLock { $0 } == true)
     }
 
@@ -100,7 +100,7 @@
       )[0]
 
       let sessionRan = Mutex<Bool>(false)
-      let runtime = try SceneRuntime(
+      let supervisor = try TerminalSceneSupervisor(
         selection: selection,
         isPrimary: true,
         resources: SceneSessionResources(
@@ -112,13 +112,13 @@
           sessionRan.withLock { $0 = true }
           return RunLoopResult(
             finalState: SceneSessionState(),
-            renderedFrames: 0,
+            acquiredFrames: 0,
             exitReason: .inputEnded
           )
         }
       )
 
-      let result = try await runtime.run(sessionName: "nil-signal-reader")
+      let result = try await supervisor.run(sessionName: "nil-signal-reader")
       #expect(sessionRan.withLock { $0 } == true)
       #expect(result.exitReason == .inputEnded)
     }

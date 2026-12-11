@@ -81,7 +81,7 @@ struct CellPixelMetricsRefreshTests {
     let root = testIdentity("RefreshMetrics")
     let loop = RunLoop(
       rootIdentity: root, host: host, terminalInputReader: reader,
-      scheduler: FrameScheduler(), stateContainer: StateContainer(initialState: 0),
+      scheduler: FrameScheduler(), sceneStateStore: SceneStateStore(initialState: 0),
       focusTracker: FocusTracker(), viewBuilder: { _, _ in Text("metrics") })
     let frame = ScheduledFrame(
       causes: [.input], invalidatedIdentities: [], signalNames: [],

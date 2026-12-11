@@ -560,7 +560,7 @@ public enum PerfScenarioRunner {
       throw PerfScenarioError.noWindowScene(scenario.name.rawValue)
     }
 
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: SceneSessionState(),
       invalidationIdentities: [selection.rootIdentity]
     )
@@ -582,7 +582,7 @@ public enum PerfScenarioRunner {
         try await selection.run(
           sessionName: scenario.name.rawValue,
           resources: resources,
-          stateContainer: stateContainer,
+          sceneStateStore: sceneStateStore,
           focusTracker: focusTracker
         )
       }

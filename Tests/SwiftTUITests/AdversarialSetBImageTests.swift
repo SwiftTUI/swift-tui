@@ -21,8 +21,7 @@ import Testing
 @MainActor
 @Suite("Adversarial set B: images", .serialized)
 struct AdversarialSetBImageTests {
-  private func render<V: View>(_ view: V, _ name: String, width: Int, height: Int) -> RenderSnapshot
-  {
+  private func render<V: View>(_ view: V, _ name: String, width: Int, height: Int) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("SetBImage", name)),
       proposal: .init(width: width, height: height))

@@ -30,7 +30,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUICLI` | 0 | 0 |
 | `SwiftTUIWASI` | 2 | 7 |
 | `SwiftTUIWebHost` | 3 | 17 |
-| `SwiftTUIWebHostCLI` | 1 | 5 |
+| `SwiftTUIWebHostCLI` | 1 | 2 |
 | `SwiftTUIAndroidHost` | 20 | 49 |
 | `SwiftTUICore` | 43 | 296 |
 | `SwiftTUIPrimitives` | 198 | 1692 |
@@ -51,6 +51,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 - `AnyScene` — struct — 3 members
 - `App` — protocol — 3 members
+- `AppKeyHandlerResult` — enum — 3 members
 - `AppLaunchError` — enum — 3 members
 - `ClipboardWritingHost` — protocol — 1 member
 - `ConditionalScene` — struct — 5 members
@@ -72,7 +73,6 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `InputEvent` — enum — 6 members
 - `InputReader` — class — 3 members
 - `InputReading` — protocol — 1 member
-- `KeyHandlingResult` — enum — 3 members
 - `KeyParser` — struct — 2 members
 - `MouseButton` — enum — 3 members
 - `MouseEvent` — struct — 15 members
@@ -81,7 +81,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `PasteEvent` — struct — 2 members
 - `POSIXTerminalHost` — class — 16 members
 - `RasterHost` — protocol — 1 member
-- `RenderSnapshot` — struct — 6 members
+- `RenderResult` — struct — 6 members
 - `RunLoop` — class — 11 members
 - `RunLoopExitReason` — enum — 5 members
 - `RunLoopResult` — struct — 4 members
@@ -636,7 +636,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ### Canonical surface (1)
 
-- `WebHostCLIRunner` — enum — 4 members
+- `SwiftTUILauncher` — extension — 1 member
 
 ## SwiftTUIAndroidHost
 
@@ -726,7 +726,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ### Canonical surface (196)
 
-- `AccessibilityColorProfile` — enum — 6 members
+- `AccessibilityPalette` — enum — 6 members
 - `AccessibilityPreferences` — struct — 8 members
 - `adapt(_:to:method:)` — func
 - `Alignment` — struct — 16 members
@@ -969,7 +969,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `GestureRecognizerEventDisposition` — enum — 3 members
 - `GestureRecognizerPhase` — enum — 7 members
 - `Invalidating` — protocol — 1 member
-- `KeyEvent` — enum — 17 members
+- `Key` — enum — 17 members
 - `KeyPress` — struct — 3 members
 - `KeyPressResult` — enum — 2 members
 - `LifecycleMetadata` — struct — 6 members
@@ -986,19 +986,19 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `RuntimeIssueSeverity` — enum — 3 members
 - `RuntimeIssueSink` — struct — 2 members
 - `RuntimeRegistrationDiagnostics` — struct — 5 members
+- `SceneStateStore` — class — 6 members
 - `ScheduledFrame` — struct — 9 members
 - `ScrollRole` — enum — 4 members
 - `ScrollRoute` — struct — 5 members
 - `SectionRole` — enum — 5 members
 - `SemanticMetadata` — struct — 20 members
-- `StateContainer` — class — 6 members
 - `TabItemLabel` — struct — 6 members
 - `TaskDescriptor` — struct — 6 members
-- `TaskPriority` — enum — 6 members
 - `TerminationDisposition` — enum — 2 members
 - `TerminationRequest` — enum — 5 members
 - `ThreadSafeInvalidating` — protocol
 - `TransactionSnapshot` — struct — 2 members
+- `ViewTaskPriority` — enum — 6 members
 - `WakeCause` — enum — 6 members
 
 ### Package-only seams (14)

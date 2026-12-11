@@ -20,13 +20,13 @@ struct RunLoopDrainFairnessTests {
     let scheduler = FrameScheduler()
     let input = StartupInputSource(kind: configuration.kind)
     let surface = CooperativeExitSurface()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let producer = StartupInputProducer(
       scheduler: scheduler, root: root, input: input, state: state,
       injectedAtCommit: injectedAtCommit)
     let runLoop = RunLoop(
       rootIdentity: root, host: surface, terminalInputReader: input.reader,
-      scheduler: scheduler, stateContainer: state,
+      scheduler: scheduler, sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { value, _ in
         Text("input \(value)")
@@ -55,12 +55,12 @@ struct RunLoopDrainFairnessTests {
     let scheduler = FrameScheduler()
     let input = StartupInputSource(kind: configuration.kind)
     let surface = CooperativeExitSurface()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let producer = StartupInputProducer(
       scheduler: scheduler, root: root, input: input, state: state, injectedAtCommit: 1)
     let runLoop = RunLoop(
       rootIdentity: root, host: surface, terminalInputReader: input.reader,
-      scheduler: scheduler, stateContainer: state,
+      scheduler: scheduler, sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { value, _ in StartupFocusedFixture(value: value, producer: producer) })
     runLoop.renderMode = configuration.mode
@@ -185,12 +185,12 @@ struct RunLoopDrainFairnessTests {
     let input = CooperativeExitInputReader()
     let surface = CooperativeExitSurface()
     let scheduler = FrameScheduler()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     var exitAcquisitions = 0
     var exitCommits = 0
     let runLoop = RunLoop(
       rootIdentity: root, host: surface, terminalInputReader: input,
-      scheduler: scheduler, stateContainer: state,
+      scheduler: scheduler, sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -298,7 +298,7 @@ struct RunLoopDrainFairnessTests {
   ) async throws {
     let harness = CooperativeExitHarness(scheduler: ForwardingFrameScheduler())
     harness.runLoop.isSessionActive = true
-    harness.runLoop.stateContainer.invalidator = harness.scheduler
+    harness.runLoop.sceneStateStore.invalidator = harness.scheduler
     harness.runLoop.focusTracker.invalidator = harness.scheduler
     defer {
       harness.runLoop.isSessionActive = false
@@ -411,7 +411,7 @@ struct RunLoopDrainFairnessTests {
       host: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -459,7 +459,7 @@ struct RunLoopDrainFairnessTests {
     let harness = CooperativeExitHarness(scheduler: ForwardingFrameScheduler())
     let loop = harness.runLoop
     loop.isSessionActive = true
-    loop.stateContainer.invalidator = harness.scheduler
+    loop.sceneStateStore.invalidator = harness.scheduler
     loop.focusTracker.invalidator = harness.scheduler
     let pump = loop.makeEventPump()
     defer {
@@ -528,7 +528,7 @@ struct RunLoopDrainFairnessTests {
       if exitInLaterBatch { queueExit() }
       // Supersede the queued input frame while its tail cannot start. A single
       // acquisition exit budget would abandon the final handled input here.
-      harness.runLoop.stateContainer.mutate {
+      harness.runLoop.sceneStateStore.mutate {
         $0 = CooperativeExitState(inputValue: $0.inputValue, tick: $0.tick + 1)
       }
       try await waitUntil { harness.runLoop.cancelledRenderCount > 0 }
@@ -574,7 +574,7 @@ struct RunLoopDrainFairnessTests {
     surface.surfaceSize = CellSize(width: 30, height: 5)
     let input = CooperativeExitInputReader()
     let scheduler = FrameScheduler()
-    let state = StateContainer(
+    let state = SceneStateStore(
       initialState: HoverExitState(), invalidationIdentities: [root])
     let hover = HoverExitRecorder()
     let producer = HoverExitDiagnosticWriter(state: state)
@@ -583,7 +583,7 @@ struct RunLoopDrainFairnessTests {
       host: surface,
       terminalInputReader: input,
       scheduler: scheduler,
-      stateContainer: state,
+      sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.character("h")) else { return .ignored }
@@ -596,7 +596,7 @@ struct RunLoopDrainFairnessTests {
       },
       viewBuilder: { value, _ in
         HoverExitFixture(
-          state: value, stateContainer: state, hover: hover,
+          state: value, sceneStateStore: state, hover: hover,
           firstControl: firstControl, secondControl: secondControl)
       }
     )
@@ -633,7 +633,7 @@ struct RunLoopDrainFairnessTests {
     try await waitUntil {
       hover.didEnter && runLoop.focusTracker.currentFocusIdentity == firstFocus.identity
     }
-    #expect(runLoop.hoveredPointerRouteID != nil)
+    #expect(runLoop.hoveredPointerRoute != nil)
     #expect(!state.state.didExitHover)
 
     input.send(.key(.character("h")))
@@ -664,7 +664,7 @@ struct RunLoopDrainFairnessTests {
   func directSynchronousCooperativeExitStopsAfterRequiredPresentation(inputEnds: Bool) throws {
     let harness = CooperativeExitHarness()
     harness.runLoop.isSessionActive = true
-    harness.runLoop.stateContainer.invalidator = harness.scheduler
+    harness.runLoop.sceneStateStore.invalidator = harness.scheduler
     harness.runLoop.focusTracker.invalidator = harness.scheduler
     defer {
       harness.runLoop.isSessionActive = false
@@ -735,7 +735,7 @@ struct RunLoopDrainFairnessTests {
     var didInjectFault = false
     harness.runLoop.frameClockDidAcquire = { [weak runLoop = harness.runLoop] instant in
       previousAcquisition?(instant)
-      guard let runLoop, runLoop.stateContainer.state.inputValue == 1, !didInjectFault else {
+      guard let runLoop, runLoop.sceneStateStore.state.inputValue == 1, !didInjectFault else {
         return
       }
       didInjectFault = true
@@ -745,7 +745,7 @@ struct RunLoopDrainFairnessTests {
         LifecycleCommitEntry(
           identity: faultIdentity, operation: .appear(handlerIDs: ["synthetic-missing-appear"])))
     }
-    let state = harness.runLoop.stateContainer
+    let state = harness.runLoop.sceneStateStore
     var reportedIssues: [RuntimeIssue] = []
     harness.runLoop.runtimeIssueSink = RuntimeIssueSink { issue in
       reportedIssues.append(issue)
@@ -821,7 +821,7 @@ private final class HoverExitRecorder {
 
 private struct HoverExitFixture: View {
   let state: HoverExitState
-  let stateContainer: StateContainer<HoverExitState>
+  let sceneStateStore: SceneStateStore<HoverExitState>
   let hover: HoverExitRecorder
   let firstControl: Identity
   let secondControl: Identity
@@ -841,7 +841,7 @@ private struct HoverExitFixture: View {
               break
             case .exited:
               hover.exitCount += 1
-              stateContainer.mutate {
+              sceneStateStore.mutate {
                 $0 = HoverExitState(
                   showsFirstControl: $0.showsFirstControl, didExitHover: true, tick: $0.tick)
               }
@@ -855,13 +855,13 @@ private struct HoverExitFixture: View {
 
 @MainActor
 private final class HoverExitDiagnosticWriter: FrameDiagnosticSink {
-  private let state: StateContainer<HoverExitState>
+  private let state: SceneStateStore<HoverExitState>
   var isActive = false
   private(set) var focusSyncRerenders: [Int] = []
 
   var committedFrames: Int { focusSyncRerenders.count }
 
-  init(state: StateContainer<HoverExitState>) {
+  init(state: SceneStateStore<HoverExitState>) {
     self.state = state
   }
 
@@ -979,7 +979,7 @@ private final class CooperativeExitHarness {
 
   init(scheduler: any FrameScheduling = FrameScheduler()) {
     self.scheduler = scheduler
-    let state = StateContainer(
+    let state = SceneStateStore(
       initialState: CooperativeExitState(), invalidationIdentities: [root])
     let producer = ExitDiagnosticWriter(state: state)
     self.producer = producer
@@ -989,7 +989,7 @@ private final class CooperativeExitHarness {
       host: surface,
       terminalInputReader: input,
       scheduler: scheduler,
-      stateContainer: state,
+      sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -1014,13 +1014,13 @@ private final class CooperativeExitHarness {
 
 @MainActor
 private final class ExitDiagnosticWriter: FrameDiagnosticSink {
-  private let state: StateContainer<CooperativeExitState>
+  private let state: SceneStateStore<CooperativeExitState>
   var isActive = false
   var acquiredFrames = 0
   private(set) var committedFrames = 0
   private(set) var answeredInputFrames = 0
 
-  init(state: StateContainer<CooperativeExitState>) {
+  init(state: SceneStateStore<CooperativeExitState>) {
     self.state = state
   }
 
@@ -1125,7 +1125,7 @@ private final class OwnedExitProducer {
   var finished = false
   var newTaskStarted = false
 
-  func run(state: StateContainer<CooperativeExitState>) async {
+  func run(state: SceneStateStore<CooperativeExitState>) async {
     await withTaskCancellationHandler {
       while !Task.isCancelled {
         state.mutate { $0 = .init(inputValue: $0.inputValue, tick: $0.tick + 1) }
@@ -1141,7 +1141,7 @@ private final class OwnedExitProducer {
 
 private struct OwnedExitFixture: View {
   let value: CooperativeExitState
-  let state: StateContainer<CooperativeExitState>
+  let state: SceneStateStore<CooperativeExitState>
   let producer: OwnedExitProducer
 
   var body: some View {
@@ -1162,12 +1162,12 @@ private final class OwnedProducerExitHarness {
   let surface = CooperativeExitSurface()
   let scheduler: any FrameScheduling
   let producer = OwnedExitProducer()
-  let state: StateContainer<CooperativeExitState>
+  let state: SceneStateStore<CooperativeExitState>
   var presentedCancellation: [Bool] = []
   var inputTick = 0
   lazy var runLoop = RunLoop(
     rootIdentity: root, host: surface, terminalInputReader: input,
-    scheduler: scheduler, stateContainer: state,
+    scheduler: scheduler, sceneStateStore: state,
     focusTracker: FocusTracker(invalidationIdentities: [root]),
     keyHandler: { [weak self] key, _, state in
       guard key == KeyPress(.return), let self else { return .ignored }
@@ -1181,7 +1181,7 @@ private final class OwnedProducerExitHarness {
 
   init(scheduler: any FrameScheduling) {
     self.scheduler = scheduler
-    state = StateContainer(initialState: .init(), invalidationIdentities: [root])
+    state = SceneStateStore(initialState: .init(), invalidationIdentities: [root])
     surface.onPresent = { [weak self] in
       guard let self, state.state.inputValue > 0 else { return }
       presentedCancellation.append(producer.cancelled.withLock { $0 })
@@ -1229,7 +1229,7 @@ private final class DrainFairnessHarness {
       host: surface,
       terminalInputReader: input,
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -1376,14 +1376,14 @@ private final class StartupInputProducer: FrameDiagnosticSink {
   private let scheduler: FrameScheduler
   private let root: Identity
   private let input: StartupInputSource
-  private let state: StateContainer<Int>
+  private let state: SceneStateStore<Int>
   private let injectedAtCommit: Int
   private var committedFrames = 0
   private(set) var handledAtCommits: [Int] = []
 
   init(
     scheduler: FrameScheduler, root: Identity, input: StartupInputSource,
-    state: StateContainer<Int>, injectedAtCommit: Int
+    state: SceneStateStore<Int>, injectedAtCommit: Int
   ) {
     self.scheduler = scheduler
     self.root = root

@@ -255,7 +255,7 @@ struct AnimationRepeatForeverGrowthTests {
       terminalInputReader: EmptyTerminalInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -315,7 +315,7 @@ struct AnimationRepeatForeverGrowthTests {
         let artifacts = runLoop.renderer.render(
           runLoop.viewBuilder(
             (
-              state: runLoop.stateContainer.state,
+              state: runLoop.sceneStateStore.state,
               focusedIdentity: runLoop.focusTracker.currentFocusIdentity
             )),
           context: runLoop.resolveContext(for: frame),
@@ -399,7 +399,7 @@ struct AnimationRepeatForeverGrowthTests {
       terminalInputReader: EmptyTerminalInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -458,7 +458,7 @@ struct AnimationRepeatForeverGrowthTests {
         let artifacts = runLoop.renderer.render(
           runLoop.viewBuilder(
             (
-              state: runLoop.stateContainer.state,
+              state: runLoop.sceneStateStore.state,
               focusedIdentity: runLoop.focusTracker.currentFocusIdentity
             )),
           context: runLoop.resolveContext(for: frame),
@@ -544,7 +544,7 @@ struct AnimationRepeatForeverGrowthTests {
       terminalInputReader: EmptyTerminalInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -602,7 +602,7 @@ struct AnimationRepeatForeverGrowthTests {
       ) { terminal.presentCount >= 4 },
       signalReader: nil,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -625,10 +625,10 @@ struct AnimationRepeatForeverGrowthTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(
-      result.renderedFrames >= 3,
+      result.acquiredFrames >= 3,
       """
       repeatForever animation should keep producing frames even when \
-      presentation overruns the 33 ms frame interval; renderedFrames=\(result.renderedFrames)
+      presentation overruns the 33 ms frame interval; acquiredFrames=\(result.acquiredFrames)
       """
     )
   }

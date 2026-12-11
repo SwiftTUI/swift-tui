@@ -287,7 +287,7 @@ extension TerminalInputParser {
         let byte = bufferedBytes[1]
         bufferedBytes.removeFirst(2)
         let character = Character(UnicodeScalar(Int(byte))!)
-        let key: KeyEvent
+        let key: Key
         switch byte {
         case 0x20:
           key = .space
@@ -460,7 +460,7 @@ extension TerminalInputParser {
       let modifiers: EventModifiers =
         groups.count > 1 ? csiModifiers(from: Array(groups[1])) : []
     else { return nil }
-    let key: KeyEvent
+    let key: Key
     switch keyID {
     case 1, 7:
       key = .home
@@ -503,7 +503,7 @@ extension TerminalInputParser {
   /// under enhancement flags this host never requests and are tolerated by
   /// ignoring them. Returns nil — envelope consumed, no event — for key
   /// releases, modifier bitmasks the framework cannot represent, and
-  /// functional code points with no `KeyEvent` mapping.
+  /// functional code points with no `Key` mapping.
   private func kittyKeyEvent(parameterBytes: [UInt8]) -> InputEvent? {
     let sections = parameterBytes.split(
       separator: 0x3B,  // ';'
@@ -566,13 +566,13 @@ extension TerminalInputParser {
     return .key(KeyPress(key, modifiers: modifiers))
   }
 
-  /// Maps a kitty key code point to its `KeyEvent`. Text code points map to
+  /// Maps a kitty key code point to its `Key`. Text code points map to
   /// `.character`; keys with legacy escape encodings (arrows, Home/End,
   /// Insert/Delete, PageUp/PageDown, F1–F12) keep those encodings even in
   /// enhanced mode, so only the code points kitty actually ships as CSI u
   /// need mapping here. Functional code points in the protocol's
-  /// private-use block with no `KeyEvent` case return nil (consumed silent).
-  private func kittyKey(fromCodePoint code: Int) -> KeyEvent? {
+  /// private-use block with no `Key` case return nil (consumed silent).
+  private func kittyKey(fromCodePoint code: Int) -> Key? {
     switch code {
     case 9:
       return .tab
@@ -592,7 +592,7 @@ extension TerminalInputParser {
       return .return  // keypad Enter — no legacy CSI form of its own
     case 57344...63743:
       // Remaining private-use functional codes (lock/media/keypad keys,
-      // F25+) have no KeyEvent mapping; consume their envelopes silently.
+      // F25+) have no Key mapping; consume their envelopes silently.
       return nil
     case 33...0x10FFFF:
       guard let scalar = UnicodeScalar(code) else {
@@ -607,7 +607,7 @@ extension TerminalInputParser {
   /// Maps an SS3 final byte (`ESC O <final>`) to its key. PC-style function
   /// keys F1–F4 plus the application-cursor-mode aliases for the arrows,
   /// Home/End, and keypad Enter.
-  private func ss3Key(from finalByte: UInt8) -> KeyEvent? {
+  private func ss3Key(from finalByte: UInt8) -> Key? {
     switch finalByte {
     case 0x50: return .functionKey(1)  // P
     case 0x51: return .functionKey(2)  // Q
@@ -642,7 +642,7 @@ extension TerminalInputParser {
     return modifiers
   }
 
-  private func csiTerminalKey(from byte: UInt8) -> KeyEvent? {
+  private func csiTerminalKey(from byte: UInt8) -> Key? {
     switch byte {
     case 0x41: return .arrowUp
     case 0x42: return .arrowDown

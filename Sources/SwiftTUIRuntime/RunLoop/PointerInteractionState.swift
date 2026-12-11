@@ -5,7 +5,7 @@ import SwiftTUICore
 ///
 /// These routing fields move together through a small set of intent-named
 /// transitions so no handler can leave a partial tuple behind. A stale
-/// `armedRouteID` or `capturedRouteID` — or an `armedRouteUsesPointerHandler`
+/// `armedRoute` or `capturedRoute` — or an `armedRouteUsesPointerHandler`
 /// flag that outlives the route it described — is the exact shape of the
 /// recurring drag / scroll-takeover regressions, where a missed reset on one
 /// code path mis-routes the *next* gesture. Mutation is therefore restricted to
@@ -15,7 +15,7 @@ package struct PointerInteractionState: Equatable, Sendable {
   /// Route armed to *activate on release* — a tapped button, an
   /// `onTapGesture`. Unlike a captured route, an armed route can still yield to
   /// an ancestor scroll view if the press grows into a pan.
-  package private(set) var armedRouteID: RouteID?
+  package private(set) var armedRoute: OwnedRoute?
 
   /// Whether the armed route is driven by a custom pointer handler (a gesture
   /// that wants the full pressed stream) rather than a plain activation action.
@@ -26,7 +26,7 @@ package struct PointerInteractionState: Equatable, Sendable {
 
   /// Route that has *captured* the pointer stream for the gesture's whole
   /// lifetime — a slider drag, a scroll pan. A captured route never yields.
-  package private(set) var capturedRouteID: RouteID?
+  package private(set) var capturedRoute: OwnedRoute?
 
   /// Where the active press began, retained while a route is armed or captured
   /// so a drag that crosses the scroll-takeover threshold can be measured from
@@ -61,12 +61,12 @@ package struct PointerInteractionState: Equatable, Sendable {
   /// True while any route owns the press (armed or captured) — gates whether a
   /// bare pointer-move still needs a frame.
   package var isRouting: Bool {
-    armedRouteID != nil || capturedRouteID != nil
+    armedRoute != nil || capturedRoute != nil
   }
 
   /// The route currently owning the stream, preferring an irrevocable capture.
-  package var activeRouteID: RouteID? {
-    capturedRouteID ?? armedRouteID
+  package var activeRoute: OwnedRoute? {
+    capturedRoute ?? armedRoute
   }
 
   /// Record where a fresh press began and the focused values it began under.
@@ -85,16 +85,16 @@ package struct PointerInteractionState: Equatable, Sendable {
   /// Arm a non-capturing route to activate on release. Clears any capture so the
   /// armed and captured routes are never both live.
   package mutating func arm(
-    _ routeID: RouteID,
+    _ route: OwnedRoute,
     usesPointerHandler: Bool,
     pointerHandlerIdentity: Identity? = nil
   ) {
-    armedRouteID = routeID
+    armedRoute = route
     armedRouteUsesPointerHandler = usesPointerHandler
-    capturedRouteID = nil
+    capturedRoute = nil
     deadlineDispatchOutcome = nil
     self.pointerHandlerIdentity =
-      usesPointerHandler ? pointerHandlerIdentity ?? routeID.identity : nil
+      usesPointerHandler ? pointerHandlerIdentity ?? route.identity : nil
   }
 
   /// Capture the pointer stream on a route for the gesture's whole lifetime,
@@ -102,14 +102,14 @@ package struct PointerInteractionState: Equatable, Sendable {
   /// an ancestor scroll view. The press origin is retained so the captured pan
   /// can keep measuring from where the press began.
   package mutating func capture(
-    _ routeID: RouteID,
+    _ route: OwnedRoute,
     pointerHandlerIdentity: Identity? = nil
   ) {
-    capturedRouteID = routeID
-    armedRouteID = nil
+    capturedRoute = route
+    armedRoute = nil
     armedRouteUsesPointerHandler = false
     deadlineDispatchOutcome = nil
-    self.pointerHandlerIdentity = pointerHandlerIdentity ?? routeID.identity
+    self.pointerHandlerIdentity = pointerHandlerIdentity ?? route.identity
   }
 
   /// Re-key the armed route after a mid-press re-mint: the control's region
@@ -117,21 +117,21 @@ package struct PointerInteractionState: Equatable, Sendable {
   /// subsequent events must pair against the fresh route. The pointer-handler
   /// flag and press origin describe the logical interaction, not the node, and
   /// carry over unchanged. No-op unless a route is armed.
-  package mutating func rekeyArmedRoute(to routeID: RouteID) {
-    guard armedRouteID != nil else {
+  package mutating func rekeyArmedRoute(to route: OwnedRoute) {
+    guard armedRoute != nil else {
       return
     }
-    armedRouteID = routeID
+    armedRoute = route
   }
 
   /// Captured counterpart of ``rekeyArmedRoute(to:)``: keeps a mid-gesture
   /// capture pointing at the control's live route across a re-mint instead of
   /// letting the stale route force-release the capture.
-  package mutating func rekeyCapturedRoute(to routeID: RouteID) {
-    guard capturedRouteID != nil else {
+  package mutating func rekeyCapturedRoute(to route: OwnedRoute) {
+    guard capturedRoute != nil else {
       return
     }
-    capturedRouteID = routeID
+    capturedRoute = route
   }
 
   /// Latches deadline recognition until release. Claiming wins over observing
@@ -165,9 +165,9 @@ package struct PointerInteractionState: Equatable, Sendable {
   /// when a press resolves to nothing actionable, or when a captured region
   /// disappears from the rendered tree mid-interaction.
   package mutating func clearRouting() {
-    armedRouteID = nil
+    armedRoute = nil
     armedRouteUsesPointerHandler = false
-    capturedRouteID = nil
+    capturedRoute = nil
     deadlineDispatchOutcome = nil
     pointerHandlerIdentity = nil
   }
@@ -175,9 +175,9 @@ package struct PointerInteractionState: Equatable, Sendable {
   /// Full teardown to the idle state, including the press origin. Used on `.up`
   /// and when a press lands outside any interaction region.
   package mutating func reset() {
-    armedRouteID = nil
+    armedRoute = nil
     armedRouteUsesPointerHandler = false
-    capturedRouteID = nil
+    capturedRoute = nil
     dragStartLocation = nil
     pressFocusedValues = nil
     deadlineDispatchOutcome = nil

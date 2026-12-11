@@ -1155,7 +1155,7 @@ struct Phase4ObservationAndEnvironmentTests {
 
 @MainActor
 private struct WindowGroupAuthoringScopeSelection {
-  let artifacts: RenderSnapshot
+  let artifacts: RenderResult
 }
 
 @MainActor
@@ -1939,7 +1939,7 @@ private final class Phase4ScriptedInputReader: InputReading {
     scriptedEvents = events
   }
 
-  convenience init(events: [KeyEvent]) {
+  convenience init(events: [Key]) {
     self.init(events: events.map { KeyPress($0) })
   }
 
@@ -1995,7 +1995,7 @@ private func runObservableRuntimeHarness<V: View>(
     terminalInputReader: Phase4ScriptedTerminalInputReader(events: events),
     signalReader: Phase4EmptySignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),

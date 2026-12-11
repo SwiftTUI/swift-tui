@@ -24,18 +24,25 @@ import Foundation
   import CRT
 #endif
 
-/// Manages the runtime for a single scene within a multi-scene app.
+/// Runs one scene of an app on a terminal, and keeps it running.
 ///
-/// Each SceneRuntime owns its own POSIXTerminalHost, RunLoop, and state partitions.
-/// The primary scene uses inherited stdio; secondary scenes use pty-backed hosts.
+/// The terminal runner makes one supervisor for each scene. A supervisor builds
+/// the scene's terminal host and session resources. It starts the crash guard
+/// and the signal sources for the primary scene, which uses the process's own
+/// terminal. A secondary scene draws on a PTY: the supervisor waits for a client,
+/// runs the scene's session, and waits again when the client detaches.
+///
+/// `SceneSession` is a different thing: it builds the run loop of one session.
 @MainActor
-final class SceneRuntime {
+final class TerminalSceneSupervisor {
   typealias SessionRunner =
-    @MainActor (SceneRuntime, String) async throws -> RunLoopResult<SceneSessionState>
+    @MainActor (TerminalSceneSupervisor, String) async throws -> RunLoopResult<SceneSessionState>
 
   let selection: SelectedWindowScene
   let isPrimary: Bool
-  private(set) var lifecycle: SceneLifecycle
+  /// Whether a client is attached to a secondary scene's PTY. It makes
+  /// `onAttachmentChanged` report each change once.
+  private var isClientAttached = false
   #if os(macOS) || os(iOS) || os(Linux) || os(Android)
     private let ptyPair: ScenePty?
   #endif
@@ -44,7 +51,7 @@ final class SceneRuntime {
   #endif
   private var resources: SceneSessionResources
   private var companionEndpoint: SharedSceneEndpoint?
-  private let stateContainer: StateContainer<SceneSessionState>
+  private let sceneStateStore: SceneStateStore<SceneSessionState>
   private let focusTracker: FocusTracker
   private let sessionRunner: SessionRunner
 
@@ -58,7 +65,6 @@ final class SceneRuntime {
   ) throws {
     self.selection = selection
     self.isPrimary = isPrimary
-    self.lifecycle = SceneLifecycle(isPrimary: isPrimary)
 
     // Arm the session debug bundle before any sink resolves its destination,
     // so `--debug`'s default bundle directory catches every stream.
@@ -159,7 +165,7 @@ final class SceneRuntime {
         self.resources = resources
       #elseif os(Windows)
         guard browserOnlySecondary else {
-          throw SceneRuntimeError.secondaryScenesRequireAttachSubsystem
+          throw TerminalSceneSupervisorError.secondaryScenesRequireAttachSubsystem
         }
         // The browser shares this graph even though Windows has no POSIX PTY
         // attach endpoint. The primary scene still owns the real console.
@@ -169,7 +175,7 @@ final class SceneRuntime {
         resources.runtimeIssueSink = .standardError
         self.resources = resources
       #else
-        throw SceneRuntimeError.secondaryScenesRequireAttachSubsystem
+        throw TerminalSceneSupervisorError.secondaryScenesRequireAttachSubsystem
       #endif
     }
 
@@ -180,7 +186,7 @@ final class SceneRuntime {
       self.resources = self.resources.withTerminalReader()
     }
 
-    stateContainer = StateContainer(
+    sceneStateStore = SceneStateStore(
       initialState: SceneSessionState(),
       invalidationIdentities: [selection.rootIdentity]
     )
@@ -188,8 +194,8 @@ final class SceneRuntime {
       invalidationIdentities: [selection.rootIdentity]
     )
     self.sessionRunner =
-      sessionRunner ?? { runtime, sessionName in
-        try await runtime.runSceneSession(sessionName: sessionName)
+      sessionRunner ?? { supervisor, sessionName in
+        try await supervisor.runSceneSession(sessionName: sessionName)
       }
   }
 
@@ -249,20 +255,14 @@ final class SceneRuntime {
               do { try endpoint.setTerminalAttached(attached) } catch {
                 try? endpoint.setTerminalAttached(false)
               }
-              if endpoint.host.terminalIsAttached {
-                _ = lifecycle.clientAttached()
-              } else {
-                _ = lifecycle.clientDetached()
-              }
               onAttachmentChanged(endpoint.host.terminalIsAttached)
             }
             try? await Task.sleep(nanoseconds: 100_000_000)
           }
         #endif
       }
-      endpoint.input.terminalEnded = { [weak self, weak endpoint] in
+      endpoint.input.terminalEnded = { [weak endpoint] in
         try? endpoint?.setTerminalAttached(false)
-        _ = self?.lifecycle.clientDetached()
         onAttachmentChanged(false)
       }
       defer { monitor.cancel() }
@@ -280,7 +280,8 @@ final class SceneRuntime {
       }
 
       if result.exitReason == .inputEnded {
-        if lifecycle.clientDetached() {
+        if isClientAttached {
+          isClientAttached = false
           onAttachmentChanged(false)
         }
         continue
@@ -290,8 +291,8 @@ final class SceneRuntime {
     }
 
     return RunLoopResult(
-      finalState: stateContainer.state,
-      renderedFrames: 0,
+      finalState: sceneStateStore.state,
+      acquiredFrames: 0,
       exitReason: .inputEnded
     )
   }
@@ -348,7 +349,7 @@ final class SceneRuntime {
     try await selection.run(
       sessionName: sessionName,
       resources: resources,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: focusTracker
     )
   }
@@ -402,7 +403,8 @@ final class SceneRuntime {
 
       while !Task.isCancelled {
         if await pty.hasAttachedClient() {
-          if lifecycle.clientAttached() {
+          if !isClientAttached {
+            isClientAttached = true
             onAttachmentChanged(true)
           }
           return true
@@ -420,7 +422,7 @@ final class SceneRuntime {
 }
 
 // periphery:ignore - thrown only in the Windows and fallback-platform branches
-enum SceneRuntimeError: Error, Equatable, Sendable, CustomStringConvertible {
+enum TerminalSceneSupervisorError: Error, Equatable, Sendable, CustomStringConvertible {
   case secondaryScenesRequireAttachSubsystem
 
   var description: String {

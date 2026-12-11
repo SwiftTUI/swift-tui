@@ -328,7 +328,7 @@ private final class ScrollTranslationHarness {
       terminalInputReader: TranslationInputReader(),
       signalReader: TranslationSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

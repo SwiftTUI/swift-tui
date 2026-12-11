@@ -102,7 +102,7 @@ private struct RatchetCharacterizationTable: View {
 /// delimiters keep `«5»` from matching inside `«50»`.
 @MainActor
 private func characterizationRows(
-  _ artifacts: RenderSnapshot
+  _ artifacts: RenderResult
 ) -> Set<Int> {
   characterizationRows(artifacts.rasterSurface.lines.joined(separator: "\n"))
 }

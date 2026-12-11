@@ -7,17 +7,21 @@
     case name(String)
   }
 
-  enum CLIMode: Equatable, Sendable {
-    case app(instanceName: String?)
+  /// What the command line asks the runner to do.
+  ///
+  /// The host that shows the app is not a verb. `RuntimeConfiguration.web` selects
+  /// the web host, and `RuntimeConfiguration.output` the form of the output.
+  enum RunnerVerb: Equatable, Sendable {
+    case run(instanceName: String?)
     case listInstances
     case listScenes(selector: InstanceSelector)
     case attach(sceneID: String, selector: InstanceSelector)
 
-    /// Parses `arguments` (typically `CommandLine.arguments`) into a `CLIMode`.
+    /// Parses `arguments` (typically `CommandLine.arguments`) into a `RunnerVerb`.
     ///
     /// The runner exposes four subcommands via `RunnerCLI`:
     ///
-    /// - `myapp` / `myapp --instance NAME` — `.app(instanceName: ...)`
+    /// - `myapp` / `myapp --instance NAME` — `.run(instanceName: ...)`
     ///   (the `Run` default subcommand picks up the bare invocation).
     /// - `myapp instances` — `.listInstances`.
     /// - `myapp scenes [--pid N | --instance NAME]` — `.listScenes(...)`.
@@ -25,17 +29,17 @@
     ///
     /// When `arguments` doesn't match any of those (e.g., a `SwiftTUICommand`
     /// consumer's own flags appear in argv first), returns
-    /// `.app(instanceName: nil)` — the consumer's parser owns argv, so the
-    /// runner treats the invocation as plain "run mode".
-    static func parse(_ arguments: [String]) -> CLIMode {
+    /// `.run(instanceName: nil)` — the consumer's parser owns argv, so the
+    /// runner treats the invocation as the plain run verb.
+    static func parse(_ arguments: [String]) -> RunnerVerb {
       // Skip argv[0]
       let args = Array(arguments.dropFirst())
 
       guard let parsed = try? RunnerCLI.parseAsRoot(args) else {
-        return .app(instanceName: nil)
+        return .run(instanceName: nil)
       }
 
-      return CLIMode(parsed: parsed)
+      return RunnerVerb(parsed: parsed)
     }
 
     init(parsed: any ParsableCommand) {
@@ -48,9 +52,9 @@
       case is RunnerCLI.Instances:
         self = .listInstances
       case let run as RunnerCLI.Run:
-        self = .app(instanceName: run.instance)
+        self = .run(instanceName: run.instance)
       default:
-        self = .app(instanceName: nil)
+        self = .run(instanceName: nil)
       }
     }
 

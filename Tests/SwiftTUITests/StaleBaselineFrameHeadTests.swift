@@ -116,7 +116,7 @@ struct StaleBaselineFrameHeadTests {
     // existing restore semantics (state mutations made for the aborted frame
     // are rolled back).
     let before = scaffold.renderer.viewGraph.debugTotalStateSnapshot()
-    scaffold.runLoop.stateContainer.mutate { value in
+    scaffold.runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     let draft = scaffold.prepareHead()
@@ -259,7 +259,7 @@ private struct StaleBaselineScaffold<Content: View> {
       host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -288,7 +288,7 @@ private struct StaleBaselineScaffold<Content: View> {
     renderer.prepareFrameHeadForCancellationTesting(
       runLoop.viewBuilder(
         (
-          state: runLoop.stateContainer.state,
+          state: runLoop.sceneStateStore.state,
           focusedIdentity: runLoop.focusTracker.currentFocusIdentity
         )
       ),
@@ -313,7 +313,7 @@ private struct StaleBaselineScaffold<Content: View> {
 
   /// Writes the state value without a frame. The next head resolves at it.
   func setValue(_ value: Int) {
-    runLoop.stateContainer.mutate { current in
+    runLoop.sceneStateStore.mutate { current in
       current = value
     }
   }

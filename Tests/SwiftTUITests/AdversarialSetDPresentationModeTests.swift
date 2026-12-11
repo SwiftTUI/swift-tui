@@ -96,7 +96,7 @@ struct AdversarialSetDPresentationModeTests {
     try h.focusText("r005")
     try present(h, model)
     let before = h.tokens(prefix: "r")
-    for key in [KeyEvent.pageDown, .end, .arrowDown] { try h.key(key) }
+    for key in [Key.pageDown, .end, .arrowDown] { try h.key(key) }
     #expect(box.value == "r005")
     #expect(h.tokens(prefix: "r") == before, "\(h.frame)")
   }

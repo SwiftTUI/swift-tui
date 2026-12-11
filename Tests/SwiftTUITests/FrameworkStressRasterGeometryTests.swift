@@ -500,7 +500,7 @@ private struct RasterGeometryPathShape: InsettableShape {
 private func rasterGeometryRender<Content: View>(
   _ view: Content,
   identity: String
-) -> RenderSnapshot {
+) -> RenderResult {
   DefaultRenderer(layoutEngine: .init(cache: MeasurementCache())).render(
     view,
     context: .init(identity: testIdentity(identity))
@@ -517,7 +517,7 @@ private func rasterGeometryDotCount(_ cell: RasterCell) -> Int {
   return Int(scalar - 0x2800).nonzeroBitCount
 }
 
-private func rasterGeometryLitDotCount(_ frame: RenderSnapshot) -> Int {
+private func rasterGeometryLitDotCount(_ frame: RenderResult) -> Int {
   frame.rasterSurface.cells.reduce(into: 0) { count, row in
     count += row.reduce(into: 0) { $0 += rasterGeometryDotCount($1) }
   }

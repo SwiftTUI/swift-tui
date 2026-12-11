@@ -12,7 +12,7 @@ struct CapturedSubviewStateTests {
     let probe = IndexedStateProbe()
     let renderer = DefaultRenderer()
     let context = ResolveContext(identity: testIdentity("EmptyRetainedSlot"))
-    func frame(hidden: Bool = false, ids: [Int] = [1]) -> RenderSnapshot {
+    func frame(hidden: Bool = false, ids: [Int] = [1]) -> RenderResult {
       renderer.render(IndexedGroup(hidden: hidden, ids: ids, probe: probe), context: context)
     }
     _ = frame()
@@ -30,7 +30,7 @@ struct CapturedSubviewStateTests {
     let probe = IndexedStateProbe()
     let renderer = DefaultRenderer()
     let context = ResolveContext(identity: testIdentity("RetainedGroupTabs"))
-    func frame(tab: Int, hidden: Bool) -> RenderSnapshot {
+    func frame(tab: Int, hidden: Bool) -> RenderResult {
       renderer.render(
         TabView(selection: .constant(tab)) {
           Tab("Group", value: 0) {
@@ -58,7 +58,7 @@ struct CapturedSubviewStateTests {
     let second = IndexedStateProbe()
     let renderer = DefaultRenderer()
     let context = ResolveContext(identity: testIdentity("SiblingRetention"))
-    func frame(hidden: Bool) -> RenderSnapshot {
+    func frame(hidden: Bool) -> RenderResult {
       renderer.render(
         VStack {
           IndexedGroup(hidden: hidden, ids: [1], probe: first)

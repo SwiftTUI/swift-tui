@@ -28,7 +28,7 @@ struct AdversarialSetDModalControlTests {
     _ = try h.renderAfterExternalMutation()
     try #require(h.frame.contains("Modal action"))
     #expect(h.runLoop.focusTracker.currentFocusIdentity != region.identity)
-    for key in [KeyEvent.return, .space, .arrowRight, .arrowDown, .end, .character("z")] {
+    for key in [Key.return, .space, .arrowRight, .arrowDown, .end, .character("z")] {
       _ = try h.pressKey(.init(key))
     }
     _ = try h.click(Point(region.rect.origin))

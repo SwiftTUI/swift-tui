@@ -146,7 +146,10 @@ struct AdversarialSetBDataFlowTests {
     let h = try harness("TaskReorder") { SetBReorderedTasks(probe: probe) }
     defer { h.shutdown() }
     func descriptors() -> Set<String> {
-      Set(h.runLoop.lifecycleCoordinator.activeTaskDescriptors.values.flatMap { $0.map(\.id) })
+      Set(
+        h.runLoop.lifecycleCoordinator.activeTaskDescriptors.values.flatMap {
+          $0.map(\.displayLabel)
+        })
     }
     try #require(h.activeTaskCount == 2, "\(h.activeTaskCount)")
     let before = descriptors()

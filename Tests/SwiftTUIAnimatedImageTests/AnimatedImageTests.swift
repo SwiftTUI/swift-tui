@@ -176,7 +176,7 @@ struct AnimatedImageTests {
       inputReader: inputReader,
       signalReader: nil,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -199,7 +199,7 @@ struct AnimatedImageTests {
     for expectedReference in expectedFrameReferences {
       #expect(host.observedReferences.contains(expectedReference))
     }
-    #expect(result.renderedFrames >= expectedFrameReferences.count)
+    #expect(result.acquiredFrames >= expectedFrameReferences.count)
   }
 
   @Test(
@@ -244,7 +244,7 @@ struct AnimatedImageTests {
       inputReader: inputReader,
       signalReader: nil,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -269,7 +269,7 @@ struct AnimatedImageTests {
       let compositing = try #require(host.observedCompositingByReference[expectedReference])
       #expect(compositing.blendMode == .screen)
     }
-    #expect(result.renderedFrames >= expectedFrameReferences.count)
+    #expect(result.acquiredFrames >= expectedFrameReferences.count)
   }
 
   @Test("AnimatedImage renders first frame without playback task under reduced motion")

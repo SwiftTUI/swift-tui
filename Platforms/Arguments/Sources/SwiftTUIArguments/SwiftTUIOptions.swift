@@ -116,16 +116,16 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   public var reduceTransparency: AccessibilityChoice?
 
   @Option(
-    name: .customLong("color-profile"),
+    name: .customLong("accessibility-palette"),
     help:
-      "Palette: auto, standard, monochrome, protanopia, deuteranopia, tritanopia. [env: \(SwiftTUIEnvironmentVariable.colorProfile.rawValue)]",
+      "Palette: auto, standard, monochrome, protanopia, deuteranopia, tritanopia. [env: \(SwiftTUIEnvironmentVariable.accessibilityPalette.rawValue)]",
     transform: { value in
-      guard value == "auto" || AccessibilityColorProfile(rawValue: value) != nil else {
-        throw ValidationError("Unknown accessibility color profile: \(value)")
+      guard value == "auto" || AccessibilityPalette(rawValue: value) != nil else {
+        throw ValidationError("Unknown accessibility palette: \(value)")
       }
       return value
     })
-  public var colorProfile: String?
+  public var accessibilityPalette: String?
 
   // ─── Output mode ────────────────────────────────────────────────
 

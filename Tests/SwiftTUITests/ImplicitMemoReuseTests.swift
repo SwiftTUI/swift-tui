@@ -112,7 +112,7 @@ struct ImplicitMemoReuseTests {
   private func renderTwoFrames<Root: View>(
     first: Root,
     second: Root
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     let renderer = DefaultRenderer(layoutEngine: .init(cache: MeasurementCache()))
     let rootIdentity = testIdentity("Root")
     _ = renderer.render(first, context: .init(identity: rootIdentity))

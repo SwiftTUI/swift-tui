@@ -194,28 +194,15 @@ public enum RouteKind: Hashable, Sendable, CustomStringConvertible {
   }
 }
 
-/// The logical address of a route: which control, and which of its routes.
+/// The key of a route: which control, and which of its routes.
 ///
-/// A control whose chrome re-mints (for example under owner `.id` churn) keeps
-/// its key, so an event stream that started before the re-mint and the route
-/// that replaced it have equal keys. Compare keys to ask whether two routes
-/// address the same control.
-package struct RouteKey: Hashable, Sendable, CustomStringConvertible {
-  package let identity: Identity
-  package let kind: RouteKind
-
-  package var description: String { "\(identity.path)#\(kind)" }
-}
-
-/// A route that one view node minted: its address, and the node that owns it.
-///
-/// Equality and hashing include the owner, so two mints of one control are two
-/// different values. Inside the package, `key` is the address without the
-/// owner: compare keys to ask whether two routes address the same control.
+/// Two route IDs are equal when they name the same route of the same control.
+/// A control keeps its route ID when its view is replaced (for example when the
+/// `.id` of an owner changes), so an event stream that started before the change
+/// still finds the route that replaced the old one.
 public struct RouteID: Hashable, Sendable, CustomStringConvertible {
   public var identity: Identity
   public var kind: RouteKind
-  package var ownerNodeID: ViewNodeID?
 
   public init(
     identity: Identity,
@@ -223,21 +210,37 @@ public struct RouteID: Hashable, Sendable, CustomStringConvertible {
   ) {
     self.identity = identity
     self.kind = kind
-    ownerNodeID = nil
+  }
+
+  public var description: String { "\(identity.path)#\(kind)" }
+}
+
+/// A route that one view node minted: its ID, and the node that owns it.
+///
+/// Equality and hashing include the owner, so two mints of one control are two
+/// different values, and each has its own entry in a handler table. Compare
+/// `id` to ask whether two routes address the same control.
+package struct OwnedRoute: Hashable, Sendable, CustomStringConvertible {
+  package var id: RouteID
+  package var ownerNodeID: ViewNodeID?
+
+  package init(
+    id: RouteID,
+    ownerNodeID: ViewNodeID? = nil
+  ) {
+    self.id = id
+    self.ownerNodeID = ownerNodeID
   }
 
   package init(
     identity: Identity,
     kind: RouteKind = .primary,
-    ownerNodeID: ViewNodeID?
+    ownerNodeID: ViewNodeID? = nil
   ) {
-    self.identity = identity
-    self.kind = kind
-    self.ownerNodeID = ownerNodeID
+    self.init(id: RouteID(identity: identity, kind: kind), ownerNodeID: ownerNodeID)
   }
 
-  /// The route's logical address, without the node that minted it.
-  package var key: RouteKey { RouteKey(identity: identity, kind: kind) }
+  package var identity: Identity { id.identity }
 
-  public var description: String { key.description }
+  package var description: String { id.description }
 }

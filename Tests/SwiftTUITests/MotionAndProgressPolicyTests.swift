@@ -17,7 +17,7 @@ struct MotionAndProgressPolicyTests {
       host: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       runtimeConfiguration: RuntimeConfiguration(motion: .reduced),
       viewBuilder: ScopedMapper { _ in
@@ -48,7 +48,7 @@ struct MotionAndProgressPolicyTests {
       host: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       runtimeConfiguration: RuntimeConfiguration(motion: .normal, stableOutput: true),
       viewBuilder: ScopedMapper { _ in Text("Ready") }
@@ -386,7 +386,7 @@ private func renderArtifacts<V: View>(
   environmentValues: EnvironmentValues = .init(),
   taskRegistry: TaskRegistry? = nil,
   identity: Identity
-) -> RenderSnapshot {
+) -> RenderResult {
   DefaultRenderer().render(
     view,
     context: ResolveContext(
@@ -460,7 +460,7 @@ struct ReducedMotionCompletionDeliveryTests {
       host: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       runtimeConfiguration: RuntimeConfiguration(motion: .reduced),
       viewBuilder: ScopedMapper { _ in
@@ -530,7 +530,7 @@ struct ReducedMotionCompletionDeliveryTests {
       host: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       runtimeConfiguration: RuntimeConfiguration(motion: .reduced),
       viewBuilder: ScopedMapper { _ in

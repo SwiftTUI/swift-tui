@@ -218,7 +218,7 @@ struct AdversarialSetBDiagnosticsTests {
       inputReader: SetBScriptedTerminalInput(events: [.key(exitKey)]),
       frameSink: runnerSink)
     #expect(result.exitReason == .userExit(exitKey), "\(result.exitReason)")
-    #expect(result.renderedFrames >= 1)
+    #expect(result.acquiredFrames >= 1)
     #expect(profilingSink.committedFrames >= 1)
     do {
       #expect(runnerSink.committedFrames >= 1)
@@ -520,7 +520,7 @@ private enum SetBSceneSessionRunner {
       signalReader: SetBEmptySignalReader(), frameSink: frameSink, progressProbe: nil)
     return try await selection.run(
       resources,
-      StateContainer(
+      SceneStateStore(
         initialState: SceneSessionState(), invalidationIdentities: [selection.rootIdentity]),
       FocusTracker(invalidationIdentities: [selection.rootIdentity]))
   }
@@ -530,7 +530,7 @@ private enum SetBSceneSessionRunner {
 private struct SetBSceneSelection {
   let rootIdentity: Identity
   let run:
-    (SceneSessionResources, StateContainer<SceneSessionState>, FocusTracker) async throws
+    (SceneSessionResources, SceneStateStore<SceneSessionState>, FocusTracker) async throws
       -> RunLoopResult<SceneSessionState>
 }
 
@@ -545,9 +545,9 @@ private struct SetBSceneSelectionVisitor: WindowSceneConfigurationVisitor {
     let sessionName = self.sessionName
     return .finish(
       SetBSceneSelection(rootIdentity: configuration.rootIdentity) {
-        resources, stateContainer, focusTracker in
+        resources, sceneStateStore, focusTracker in
         try await SceneSession.run(
-          configuration: configuration, sessionName: sessionName, stateContainer: stateContainer,
+          configuration: configuration, sessionName: sessionName, sceneStateStore: sceneStateStore,
           focusTracker: focusTracker, resources: resources)
       })
   }

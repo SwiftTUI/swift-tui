@@ -31,7 +31,7 @@ struct AdversarialSetGParserTests {
           count: count
         ).flatMap { $0 }
       case 3:
-        let keys: [KeyEvent] = [.arrowUp, .arrowDown, .arrowRight, .arrowLeft]
+        let keys: [Key] = [.arrowUp, .arrowDown, .arrowRight, .arrowLeft]
         let index = n[0] % 4
         input = "\(esc)[\(Array("ABCD")[index])"
         expected = [.key(keys[index])]
@@ -41,7 +41,7 @@ struct AdversarialSetGParserTests {
         expected = [.key(.functionKey(index + 1))]
       case 5:
         let codes = [1, 2, 3, 4, 5, 6]
-        let keys: [KeyEvent] = [.home, .insert, .delete, .end, .pageUp, .pageDown]
+        let keys: [Key] = [.home, .insert, .delete, .end, .pageUp, .pageDown]
         let index = n[0] % 6
         input = "\(esc)[\(codes[index])~"
         expected = [.key(keys[index])]

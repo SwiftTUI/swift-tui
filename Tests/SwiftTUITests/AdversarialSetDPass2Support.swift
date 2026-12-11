@@ -36,7 +36,7 @@ final class SetDLiveHarness<Content: View> {
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, host: surface,
       terminalInputReader: SetDFiniteInput([]), signalReader: nil, scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, viewBuilder: { _, _ in content() })
     focus.invalidator = scheduler
     self.surface = surface
@@ -73,16 +73,16 @@ final class SetDLiveHarness<Content: View> {
     #expect(runLoop.withRuntimeRegistrationScope { runLoop.handle(.input(event)) } == nil)
   }
 
-  func dispatchKey(_ key: KeyEvent) {
+  func dispatchKey(_ key: Key) {
     #expect(runLoop.withRuntimeRegistrationScope { runLoop.handleKeyPress(.init(key)) } == nil)
   }
 
-  func key(_ key: KeyEvent) throws {
+  func key(_ key: Key) throws {
     dispatchKey(key)
     try render()
   }
 
-  func keys(_ keys: [KeyEvent]) throws {
+  func keys(_ keys: [Key]) throws {
     for key in keys { dispatchKey(key) }
     try render()
   }

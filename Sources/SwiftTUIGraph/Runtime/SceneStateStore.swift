@@ -1,6 +1,9 @@
-/// Main-actor storage for runtime state with invalidation support.
+/// Main-actor store for the state value that one scene's run loop carries.
+///
+/// A change to the value requests an invalidation. The view graph holds the
+/// `@State` values of the views; they are not in this store.
 @MainActor
-public final class StateContainer<State: Equatable & Sendable> {
+public final class SceneStateStore<State: Equatable & Sendable> {
   private var storage: State
   public weak var invalidator: (any Invalidating)?
   public let invalidationIdentities: Set<Identity>

@@ -753,7 +753,7 @@ struct Wave3HuntFADepartureTests {
     let probe = W3FAHopProbe()
     let renderer = DefaultRenderer()
     let root = testIdentity("w3fa029")
-    func render() async -> RenderSnapshot {
+    func render() async -> RenderResult {
       await renderer.renderAsync(
         W3FAHopFixture(model: model, probe: probe), context: w3faContext(root))
     }
@@ -797,7 +797,7 @@ struct Wave3HuntFADepartureTests {
     let probe = W3FAHopProbe()
     let renderer = DefaultRenderer()
     let root = testIdentity("w3fa030")
-    func render() async -> RenderSnapshot {
+    func render() async -> RenderResult {
       await renderer.renderAsync(
         W3FAHopFixture(model: model, probe: probe), context: w3faContext(root))
     }
@@ -837,7 +837,7 @@ struct Wave3HuntFADepartureTests {
     let probe = W3FAHopProbe()
     let renderer = DefaultRenderer()
     let root = testIdentity("w3fa031")
-    func render() async -> RenderSnapshot {
+    func render() async -> RenderResult {
       await renderer.renderAsync(
         W3FAArrivingGeometryFixture(model: model, probe: probe), context: w3faContext(root))
     }
@@ -1134,7 +1134,7 @@ struct Wave3HuntFACrossGroupTests {
       let probe = W3FAHopProbe()
       let renderer = DefaultRenderer()
       let root = testIdentity("w3fa040")
-      func render() async -> RenderSnapshot {
+      func render() async -> RenderResult {
         await renderer.renderAsync(
           W3FAHopFixture(model: model, probe: probe), context: w3faContext(root))
       }
@@ -1786,7 +1786,7 @@ final class W3FAResizeHarness<Content: View> {
     loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, host: surface,
       inputReader: W3FAEmptyInput(), signalReader: W3FAEmptySignals(), scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,
       viewBuilder: { _, _ in content() })
     focus.invalidator = scheduler
@@ -1968,7 +1968,7 @@ func w3faContext(_ root: Identity) -> ResolveContext {
   )
 }
 
-func w3faText(_ snapshot: RenderSnapshot) -> String {
+func w3faText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 

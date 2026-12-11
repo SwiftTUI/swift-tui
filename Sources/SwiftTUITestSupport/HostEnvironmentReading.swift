@@ -27,7 +27,7 @@ package struct HostEnvironmentReading: Equatable, Sendable {
     var reading: HostEnvironmentReading?
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, host: host, terminalInputReader: ClosedInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in HostEnvironmentProbe { reading = $0 } }
     defer { loop.endManuallyDrivenSession() }

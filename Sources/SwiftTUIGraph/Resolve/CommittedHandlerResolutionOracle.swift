@@ -159,7 +159,7 @@ package enum CommittedHandlerResolutionOracle {
         missingParts.append("recognizer")
       }
       if let pointerHandlerRegistry = registrations.pointerHandlerRegistry,
-        !pointerHandlerRegistry.hasHandler(pairingWith: RouteID(identity: identity))
+        !pointerHandlerRegistry.hasHandler(pairingWith: OwnedRoute(identity: identity))
       {
         missingParts.append("pointer")
       }

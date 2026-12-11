@@ -275,7 +275,7 @@ private final class ModalRoutingHarness {
       inputReader: ModalRoutingEmptyKeyReader(),
       signalReader: ModalRoutingEmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       proposal: .init(width: size.width, height: size.height),
       viewBuilder: { _, _ in ModalRoutingFixture(kind: kind, behindTabShell: behindTabShell) }

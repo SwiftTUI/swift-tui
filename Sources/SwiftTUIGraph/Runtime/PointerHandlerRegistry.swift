@@ -108,17 +108,17 @@ package final class PointerHandlerRegistry: Equatable {
 
   // Wheel modifiers contribute callbacks independently from the control's
   // primary handler. Ignoring a notch must leave the body handler available.
-  private var wheelHandlers: [RouteID: [Handler]] = [:]
-  private var wheelHandlerOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
-  private var wheelHandlerRecencies: [RouteID: UInt64] = [:]
-  private var handlers: [RouteID: Handler] = [:]
+  private var wheelHandlers: [OwnedRoute: [Handler]] = [:]
+  private var wheelHandlerOwners: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:]
+  private var wheelHandlerRecencies: [OwnedRoute: UInt64] = [:]
+  private var handlers: [OwnedRoute: Handler] = [:]
   // Ordered stack per route: stacked `.onPointerHover` levels on one chain
-  // node register under the exact same route key back-to-back within one
+  // node register under the exact same route back-to-back within one
   // capture session, and every level must receive balanced phases.
-  private var hoverHandlers: [RouteID: [HoverHandler]] = [:]
-  private var handlerRecencies: [RouteID: UInt64] = [:]
-  private var handlerOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
-  private var hoverHandlerOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
+  private var hoverHandlers: [OwnedRoute: [HoverHandler]] = [:]
+  private var handlerRecencies: [OwnedRoute: UInt64] = [:]
+  private var handlerOwners: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:]
+  private var hoverHandlerOwners: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:]
   // Recency (the contributing node's visited-frame stamp) per hover route.
   // A hover registration can be re-captured on a DIFFERENT node when the
   // slot's evaluation topology changes between frames (stacked modifier levels
@@ -127,7 +127,7 @@ package final class PointerHandlerRegistry: Equatable {
   // `ownerNodeID`. On insert, a fresher registration for the same
   // owner-agnostic route evicts the stale one so the registry holds one entry
   // per logical hover stack.
-  private var hoverHandlerRecencies: [RouteID: UInt64] = [:]
+  private var hoverHandlerRecencies: [OwnedRoute: UInt64] = [:]
 
   package init() {}
 
@@ -140,21 +140,21 @@ package final class PointerHandlerRegistry: Equatable {
   }
 
   package func register(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping Handler
   ) {
     if structuralKey != nil {
       let recency = ViewNodeContext.current?.runtimeRegistrationRecency ?? 0
-      guard evictingCollidingGestureRoutes(for: routeID, recency: recency) else {
+      guard evictingCollidingGestureRoutes(for: route, recency: recency) else {
         return
       }
     }
-    handlers[routeID] = handler
-    handlerRecencies[routeID] = ViewNodeContext.current?.runtimeRegistrationRecency ?? 0
-    handlerOwners[routeID] = .current(identity: routeID.identity)
+    handlers[route] = handler
+    handlerRecencies[route] = ViewNodeContext.current?.runtimeRegistrationRecency ?? 0
+    handlerOwners[route] = .current(identity: route.identity)
     ViewNodeContext.current?.recordPointerHandlerRegistration(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: handler
     )
@@ -168,17 +168,17 @@ package final class PointerHandlerRegistry: Equatable {
   /// record every frame, and subtree removal cannot reach a detached route
   /// by prefix. Freshest-recency pairing eviction (the hover registry's
   /// model) keeps exactly the live authored handler.
-  private var gestureRouteRecencies: [RouteID: UInt64] = [:]
+  private var gestureRouteRecencies: [OwnedRoute: UInt64] = [:]
 
-  /// Returns whether `routeID` should install: drops the incoming route when
+  /// Returns whether `route` should install: drops the incoming route when
   /// a strictly fresher paired route is live; otherwise evicts every staler
   /// or equal-recency paired route and stamps the incoming recency.
   private func evictingCollidingGestureRoutes(
-    for routeID: RouteID,
+    for route: OwnedRoute,
     recency: UInt64
   ) -> Bool {
     for existing in handlers.keys
-    where existing != routeID && existing.key == routeID.key {
+    where existing != route && existing.id == route.id {
       if (gestureRouteRecencies[existing] ?? 0) > recency {
         return false
       }
@@ -187,41 +187,41 @@ package final class PointerHandlerRegistry: Equatable {
       handlerRecencies.removeValue(forKey: existing)
       gestureRouteRecencies.removeValue(forKey: existing)
     }
-    gestureRouteRecencies[routeID] = max(recency, gestureRouteRecencies[routeID] ?? 0)
+    gestureRouteRecencies[route] = max(recency, gestureRouteRecencies[route] ?? 0)
     return true
   }
 
   package func registerHover(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping HoverHandler
   ) {
     let recency = ViewNodeContext.current?.runtimeRegistrationRecency ?? 0
-    guard evictingCollidingHoverRoutes(for: routeID, recency: recency) else {
+    guard evictingCollidingHoverRoutes(for: route, recency: recency) else {
       return
     }
     // A strictly fresher stamp starts this pass's stack for the route; an
     // equal stamp appends — stacked `.onPointerHover` levels on one chain
     // register back-to-back within one capture session and every level must
     // dispatch; a staler stamp is a shadowed re-feed and is dropped.
-    if let existingRecency = hoverHandlerRecencies[routeID] {
+    if let existingRecency = hoverHandlerRecencies[route] {
       if recency > existingRecency {
-        hoverHandlers[routeID] = [handler]
+        hoverHandlers[route] = [handler]
       } else if recency == existingRecency {
-        hoverHandlers[routeID, default: []].append(handler)
+        hoverHandlers[route, default: []].append(handler)
       } else {
         return
       }
     } else {
-      hoverHandlers[routeID] = [handler]
+      hoverHandlers[route] = [handler]
     }
     // Owner under the authored (structural) identity when supplied: a derived
     // entity route's own identity lives in a re-rooted space that
     // subtree-removal prefixes never reach.
-    hoverHandlerOwners[routeID] = .current(identity: structuralKey ?? routeID.identity)
-    hoverHandlerRecencies[routeID] = recency
+    hoverHandlerOwners[route] = .current(identity: structuralKey ?? route.identity)
+    hoverHandlerRecencies[route] = recency
     ViewNodeContext.current?.recordPointerHoverHandlerRegistration(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: handler
     )
@@ -235,11 +235,11 @@ package final class PointerHandlerRegistry: Equatable {
   /// returns `false` so the caller drops the incoming registration. Equal
   /// recency keeps both owners' entries distinct.
   private func evictingCollidingHoverRoutes(
-    for routeID: RouteID,
+    for route: OwnedRoute,
     recency: UInt64
   ) -> Bool {
     let collidingRoutes = hoverHandlers.keys.filter { existing in
-      existing.key == routeID.key && existing != routeID
+      existing.id == route.id && existing != route
     }
     for existing in collidingRoutes {
       let existingRecency = hoverHandlerRecencies[existing] ?? 0
@@ -255,36 +255,36 @@ package final class PointerHandlerRegistry: Equatable {
   }
 
   package func registerWheel(
-    routeID: RouteID,
+    route: OwnedRoute,
     structuralKey: Identity? = nil,
     handler: @escaping Handler
   ) {
     let recency = ViewNodeContext.current?.runtimeRegistrationRecency ?? 0
-    guard evictingCollidingWheelRoutes(for: routeID, recency: recency) else {
+    guard evictingCollidingWheelRoutes(for: route, recency: recency) else {
       return
     }
     // A strictly fresher stamp starts this pass's stack for the route; an
     // equal stamp appends — stacked `.onScrollWheel` levels on one chain
     // register back-to-back within one capture session. Dispatch runs outer
     // callbacks first; a staler stamp is a shadowed re-feed and is dropped.
-    if let existingRecency = wheelHandlerRecencies[routeID] {
+    if let existingRecency = wheelHandlerRecencies[route] {
       if recency > existingRecency {
-        wheelHandlers[routeID] = [handler]
+        wheelHandlers[route] = [handler]
       } else if recency == existingRecency {
-        wheelHandlers[routeID, default: []].append(handler)
+        wheelHandlers[route, default: []].append(handler)
       } else {
         return
       }
     } else {
-      wheelHandlers[routeID] = [handler]
+      wheelHandlers[route] = [handler]
     }
     // Owner under the authored (structural) identity when supplied: a derived
     // entity route's own identity lives in a re-rooted space that
     // subtree-removal prefixes never reach.
-    wheelHandlerOwners[routeID] = .current(identity: structuralKey ?? routeID.identity)
-    wheelHandlerRecencies[routeID] = recency
+    wheelHandlerOwners[route] = .current(identity: structuralKey ?? route.identity)
+    wheelHandlerRecencies[route] = recency
     ViewNodeContext.current?.recordPointerWheelHandlerRegistration(
-      routeID: routeID,
+      route: route,
       structuralKey: structuralKey,
       handler: handler
     )
@@ -298,11 +298,11 @@ package final class PointerHandlerRegistry: Equatable {
   /// returns `false` so the caller drops the incoming registration. Equal
   /// recency keeps both owners' entries distinct.
   private func evictingCollidingWheelRoutes(
-    for routeID: RouteID,
+    for route: OwnedRoute,
     recency: UInt64
   ) -> Bool {
     let collidingRoutes = wheelHandlers.keys.filter { existing in
-      existing.key == routeID.key && existing != routeID
+      existing.id == route.id && existing != route
     }
     for existing in collidingRoutes {
       let existingRecency = wheelHandlerRecencies[existing] ?? 0
@@ -318,65 +318,65 @@ package final class PointerHandlerRegistry: Equatable {
   }
 
   package func hasHandler(
-    routeID: RouteID
+    route: OwnedRoute
   ) -> Bool {
-    handlers[routeID] != nil || wheelHandlers[routeID] != nil
+    handlers[route] != nil || wheelHandlers[route] != nil
   }
 
   package func hasHandler(
-    pairingWith routeID: RouteID
+    pairingWith route: OwnedRoute
   ) -> Bool {
-    handlerRouteID(pairingWith: routeID) != nil || wheelRouteID(pairingWith: routeID) != nil
+    handlerRoute(pairingWith: route) != nil || wheelRoute(pairingWith: route) != nil
   }
 
   package func hasHoverHandler(
-    routeID: RouteID
+    route: OwnedRoute
   ) -> Bool {
-    hoverHandlers[routeID] != nil
+    hoverHandlers[route] != nil
   }
 
   package func hasHoverHandler(
-    pairingWith routeID: RouteID
+    pairingWith route: OwnedRoute
   ) -> Bool {
-    hoverRouteID(pairingWith: routeID) != nil
+    hoverRoute(pairingWith: route) != nil
   }
 
   package var hasHoverSubscribers: Bool {
     !hoverHandlers.isEmpty
   }
 
-  /// Resolves an exact key first, then the freshest paired registration.
+  /// Resolves an exact route first, then the freshest paired registration.
   /// Node allocation order only breaks ties: an older node can re-register
   /// after a newer, abandoned node when modifier chains collapse.
-  package func handlerRouteID(
-    pairingWith routeID: RouteID
-  ) -> RouteID? {
-    if handlers[routeID] != nil {
-      return routeID
+  package func handlerRoute(
+    pairingWith route: OwnedRoute
+  ) -> OwnedRoute? {
+    if handlers[route] != nil {
+      return route
     }
     return handlers.keys
-      .filter { $0.key == routeID.key }
+      .filter { $0.id == route.id }
       .max { lhs, rhs in
         let lhsRecency = handlerRecencies[lhs] ?? 0
         let rhsRecency = handlerRecencies[rhs] ?? 0
         if lhsRecency != rhsRecency { return lhsRecency < rhsRecency }
         return Self.staleOwnerFirst(lhs.ownerNodeID, rhs.ownerNodeID)
       }
-      ?? wheelRouteID(pairingWith: routeID)
+      ?? wheelRoute(pairingWith: route)
   }
 
-  /// Hover counterpart of ``handlerRouteID(pairingWith:)``. Prefers the entry
+  /// Hover counterpart of ``handlerRoute(pairingWith:)``. Prefers the entry
   /// with the freshest recency stamp (the contributing node's visited frame),
   /// tie-broken by owner, so a stale shadowed copy that survived eviction can
   /// never outrank the live re-registration.
-  package func hoverRouteID(
-    pairingWith routeID: RouteID
-  ) -> RouteID? {
-    if hoverHandlers[routeID] != nil {
-      return routeID
+  package func hoverRoute(
+    pairingWith route: OwnedRoute
+  ) -> OwnedRoute? {
+    if hoverHandlers[route] != nil {
+      return route
     }
     return hoverHandlers.keys
-      .filter { $0.key == routeID.key }
+      .filter { $0.id == route.id }
       .max { lhs, rhs in
         let lhsRecency = hoverHandlerRecencies[lhs] ?? 0
         let rhsRecency = hoverHandlerRecencies[rhs] ?? 0
@@ -387,14 +387,14 @@ package final class PointerHandlerRegistry: Equatable {
       }
   }
 
-  package func wheelRouteID(
-    pairingWith routeID: RouteID
-  ) -> RouteID? {
-    if wheelHandlers[routeID] != nil {
-      return routeID
+  package func wheelRoute(
+    pairingWith route: OwnedRoute
+  ) -> OwnedRoute? {
+    if wheelHandlers[route] != nil {
+      return route
     }
     return wheelHandlers.keys
-      .filter { $0.key == routeID.key }
+      .filter { $0.id == route.id }
       .max { lhs, rhs in
         let lhsRecency = wheelHandlerRecencies[lhs] ?? 0
         let rhsRecency = wheelHandlerRecencies[rhs] ?? 0
@@ -421,29 +421,29 @@ package final class PointerHandlerRegistry: Equatable {
 
   @discardableResult
   package func dispatch(
-    routeID: RouteID,
+    route: OwnedRoute,
     event: LocalPointerEvent
   ) -> PointerDispatchOutcome {
-    if case .scrolled = event.kind, let wheelRoute = wheelRouteID(pairingWith: routeID) {
+    if case .scrolled = event.kind, let wheelRoute = wheelRoute(pairingWith: route) {
       // Inner bodies resolve first; outer authored handlers get first refusal.
       for handler in (wheelHandlers[wheelRoute] ?? []).reversed() {
         let result = handler(event)
         if result != .ignored && result != .failed { return result }
       }
     }
-    guard let resolved = handlerRouteID(pairingWith: routeID) else { return .ignored }
+    guard let resolved = handlerRoute(pairingWith: route) else { return .ignored }
     return handlers[resolved]?(event) ?? .ignored
   }
 
   package func dispatchHover(
-    routeID: RouteID,
+    route: OwnedRoute,
     phase: HoverPhase
   ) {
     // The caller's route may carry a stale `ownerNodeID` (a hover exit paired
     // against a route captured before the hovered node re-minted), so resolve
     // through the same explicit pairing query the pointer release path uses.
     // Every stacked level receives the phase, in registration order.
-    for handler in hoverCallbacks(pairingWith: routeID) {
+    for handler in hoverCallbacks(pairingWith: route) {
       handler(phase)
     }
   }
@@ -451,8 +451,8 @@ package final class PointerHandlerRegistry: Equatable {
   /// A bounded snapshot of one route's stacked callbacks. The run loop keeps
   /// the current hover's callbacks until its matching exit, including when
   /// publication removes the route from this registry first.
-  package func hoverCallbacks(pairingWith routeID: RouteID) -> [HoverHandler] {
-    guard let resolved = hoverRouteID(pairingWith: routeID) else { return [] }
+  package func hoverCallbacks(pairingWith route: OwnedRoute) -> [HoverHandler] {
+    guard let resolved = hoverRoute(pairingWith: route) else { return [] }
     return hoverHandlers[resolved] ?? []
   }
 
@@ -477,10 +477,10 @@ package final class PointerHandlerRegistry: Equatable {
       return
     }
 
-    for routeID in handlers.keys.filter({ !preservedIdentities.contains($0.identity) }) {
-      handlers.removeValue(forKey: routeID)
-      handlerOwners.removeValue(forKey: routeID)
-      handlerRecencies.removeValue(forKey: routeID)
+    for route in handlers.keys.filter({ !preservedIdentities.contains($0.identity) }) {
+      handlers.removeValue(forKey: route)
+      handlerOwners.removeValue(forKey: route)
+      handlerRecencies.removeValue(forKey: route)
     }
     wheelHandlers.removeAll(keepingCapacity: true)
     wheelHandlerOwners.removeAll(keepingCapacity: true)
@@ -488,8 +488,8 @@ package final class PointerHandlerRegistry: Equatable {
     hoverHandlers.removeAll(keepingCapacity: true)
     hoverHandlerOwners.removeAll(keepingCapacity: true)
     hoverHandlerRecencies.removeAll(keepingCapacity: true)
-    gestureRouteRecencies = gestureRouteRecencies.filter { routeID, _ in
-      preservedIdentities.contains(routeID.identity)
+    gestureRouteRecencies = gestureRouteRecencies.filter { route, _ in
+      preservedIdentities.contains(route.identity)
     }
   }
 
@@ -501,30 +501,30 @@ package final class PointerHandlerRegistry: Equatable {
       return
     }
 
-    for routeID in handlers.keys.filter({
+    for route in handlers.keys.filter({
       (handlerOwners[$0] ?? .init(identity: $0.identity)).matchesAnySubtreeRoot(roots)
         && !preservedIdentities.contains($0.identity)
     }) {
-      handlers.removeValue(forKey: routeID)
-      handlerOwners.removeValue(forKey: routeID)
-      handlerRecencies.removeValue(forKey: routeID)
-      gestureRouteRecencies.removeValue(forKey: routeID)
+      handlers.removeValue(forKey: route)
+      handlerOwners.removeValue(forKey: route)
+      handlerRecencies.removeValue(forKey: route)
+      gestureRouteRecencies.removeValue(forKey: route)
     }
-    for routeID in hoverHandlers.keys.filter({
+    for route in hoverHandlers.keys.filter({
       (hoverHandlerOwners[$0] ?? .init(identity: $0.identity)).matchesAnySubtreeRoot(roots)
         && !preservedIdentities.contains($0.identity)
     }) {
-      hoverHandlers.removeValue(forKey: routeID)
-      hoverHandlerOwners.removeValue(forKey: routeID)
-      hoverHandlerRecencies.removeValue(forKey: routeID)
+      hoverHandlers.removeValue(forKey: route)
+      hoverHandlerOwners.removeValue(forKey: route)
+      hoverHandlerRecencies.removeValue(forKey: route)
     }
-    for routeID in wheelHandlers.keys.filter({
+    for route in wheelHandlers.keys.filter({
       (wheelHandlerOwners[$0] ?? .init(identity: $0.identity)).matchesAnySubtreeRoot(roots)
         && !preservedIdentities.contains($0.identity)
     }) {
-      wheelHandlers.removeValue(forKey: routeID)
-      wheelHandlerOwners.removeValue(forKey: routeID)
-      wheelHandlerRecencies.removeValue(forKey: routeID)
+      wheelHandlers.removeValue(forKey: route)
+      wheelHandlerOwners.removeValue(forKey: route)
+      wheelHandlerRecencies.removeValue(forKey: route)
     }
   }
 
@@ -534,59 +534,59 @@ package final class PointerHandlerRegistry: Equatable {
   /// Primary handlers require a gesture-family stamp; plain control handlers
   /// keep their separate structural lifetime. Live owners, paired identities,
   /// and owners without a node ID remain. Adoption rehomes owner keys to the
-  /// adopting node, so its callbacks remain live even with an older route ID.
+  /// adopting node, so its callbacks remain live even with an older route.
   package func removeUnpairedGestureFamilyRoutes(
     pairedIdentities: Set<Identity>,
     keeping liveNodeIDs: Set<ViewNodeID>
   ) {
-    func ownerHasDeparted(_ routeID: RouteID, owner: RuntimeRegistrationOwnerKey?) -> Bool {
-      guard !pairedIdentities.contains(routeID.identity),
+    func ownerHasDeparted(_ route: OwnedRoute, owner: RuntimeRegistrationOwnerKey?) -> Bool {
+      guard !pairedIdentities.contains(route.identity),
         let ownerNodeID = owner?.viewNodeID
       else {
         return false
       }
       return !liveNodeIDs.contains(ownerNodeID)
     }
-    for routeID in handlers.keys.filter({
+    for route in handlers.keys.filter({
       gestureRouteRecencies[$0] != nil && ownerHasDeparted($0, owner: handlerOwners[$0])
     }) {
-      handlers.removeValue(forKey: routeID)
-      handlerOwners.removeValue(forKey: routeID)
-      handlerRecencies.removeValue(forKey: routeID)
-      gestureRouteRecencies.removeValue(forKey: routeID)
+      handlers.removeValue(forKey: route)
+      handlerOwners.removeValue(forKey: route)
+      handlerRecencies.removeValue(forKey: route)
+      gestureRouteRecencies.removeValue(forKey: route)
     }
-    for routeID in wheelHandlers.keys.filter({
+    for route in wheelHandlers.keys.filter({
       ownerHasDeparted($0, owner: wheelHandlerOwners[$0])
     }) {
-      wheelHandlers.removeValue(forKey: routeID)
-      wheelHandlerOwners.removeValue(forKey: routeID)
-      wheelHandlerRecencies.removeValue(forKey: routeID)
+      wheelHandlers.removeValue(forKey: route)
+      wheelHandlerOwners.removeValue(forKey: route)
+      wheelHandlerRecencies.removeValue(forKey: route)
     }
-    for routeID in hoverHandlers.keys.filter({
+    for route in hoverHandlers.keys.filter({
       ownerHasDeparted($0, owner: hoverHandlerOwners[$0])
     }) {
-      hoverHandlers.removeValue(forKey: routeID)
-      hoverHandlerOwners.removeValue(forKey: routeID)
-      hoverHandlerRecencies.removeValue(forKey: routeID)
+      hoverHandlers.removeValue(forKey: route)
+      hoverHandlerOwners.removeValue(forKey: route)
+      hoverHandlerRecencies.removeValue(forKey: route)
     }
   }
 
-  package func snapshot() -> [RouteID: Handler] {
+  package func snapshot() -> [OwnedRoute: Handler] {
     handlers
   }
 
-  package func snapshotHover() -> [RouteID: [HoverHandler]] {
+  package func snapshotHover() -> [OwnedRoute: [HoverHandler]] {
     hoverHandlers
   }
 
-  package func snapshotWheel() -> [RouteID: [Handler]] {
+  package func snapshotWheel() -> [OwnedRoute: [Handler]] {
     wheelHandlers
   }
 
   package func restore(
-    _ snapshot: [RouteID: Handler],
-    ownersByRouteID: [RouteID: RuntimeRegistrationOwnerKey] = [:],
-    structuralRoutes: [Identity: RouteID] = [:],
+    _ snapshot: [OwnedRoute: Handler],
+    ownersByRoute: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:],
+    structuralRoutes: [Identity: OwnedRoute] = [:],
     recency: UInt64 = 0
   ) {
     guard !snapshot.isEmpty else {
@@ -599,33 +599,33 @@ package final class PointerHandlerRegistry: Equatable {
     // live one, and a fresh restore evicts the stale generations it
     // supersedes.
     let gestureRoutes = Set(structuralRoutes.values)
-    for (routeID, handler) in snapshot {
-      if gestureRoutes.contains(routeID) {
-        guard evictingCollidingGestureRoutes(for: routeID, recency: recency) else {
+    for (route, handler) in snapshot {
+      if gestureRoutes.contains(route) {
+        guard evictingCollidingGestureRoutes(for: route, recency: recency) else {
           continue
         }
       }
-      if let existingRecency = handlerRecencies[routeID], recency < existingRecency {
+      if let existingRecency = handlerRecencies[route], recency < existingRecency {
         continue
       }
-      handlers[routeID] = handler
-      handlerRecencies[routeID] = recency
-      handlerOwners[routeID] = ownersByRouteID[routeID] ?? .init(identity: routeID.identity)
+      handlers[route] = handler
+      handlerRecencies[route] = recency
+      handlerOwners[route] = ownersByRoute[route] ?? .init(identity: route.identity)
     }
   }
 
   package func restoreHover(
-    _ snapshot: [RouteID: [HoverHandler]],
-    ownersByRouteID: [RouteID: RuntimeRegistrationOwnerKey] = [:],
+    _ snapshot: [OwnedRoute: [HoverHandler]],
+    ownersByRoute: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:],
     recency: UInt64 = 0
   ) {
     guard !snapshot.isEmpty else {
       return
     }
 
-    for (routeID, stackedHandlers) in snapshot {
+    for (route, stackedHandlers) in snapshot {
       guard !stackedHandlers.isEmpty,
-        evictingCollidingHoverRoutes(for: routeID, recency: recency)
+        evictingCollidingHoverRoutes(for: route, recency: recency)
       else {
         continue
       }
@@ -633,29 +633,29 @@ package final class PointerHandlerRegistry: Equatable {
       // record carries the route's complete stack, and replacing (never
       // appending) keeps the per-frame double restore idempotent. An older
       // snapshot must not clobber a live re-registration.
-      if let existingRecency = hoverHandlerRecencies[routeID],
+      if let existingRecency = hoverHandlerRecencies[route],
         recency < existingRecency
       {
         continue
       }
-      hoverHandlers[routeID] = stackedHandlers
-      hoverHandlerOwners[routeID] =
-        ownersByRouteID[routeID] ?? .init(identity: routeID.identity)
-      hoverHandlerRecencies[routeID] = recency
+      hoverHandlers[route] = stackedHandlers
+      hoverHandlerOwners[route] =
+        ownersByRoute[route] ?? .init(identity: route.identity)
+      hoverHandlerRecencies[route] = recency
     }
   }
   package func restoreWheel(
-    _ snapshot: [RouteID: [Handler]],
-    ownersByRouteID: [RouteID: RuntimeRegistrationOwnerKey] = [:],
+    _ snapshot: [OwnedRoute: [Handler]],
+    ownersByRoute: [OwnedRoute: RuntimeRegistrationOwnerKey] = [:],
     recency: UInt64 = 0
   ) {
     guard !snapshot.isEmpty else {
       return
     }
 
-    for (routeID, stackedHandlers) in snapshot {
+    for (route, stackedHandlers) in snapshot {
       guard !stackedHandlers.isEmpty,
-        evictingCollidingWheelRoutes(for: routeID, recency: recency)
+        evictingCollidingWheelRoutes(for: route, recency: recency)
       else {
         continue
       }
@@ -663,15 +663,15 @@ package final class PointerHandlerRegistry: Equatable {
       // record carries the route's complete stack, and replacing (never
       // appending) keeps the per-frame double restore idempotent. An older
       // snapshot must not clobber a live re-registration.
-      if let existingRecency = wheelHandlerRecencies[routeID],
+      if let existingRecency = wheelHandlerRecencies[route],
         recency < existingRecency
       {
         continue
       }
-      wheelHandlers[routeID] = stackedHandlers
-      wheelHandlerOwners[routeID] =
-        ownersByRouteID[routeID] ?? .init(identity: routeID.identity)
-      wheelHandlerRecencies[routeID] = recency
+      wheelHandlers[route] = stackedHandlers
+      wheelHandlerOwners[route] =
+        ownersByRoute[route] ?? .init(identity: route.identity)
+      wheelHandlerRecencies[route] = recency
     }
   }
 }
