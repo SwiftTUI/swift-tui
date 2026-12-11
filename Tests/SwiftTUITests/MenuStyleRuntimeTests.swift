@@ -31,7 +31,7 @@ struct MenuStyleRuntimeTests {
     let context = ResolveContext(
       identity: testIdentity("Root"),
       draftActionRegistry: actions, draftKeyHandlerRegistry: keys, applyEnvironmentValues: true)
-    func frame(disabled: Bool) -> RenderSnapshot {
+    func frame(disabled: Bool) -> RenderResult {
       renderer.render(
         Menu("Commands") { Button("Run command") {} }
           .menuStyle(.inline).disabled(disabled).id(identity), context: context,

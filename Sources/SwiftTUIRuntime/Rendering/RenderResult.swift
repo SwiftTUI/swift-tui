@@ -1,9 +1,9 @@
 /// Public committed-frame product for one-shot rendering.
 ///
-/// `RenderSnapshot` is the stable inspection surface for previews, snapshots,
+/// `RenderResult` is the stable inspection surface for previews, snapshots,
 /// diagnostics, and host adapters. The phase trees used to build it remain
 /// package-only implementation detail.
-public struct RenderSnapshot: Equatable, Sendable {
+public struct RenderResult: Equatable, Sendable {
   public var rasterSurface: RasterSurface
   public var semanticSnapshot: SemanticSnapshot
   public var presentationDamage: PresentationDamage?
@@ -38,7 +38,7 @@ public struct RenderSnapshot: Equatable, Sendable {
   }
 }
 
-extension RenderSnapshot {
+extension RenderResult {
   package var resolvedTree: ResolvedNode {
     requirePhaseArtifacts().resolvedTree
   }
@@ -65,14 +65,14 @@ extension RenderSnapshot {
 
   private func requirePhaseArtifacts() -> FrameArtifacts {
     guard let phaseArtifacts else {
-      preconditionFailure("This RenderSnapshot was not produced by DefaultRenderer.")
+      preconditionFailure("This RenderResult was not produced by DefaultRenderer.")
     }
     return phaseArtifacts
   }
 }
 
 extension FrameArtifacts {
-  package var renderSnapshot: RenderSnapshot {
-    RenderSnapshot(artifacts: self)
+  package var renderResult: RenderResult {
+    RenderResult(artifacts: self)
   }
 }

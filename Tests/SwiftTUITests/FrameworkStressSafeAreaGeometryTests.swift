@@ -23,7 +23,7 @@ private func safeAreaGeometryFrames<Content: View>(
   safeAreaInsets: EdgeInsets = .zero,
   cellPixelMetrics: CellPixelMetrics = .estimated,
   pointerInputCapabilities: PointerInputCapabilities = .cellOnly
-) -> (retained: RenderSnapshot, fresh: RenderSnapshot) {
+) -> (retained: RenderResult, fresh: RenderResult) {
   var environmentValues = EnvironmentValues()
   environmentValues.terminalSize = size
   environmentValues.safeAreaInsets = safeAreaInsets
@@ -48,7 +48,7 @@ private func safeAreaGeometryFrames<Content: View>(
   return (retained, fresh)
 }
 
-private func safeAreaGeometryText(_ snapshot: RenderSnapshot) -> String {
+private func safeAreaGeometryText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 

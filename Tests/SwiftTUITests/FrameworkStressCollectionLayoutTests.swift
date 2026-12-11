@@ -14,7 +14,7 @@ import Testing
 )
 struct FrameworkStressCollectionLayoutTests {}
 
-private func collectionLayoutText(_ snapshot: RenderSnapshot) -> String {
+private func collectionLayoutText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 
@@ -2213,7 +2213,7 @@ private struct CollectionLayout033Root: View {
 // A correction is a frame commit command; compare every persistent route field
 // independently of whether this frame needed to move the binding.
 @MainActor
-private func collectionLayoutScrollGeometry(_ snapshot: RenderSnapshot) -> [ScrollRoute] {
+private func collectionLayoutScrollGeometry(_ snapshot: RenderResult) -> [ScrollRoute] {
   snapshot.semanticSnapshot.scrollRoutes.map { route in
     var geometry = route
     geometry.scrollAnchorCorrection = nil

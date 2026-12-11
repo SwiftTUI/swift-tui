@@ -1155,7 +1155,7 @@ struct Phase4ObservationAndEnvironmentTests {
 
 @MainActor
 private struct WindowGroupAuthoringScopeSelection {
-  let artifacts: RenderSnapshot
+  let artifacts: RenderResult
 }
 
 @MainActor

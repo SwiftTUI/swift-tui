@@ -27,7 +27,7 @@ struct TabViewStyleValidationTests {
 
   @Test("custom overflow border clearance moves the rendered row inside the menu")
   func overflowInsetIsRendered() throws {
-    func frame(_ inset: Int) -> RenderSnapshot {
+    func frame(_ inset: Int) -> RenderResult {
       DefaultRenderer().render(
         TabView(selection: .constant(0)) {
           Tab("Alpha", value: 0) { Text("Content") }
@@ -65,7 +65,7 @@ struct TabViewStyleValidationTests {
     }
   }
 
-  private func render(style: AnyTabViewStyle, identity: String) -> RenderSnapshot {
+  private func render(style: AnyTabViewStyle, identity: String) -> RenderResult {
     DefaultRenderer().render(
       TabView(selection: .constant("home")) {
         Tab("Alpha", value: "home") {
@@ -83,11 +83,11 @@ struct TabViewStyleValidationTests {
     )
   }
 
-  private func surface(of artifacts: RenderSnapshot) -> String {
+  private func surface(of artifacts: RenderResult) -> String {
     artifacts.rasterSurface.lines.joined(separator: "\n")
   }
 
-  private func styleIssues(in artifacts: RenderSnapshot) -> [RuntimeIssue] {
+  private func styleIssues(in artifacts: RenderResult) -> [RuntimeIssue] {
     artifacts.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidPresentation }
   }
 

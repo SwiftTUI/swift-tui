@@ -15,7 +15,7 @@ struct MenuAnchorPlacementTests {
     let context = ResolveContext(
       identity: testIdentity("MenuAnchorRoot"), draftActionRegistry: actions,
       applyEnvironmentValues: true)
-    func frame(x: Int, y: Int) -> RenderSnapshot {
+    func frame(x: Int, y: Int) -> RenderResult {
       renderer.render(
         Menu("Trigger") { Button("Run action") {} }.id(id)
           .offset(x: x, y: y)
@@ -26,7 +26,7 @@ struct MenuAnchorPlacementTests {
     #expect(actions.dispatch(identity: id))
     let first = frame(x: 8, y: 3)
     let moved = frame(x: 18, y: 7)
-    func point(_ snapshot: RenderSnapshot) throws -> CellPoint {
+    func point(_ snapshot: RenderResult) throws -> CellPoint {
       let lines = snapshot.rasterSurface.lines
       let y = try #require(lines.firstIndex { $0.contains("Run action") })
       let index = try #require(lines[y].range(of: "Run action")?.lowerBound)

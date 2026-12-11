@@ -324,7 +324,7 @@ private func baseLifecycleRoot(
 
 private func lifecycleOperations(
   for identity: Identity,
-  in artifacts: RenderSnapshot
+  in artifacts: RenderResult
 ) -> [LifecycleCommitOperation] {
   artifacts.commitEffects.lifecycle
     .filter { $0.identity == identity }

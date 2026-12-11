@@ -21,7 +21,7 @@ private func componentCompositionFrames<Content: View>(
   generation: Int,
   size: CellSize = .init(width: 48, height: 12),
   environmentValues: EnvironmentValues = .init()
-) -> (retained: RenderSnapshot, fresh: RenderSnapshot) {
+) -> (retained: RenderResult, fresh: RenderResult) {
   let proposal = ProposedSize(width: size.width, height: size.height)
   let retained = renderer.render(
     view,
@@ -40,7 +40,7 @@ private func componentCompositionFrames<Content: View>(
   return (retained, fresh)
 }
 
-private func componentCompositionText(_ snapshot: RenderSnapshot) -> String {
+private func componentCompositionText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 

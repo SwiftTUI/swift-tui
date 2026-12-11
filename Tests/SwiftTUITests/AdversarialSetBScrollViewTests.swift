@@ -34,7 +34,7 @@ struct AdversarialSetBScrollViewTests {
       self.focused = focused
     }
 
-    func render<V: View>(_ view: V, width: Int, height: Int) -> RenderSnapshot {
+    func render<V: View>(_ view: V, width: Int, height: Int) -> RenderResult {
       var environment = EnvironmentValues()
       environment.focusedIdentity = focused
       var context = ResolveContext(

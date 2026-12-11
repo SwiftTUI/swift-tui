@@ -14,7 +14,7 @@ import Testing
 )
 struct FrameworkStressTableOutlineTests {}
 
-private func tableOutlineText(_ snapshot: RenderSnapshot) -> String {
+private func tableOutlineText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 

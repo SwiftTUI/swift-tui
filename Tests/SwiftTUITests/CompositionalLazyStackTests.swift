@@ -12,7 +12,7 @@ struct CompositionalLazyStackTests {
   @Test("a lazy stack below a header retains its settled window", arguments: [1, 30], [0, 45])
   func nestedWindowSettles(headerHeight: Int, offset: Int) {
     let renderer = DefaultRenderer(layoutEngine: .init(cache: MeasurementCache()))
-    func frame() -> RenderSnapshot {
+    func frame() -> RenderResult {
       renderer.render(
         ScrollView(.vertical, position: .constant(.init(x: 0, y: offset))) {
           VStack(alignment: .leading, spacing: 0) {
@@ -36,7 +36,7 @@ struct CompositionalLazyStackTests {
   @Test("a horizontal lazy stack below leading content retains its settled window")
   func horizontalNestedWindowSettles() {
     let renderer = DefaultRenderer()
-    func frame() -> RenderSnapshot {
+    func frame() -> RenderResult {
       renderer.render(
         ScrollView(.horizontal, position: .constant(.init(x: 45, y: 0))) {
           HStack(spacing: 0) {
@@ -61,7 +61,7 @@ struct CompositionalLazyStackTests {
     [false, true])
   func composed(count: Int, variable: Bool) {
     let renderer = DefaultRenderer()
-    func render() -> RenderSnapshot {
+    func render() -> RenderResult {
       renderer.render(
         ScrollView {
           LazyVStack(alignment: .leading) {
@@ -77,7 +77,7 @@ struct CompositionalLazyStackTests {
         }, context: .init(identity: testIdentity("Composed"), applyEnvironmentValues: false),
         proposal: .init(width: .finite(40), height: .finite(12)))
     }
-    var result: RenderSnapshot!
+    var result: RenderResult!
     for phase in ["cold", "warm"] {
       IndexedChildRealizationProbe.reset()
       let start = ContinuousClock.now

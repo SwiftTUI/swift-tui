@@ -219,7 +219,7 @@ struct SafeAreaSurfaceTests {
     _ view: V,
     terminalSize: CellSize,
     safeAreaInsets: EdgeInsets
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = terminalSize
     environmentValues.safeAreaInsets = safeAreaInsets

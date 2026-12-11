@@ -26,7 +26,7 @@ struct ButtonFocusStabilityTests {
     let size = CellSize(width: 20, height: 3)
     let rootIdentity = testIdentity("PlainButtonFocus")
 
-    func render(focus: Identity?) -> RenderSnapshot {
+    func render(focus: Identity?) -> RenderResult {
       var env = EnvironmentValues()
       env.terminalSize = size
       env.focusedIdentity = focus

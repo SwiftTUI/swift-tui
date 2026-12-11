@@ -183,7 +183,7 @@ classifications:
     - SwiftTUIRuntime.PresentationSurface
     - SwiftTUIRuntime.PresentationSurfaceMetricsProvider
     - SwiftTUIRuntime.RasterPresentationSurface
-    - SwiftTUIRuntime.RenderSnapshot
+    - SwiftTUIRuntime.RenderResult
     - SwiftTUIRuntime.RunLoop
     - SwiftTUIRuntime.RunLoopExitReason
     - SwiftTUIRuntime.RunLoopResult

@@ -37,7 +37,7 @@ struct SpinnerStyleRuntimeTests {
     taskRegistry: TaskRegistry? = nil,
     identity: Identity,
     invalidated: Bool = false
-  ) -> RenderSnapshot {
+  ) -> RenderResult {
     renderer.render(
       Spinner(stage: stage).spinnerStyle(style),
       context: ResolveContext(
@@ -50,11 +50,11 @@ struct SpinnerStyleRuntimeTests {
     )
   }
 
-  private func styleIssues(in artifacts: RenderSnapshot) -> [RuntimeIssue] {
+  private func styleIssues(in artifacts: RenderResult) -> [RuntimeIssue] {
     artifacts.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidPresentation }
   }
 
-  private func surface(of artifacts: RenderSnapshot) -> String {
+  private func surface(of artifacts: RenderResult) -> String {
     artifacts.rasterSurface.lines.joined(separator: "\n")
   }
 

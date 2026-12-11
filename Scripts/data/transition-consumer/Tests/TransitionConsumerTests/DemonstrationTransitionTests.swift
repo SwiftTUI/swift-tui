@@ -16,7 +16,7 @@ struct DemonstrationTransitionTests {
 
   /// Checks one frame against the demonstration at `progress`.
   private func expect(
-    _ snapshot: RenderSnapshot, shows demonstration: Demonstration, at progress: Double,
+    _ snapshot: RenderResult, shows demonstration: Demonstration, at progress: Double,
     _ label: String
   ) {
     let reading = snapshot.panel(

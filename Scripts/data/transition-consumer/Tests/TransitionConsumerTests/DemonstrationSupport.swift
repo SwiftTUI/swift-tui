@@ -82,7 +82,7 @@ struct PanelReading {
   var inks: [PanelCell: Color] = [:]
 }
 
-extension RenderSnapshot {
+extension RenderResult {
   /// Reads the panel whose top-left cell is at `origin`. `rowsDown` is how
   /// many rows below its place the panel's content is drawn. Rows above
   /// `origin` are not the panel's and are not read.
@@ -312,7 +312,7 @@ final class Stage {
   }
 
   /// Renders the host at `milliseconds` on the stage's clock.
-  func frame(shown: Bool, at milliseconds: Int) -> RenderSnapshot {
+  func frame(shown: Bool, at milliseconds: Int) -> RenderResult {
     renderer.render(
       TransitionHost(isShown: shown, transition: transition),
       context: ResolveContext(identity: identity),

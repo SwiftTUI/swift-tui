@@ -149,7 +149,7 @@ struct AmbientPropagationContractTests {
 
   @Test("unchanged ambient lineLimit keeps memo reuse; a changed value re-resolves the subtree")
   func ambientLineLimitReuseBehavior() {
-    func secondFrame(limit1: Int?, limit2: Int?) -> RenderSnapshot {
+    func secondFrame(limit1: Int?, limit2: Int?) -> RenderResult {
       let renderer = DefaultRenderer(
         layoutEngine: .init(cache: MeasurementCache())
       )

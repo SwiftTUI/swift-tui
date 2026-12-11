@@ -245,7 +245,7 @@ struct BoundControlStyleTests {
     #expect(matches, "actual: \(a.lines) expected: \(b.lines)")
   }
 
-  private func render<V: View>(_ view: V) -> RenderSnapshot {
+  private func render<V: View>(_ view: V) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("Root")),
       proposal: .init(width: 28, height: 8))

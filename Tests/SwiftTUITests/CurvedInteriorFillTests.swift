@@ -10,11 +10,11 @@ struct CurvedInteriorFillTests {
   @Test("T267: curved stroke borders inset background fills", arguments: 0..<3, [false, true])
   func curvedBordersInsetBackground(shape: Int, gradient: Bool) throws {
     let width = shape == 0 ? 12 : 14
-    func render<S: InsettableShape>(_ shape: S) -> RenderSnapshot {
+    func render<S: InsettableShape>(_ shape: S) -> RenderResult {
       let background = LinearGradient(
         colors: [Color.blue, Color.blue],
         startPoint: .leading, endPoint: .trailing)
-      func renderBackground<B: ShapeStyle>(_ fill: B) -> RenderSnapshot {
+      func renderBackground<B: ShapeStyle>(_ fill: B) -> RenderResult {
         DefaultRenderer().render(
           EmptyView().frame(width: width, height: 6, alignment: .topLeading)
             .background(fill)
@@ -23,7 +23,7 @@ struct CurvedInteriorFillTests {
       }
       return gradient ? renderBackground(background) : renderBackground(Color.blue)
     }
-    let snapshot: RenderSnapshot
+    let snapshot: RenderResult
     switch shape {
     case 0: snapshot = render(Circle())
     case 1: snapshot = render(Ellipse())

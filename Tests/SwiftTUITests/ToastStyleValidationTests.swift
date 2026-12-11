@@ -44,7 +44,7 @@ struct ToastStyleValidationTests {
     }
   }
 
-  private func render(_ style: AnyToastStyle, identity: String) -> RenderSnapshot {
+  private func render(_ style: AnyToastStyle, identity: String) -> RenderResult {
     DefaultRenderer().render(
       ToastRoot(style: style),
       context: .init(identity: testIdentity(identity)),
@@ -52,11 +52,11 @@ struct ToastStyleValidationTests {
     )
   }
 
-  private func surface(of artifacts: RenderSnapshot) -> String {
+  private func surface(of artifacts: RenderResult) -> String {
     artifacts.rasterSurface.lines.joined(separator: "\n")
   }
 
-  private func styleIssues(in artifacts: RenderSnapshot) -> [RuntimeIssue] {
+  private func styleIssues(in artifacts: RenderResult) -> [RuntimeIssue] {
     artifacts.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidPresentation }
   }
 

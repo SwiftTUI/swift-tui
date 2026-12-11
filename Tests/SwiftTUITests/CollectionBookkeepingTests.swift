@@ -151,7 +151,7 @@ struct CollectionBookkeepingTests {
       proposal: .init(width: .finite(20), height: .finite(10))
     )
 
-    func reportsFork(_ artifacts: RenderSnapshot) -> Bool {
+    func reportsFork(_ artifacts: RenderResult) -> Bool {
       artifacts.diagnostics.runtime.issues.map(\.code).contains("collection.eagerLargeCollection")
     }
     #expect(reportsFork(large))

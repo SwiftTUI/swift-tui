@@ -80,7 +80,7 @@ struct TabViewLifecycleTests {
     let probe = LifecycleProbe()
 
     @MainActor
-    func renderWithSelection(_ tag: String) -> RenderSnapshot {
+    func renderWithSelection(_ tag: String) -> RenderResult {
       let lifecycleRegistry = LifecycleRegistry()
       let taskRegistry = TaskRegistry()
       let artifacts = DefaultRenderer().render(

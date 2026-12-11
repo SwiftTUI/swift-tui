@@ -17,7 +17,7 @@ import Testing
 @Suite("Adversarial set B: collections", .serialized)
 struct AdversarialSetBCollectionTests {
   private func render<V: View>(_ view: V, _ name: String, width: Int = 30, height: Int = 10)
-    -> RenderSnapshot
+    -> RenderResult
   {
     DefaultRenderer().render(
       view, context: .init(identity: testIdentity("SetBCollections", name)),

@@ -104,14 +104,14 @@ extension PortalStyleValueTests {
     #expect(frame.rasterSurface.lines.joined().contains("Title"))
   }
 
-  private func presentedSheet(_ style: some SheetStyle) -> RenderSnapshot {
+  private func presentedSheet(_ style: some SheetStyle) -> RenderResult {
     DefaultRenderer().render(
       Text("Base").sheet("Title", isPresented: .constant(true)) { Text("Body") }
         .sheetStyle(style),
       context: .init(identity: testIdentity("Root")), proposal: .init(width: 50, height: 20))
   }
 
-  private func presentedAlert(_ style: some PromptStyle) -> RenderSnapshot {
+  private func presentedAlert(_ style: some PromptStyle) -> RenderResult {
     DefaultRenderer().render(
       Text("Base").alert("Title", isPresented: .constant(true)).promptStyle(style),
       context: .init(identity: testIdentity("Root")), proposal: .init(width: 50, height: 20))

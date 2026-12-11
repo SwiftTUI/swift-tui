@@ -50,7 +50,7 @@ struct MenuStyleFixtureTests {
     #expect(!unlabeled.rasterSurface.lines.joined().contains("Commands"))
   }
 
-  private func render<V: View>(_ view: V) -> RenderSnapshot {
+  private func render<V: View>(_ view: V) -> RenderResult {
     DefaultRenderer().render(
       view, context: .init(identity: Identity(components: ["Fixture"])),
       proposal: .init(width: 30, height: 8))

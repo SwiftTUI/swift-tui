@@ -257,6 +257,10 @@ behind a `Binding`. Each of the five has its own scope.
   stay suspended while the tail runs, and it can be discarded when the frame
   does not commit. Both asynchronous strategies use `checkpointed`: the one
   that can cancel a queued tail and the one that cannot.
+- **Render result** — `RenderResult` is the public value that
+  `DefaultRenderer.render` returns: the raster surface, the semantic snapshot,
+  the presentation damage and the diagnostics. `FrameArtifacts` is the
+  package-only value that holds all seven phase products of the same frame.
 - **Artifact text printer** — `ArtifactTextPrinter` prints frame artifacts
   (the resolved, measured, placed and draw trees, the semantic snapshot, the
   raster surface) as readable text for fixtures and diagnostics. It renders

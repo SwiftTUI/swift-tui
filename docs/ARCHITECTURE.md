@@ -699,7 +699,7 @@ A frame is built by running an authored view tree through **seven typed
 phases** (`resolve → measure → place → semantics → draw → raster → commit`).
 Each phase produces a distinct package-owned product (`ResolvedNode`, `MeasuredNode`,
 `PlacedNode`, `SemanticSnapshot`, `DrawNode`, `RasterSurface`, `CommitEffects`).
-The public one-shot renderer returns a `RenderSnapshot`. It exposes the
+The public one-shot renderer returns a `RenderResult`. It exposes the
 committed raster, semantic snapshot, presentation damage, and diagnostics. The
 intermediate phase IR remains package-only.
 The runtime prepares the frame head on the main actor: it resolves the tree.
@@ -937,7 +937,7 @@ uses honest isolation or `Synchronization` primitives.
 - **Phase product** — the package-only typed value that a pipeline phase emits
   (`ResolvedNode`, `MeasuredNode`, `PlacedNode`, `SemanticSnapshot`, `DrawNode`,
   `RasterSurface`, `CommitEffects`). All seven are gathered on package-only
-  `FrameArtifacts`. Public snapshot and host code consumes `RenderSnapshot`,
+  `FrameArtifacts`. Public snapshot and host code consumes `RenderResult`,
   `RasterSurface`, `SemanticSnapshot`, or `SemanticHostFrame`.
 - **Resolve** — turning an authored `View` tree into a `ResolvedNode` graph
   with the resolved identity projection, structural position, entity identity,

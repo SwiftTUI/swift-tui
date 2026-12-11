@@ -18,7 +18,7 @@ import Testing
 struct StyleFixtureConstructionTests {
   private let styleEnvironment = StyleEnvironmentSnapshot()
 
-  private func surface(_ artifacts: RenderSnapshot) -> String {
+  private func surface(_ artifacts: RenderResult) -> String {
     artifacts.rasterSurface.lines.joined(separator: "\n")
   }
 

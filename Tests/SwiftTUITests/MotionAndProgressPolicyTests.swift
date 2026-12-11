@@ -386,7 +386,7 @@ private func renderArtifacts<V: View>(
   environmentValues: EnvironmentValues = .init(),
   taskRegistry: TaskRegistry? = nil,
   identity: Identity
-) -> RenderSnapshot {
+) -> RenderResult {
   DefaultRenderer().render(
     view,
     context: ResolveContext(

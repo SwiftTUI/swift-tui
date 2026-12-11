@@ -219,7 +219,7 @@ struct CompositionalLazyJourneyTests {
   @Test("resize and stable-ID content edits refresh fragment measurements")
   func resizeAndContent() {
     let renderer = DefaultRenderer()
-    func render(width: Int, text: String) -> RenderSnapshot {
+    func render(width: Int, text: String) -> RenderResult {
       renderer.render(
         ScrollView {
           LazyVStack(alignment: .leading) {

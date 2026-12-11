@@ -80,7 +80,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `PresentationSurface` — protocol — 6 members
 - `PresentationSurfaceMetricsProvider` — protocol — 11 members
 - `RasterPresentationSurface` — protocol — 1 member
-- `RenderSnapshot` — struct — 6 members
+- `RenderResult` — struct — 6 members
 - `RunLoop` — class — 11 members
 - `RunLoopExitReason` — enum — 5 members
 - `RunLoopResult` — struct — 4 members

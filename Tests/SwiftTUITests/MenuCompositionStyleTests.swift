@@ -172,7 +172,7 @@ struct MenuCompositionStyleTests {
   }
 
   private func renderMenu(_ style: AnyMenuStyle, enabled: Bool, focused: Bool, expanded: Bool)
-    -> RenderSnapshot
+    -> RenderResult
   {
     let renderer = DefaultRenderer()
     let actions = ActionRegistry()

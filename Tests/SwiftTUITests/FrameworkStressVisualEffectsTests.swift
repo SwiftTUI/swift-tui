@@ -63,7 +63,7 @@ private func visualEffectsRetainedFrame<Content: View>(
   renderer: DefaultRenderer,
   identity: Identity,
   generation: Int
-) -> RenderSnapshot {
+) -> RenderResult {
   renderer.render(
     view,
     context: .init(
@@ -77,7 +77,7 @@ private func visualEffectsRetainedFrame<Content: View>(
 private func visualEffectsFreshFrame<Content: View>(
   _ view: Content,
   identity: Identity
-) -> RenderSnapshot {
+) -> RenderResult {
   DefaultRenderer(layoutEngine: .init(cache: MeasurementCache())).render(
     view,
     context: .init(identity: identity)

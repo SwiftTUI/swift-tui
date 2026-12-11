@@ -169,7 +169,7 @@ struct ActorIsolationSurfaceTests {
 private struct ActorIsolationSceneSelection {
   let identifier: WindowIdentifier
   let rootIdentity: Identity
-  let artifacts: RenderSnapshot
+  let artifacts: RenderResult
 }
 
 @MainActor

@@ -77,7 +77,7 @@ struct MultipleTaskModifiersTests {
   }
 
   private func render(_ view: some View) -> (
-    artifacts: RenderSnapshot,
+    artifacts: RenderResult,
     lifecycleRegistry: LifecycleRegistry,
     taskRegistry: TaskRegistry
   ) {
@@ -95,7 +95,7 @@ struct MultipleTaskModifiersTests {
     return (artifacts, lifecycleRegistry, taskRegistry)
   }
 
-  private func startedDescriptors(_ artifacts: RenderSnapshot) -> [TaskDescriptor] {
+  private func startedDescriptors(_ artifacts: RenderResult) -> [TaskDescriptor] {
     artifacts.commitEffects.lifecycle.compactMap { entry in
       if case .taskStart(let descriptor) = entry.operation {
         return descriptor

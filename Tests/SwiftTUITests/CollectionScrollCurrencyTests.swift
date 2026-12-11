@@ -1431,7 +1431,7 @@ private func requireMeasuredCurrencyRow<Content: View>(
 @MainActor
 private func renderingSelectableList(
   selection: Int
-) -> RenderSnapshot {
+) -> RenderResult {
   DefaultRenderer().render(
     List(0..<100, id: \.self, selection: .constant(selection as Int?)) { row in
       Text("«\(row)»")
@@ -1446,7 +1446,7 @@ private func renderingSelectableList(
 
 @MainActor
 private func scrollCurrencyRows(
-  _ artifacts: RenderSnapshot
+  _ artifacts: RenderResult
 ) -> Set<Int> {
   scrollCurrencyRows(artifacts.rasterSurface.lines.joined(separator: "\n"))
 }

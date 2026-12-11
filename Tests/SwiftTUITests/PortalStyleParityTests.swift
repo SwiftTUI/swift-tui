@@ -21,7 +21,7 @@ struct PortalStyleParityTests {
     }
   }
 
-  private func render(_ kind: PortalParityFixture.Kind, width: Int, height: Int) -> RenderSnapshot {
+  private func render(_ kind: PortalParityFixture.Kind, width: Int, height: Int) -> RenderResult {
     DefaultRenderer().render(
       PortalParityFixture(kind: kind),
       context: .init(

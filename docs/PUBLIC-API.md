@@ -95,7 +95,7 @@ The canonical public surface is the API ordinary app code uses first:
   use `RunLoopTestHarness`.
 - Runtime integration in `SwiftTUIRuntime`: `DefaultRenderer`, `RunLoop`,
   `RuntimeConfiguration`, `App`, `Scene`, `WindowGroup`, the scene builder
-  artifacts, `RenderSnapshot`, `HostedSceneSession`, `HostedRasterSurface`,
+  artifacts, `RenderResult`, `HostedSceneSession`, `HostedRasterSurface`,
   `SemanticHostFrame`, and the `PresentationSurface` roles.
 - The default animated-image surface from `SwiftTUIAnimatedImage`. Charting
   ships separately from
@@ -303,7 +303,7 @@ ordinary app writes only `import SwiftTUI`. `SwiftTUIRuntime` stays the
 platform-neutral runtime import for host products and custom launchers.
 `SwiftTUICore` is target-level pipeline infrastructure, re-exported through
 `SwiftTUIRuntime` rather than published as its own product. Public host code
-uses `RenderSnapshot`, `RasterSurface`, `SemanticSnapshot`, and
+uses `RenderResult`, `RasterSurface`, `SemanticSnapshot`, and
 `SemanticHostFrame`. Resolved/measured/placed/draw/commit phase IR stays
 package-only.
 
@@ -424,7 +424,7 @@ These migration-era APIs are no longer public:
   `MeasuredNode`, `PlacedNode`, `DrawNode`, `FrameArtifacts`, `CommitEffects`,
   `CommitEffectsBuilder`, `LayoutEngine`, `SemanticExtractor`, `DrawExtractor`,
   `Rasterizer`, `ArtifactTextPrinter`, and `FrameDropEligibility`. The public
-  one-shot renderer result is `RenderSnapshot`. Public diagnostics use
+  one-shot renderer result is `RenderResult`. Public diagnostics use
   `FrameDropBlocker` for completed-frame drop blocker vocabulary.
 
 ## Package-Only Transitional Seams

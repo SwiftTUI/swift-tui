@@ -284,3 +284,6 @@ stateMutationOwnerLifetimeIDsByKey	stateMutationOwnersByKey	member	internal	all	
 stateChangeDirtyOwnerLifetimeIDs	stateChangeDirtyNodeIDs	member	internal	all	G6
 issueNodeOwnerLifetimeID	issueViewNodeID	member	internal	all	G6
 nextNodeOwnerLifetimeRawValue	nextViewNodeIDRawValue	member	internal	all	G6
+RenderSnapshot	RenderResult	type	public	all	F10
+renderSnapshot	renderResult	member	internal	all	F10
+Sources/SwiftTUIRuntime/Rendering/RenderSnapshot.swift	Sources/SwiftTUIRuntime/Rendering/RenderResult.swift	file	internal	all	F10

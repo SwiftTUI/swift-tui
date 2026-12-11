@@ -13,7 +13,7 @@ struct PublicStyleContractTests {
       for height in [1, 3, 8, 20] {
         for width in [8, 25] {
           let proposal = ProposedSize(width: .finite(width), height: .finite(height))
-          func render(_ style: AnyTextEditorStyle) -> RenderSnapshot {
+          func render(_ style: AnyTextEditorStyle) -> RenderResult {
             DefaultRenderer().render(
               VStack(spacing: 0) {
                 TextEditor(text: .constant(text)).textEditorStyle(style)
