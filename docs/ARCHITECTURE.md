@@ -699,6 +699,26 @@ The runtime drives these phases through a small **stage pipeline**
 (`head → animationInjection → latePreferenceReconciliation → fusedFrameTail →
 commit`) that decides what runs on the main actor versus a frame-tail worker.
 
+The first frame takes two render passes when the tree has a region that can
+take focus. Focus regions come from the placed tree
+(`SwiftTUICore/Semantics/Semantics.swift`), so the runtime learns what can take
+focus only after a pass has resolved and laid the tree out. That pass runs with
+no focus. Focus synchronization (`RunLoop/RunLoop+FocusSync.swift`) then adopts
+a region, and the frame runs its single eager focus re-render, so that the
+first presented frame shows the focus and the `@FocusState` values that follow
+it. Only the second pass is presented. The run loop carries the first pass's
+committed lifecycle forward, so each `onAppear` action and each task runs once.
+The first pass cannot adopt focus itself, because it does not know the region
+when it evaluates a body. Focus goes to the first region of the frame unless a
+default-focus declaration names another. The first region is not always the
+first focusable view whose body runs: under a presentation that is active at
+launch, the content behind it is not a focus region. A `@FocusState` binding
+is written after the pass, so the body that reads it must run again.
+`Tests/SwiftTUITests/FirstFrameFocusAdoptionTests.swift` pins this shape for
+both frame drivers and shows what the second pass is for: with the focused
+identity supplied before the first pass, a tree with no `@FocusState` binding
+presents the same frame in one pass.
+
 `Lifecycle/NestedMatchedGeometryPlacement.swift` resolves co-present adoption
 dependencies in displayed coordinates. The placed overlay walk composes nested
 offsets, and frozen removal snapshots retain each descendant's absolute adoption
