@@ -235,7 +235,7 @@
     // viewportRevision and no geometryRevision reach the record, while the
     // same frame under the full pair carries both.
     @Test func setB350SharedViewportWithoutGeometryRevisionsIsInert() throws {
-      var frame = SemanticHostFrame(
+      var frame = SemanticFrame(
         sequence: 3, raster: SetBSurfaces.plain(), semantics: SemanticSnapshot(),
         focusedIdentity: nil)
       frame.hostGeometryStamp = HostGeometryStamp(session: 0, revision: 2, viewportRevision: 5)

@@ -142,7 +142,7 @@ extension RunLoop {
   /// ledger to retain once the frame is presented.
   ///
   /// Offsets come from the live scroll-position registry over the frame's
-  /// semantic scroll routes — the same currency the `SemanticHostFrame`
+  /// semantic scroll routes — the same currency the `SemanticFrame`
   /// enrichment publishes to non-terminal hosts — read on the main actor at
   /// present time. Cost is proportional to the frame's route count (almost
   /// always 0 or 1), so a route-free frame pays one `isEmpty` check.

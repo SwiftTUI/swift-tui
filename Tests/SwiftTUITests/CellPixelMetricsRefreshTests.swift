@@ -80,7 +80,7 @@ struct CellPixelMetricsRefreshTests {
     let reader = RefreshInputReader()
     let root = testIdentity("RefreshMetrics")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host, terminalInputReader: reader,
+      rootIdentity: root, host: host, terminalInputReader: reader,
       scheduler: FrameScheduler(), stateContainer: StateContainer(initialState: 0),
       focusTracker: FocusTracker(), viewBuilder: { _, _ in Text("metrics") })
     let frame = ScheduledFrame(
@@ -135,10 +135,10 @@ struct CellPixelMetricsRefreshTests {
     #expect(host.graphicsCapabilities.cellPixelSize == PixelSize(width: 8, height: 16))
   }
 
-  @Test("HostedRasterSurface reflects updated cellPixelSize")
+  @Test("NativeRasterHost reflects updated cellPixelSize")
   @MainActor
   func hostedRasterSurfaceUpdateCellPixelSize() {
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
       onFrame: { _ in }
@@ -152,10 +152,10 @@ struct CellPixelMetricsRefreshTests {
     #expect(surface.graphicsCapabilities.cellPixelSize == PixelSize(width: 12, height: 24))
   }
 
-  @Test("HostedRasterSurface clears cell pixel size on nil update")
+  @Test("NativeRasterHost clears cell pixel size on nil update")
   @MainActor
   func hostedRasterSurfaceClearsCellPixelSize() {
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
       onFrame: { _ in }
@@ -173,10 +173,10 @@ struct CellPixelMetricsRefreshTests {
     #expect(surface.graphicsCapabilities.cellPixelSize == nil)
   }
 
-  @Test("HostedRasterSurface carries pointer capabilities beside cellPixelSize")
+  @Test("NativeRasterHost carries pointer capabilities beside cellPixelSize")
   @MainActor
   func hostedRasterSurfaceUpdatesPointerCapabilities() {
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
       onFrame: { _ in }

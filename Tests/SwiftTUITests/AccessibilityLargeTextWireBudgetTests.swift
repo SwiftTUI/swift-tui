@@ -18,7 +18,7 @@ struct AccessibilityLargeTextWireBudgetTests {
       context: .init(identity: testIdentity("OversizedText")),
       proposal: .init(width: 10, height: 1))
     #expect(rendered.semanticSnapshot.accessibilityNodes.contains { $0.label == source })
-    let frame = SemanticHostFrame(
+    let frame = SemanticFrame(
       sequence: 1, raster: rendered.rasterSurface,
       semantics: rendered.semanticSnapshot, focusedIdentity: nil)
     let output = WebSurfaceFrameEncoder.encode(frame)

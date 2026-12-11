@@ -104,8 +104,8 @@
       repeating: Array(repeating: RasterCell(character: character), count: width),
       count: height
     )
-    _ = try host.surface.present(
-      SemanticHostFrame(
+    _ = try host.rasterHost.present(
+      SemanticFrame(
         sequence: sequence,
         raster: RasterSurface(
           size: .init(width: width, height: height),

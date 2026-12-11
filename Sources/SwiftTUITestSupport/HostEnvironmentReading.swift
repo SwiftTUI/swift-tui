@@ -21,12 +21,12 @@ package struct HostEnvironmentReading: Equatable, Sendable {
   /// Renders one frame on `host` and reads what its view learned.
   @MainActor
   package static func afterOneFrame(
-    on host: any PresentationSurfaceMetricsProvider
+    on host: any HostMetricsProvider
   ) throws -> HostEnvironmentReading? {
     let root = Identity(components: ["HostEnvironmentReading"])
     var reading: HostEnvironmentReading?
     let loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: root, presentationSurface: host, terminalInputReader: ClosedInput(),
+      rootIdentity: root, host: host, terminalInputReader: ClosedInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in HostEnvironmentProbe { reading = $0 } }

@@ -291,7 +291,7 @@ with another or to assign one to another. The frame sequence is a public
 | Render generation | `RenderGeneration` (public) | The renderer, for each render pass | One pass of the renderer. One frame intent can take more than one pass. |
 | Scheduler intent ordinal | `RenderIntentOrdinal` | The run loop, for each frame that it acquires from the scheduler | One acquired frame intent. The `desired_generation` diagnostics column prints it. |
 | Commit sequence | `FrameCommitSequence.Reading` | The frame head transaction, for each commit to live state | A point between two commits. A frame head keeps the reading of its baseline. A different reading later means that a sibling frame committed. |
-| Frame sequence | `UInt64`, the public `SemanticHostFrame.sequence` | The producer of host frames, for each frame that it presents | One frame that a host receives. |
+| Frame sequence | `UInt64`, the public `SemanticFrame.sequence` | The producer of host frames, for each frame that it presents | One frame that a host receives. |
 | Wire epoch and generation | `HostWireEpochID` and `HostWireGeneration` | The encoding state: a new epoch for each negotiated state, a new generation for each encoded record | One record on a host wire. The record keys are `epoch`, `gen` and `baselineGen`. |
 | Geometry revision | `HostGeometryRevision` | The host, with each geometry request | The geometry that a frame was laid out for. The record key is `geometryRevision`. |
 

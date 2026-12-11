@@ -27,12 +27,12 @@ struct AdversarialSetASceneBoundaryTests {
     // Hypothesis: a successful early scene lookup bypasses duplicate-ID
     // validation for later, unselected windows before starting the host.
     let probe = SceneBoundaryProbe()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 4), appearance: .fallback,
       frameDelivery: .assumedMainActor, onFrame: { _ in probe.first += 1 })
     #expect(throws: AppLaunchError.duplicateSceneIdentifier("duplicate")) {
       _ = try HostedSceneSession(
-        for: SceneBoundaryDuplicateApp(), sceneID: "unique", surface: surface)
+        for: SceneBoundaryDuplicateApp(), sceneID: "unique", host: surface)
     }
     #expect(probe.first == 0)
   }
@@ -304,7 +304,7 @@ struct AdversarialSetASceneBoundaryTests {
     session.send([.key(.init(.tab)), .key(.init(.return))])
     try await wait(on: probe.changed) { probe.frames.last?.contains("Second=1") == true }
     let focus = session.currentFocusPresentation.focusedIdentity
-    session.surface.updateSurfaceSize(.init(width: 38, height: 12))
+    session.host.updateSurfaceSize(.init(width: 38, height: 12))
     session.requestSurfaceRefresh()
     try await wait(on: probe.changed) { probe.sizes.last == .init(width: 38, height: 12) }
     #expect(session.currentFocusPresentation.focusedIdentity == focus)
@@ -320,7 +320,7 @@ struct AdversarialSetASceneBoundaryTests {
     // Hypothesis: requesting raw mode while detached is forgotten, or repeated
     // attachment calls enter/leave the physical terminal more than once.
     let terminal = SceneBoundaryTerminal()
-    let shared = SharedSceneSurface(terminal: terminal, terminalIsAttached: false)
+    let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: false)
     try shared.enableRawMode()
     #expect(terminal.rawEnables == 0)
     try shared.setTerminalAttached(true)
@@ -338,7 +338,7 @@ struct AdversarialSetASceneBoundaryTests {
     // or preserves a terminal delta whose predecessor was never displayed.
     let terminal = SceneBoundaryTerminal()
     let browser = SceneBoundaryTerminal()
-    let shared = SharedSceneSurface(terminal: terminal, terminalIsAttached: true)
+    let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     shared.attachBrowser(browser, isConnected: { true })
     _ = try shared.present(frame(sequence: 0))
     try shared.setTerminalAttached(false)
@@ -359,7 +359,7 @@ struct AdversarialSetASceneBoundaryTests {
     let terminal = SceneBoundaryTerminal()
     terminal.failsPresentation = true
     let browser = SceneBoundaryTerminal()
-    let secondary = SharedSceneSurface(
+    let secondary = SharedSceneHost(
       terminal: terminal, terminalIsAttached: true, toleratesTerminalDetach: true)
     secondary.attachBrowser(browser, isConnected: { true })
     _ = try secondary.present(frame(sequence: 0))
@@ -367,7 +367,7 @@ struct AdversarialSetASceneBoundaryTests {
     #expect(!secondary.terminalIsAttached)
     #expect(browser.frames.map(\.sequence) == [0, 1])
     #expect(terminal.presentationAttempts == 1)
-    let primary = SharedSceneSurface(terminal: terminal, terminalIsAttached: true)
+    let primary = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     #expect(throws: SceneBoundaryFailure.presentation) {
       _ = try primary.present(frame(sequence: 2))
     }
@@ -383,7 +383,7 @@ struct AdversarialSetASceneBoundaryTests {
     browser.size = .init(width: 30, height: 40)
     browser.pitch = .init(width: 15, height: 23)
     browser.pointer = .init(supportsHover: true, supportsPreciseScroll: true)
-    let shared = SharedSceneSurface(terminal: terminal, terminalIsAttached: true)
+    let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     shared.attachBrowser(browser, isConnected: { true })
     let layout = shared.captureHostLayoutConfiguration()
     #expect(layout.size == .init(width: 30, height: 12))
@@ -397,9 +397,9 @@ struct AdversarialSetASceneBoundaryTests {
     // and drops render mode, diagnostics, or focus notifications.
     let probe = SceneBoundaryProbe()
     let original = SceneSessionResources(
-      presentationSurface: SceneBoundaryTerminal(),
+      host: SceneBoundaryTerminal(),
       terminalInputReader: SceneBoundaryInput(keys: []),
-      sceneSurface: .custom("owner"), environmentValues: ["marker": "retained"],
+      sceneHostKind: .custom("owner"), environmentValues: ["marker": "retained"],
       runtimeConfiguration: .init(debug: true), renderMode: .sync,
       focusPresentationHandler: { _ in probe.first += 1 })
     original.runtimeIssueSink = .init { issue in probe.issueCodes.append(issue.code) }
@@ -407,7 +407,7 @@ struct AdversarialSetASceneBoundaryTests {
       descriptor: .init(id: "secondary", title: nil, isDefault: false),
       resources: original, isPrimary: false)
     defer { endpoint.stop() }
-    #expect(endpoint.resources.sceneSurface == .custom("owner"))
+    #expect(endpoint.resources.sceneHostKind == .custom("owner"))
     #expect(endpoint.resources.environmentValues["marker"] == "retained")
     #expect(endpoint.resources.runtimeConfiguration.debug)
     #expect(endpoint.resources.renderMode == .sync)
@@ -471,7 +471,7 @@ struct AdversarialSetASceneBoundaryTests {
     let selection = try #require(selections.first)
     return try await selection.run(
       sessionName: "setA\(number)",
-      resources: SceneSessionResources(presentationSurface: terminal, terminalInputReader: input),
+      resources: SceneSessionResources(host: terminal, terminalInputReader: input),
       stateContainer: StateContainer(
         initialState: SceneSessionState(), invalidationIdentities: [selection.rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [selection.rootIdentity]))
@@ -481,13 +481,13 @@ struct AdversarialSetASceneBoundaryTests {
     -> SceneSessionResources
   {
     SceneSessionResources(
-      presentationSurface: terminal, terminalInputReader: SceneBoundaryInput(keys: keys))
+      host: terminal, terminalInputReader: SceneBoundaryInput(keys: keys))
   }
 
   private func hosted(_ probe: SceneBoundaryProbe) throws -> HostedSceneSession {
     try HostedSceneSession(
       for: SceneBoundaryHostedApp(probe: probe), sceneID: "retained",
-      surface: HostedRasterSurface(
+      host: NativeRasterHost(
         surfaceSize: .init(width: 30, height: 8), appearance: .fallback,
         frameDelivery: .assumedMainActor,
         onFrame: { frame in
@@ -503,7 +503,7 @@ struct AdversarialSetASceneBoundaryTests {
     try Task.checkCancellation()
   }
 
-  private func frame(sequence: UInt64) -> SemanticHostFrame {
+  private func frame(sequence: UInt64) -> SemanticFrame {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 3, height: 1), lines: ["abc"]),
       semantics: .init(), focusedIdentity: nil, rasterDamage: .init(dirtyRows: [0]))
@@ -612,13 +612,12 @@ private final class SceneBoundaryEmptyBrowserInput: ScopedInputReading {
 
 private enum SceneBoundaryFailure: Error, Equatable { case presentation }
 
-private final class SceneBoundaryTerminal: PresentationSurface, SemanticHostFramePresentationSurface
-{
+private final class SceneBoundaryTerminal: TerminalHost, SemanticFrameHost {
   let firstPresentation = AsyncEvent()
   var size = CellSize(width: 40, height: 12)
   var pitch: PixelSize? = nil
   var pointer = PointerInputCapabilities.cellOnly
-  var frames: [SemanticHostFrame] = []
+  var frames: [SemanticFrame] = []
   var rawEnables = 0
   var rawDisables = 0
   var presentationAttempts = 0
@@ -634,12 +633,12 @@ private final class SceneBoundaryTerminal: PresentationSurface, SemanticHostFram
   func write(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     try present(
       .init(
         sequence: UInt64(frames.count), raster: surface, semantics: .init(), focusedIdentity: nil))
   }
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     presentationAttempts += 1
     if failsPresentation { throw SceneBoundaryFailure.presentation }
     frames.append(frame)

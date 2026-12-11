@@ -46,7 +46,7 @@ struct PreStartCancelForwardProgressTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: scheduler,
       stateContainer: stateContainer,
@@ -158,7 +158,7 @@ struct PreStartCancelForwardProgressTests {
     let runLoop = RunLoop(
       rootIdentity: testIdentity("PreStartCancelBoundSurface"),
       renderer: DefaultRenderer(),
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -198,7 +198,7 @@ private struct PreStartCancelProgressView: View {
   }
 }
 
-private final class PreStartCancelTerminalHost: PresentationSurface {
+private final class PreStartCancelTerminalHost: TerminalHost {
   var surfaceSize: CellSize {
     size
   }
@@ -218,7 +218,7 @@ private final class PreStartCancelTerminalHost: PresentationSurface {
   }
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     )

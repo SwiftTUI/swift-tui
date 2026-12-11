@@ -27,7 +27,7 @@ struct WebSurfacePackageTests {
     )
     let frame = try decodedSurfaceFrame(
       WebSurfaceFrameEncoder.encode(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 1, raster: snapshot.rasterSurface, semantics: snapshot.semanticSnapshot,
           focusedIdentity: nil)
       ))
@@ -51,7 +51,7 @@ struct WebSurfacePackageTests {
     let child = root.child(.named("button"))
     let frame = try decodedSurfaceFrame(
       WebSurfaceFrameEncoder.encode(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 7,
           raster: Self.basicSurface(),
           semantics: SemanticSnapshot(

@@ -30,7 +30,7 @@ struct HostedFrameHistoryRetentionTests {
 
   @Test("production-default hosted surface keeps a small bounded frame history")
   func productionDefaultHostedSurfaceKeepsSmallBoundedHistory() async throws {
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 60, height: 16),
       appearance: .fallback,
       onFrame: { _ in }
@@ -38,7 +38,7 @@ struct HostedFrameHistoryRetentionTests {
     let session = try HostedSceneSession(
       for: PhaseProbeApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: surface
+      host: surface
     )
     let runTask = Task {
       try await session.start()

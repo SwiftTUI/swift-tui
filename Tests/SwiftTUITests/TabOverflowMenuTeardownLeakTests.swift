@@ -107,7 +107,7 @@ private final class TabOverflowLeakHarness {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: TabOverflowLeakEmptyKeyReader(),
       signalReader: TabOverflowLeakEmptySignalReader(),
       scheduler: scheduler,
@@ -177,7 +177,7 @@ private final class TabOverflowLeakHarness {
   }
 }
 
-private final class TabOverflowLeakRecordingHost: PresentationSurface {
+private final class TabOverflowLeakRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -193,7 +193,7 @@ private final class TabOverflowLeakRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)

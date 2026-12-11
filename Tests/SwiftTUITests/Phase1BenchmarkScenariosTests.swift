@@ -402,7 +402,7 @@ struct Phase1BenchmarkScenariosTests {
 
 private struct BenchmarkFrame {
   let diagnostics: FrameDiagnostics
-  let presentation: TerminalPresentationMetrics
+  let presentation: HostOutputMetrics
 }
 
 @MainActor

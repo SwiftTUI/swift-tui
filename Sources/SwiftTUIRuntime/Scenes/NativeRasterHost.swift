@@ -2,15 +2,15 @@ import SwiftTUICore
 import Synchronization
 
 @_spi(Host) @_spi(Testing) @_spi(Runners)
-public enum HostedRasterSurfaceFrameDelivery: Sendable {
+public enum NativeRasterHostFrameDelivery: Sendable {
   case asynchronousMainActor
   case assumedMainActor
 }
 
-/// Raster and semantic presentation surface for retained non-terminal hosts.
-public final class HostedRasterSurface:
-  PresentationSurfaceMetricsProvider, RasterPresentationSurface,
-  ClipboardWritingPresentationSurface, ClipboardReadingPresentationSurface, Sendable
+/// The frame sink of a retained native host: it receives raster and semantic frames.
+public final class NativeRasterHost:
+  HostMetricsProvider, RasterHost,
+  ClipboardWritingHost, ClipboardReadingHost, Sendable
 {
   /// Production hosts consume frames through `onFrame`; the retained frame
   /// history exists so the `@_spi(Runners)` frame waiters can match frames
@@ -23,8 +23,8 @@ public final class HostedRasterSurface:
   private static let defaultFrameHistoryLimit = 32
   private let imageBlendCompositor = ImageBlendCompositor()
   private let frameHistoryLimit: Int
-  private let state: Mutex<HostedRasterSurfaceState>
-  private let frameHandler: @Sendable (SemanticHostFrame) -> Void
+  private let state: Mutex<NativeRasterHostState>
+  private let frameHandler: @Sendable (SemanticFrame) -> Void
   private let clipboardWriter: (@MainActor @Sendable (String) -> Bool)?
 
   @MainActor private var clipboardReader: (@MainActor @Sendable () -> String?)?
@@ -57,7 +57,7 @@ public final class HostedRasterSurface:
     appearance: TerminalAppearance,
     theme: Theme? = nil,
     capabilityProfile: TerminalCapabilityProfile = .trueColor,
-    onFrame: @escaping @MainActor @Sendable (SemanticHostFrame) -> Void,
+    onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
     onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
   ) {
     self.init(
@@ -77,8 +77,8 @@ public final class HostedRasterSurface:
     appearance: TerminalAppearance,
     theme: Theme? = nil,
     capabilityProfile: TerminalCapabilityProfile = .trueColor,
-    frameDelivery: HostedRasterSurfaceFrameDelivery,
-    onFrame: @escaping @MainActor @Sendable (SemanticHostFrame) -> Void,
+    frameDelivery: NativeRasterHostFrameDelivery,
+    onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
     onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
   ) {
     self.init(
@@ -103,9 +103,9 @@ public final class HostedRasterSurface:
     appearance: TerminalAppearance,
     theme: Theme? = nil,
     capabilityProfile: TerminalCapabilityProfile = .trueColor,
-    frameDelivery: HostedRasterSurfaceFrameDelivery,
+    frameDelivery: NativeRasterHostFrameDelivery,
     frameHistoryLimit: Int,
-    onFrame: @escaping @MainActor @Sendable (SemanticHostFrame) -> Void,
+    onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
     onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
   ) {
     self.frameHistoryLimit = max(1, frameHistoryLimit)
@@ -124,14 +124,14 @@ public final class HostedRasterSurface:
       // silently; route through the checked helper so a breach is a loud,
       // attributable crash instead.
       frameHandler = { frame in
-        withCheckedMainActorAccess("HostedRasterSurface.assumedMainActorFrame") {
+        withCheckedMainActorAccess("NativeRasterHost.assumedMainActorFrame") {
           onFrame(frame)
         }
       }
     }
     clipboardWriter = onClipboardWrite
     state = Mutex(
-      HostedRasterSurfaceState(
+      NativeRasterHostState(
         surfaceSize: surfaceSize,
         renderStyle: .init(
           appearance: appearance,
@@ -213,14 +213,14 @@ public final class HostedRasterSurface:
   }
 
   @_spi(Testing) @_spi(Runners) public func waitForFrame(
-    matching predicate: @escaping @Sendable (SemanticHostFrame) -> Bool = { _ in true }
-  ) async -> SemanticHostFrame {
+    matching predicate: @escaping @Sendable (SemanticFrame) -> Bool = { _ in true }
+  ) async -> SemanticFrame {
     if let frame = state.withLock({ state in state.frames.first(where: predicate) }) {
       return frame
     }
 
     return await withCheckedContinuation { continuation in
-      let immediate = state.withLock { state -> SemanticHostFrame? in
+      let immediate = state.withLock { state -> SemanticFrame? in
         if let frame = state.frames.first(where: predicate) {
           return frame
         }
@@ -248,16 +248,16 @@ public final class HostedRasterSurface:
   }
 
   @_spi(Testing) @_spi(Runners) public func waitForFrames(
-    matching predicate: @escaping @Sendable ([SemanticHostFrame]) -> Bool
-  ) async -> [SemanticHostFrame] {
-    if let frames = state.withLock({ state -> [SemanticHostFrame]? in
+    matching predicate: @escaping @Sendable ([SemanticFrame]) -> Bool
+  ) async -> [SemanticFrame] {
+    if let frames = state.withLock({ state -> [SemanticFrame]? in
       predicate(state.frames) ? state.frames : nil
     }) {
       return frames
     }
 
     return await withCheckedContinuation { continuation in
-      let immediate = state.withLock { state -> [SemanticHostFrame]? in
+      let immediate = state.withLock { state -> [SemanticFrame]? in
         if predicate(state.frames) {
           return state.frames
         }
@@ -278,14 +278,14 @@ public final class HostedRasterSurface:
   @discardableResult
   public func present(
     _ surface: RasterSurface
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     let sequence = state.withLock { state in
       let sequence = state.nextFrameSequence
       state.nextFrameSequence &+= 1
       return sequence
     }
     return try present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: sequence,
         raster: surface,
         semantics: .init(),
@@ -295,7 +295,7 @@ public final class HostedRasterSurface:
   }
 
   private func submit(
-    _ frame: SemanticHostFrame
+    _ frame: SemanticFrame
   ) {
     let (frameContinuations, sequenceContinuations, framesSnapshot) = state.withLock { state in
       if frame.sequence >= state.nextFrameSequence {
@@ -306,8 +306,8 @@ public final class HostedRasterSurface:
         state.frames.removeFirst(state.frames.count - frameHistoryLimit)
       }
 
-      var frameContinuations: [CheckedContinuation<SemanticHostFrame, Never>] = []
-      var sequenceContinuations: [CheckedContinuation<[SemanticHostFrame], Never>] = []
+      var frameContinuations: [CheckedContinuation<SemanticFrame, Never>] = []
+      var sequenceContinuations: [CheckedContinuation<[SemanticFrame], Never>] = []
       state.frameWaiters.removeAll { waiter in
         guard waiter.predicate(frame) else {
           return false
@@ -335,22 +335,22 @@ public final class HostedRasterSurface:
 }
 
 @_spi(Host) @_spi(Runners)
-extension HostedRasterSurface: SemanticHostFramePresentationSurface {
+extension NativeRasterHost: SemanticFrameHost {
   @_spi(Host) @_spi(Runners)
   @discardableResult
-  public func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  public func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     var prepared = frame
     prepared.raster.imageAttachments = imageBlendCompositor.orderedAttachments(
       in: frame.raster, fallbackBackground: appearance.backgroundColor)
     submit(prepared)
-    return TerminalPresentationMetrics.rasterHostMetrics(
+    return HostOutputMetrics.rasterHostMetrics(
       for: frame.raster,
       damage: frame.rasterDamage
     )
   }
 }
 
-extension HostedRasterSurface: LinkOpeningPresentationSurface {
+extension NativeRasterHost: LinkOpeningHost {
   @MainActor package var opensLinksInHost: Bool {
     linkOpener != nil
   }

@@ -400,7 +400,7 @@ private func setBFocusOffFirstRegion(_ h: SetBReloadHarness) throws -> Identity 
 @MainActor
 private final class SetBReloadHarness {
   let session: HotReloadSession
-  let surface = RecordingPresentationSurface(surfaceSize: .init(width: 40, height: 10))
+  let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 40, height: 10))
   let loop: SwiftTUIRuntime.RunLoop<Int, HotReloadHost>
   var frames = 0
 
@@ -411,7 +411,7 @@ private final class SetBReloadHarness {
     self.session = session
     let identity = testIdentity("SetBHotReload", name)
     loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: identity, presentationSurface: surface,
+      rootIdentity: identity, host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),

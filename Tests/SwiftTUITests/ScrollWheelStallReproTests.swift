@@ -39,7 +39,7 @@ struct ScrollWheelStallReproTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ReproEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -134,7 +134,7 @@ struct ScrollWheelStallReproTests {
   }
 }
 
-private final class ReproTerminalHost: PresentationSurface {
+private final class ReproTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -146,7 +146,7 @@ private final class ReproTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
   func write(_: String) throws {}
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentCount += 1
     return .init(
       bytesWritten: 0, linesTouched: surface.size.height,

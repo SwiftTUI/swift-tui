@@ -324,7 +324,7 @@ private final class ScrollTranslationHarness {
 
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: terminalSize),
+      host: FrameRecordingTerminalHost(surfaceSize: terminalSize),
       terminalInputReader: TranslationInputReader(),
       signalReader: TranslationSignalReader(),
       scheduler: FrameScheduler(),

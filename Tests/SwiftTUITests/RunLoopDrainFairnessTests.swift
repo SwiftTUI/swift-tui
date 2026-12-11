@@ -25,7 +25,7 @@ struct RunLoopDrainFairnessTests {
       scheduler: scheduler, root: root, input: input, state: state,
       injectedAtCommit: injectedAtCommit)
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: surface, terminalInputReader: input.reader,
+      rootIdentity: root, host: surface, terminalInputReader: input.reader,
       scheduler: scheduler, stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { value, _ in
@@ -59,7 +59,7 @@ struct RunLoopDrainFairnessTests {
     let producer = StartupInputProducer(
       scheduler: scheduler, root: root, input: input, state: state, injectedAtCommit: 1)
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: surface, terminalInputReader: input.reader,
+      rootIdentity: root, host: surface, terminalInputReader: input.reader,
       scheduler: scheduler, stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { value, _ in StartupFocusedFixture(value: value, producer: producer) })
@@ -189,7 +189,7 @@ struct RunLoopDrainFairnessTests {
     var exitAcquisitions = 0
     var exitCommits = 0
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: surface, terminalInputReader: input,
+      rootIdentity: root, host: surface, terminalInputReader: input,
       scheduler: scheduler, stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
@@ -408,7 +408,7 @@ struct RunLoopDrainFairnessTests {
     let input = CooperativeExitInputReader()
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -580,7 +580,7 @@ struct RunLoopDrainFairnessTests {
     let producer = HoverExitDiagnosticWriter(state: state)
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       scheduler: scheduler,
       stateContainer: state,
@@ -986,7 +986,7 @@ private final class CooperativeExitHarness {
     let lifetime = self.lifetime
     runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       scheduler: scheduler,
       stateContainer: state,
@@ -1086,7 +1086,7 @@ private struct DerivedInputFixture: View {
   }
 }
 
-private final class CooperativeExitSurface: PresentationSurface {
+private final class CooperativeExitSurface: TerminalHost {
   var onPresent: (() -> Void)?
   var surfaceSize = CellSize(width: 30, height: 3)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
@@ -1109,7 +1109,7 @@ private final class CooperativeExitSurface: PresentationSurface {
   }
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     onPresent?()
     let output = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(String(output.filter { $0 != "\r" }))
@@ -1166,7 +1166,7 @@ private final class OwnedProducerExitHarness {
   var presentedCancellation: [Bool] = []
   var inputTick = 0
   lazy var runLoop = RunLoop(
-    rootIdentity: root, presentationSurface: surface, terminalInputReader: input,
+    rootIdentity: root, host: surface, terminalInputReader: input,
     scheduler: scheduler, stateContainer: state,
     focusTracker: FocusTracker(invalidationIdentities: [root]),
     keyHandler: { [weak self] key, _, state in
@@ -1215,7 +1215,7 @@ private final class DrainFairnessHarness {
   let scheduler = FrameScheduler()
   let clock = VirtualFrameClock()
   let input = InjectedTerminalInputReader()
-  let surface = RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 2))
+  let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 20, height: 2))
   let ticks: PeriodicInvalidationSink
   let runLoop: RunLoop<Int, Text>
 
@@ -1226,7 +1226,7 @@ private final class DrainFairnessHarness {
     self.ticks = ticks
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),

@@ -61,7 +61,7 @@ import SwiftTUICore
         && (plan.strategy == .fullRepaint || plan.graphicsReplay.scope == .full)
       if replacedAllKittyImages {
         for staleImageID in residentBefore.subtracting(referencedImageIDs).sorted() {
-          emission.append(TerminalHostEscapeSequences.freeKittyImageData(id: staleImageID))
+          emission.append(TerminalEscapeSequences.freeKittyImageData(id: staleImageID))
         }
         transmittedKittyImages = referencedImageIDs
         residentKittyImageData = referencedImageIDs
@@ -89,8 +89,8 @@ import SwiftTUICore
           attachmentCount: preparedSurface.imageAttachments.count
         )
       }
-      emission.append(TerminalHostEscapeSequences.clearScreen)
-      emission.append(TerminalHostEscapeSequences.cursor(to: .zero))
+      emission.append(TerminalEscapeSequences.clearScreen)
+      emission.append(TerminalEscapeSequences.cursor(to: .zero))
 
       let writeSteps = fullRepaintWriteSteps(
         for: preparedSurface,
@@ -131,7 +131,7 @@ import SwiftTUICore
           emission: &emission
         )
         emission.append(
-          TerminalHostEscapeSequences.cursor(
+          TerminalEscapeSequences.cursor(
             to: .init(x: rowBatch.anchorColumn, y: rowBatch.row)
           )
         )
@@ -156,18 +156,18 @@ import SwiftTUICore
       to emission: inout TerminalPresentationEmission
     ) {
       emission.append(
-        TerminalHostEscapeSequences.setScrollRegion(
+        TerminalEscapeSequences.setScrollRegion(
           top: scrollRegion.topRow + 1,
           bottom: scrollRegion.bottomRow + 1
         )
       )
       if scrollRegion.delta < 0 {
-        emission.append(TerminalHostEscapeSequences.scrollUp(-scrollRegion.delta))
+        emission.append(TerminalEscapeSequences.scrollUp(-scrollRegion.delta))
       } else {
-        emission.append(TerminalHostEscapeSequences.scrollDown(scrollRegion.delta))
+        emission.append(TerminalEscapeSequences.scrollDown(scrollRegion.delta))
       }
-      emission.append(TerminalHostEscapeSequences.resetScrollRegion)
-      emission.append(TerminalHostEscapeSequences.cursor(to: .zero))
+      emission.append(TerminalEscapeSequences.resetScrollRegion)
+      emission.append(TerminalEscapeSequences.cursor(to: .zero))
       emission.recordScrollRegionOperation()
     }
 
@@ -183,7 +183,7 @@ import SwiftTUICore
       }
 
       emission.recordEraseToEndOfLine()
-      return TerminalHostEscapeSequences.eraseToEndOfLine
+      return TerminalEscapeSequences.eraseToEndOfLine
     }
 
     private func appendKittyGraphicsReplay(
@@ -217,7 +217,7 @@ import SwiftTUICore
           scope: .full,
           attachmentCount: plan.graphicsReplay.attachmentsToReplay.count
         )
-        emission.append(TerminalHostEscapeSequences.deleteVisibleKittyPlacements)
+        emission.append(TerminalEscapeSequences.deleteVisibleKittyPlacements)
         appendGraphicsWriteSteps(
           for: plan.graphicsReplay.attachmentsToReplay,
           to: &emission,

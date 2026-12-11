@@ -32,7 +32,7 @@ struct PortalPrimitiveTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
       stateContainer: StateContainer(
@@ -90,7 +90,7 @@ struct PortalPrimitiveTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
       stateContainer: StateContainer(
@@ -137,7 +137,7 @@ struct PortalPrimitiveTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
       stateContainer: StateContainer(
@@ -219,7 +219,7 @@ private struct PortalSingleSpinnerProbe: View {
   }
 }
 
-private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
+private final class PortalPrimitiveRecordingTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -246,7 +246,7 @@ private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let renderer = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     )
@@ -260,7 +260,7 @@ private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
     let bytesWritten: Int =
       switch plan.strategy {
       case .fullRepaint:
-        TerminalPresentationMetrics.fullRepaint(
+        HostOutputMetrics.fullRepaint(
           for: surface,
           capabilityProfile: capabilityProfile
         ).bytesWritten
@@ -271,7 +271,7 @@ private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
             + rowBatch.renderedBatch.utf8.count
         }
       }
-    let metrics = TerminalPresentationMetrics(
+    let metrics = HostOutputMetrics(
       bytesWritten: bytesWritten,
       linesTouched: plan.linesTouched,
       cellsChanged: plan.cellsChanged,

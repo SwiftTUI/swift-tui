@@ -4,24 +4,24 @@ import SwiftTUIViews
 @MainActor
 package final class SharedSceneEndpoint {
   package let descriptor: SceneDescriptor
-  package let surface: SharedSceneSurface
+  package let host: SharedSceneHost
   package let input: SharedSceneInputReader
   package let browserSignals: InProcessSignalReader
   package let resources: SceneSessionResources
 
   package init(descriptor: SceneDescriptor, resources: SceneSessionResources, isPrimary: Bool) {
     self.descriptor = descriptor
-    surface = SharedSceneSurface(
-      terminal: resources.presentationSurface, terminalIsAttached: isPrimary,
+    host = SharedSceneHost(
+      terminal: resources.host, terminalIsAttached: isPrimary,
       toleratesTerminalDetach: !isPrimary)
     input = SharedSceneInputReader(
       terminal: resources.terminalInputReader, attached: isPrimary, endsSession: isPrimary)
     browserSignals = InProcessSignalReader()
     self.resources = SceneSessionResources(
-      presentationSurface: surface, terminalInputReader: input,
+      host: host, terminalInputReader: input,
       signalReader: SharedSceneSignalReader(
         terminal: resources.signalReader, browser: browserSignals),
-      scheduler: resources.scheduler, sceneSurface: resources.sceneSurface,
+      scheduler: resources.scheduler, sceneHostKind: resources.sceneHostKind,
       environmentValues: resources.environmentValues, frameSink: resources.frameSink,
       progressProbe: resources.progressProbe, runtimeConfiguration: resources.runtimeConfiguration,
       renderMode: resources.renderMode, focusPresentationHandler: resources.focusPresentationHandler
@@ -30,8 +30,8 @@ package final class SharedSceneEndpoint {
   }
 
   package func setTerminalAttached(_ attached: Bool) throws {
-    try surface.setTerminalAttached(attached)
-    input.updateInputCapabilities(surface.resolvedInputCapabilities)
+    try host.setTerminalAttached(attached)
+    input.updateInputCapabilities(host.resolvedInputCapabilities)
     input.setTerminalAttached(attached)
     browserSignals.send(.windowChange)
   }

@@ -5,7 +5,7 @@ import SwiftTUIViews
 func runTestSceneSession<S: Scene>(
   scene: S,
   sessionName: String,
-  presentationSurface: any PresentationSurface,
+  host: any TerminalHost,
   inputReader: any InputReading,
   signalReader: (any SignalReading)? = nil,
   scheduler: any FrameScheduling = FrameScheduler()
@@ -39,7 +39,7 @@ func runTestSceneSession<S: Scene>(
 
   return try await selection.run(
     SceneSessionResources(
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler

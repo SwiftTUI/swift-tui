@@ -21,9 +21,9 @@ import SwiftTUICore
 
     var resetOutput: String {
       readerMode
-        ? TerminalHostEscapeSequences.disableBracketedPaste
-          + TerminalHostEscapeSequences.showCursor + TerminalHostEscapeSequences.resetStyle
-        : TerminalHostEscapeSequences.processExitReset(
+        ? TerminalEscapeSequences.disableBracketedPaste
+          + TerminalEscapeSequences.showCursor + TerminalEscapeSequences.resetStyle
+        : TerminalEscapeSequences.processExitReset(
           mouseCoordinateMode: mouseCoordinateMode,
           hoverEnabled: pointerHoverEnabled, kittyKeyboardPushed: kittyKeyboardPushed)
     }

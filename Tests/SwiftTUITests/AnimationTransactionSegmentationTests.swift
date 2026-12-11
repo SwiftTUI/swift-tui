@@ -281,7 +281,7 @@ struct AnimationTransactionSegmentationTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: SegmentedAnimationTestSurface(),
+      host: SegmentedAnimationTestSurface(),
       terminalInputReader: SegmentedAnimationTestInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -395,7 +395,7 @@ private final class SegmentedAnimationTestInputReader: TerminalInputReading {
   }
 }
 
-private final class SegmentedAnimationTestSurface: PresentationSurface {
+private final class SegmentedAnimationTestSurface: TerminalHost {
   let surfaceSize = CellSize(width: 40, height: 4)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -407,7 +407,7 @@ private final class SegmentedAnimationTestSurface: PresentationSurface {
   func write(_: String) throws {}
 
   @discardableResult
-  func present(_: RasterSurface) throws -> TerminalPresentationMetrics {
-    TerminalPresentationMetrics()
+  func present(_: RasterSurface) throws -> HostOutputMetrics {
+    HostOutputMetrics()
   }
 }

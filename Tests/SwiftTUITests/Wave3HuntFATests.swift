@@ -1784,7 +1784,7 @@ final class W3FAResizeHarness<Content: View> {
     let scheduler = FrameScheduler()
     let focus = FocusTracker(invalidationIdentities: [root])
     loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       inputReader: W3FAEmptyInput(), signalReader: W3FAEmptySignals(), scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,
@@ -1831,7 +1831,7 @@ final class W3FAResizeHarness<Content: View> {
   }
 }
 
-final class W3FAResizableSurface: PresentationSurface {
+final class W3FAResizableSurface: TerminalHost {
   let supportsUserExit = true
   var surfaceSize: CellSize
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
@@ -1843,7 +1843,7 @@ final class W3FAResizableSurface: PresentationSurface {
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
   func write(_: String) throws {}
-  func present(_ surface: RasterSurface) throws -> PresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     self.surface = surface
     return .init(
       linesTouched: surface.size.height, cellsChanged: surface.size.width * surface.size.height)
@@ -2228,7 +2228,7 @@ struct W3FADepartingTaskContent: View {
 
 /// Opens a presentation through the async driver, holds the open's own frame
 /// tail (raster entry 1) and dismisses while it is held, the interleaving of
-/// `PresentationSurfaceTests.openAndDismissDuringFocusRerender`. Returns
+/// `TerminalHostTests.openAndDismissDuringFocusRerender`. Returns
 /// whether the open reached its tail.
 @MainActor
 func w3faOpenAndDismissDuringFocusRerender<Content: View>(

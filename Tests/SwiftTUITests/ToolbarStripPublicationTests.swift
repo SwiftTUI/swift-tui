@@ -57,7 +57,7 @@ struct ToolbarStripPublicationTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: ToolbarStripScriptedInput(),
       signalReader: ToolbarStripEmptySignals(),
       scheduler: scheduler,
@@ -178,7 +178,7 @@ private final class ToolbarStripEmptySignals: SignalReading {
   func events() -> AsyncStream<String> { AsyncStream { $0.finish() } }
 }
 
-private final class ToolbarStripRecordingHost: PresentationSurface {
+private final class ToolbarStripRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -193,7 +193,7 @@ private final class ToolbarStripRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     lastPresentedSurface = surface
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)
   }

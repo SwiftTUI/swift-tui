@@ -134,7 +134,7 @@ private final class CollectionProbeHarness {
 
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: terminalSize),
+      host: FrameRecordingTerminalHost(surfaceSize: terminalSize),
       terminalInputReader: CollectionProbeInputReader(),
       signalReader: CollectionProbeSignalReader(),
       scheduler: FrameScheduler(),

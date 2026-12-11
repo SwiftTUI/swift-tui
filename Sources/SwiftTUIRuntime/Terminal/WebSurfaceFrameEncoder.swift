@@ -122,14 +122,14 @@ package enum WebSurfaceFrameEncoder {
   }
 
   package static func encode(
-    _ frame: SemanticHostFrame
+    _ frame: SemanticFrame
   ) -> String {
     var state = HostWireCapabilities().negotiatedEncodingState()
     return encode(frame, state: &state)
   }
 
   package static func encode(
-    _ frame: SemanticHostFrame,
+    _ frame: SemanticFrame,
     fallbackBackground: Color = TerminalAppearance.fallback.backgroundColor,
     state: inout HostWireEncodingState
   ) -> String {

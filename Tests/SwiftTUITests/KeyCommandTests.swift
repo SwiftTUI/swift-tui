@@ -459,7 +459,7 @@ private func makeRunLoop<V: View>(
   let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     terminalInputReader: KeyCommandInputReader(),
     signalReader: KeyCommandSignalReader(),
     scheduler: FrameScheduler(),
@@ -477,7 +477,7 @@ private func makeRunLoop<V: View>(
 private func latestSurfaceText<State, V: View>(
   for runLoop: RunLoop<State, V>
 ) -> String {
-  guard let terminal = runLoop.presentationSurface as? KeyCommandTerminalHost,
+  guard let terminal = runLoop.host as? KeyCommandTerminalHost,
     let surface = terminal.latestSurface
   else {
     return ""
@@ -555,7 +555,7 @@ private struct KeyCommandListRouteFixture: View {
   }
 }
 
-private final class KeyCommandTerminalHost: PresentationSurface {
+private final class KeyCommandTerminalHost: TerminalHost {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -581,16 +581,16 @@ private final class KeyCommandTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     latestSurface = surface
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0, linesTouched: surface.lines.count, cellsChanged: 0)
   }
 }
 
-extension KeyCommandTerminalHost: DamageAwarePresentationSurface {
+extension KeyCommandTerminalHost: DamageAwareHost {
   func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
-    -> TerminalPresentationMetrics
+    -> HostOutputMetrics
   {
     try present(surface)
   }

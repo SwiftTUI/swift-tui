@@ -25,7 +25,7 @@ package typealias HostedSceneRunner =
 @MainActor
 public final class HostedSceneSession {
   public let descriptor: SceneDescriptor
-  public let surface: HostedRasterSurface
+  public let host: NativeRasterHost
   public private(set) var currentFocusPresentation: FocusPresentation = .none
 
   private let sessionName: String
@@ -46,7 +46,7 @@ public final class HostedSceneSession {
   public convenience init<A: App>(
     for app: A,
     sceneID: WindowIdentifier,
-    surface: HostedRasterSurface,
+    host: NativeRasterHost,
     runtimeIssueSink: RuntimeIssueSink? = nil,
     onFocusPresentationChange:
       (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
@@ -67,7 +67,7 @@ public final class HostedSceneSession {
       descriptor: selection.descriptor,
       rootIdentity: selection.rootIdentity,
       sessionName: sessionName,
-      surface: surface,
+      host: host,
       runScene: { resources, stateContainer, focusTracker in
         try await selection.run(
           sessionName: sessionName,
@@ -86,7 +86,7 @@ public final class HostedSceneSession {
   public convenience init<A: App>(
     for app: A,
     sceneID: WindowIdentifier,
-    surface: HostedRasterSurface,
+    host: NativeRasterHost,
     renderMode: RuntimeRenderMode?,
     runtimeIssueSink: RuntimeIssueSink? = nil,
     onFocusPresentationChange:
@@ -108,7 +108,7 @@ public final class HostedSceneSession {
       descriptor: selection.descriptor,
       rootIdentity: selection.rootIdentity,
       sessionName: sessionName,
-      surface: surface,
+      host: host,
       runScene: { resources, stateContainer, focusTracker in
         try await selection.run(
           sessionName: sessionName,
@@ -127,7 +127,7 @@ public final class HostedSceneSession {
     descriptor: SceneDescriptor,
     rootIdentity: Identity,
     sessionName: String,
-    surface: HostedRasterSurface,
+    host: NativeRasterHost,
     runScene: @escaping HostedSceneRunner,
     renderMode: RuntimeRenderMode? = nil,
     runtimeIssueSink: RuntimeIssueSink? = nil,
@@ -139,8 +139,8 @@ public final class HostedSceneSession {
     self.runScene = runScene
     self.renderMode = renderMode
     signalReader = InProcessSignalReader()
-    self.surface = surface
-    inputReader = Self.makeInputReader(signalReader: signalReader, surface: surface)
+    self.host = host
+    inputReader = Self.makeInputReader(signalReader: signalReader, host: host)
     scheduler = FrameScheduler()
     stateContainer = StateContainer(
       initialState: SceneSessionState(),
@@ -164,11 +164,11 @@ public final class HostedSceneSession {
     activeRunGeneration = generation
     acceptsFocusPresentation = true
     let resources = SceneSessionResources(
-      presentationSurface: surface,
+      host: host,
       terminalInputReader: inputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneSurface: .hosted(descriptor.id),
+      sceneHostKind: .hosted(descriptor.id),
       renderMode: renderMode,
       focusPresentationHandler: { [weak self] presentation in
         guard let self, self.acceptsFocusPresentation, self.runGeneration == generation else {
@@ -271,12 +271,12 @@ extension HostedSceneSession {
 
 extension HostedSceneSession {
   private static func makeInputReader(
-    signalReader: InProcessSignalReader, surface: HostedRasterSurface
+    signalReader: InProcessSignalReader, host: NativeRasterHost
   ) -> InjectedTerminalInputReader {
     InjectedTerminalInputReader { message in
       switch message {
-      case .resize(let size): surface.updateSurfaceSize(size)
-      case .style(let style): surface.updateStyle(style)
+      case .resize(let size): host.updateSurfaceSize(size)
+      case .style(let style): host.updateStyle(style)
       }
       signalReader.send(.windowChange)
     }
@@ -291,7 +291,7 @@ extension HostedSceneSession {
     inputReader.finish()
     signalReader.finish()
     signalReader = InProcessSignalReader()
-    inputReader = Self.makeInputReader(signalReader: signalReader, surface: surface)
+    inputReader = Self.makeInputReader(signalReader: signalReader, host: host)
     runTask = nil
     updateCurrentFocusPresentation(.none)
   }

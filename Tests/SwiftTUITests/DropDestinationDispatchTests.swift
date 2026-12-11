@@ -281,7 +281,7 @@ private func makeDropRunLoop<V: View>(
   let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     terminalInputReader: DropDispatchInputReader(),
     signalReader: DropDispatchSignalReader(),
     scheduler: FrameScheduler(),
@@ -303,7 +303,7 @@ private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws 
   runLoop.renderer.enableSelectiveEvaluation()
 }
 
-private final class DropDispatchTerminalHost: PresentationSurface {
+private final class DropDispatchTerminalHost: TerminalHost {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -329,17 +329,17 @@ private final class DropDispatchTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     latestSurface = surface
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0, linesTouched: surface.lines.count, cellsChanged: 0
     )
   }
 }
 
-extension DropDispatchTerminalHost: DamageAwarePresentationSurface {
+extension DropDispatchTerminalHost: DamageAwareHost {
   func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
-    -> TerminalPresentationMetrics
+    -> HostOutputMetrics
   {
     try present(surface)
   }

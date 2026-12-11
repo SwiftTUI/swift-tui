@@ -26,7 +26,7 @@ extension AccessibilityNode {
   /// The identity runtime keyboard focus uses for this node: its action
   /// identity when it has one (a collection row's selection control),
   /// otherwise its own identity. Native host adapters compare this with
-  /// `SemanticHostFrame.focusedIdentity`, the rule the host wire applies.
+  /// `SemanticFrame.focusedIdentity`, the rule the host wire applies.
   ///
   /// It keeps a later duplicate's `ID[x#n]` occurrence, which the reported
   /// ``AccessibilityNode/identity`` strips: a duplicate control's action

@@ -110,8 +110,8 @@ public enum WebHostRunner {
         let inputReader = WebSocketInputReader(
           channel: channel, transport: transport, signalReader: signalReader)
         let resources = SceneSessionResources(
-          presentationSurface: transport, terminalInputReader: inputReader,
-          signalReader: signalReader, sceneSurface: .web, runtimeConfiguration: configuration)
+          host: transport, terminalInputReader: inputReader,
+          signalReader: signalReader, sceneHostKind: .web, runtimeConfiguration: configuration)
         resources.runtimeIssueSink = RuntimeIssueSink { issue in
           try? transport.notifyRuntimeIssue(issue)
         }

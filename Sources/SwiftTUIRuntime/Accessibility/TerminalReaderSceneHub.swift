@@ -6,7 +6,7 @@ package final class TerminalReaderSceneHub {
   private struct Entry {
     var id: WindowIdentifier
     var title: String?
-    var surface: TerminalReaderSurface
+    var host: TerminalReaderHost
     var input: SharedSceneInputReader
   }
   private var entries: [Entry] = []
@@ -14,15 +14,15 @@ package final class TerminalReaderSceneHub {
 
   package init(endpoints: [SharedSceneEndpoint]) {
     entries = endpoints.compactMap { endpoint in
-      guard let surface = endpoint.surface.terminal as? TerminalReaderSurface else { return nil }
+      guard let host = endpoint.host.terminal as? TerminalReaderHost else { return nil }
       return .init(
         id: endpoint.descriptor.id, title: endpoint.descriptor.title,
-        surface: surface, input: endpoint.input)
+        host: host, input: endpoint.input)
     }
   }
 
-  package var selectedSurface: TerminalReaderSurface? {
-    entries.indices.contains(selected) ? entries[selected].surface : nil
+  package var selectedHost: TerminalReaderHost? {
+    entries.indices.contains(selected) ? entries[selected].host : nil
   }
   package var listing: String {
     "Scenes:\n"
@@ -40,12 +40,12 @@ package final class TerminalReaderSceneHub {
     selected = index
     guard let primary = entries.first else { return "No scenes available." }
     if index != 0 {
-      primary.surface.suppressReaderPresentation = true
-      entries[index].surface.externalReaderOutput =
-        primary.surface.terminal as? any TerminalCommandPresentationSurface
+      primary.host.suppressReaderPresentation = true
+      entries[index].host.externalReaderOutput =
+        primary.host.terminal as? any TerminalCommandHost
     }
     return "Scene \(TerminalReaderModel.safe(id.rawValue)).\n"
-      + entries[index].surface.commands.model.read()
+      + entries[index].host.commands.model.read()
   }
 
   package func route(_ events: [InputEvent]) -> [InputEvent] {
@@ -56,10 +56,10 @@ package final class TerminalReaderSceneHub {
 
   package func reset() {
     for entry in entries {
-      entry.surface.externalReaderOutput = nil
-      entry.surface.suppressReaderPresentation = false
-      entry.surface.commands.editor = nil
-      entry.surface.commandIsBeingTyped = false
+      entry.host.externalReaderOutput = nil
+      entry.host.suppressReaderPresentation = false
+      entry.host.commands.editor = nil
+      entry.host.commandIsBeingTyped = false
     }
     selected = 0
   }

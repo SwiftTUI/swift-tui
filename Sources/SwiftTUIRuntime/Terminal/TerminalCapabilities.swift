@@ -1,7 +1,7 @@
 import SwiftTUICore
 
 #if !canImport(WASILibc)
-  struct TerminalHostCapabilityProbeState {
+  struct TerminalCapabilityProbeState {
     var hasProbedAppearance = false
     var hasProbedGraphicsCapabilities = false
     var cachedGraphicsCapabilities: TerminalGraphicsCapabilities?

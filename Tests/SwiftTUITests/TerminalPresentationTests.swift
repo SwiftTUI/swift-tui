@@ -1843,22 +1843,22 @@ struct TerminalPresentationTests {
     )
 
     #expect(
-      !TerminalHostEscapeSequences.usesSynchronizedOutput(
+      !TerminalEscapeSequences.usesSynchronizedOutput(
         for: "X", plan: singleBatch, capabilityProfile: profile
       ))
     #expect(
-      TerminalHostEscapeSequences.usesSynchronizedOutput(
+      TerminalEscapeSequences.usesSynchronizedOutput(
         for: "XY", plan: multiBatch, capabilityProfile: profile
       ))
     #expect(
-      TerminalHostEscapeSequences.usesSynchronizedOutput(
+      TerminalEscapeSequences.usesSynchronizedOutput(
         for: "full",
         plan: .fullRepaint(surfaceSize: .init(width: 8, height: 2)),
         capabilityProfile: profile
       ))
     // Empty output never wraps: there is nothing a refresh could tear.
     #expect(
-      !TerminalHostEscapeSequences.usesSynchronizedOutput(
+      !TerminalEscapeSequences.usesSynchronizedOutput(
         for: "", plan: multiBatch, capabilityProfile: profile
       ))
   }
@@ -2137,7 +2137,7 @@ private func terminalColorByte(
   Int(value * 255)
 }
 
-private final class FallbackPresentationHost: PresentationSurface {
+private final class FallbackPresentationHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance

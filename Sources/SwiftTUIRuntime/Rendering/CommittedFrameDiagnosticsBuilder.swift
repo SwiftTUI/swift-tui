@@ -31,7 +31,7 @@ extension CommittedFrameArtifactBuilder {
       resolveWork: input.draft.resolveContext.resolveWorkMetricsRecorder?.snapshot,
       layoutWork: input.tail.diagnostics.layoutWork,
       presentationDamage: input.tail.presentationDamage,
-      presentationSurfaceWidth: input.tail.raster.size.width,
+      rasterSurfaceWidth: input.tail.raster.size.width,
       phaseTimings: input.phaseTimings,
       headTimings: input.headTimings,
       renderGenerations: .init(

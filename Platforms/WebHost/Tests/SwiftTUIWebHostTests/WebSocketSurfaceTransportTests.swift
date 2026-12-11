@@ -69,7 +69,7 @@ struct WebSocketSurfaceTransportTests {
   func reconnectDropsThePreviousSessionsAccessibilityAcknowledgement() async throws {
     let sink = RecordingByteSink()
     let host = WebSocketSurfaceTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
-    func frame(sequence: UInt64, session: UInt64, requestID: UInt64) -> SemanticHostFrame {
+    func frame(sequence: UInt64, session: UInt64, requestID: UInt64) -> SemanticFrame {
       var frame = Self.steadyFrame(sequence: sequence)
       frame.hostGeometryStamp = .init(session: session, revision: 0)
       frame.semantics.accessibilityActionResponse = .init(
@@ -276,7 +276,7 @@ struct WebSocketSurfaceTransportTests {
     #expect(records.last?.contains("queued before capabilities") == true)
   }
 
-  @Test("semantic host-frame present emits a v2 web-surface frame with accessibilityTree")
+  @Test("semantic frame present emits a v2 web-surface frame with accessibilityTree")
   func semanticHostFramePresentEmitsV2FrameWithAccessibilityTree() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketSurfaceTransport(
@@ -287,7 +287,7 @@ struct WebSocketSurfaceTransportTests {
     let button = root.child(.named("button"))
 
     let metrics = try transport.present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: 21,
         raster: Self.basicSurface("OK"),
         semantics: SemanticSnapshot(
@@ -329,7 +329,7 @@ struct WebSocketSurfaceTransportTests {
       errorMessage: [Identity(components: ["error"])])
     for sequence in 1...2 {
       try transport.present(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: UInt64(sequence),
           raster: Self.basicSurface("OK"),
           semantics: SemanticSnapshot(accessibilityNodes: [node]),
@@ -461,8 +461,8 @@ struct WebSocketSurfaceTransportTests {
 
   private static func steadyFrame(
     sequence: UInt64
-  ) -> SemanticHostFrame {
-    SemanticHostFrame(
+  ) -> SemanticFrame {
+    SemanticFrame(
       sequence: sequence,
       raster: RasterSurface(
         size: CellSize(width: 2, height: 1),
@@ -478,14 +478,14 @@ struct WebSocketSurfaceTransportTests {
 
   private static func imageFrame(
     sequence: UInt64
-  ) -> SemanticHostFrame {
+  ) -> SemanticFrame {
     let pngBytes: [UInt8] = Array(
       Data(
         base64Encoded:
           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAEElEQVR4AQEFAPr/AP8AAP8FAAH/+lyI0QAAAABJRU5ErkJggg=="
       )!
     )
-    return SemanticHostFrame(
+    return SemanticFrame(
       sequence: sequence,
       raster: RasterSurface(
         size: CellSize(width: 2, height: 1),
@@ -505,7 +505,7 @@ struct WebSocketSurfaceTransportTests {
     )
   }
 
-  @Test("semantic host-frame present emits damage and partial repaint metrics")
+  @Test("semantic frame present emits damage and partial repaint metrics")
   func semanticHostFramePresentEmitsDamageAndPartialMetrics() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketSurfaceTransport(
@@ -518,9 +518,9 @@ struct WebSocketSurfaceTransportTests {
       ]
     )
 
-    let hostFrameSurface: any SemanticHostFramePresentationSurface = transport
+    let hostFrameSurface: any SemanticFrameHost = transport
     let metrics = try hostFrameSurface.present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: 22,
         raster: RasterSurface(size: .init(width: 2, height: 2), lines: ["OK", "  "]),
         semantics: SemanticSnapshot(),

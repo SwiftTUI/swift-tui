@@ -123,7 +123,7 @@ struct ActorIsolationSurfaceTests {
 
   @Test("RunLoop typed builders still accept AnyView via Content == AnyView")
   func runLoopTypedBuilderStillAcceptsAnyView() {
-    final class SurfaceTerminalHost: PresentationSurface {
+    final class SurfaceTerminalHost: TerminalHost {
       let surfaceSize: CellSize = .init(width: 40, height: 12)
       let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
       let appearance: TerminalAppearance = .fallback
@@ -149,7 +149,7 @@ struct ActorIsolationSurfaceTests {
       let identity = testIdentity("ActorIsolation", "RunLoop")
       return RunLoop(
         rootIdentity: identity,
-        presentationSurface: SurfaceTerminalHost(),
+        host: SurfaceTerminalHost(),
         inputReader: SurfaceInputReader(),
         stateContainer: StateContainer(initialState: 0),
         focusTracker: FocusTracker(invalidationIdentities: [identity]),

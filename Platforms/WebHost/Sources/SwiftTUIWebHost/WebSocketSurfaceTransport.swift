@@ -36,10 +36,10 @@ package enum WebHostByteSinkError: Error, Equatable, Sendable, CustomStringConve
   }
 }
 
-package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
-  RasterPresentationSurface,
-  ClipboardWritingPresentationSurface,
-  SemanticHostFramePresentationSurface, Sendable
+package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
+  RasterHost,
+  ClipboardWritingHost,
+  SemanticFrameHost, Sendable
 {
   private struct State: Sendable {
     var isConnected = false
@@ -68,7 +68,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
 
   private enum RetainedFrame: Sendable {
     case raster(RasterSurface)
-    case semantic(SemanticHostFrame)
+    case semantic(SemanticFrame)
   }
 
   private let state: Mutex<State>
@@ -324,7 +324,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
   @discardableResult
   package func present(
     _ surface: RasterSurface
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     let bytes = state.withLock { state -> [UInt8] in
       state.lastPresentedFrame = .raster(surface)
       guard prepareEncoding(&state) else { return [] }
@@ -349,7 +349,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
   }
 
   @discardableResult
-  package func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  package func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     let bytes = state.withLock { state -> [UInt8] in
       var frame = frame
       Self.scopeToConnection(&frame, token: state.connectionToken)
@@ -381,7 +381,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
   /// requests as already answered. The run loop drops its acknowledgement
   /// when it observes the new session; this covers frames acquired before
   /// that, including the retained frame a reconnect replays.
-  private static func scopeToConnection(_ frame: inout SemanticHostFrame, token: UInt64?) {
+  private static func scopeToConnection(_ frame: inout SemanticFrame, token: UInt64?) {
     guard frame.hostGeometryStamp?.session != token else { return }
     frame.hostGeometryStamp = nil
     frame.semantics.accessibilityActionResponse = nil

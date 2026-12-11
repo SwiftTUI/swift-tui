@@ -16,7 +16,7 @@ import Testing
 struct AnimationLongRunLeakProbeTests {
   @Test("auto-cycling PhaseAnimator runtime containers stay bounded")
   func autoCyclingPhaseAnimatorContainersStayBounded() async throws {
-    let terminal = RecordingPresentationSurface(
+    let terminal = FrameRecordingTerminalHost(
       surfaceSize: .init(width: 40, height: 8)
     )
     let rootIdentity = testIdentity("PhaseLeakProbeRoot")
@@ -25,7 +25,7 @@ struct AnimationLongRunLeakProbeTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(

@@ -1,7 +1,7 @@
 import SwiftTUICore
 
 struct CommittedFramePresentationResult {
-  var metrics: PresentationMetrics
+  var metrics: HostOutputMetrics
   var duration: Duration
 }
 
@@ -47,7 +47,7 @@ extension RunLoop {
     // that stamp is the join key between `frames.tsv` and `presents.tsv`.
     // The scroll-translation candidate rides the same channel: a terminal
     // host consumes it (behind the presentation trust latch) without every
-    // presentation-surface conformer growing a parameter for it.
+    // conformer of a host role growing a parameter for it.
     let metrics = try PresentingFrameOrdinal.$current.withValue(frameOrdinal) {
       try PresentingScrollTranslation.$current.withValue(translationCandidate) {
         try presentCommittedFrame(

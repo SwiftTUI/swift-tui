@@ -35,7 +35,7 @@ struct ScrollHostedControlActivationTests {
     }
   }
 
-  private final class FrameRecordingHost: PresentationSurface {
+  private final class FrameRecordingHost: TerminalHost {
     let surfaceSize: CellSize
     let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
     let appearance: TerminalAppearance = .fallback
@@ -45,7 +45,7 @@ struct ScrollHostedControlActivationTests {
     func clearScreen() throws {}
     func moveCursor(to _: CellPoint) throws {}
     @discardableResult
-    func present(_: RasterSurface) throws -> TerminalPresentationMetrics { .init() }
+    func present(_: RasterSurface) throws -> HostOutputMetrics { .init() }
     func write(_: String) throws {}
   }
 
@@ -105,7 +105,7 @@ struct ScrollHostedControlActivationTests {
     let result = try await runTestSceneSession(
       scene: WindowGroup { Fixture(taps: taps, inScrollView: inScrollView) },
       sessionName: "ScrollHostedControlActivation",
-      presentationSurface: FrameRecordingHost(surfaceSize: size),
+      host: FrameRecordingHost(surfaceSize: size),
       inputReader: ScriptedSceneInputReader([
         .mouse(.init(kind: .down(.primary), location: loc)),
         .mouse(.init(kind: .up(.primary), location: loc)),

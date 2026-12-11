@@ -339,7 +339,7 @@ struct GeometryReaderSurfaceTests {
     )
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: GeometryReaderAutonomousTaskQuitInputReader(
         conditionSignal: conditionSignal,
         timeoutNanoseconds: 200_000_000_000
@@ -513,7 +513,7 @@ private final class GeometryReaderAutonomousTaskRecorder {
   }
 }
 
-private final class GeometryReaderAutonomousTaskTerminalHost: PresentationSurface {
+private final class GeometryReaderAutonomousTaskTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -535,7 +535,7 @@ private final class GeometryReaderAutonomousTaskTerminalHost: PresentationSurfac
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentCount += 1
     if let count = Self.counterValue(in: surface),
       !distinctCountValues.contains(count)

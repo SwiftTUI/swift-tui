@@ -85,7 +85,7 @@ struct TerminalGraphicsProtocolTests {
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       capabilityProfile: .trueColor, environment: ["TERM": "unknown"])
     host.inputSuspensionGate = gate
-    let surface = TerminalReaderSurface(terminal: host, enabled: true)
+    let surface = TerminalReaderHost(terminal: host, enabled: true)
     try surface.enableRawMode()
     defer { try? surface.disableRawMode() }
     try surface.setReading(false)
@@ -115,9 +115,9 @@ struct TerminalGraphicsProtocolTests {
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       capabilityProfile: .trueColor, environment: ["TERM": "xterm-kitty"])
     host.inputSuspensionGate = gate
-    let surface = TerminalReaderSurface(terminal: host, enabled: true)
+    let surface = TerminalReaderHost(terminal: host, enabled: true)
     let source = ReaderCapabilitySpy()
-    let input = TerminalReaderInput(source: source, surface: surface)
+    let input = TerminalReaderInput(source: source, host: surface)
     try surface.enableRawMode()
     defer { try? surface.disableRawMode() }
     input.updateInputCapabilities(surface.resolvedInputCapabilities)

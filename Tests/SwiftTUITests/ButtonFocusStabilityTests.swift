@@ -596,7 +596,7 @@ struct ButtonFocusStabilityTests {
     env.terminalSize = terminalSize
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: LocalScriptedInput(events: events),
       signalReader: LocalEmptySignals(),
       scheduler: FrameScheduler(),
@@ -807,7 +807,7 @@ private final class LocalEmptySignals: SignalReading {
   }
 }
 
-private final class RecordingTerminalHostLocal: PresentationSurface {
+private final class RecordingTerminalHostLocal: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -822,7 +822,7 @@ private final class RecordingTerminalHostLocal: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     lastPresentedSurface = surface
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)
   }

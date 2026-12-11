@@ -318,9 +318,9 @@ private final class HandoffInputReader: TerminalInputReading, TerminalInputHando
   }
 }
 
-private final class HandoffTerminalHost: PresentationSurface,
-  TerminalInputCapabilityProviding, ClipboardWritingPresentationSurface,
-  ClipboardReadingPresentationSurface
+private final class HandoffTerminalHost: TerminalHost,
+  TerminalInputCapabilityProviding, ClipboardWritingHost,
+  ClipboardReadingHost
 {
   let recorder: HandoffRecorder
   let surfaceSize = CellSize(width: 40, height: 8)
@@ -367,7 +367,7 @@ private final class HandoffTerminalHost: PresentationSurface,
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     .fullRepaint(for: surface, capabilityProfile: capabilityProfile)
   }
 }
@@ -387,7 +387,7 @@ private func makeHandoffRunLoop(
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
     renderer: DefaultRenderer(),
-    presentationSurface: HandoffTerminalHost(
+    host: HandoffTerminalHost(
       recorder: recorder,
       failsDisableRawMode: failsDisableRawMode,
       failsEnableRawMode: failsEnableRawMode

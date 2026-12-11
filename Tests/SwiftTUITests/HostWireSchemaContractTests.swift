@@ -34,7 +34,7 @@ struct HostWireSchemaContractTests {
       (
         "HostFrameProjection",
         HostFrameProjection(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 1,
             raster: RasterSurface(size: CellSize(width: 1, height: 1), lines: [" "]),
             semantics: SemanticSnapshot(),

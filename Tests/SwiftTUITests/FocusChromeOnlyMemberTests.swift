@@ -193,7 +193,7 @@ private struct ChromeOnlyListRoot: View {
 @MainActor
 private final class ChromeOnlyHarness<Root: View> {
   let contentCounter = EvaluationCounter()
-  private let terminal: RecordingPresentationSurface
+  private let terminal: FrameRecordingTerminalHost
   private let runLoop: RunLoop<Int, Root>
   private var acquiredFrames = 0
 
@@ -202,7 +202,7 @@ private final class ChromeOnlyHarness<Root: View> {
     viewBuilder: @escaping @MainActor (EvaluationCounter) -> Root
   ) throws {
     let terminalSize = CellSize(width: 72, height: 16)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity(rootLabel)
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -211,7 +211,7 @@ private final class ChromeOnlyHarness<Root: View> {
     let counter = contentCounter
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ChromeOnlyInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

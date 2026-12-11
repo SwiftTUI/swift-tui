@@ -13,12 +13,12 @@ extension RunLoop {
 
   private var publishesAccessibilityAnnouncements: Bool {
     guard
-      let semanticHostFrameSurface =
-        presentationSurface as? any SemanticHostFramePresentationSurface
+      let semanticFrameHost =
+        host as? any SemanticFrameHost
     else {
       return false
     }
-    return semanticHostFrameSurface.semanticHostFrameCapabilities
+    return semanticFrameHost.semanticHostFrameCapabilities
       .contains(.accessibilityAnnouncements)
   }
 

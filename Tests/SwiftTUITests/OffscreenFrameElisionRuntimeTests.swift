@@ -654,7 +654,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let frozenNow = MonotonicInstant.now()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -792,11 +792,11 @@ struct OffscreenFrameElisionRuntimeTests {
     // drive frames.
     let frozenNow = MonotonicInstant.now()
     // No `proposal:` override — the run loop must read the LIVE
-    // `presentationSurface.surfaceSize`, which is what a hosted transport
+    // `host.surfaceSize`, which is what a hosted transport
     // mutates on resize.
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -920,7 +920,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let completion = FireCounter()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -1050,7 +1050,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -1146,7 +1146,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -1229,7 +1229,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -1354,7 +1354,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -1541,7 +1541,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -1648,7 +1648,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -1752,7 +1752,7 @@ struct OffscreenFrameElisionRuntimeTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -2162,7 +2162,7 @@ private struct InterleavedOffscreenBorder: View {
   }
 }
 
-private final class ElisionProbeTerminalHost: PresentationSurface {
+private final class ElisionProbeTerminalHost: TerminalHost {
   private(set) var surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -2189,7 +2189,7 @@ private final class ElisionProbeTerminalHost: PresentationSurface {
   func write(_: String) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentCount += 1
     lastSurface = surface
     return .init(
@@ -2279,7 +2279,7 @@ extension OffscreenFrameElisionRuntimeTests {
     let terminal = ElisionProbeTerminalHost(surfaceSize: size)
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: terminal,
+      rootIdentity: root, host: terminal,
       terminalInputReader: ElisionEmptyInputReader(), signalReader: nil,
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),

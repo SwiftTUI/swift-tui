@@ -295,7 +295,7 @@ private final class SampledClockHarness {
   let rootIdentity = testIdentity("FrameInstantSampling")
   let clock = VirtualFrameClock(MonotonicInstant(offset: .seconds(100)))
   let scheduler = FrameScheduler()
-  let surface = RecordingPresentationSurface(surfaceSize: .init(width: 48, height: 4))
+  let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 48, height: 4))
   let sink: CommittedSampleSink
   let runLoop: SwiftTUIRuntime.RunLoop<Int, AnyView>
   private let ledger = BarrierLedger()
@@ -307,7 +307,7 @@ private final class SampledClockHarness {
     self.sink = sink
     runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),

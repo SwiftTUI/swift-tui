@@ -70,7 +70,7 @@ extension RunLoop {
     acquiredFrames: Int,
     convergence: FocusSyncConvergenceState
   ) async -> FrameAcquisitionOutcome {
-    let hostConfiguration = presentationSurface.hostLayoutConfiguration()
+    let hostConfiguration = host.hostLayoutConfiguration()
     reconcileHostGeometry(hostConfiguration.geometry)
     if renderMode == .sync {
       switch renderer.renderEliding(

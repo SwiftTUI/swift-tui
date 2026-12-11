@@ -28,7 +28,7 @@ struct AdversarialSetBExitTests {
     let surface = SetBTerminalHost()
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -69,7 +69,7 @@ struct AdversarialSetBExitTests {
     let surface = SetBTerminalHost()
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -108,7 +108,7 @@ struct AdversarialSetBExitTests {
       let root = testIdentity("SetBExit", "ReentrantHandler")
       let runLoop = RunLoop(
         rootIdentity: root,
-        presentationSurface: SetBTerminalHost(),
+        host: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -144,7 +144,7 @@ struct AdversarialSetBExitTests {
     let surface = SetBTerminalHost()
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -220,7 +220,7 @@ struct AdversarialSetBExitTests {
       let root = testIdentity("SetBExit", "UppercaseControlBinding")
       let runLoop = RunLoop(
         rootIdentity: root,
-        presentationSurface: SetBTerminalHost(),
+        host: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -274,7 +274,7 @@ struct AdversarialSetBExitTests {
       let root = testIdentity("SetBExit", "EscapeAtFinish")
       let runLoop = RunLoop(
         rootIdentity: root,
-        presentationSurface: SetBTerminalHost(),
+        host: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -305,7 +305,7 @@ struct AdversarialSetBExitTests {
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: SetBStreamInputReader(events: [], finishAfterEvents: true),
       signalReader: SetBSignalReader(signals: []),
       scheduler: FrameScheduler(),
@@ -338,7 +338,7 @@ struct AdversarialSetBExitTests {
       let surface = SetBTerminalHost()
       let runLoop = RunLoop(
         rootIdentity: root,
-        presentationSurface: surface,
+        host: surface,
         terminalInputReader: SetBStreamInputReader(events: [], finishAfterEvents: false),
         signalReader: SetBSignalReader(signals: ["SIGTERM", "SIGINT"]),
         scheduler: FrameScheduler(),
@@ -387,7 +387,7 @@ struct AdversarialSetBExitTests {
     let root = testIdentity("SetBExit", "ResizeDuringFlush")
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       signalReader: signals,
       scheduler: FrameScheduler(),
@@ -427,7 +427,7 @@ struct AdversarialSetBExitTests {
       let surface = SetBTerminalHost()
       let runLoop = RunLoop(
         rootIdentity: root,
-        presentationSurface: surface,
+        host: surface,
         terminalInputReader: input,
         scheduler: FrameScheduler(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -604,7 +604,7 @@ private final class SetBResizeOnCommitSink: FrameDiagnosticSink {
 
 // MARK: - Terminal host
 
-private final class SetBTerminalHost: PresentationSurface {
+private final class SetBTerminalHost: TerminalHost {
   static let initialSize = CellSize(width: 30, height: 3)
   var surfaceSize = SetBTerminalHost.initialSize
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
@@ -620,7 +620,7 @@ private final class SetBTerminalHost: PresentationSurface {
   func write(_: String) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let output = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(String(output.filter { $0 != "\r" }))
     frameSizes.append(surface.size)

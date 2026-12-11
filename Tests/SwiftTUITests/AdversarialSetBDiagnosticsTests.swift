@@ -214,7 +214,7 @@ struct AdversarialSetBDiagnosticsTests {
     let result = try await SetBSceneSessionRunner.run(
       scene: WindowGroup("SetB Sinks") { Text("frames") },
       sessionName: "SetBDiagnostics.Sinks",
-      presentationSurface: SetBScenePresentationHost(),
+      host: SetBScenePresentationHost(),
       inputReader: SetBScriptedTerminalInput(events: [.key(exitKey)]),
       frameSink: runnerSink)
     #expect(result.exitReason == .userExit(exitKey), "\(result.exitReason)")
@@ -257,7 +257,7 @@ struct AdversarialSetBDiagnosticsTests {
     #expect(firstRow.outcome == .written)
     #expect(firstRow.bytes == first.bytesWritten, "\(firstRow.bytes) vs \(first.bytesWritten)")
     #expect(secondRow.outcome == .written)
-    let cursorBytes = TerminalHostEscapeSequences.cursorFocus(to: CellPoint(x: 1, y: 0)).utf8.count
+    let cursorBytes = TerminalEscapeSequences.cursorFocus(to: CellPoint(x: 1, y: 0)).utf8.count
     do {
       #expect(
         secondRow.bytes == second.bytesWritten,
@@ -402,7 +402,7 @@ private enum SetBSamples {
       animationControllerHasPendingWork: false, cancelledRenderCount: 0,
       inputEventsQueuedDuringRenderSuspension: 0, dropEligibilityBlockers: [],
       completedFrameDropDecision: nil,
-      presentationMetrics: PresentationMetrics(), presentationDuration: presentationDuration,
+      hostOutputMetrics: HostOutputMetrics(), presentationDuration: presentationDuration,
       answeredInputs: answeredInputs, commitInstant: commitInstant,
       collectionProbes: collectionProbes)
   }
@@ -507,7 +507,7 @@ private enum SetBSceneSessionRunner {
   static func run<S: Scene>(
     scene: S,
     sessionName: String,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     inputReader: any TerminalInputReading,
     frameSink: any FrameDiagnosticSink
   ) async throws -> RunLoopResult<SceneSessionState> {
@@ -515,7 +515,7 @@ private enum SetBSceneSessionRunner {
     let found = withFirstWindowSceneConfiguration(in: scene, visitor: &visitor)
     let selection = try #require(found)
     let resources = SceneSessionResources(
-      presentationSurface: presentationSurface, terminalInputReader: inputReader,
+      host: host, terminalInputReader: inputReader,
       signalReader: SetBEmptySignalReader(), frameSink: frameSink, progressProbe: nil)
     return try await selection.run(
       resources,
@@ -552,7 +552,7 @@ private struct SetBSceneSelectionVisitor: WindowSceneConfigurationVisitor {
   }
 }
 
-private final class SetBScenePresentationHost: PresentationSurface {
+private final class SetBScenePresentationHost: TerminalHost {
   let surfaceSize = CellSize(width: 30, height: 3)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
@@ -564,7 +564,7 @@ private final class SetBScenePresentationHost: PresentationSurface {
   func write(_: String) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     .fullRepaint(for: surface, capabilityProfile: capabilityProfile)
   }
 }

@@ -22,7 +22,7 @@ struct SceneManifestTests {
     #expect(throws: AppLaunchError.duplicateSceneIdentifier(manifest.scenes[0].id)) {
       _ = try HostedSceneSession(
         for: app, sceneID: manifest.scenes[1].id,
-        surface: HostedRasterSurface(
+        host: NativeRasterHost(
           surfaceSize: .init(width: 20, height: 4), appearance: .fallback, onFrame: { _ in }))
     }
   }

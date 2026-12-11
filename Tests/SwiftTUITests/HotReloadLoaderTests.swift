@@ -110,10 +110,10 @@
       try fixture.image(1)
       let first = try #require(try fixture.loader.loadPending())
       let session = HotReloadSession(content: first)
-      let surface = RecordingPresentationSurface(surfaceSize: .init(width: 40, height: 6))
+      let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 40, height: 6))
       let identity = Identity(components: ["LoadedRoot"])
       let loop = RunLoop(
-        rootIdentity: identity, presentationSurface: surface,
+        rootIdentity: identity, host: surface,
         terminalInputReader: InjectedTerminalInputReader(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
         focusTracker: FocusTracker(invalidationIdentities: [identity]),

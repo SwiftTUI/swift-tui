@@ -477,7 +477,7 @@ struct AccessibilityRuntimePolicyTests {
     #expect(anchor.y >= node.rect.origin.y && anchor.y < node.rect.maxY)
     #expect(terminal.movedCursorPoints.last == anchor)
     #expect(
-      TerminalHostEscapeSequences.cursor(to: .init(x: offset, y: offset))
+      TerminalEscapeSequences.cursor(to: .init(x: offset, y: offset))
         == "\u{1B}[\(offset == Int.max ? Int.max : 1);\(offset == Int.max ? Int.max : 1)H")
   }
 
@@ -600,10 +600,10 @@ struct AccessibilityRuntimePolicyTests {
     #expect(!(terminal.latestSurface?.lines.joined(separator: "\n").contains("bc_") ?? false))
   }
 
-  @Test("run loop prefers semantic host-frame surface over raster damage surface")
-  func runLoopPrefersSemanticHostFrameSurfaceOverRasterDamageSurface() throws {
-    let surface = SemanticHostFrameDispatchSurface()
-    let rootIdentity = testIdentity("SemanticHostFrameDispatchRoot")
+  @Test("run loop prefers the semantic frame host over the raster damage host")
+  func runLoopPrefersSemanticFrameHostOverRasterDamageHost() throws {
+    let surface = SemanticFrameDispatchHost()
+    let rootIdentity = testIdentity("SemanticFrameDispatchRoot")
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = semanticHostFrameDispatchRunLoop(
       rootIdentity: rootIdentity,
@@ -635,7 +635,7 @@ struct AccessibilityRuntimePolicyTests {
     #expect(hasContiguousSequences)
   }
 
-  @Test("run loop accepts semantic host-frame surfaces without terminal obligations")
+  @Test("run loop accepts semantic frame hosts without terminal obligations")
   func runLoopAcceptsSemanticOnlyHostFrameSurface() throws {
     let surface = SemanticOnlyHostFrameSurface()
     let rootIdentity = testIdentity("SemanticOnlyRoot")
@@ -647,7 +647,7 @@ struct AccessibilityRuntimePolicyTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop<Int, SemanticOnlyStateView>(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: CursorFocusTestInputReader(),
       signalReader: CursorFocusTestSignalReader(),
       scheduler: FrameScheduler(),
@@ -661,9 +661,9 @@ struct AccessibilityRuntimePolicyTests {
     )
     let erasedSurface: AnyObject = surface
 
-    #expect(!(erasedSurface is any PresentationSurface))
-    #expect(!(erasedSurface is any RasterPresentationSurface))
-    #expect(!(erasedSurface is any TerminalCommandPresentationSurface))
+    #expect(!(erasedSurface is any TerminalHost))
+    #expect(!(erasedSurface is any RasterHost))
+    #expect(!(erasedSurface is any TerminalCommandHost))
 
     stateContainer.invalidator = runLoop.scheduler
     focusTracker.invalidator = runLoop.scheduler
@@ -692,12 +692,12 @@ struct AccessibilityRuntimePolicyTests {
 @MainActor
 private func semanticHostFrameDispatchRunLoop(
   rootIdentity: Identity,
-  surface: SemanticHostFrameDispatchSurface,
+  surface: SemanticFrameDispatchHost,
   focusTracker: FocusTracker
-) -> RunLoop<Int, SemanticHostFrameButtonView> {
+) -> RunLoop<Int, SemanticFrameButtonView> {
   RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: surface,
+    host: surface,
     terminalInputReader: CursorFocusTestInputReader(),
     signalReader: CursorFocusTestSignalReader(),
     scheduler: FrameScheduler(),
@@ -706,12 +706,12 @@ private func semanticHostFrameDispatchRunLoop(
     runtimeConfiguration: .default,
     proposal: .init(width: surface.surfaceSize.width, height: surface.surfaceSize.height),
     viewBuilder: ScopedMapper { _ in
-      SemanticHostFrameButtonView()
+      SemanticFrameButtonView()
     }
   )
 }
 
-private struct SemanticHostFrameButtonView: View {
+private struct SemanticFrameButtonView: View {
   var body: some View {
     Button("Run") {}
       .id(testIdentity("SemanticHostButton"))
@@ -743,7 +743,7 @@ private func cursorFocusRunLoop<Content: View>(
 
   let runLoop = RunLoop<Int, Content>(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     terminalInputReader: CursorFocusTestInputReader(),
     signalReader: CursorFocusTestSignalReader(),
     scheduler: FrameScheduler(),
@@ -757,8 +757,8 @@ private func cursorFocusRunLoop<Content: View>(
   return runLoop
 }
 
-private final class CursorFocusTestTerminalHost: PresentationSurface,
-  DamageAwarePresentationSurface, TerminalCursorFocusPresentationSurface
+private final class CursorFocusTestTerminalHost: TerminalHost,
+  DamageAwareHost, TerminalCursorFocusHost
 {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile
@@ -787,9 +787,9 @@ private final class CursorFocusTestTerminalHost: PresentationSurface,
   func moveCursor(to point: CellPoint) throws { movedCursorPoints.append(point) }
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     latestSurface = surface
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: surface.lines.count,
       cellsChanged: 0
@@ -800,7 +800,7 @@ private final class CursorFocusTestTerminalHost: PresentationSurface,
   func present(
     _ surface: RasterSurface,
     damage _: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     try present(surface)
   }
 }
@@ -811,14 +811,14 @@ private final class CursorFocusTestInputReader: TerminalInputReading {
   }
 }
 
-private final class SemanticHostFrameDispatchSurface:
-  PresentationSurface, DamageAwarePresentationSurface, SemanticHostFramePresentationSurface
+private final class SemanticFrameDispatchHost:
+  TerminalHost, DamageAwareHost, SemanticFrameHost
 {
   let surfaceSize = CellSize(width: 24, height: 6)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
   let semanticHostFrameCapabilities: SemanticHostFrameCapabilities = []
-  private(set) var semanticFrames: [SemanticHostFrame] = []
+  private(set) var semanticFrames: [SemanticFrame] = []
   private(set) var rasterOnlyPresentations = 0
   private(set) var rasterDamagePresentations = 0
 
@@ -829,9 +829,9 @@ private final class SemanticHostFrameDispatchSurface:
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     rasterOnlyPresentations += 1
-    return TerminalPresentationMetrics.rasterHostMetrics(
+    return HostOutputMetrics.rasterHostMetrics(
       for: surface,
       damage: nil
     )
@@ -841,18 +841,18 @@ private final class SemanticHostFrameDispatchSurface:
   func present(
     _ surface: RasterSurface,
     damage: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     rasterDamagePresentations += 1
-    return TerminalPresentationMetrics.rasterHostMetrics(
+    return HostOutputMetrics.rasterHostMetrics(
       for: surface,
       damage: damage
     )
   }
 
   @discardableResult
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     semanticFrames.append(frame)
-    return TerminalPresentationMetrics.rasterHostMetrics(
+    return HostOutputMetrics.rasterHostMetrics(
       for: frame.raster,
       damage: frame.rasterDamage
     )
@@ -860,18 +860,18 @@ private final class SemanticHostFrameDispatchSurface:
 }
 
 private final class SemanticOnlyHostFrameSurface:
-  PresentationSurfaceMetricsProvider, SemanticHostFramePresentationSurface
+  HostMetricsProvider, SemanticFrameHost
 {
   let surfaceSize = CellSize(width: 24, height: 6)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
   let semanticHostFrameCapabilities: SemanticHostFrameCapabilities = .standard
-  private(set) var frames: [SemanticHostFrame] = []
+  private(set) var frames: [SemanticFrame] = []
 
   @discardableResult
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     frames.append(frame)
-    return TerminalPresentationMetrics.rasterHostMetrics(
+    return HostOutputMetrics.rasterHostMetrics(
       for: frame.raster,
       damage: frame.rasterDamage
     )
@@ -1062,8 +1062,8 @@ struct AccessibilityActionRuntimeTests {
 
   @Test("Rejected and no-op correlated requests still publish an acknowledgement")
   func actionAcknowledgements() throws {
-    let surface = SemanticHostFrameDispatchSurface()
-    let root = testIdentity("SemanticHostFrameDispatchRoot")
+    let surface = SemanticFrameDispatchHost()
+    let root = testIdentity("SemanticFrameDispatchRoot")
     let focus = FocusTracker(invalidationIdentities: [root])
     let loop = semanticHostFrameDispatchRunLoop(
       rootIdentity: root, surface: surface, focusTracker: focus)
@@ -1102,11 +1102,11 @@ struct AccessibilityActionRuntimeTests {
         text = $0
         writes += 1
       })
-    let surface = SemanticHostFrameDispatchSurface()
+    let surface = SemanticFrameDispatchHost()
     let root = testIdentity("SecureSelectionRoot")
     let focus = FocusTracker(invalidationIdentities: [root])
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: CursorFocusTestInputReader(),
       signalReader: CursorFocusTestSignalReader(), scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),

@@ -130,7 +130,7 @@ private final class PacingHarness: FrameDiagnosticSink {
     let size = CellSize(width: 24, height: 4)
     loop = RunLoop(
       rootIdentity: root,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: size),
+      host: FrameRecordingTerminalHost(surfaceSize: size),
       inputReader: PacingInputReader(), signalReader: PacingSignalReader(),
       scheduler: scheduler, stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),

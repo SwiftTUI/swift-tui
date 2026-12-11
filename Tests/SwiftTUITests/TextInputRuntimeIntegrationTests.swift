@@ -590,7 +590,7 @@ private func makeTextInputRunLoop<V: View>(
   let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: host,
+    host: host,
     terminalInputReader: TextInputRuntimeInputReader(),
     signalReader: TextInputRuntimeSignalReader(),
     scheduler: FrameScheduler(),
@@ -623,9 +623,9 @@ private func surfaceText(_ host: TextInputRuntimeTerminalHost) -> String {
   host.latestSurface?.lines.joined(separator: "\n") ?? ""
 }
 
-private final class TextInputRuntimeTerminalHost: PresentationSurface,
-  ClipboardWritingPresentationSurface, ClipboardReadingPresentationSurface,
-  TerminalCursorFocusPresentationSurface
+private final class TextInputRuntimeTerminalHost: TerminalHost,
+  ClipboardWritingHost, ClipboardReadingHost,
+  TerminalCursorFocusHost
 {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile
@@ -670,9 +670,9 @@ private final class TextInputRuntimeTerminalHost: PresentationSurface,
   }
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     latestSurface = surface
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: surface.lines.count,
       cellsChanged: 0
@@ -680,9 +680,9 @@ private final class TextInputRuntimeTerminalHost: PresentationSurface,
   }
 }
 
-extension TextInputRuntimeTerminalHost: DamageAwarePresentationSurface {
+extension TextInputRuntimeTerminalHost: DamageAwareHost {
   func present(_ surface: RasterSurface, damage _: PresentationDamage?) throws
-    -> TerminalPresentationMetrics
+    -> HostOutputMetrics
   {
     try present(surface)
   }

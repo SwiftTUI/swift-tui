@@ -13,7 +13,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     package var hotReloadLoader: HotReloadLoader?
     package var hotReloadLoadRequested = false
   #endif
-  package let presentationSurface: any PresentationSurfaceMetricsProvider
+  package let host: any HostMetricsProvider
   package let terminalInputReader: any TerminalInputReading
   package let signalReader: (any SignalReading)?
   package lazy var momentumDeadline = scheduler.makeDeadlineHandle()
@@ -189,12 +189,12 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// forced tail that is genuinely visual-only and superseded is dropped,
   /// itself bounded by `progress_starvation`).
   package static var maxConsecutivePreStartCancels: Int { 2 }
-  package var nextSemanticHostFrameSequence: UInt64 = 0
+  package var nextSemanticFrameSequence: UInt64 = 0
   /// Whether the terminal cursor focus policy's last write showed the
   /// hardware cursor, so the default policy hides only a cursor it showed.
   package var terminalCursorFocusShowsCursor = false
   /// The acknowledgement of the last correlated accessibility request, stamped
-  /// on every presented semantic host frame. Scoped to one host geometry
+  /// on every presented semantic frame. Scoped to one host geometry
   /// session: `reconcileHostGeometry(_:)` clears it when the session changes.
   package var latestAccessibilityActionResponse: AccessibilityActionResponse?
   /// The control whose text a host input method currently marks as composing.
@@ -295,7 +295,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package init(
     rootIdentity: Identity,
     renderer: DefaultRenderer,
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -314,7 +314,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     self.renderer = renderer
     // A host surface never receives more cells than it has (STUI-796).
     renderer.boundRasterSurfaceToProposal()
-    self.presentationSurface = presentationSurface
+    self.host = host
     self.terminalInputReader = terminalInputReader
     self.signalReader = signalReader
     self.scheduler = scheduler
@@ -526,8 +526,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     observationBridge.attachInvalidator(scheduler)
 
     let usesRawTerminalMode = runtimeConfiguration.output == .tui
-    let terminalCommandSurface =
-      presentationSurface as? any TerminalCommandPresentationSurface
+    let terminalCommandHost =
+      host as? any TerminalCommandHost
     // Installed before raw-mode entry can throw, so a failed entry retires the
     // session too. A surface whose entry failed rolls back its own partial
     // state and is not asked to leave a mode it never entered.
@@ -538,14 +538,14 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
       lifecycleCoordinator.shutdown()
       deactivateTerminalHandoffSession()
       if enteredRawTerminalMode {
-        try? terminalCommandSurface?.disableRawMode()
+        try? terminalCommandHost?.disableRawMode()
       }
     }
     if usesRawTerminalMode {
-      try terminalCommandSurface?.enableRawMode()
+      try terminalCommandHost?.enableRawMode()
       enteredRawTerminalMode = true
       synchronizeInputCapabilities()
-      if terminalCommandSurface != nil {
+      if terminalCommandHost != nil {
         activateTerminalHandoffSession()
       }
     }
@@ -599,7 +599,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   }
 
   package func synchronizeInputCapabilities() {
-    guard let provider = presentationSurface as? any TerminalInputCapabilityProviding,
+    guard let provider = host as? any TerminalInputCapabilityProviding,
       let configurableReader = terminalInputReader as? any TerminalInputCapabilityConfiguring
     else {
       return

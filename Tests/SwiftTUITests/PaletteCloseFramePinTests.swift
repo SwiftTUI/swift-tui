@@ -152,7 +152,7 @@ private struct PaletteCycleObservation {
 
 @MainActor
 private final class PaletteClosePinHarness {
-  private let terminal: RecordingPresentationSurface
+  private let terminal: FrameRecordingTerminalHost
   private let runLoop: RunLoop<Int, PaletteClosePinRoot>
   private let scheduler: FrameScheduler
   private let diagnosticsRecorder: ResolveWorkRecorder
@@ -162,7 +162,7 @@ private final class PaletteClosePinHarness {
 
   init(rowCount: Int) throws {
     let terminalSize = CellSize(width: 72, height: 40)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity("PaletteClosePinRoot")
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -171,7 +171,7 @@ private final class PaletteClosePinHarness {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: PaletteClosePinInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: scheduler,

@@ -2,17 +2,17 @@ import SwiftTUICore
 
 /// One layout and semantic graph, presented to the terminal and its browser companion.
 /// Owned by the scene's main-actor runtime, like POSIXTerminalHost itself.
-package final class SharedSceneSurface: HostGeometryPresentationSurface,
-  SemanticHostFramePresentationSurface, TerminalCommandPresentationSurface,
-  TerminalCursorFocusPresentationSurface, TerminalInputCapabilityProviding,
-  ClipboardWritingPresentationSurface, ClipboardReadingPresentationSurface,
+package final class SharedSceneHost: LayoutConfigurationHost,
+  SemanticFrameHost, TerminalCommandHost,
+  TerminalCursorFocusHost, TerminalInputCapabilityProviding,
+  ClipboardWritingHost, ClipboardReadingHost,
   TerminalReaderResponseReceiving
 {
-  package let terminal: any PresentationSurfaceMetricsProvider
+  package let terminal: any HostMetricsProvider
   package private(set) var terminalIsAttached: Bool
   private let toleratesTerminalDetach: Bool
   private var rawModeRequested = false
-  private var browser: (any SemanticHostFramePresentationSurface)?
+  private var browser: (any SemanticFrameHost)?
   private var browserIsConnected: () -> Bool = { false }
   private var lastGrid: CellSize?
   private var lastParagraphSpacing: Int?
@@ -20,7 +20,7 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
   private var repaintTerminal = true
 
   package init(
-    terminal: any PresentationSurfaceMetricsProvider,
+    terminal: any HostMetricsProvider,
     terminalIsAttached: Bool,
     toleratesTerminalDetach: Bool = false
   ) {
@@ -30,10 +30,10 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
   }
 
   package func attachBrowser(
-    _ surface: any SemanticHostFramePresentationSurface,
+    _ host: any SemanticFrameHost,
     isConnected: @escaping () -> Bool
   ) {
-    browser = surface
+    browser = host
     browserIsConnected = isConnected
   }
 
@@ -51,8 +51,8 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
     repaintTerminal = true
   }
 
-  private var terminalCommands: (any TerminalCommandPresentationSurface)? {
-    terminal as? any TerminalCommandPresentationSurface
+  private var terminalCommands: (any TerminalCommandHost)? {
+    terminal as? any TerminalCommandHost
   }
 
   package var surfaceSize: CellSize { captureHostLayoutConfiguration().size }
@@ -130,9 +130,9 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
   }
 
   package func withCursorFocus(
-    at point: CellPoint?, presenting frame: () throws -> PresentationMetrics
-  ) throws -> PresentationMetrics {
-    if terminalIsAttached, let target = terminal as? any TerminalCursorFocusPresentationSurface {
+    at point: CellPoint?, presenting frame: () throws -> HostOutputMetrics
+  ) throws -> HostOutputMetrics {
+    if terminalIsAttached, let target = terminal as? any TerminalCursorFocusHost {
       return try target.withCursorFocus(at: point, presenting: frame)
     }
     let metrics = try frame()
@@ -141,8 +141,8 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
   }
 
   @discardableResult
-  package func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
-    var metrics = PresentationMetrics.rasterHostMetrics(
+  package func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
+    var metrics = HostOutputMetrics.rasterHostMetrics(
       for: frame.raster, damage: frame.rasterDamage)
     if browserIsConnected(), let browser {
       // A companion transport can disconnect between its connection check and
@@ -150,20 +150,20 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
       if let remoteMetrics = try? browser.present(frame) { metrics = remoteMetrics }
     }
     guard terminalIsAttached else {
-      if let reader = terminal as? TerminalReaderSurface {
+      if let reader = terminal as? TerminalReaderHost {
         _ = try reader.present(frame, terminalAttached: false)
       }
       return metrics
     }
     do {
-      if let target = terminal as? any SemanticHostFramePresentationSurface {
+      if let target = terminal as? any SemanticFrameHost {
         var terminalFrame = frame
         if repaintTerminal { terminalFrame.rasterDamage = nil }
         metrics = try target.present(terminalFrame)
-      } else if let target = terminal as? any DamageAwarePresentationSurface {
+      } else if let target = terminal as? any DamageAwareHost {
         metrics = try target.present(
           frame.raster, damage: repaintTerminal ? nil : frame.rasterDamage)
-      } else if let target = terminal as? any RasterPresentationSurface {
+      } else if let target = terminal as? any RasterHost {
         metrics = try target.present(frame.raster)
       }
       repaintTerminal = false
@@ -182,15 +182,15 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
   @MainActor @discardableResult
   package func writeClipboard(_ text: String) throws -> Bool {
     if InputDispatchContext.origin == .terminal,
-      let reader = terminal as? TerminalReaderSurface, reader.externalReaderOutput != nil
+      let reader = terminal as? TerminalReaderHost, reader.externalReaderOutput != nil
     {
       return try reader.writeClipboard(text)
     }
     if InputDispatchContext.origin == .browser || !terminalIsAttached {
-      return try (browser as? any ClipboardWritingPresentationSurface)?.writeClipboard(text)
+      return try (browser as? any ClipboardWritingHost)?.writeClipboard(text)
         ?? false
     }
-    return try (terminal as? any ClipboardWritingPresentationSurface)?.writeClipboard(text) ?? false
+    return try (terminal as? any ClipboardWritingHost)?.writeClipboard(text) ?? false
   }
 
   @MainActor
@@ -199,11 +199,11 @@ package final class SharedSceneSurface: HostGeometryPresentationSurface,
     // on behalf of an attached browser or a task launched by its input.
     guard InputDispatchContext.origin != .browser else { return nil }
     if InputDispatchContext.origin == .terminal,
-      let reader = terminal as? TerminalReaderSurface, reader.externalReaderOutput != nil
+      let reader = terminal as? TerminalReaderHost, reader.externalReaderOutput != nil
     {
       return try reader.readClipboard()
     }
     guard terminalIsAttached else { return nil }
-    return try (terminal as? any ClipboardReadingPresentationSurface)?.readClipboard()
+    return try (terminal as? any ClipboardReadingHost)?.readClipboard()
   }
 }

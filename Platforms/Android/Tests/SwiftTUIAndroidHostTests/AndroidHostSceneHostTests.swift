@@ -16,7 +16,7 @@
 
     // Touch is Android's scrolling paradigm, so the declaration is live from
     // construction — not only after the first layout reports cell metrics.
-    #expect(host.surface.pointerInputCapabilities.supportsScrollPanning)
+    #expect(host.rasterHost.pointerInputCapabilities.supportsScrollPanning)
 
     host.resize(
       columns: 120,
@@ -27,12 +27,12 @@
 
     #expect(host.surfaceSize == CellSize(width: 120, height: 40))
     #expect(host.cellPixelSize == PixelSize(width: 9, height: 18))
-    #expect(host.surface.surfaceSize == CellSize(width: 120, height: 40))
-    #expect(host.surface.graphicsCapabilities.cellPixelSize == PixelSize(width: 9, height: 18))
-    #expect(host.surface.pointerInputCapabilities.supportsSubCellLocation)
-    #expect(host.surface.pointerInputCapabilities.supportsHover)
-    #expect(host.surface.pointerInputCapabilities.supportsPreciseScroll)
-    #expect(host.surface.pointerInputCapabilities.supportsScrollPanning)
+    #expect(host.rasterHost.surfaceSize == CellSize(width: 120, height: 40))
+    #expect(host.rasterHost.graphicsCapabilities.cellPixelSize == PixelSize(width: 9, height: 18))
+    #expect(host.rasterHost.pointerInputCapabilities.supportsSubCellLocation)
+    #expect(host.rasterHost.pointerInputCapabilities.supportsHover)
+    #expect(host.rasterHost.pointerInputCapabilities.supportsPreciseScroll)
+    #expect(host.rasterHost.pointerInputCapabilities.supportsScrollPanning)
 
     for (columns, rows) in [(1025, 1), (257, 256), (Int.max, Int.max)] {
       host.resize(columns: columns, rows: rows, cellPixelWidth: 9, cellPixelHeight: 18)
@@ -107,8 +107,8 @@
     }
     #expect(host.declareCapabilities(json: "{\"acceptsDeltaFrames\":true}"))
 
-    _ = try host.surface.present(
-      SemanticHostFrame(
+    _ = try host.rasterHost.present(
+      SemanticFrame(
         sequence: 7,
         raster: RasterSurface(size: .init(width: 2, height: 1), lines: ["OK"]),
         semantics: .init(),
@@ -165,7 +165,7 @@
     }
 
     swift_tui_android_start(handle)
-    _ = await host.surface.waitForFrame { frame in
+    _ = await host.rasterHost.waitForFrame { frame in
       rasterText(in: frame).contains("Android")
     }
     await Task.yield()
@@ -210,8 +210,8 @@
     // gets web-surface bytes — full ones.
     #expect(host.declareCapabilities(json: "{\"acceptsDeltaFrames\":false}"))
 
-    _ = try host.surface.present(
-      SemanticHostFrame(
+    _ = try host.rasterHost.present(
+      SemanticFrame(
         sequence: 7,
         raster: RasterSurface(size: CellSize(width: 2, height: 1), lines: ["OK"]),
         semantics: SemanticSnapshot(),
@@ -265,8 +265,8 @@
       lines: [String],
       damageRow: Int?
     ) throws {
-      _ = try host.surface.present(
-        SemanticHostFrame(
+      _ = try host.rasterHost.present(
+        SemanticFrame(
           sequence: sequence,
           raster: RasterSurface(size: CellSize(width: 2, height: 2), lines: lines),
           semantics: SemanticSnapshot(),
@@ -336,8 +336,8 @@
       character: Character,
       damage: PresentationDamage?
     ) throws {
-      _ = try host.surface.present(
-        SemanticHostFrame(
+      _ = try host.rasterHost.present(
+        SemanticFrame(
           sequence: sequence,
           raster: RasterSurface(
             size: CellSize(width: 1, height: 1),
@@ -409,7 +409,7 @@
 
     swift_tui_android_start(handle)
 
-    let frame = await host.surface.waitForFrame { frame in
+    let frame = await host.rasterHost.waitForFrame { frame in
       rasterText(in: frame).contains("Android")
     }
     #expect(frame.sequence == 0)
@@ -447,7 +447,7 @@
       cellPixelHeight: 18
     )
 
-    let initial = await host.surface.waitForFrame { frame in
+    let initial = await host.rasterHost.waitForFrame { frame in
       rasterText(in: frame).contains("LOGO pane")
     }
     let counterRegion = try #require(
@@ -463,7 +463,7 @@
 
     host.sendInput(sgrPrimaryTapBytes(at: tapCell))
 
-    _ = await host.surface.waitForFrame { frame in
+    _ = await host.rasterHost.waitForFrame { frame in
       frame.sequence > initial.sequence && rasterText(in: frame).contains("COUNTER pane")
     }
   }
@@ -477,8 +477,8 @@
       swift_tui_android_destroy(handle)
     }
 
-    _ = try host.surface.present(
-      SemanticHostFrame(
+    _ = try host.rasterHost.present(
+      SemanticFrame(
         sequence: 7,
         raster: RasterSurface(size: CellSize(width: 2, height: 1), lines: ["OK"]),
         semantics: SemanticSnapshot(),
@@ -512,7 +512,7 @@
     #expect((unsafe host.copyPendingClipboardText(to: nil, capacity: 0)) == 0)
 
     // The running app asks the host to place text on the clipboard.
-    _ = try host.surface.writeClipboard("hello clipboard")
+    _ = try host.rasterHost.writeClipboard("hello clipboard")
 
     let expected = Array("hello clipboard".utf8)
     let required = unsafe host.copyPendingClipboardText(to: nil, capacity: 0)
@@ -533,7 +533,7 @@
   @Test
   func android_host_clipboard_size_query_does_not_drain() throws {
     let host = try AndroidHostSceneHost(app: AndroidHostTestApp())
-    _ = try host.surface.writeClipboard("keep me")
+    _ = try host.rasterHost.writeClipboard("keep me")
     let expected = Array("keep me".utf8)
 
     // An undersized buffer is a size query and must not drain.
@@ -554,7 +554,7 @@
       swift_tui_android_destroy(handle)
     }
 
-    _ = try host.surface.writeClipboard("via abi")
+    _ = try host.rasterHost.writeClipboard("via abi")
     let expected = Array("via abi".utf8)
 
     let required = swift_tui_android_copy_clipboard_text(handle, nil, 0)
@@ -578,9 +578,9 @@
     let host = try AndroidHostSceneHost(app: AndroidHostTestApp())
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == nil)
 
-    #expect(try host.surface.writeClipboard("secret"))
+    #expect(try host.rasterHost.writeClipboard("secret"))
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == 6)
-    #expect(try host.surface.writeClipboard(""))
+    #expect(try host.rasterHost.writeClipboard(""))
 
     // The empty write is what is pending now: 0 bytes, not "nothing".
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == 0)
@@ -602,7 +602,7 @@
     let host = try AndroidHostSceneHost(app: AndroidHostTestApp())
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == nil)
 
-    #expect(try host.surface.writeClipboard(""))
+    #expect(try host.rasterHost.writeClipboard(""))
     // A size query reports the empty write without draining it.
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == 0)
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == 0)
@@ -627,7 +627,7 @@
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == nil)
 
     // A later non-empty write still flows through the same slot.
-    #expect(try host.surface.writeClipboard("next"))
+    #expect(try host.rasterHost.writeClipboard("next"))
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == 4)
   }
 
@@ -639,14 +639,14 @@
   func android_host_refuses_an_empty_clipboard_write_until_the_client_takes() throws {
     let host = try AndroidHostSceneHost(app: AndroidHostTestApp())
 
-    #expect(try host.surface.writeClipboard("") == false)
-    #expect(try host.surface.writeClipboard("kept"))
-    #expect(try host.surface.writeClipboard("") == false)
+    #expect(try host.rasterHost.writeClipboard("") == false)
+    #expect(try host.rasterHost.writeClipboard("kept"))
+    #expect(try host.rasterHost.writeClipboard("") == false)
     #expect((unsafe host.copyPendingClipboardText(to: nil, capacity: 0)) == 4)
 
     // The first take is the declaration; it leaves the pending text alone.
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == 4)
-    #expect(try host.surface.writeClipboard(""))
+    #expect(try host.rasterHost.writeClipboard(""))
     #expect((unsafe host.takePendingClipboardText(to: nil, capacity: 0)) == 0)
   }
 
@@ -664,7 +664,7 @@
     #expect(swift_tui_android_take_clipboard_text(handle &+ 1_000_000, nil, 0) == -1)
 
     // Non-empty text keeps the size/copy convention of the 1.0 operation.
-    #expect(try host.surface.writeClipboard("héllo\nwörld"))
+    #expect(try host.rasterHost.writeClipboard("héllo\nwörld"))
     let expected = Array("héllo\nwörld".utf8)
     #expect(swift_tui_android_take_clipboard_text(handle, nil, 0) == Int32(expected.count))
     var bytes = [UInt8](repeating: 0xA5, count: expected.count)
@@ -684,8 +684,8 @@
 
     // A non-empty write followed by an empty one before the drain delivers the
     // empty value; a negative capacity is a zero capacity.
-    #expect(try host.surface.writeClipboard("stale"))
-    #expect(try host.surface.writeClipboard(""))
+    #expect(try host.rasterHost.writeClipboard("stale"))
+    #expect(try host.rasterHost.writeClipboard(""))
     #expect(swift_tui_android_take_clipboard_text(handle, nil, 0) == 0)
     #expect(swift_tui_android_copy_clipboard_text(handle, nil, 0) == 0)
     var byte: UInt8 = 0xA5
@@ -698,12 +698,12 @@
 
     // A write still pending when the handle is destroyed, and one that arrives
     // afterwards, are unreachable: nothing escapes a disposed host.
-    #expect(try host.surface.writeClipboard("pending at destroy"))
+    #expect(try host.rasterHost.writeClipboard("pending at destroy"))
     swift_tui_android_destroy(handle)
     destroyed = true
     #expect(swift_tui_android_take_clipboard_text(handle, nil, 0) == -1)
     #expect(swift_tui_android_copy_clipboard_text(handle, nil, 0) == 0)
-    #expect(try host.surface.writeClipboard("after destroy"))
+    #expect(try host.rasterHost.writeClipboard("after destroy"))
     #expect(swift_tui_android_take_clipboard_text(handle, nil, 0) == -1)
     #expect(swift_tui_android_copy_clipboard_text(handle, nil, 0) == 0)
   }
@@ -730,7 +730,7 @@
 
     // Interleaving a tick must not disturb normal frame production.
     _ = swift_tui_android_tick(handle)
-    let frame = await host.surface.waitForFrame { frame in
+    let frame = await host.rasterHost.waitForFrame { frame in
       rasterText(in: frame).contains("Android")
     }
     #expect(frame.sequence == 0)
@@ -781,7 +781,7 @@
   }
 
   private func rasterText(
-    in frame: SemanticHostFrame
+    in frame: SemanticFrame
   ) -> String {
     frame.raster.lines.joined(separator: "\n")
   }

@@ -228,7 +228,7 @@ struct TSVFileSinkTests {
         inputEventsQueuedDuringRenderSuspension: 0,
         dropEligibilityBlockers: [],
         completedFrameDropDecision: nil,
-        presentationMetrics: PresentationMetrics(),
+        hostOutputMetrics: HostOutputMetrics(),
         presentationDuration: .zero
       )
     )

@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-/// The host-neutral **serialization seam** for a ``SemanticHostFrame``.
+/// The host-neutral **serialization seam** for a ``SemanticFrame``.
 ///
 /// Non-terminal hosts (WASI/WebHost, Android) serialize a committed frame
 /// into the converged web-surface wire (`WebSurfaceFrameEncoder`; the legacy
@@ -12,7 +12,7 @@ import SwiftTUICore
 /// targets, named coordinate spaces, accessibility warnings) are
 /// routing/diagnostic data that hosts do not serialize.
 ///
-/// Historically each host's encoder reached into `SemanticHostFrame`/
+/// Historically each host's encoder reached into `SemanticFrame`/
 /// `SemanticSnapshot` independently, so a field added to the host contract
 /// had to be wired into two encoders by hand — and a forgotten one silently
 /// dropped data on one host with no compile error. `HostFrameProjection` is
@@ -53,7 +53,7 @@ package struct HostFrameProjection: Equatable, Sendable {
 
   /// Projects `frame` for host serialization. The single seam through which both
   /// host encoders read frame/semantic data.
-  package init(_ frame: SemanticHostFrame) {
+  package init(_ frame: SemanticFrame) {
     hostGeometryStamp = frame.hostGeometryStamp
     sequence = frame.sequence
     raster = frame.raster
@@ -64,7 +64,7 @@ package struct HostFrameProjection: Equatable, Sendable {
   }
 }
 
-extension SemanticHostFrame {
+extension SemanticFrame {
   /// The host serialization projection of this frame. See ``HostFrameProjection``.
   package var hostProjection: HostFrameProjection {
     HostFrameProjection(self)

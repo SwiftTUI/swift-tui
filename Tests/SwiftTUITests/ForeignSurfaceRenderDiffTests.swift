@@ -12,16 +12,16 @@ struct ForeignSurfaceRenderDiffTests {
   @Test("scrolling foreign grids stay within the presentation byte budget")
   func scrollingGridByteBudget() throws {
     let host = try presentFrames(count: 64, delay: 0)
-    #expect(host.presentationMetrics.count == 64)
-    #expect(host.presentationMetrics.contains { $0.strategy == .incremental })
+    #expect(host.hostOutputMetrics.count == 64)
+    #expect(host.hostOutputMetrics.contains { $0.strategy == .incremental })
     #expect(host.bytesEmittedToTerminal < 200_000)
   }
 
   @Test("50ms presentation latency preserves incremental foreign surface commits")
   func latencyInjectedPresentationPreservesIncrementalCommitShape() throws {
     let host = try presentFrames(count: 24, delay: 0.050)
-    let incremental = host.presentationMetrics.filter { $0.strategy == .incremental }
-    #expect(host.presentationMetrics.count == 24)
+    let incremental = host.hostOutputMetrics.filter { $0.strategy == .incremental }
+    #expect(host.hostOutputMetrics.count == 24)
     #expect(!incremental.isEmpty)
     #expect(incremental.allSatisfy { $0.linesTouched <= 24 })
     #expect(host.bytesEmittedToTerminal < 80_000)
@@ -52,11 +52,11 @@ private struct ScrollingPayload: ForeignSurfacePayload {
   let grid: ForeignGrid
 }
 
-private final class ByteCountingTerminalHost: PresentationSurface {
+private final class ByteCountingTerminalHost: TerminalHost {
   var surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance = .fallback
-  private(set) var presentationMetrics: [TerminalPresentationMetrics] = []
+  private(set) var hostOutputMetrics: [HostOutputMetrics] = []
   private(set) var outOfBandBytes = 0
   private var previousSurface: RasterSurface?
   private let artificialPresentationDelay: TimeInterval
@@ -72,7 +72,7 @@ private final class ByteCountingTerminalHost: PresentationSurface {
   }
 
   var bytesEmittedToTerminal: Int {
-    outOfBandBytes + presentationMetrics.map(\.bytesWritten).reduce(0, +)
+    outOfBandBytes + hostOutputMetrics.map(\.bytesWritten).reduce(0, +)
   }
 
   func enableRawMode() throws {}
@@ -81,7 +81,7 @@ private final class ByteCountingTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     if artificialPresentationDelay > 0 {
       Thread.sleep(forTimeInterval: artificialPresentationDelay)
     }
@@ -93,7 +93,7 @@ private final class ByteCountingTerminalHost: PresentationSurface {
       currentSurface: surface
     )
     let metrics = metrics(for: plan, surface: surface)
-    presentationMetrics.append(metrics)
+    hostOutputMetrics.append(metrics)
     previousSurface = surface
     return metrics
   }
@@ -105,11 +105,11 @@ private final class ByteCountingTerminalHost: PresentationSurface {
   private func metrics(
     for plan: TerminalPresentationPlan,
     surface: RasterSurface
-  ) -> TerminalPresentationMetrics {
+  ) -> HostOutputMetrics {
     let bytesWritten =
       switch plan.strategy {
       case .fullRepaint:
-        TerminalPresentationMetrics.fullRepaint(
+        HostOutputMetrics.fullRepaint(
           for: surface,
           capabilityProfile: capabilityProfile
         ).bytesWritten
@@ -121,7 +121,7 @@ private final class ByteCountingTerminalHost: PresentationSurface {
         }
       }
 
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: bytesWritten,
       linesTouched: plan.linesTouched,
       cellsChanged: plan.cellsChanged,

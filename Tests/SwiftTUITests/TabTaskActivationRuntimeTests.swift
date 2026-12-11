@@ -64,7 +64,7 @@ struct TabTaskActivationRuntimeTests {
     // with the behavior the test exists to prove.
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: TabTaskFixedMouseReader(
         events: [
           .mouse(.init(kind: .down(.primary), location: clickPoint)),
@@ -220,7 +220,7 @@ private final class TabTaskEmptySignalReader: SignalReading {
   }
 }
 
-private final class TabTaskRecordingHost: PresentationSurface {
+private final class TabTaskRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -238,7 +238,7 @@ private final class TabTaskRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     ).render(surface)

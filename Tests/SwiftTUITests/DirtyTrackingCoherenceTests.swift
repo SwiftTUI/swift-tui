@@ -16,7 +16,7 @@ struct DirtyTrackingCoherenceTests {
     )
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: DirtyTrackingHost(),
+      host: DirtyTrackingHost(),
       terminalInputReader: DirtyTrackingInputReader(),
       signalReader: DirtyTrackingSignalReader(),
       scheduler: scheduler,
@@ -99,7 +99,7 @@ extension SwiftTUIRuntime.RunLoop {
   }
 }
 
-private final class DirtyTrackingHost: PresentationSurface {
+private final class DirtyTrackingHost: TerminalHost {
   let surfaceSize = CellSize(width: 20, height: 4)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback

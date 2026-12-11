@@ -12,7 +12,7 @@ struct RunLoopSoundnessReportingTests {
   func skippedFrameReportsWithoutPresentation(ending: FrameEnding) throws {
     let restore = suppressInjectedViolation()
     defer { restore() }
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 2))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 20, height: 2))
     let loop = makeLoop(surface: surface)
     var issues: [RuntimeIssue] = []
     loop.runtimeIssueSink = RuntimeIssueSink { issues.append($0) }
@@ -113,7 +113,7 @@ struct RunLoopSoundnessReportingTests {
     input.finish()
     let loop = RunLoop(
       rootIdentity: identity,
-      presentationSurface: SoundnessShutdownSurface(),
+      host: SoundnessShutdownSurface(),
       terminalInputReader: input,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
@@ -130,13 +130,13 @@ struct RunLoopSoundnessReportingTests {
   }
 
   private func makeLoop(
-    surface: RecordingPresentationSurface = RecordingPresentationSurface(
+    surface: FrameRecordingTerminalHost = FrameRecordingTerminalHost(
       surfaceSize: .init(width: 20, height: 2))
   ) -> RunLoop<Int, Text> {
     let identity = testIdentity("SoundnessReporting")
     return RunLoop(
       rootIdentity: identity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
@@ -161,7 +161,7 @@ struct RunLoopSoundnessReportingTests {
   }
 }
 
-private final class SoundnessShutdownSurface: PresentationSurface {
+private final class SoundnessShutdownSurface: TerminalHost {
   let surfaceSize = CellSize(width: 20, height: 2)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
@@ -175,7 +175,7 @@ private final class SoundnessShutdownSurface: PresentationSurface {
   func write(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     .fullRepaint(for: surface, capabilityProfile: capabilityProfile)
   }
 }

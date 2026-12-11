@@ -5,7 +5,7 @@ import SwiftTUIViews
 }
 
 /// The host that owns a scene session.
-@_spi(Runners) public enum SceneSurface: Hashable, Sendable {
+@_spi(Runners) public enum SceneHostKind: Hashable, Sendable {
   case terminal, web, webSurface, ghosttyWeb
   case hosted(WindowIdentifier)
   case custom(String)
@@ -23,11 +23,11 @@ import SwiftTUIViews
 }
 
 @_spi(Runners) public final class SceneSessionResources {
-  @_spi(Runners) public let presentationSurface: any PresentationSurfaceMetricsProvider
+  @_spi(Runners) public let host: any HostMetricsProvider
   @_spi(Runners) public let terminalInputReader: any TerminalInputReading
   @_spi(Runners) public let signalReader: (any SignalReading)?
   @_spi(Runners) public let scheduler: any FrameScheduling
-  @_spi(Runners) public let sceneSurface: SceneSurface
+  @_spi(Runners) public let sceneHostKind: SceneHostKind
   @_spi(Runners) public let environmentValues: [String: String]
   @_spi(Runners) public let frameSink: (any FrameDiagnosticSink)?
   @_spi(Runners) public let progressProbe: RunLoopProgressProbe?
@@ -38,11 +38,11 @@ import SwiftTUIViews
     (@MainActor @Sendable (FocusPresentation) -> Void)?
 
   @_spi(Runners) public init(
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    sceneSurface: SceneSurface = .terminal,
+    sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
@@ -50,11 +50,11 @@ import SwiftTUIViews
     renderMode: RuntimeRenderMode?,
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
   ) {
-    self.presentationSurface = presentationSurface
+    self.host = host
     self.terminalInputReader = terminalInputReader
     self.signalReader = signalReader
     self.scheduler = scheduler
-    self.sceneSurface = sceneSurface
+    self.sceneHostKind = sceneHostKind
     self.environmentValues = environmentValues
     self.frameSink = frameSink
     self.progressProbe = progressProbe
@@ -65,11 +65,11 @@ import SwiftTUIViews
   }
 
   @_spi(Runners) public convenience init(
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    sceneSurface: SceneSurface = .terminal,
+    sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
@@ -77,11 +77,11 @@ import SwiftTUIViews
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
   ) {
     self.init(
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneSurface: sceneSurface,
+      sceneHostKind: sceneHostKind,
       environmentValues: environmentValues,
       frameSink: frameSink,
       progressProbe: progressProbe,
@@ -92,11 +92,11 @@ import SwiftTUIViews
   }
 
   @_spi(Runners) public convenience init(
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    sceneSurface: SceneSurface = .terminal,
+    sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
@@ -104,11 +104,11 @@ import SwiftTUIViews
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
   ) {
     self.init(
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneSurface: sceneSurface,
+      sceneHostKind: sceneHostKind,
       environmentValues: environmentValues,
       frameSink: frameSink,
       progressProbe: nil,
@@ -119,22 +119,22 @@ import SwiftTUIViews
   }
 
   @_spi(Runners) public convenience init(
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    sceneSurface: SceneSurface = .terminal,
+    sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
   ) {
     self.init(
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneSurface: sceneSurface,
+      sceneHostKind: sceneHostKind,
       environmentValues: environmentValues,
       frameSink: frameSink,
       progressProbe: nil,
@@ -145,11 +145,11 @@ import SwiftTUIViews
   }
 
   @_spi(Runners) public convenience init(
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    sceneSurface: SceneSurface = .terminal,
+    sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
@@ -157,13 +157,13 @@ import SwiftTUIViews
     renderMode: RuntimeRenderMode?,
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneSurface: sceneSurface,
+      sceneHostKind: sceneHostKind,
       environmentValues: environmentValues,
       frameSink: frameSink,
       progressProbe: progressProbe,
@@ -174,24 +174,24 @@ import SwiftTUIViews
   }
 
   @_spi(Runners) public convenience init(
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    sceneSurface: SceneSurface = .terminal,
+    sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
     runtimeConfiguration: RuntimeConfiguration = .default,
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneSurface: sceneSurface,
+      sceneHostKind: sceneHostKind,
       environmentValues: environmentValues,
       frameSink: frameSink,
       progressProbe: progressProbe,
@@ -202,24 +202,24 @@ import SwiftTUIViews
   }
 
   @_spi(Runners) public convenience init(
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    sceneSurface: SceneSurface = .terminal,
+    sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
     renderMode: RuntimeRenderMode?,
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneSurface: sceneSurface,
+      sceneHostKind: sceneHostKind,
       environmentValues: environmentValues,
       frameSink: frameSink,
       progressProbe: nil,
@@ -230,23 +230,23 @@ import SwiftTUIViews
   }
 
   @_spi(Runners) public convenience init(
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    sceneSurface: SceneSurface = .terminal,
+    sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneSurface: sceneSurface,
+      sceneHostKind: sceneHostKind,
       environmentValues: environmentValues,
       frameSink: frameSink,
       progressProbe: nil,
@@ -267,7 +267,7 @@ import SwiftTUIViews
     resources: SceneSessionResources
   ) async throws -> RunLoopResult<SceneSessionState> {
     #if DEBUG && (os(macOS) || os(Linux))
-      if resources.sceneSurface == .terminal,
+      if resources.sceneHostKind == .terminal,
         let spool = FeatureFlags.environmentValue(.hotReloadSpool),
         !spool.isEmpty
       {
@@ -304,8 +304,8 @@ import SwiftTUIViews
     @ViewBuilder content: @escaping @MainActor () -> Root
   ) -> RunLoop<SceneSessionState, WindowHostView<Root>> {
     var environmentValues = EnvironmentValues()
-    environmentValues.terminalAppearance = resources.presentationSurface.appearance
-    environmentValues.theme = resources.presentationSurface.theme
+    environmentValues.terminalAppearance = resources.host.appearance
+    environmentValues.theme = resources.host.theme
 
     let environmentSnapshot = EnvironmentSnapshot(
       values: resources.environmentValues
@@ -313,7 +313,7 @@ import SwiftTUIViews
 
     let runLoop = RunLoop<SceneSessionState, WindowHostView<Root>>(
       rootIdentity: configuration.rootIdentity,
-      presentationSurface: resources.presentationSurface,
+      host: resources.host,
       terminalInputReader: resources.terminalInputReader,
       signalReader: resources.signalReader,
       scheduler: resources.scheduler,

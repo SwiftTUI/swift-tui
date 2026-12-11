@@ -117,7 +117,7 @@ final class SceneRuntime {
         let sessionSignalReader = defaultSignalReader()
       #endif
       let resources = SceneSessionResources(
-        presentationSurface: terminalHost,
+        host: terminalHost,
         terminalInputReader: inputReader,
         signalReader: sessionSignalReader,
         frameSink: frameSink,
@@ -151,7 +151,7 @@ final class SceneRuntime {
         // Same shared-descriptor probe race as the primary path (F42).
         terminalHost.inputSuspensionGate = inputReader
         let resources = SceneSessionResources(
-          presentationSurface: terminalHost,
+          host: terminalHost,
           terminalInputReader: inputReader,
           runtimeConfiguration: configuration
         )
@@ -164,7 +164,7 @@ final class SceneRuntime {
         // The browser shares this graph even though Windows has no POSIX PTY
         // attach endpoint. The primary scene still owns the real console.
         let resources = SceneSessionResources(
-          presentationSurface: DetachedCompanionSurface(),
+          host: DetachedCompanionHost(),
           terminalInputReader: DetachedCompanionInput(), runtimeConfiguration: configuration)
         resources.runtimeIssueSink = .standardError
         self.resources = resources
@@ -245,16 +245,16 @@ final class SceneRuntime {
           guard let ptyPair else { return }
           while !Task.isCancelled {
             let attached = await ptyPair.hasAttachedClient()
-            if attached != endpoint.surface.terminalIsAttached {
+            if attached != endpoint.host.terminalIsAttached {
               do { try endpoint.setTerminalAttached(attached) } catch {
                 try? endpoint.setTerminalAttached(false)
               }
-              if endpoint.surface.terminalIsAttached {
+              if endpoint.host.terminalIsAttached {
                 _ = lifecycle.clientAttached()
               } else {
                 _ = lifecycle.clientDetached()
               }
-              onAttachmentChanged(endpoint.surface.terminalIsAttached)
+              onAttachmentChanged(endpoint.host.terminalIsAttached)
             }
             try? await Task.sleep(nanoseconds: 100_000_000)
           }
@@ -433,7 +433,7 @@ enum SceneRuntimeError: Error, Equatable, Sendable, CustomStringConvertible {
 }
 
 #if os(Windows)
-  private final class DetachedCompanionSurface: PresentationSurfaceMetricsProvider {
+  private final class DetachedCompanionHost: HostMetricsProvider {
     let surfaceSize = CellSize(width: 80, height: 24)
     let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
     let appearance: TerminalAppearance = .fallback

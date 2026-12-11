@@ -43,7 +43,7 @@
       Array("!".utf8).withUnsafeBufferPointer {
         unsafe swift_tui_android_send_input(fixture.handle, $0.baseAddress, Int32($0.count))
       }
-      frame = await fixture.host.surface.waitForFrame {
+      frame = await fixture.host.rasterHost.waitForFrame {
         $0.raster.lines.joined().contains("Echo 前你好!后")
       }
       #expect(fixture.markedText(in: frame) == "")
@@ -93,7 +93,7 @@
         #expect(unsafe swift_tui_android_text_input(fixture.handle, $0.baseAddress, .max) == 0)
       }
       // Nothing malformed reached the editor.
-      let frame = await fixture.host.surface.waitForFrame { _ in true }
+      let frame = await fixture.host.rasterHost.waitForFrame { _ in true }
       #expect(!frame.raster.lines.joined().contains("Echo a"))
 
       // A stopped run refuses edits, like every other input.
@@ -127,7 +127,7 @@
       host = try AndroidHostSceneHost(app: AndroidTextInputApp())
       handle = AndroidHostHandleRegistry.register(host)
       host.start()
-      let initial = await host.surface.waitForFrame {
+      let initial = await host.rasterHost.waitForFrame {
         $0.semantics.accessibilityNodes.contains { $0.label == "Name" && $0.actionTarget != nil }
       }
       let target = try #require(
@@ -140,7 +140,7 @@
         unsafe swift_tui_android_accessibility_action(handle, $0.baseAddress, Int32($0.count))
       }
       try #require(admitted == 1)
-      _ = await host.surface.waitForFrame { [host] _ in host.focusPresentation.prefersTextInput }
+      _ = await host.rasterHost.waitForFrame { [host] _ in host.focusPresentation.prefersTextInput }
     }
 
     func send(_ record: String) -> Int32 {
@@ -161,14 +161,14 @@
       )
     }
 
-    func frame(acknowledging id: UInt64) async -> SemanticHostFrame {
-      await host.surface.waitForFrame {
+    func frame(acknowledging id: UInt64) async -> SemanticFrame {
+      await host.rasterHost.waitForFrame {
         $0.semantics.accessibilityActionResponse?.requestID == id
       }
     }
 
     /// The underlined characters of a frame, in reading order.
-    func markedText(in frame: SemanticHostFrame) -> String {
+    func markedText(in frame: SemanticFrame) -> String {
       var marked = ""
       for row in frame.raster.cells {
         for cell in row where cell.continuationLeadX == nil {

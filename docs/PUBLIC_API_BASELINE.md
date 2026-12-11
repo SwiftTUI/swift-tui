@@ -19,7 +19,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | Module | Top-level | All public |
 |---|---:|---:|
 | `SwiftTUI` | 1 | 3 |
-| `SwiftTUIRuntime` | 60 | 531 |
+| `SwiftTUIRuntime` | 59 | 530 |
 | `SwiftTUIProfiling` | 9 | 52 |
 | `SwiftTUIViews` | 431 | 2662 |
 | `SwiftTUIAnimatedImage` | 5 | 36 |
@@ -47,24 +47,25 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIRuntime
 
-### Canonical surface (60)
+### Canonical surface (59)
 
 - `AnyScene` — struct — 3 members
 - `App` — protocol — 3 members
 - `AppLaunchError` — enum — 3 members
-- `ClipboardWritingPresentationSurface` — protocol — 1 member
+- `ClipboardWritingHost` — protocol — 1 member
 - `ConditionalScene` — struct — 5 members
 - `DefaultRenderer` — class — 3 members
 - `EmptyScene` — struct — 3 members
 - `ExitKeyBindings` — struct — 5 members
 - `FrameDiagnosticRecord` — struct — 87 members
-- `HostedRasterSurface` — class — 14 members
 - `HostedSceneSession` — class — 11 members
 - `HostedSceneSessionError` — enum — 2 members
 - `HostedSurfaceConfirmedSlack` — struct — 4 members
 - `HostedSurfaceSizeNegotiation` — struct — 3 members
 - `HostedSurfaceSizeNegotiator` — struct — 9 members
 - `HostLengthSize` — struct — 3 members
+- `HostMetricsProvider` — protocol — 11 members
+- `HostOutputMetrics` — struct — 24 members
 - `HotReloadExport` — enum — 1 member
 - `InProcessSignalReader` — class — 6 members
 - `InputEvent` — enum — 6 members
@@ -74,13 +75,11 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `KeyParser` — struct — 2 members
 - `MouseButton` — enum — 3 members
 - `MouseEvent` — struct — 15 members
+- `NativeRasterHost` — class — 14 members
 - `Never` — extension — 2 members
 - `PasteEvent` — struct — 2 members
 - `POSIXTerminalHost` — class — 16 members
-- `PresentationMetrics` — typealias
-- `PresentationSurface` — protocol — 6 members
-- `PresentationSurfaceMetricsProvider` — protocol — 11 members
-- `RasterPresentationSurface` — protocol — 1 member
+- `RasterHost` — protocol — 1 member
 - `RenderSnapshot` — struct — 6 members
 - `RunLoop` — class — 11 members
 - `RunLoopExitReason` — enum — 5 members
@@ -92,18 +91,18 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `SceneBuilder` — enum — 10 members
 - `SceneDescriptor` — struct — 5 members
 - `SceneManifest` — struct — 6 members
-- `SemanticHostFrame` — struct — 7 members
+- `SemanticFrame` — struct — 7 members
 - `SemanticHostFrameCapabilities` — struct — 8 members
 - `SignalReading` — protocol — 3 members
 - `StateKeyHandler` — typealias
 - `TerminalCapabilityProfile` — struct — 24 members
-- `TerminalCommandPresentationSurface` — protocol — 7 members
+- `TerminalCommandHost` — protocol — 7 members
 - `TerminalControlMessage` — enum — 2 members
 - `TerminalGraphicsCapabilities` — struct — 13 members
+- `TerminalHost` — protocol — 6 members
 - `TerminalHostError` — enum — 8 members
 - `TerminalInputParser` — struct — 3 members
 - `TerminalInputReading` — protocol — 1 member
-- `TerminalPresentationMetrics` — struct — 24 members
 - `TerminalSurfaceRenderer` — struct — 3 members
 - `TupleScene` — struct — 2 members
 - `VariadicScene` — struct — 2 members

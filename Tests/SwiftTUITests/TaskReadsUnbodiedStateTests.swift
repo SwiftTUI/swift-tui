@@ -79,7 +79,7 @@ private struct HeldProbeResult {
 @MainActor
 private func runHeldProbe(bodyReadsFlag: Bool) async throws -> HeldProbeResult {
   let grabState = ProbeGrabState()
-  let terminal = RecordingPresentationSurface(surfaceSize: .init(width: 44, height: 6))
+  let terminal = FrameRecordingTerminalHost(surfaceSize: .init(width: 44, height: 6))
   let rootIdentity = testIdentity("TaskReadsUnbodiedStateRoot-\(bodyReadsFlag)")
 
   let inputReader = ScriptedAutonomousWakeInputReader(
@@ -95,7 +95,7 @@ private func runHeldProbe(bodyReadsFlag: Bool) async throws -> HeldProbeResult {
 
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     terminalInputReader: inputReader,
     signalReader: ImmediateFinishSignalReader(),
     stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),

@@ -483,7 +483,7 @@ private struct SetAReloadDictionaryKey: Codable, Hashable {
 @MainActor
 private final class SetAReloadHarness {
   let session: HotReloadSession
-  let surface = RecordingPresentationSurface(surfaceSize: .init(width: 50, height: 8))
+  let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 50, height: 8))
   let loop: RunLoop<Int, HotReloadHost>
   private var frames = 0
 
@@ -495,7 +495,7 @@ private final class SetAReloadHarness {
     let root = testIdentity("SetAHotReload", "\(number)")
     let scheduler = FrameScheduler(mergePressurePacingEnabled: false)
     loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: InjectedTerminalInputReader(), scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),

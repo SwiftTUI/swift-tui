@@ -251,7 +251,7 @@ struct AnimationRepeatForeverGrowthTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: EmptyTerminalInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -395,7 +395,7 @@ struct AnimationRepeatForeverGrowthTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: EmptyTerminalInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -540,7 +540,7 @@ struct AnimationRepeatForeverGrowthTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: EmptyTerminalInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -596,7 +596,7 @@ struct AnimationRepeatForeverGrowthTests {
     )
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: FrameCountQuitTerminalInputReader(
         frameSignal: terminal.frameSignal
       ) { terminal.presentCount >= 4 },
@@ -724,7 +724,7 @@ private struct NestedChildOwnedRepeatForeverCard: View {
   }
 }
 
-private final class RepeatForeverGrowthTerminalHost: PresentationSurface {
+private final class RepeatForeverGrowthTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -739,7 +739,7 @@ private final class RepeatForeverGrowthTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     .init(
       bytesWritten: 0,
       linesTouched: surface.size.height,
@@ -791,7 +791,7 @@ private final class FrameCountQuitTerminalInputReader: TerminalInputReading {
   }
 }
 
-private final class SlowPresentTerminalHost: PresentationSurface {
+private final class SlowPresentTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -813,7 +813,7 @@ private final class SlowPresentTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     if presentDelayMicroseconds > 0 {
       testSleep(microseconds: presentDelayMicroseconds)
     }

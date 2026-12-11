@@ -75,14 +75,14 @@ struct TerminalHostPresentationBatchingTests {
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 20, height: 6),
       controller: controller, capabilityProfile: profile)
-    let reader = TerminalReaderSurface(terminal: host, enabled: false)
-    let scene = SharedSceneSurface(terminal: reader, terminalIsAttached: true)
+    let reader = TerminalReaderHost(terminal: host, enabled: false)
+    let scene = SharedSceneHost(terminal: reader, terminalIsAttached: true)
     let root = testIdentity("SpinnerAndEditor")
     let editor = testIdentity("Editor")
     let scheduler = FrameScheduler()
     let focus = FocusTracker(invalidationIdentities: [root])
     let runLoop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: root, presentationSurface: scene,
+      rootIdentity: root, host: scene,
       inputReader: AnimatorEmptyKeyReader(), signalReader: AnimatorEmptySignalReader(),
       scheduler: scheduler, stateContainer: StateContainer(initialState: 0),
       focusTracker: focus, proposal: .init(width: 20, height: 6),
@@ -125,9 +125,9 @@ struct TerminalHostPresentationBatchingTests {
     let writes = controller.writes.dropFirst(beforeTick)
     #expect(writes.count == 1)
     let output = try #require(writes.first)
-    #expect(output.hasPrefix(TerminalHostEscapeSequences.beginSynchronizedOutput) == synchronized)
-    let end = synchronized ? TerminalHostEscapeSequences.endSynchronizedOutput : ""
-    #expect(output.hasSuffix("B" + TerminalHostEscapeSequences.cursorFocus(to: caret) + end))
+    #expect(output.hasPrefix(TerminalEscapeSequences.beginSynchronizedOutput) == synchronized)
+    let end = synchronized ? TerminalEscapeSequences.endSynchronizedOutput : ""
+    #expect(output.hasSuffix("B" + TerminalEscapeSequences.cursorFocus(to: caret) + end))
   }
 
   @Test("a superseded frame carries its cursor hide into the next repaint")
@@ -273,7 +273,7 @@ struct TerminalHostPresentationBatchingTests {
     try host.drainPendingPresentation()
     let writesBeforeUpdate = controller.writes.count
 
-    let damageAwareHost: any DamageAwarePresentationSurface = host
+    let damageAwareHost: any DamageAwareHost = host
     _ = try damageAwareHost.present(
       RasterSurface(
         size: .init(width: 8, height: 2),
@@ -636,7 +636,7 @@ struct TerminalHostPresentationBatchingTests {
     await controller.waitForBlockedWriteToStart()
 
     // This frame changes row 0 only, and is dropped before it is written.
-    let damageAwareHost: any DamageAwarePresentationSurface = host
+    let damageAwareHost: any DamageAwareHost = host
     _ = try damageAwareHost.present(
       RasterSurface(
         size: .init(width: 4, height: 2),

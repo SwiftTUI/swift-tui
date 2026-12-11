@@ -113,14 +113,14 @@ package struct HostLayoutConfiguration: Sendable {
 }
 
 /// Web transports implement the capture under their configuration lock. Other
-/// presentation surfaces retain the existing metrics-provider contract.
-package protocol HostGeometryPresentationSurface: PresentationSurfaceMetricsProvider {
+/// hosts retain the existing metrics-provider contract.
+package protocol LayoutConfigurationHost: HostMetricsProvider {
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration
 }
 
-extension PresentationSurfaceMetricsProvider {
+extension HostMetricsProvider {
   package func hostLayoutConfiguration() -> HostLayoutConfiguration {
-    if let host = self as? any HostGeometryPresentationSurface {
+    if let host = self as? any LayoutConfigurationHost {
       return host.captureHostLayoutConfiguration()
     }
     return HostLayoutConfiguration(

@@ -965,7 +965,7 @@ struct InteractiveRuntimeTests {
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(result.finalState.value == -12)
     #expect(result.finalState.inputBuffer == "-12")
-    let firstMetrics = try #require(terminal.presentationMetrics.first)
+    let firstMetrics = try #require(terminal.hostOutputMetrics.first)
     let firstSurfaceSize = try #require(terminal.presentedSurfaceSizes.first)
     #expect(terminal.frames.contains(where: { $0.contains("-12_") }))
     let lastFrame = try #require(terminal.frames.last)
@@ -1005,7 +1005,7 @@ struct InteractiveRuntimeTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.return), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -1076,7 +1076,7 @@ struct InteractiveRuntimeTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: RecordingTerminalHost(),
+      host: RecordingTerminalHost(),
       inputReader: ScriptedInputReader(events: [] as [KeyPress]),
       signalReader: EmptySignalReader(),
       scheduler: FrameScheduler(),
@@ -1487,7 +1487,7 @@ struct InteractiveRuntimeTests {
         Text("Resize")
       },
       sessionName: "InteractiveRuntimeTests.ResizeWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: GateInputReader(
         gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: TimedSignalReader(
@@ -1534,7 +1534,7 @@ struct InteractiveRuntimeTests {
         SigwinchLiteralTabOverflowFixture()
       },
       sessionName: "InteractiveRuntimeTests.LiteralTabResize",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: GateInputReader(
         gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: TimedSignalReader(
@@ -1571,7 +1571,7 @@ struct InteractiveRuntimeTests {
     let progressProbe = RunLoopProgressProbe()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: GateInputReader(
         gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: EmptySignalReader(),
@@ -1633,7 +1633,7 @@ struct InteractiveRuntimeTests {
     let progressProbe = RunLoopProgressProbe()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: GateInputReader(
         gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: EmptySignalReader(),
@@ -1691,7 +1691,7 @@ struct InteractiveRuntimeTests {
     )
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: GateInputReader(
         gate: AsyncEventGate(), event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: TimedSignalReader(
@@ -2017,7 +2017,7 @@ struct InteractiveRuntimeTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -3216,7 +3216,7 @@ struct InteractiveRuntimeTests {
       try await runTestSceneSession(
         scene: scene,
         sessionName: "InteractiveRuntimeTests.SceneHostedSecondScroll",
-        presentationSurface: terminal,
+        host: terminal,
         inputReader: inputReader,
         signalReader: EmptySignalReader()
       )
@@ -3344,7 +3344,7 @@ struct InteractiveRuntimeTests {
     let result = try await runTestSceneSession(
       scene: scene,
       sessionName: "InteractiveRuntimeTests.SceneHostedScrollVisibleFrame",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: SceneScriptedTerminalInputReader(
         events: [
           .mouse(
@@ -3471,7 +3471,7 @@ struct InteractiveRuntimeTests {
       try await runTestSceneSession(
         scene: scene,
         sessionName: "InteractiveRuntimeTests.AnimatedPaneStability",
-        presentationSurface: terminal,
+        host: terminal,
         inputReader: inputReader,
         signalReader: EmptySignalReader()
       )
@@ -3560,7 +3560,7 @@ struct InteractiveRuntimeTests {
       try await runTestSceneSession(
         scene: scene,
         sessionName: "InteractiveRuntimeTests.RealInputReaderGalleryScroll",
-        presentationSurface: terminal,
+        host: terminal,
         inputReader: inputReader,
         signalReader: EmptySignalReader()
       )
@@ -3644,7 +3644,7 @@ struct InteractiveRuntimeTests {
       try await runTestSceneSession(
         scene: scene,
         sessionName: "InteractiveRuntimeTests.InjectedInputGalleryScroll",
-        presentationSurface: terminal,
+        host: terminal,
         inputReader: inputReader,
         signalReader: EmptySignalReader()
       )
@@ -3729,7 +3729,7 @@ struct InteractiveRuntimeTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -3806,7 +3806,7 @@ struct InteractiveRuntimeTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -3891,7 +3891,7 @@ struct InteractiveRuntimeTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -4010,7 +4010,7 @@ struct InteractiveRuntimeTests {
       try await runTestSceneSession(
         scene: scene,
         sessionName: "InteractiveRuntimeTests.ReaderStripEntry",
-        presentationSurface: terminal,
+        host: terminal,
         inputReader: inputReader,
         signalReader: EmptySignalReader()
       )
@@ -4106,7 +4106,7 @@ struct InteractiveRuntimeTests {
       try await runTestSceneSession(
         scene: scene,
         sessionName: "InteractiveRuntimeTests.AnimationSkipScrollFocus",
-        presentationSurface: terminal,
+        host: terminal,
         inputReader: inputReader,
         signalReader: EmptySignalReader()
       )
@@ -4196,7 +4196,7 @@ struct InteractiveRuntimeTests {
       try await runTestSceneSession(
         scene: scene,
         sessionName: "InteractiveRuntimeTests.NavPushStrand",
-        presentationSurface: terminal,
+        host: terminal,
         inputReader: inputReader,
         signalReader: EmptySignalReader()
       )
@@ -4293,7 +4293,7 @@ struct InteractiveRuntimeTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -4420,7 +4420,7 @@ struct InteractiveRuntimeTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -4814,7 +4814,7 @@ private final class MockTerminalController: TerminalControlling {
   }
 }
 
-private final class RecordingTerminalHost: PresentationSurface, HostGeometryPresentationSurface {
+private final class RecordingTerminalHost: TerminalHost, LayoutConfigurationHost {
   var accessibilityPreferences = AccessibilityPreferences()
 
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
@@ -4835,7 +4835,7 @@ private final class RecordingTerminalHost: PresentationSurface, HostGeometryPres
   /// than from the harness's seed environment.
   let pointerInputCapabilities: PointerInputCapabilities
   private(set) var frames: [String] = []
-  private(set) var presentationMetrics: [TerminalPresentationMetrics] = []
+  private(set) var hostOutputMetrics: [HostOutputMetrics] = []
   private(set) var presentedSurfaceSizes: [CellSize] = []
   private var lastPresentedSurface: RasterSurface?
   private let surfaceSizeProvider: () -> CellSize
@@ -4865,7 +4865,7 @@ private final class RecordingTerminalHost: PresentationSurface, HostGeometryPres
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentObserver?()
     let renderer = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
@@ -4880,7 +4880,7 @@ private final class RecordingTerminalHost: PresentationSurface, HostGeometryPres
     let bytesWritten: Int =
       switch plan.strategy {
       case .fullRepaint:
-        TerminalPresentationMetrics.fullRepaint(
+        HostOutputMetrics.fullRepaint(
           for: surface,
           capabilityProfile: capabilityProfile
         ).bytesWritten
@@ -4891,13 +4891,13 @@ private final class RecordingTerminalHost: PresentationSurface, HostGeometryPres
             + rowBatch.renderedBatch.utf8.count
         }
       }
-    let metrics = TerminalPresentationMetrics(
+    let metrics = HostOutputMetrics(
       bytesWritten: bytesWritten,
       linesTouched: plan.linesTouched,
       cellsChanged: plan.cellsChanged,
       strategy: plan.strategy == .fullRepaint ? .fullRepaint : .incremental
     )
-    presentationMetrics.append(metrics)
+    hostOutputMetrics.append(metrics)
     presentedSurfaceSizes.append(surface.size)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     lastPresentedSurface = surface
@@ -4925,8 +4925,8 @@ private final class RecordingTerminalHost: PresentationSurface, HostGeometryPres
   }
 }
 
-private final class DamageRecordingTerminalHost: PresentationSurface,
-  DamageAwarePresentationSurface,
+private final class DamageRecordingTerminalHost: TerminalHost,
+  DamageAwareHost,
   Sendable
 {
   var surfaceSize: CellSize {
@@ -4937,8 +4937,8 @@ private final class DamageRecordingTerminalHost: PresentationSurface,
   var visibleFrames: [String] {
     state.value.visibleFrames
   }
-  var presentationMetrics: [TerminalPresentationMetrics] {
-    state.value.presentationMetrics
+  var hostOutputMetrics: [HostOutputMetrics] {
+    state.value.hostOutputMetrics
   }
   private let state = LockedBox(DamageRecordingTerminalHostState())
   private let surfaceSizeProvider: @Sendable () -> CellSize
@@ -4963,7 +4963,7 @@ private final class DamageRecordingTerminalHost: PresentationSurface,
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     try present(surface, damage: nil)
   }
 
@@ -4971,7 +4971,7 @@ private final class DamageRecordingTerminalHost: PresentationSurface,
   func present(
     _ surface: RasterSurface,
     damage: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     let presentedMetrics = state.withLock { state in
       let renderer = TerminalSurfaceRenderer(
         capabilityProfile: capabilityProfile
@@ -5072,13 +5072,13 @@ private final class DamageRecordingTerminalHost: PresentationSurface,
       )
       state.lastSubmittedSurface = surface
 
-      let metrics = TerminalPresentationMetrics(
+      let metrics = HostOutputMetrics(
         bytesWritten: 0,
         linesTouched: plan.linesTouched,
         cellsChanged: plan.cellsChanged,
         strategy: plan.strategy == .fullRepaint ? .fullRepaint : .incremental
       )
-      state.presentationMetrics.append(metrics)
+      state.hostOutputMetrics.append(metrics)
       return metrics
     }
     frameSignal.notify()
@@ -5090,7 +5090,7 @@ private final class DamageRecordingTerminalHost: PresentationSurface,
 
 private struct DamageRecordingTerminalHostState: Sendable {
   var visibleFrames: [String] = []
-  var presentationMetrics: [TerminalPresentationMetrics] = []
+  var hostOutputMetrics: [HostOutputMetrics] = []
   var lastSubmittedSurface: RasterSurface?
   var visibleSurface: RasterSurface?
 }
@@ -5884,7 +5884,7 @@ private func makeRuntimeHarness(
 
   let runLoop = RunLoop(
     rootIdentity: InteractiveDemoIdentity.root,
-    presentationSurface: terminal,
+    host: terminal,
     inputReader: inputReader,
     signalReader: signalReader,
     scheduler: scheduler,
@@ -5933,7 +5933,7 @@ private func makeLifecycleRuntimeHarness(
   }
   let runLoop = RunLoop(
     rootIdentity: testIdentity("LifecycleRuntimeRoot"),
-    presentationSurface: terminal,
+    host: terminal,
     inputReader: TimedInputReader(
       events: events,
       frameSignal: terminal.frameSignal,
@@ -6115,7 +6115,7 @@ private func mountedMomentumRunLoop<V: View>(
 
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal
+    host: terminal
       ?? RecordingTerminalHost(
         surfaceSizeProvider: { terminalSize },
         pointerInputCapabilities: pointerInputCapabilities
@@ -6164,7 +6164,7 @@ private func runTerminalInputHarness<V: View>(
 
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     terminalInputReader: inputReader ?? ScriptedTerminalInputReader(events: events),
     signalReader: EmptySignalReader(),
     scheduler: FrameScheduler(),

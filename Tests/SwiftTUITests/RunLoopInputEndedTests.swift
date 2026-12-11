@@ -103,7 +103,7 @@ private final class InputEndedHarness {
     self.terminationProbe = terminationProbe
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: inputReader ?? FinishingInputReader(events: events),
       signalReader: NeverEndingSignalReader(),
       scheduler: FrameScheduler(),
@@ -185,7 +185,7 @@ private final class NeverEndingSignalReader: SignalReading {
   }
 }
 
-private final class InputEndedRecordingHost: PresentationSurface {
+private final class InputEndedRecordingHost: TerminalHost {
   let firstFrame = AsyncEvent()
   let surfaceSize = CellSize(width: 20, height: 4)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
@@ -199,7 +199,7 @@ private final class InputEndedRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frames.append(surface.lines.joined(separator: "\n"))
     firstFrame.fire()
     return .fullRepaint(for: surface, capabilityProfile: capabilityProfile)

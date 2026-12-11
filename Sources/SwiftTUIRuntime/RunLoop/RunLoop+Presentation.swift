@@ -1,22 +1,22 @@
 import SwiftTUICore
 import SwiftTUIViews
 
-package enum PresentationSurfaceRoleError: Error, Equatable, Sendable {
-  case missingTerminalCommandSurface
-  case missingRasterPresentationSurface
+package enum HostRoleError: Error, Equatable, Sendable {
+  case missingTerminalCommandHost
+  case missingRasterHost
 }
 
 extension RunLoop {
   package var usesTerminalCursorForTextInput: Bool {
     runtimeConfiguration.output == .tui
-      && presentationSurface is any TerminalCursorFocusPresentationSurface
+      && host is any TerminalCursorFocusHost
   }
 
   package func presentCommittedFrame(
     _ artifacts: FrameArtifacts,
     damage: PresentationDamage?,
     geometry: HostGeometryStamp? = nil
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     if runtimeConfiguration.output == .json {
       return try presentJSONFrame(
         artifacts,
@@ -24,11 +24,11 @@ extension RunLoop {
       )
     }
 
-    func present() throws -> PresentationMetrics {
+    func present() throws -> HostOutputMetrics {
       try presentSurfaceFrame(artifacts, damage: damage, geometry: geometry)
     }
     guard runtimeConfiguration.output == .tui,
-      let terminal = presentationSurface as? any TerminalCursorFocusPresentationSurface
+      let terminal = host as? any TerminalCursorFocusHost
     else { return try present() }
 
     let point: CellPoint?
@@ -47,13 +47,13 @@ extension RunLoop {
 
   private func presentSurfaceFrame(
     _ artifacts: FrameArtifacts, damage: PresentationDamage?, geometry: HostGeometryStamp?
-  ) throws -> PresentationMetrics {
-    if let semanticHostFrameSurface =
-      presentationSurface as? any SemanticHostFramePresentationSurface
+  ) throws -> HostOutputMetrics {
+    if let semanticFrameHost =
+      host as? any SemanticFrameHost
     {
-      let sequence = nextSemanticHostFrameSequence
-      nextSemanticHostFrameSequence &+= 1
-      var frame = SemanticHostFrame(
+      let sequence = nextSemanticFrameSequence
+      nextSemanticFrameSequence &+= 1
+      var frame = SemanticFrame(
         sequence: sequence,
         raster: artifacts.rasterSurface,
         semantics: semanticSnapshotWithScrollOffsets(artifacts.semanticSnapshot),
@@ -62,26 +62,26 @@ extension RunLoop {
         preferredLayoutSize: preferredHostLayoutSize(for: artifacts)
       )
       frame.hostGeometryStamp = geometry
-      return try semanticHostFrameSurface.present(frame)
-    } else if let damageAwareHost = presentationSurface as? any DamageAwarePresentationSurface {
+      return try semanticFrameHost.present(frame)
+    } else if let damageAwareHost = host as? any DamageAwareHost {
       return try damageAwareHost.present(
         artifacts.rasterSurface,
         damage: damage
       )
-    } else if let rasterSurface = presentationSurface as? any RasterPresentationSurface {
-      return try rasterSurface.present(artifacts.rasterSurface)
+    } else if let rasterHost = host as? any RasterHost {
+      return try rasterHost.present(artifacts.rasterSurface)
     } else {
-      throw PresentationSurfaceRoleError.missingRasterPresentationSurface
+      throw HostRoleError.missingRasterHost
     }
   }
 
   /// Returns the snapshot with each scroll route's `contentOffset` populated
-  /// from the live scroll-position registry, so every `SemanticHostFrame` host
+  /// from the live scroll-position registry, so every `SemanticFrame` host
   /// (web, Android, native SwiftUI) can publish per-region scroll-extent
   /// metadata: viewport rect, live offset, and content size. Hosts use it for
   /// scroll-chaining (web) and may use it for native nested-scroll routing.
   /// Returns the snapshot unchanged when it has no scrollable regions. Applied
-  /// only on the `SemanticHostFrame` presentation path; the stored/committed
+  /// only on the `SemanticFrame` presentation path; the stored/committed
   /// snapshot is left untouched so frame-reuse equality is unaffected. See
   /// `docs/proposals/EMBEDDED_WEB_SCROLL_CHAINING.md` and
   /// `docs/plans/2026-06-19-001-cross-host-scrolling-plan.md` in the
@@ -117,30 +117,30 @@ extension RunLoop {
   private func presentJSONFrame(
     _ artifacts: FrameArtifacts,
     focusedIdentity: Identity?
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     let output = JSONFrameRenderer().render(
       surface: artifacts.rasterSurface,
       semanticSnapshot: artifacts.semanticSnapshot,
       focusedIdentity: focusedIdentity
     )
     guard
-      let terminalCommandSurface =
-        presentationSurface as? any TerminalCommandPresentationSurface
+      let terminalCommandHost =
+        host as? any TerminalCommandHost
     else {
-      throw PresentationSurfaceRoleError.missingTerminalCommandSurface
+      throw HostRoleError.missingTerminalCommandHost
     }
-    try terminalCommandSurface.write(output)
+    try terminalCommandHost.write(output)
     return metrics(forWrittenOutput: output)
   }
 
   private func metrics(
     forWrittenOutput output: String
-  ) -> TerminalPresentationMetrics {
+  ) -> HostOutputMetrics {
     let bytesWritten = output.utf8.count
     let linesTouched = output.utf8.reduce(0) { partial, byte in
       partial + (byte == 0x0A ? 1 : 0)
     }
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: bytesWritten,
       linesTouched: linesTouched,
       cellsChanged: max(0, bytesWritten - linesTouched),

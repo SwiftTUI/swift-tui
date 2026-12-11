@@ -256,7 +256,7 @@ private struct StaleBaselineScaffold<Content: View> {
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -432,7 +432,7 @@ private enum StaleBaselineScaffoldError: Error {
   case initialFrameMissing
 }
 
-private final class StaleBaselineTerminalHost: PresentationSurface {
+private final class StaleBaselineTerminalHost: TerminalHost {
   let surfaceSize = CellSize(width: 60, height: 12)
   let proposal = ProposedSize(width: 60, height: 12)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
@@ -446,7 +446,7 @@ private final class StaleBaselineTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frames.append(surface.lines.joined(separator: "\n"))
     return .fullRepaint(
       for: surface,

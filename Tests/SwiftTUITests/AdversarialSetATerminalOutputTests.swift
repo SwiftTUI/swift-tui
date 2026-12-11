@@ -255,7 +255,7 @@ import Testing
       #expect(plan.rowBatches.isEmpty)
       let output = emission(after, plan: plan, profile: profile).output
       #expect(
-        TerminalHostEscapeSequences.frameOutput(
+        TerminalEscapeSequences.frameOutput(
           output, plan: plan, capabilityProfile: profile
         ).output
           == "\u{1B}[?2026h\u{1B}[1;3r\u{1B}[1S\u{1B}[r\u{1B}[1;1H\u{1B}[?2026l")
@@ -298,7 +298,7 @@ import Testing
     @Test func setA471ExitCleanupRetiresPixelMouseAndKeyboardBeforeLeavingItsScreen() {
       // Hypothesis: teardown switches screens before popping the per-screen
       // keyboard stack, or leaves pixel mouse interpretation enabled afterward.
-      let output = TerminalHostEscapeSequences.processExitReset(
+      let output = TerminalEscapeSequences.processExitReset(
         mouseCoordinateMode: .pixels(
           metrics: .init(width: 8, height: 16, source: .reported), source: .terminalPixels),
         hoverEnabled: true, kittyKeyboardPushed: true)

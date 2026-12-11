@@ -6,23 +6,23 @@ package protocol TerminalReaderResponseReceiving: AnyObject {
 }
 
 /// Presentation-only wrapper. The existing run loop continues to own state and dispatch.
-package final class TerminalReaderSurface: HostGeometryPresentationSurface,
-  SemanticHostFramePresentationSurface, TerminalCommandPresentationSurface,
-  TerminalCursorFocusPresentationSurface, TerminalInputCapabilityProviding,
-  ClipboardWritingPresentationSurface, ClipboardReadingPresentationSurface,
+package final class TerminalReaderHost: LayoutConfigurationHost,
+  SemanticFrameHost, TerminalCommandHost,
+  TerminalCursorFocusHost, TerminalInputCapabilityProviding,
+  ClipboardWritingHost, ClipboardReadingHost,
   TerminalReaderResponseReceiving
 {
-  package let terminal: any PresentationSurfaceMetricsProvider
+  package let terminal: any HostMetricsProvider
   package var commands = TerminalReaderCommands()
   package private(set) var isReading: Bool
   package var commandIsBeingTyped = false
-  package var externalReaderOutput: (any TerminalCommandPresentationSurface)?
+  package var externalReaderOutput: (any TerminalCommandHost)?
   package var suppressReaderPresentation = false
   private var queuedNotices: [String] = []
   private var response: AccessibilityActionResponse?
-  private var lastFrame: SemanticHostFrame?
+  private var lastFrame: SemanticFrame?
 
-  package init(terminal: any PresentationSurfaceMetricsProvider, enabled: Bool) {
+  package init(terminal: any HostMetricsProvider, enabled: Bool) {
     self.terminal = terminal
     isReading = enabled
     #if !canImport(WASILibc)
@@ -44,8 +44,8 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
   package var resolvedInputCapabilities: ResolvedTerminalInputCapabilities {
     (terminal as? any TerminalInputCapabilityProviding)?.resolvedInputCapabilities ?? .init()
   }
-  private var output: (any TerminalCommandPresentationSurface)? {
-    externalReaderOutput ?? terminal as? any TerminalCommandPresentationSurface
+  private var output: (any TerminalCommandHost)? {
+    externalReaderOutput ?? terminal as? any TerminalCommandHost
   }
   package func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
     terminal.hostLayoutConfiguration()
@@ -68,9 +68,9 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
     if !isReading { try output?.setPointerHoverEnabled(enabled) }
   }
   package func withCursorFocus(
-    at point: CellPoint?, presenting frame: () throws -> PresentationMetrics
-  ) throws -> PresentationMetrics {
-    guard !isReading, let target = terminal as? any TerminalCursorFocusPresentationSurface else {
+    at point: CellPoint?, presenting frame: () throws -> HostOutputMetrics
+  ) throws -> HostOutputMetrics {
+    guard !isReading, let target = terminal as? any TerminalCursorFocusHost else {
       return try frame()
     }
     return try target.withCursorFocus(at: point, presenting: frame)
@@ -78,7 +78,7 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
 
   package func presentAccessibilityCursorFocus(at point: CellPoint?) throws {
     if !isReading {
-      try (terminal as? any TerminalCursorFocusPresentationSurface)?
+      try (terminal as? any TerminalCursorFocusHost)?
         .presentAccessibilityCursorFocus(at: point)
     }
   }
@@ -118,13 +118,13 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
   }
 
   @discardableResult
-  package func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  package func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     try present(frame, terminalAttached: true)
   }
 
   @discardableResult
-  package func present(_ frame: SemanticHostFrame, terminalAttached: Bool) throws
-    -> PresentationMetrics
+  package func present(_ frame: SemanticFrame, terminalAttached: Bool) throws
+    -> HostOutputMetrics
   {
     let first = lastFrame == nil
     lastFrame = frame
@@ -152,11 +152,11 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
       : .rasterHostMetrics(for: frame.raster, damage: frame.rasterDamage)
   }
 
-  private func presentRaster(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
-    if let target = terminal as? any DamageAwarePresentationSurface {
+  private func presentRaster(_ frame: SemanticFrame) throws -> HostOutputMetrics {
+    if let target = terminal as? any DamageAwareHost {
       return try target.present(frame.raster, damage: frame.rasterDamage)
     }
-    if let target = terminal as? any RasterPresentationSurface {
+    if let target = terminal as? any RasterHost {
       return try target.present(frame.raster)
     }
     return .rasterHostMetrics(for: frame.raster, damage: frame.rasterDamage)
@@ -186,15 +186,15 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
   @MainActor @discardableResult
   package func writeClipboard(_ text: String) throws -> Bool {
     if let externalReaderOutput {
-      return try (externalReaderOutput as? any ClipboardWritingPresentationSurface)?.writeClipboard(
+      return try (externalReaderOutput as? any ClipboardWritingHost)?.writeClipboard(
         text) ?? false
     }
-    return try (terminal as? any ClipboardWritingPresentationSurface)?.writeClipboard(text) ?? false
+    return try (terminal as? any ClipboardWritingHost)?.writeClipboard(text) ?? false
   }
   @MainActor package func readClipboard() throws -> String? {
     if let externalReaderOutput {
-      return try (externalReaderOutput as? any ClipboardReadingPresentationSurface)?.readClipboard()
+      return try (externalReaderOutput as? any ClipboardReadingHost)?.readClipboard()
     }
-    return try (terminal as? any ClipboardReadingPresentationSurface)?.readClipboard()
+    return try (terminal as? any ClipboardReadingHost)?.readClipboard()
   }
 }

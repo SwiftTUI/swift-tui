@@ -11,7 +11,7 @@ import Testing
     let host = GeometryTestSurface()
     let root = testIdentity("NarrowFormFocusRecovery")
     let loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: root, presentationSurface: host, terminalInputReader: GeometryTestInput(),
+      rootIdentity: root, host: host, terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in GeometryReflowForm() }
@@ -60,7 +60,7 @@ import Testing
     host.size = .init(width: 32, height: 16)
     let root = testIdentity("ParagraphGeometry")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -89,7 +89,7 @@ import Testing
     let root = testIdentity("CancelFocusContinuation")
     let state = StateContainer(initialState: true, invalidationIdentities: [root])
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(), stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { showSecond, _ in
@@ -121,7 +121,7 @@ import Testing
     var activations = 0
     var dragEnds = 0
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -161,7 +161,7 @@ import Testing
     let host = GeometryTestSurface()
     let root = testIdentity("HostMotion")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -184,7 +184,7 @@ import Testing
     let root = testIdentity("GeometryCapture")
     var changed = false
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -227,7 +227,7 @@ import Testing
     let host = GeometryTestSurface()
     let root = testIdentity("GeometryEmptyDamage")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -251,7 +251,7 @@ import Testing
     let root = testIdentity("GeometryPointer")
     var activations = 0
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -289,7 +289,7 @@ import Testing
     let host = GeometryTestSurface()
     let root = testIdentity("GeometryAcknowledgement")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -302,7 +302,7 @@ import Testing
         .input(.accessibility(.init(target: "missing", action: .activate, requestID: requestID))))
       try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
-    func present(revision: UInt64, session: UInt64 = 7) throws -> SemanticHostFrame {
+    func present(revision: UInt64, session: UInt64 = 7) throws -> SemanticFrame {
       host.session = session
       host.revision = revision
       loop.scheduler.requestSignal(named: "SIGWINCH")
@@ -330,7 +330,7 @@ import Testing
     var text = "initial"
     var writes = 0
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -401,8 +401,8 @@ private struct GeometryEnvironmentText: View {
   var body: some View { Text("\(size.width) / \(metrics.width)") }
 }
 
-private final class GeometryTestSurface: HostGeometryPresentationSurface,
-  SemanticHostFramePresentationSurface, ClipboardWritingPresentationSurface
+private final class GeometryTestSurface: LayoutConfigurationHost,
+  SemanticFrameHost, ClipboardWritingHost
 {
   var clipboardWrites: [String] = []
   @MainActor func writeClipboard(_ text: String) throws -> Bool {
@@ -416,7 +416,7 @@ private final class GeometryTestSurface: HostGeometryPresentationSurface,
   var paragraphSpacing = 0
   var size = CellSize(width: 24, height: 6)
   var pitch = PixelSize(width: 9, height: 21)
-  var frames: [SemanticHostFrame] = []
+  var frames: [SemanticFrame] = []
   var surfaceSize: CellSize { size }
   let appearance: TerminalAppearance = .fallback
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
@@ -428,7 +428,7 @@ private final class GeometryTestSurface: HostGeometryPresentationSurface,
       reduceMotion: reduceMotion,
       accessibilityPreferences: preferences, paragraphSpacing: paragraphSpacing)
   }
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     frames.append(frame)
     return .rasterHostMetrics(for: frame.raster, damage: frame.rasterDamage)
   }
@@ -451,12 +451,12 @@ extension HostGeometryRuntimeTests {
     let terminal = SharedTerminalTestSurface()
     let browser = GeometryTestSurface()
     browser.size = .init(width: 120, height: 40)
-    let shared = SharedSceneSurface(terminal: terminal, terminalIsAttached: true)
+    let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     shared.attachBrowser(browser, isConnected: { true })
     let root = testIdentity("TerminalGeometryAcceptance")
     var activations = 0
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: shared, terminalInputReader: GeometryTestInput(),
+      rootIdentity: root, host: shared, terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in Button("Activate") { activations += 1 } }
@@ -503,7 +503,7 @@ extension HostGeometryRuntimeTests {
     let host = GeometryTestSurface()
     let root = testIdentity("LiveTransparencyPaint")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -530,7 +530,7 @@ extension HostGeometryRuntimeTests {
     host.size = .init(width: 72, height: 8)
     let root = testIdentity("LivePreferences")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -568,7 +568,7 @@ extension HostGeometryRuntimeTests {
     configuration.accessibilityPreferences = .init(reduceMotion: false, contrast: .standard)
     let root = testIdentity("ExplicitPreferences")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host, terminalInputReader: GeometryTestInput(),
+      rootIdentity: root, host: host, terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       runtimeConfiguration: configuration,
@@ -597,7 +597,7 @@ extension HostGeometryRuntimeTests {
   @Test func sharedClipboardUsesInputOriginAndNeverReadsServerForBrowser() throws {
     let terminal = SharedTerminalTestSurface()
     let browser = GeometryTestSurface()
-    let shared = SharedSceneSurface(terminal: terminal, terminalIsAttached: true)
+    let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     shared.attachBrowser(browser, isConnected: { true })
     try InputDispatchContext.$origin.withValue(.browser) { () throws -> Void in
       #expect(try shared.readClipboard() == nil)
@@ -623,7 +623,7 @@ extension HostGeometryRuntimeTests {
     var text = ""
     var writes = 0
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -678,7 +678,7 @@ extension HostGeometryRuntimeTests {
     let root = testIdentity("SharedPointerOrigins")
     var activations = 0
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -711,12 +711,12 @@ extension HostGeometryRuntimeTests {
     let browser = GeometryTestSurface()
     browser.size = .init(width: 120, height: 40)
     var connected = true
-    let shared = SharedSceneSurface(terminal: terminal, terminalIsAttached: true)
+    let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     shared.attachBrowser(browser, isConnected: { connected })
     let root = testIdentity("CommonViewport")
     var activations = 0
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: shared, terminalInputReader: GeometryTestInput(),
+      rootIdentity: root, host: shared, terminalInputReader: GeometryTestInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in Button("Activate") { activations += 1 } }
@@ -770,8 +770,8 @@ extension HostGeometryRuntimeTests {
   }
 }
 
-private final class SharedTerminalTestSurface: PresentationSurface,
-  ClipboardWritingPresentationSurface, ClipboardReadingPresentationSurface
+private final class SharedTerminalTestSurface: TerminalHost,
+  ClipboardWritingHost, ClipboardReadingHost
 {
   var clipboardWrites: [String] = []
   var clipboardReads = 0
@@ -793,7 +793,7 @@ private final class SharedTerminalTestSurface: PresentationSurface,
   func write(_ output: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frames.append(surface)
     return .rasterHostMetrics(for: surface, damage: nil)
   }

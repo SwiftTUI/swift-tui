@@ -33,9 +33,9 @@ struct StateMutationDuringViewUpdateTests {
   @Test(arguments: [false, true])
   func bodyWriteAppliesOnceAndLetsTheSchedulerIdle(throughBinding: Bool) throws {
     let root = testIdentity("BodyWrite")
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 2))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 20, height: 2))
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])

@@ -117,7 +117,7 @@ struct TerminalKittyKeyboardProtocolTests {
 
   @Test("Crash-path reset bytes include the pop while pushed")
   func processExitResetIncludesPop() {
-    let reset = TerminalHostEscapeSequences.processExitReset(
+    let reset = TerminalEscapeSequences.processExitReset(
       mouseCoordinateMode: .cells,
       hoverEnabled: false,
       kittyKeyboardPushed: true
@@ -130,7 +130,7 @@ struct TerminalKittyKeyboardProtocolTests {
       #expect(popRange.upperBound <= exitRange.lowerBound)
     }
 
-    let unpushed = TerminalHostEscapeSequences.processExitReset(
+    let unpushed = TerminalEscapeSequences.processExitReset(
       mouseCoordinateMode: .cells,
       hoverEnabled: false,
       kittyKeyboardPushed: false

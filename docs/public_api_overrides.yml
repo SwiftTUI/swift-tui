@@ -156,19 +156,20 @@ classifications:
     - SwiftTUIRuntime.AnyScene
     - SwiftTUIRuntime.App
     - SwiftTUIRuntime.AppLaunchError
-    - SwiftTUIRuntime.ClipboardWritingPresentationSurface
+    - SwiftTUIRuntime.ClipboardWritingHost
     - SwiftTUIRuntime.ConditionalScene
     - SwiftTUIRuntime.DefaultRenderer
     - SwiftTUIRuntime.EmptyScene
     - SwiftTUIRuntime.ExitKeyBindings
     - SwiftTUIRuntime.FrameDiagnosticRecord
-    - SwiftTUIRuntime.HostedRasterSurface
     - SwiftTUIRuntime.HostedSceneSession
     - SwiftTUIRuntime.HostedSceneSessionError
     - SwiftTUIRuntime.HostedSurfaceConfirmedSlack
     - SwiftTUIRuntime.HostedSurfaceSizeNegotiation
     - SwiftTUIRuntime.HostedSurfaceSizeNegotiator
     - SwiftTUIRuntime.HostLengthSize
+    - SwiftTUIRuntime.HostMetricsProvider
+    - SwiftTUIRuntime.HostOutputMetrics
     - SwiftTUIRuntime.InProcessSignalReader
     - SwiftTUIRuntime.InputEvent
     - SwiftTUIRuntime.InputReader
@@ -177,12 +178,11 @@ classifications:
     - SwiftTUIRuntime.KeyParser
     - SwiftTUIRuntime.MouseButton
     - SwiftTUIRuntime.MouseEvent
+    - SwiftTUIRuntime.NativeRasterHost
     - SwiftTUIRuntime.Never
     - SwiftTUIRuntime.PasteEvent
-    - SwiftTUIRuntime.PresentationMetrics
-    - SwiftTUIRuntime.PresentationSurface
-    - SwiftTUIRuntime.PresentationSurfaceMetricsProvider
-    - SwiftTUIRuntime.RasterPresentationSurface
+    - SwiftTUIRuntime.POSIXTerminalHost
+    - SwiftTUIRuntime.RasterHost
     - SwiftTUIRuntime.RenderSnapshot
     - SwiftTUIRuntime.RunLoop
     - SwiftTUIRuntime.RunLoopExitReason
@@ -194,21 +194,20 @@ classifications:
     - SwiftTUIRuntime.SceneBuilder
     - SwiftTUIRuntime.SceneDescriptor
     - SwiftTUIRuntime.SceneManifest
-    - SwiftTUIRuntime.SemanticHostFrame
+    - SwiftTUIRuntime.SemanticFrame
     - SwiftTUIRuntime.SemanticHostFrameCapabilities
     - SwiftTUIRuntime.SignalReading
     - SwiftTUIPrimitives.RuntimeSignal
     - SwiftTUIRuntime.StateKeyHandler
     - SwiftTUIRuntime.TerminalCapabilityProfile
-    - SwiftTUIRuntime.TerminalCommandPresentationSurface
+    - SwiftTUIRuntime.TerminalCommandHost
     - SwiftTUIRuntime.TerminalControlMessage
     - SwiftTUIRuntime.TerminalGraphicsCapabilities
-    - SwiftTUIRuntime.POSIXTerminalHost
+    - SwiftTUIRuntime.TerminalHost
     - SwiftTUIRuntime.TerminalHostError
     - SwiftTUIRuntime.WebTerminalHost
     - SwiftTUIRuntime.TerminalInputParser
     - SwiftTUIRuntime.TerminalInputReading
-    - SwiftTUIRuntime.TerminalPresentationMetrics
     - SwiftTUIRuntime.TerminalSurfaceRenderer
     - SwiftTUIRuntime.TupleScene
     - SwiftTUIRuntime.VariadicScene

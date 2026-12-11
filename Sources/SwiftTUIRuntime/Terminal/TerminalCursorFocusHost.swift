@@ -1,18 +1,18 @@
 import SwiftTUICore
 
-package protocol TerminalCursorFocusPresentationSurface: TerminalCommandPresentationSurface {
+package protocol TerminalCursorFocusHost: TerminalCommandHost {
   /// Presents the frame with its final cursor state. Terminal wrappers forward
   /// the scope so the host that owns the output bytes can batch both.
   func withCursorFocus(
-    at point: CellPoint?, presenting frame: () throws -> PresentationMetrics
-  ) throws -> PresentationMetrics
+    at point: CellPoint?, presenting frame: () throws -> HostOutputMetrics
+  ) throws -> HostOutputMetrics
   func presentAccessibilityCursorFocus(at point: CellPoint?) throws
 }
 
-extension TerminalCursorFocusPresentationSurface {
+extension TerminalCursorFocusHost {
   package func withCursorFocus(
-    at point: CellPoint?, presenting frame: () throws -> PresentationMetrics
-  ) throws -> PresentationMetrics {
+    at point: CellPoint?, presenting frame: () throws -> HostOutputMetrics
+  ) throws -> HostOutputMetrics {
     let metrics = try frame()
     try presentAccessibilityCursorFocus(at: point)
     return metrics

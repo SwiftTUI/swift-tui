@@ -71,7 +71,7 @@ package enum PresentingFrameOrdinal {
 /// The scroll-translation candidate for the frame currently being presented
 /// (R2.2), published by the frame driver for the dynamic extent of the
 /// present call — the same channel as ``PresentingFrameOrdinal``, and for the
-/// same reason: the presentation-surface protocols stay untouched while the
+/// same reason: the host role protocols stay untouched while the
 /// terminal host reads the frame-scoped value it needs. Consumers MUST
 /// resolve it through
 /// `TerminalPresentationSession.presentationTranslationCandidate(requested:)`

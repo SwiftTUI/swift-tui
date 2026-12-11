@@ -46,7 +46,7 @@ public import SwiftTUIRuntime
 /// in a button action or a key handler registers its animation and its
 /// completion.
 ///
-/// The presentation surface records what it is given. It has the size passed
+/// The host records what it is given. It has the size passed
 /// to ``init(size:content:)``, reports a Unicode terminal with the fallback
 /// appearance and cell-only pointer input, and has no clipboard. A link the
 /// scene opens is declined: the open-link action reports `false` and no
@@ -87,7 +87,7 @@ public import SwiftTUIRuntime
 @_spi(Testing) public final class RunLoopTestHarness<Content: View> {
   private let runLoop: SwiftTUIRuntime.RunLoop<Int, Content>
   private let scheduler: FrameScheduler
-  private let surface: RunLoopTestHarnessSurface
+  private let surface: RunLoopTestHarnessHost
   private let clock: RunLoopTestHarnessClock
   private let announcements: RunLoopTestHarnessAnnouncementRelay
   private let rootIdentity: Identity
@@ -136,21 +136,21 @@ public import SwiftTUIRuntime
   private static func makeRuntime(
     size: CellSize, configuration: RuntimeConfiguration, content: @escaping () -> Content
   ) throws -> (
-    SwiftTUIRuntime.RunLoop<Int, Content>, FrameScheduler, RunLoopTestHarnessSurface,
+    SwiftTUIRuntime.RunLoop<Int, Content>, FrameScheduler, RunLoopTestHarnessHost,
     RunLoopTestHarnessClock, RunLoopTestHarnessAnnouncementRelay, Identity
   ) {
     guard size.width > 0, size.height > 0 else {
       throw RunLoopTestHarnessError.emptySurface(size)
     }
     let rootIdentity = Identity(components: ["RunLoopTestHarness"])
-    let surface = RunLoopTestHarnessSurface(surfaceSize: size)
+    let surface = RunLoopTestHarnessHost(surfaceSize: size)
     let clock = RunLoopTestHarnessClock()
     let scheduler = FrameScheduler()
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     // The harness is not a session that can end, so no key exits it.
     let runLoop = SwiftTUIRuntime.RunLoop<Int, Content>(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       inputReader: RunLoopTestHarnessInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -469,9 +469,9 @@ private final class RunLoopTestHarnessAnnouncementRelay: AccessibilityAnnounceme
   }
 }
 
-/// The terminal-shaped presentation surface of a harness. It keeps the last
+/// The terminal-shaped host of a harness. It keeps the last
 /// presented raster and counts the frames.
-private final class RunLoopTestHarnessSurface: PresentationSurface {
+private final class RunLoopTestHarnessHost: TerminalHost {
   var surfaceSize: CellSize
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
@@ -489,10 +489,10 @@ private final class RunLoopTestHarnessSurface: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentedSurface = surface
     presentedFrameCount += 1
-    return TerminalPresentationMetrics.fullRepaint(
+    return HostOutputMetrics.fullRepaint(
       for: surface,
       capabilityProfile: capabilityProfile
     )
@@ -502,7 +502,7 @@ private final class RunLoopTestHarnessSurface: PresentationSurface {
 /// A test must not start a program on the machine it runs on. With a host
 /// opener in place the default open-link action hands the destination to the
 /// surface, which declines it, and never spawns the platform's opener.
-extension RunLoopTestHarnessSurface: LinkOpeningPresentationSurface {
+extension RunLoopTestHarnessHost: LinkOpeningHost {
   @MainActor var opensLinksInHost: Bool {
     true
   }

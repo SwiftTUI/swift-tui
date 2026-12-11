@@ -49,7 +49,7 @@ struct SubmitClosureLiveStateTests {
   func submitClosureObservesTypedState() throws {
     let log = SubmitObservationLog()
     let terminalSize = CellSize(width: 40, height: 6)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity("SubmitLiveStateRoot")
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -57,7 +57,7 @@ struct SubmitClosureLiveStateTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InertTerminalInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

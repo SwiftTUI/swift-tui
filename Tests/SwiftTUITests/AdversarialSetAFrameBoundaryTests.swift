@@ -379,7 +379,7 @@ struct AdversarialSetAFrameBoundaryTests {
     // Hypothesis: onFrame runs while the surface's frame-history mutex is
     // locked, deadlocking a host that immediately updates its geometry.
     let holder = FrameBoundarySurfaceHolder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 12, height: 3), appearance: .fallback,
       frameDelivery: .assumedMainActor,
       onFrame: { frame in
@@ -498,7 +498,7 @@ struct AdversarialSetAFrameBoundaryTests {
     let scheduler = FrameScheduler(mergePressurePacingEnabled: false)
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host, terminalInputReader: input,
+      rootIdentity: root, host: host, terminalInputReader: input,
       scheduler: scheduler, stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
@@ -569,7 +569,7 @@ struct AdversarialSetAFrameBoundaryTests {
     let input = InjectedTerminalInputReader()
     let received = [AsyncEvent(), AsyncEvent(), AsyncEvent()]
     let frames = FrameBoundaryObservedFrames()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 30, height: 4), appearance: .fallback,
       frameDelivery: .assumedMainActor,
       onFrame: { frame in
@@ -580,7 +580,7 @@ struct AdversarialSetAFrameBoundaryTests {
       })
     let root = testIdentity("SetA575")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface, terminalInputReader: input,
+      rootIdentity: root, host: surface, terminalInputReader: input,
       scheduler: FrameScheduler(mergePressurePacingEnabled: false),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
@@ -630,7 +630,7 @@ private final class FrameBoundaryHarness<Content: View> {
     let scheduler = FrameScheduler(mergePressurePacingEnabled: false)
     let focus = FocusTracker(invalidationIdentities: [root])
     runLoop = RunLoop(
-      rootIdentity: root, renderer: DefaultRenderer(), presentationSurface: host,
+      rootIdentity: root, renderer: DefaultRenderer(), host: host,
       terminalInputReader: InjectedTerminalInputReader(), scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, runtimeConfiguration: .init(motion: .reduced),
@@ -674,24 +674,24 @@ private final class FrameBoundaryWaitRelease: PendingFrameWaitReleasing {
   }
 }
 
-private final class FrameBoundaryHost: PresentationSurface, SemanticHostFramePresentationSurface {
+private final class FrameBoundaryHost: TerminalHost, SemanticFrameHost {
   var surfaceSize = CellSize(width: 48, height: 8)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   var appearance = TerminalAppearance.fallback
   var graphicsCapabilities = TerminalGraphicsCapabilities.none
-  var frames: [SemanticHostFrame] = []
-  var onPresent: ((SemanticHostFrame) -> Void)?
+  var frames: [SemanticFrame] = []
+  var onPresent: ((SemanticFrame) -> Void)?
   func enableRawMode() throws {}
   func disableRawMode() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
   func write(_: String) throws {}
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     try present(
       .init(
         sequence: UInt64(frames.count), raster: surface, semantics: .init(), focusedIdentity: nil))
   }
-  func present(_ frame: SemanticHostFrame) throws -> TerminalPresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     frames.append(frame)
     onPresent?(frame)
     return .init(
@@ -798,7 +798,7 @@ private struct FrameBoundaryMetricsReader: View {
 
 @MainActor
 private final class FrameBoundarySurfaceHolder {
-  var surface: HostedRasterSurface?
+  var surface: NativeRasterHost?
   var sequences: [UInt64] = []
 }
 
@@ -855,7 +855,7 @@ private final class FrameBoundaryThreadModel: Observable, Sendable {
 
 @MainActor
 private final class FrameBoundaryObservedFrames {
-  var byValue: [Int: SemanticHostFrame] = [:]
+  var byValue: [Int: SemanticFrame] = [:]
 }
 
 private struct FrameBoundaryThreadReader: View {

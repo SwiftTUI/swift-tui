@@ -28,7 +28,7 @@ struct IncrementalRasterReachabilityTests {
     let scheduler = FrameScheduler()
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
@@ -94,7 +94,7 @@ struct IncrementalRasterReachabilityTests {
     let scheduler = FrameScheduler()
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
@@ -164,7 +164,7 @@ struct IncrementalRasterReachabilityTests {
     let scheduler = FrameScheduler()
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
@@ -283,7 +283,7 @@ private final class RecordingFrameDiagnosticSink: FrameDiagnosticSink {
   }
 }
 
-private final class IncrementalRasterRecordingHost: PresentationSurface {
+private final class IncrementalRasterRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -300,7 +300,7 @@ private final class IncrementalRasterRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(String(rendered.filter { $0 != "\r" }))
     lastPresentedSurface = surface

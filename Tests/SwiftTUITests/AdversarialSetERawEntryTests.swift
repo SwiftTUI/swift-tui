@@ -40,12 +40,12 @@
       let ownedBefore = DiagnosticScreenOwnership.isScreenOwned
       switch id {
       case 129: controller.state.withLock { $0.enterErrors = 1 }
-      case 135: controller.failWrite(TerminalHostEscapeSequences.showCursor)
+      case 135: controller.failWrite(TerminalEscapeSequences.showCursor)
       default:
-        controller.failWrite(TerminalHostEscapeSequences.enterAlternateScreen)
+        controller.failWrite(TerminalEscapeSequences.enterAlternateScreen)
         if id == 131 || id == 132 {
           // The rollback's reset bytes fail too: a dead output descriptor.
-          controller.failWrite(TerminalHostEscapeSequences.exitAlternateScreen)
+          controller.failWrite(TerminalEscapeSequences.exitAlternateScreen)
         }
       }
       if id == 131 {
@@ -74,8 +74,8 @@
         let writes = controller.snapshot.writes
         let resetIndex = try #require(
           writes.lastIndex {
-            $0.contains(TerminalHostEscapeSequences.showCursor)
-              && $0.contains(TerminalHostEscapeSequences.disableBracketedPaste)
+            $0.contains(TerminalEscapeSequences.showCursor)
+              && $0.contains(TerminalEscapeSequences.disableBracketedPaste)
           })
         #expect(resetIndex == writes.count - 1, "\(writes)")
       }
@@ -177,8 +177,8 @@
         controller.clearErrors()
         do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
-      controller.failWrite(TerminalHostEscapeSequences.enterAlternateScreen)
-      controller.failWrite(TerminalHostEscapeSequences.exitAlternateScreen)
+      controller.failWrite(TerminalEscapeSequences.enterAlternateScreen)
+      controller.failWrite(TerminalEscapeSequences.exitAlternateScreen)
       #expect(throws: SetERawError.write) { try host.enableRawMode() }
       controller.clearErrors()
       try host.enableRawMode()
@@ -205,7 +205,7 @@
         do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
         do { try sink.close() } catch { Issue.record("fixture descriptor close failed: \(error)") }
       }
-      controller.failWrite(TerminalHostEscapeSequences.enterAlternateScreen)
+      controller.failWrite(TerminalEscapeSequences.enterAlternateScreen)
       controller.state.withLock { $0.restoreErrors = 1 }
       #expect(throws: SetERawError.write) { try host.enableRawMode() }
       #expect(controller.snapshot.restoredEntries == [1])
@@ -258,7 +258,7 @@
       let signals = InProcessSignalReader()
       let identity = testIdentity("setE", String(id))
       let loop = RunLoop(
-        rootIdentity: identity, presentationSurface: host, terminalInputReader: input,
+        rootIdentity: identity, host: host, terminalInputReader: input,
         signalReader: signals, scheduler: FrameScheduler(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
         focusTracker: FocusTracker(invalidationIdentities: [identity]),

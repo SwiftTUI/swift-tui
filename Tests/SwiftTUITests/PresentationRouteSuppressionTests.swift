@@ -271,7 +271,7 @@ private final class ModalRoutingHarness {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ModalRoutingEmptyKeyReader(),
       signalReader: ModalRoutingEmptySignalReader(),
       scheduler: scheduler,
@@ -331,7 +331,7 @@ private final class ModalRoutingHarness {
   }
 }
 
-private final class ModalRoutingRecordingHost: PresentationSurface {
+private final class ModalRoutingRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -349,7 +349,7 @@ private final class ModalRoutingRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     lastPresentedSurface = surface

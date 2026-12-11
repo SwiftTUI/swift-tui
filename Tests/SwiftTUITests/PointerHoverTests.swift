@@ -367,7 +367,7 @@ private func makeHoverRunLoop<V: View>(
   let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     terminalInputReader: HoverInputReader(),
     signalReader: HoverSignalReader(),
     scheduler: FrameScheduler(),
@@ -389,7 +389,7 @@ private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws 
   runLoop.renderer.enableSelectiveEvaluation()
 }
 
-private final class HoverTerminalHost: PresentationSurface {
+private final class HoverTerminalHost: TerminalHost {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -413,8 +413,8 @@ private final class HoverTerminalHost: PresentationSurface {
   }
 
   @discardableResult
-  func present(_: RasterSurface) throws -> TerminalPresentationMetrics {
-    TerminalPresentationMetrics()
+  func present(_: RasterSurface) throws -> HostOutputMetrics {
+    HostOutputMetrics()
   }
 }
 

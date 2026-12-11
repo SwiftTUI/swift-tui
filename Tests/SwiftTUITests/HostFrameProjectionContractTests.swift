@@ -4,7 +4,7 @@ import Testing
 @testable import SwiftTUIRuntime
 
 /// Locks ``HostFrameProjection`` as the **faithful single seam** through which
-/// the WASI and Android encoders read a ``SemanticHostFrame``.
+/// the WASI and Android encoders read a ``SemanticFrame``.
 ///
 /// The cross-host serialization bug class is "add a host-serialized field, wire
 /// it into one of the two ~570-line encoders, forget the other → silent data
@@ -19,10 +19,10 @@ import Testing
 struct HostFrameProjectionContractTests {
   /// A frame with every host-serialized field populated to a distinctive,
   /// non-empty value.
-  private func fullyPopulatedFrame() -> SemanticHostFrame {
+  private func fullyPopulatedFrame() -> SemanticFrame {
     let focused = Identity(components: ["root", "field"])
     let scrollIdentity = Identity(components: ["root", "list"])
-    return SemanticHostFrame(
+    return SemanticFrame(
       sequence: 99,
       raster: RasterSurface(
         size: CellSize(width: 3, height: 2),

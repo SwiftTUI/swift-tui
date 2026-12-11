@@ -1109,7 +1109,7 @@ private final class KeyboardActivationSession {
     let scheduler = FrameScheduler()
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: input,
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -1221,9 +1221,9 @@ private final class KeyboardActivationSession {
   }
 }
 
-/// A presentation surface that keeps the text of each presented frame: its
+/// A host that keeps the text of each presented frame: its
 /// non-empty lines joined by " | ".
-private final class KeyboardActivationRecordingHost: PresentationSurface, Sendable {
+private final class KeyboardActivationRecordingHost: TerminalHost, Sendable {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -1247,7 +1247,7 @@ private final class KeyboardActivationRecordingHost: PresentationSurface, Sendab
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let text = surface.lines.filter { !$0.isEmpty }.joined(separator: " | ")
     presented.withLock { $0.append(text) }
     presentedFrames.advance()

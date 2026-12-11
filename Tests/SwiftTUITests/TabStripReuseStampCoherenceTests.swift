@@ -65,7 +65,7 @@ struct TabStripReuseStampCoherenceTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: StampCoherenceEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -162,7 +162,7 @@ struct TabStripReuseStampCoherenceTests {
   }
 }
 
-private final class StampCoherenceTerminalHost: PresentationSurface {
+private final class StampCoherenceTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -173,7 +173,7 @@ private final class StampCoherenceTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
   func write(_: String) throws {}
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     .init(
       bytesWritten: 0, linesTouched: surface.size.height,
       cellsChanged: surface.size.width * surface.size.height, strategy: .fullRepaint)

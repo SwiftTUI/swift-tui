@@ -2,7 +2,7 @@ package import SwiftTUICore
 package import SwiftTUIRuntime
 
 // Shared, poll-free harness for driving a real `RunLoop` from a test without
-// re-declaring private doubles in every suite: a recording presentation surface
+// re-declaring private doubles in every suite: a recording host
 // that pulses a `MainActorConditionSignal` on each frame, and a keep-open
 // scripted input reader (both the keyboard `InputReading` and terminal
 // `TerminalInputReading` paths) that can stay open across an autonomous
@@ -26,7 +26,7 @@ package enum ScriptedWakeStep: Sendable {
 
 /// Records every presented frame as text and pulses ``frameSignal`` so a
 /// keep-open reader can await an autonomous frame poll-free.
-package final class RecordingPresentationSurface: PresentationSurface {
+package final class FrameRecordingTerminalHost: TerminalHost {
   package let surfaceSize: CellSize
   package let capabilityProfile: TerminalCapabilityProfile
   package let appearance: TerminalAppearance
@@ -50,13 +50,13 @@ package final class RecordingPresentationSurface: PresentationSurface {
   package func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  package func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  package func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     ).render(surface)
     frames.append(normalizedNewlines(rendered))
     notifyFrameObservers()
-    return TerminalPresentationMetrics.fullRepaint(
+    return HostOutputMetrics.fullRepaint(
       for: surface,
       capabilityProfile: capabilityProfile
     )

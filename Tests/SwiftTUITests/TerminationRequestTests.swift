@@ -18,11 +18,11 @@ struct TerminationRequestTests {
     let endpoint = SharedSceneEndpoint(
       descriptor: .init(id: "terminal", title: nil, isDefault: true),
       resources: SceneSessionResources(
-        presentationSurface: surface, terminalInputReader: input, signalReader: signals),
+        host: surface, terminalInputReader: input, signalReader: signals),
       isPrimary: true)
     defer { endpoint.stop() }
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: surface, terminalInputReader: input,
+      rootIdentity: root, host: surface, terminalInputReader: input,
       signalReader: endpoint.resources.signalReader, scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
@@ -60,7 +60,7 @@ struct TerminationRequestTests {
     let scheduler = FrameScheduler()
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: TerminationTestTerminalHost(),
+      rootIdentity: root, host: TerminationTestTerminalHost(),
       terminalInputReader: input, scheduler: scheduler, stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
@@ -111,7 +111,7 @@ struct TerminationRequestTests {
     let scheduler = FrameScheduler()
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: scheduler, stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
@@ -143,7 +143,7 @@ struct TerminationRequestTests {
     let surface = TerminationTestTerminalHost()
     var framesAtDisposition = 0
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: TerminationTestInputReader(events: [], finishAfterEvents: false),
       signalReader: TerminationTestSignalReader(signals: synchronous ? [] : ["SIGTERM"]),
       scheduler: scheduler,
@@ -206,7 +206,7 @@ struct TerminationRequestTests {
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: input,
       signalReader: TerminationTestSignalReader(signals: []),
       scheduler: FrameScheduler(),
@@ -270,7 +270,7 @@ struct TerminationRequestTests {
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: input, scheduler: scheduler, stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
@@ -366,7 +366,7 @@ struct TerminationRequestTests {
     let surface = TerminationTestTerminalHost()
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: TerminationTestInputReader(events: [], finishAfterEvents: false),
       scheduler: FrameScheduler(), stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
@@ -401,7 +401,7 @@ struct TerminationRequestTests {
     let state = StateContainer(initialState: 0, invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: TerminationTestInputReader(
         events: [],
         finishAfterEvents: false
@@ -433,7 +433,7 @@ struct TerminationRequestTests {
     let state = StateContainer(initialState: 0, invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: TerminationTestInputReader(events: [], finishAfterEvents: false),
       scheduler: FrameScheduler(),
       stateContainer: state,
@@ -472,7 +472,7 @@ struct TerminationRequestTests {
     let progress = AnimationProgressBox()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: TerminationTestTerminalHost(),
+      host: TerminationTestTerminalHost(),
       terminalInputReader: TerminationTestInputReader(
         events: [],
         finishAfterEvents: false
@@ -570,7 +570,7 @@ private func runTerminationHarness(
   let rootIdentity = testIdentity("TerminationRoot")
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: TerminationTestTerminalHost(),
+    host: TerminationTestTerminalHost(),
     terminalInputReader: TerminationTestInputReader(
       events: events,
       finishAfterEvents: signals.isEmpty
@@ -623,7 +623,7 @@ private struct SelfInvalidatingAnimationFixture: View {
   }
 }
 
-private final class TerminationTestTerminalHost: PresentationSurface {
+private final class TerminationTestTerminalHost: TerminalHost {
   var frames: [String] = []
   var surfaceSize: CellSize { CellSize(width: 20, height: 4) }
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
@@ -636,9 +636,9 @@ private final class TerminationTestTerminalHost: PresentationSurface {
   func write(_: String) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frames.append(TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface))
-    return TerminalPresentationMetrics.fullRepaint(
+    return HostOutputMetrics.fullRepaint(
       for: surface,
       capabilityProfile: capabilityProfile
     )

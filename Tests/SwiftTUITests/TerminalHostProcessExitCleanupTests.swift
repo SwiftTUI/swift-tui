@@ -41,19 +41,19 @@
         // Failure cleanup must not clear the primary screen if alternate-screen
         // entry itself failed. Clearing belongs only to normal shutdown.
         #expect(
-          controller.writes.value.last?.contains(TerminalHostEscapeSequences.clearScreen) == false)
-        #expect(immediate.contains(TerminalHostEscapeSequences.disableBracketedPaste))
-        #expect(immediate.contains(TerminalHostEscapeSequences.showCursor))
-        #expect(immediate.contains(TerminalHostEscapeSequences.exitAlternateScreen) == !reader)
+          controller.writes.value.last?.contains(TerminalEscapeSequences.clearScreen) == false)
+        #expect(immediate.contains(TerminalEscapeSequences.disableBracketedPaste))
+        #expect(immediate.contains(TerminalEscapeSequences.showCursor))
+        #expect(immediate.contains(TerminalEscapeSequences.exitAlternateScreen) == !reader)
       }
       TerminalProcessExitCleanupRegistry.runForTesting()
       closeFileDescriptor(&outputPipe.writeEnd)
       let fallback = try readUTF8(from: outputPipe.readEnd)
       #expect(fallback.isEmpty == !failCleanup)
       if failCleanup {
-        #expect(fallback.contains(TerminalHostEscapeSequences.disableBracketedPaste))
-        #expect(fallback.contains(TerminalHostEscapeSequences.showCursor))
-        #expect(fallback.contains(TerminalHostEscapeSequences.exitAlternateScreen) == !reader)
+        #expect(fallback.contains(TerminalEscapeSequences.disableBracketedPaste))
+        #expect(fallback.contains(TerminalEscapeSequences.showCursor))
+        #expect(fallback.contains(TerminalEscapeSequences.exitAlternateScreen) == !reader)
       }
     }
 
@@ -258,10 +258,10 @@
     }
 
     func write(_ output: String, to _: Int32) throws {
-      if failOnPaste && output == TerminalHostEscapeSequences.enableBracketedPaste {
+      if failOnPaste && output == TerminalEscapeSequences.enableBracketedPaste {
         throw CleanupWriteError.failed
       }
-      if failCleanup && output.contains(TerminalHostEscapeSequences.disableBracketedPaste) {
+      if failCleanup && output.contains(TerminalEscapeSequences.disableBracketedPaste) {
         throw CleanupWriteError.failed
       }
       writes.withLock { $0.append(output) }

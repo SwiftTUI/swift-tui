@@ -537,7 +537,7 @@ public enum PerfScenarioRunner {
     // frame back into `terminalHost` so the drivers' presented-frame log is
     // identical in shape. Lane OFF keeps the semantic-host perf path.
     let emissionLane = PerfEmissionLane.isEnabled
-    let presentationSurface: any PresentationSurface =
+    let host: any TerminalHost =
       emissionLane
       ? TerminalEmissionSimulationHost(
         surfaceSize: CellSize(width: terminalSize.columns, height: terminalSize.rows),
@@ -566,7 +566,7 @@ public enum PerfScenarioRunner {
     )
     let focusTracker = FocusTracker(invalidationIdentities: [selection.rootIdentity])
     let resources = SceneSessionResources(
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: inputReader,
       signalReader: signalReader,
       frameSink: framesSink,

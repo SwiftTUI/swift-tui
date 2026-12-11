@@ -11,7 +11,7 @@
     private var token: (any NSObjectProtocol)?
 
     init?(resources: SceneSessionResources) {
-      guard let terminal = Self.localTerminal(resources.presentationSurface) else { return nil }
+      guard let terminal = Self.localTerminal(resources.host) else { return nil }
       center = NSWorkspace.shared.notificationCenter
       terminal.accessibilityPreferences = Self.preferences()
       self.terminal = terminal
@@ -32,15 +32,15 @@
       if let token { center.removeObserver(token) }
     }
 
-    private static func localTerminal(_ surface: any PresentationSurfaceMetricsProvider)
+    private static func localTerminal(_ host: any HostMetricsProvider)
       -> POSIXTerminalHost?
     {
-      if let shared = surface as? SharedSceneSurface { return localTerminal(shared.terminal) }
-      if let reader = surface as? TerminalReaderSurface { return localTerminal(reader.terminal) }
-      guard let host = surface as? POSIXTerminalHost, host.acceptsDesktopPreferences else {
+      if let shared = host as? SharedSceneHost { return localTerminal(shared.terminal) }
+      if let reader = host as? TerminalReaderHost { return localTerminal(reader.terminal) }
+      guard let terminal = host as? POSIXTerminalHost, terminal.acceptsDesktopPreferences else {
         return nil
       }
-      return host
+      return terminal
     }
 
     private static func preferences() -> AccessibilityPreferences {

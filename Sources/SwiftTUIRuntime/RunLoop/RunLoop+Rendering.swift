@@ -120,7 +120,7 @@ extension RunLoop {
         // was shorter than the real cost of the frames around it completed
         // early. That is what purged the removal overlay in
         // `OffscreenFrameElisionRuntimeTests` on slow/loaded machines.
-        let hostConfiguration = presentationSurface.hostLayoutConfiguration()
+        let hostConfiguration = host.hostLayoutConfiguration()
         reconcileHostGeometry(hostConfiguration.geometry)
         geometry = hostConfiguration.geometry
         let renderedArtifacts = renderer.renderArtifacts(
@@ -527,7 +527,7 @@ extension RunLoop {
       newestDesiredAtTailResult: acquisition.newestDesiredAtTailResult,
       completedFrameDropDecision: acquisition.completedFrameDropDecision,
       animationControllerHasPendingWork: animationTick.hasPendingWork,
-      presentationMetrics: presentationResult.metrics,
+      hostOutputMetrics: presentationResult.metrics,
       presentationDuration: presentationResult.duration,
       answeredInputs: answeredInputs,
       frameInstant: frameInstant,
@@ -571,10 +571,10 @@ extension RunLoop {
     guard shouldEnable != terminalPointerHoverEnabled else {
       return
     }
-    if let terminalCommandSurface =
-      presentationSurface as? any TerminalCommandPresentationSurface
+    if let terminalCommandHost =
+      host as? any TerminalCommandHost
     {
-      try terminalCommandSurface.setPointerHoverEnabled(shouldEnable)
+      try terminalCommandHost.setPointerHoverEnabled(shouldEnable)
     }
     terminalPointerHoverEnabled = shouldEnable
   }

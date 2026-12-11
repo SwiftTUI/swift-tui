@@ -39,7 +39,7 @@ struct AdversarialSetBTerminalOutputTests {
     _ = try host.present(surface(["alpha", "same"], width: 8, height: 2))
     try host.drainPendingPresentation()
     let before = controller.writes.count
-    let metrics = try (host as any DamageAwarePresentationSurface).present(
+    let metrics = try (host as any DamageAwareHost).present(
       surface(["ALPHA", "SAME"], width: 8, height: 2),
       damage: PresentationDamage(requiresFullTextRepaint: true))
     try host.drainPendingPresentation()
@@ -49,7 +49,7 @@ struct AdversarialSetBTerminalOutputTests {
       #expect(metrics.bytesWritten > 0, "\(metrics)")
     }
     let afterHint = controller.writes.count
-    _ = try (host as any DamageAwarePresentationSurface).present(
+    _ = try (host as any DamageAwareHost).present(
       surface(["omega", "SAME"], width: 8, height: 2),
       damage: PresentationDamage(dirtyRows: [0, 1]))
     try host.drainPendingPresentation()
@@ -256,9 +256,9 @@ struct AdversarialSetBTerminalOutputTests {
     #expect(
       controller.writes.last?.hasPrefix("\u{1B}[?2026h") == true,
       "\(controller.writes.last.debugDescription)")
-    #expect(TerminalHostEscapeSequences.cursor(to: CellPoint(x: -3, y: -9)) == "\u{1B}[1;1H")
-    #expect(TerminalHostEscapeSequences.cursor(to: CellPoint(x: 2, y: 0)) == "\u{1B}[1;3H")
-    #expect(!TerminalHostEscapeSequences.cursor(to: CellPoint(x: Int.max, y: Int.max)).isEmpty)
+    #expect(TerminalEscapeSequences.cursor(to: CellPoint(x: -3, y: -9)) == "\u{1B}[1;1H")
+    #expect(TerminalEscapeSequences.cursor(to: CellPoint(x: 2, y: 0)) == "\u{1B}[1;3H")
+    #expect(!TerminalEscapeSequences.cursor(to: CellPoint(x: Int.max, y: Int.max)).isEmpty)
   }
 
   // Scroll-region candidates at their limits decline cleanly: a one-row band,

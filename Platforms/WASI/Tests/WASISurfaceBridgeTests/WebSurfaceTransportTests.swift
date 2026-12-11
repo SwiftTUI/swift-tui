@@ -68,7 +68,7 @@
       )
 
       let metrics = try host.present(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 31,
           raster: Self.basicSurface(),
           semantics: .init(),
@@ -144,7 +144,7 @@
         // second is the one whose shape the declaration decides.
         _ = try host.present(Self.basicSurface())
         _ = try host.present(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 2,
             raster: Self.changedSurface(),
             semantics: .init(),
@@ -261,7 +261,7 @@
 
       _ = try transport.present(Self.basicSurface())
       _ = try transport.present(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 2,
           raster: Self.changedSurface(),
           semantics: .init(),
@@ -271,7 +271,7 @@
       )
       transport.requestResync(.init(scope: .keyframe))
       _ = try transport.present(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 3,
           raster: Self.changedSurface(),
           semantics: .init(),
@@ -780,7 +780,7 @@
       let mixed = group.child(.named("mixed"))
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 11,
             raster: Self.basicSurface(),
             semantics: SemanticSnapshot(
@@ -882,7 +882,7 @@
         identity: root.child(.named("status")), parentIdentity: root, rect: rect, role: .status,
         label: "Ready")
       let record = WebSurfaceFrameEncoder.encode(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 1,
           raster: Self.basicSurface(),
           semantics: SemanticSnapshot(
@@ -904,7 +904,7 @@
     func encoderEmitsAccessibilityAnnouncements() throws {
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 12,
             raster: Self.basicSurface(),
             semantics: SemanticSnapshot(
@@ -934,7 +934,7 @@
       let list = root.child(.named("list"))
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 13,
             raster: Self.basicSurface(),
             semantics: SemanticSnapshot(
@@ -966,7 +966,7 @@
     func encoderOmitsScrollRegionsWhenEmpty() throws {
       let frame = try Self.decodedSurfaceFrame(
         WebSurfaceFrameEncoder.encode(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 14,
             raster: Self.basicSurface(),
             semantics: SemanticSnapshot(),

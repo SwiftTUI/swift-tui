@@ -7,12 +7,12 @@ public struct PerfPresentedFrame {
   public var timestampSeconds: Double
   public var surface: RasterSurface
   public var text: String
-  public var metrics: TerminalPresentationMetrics
+  public var metrics: HostOutputMetrics
 }
 
 /// The emission-visible perf lane (R2.4a), armed by `SWIFTTUI_PERF_EMISSION=1`.
 ///
-/// Lane ON swaps the scenario's presentation surface from the semantic-host
+/// Lane ON swaps the scenario's host from the semantic-frame
 /// perf path — where the terminal planner and emission builder never run and
 /// `present_bytes` is structurally 0 — to `TerminalEmissionSimulationHost`,
 /// which runs the REAL planner + emission builder against a byte-counting
@@ -34,7 +34,7 @@ public enum PerfEmissionLane {
   }
 }
 
-public final class PerfTerminalHost: PresentationSurface {
+public final class PerfTerminalHost: TerminalHost {
   public let surfaceSize: CellSize
   public let capabilityProfile: TerminalCapabilityProfile
   public let appearance: TerminalAppearance
@@ -64,10 +64,10 @@ public final class PerfTerminalHost: PresentationSurface {
   public func setPointerHoverEnabled(_: Bool) throws {}
 
   @discardableResult
-  public func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  public func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     recordPresentedFrame(
       surface: surface,
-      metrics: TerminalPresentationMetrics.rasterHostMetrics(
+      metrics: HostOutputMetrics.rasterHostMetrics(
         for: surface,
         damage: nil
       )
@@ -80,16 +80,16 @@ public final class PerfTerminalHost: PresentationSurface {
   @discardableResult
   public func recordFrame(
     surface: RasterSurface,
-    metrics: TerminalPresentationMetrics
-  ) -> TerminalPresentationMetrics {
+    metrics: HostOutputMetrics
+  ) -> HostOutputMetrics {
     recordPresentedFrame(surface: surface, metrics: metrics)
   }
 
   @discardableResult
   private func recordPresentedFrame(
     surface: RasterSurface,
-    metrics: TerminalPresentationMetrics
-  ) -> TerminalPresentationMetrics {
+    metrics: HostOutputMetrics
+  ) -> HostOutputMetrics {
     presentedFrames.append(
       PerfPresentedFrame(
         frameNumber: presentedFrames.count + 1,
@@ -137,14 +137,14 @@ public final class PerfTerminalHost: PresentationSurface {
 }
 
 @_spi(Runners)
-extension PerfTerminalHost: SemanticHostFramePresentationSurface {
+extension PerfTerminalHost: SemanticFrameHost {
   public var semanticHostFrameCapabilities: SemanticHostFrameCapabilities { [.rasterDamage] }
 
   @discardableResult
-  public func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  public func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     recordPresentedFrame(
       surface: frame.raster,
-      metrics: TerminalPresentationMetrics.rasterHostMetrics(
+      metrics: HostOutputMetrics.rasterHostMetrics(
         for: frame.raster,
         damage: frame.rasterDamage
       )

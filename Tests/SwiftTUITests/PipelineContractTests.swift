@@ -236,14 +236,14 @@ struct PipelineContractTests {
     #expect([emptyKeyEntry, nilKeyEntry].sorted() == [nilKeyEntry, emptyKeyEntry])
   }
 
-  @Test("semantic host frames keep contiguous sequence and current frame payload")
+  @Test("semantic frames keep contiguous sequence and current frame payload")
   func semanticHostFramesKeepContiguousSequenceAndCurrentPayload() throws {
     let rootIdentity = testIdentity("PipelineContractSemanticHostRoot")
     let surface = PipelineContractSemanticSurface()
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: EmptyPipelineContractInputReader(),
       signalReader: EmptyPipelineContractSignalReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -286,7 +286,7 @@ struct PipelineContractTests {
     let surface = PipelineContractSemanticSurface()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: EmptyPipelineContractInputReader(),
       signalReader: EmptyPipelineContractSignalReader(),
       stateContainer: stateContainer,
@@ -512,7 +512,7 @@ struct PipelineContractTests {
     let childIdentity = testIdentity("PipelineContractSegmentDropRoot", "Child")
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: PipelineContractSemanticSurface(),
+      host: PipelineContractSemanticSurface(),
       terminalInputReader: EmptyPipelineContractInputReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity])
@@ -676,13 +676,13 @@ private func pipelineRasterImageNode(
 }
 
 private final class PipelineContractSemanticSurface:
-  PresentationSurface, DamageAwarePresentationSurface, SemanticHostFramePresentationSurface
+  TerminalHost, DamageAwareHost, SemanticFrameHost
 {
   let surfaceSize = CellSize(width: 24, height: 6)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
   let semanticHostFrameCapabilities: SemanticHostFrameCapabilities = .standard
-  private(set) var semanticFrames: [SemanticHostFrame] = []
+  private(set) var semanticFrames: [SemanticFrame] = []
   private(set) var rasterOnlyPresentations = 0
   private(set) var rasterDamagePresentations = 0
 
@@ -693,24 +693,24 @@ private final class PipelineContractSemanticSurface:
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     rasterOnlyPresentations += 1
-    return TerminalPresentationMetrics.rasterHostMetrics(for: surface, damage: nil)
+    return HostOutputMetrics.rasterHostMetrics(for: surface, damage: nil)
   }
 
   @discardableResult
   func present(
     _ surface: RasterSurface,
     damage: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     rasterDamagePresentations += 1
-    return TerminalPresentationMetrics.rasterHostMetrics(for: surface, damage: damage)
+    return HostOutputMetrics.rasterHostMetrics(for: surface, damage: damage)
   }
 
   @discardableResult
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     semanticFrames.append(frame)
-    return TerminalPresentationMetrics.rasterHostMetrics(
+    return HostOutputMetrics.rasterHostMetrics(
       for: frame.raster,
       damage: frame.rasterDamage
     )

@@ -38,24 +38,24 @@
       case 53...60:
         let command: String
         switch id {
-        case 53: command = TerminalHostEscapeSequences.enterAlternateScreen
-        case 54: command = TerminalHostEscapeSequences.clearScreen
-        case 55: command = TerminalHostEscapeSequences.cursor(to: .zero)
-        case 56: command = TerminalHostEscapeSequences.hideCursor
+        case 53: command = TerminalEscapeSequences.enterAlternateScreen
+        case 54: command = TerminalEscapeSequences.clearScreen
+        case 55: command = TerminalEscapeSequences.cursor(to: .zero)
+        case 56: command = TerminalEscapeSequences.hideCursor
         case 57:
-          command = TerminalHostEscapeSequences.enableMouseReporting(
+          command = TerminalEscapeSequences.enableMouseReporting(
             mouseCoordinateMode: .cells, hoverEnabled: false)
-        case 59: command = TerminalHostEscapeSequences.showCursor
-        default: command = TerminalHostEscapeSequences.enableBracketedPaste
+        case 59: command = TerminalEscapeSequences.showCursor
+        default: command = TerminalEscapeSequences.enableBracketedPaste
         }
         controller.failWrite(command)
         #expect(throws: SetETerminalError.write) { try host.enableRawMode() }
         #expect(controller.snapshot.enters == 1)
         #expect(controller.snapshot.restores == 1)
         let reset = try #require(controller.snapshot.writes.last)
-        #expect(reset.contains(TerminalHostEscapeSequences.disableBracketedPaste))
-        #expect(reset.contains(TerminalHostEscapeSequences.showCursor))
-        #expect(reset.contains(TerminalHostEscapeSequences.exitAlternateScreen) == !host.readerMode)
+        #expect(reset.contains(TerminalEscapeSequences.disableBracketedPaste))
+        #expect(reset.contains(TerminalEscapeSequences.showCursor))
+        #expect(reset.contains(TerminalEscapeSequences.exitAlternateScreen) == !host.readerMode)
         try host.disableRawMode()
         #expect(controller.snapshot.restores == 1)
       case 61, 62:
@@ -68,7 +68,7 @@
         #expect(controller.snapshot.restores == 2)
       case 63, 64:
         try host.enableRawMode()
-        controller.failWrite(TerminalHostEscapeSequences.disableBracketedPaste)
+        controller.failWrite(TerminalEscapeSequences.disableBracketedPaste)
         #expect(throws: SetETerminalError.write) { try host.disableRawMode() }
         #expect(controller.snapshot.restores == 1)
         let count = controller.snapshot.writes.count
@@ -77,7 +77,7 @@
         #expect(controller.snapshot.restores == 1)
       case 65:
         try host.enableRawMode()
-        controller.failWrite(TerminalHostEscapeSequences.disableBracketedPaste)
+        controller.failWrite(TerminalEscapeSequences.disableBracketedPaste)
         controller.state.withLock { $0.restoreErrors = 1 }
         #expect(throws: SetETerminalError.restore) { try host.disableRawMode() }
         try host.disableRawMode()
@@ -104,7 +104,7 @@
         #expect(controller.snapshot.enters == 2)
       case 69:
         try host.enableRawMode()
-        let command = TerminalHostEscapeSequences.enableMouseReporting(
+        let command = TerminalEscapeSequences.enableMouseReporting(
           mouseCoordinateMode: .cells, hoverEnabled: true)
         controller.failWrite(command)
         #expect(throws: SetETerminalError.write) { try host.setPointerHoverEnabled(true) }

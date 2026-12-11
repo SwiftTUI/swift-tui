@@ -266,7 +266,7 @@ private final class EvaluationCounter {
 private final class SelectiveRerenderHarness<Root: View> {
   let sink = RecordingFrameDiagnosticSink()
   let stableCounter = EvaluationCounter()
-  private let terminal: RecordingPresentationSurface
+  private let terminal: FrameRecordingTerminalHost
   private let runLoop: RunLoop<Int, Root>
   private var acquiredFrames = 0
   private let previousDiagnosticsEnabled: Bool
@@ -280,7 +280,7 @@ private final class SelectiveRerenderHarness<Root: View> {
     RuntimeRegistrationPublicationDiagnosticsConfiguration.isEnabled = true
 
     let terminalSize = CellSize(width: 72, height: 12)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity(rootLabel)
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -289,7 +289,7 @@ private final class SelectiveRerenderHarness<Root: View> {
     let counter = stableCounter
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: SelectiveRerenderInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

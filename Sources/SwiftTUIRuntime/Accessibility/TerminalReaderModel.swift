@@ -31,7 +31,7 @@ package struct TerminalReaderModel {
   package var currentChunk: Chunk? { chunks.first { $0.id == current } }
 
   /// Frames may repaint without changing meaning. Only semantic changes enter the update queue.
-  package mutating func update(_ frame: SemanticHostFrame) -> [String] {
+  package mutating func update(_ frame: SemanticFrame) -> [String] {
     if let sequence, frame.sequence <= sequence { return [] }
     let initial = sequence == nil
     sequence = frame.sequence

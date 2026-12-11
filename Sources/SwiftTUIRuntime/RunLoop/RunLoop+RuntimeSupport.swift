@@ -2,7 +2,7 @@ import SwiftTUICore
 
 extension RunLoop {
   package func configuredUserExit(_ keyPress: KeyPress) -> RunLoopExitReason? {
-    guard currentInputOrigin != .browser, presentationSurface.supportsUserExit else {
+    guard currentInputOrigin != .browser, host.supportsUserExit else {
       reportRuntimeIssue(
         RuntimeIssue(
           severity: .error,

@@ -235,10 +235,10 @@ public enum WASIRunner {
       }
 
       let resources = SceneSessionResources(
-        presentationSurface: host,
+        host: host,
         terminalInputReader: inputReader,
         signalReader: signalReader,
-        sceneSurface: .webSurface,
+        sceneHostKind: .webSurface,
         frameSink: wasiFrameDiagnosticsEnabled { name in
           environmentValue(named: name)
         }
@@ -275,10 +275,10 @@ public enum WASIRunner {
       }
 
       let resources = SceneSessionResources(
-        presentationSurface: host,
+        host: host,
         terminalInputReader: inputReader,
         signalReader: signalReader,
-        sceneSurface: .ghosttyWeb
+        sceneHostKind: .ghosttyWeb
       )
       resources.runtimeIssueSink = RuntimeIssueSink { issue in
         try? host.write(WebSurfaceFrameEncoder.encodeRuntimeIssue(issue))

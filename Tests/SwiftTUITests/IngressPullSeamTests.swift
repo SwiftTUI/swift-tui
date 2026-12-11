@@ -126,7 +126,7 @@ private final class PullSeamHarness {
   let scheduler = FrameScheduler()
   let reader: ScriptedPullingReader
   let sink = IngressRecordingSink()
-  let surface = RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 2))
+  let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 20, height: 2))
   let runLoop: SwiftTUIRuntime.RunLoop<Int, Text>
   private let ledger = HandledLedger()
 
@@ -144,7 +144,7 @@ private final class PullSeamHarness {
     self.reader = reader
     runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: reader,
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),

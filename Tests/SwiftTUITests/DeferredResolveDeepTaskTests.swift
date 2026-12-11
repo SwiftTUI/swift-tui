@@ -49,7 +49,7 @@ struct DeferredResolveDeepTaskTests {
 
   @Test("a tick task authored below the continuation boundary keeps presenting frames")
   func deepTickTaskKeepsPresentingFrames() async throws {
-    let terminal = RecordingPresentationSurface(
+    let terminal = FrameRecordingTerminalHost(
       surfaceSize: .init(width: 40, height: 24)
     )
     let rootIdentity = testIdentity("DeferredDeepTaskRoot")
@@ -62,7 +62,7 @@ struct DeferredResolveDeepTaskTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: ImmediateFinishSignalReader(),
       stateContainer: StateContainer(

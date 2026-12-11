@@ -20,7 +20,7 @@ package import SwiftTUIViews
 /// under test* — an autonomous producer, not a waiter (the same sanctioned
 /// autonomous-workload-tick shape as the `TaskReadsUnbodiedStateTests` game
 /// loop and the GeometryReader 20 ms probe). Tests that consume it must
-/// synchronise on signals (`RecordingPresentationSurface.frameSignal`,
+/// synchronise on signals (`FrameRecordingTerminalHost.frameSignal`,
 /// `RunLoopProgressProbe` events), never on the tick interval itself.
 package struct PerTickAutonomousProbeView: View {
   @State private var model: PerTickProbeModel

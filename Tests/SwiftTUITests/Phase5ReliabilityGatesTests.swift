@@ -57,7 +57,7 @@ struct Phase5ReliabilityGatesTests {
 
 private struct Phase5PresentationFrame {
   let diagnostics: FrameDiagnostics
-  let presentation: TerminalPresentationMetrics
+  let presentation: HostOutputMetrics
 }
 
 @MainActor

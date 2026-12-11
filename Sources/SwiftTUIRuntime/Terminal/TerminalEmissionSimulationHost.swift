@@ -1,7 +1,7 @@
 import SwiftTUICore
 
 #if !canImport(WASILibc)
-  /// An in-process presentation surface that runs the REAL terminal
+  /// An in-process terminal host that runs the REAL terminal
   /// presentation planner and emission builder against a byte-counting sink,
   /// with no tty and no writer thread.
   ///
@@ -30,8 +30,8 @@ import SwiftTUICore
   /// never trips. That matches the run loop's previously-presented damage
   /// baseline exactly and keeps the hinted diffs honest.
   @_spi(Runners)
-  public final class TerminalEmissionSimulationHost: PresentationSurface,
-    DamageAwarePresentationSurface
+  public final class TerminalEmissionSimulationHost: TerminalHost,
+    DamageAwareHost
   {
     /// The lane's fixed profile. See the type comment for the rationale.
     /// Scroll regions are ON (deterministically, not via detection) so the
@@ -61,7 +61,7 @@ import SwiftTUICore
     /// the real planner + emission builder produced, so an external frame
     /// recorder (the perf host) keeps its presented-frame log without owning
     /// any emission logic.
-    private let onPresent: (RasterSurface, TerminalPresentationMetrics) -> Void
+    private let onPresent: (RasterSurface, HostOutputMetrics) -> Void
 
     private var presentationSession = TerminalPresentationSession()
     private let imageRenderer = TerminalImageRenderer(repository: sharedImageAssetRepository)
@@ -75,7 +75,7 @@ import SwiftTUICore
       capabilityProfile: TerminalCapabilityProfile = laneCapabilityProfile,
       appearance: TerminalAppearance = .fallback,
       pointerInputCapabilities: PointerInputCapabilities = .cellOnly,
-      onPresent: @escaping (RasterSurface, TerminalPresentationMetrics) -> Void
+      onPresent: @escaping (RasterSurface, HostOutputMetrics) -> Void
     ) {
       self.surfaceSize = surfaceSize
       self.capabilityProfile = capabilityProfile
@@ -92,7 +92,7 @@ import SwiftTUICore
     public func setPointerHoverEnabled(_: Bool) throws {}
 
     @discardableResult
-    public func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+    public func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
       try present(surface, damage: nil)
     }
 
@@ -100,7 +100,7 @@ import SwiftTUICore
     public func present(
       _ surface: RasterSurface,
       damage: PresentationDamage?
-    ) throws -> TerminalPresentationMetrics {
+    ) throws -> HostOutputMetrics {
       let preparedSurface = imageRenderer.preparedSurface(
         for: surface,
         capabilityProfile: capabilityProfile,
@@ -145,7 +145,7 @@ import SwiftTUICore
       presentationSession.transmittedKittyImages = transmittedKittyImages
       presentationSession.residentKittyImageData = residentKittyImageData
 
-      let (bufferedOutput, usedSynchronizedOutput) = TerminalHostEscapeSequences.frameOutput(
+      let (bufferedOutput, usedSynchronizedOutput) = TerminalEscapeSequences.frameOutput(
         emission.output,
         plan: plan,
         capabilityProfile: capabilityProfile

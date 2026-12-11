@@ -67,7 +67,7 @@ extension RunLoop {
   /// is dropped here, immediately before dispatch. An input that names its
   /// origin is dispatched with that origin bound for the handlers it reaches.
   private func dispatch(_ event: RuntimeEvent) -> RunLoopExitReason? {
-    reconcileHostGeometry(presentationSurface.hostLayoutConfiguration().geometry)
+    reconcileHostGeometry(host.hostLayoutConfiguration().geometry)
     switch event.payload {
     case .inputEnded:
       return .inputEnded
@@ -133,7 +133,7 @@ extension RunLoop {
           requestID: requestID, actionTarget: request.actionTarget, result: result)
         let consumedByReader =
           InputDispatchContext.origin != .browser
-          && (presentationSurface as? any TerminalReaderResponseReceiving)?.receiveReaderResponse(
+          && (host as? any TerminalReaderResponseReceiving)?.receiveReaderResponse(
             response) == true
         if !consumedByReader {
           latestAccessibilityActionResponse = response

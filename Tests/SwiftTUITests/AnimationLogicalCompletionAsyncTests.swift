@@ -38,7 +38,7 @@ struct AnimationLogicalCompletionAsyncTests {
     let reader = LogicalCompletionInputReader(host: host)
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: reader,
       signalReader: LogicalCompletionSignals(),
       scheduler: FrameScheduler(),
@@ -233,7 +233,7 @@ private final class LogicalCompletionSignals: SignalReading {
 }
 
 @MainActor
-private final class LogicalCompletionHost: PresentationSurface {
+private final class LogicalCompletionHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -251,7 +251,7 @@ private final class LogicalCompletionHost: PresentationSurface {
   nonisolated func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  nonisolated func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  nonisolated func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     // Strip carriage returns at the *scalar* level: "\r\n" is one Character
     // (grapheme cluster), so a Character-level filter keeps CRLF pairs

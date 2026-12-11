@@ -1,22 +1,22 @@
 import SwiftTUICore
 
 package struct HostedFrameWaiter: Sendable {
-  var predicate: @Sendable (SemanticHostFrame) -> Bool
-  var continuation: CheckedContinuation<SemanticHostFrame, Never>
+  var predicate: @Sendable (SemanticFrame) -> Bool
+  var continuation: CheckedContinuation<SemanticFrame, Never>
 }
 
 package struct HostedFrameSequenceWaiter: Sendable {
-  var predicate: @Sendable ([SemanticHostFrame]) -> Bool
-  var continuation: CheckedContinuation<[SemanticHostFrame], Never>
+  var predicate: @Sendable ([SemanticFrame]) -> Bool
+  var continuation: CheckedContinuation<[SemanticFrame], Never>
 }
 
-package struct HostedRasterSurfaceState: Sendable {
+package struct NativeRasterHostState: Sendable {
   var surfaceSize: CellSize
   var renderStyle: TerminalRenderStyle
   var graphicsCapabilities: TerminalGraphicsCapabilities
   var pointerInputCapabilities: PointerInputCapabilities
   var nextFrameSequence: UInt64
-  var frames: [SemanticHostFrame] = []
+  var frames: [SemanticFrame] = []
   var frameWaiters: [HostedFrameWaiter] = []
   var frameSequenceWaiters: [HostedFrameSequenceWaiter] = []
 }

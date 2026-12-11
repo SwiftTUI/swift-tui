@@ -110,7 +110,7 @@ struct SkippedFrameAnimationRearmTests {
     let terminal = RearmTerminalHost(surfaceSize: size)
     return RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: RearmEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -151,7 +151,7 @@ private struct RearmTransitionProbe: View {
   }
 }
 
-private final class RearmTerminalHost: PresentationSurface {
+private final class RearmTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -162,7 +162,7 @@ private final class RearmTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
   func write(_: String) throws {}
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     .init(
       bytesWritten: 0, linesTouched: surface.size.height,
       cellsChanged: surface.size.width * surface.size.height, strategy: .fullRepaint)

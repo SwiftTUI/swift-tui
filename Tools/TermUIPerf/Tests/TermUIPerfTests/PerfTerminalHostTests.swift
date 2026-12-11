@@ -103,7 +103,7 @@ struct PerfTerminalHostTests {
     )
 
     let metrics = try host.present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: 1,
         raster: surface,
         semantics: SemanticSnapshot(),

@@ -91,7 +91,7 @@ private final class ShimmerSkipHarness {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ShimmerSkipEmptyKeyReader(),
       signalReader: ShimmerSkipEmptySignalReader(),
       scheduler: scheduler,
@@ -149,7 +149,7 @@ private final class ShimmerSkipHarness {
   }
 }
 
-private final class ShimmerSkipRecordingHost: PresentationSurface {
+private final class ShimmerSkipRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -166,7 +166,7 @@ private final class ShimmerSkipRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     notifyFrameObservers()

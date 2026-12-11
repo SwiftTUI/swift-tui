@@ -622,7 +622,7 @@ extension StyleEnvironmentSnapshot {
     // row surface. The increased-prominence branch below returns before
     // either surface is read, so it needs no accent arm here.
     let focusedSurface = AnyShapeStyle(.terminalRow(tone, isSelected: true))
-    let selectedSurface = focusedSurface
+    let selectedHost = focusedSurface
     let neutralBorder = AnyShapeStyle(.terminalBorder(.neutral))
     let focusedBorder = AnyShapeStyle(.terminalBorder(tone))
 
@@ -658,7 +658,7 @@ extension StyleEnvironmentSnapshot {
     if isSelected {
       return .init(
         foregroundStyle: resolvedStyle(for: .foreground),
-        contentBackgroundStyle: selectedSurface,
+        contentBackgroundStyle: selectedHost,
         borderForegroundStyle: focusedBorder
       )
     }

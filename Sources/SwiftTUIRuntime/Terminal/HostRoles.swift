@@ -1,8 +1,8 @@
 import SwiftTUICore
 
-/// Metrics describing how a frame was presented to the terminal.
-public struct TerminalPresentationMetrics: Equatable, Sendable {
-  /// The presentation strategy used for a frame commit.
+/// What a host wrote for one presented frame.
+public struct HostOutputMetrics: Equatable, Sendable {
+  /// How the host wrote the frame.
   public enum Strategy: String, Equatable, Sendable {
     case fullRepaint
     case incremental
@@ -61,8 +61,8 @@ public struct TerminalPresentationMetrics: Equatable, Sendable {
     strategy == .fullRepaint
   }
 
-  // `package`: lets the shared test recording surface in SwiftTUITestSupport
-  // synthesize a presentation result without re-deriving write steps. Stays
+  // `package`: lets the shared recording host in SwiftTUITestSupport
+  // synthesize a result without re-deriving write steps. Stays
   // below `public` — not API surface, just same-package (test-support) reach.
   package static func fullRepaint(
     for surface: RasterSurface,
@@ -145,15 +145,12 @@ public struct TerminalPresentationMetrics: Equatable, Sendable {
   }
 }
 
-/// Host-facing name for metrics describing a committed presentation frame.
-public typealias PresentationMetrics = TerminalPresentationMetrics
-
-/// Provides surface metrics needed to resolve and lay out frames.
+/// Provides the metrics needed to resolve and lay out frames.
 ///
-/// Metrics providers can be terminal devices, web transports, native host
-/// surfaces, or pure semantic-frame consumers. This role intentionally excludes
+/// Metrics providers can be terminal devices, web transports, native raster
+/// hosts, or pure semantic-frame consumers. This role intentionally excludes
 /// terminal raw-mode and byte-writing obligations.
-public protocol PresentationSurfaceMetricsProvider: AnyObject {
+public protocol HostMetricsProvider: AnyObject {
   var surfaceSize: CellSize { get }
   var capabilityProfile: TerminalCapabilityProfile { get }
   var appearance: TerminalAppearance { get }
@@ -165,8 +162,8 @@ public protocol PresentationSurfaceMetricsProvider: AnyObject {
   var supportsUserExit: Bool { get }
 }
 
-/// Terminal-control role for presentation targets that emit terminal bytes.
-public protocol TerminalCommandPresentationSurface: AnyObject {
+/// Terminal-control role for hosts that emit terminal bytes.
+public protocol TerminalCommandHost: AnyObject {
   func enableRawMode() throws
   func disableRawMode() throws
   func write(_ output: String) throws
@@ -176,29 +173,30 @@ public protocol TerminalCommandPresentationSurface: AnyObject {
 }
 
 /// Presents committed raster frames.
-public protocol RasterPresentationSurface: AnyObject {
+public protocol RasterHost: AnyObject {
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics
 }
 
-/// Terminal-shaped aggregate presentation target used by terminal hosts.
+/// A host that is a terminal: it gives metrics, takes terminal commands and
+/// presents raster frames.
 ///
 /// Non-terminal hosts must conform only to the narrower roles that they require.
-/// These roles include ``PresentationSurfaceMetricsProvider`` and `SemanticHostFramePresentationSurface`.
-public protocol PresentationSurface:
-  PresentationSurfaceMetricsProvider, TerminalCommandPresentationSurface,
-  RasterPresentationSurface
+/// These roles include ``HostMetricsProvider`` and `SemanticFrameHost`.
+public protocol TerminalHost:
+  HostMetricsProvider, TerminalCommandHost,
+  RasterHost
 {}
 
-package protocol DamageAwarePresentationSurface: RasterPresentationSurface {
+package protocol DamageAwareHost: RasterHost {
   @discardableResult
   func present(
     _ surface: RasterSurface,
     damage: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics
+  ) throws -> HostOutputMetrics
 }
 
-/// Capabilities requested by a surface that consumes semantic host frames.
+/// Capabilities requested by a host that consumes semantic frames.
 public struct SemanticHostFrameCapabilities: OptionSet, Sendable {
   public let rawValue: UInt8
 
@@ -206,22 +204,22 @@ public struct SemanticHostFrameCapabilities: OptionSet, Sendable {
     self.rawValue = rawValue
   }
 
-  /// The surface can use raster damage hints to avoid full repaint work.
+  /// The host can use raster damage hints to avoid full repaint work.
   public static let rasterDamage = Self(rawValue: 1 << 0)
 
-  /// The surface consumes the frame's accessibility tree.
+  /// The host consumes the frame's accessibility tree.
   public static let accessibilityTree = Self(rawValue: 1 << 1)
 
-  /// The surface can publish imperative accessibility announcements.
+  /// The host can publish imperative accessibility announcements.
   public static let accessibilityAnnouncements = Self(rawValue: 1 << 2)
 
-  /// The surface consumes interaction regions for host-side routing.
+  /// The host consumes interaction regions for host-side routing.
   public static let interactionRouting = Self(rawValue: 1 << 3)
 
-  /// The surface consumes focus regions or focused identity.
+  /// The host consumes focus regions or focused identity.
   public static let focusRouting = Self(rawValue: 1 << 4)
 
-  /// Default capability set for current semantic host-frame consumers.
+  /// Default capability set for current semantic frame consumers.
   public static let standard: Self = [
     .rasterDamage,
     .accessibilityTree,
@@ -243,7 +241,7 @@ public struct SemanticHostFrameCapabilities: OptionSet, Sendable {
 /// ``preferredLayoutSize`` is the measured window content size before the
 /// host's raster surface minimum is applied. Native hosts can use it as an
 /// ideal size when negotiating with an outer layout system.
-public struct SemanticHostFrame: Equatable, Sendable {
+public struct SemanticFrame: Equatable, Sendable {
   package var hostGeometryStamp: HostGeometryStamp?
   public var sequence: UInt64
   public var raster: RasterSurface
@@ -270,22 +268,22 @@ public struct SemanticHostFrame: Equatable, Sendable {
 }
 
 @_spi(Host) @_spi(Runners)
-public protocol SemanticHostFramePresentationSurface:
-  PresentationSurfaceMetricsProvider
+public protocol SemanticFrameHost:
+  HostMetricsProvider
 {
   var semanticHostFrameCapabilities: SemanticHostFrameCapabilities { get }
 
   @discardableResult
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics
 }
 
-extension SemanticHostFramePresentationSurface {
+extension SemanticFrameHost {
   public var semanticHostFrameCapabilities: SemanticHostFrameCapabilities {
     .standard
   }
 }
 
-extension PresentationSurfaceMetricsProvider {
+extension HostMetricsProvider {
   public var supportsUserExit: Bool {
     false
   }
@@ -303,11 +301,11 @@ extension PresentationSurfaceMetricsProvider {
   }
 }
 
-extension TerminalCommandPresentationSurface {
+extension TerminalCommandHost {
   public func setPointerHoverEnabled(_: Bool) throws {}
 }
 
-extension PresentationSurface {
+extension TerminalHost {
   public var supportsUserExit: Bool {
     true
   }
@@ -327,14 +325,14 @@ extension PresentationSurface {
   public func setPointerHoverEnabled(_: Bool) throws {}
 
   @discardableResult
-  public func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  public func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let origin = CellPoint.zero
     let writeSteps = fullRepaintWriteSteps(
       for: surface,
       capabilityProfile: capabilityProfile,
       terminalBackgroundColor: appearance.backgroundColor
     )
-    let metrics = TerminalPresentationMetrics(
+    let metrics = HostOutputMetrics(
       bytesWritten: fullRepaintBytesWritten(
         writeSteps: writeSteps,
         origin: origin

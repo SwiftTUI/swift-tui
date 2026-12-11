@@ -1,9 +1,9 @@
 @_spi(Runners) package import SwiftTUIRuntime
 import Synchronization
 
-package final class WebSurfaceTransport: HostGeometryPresentationSurface,
-  RasterPresentationSurface, ClipboardWritingPresentationSurface,
-  SemanticHostFramePresentationSurface,
+package final class WebSurfaceTransport: LayoutConfigurationHost,
+  RasterHost, ClipboardWritingHost,
+  SemanticFrameHost,
   Sendable
 {
   private struct State: Sendable {
@@ -214,7 +214,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
   @discardableResult
   package func present(
     _ surface: RasterSurface
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     let bytes = state.withLock { state in
       Array(
         WebSurfaceFrameEncoder.encode(
@@ -234,7 +234,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
   }
 
   @discardableResult
-  package func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  package func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     let bytes = state.withLock { state in
       Array(
         WebSurfaceFrameEncoder.encode(

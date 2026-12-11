@@ -425,7 +425,7 @@ struct GestureRunLoopDispatchTests {
     let inputReader = InjectedTerminalInputReader()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: inputReader,
       signalReader: EmptyGestureSignals(),
       scheduler: FrameScheduler(),
@@ -507,7 +507,7 @@ struct GestureRunLoopDispatchTests {
     let inputReader = InjectedTerminalInputReader()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: inputReader,
       signalReader: EmptyGestureSignals(),
       scheduler: FrameScheduler(),
@@ -1025,7 +1025,7 @@ struct GestureRunLoopDispatchTests {
     let inputReader = InjectedTerminalInputReader()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: inputReader,
       signalReader: EmptyGestureSignals(),
       scheduler: FrameScheduler(),
@@ -1197,7 +1197,7 @@ private func runHarness<V: View>(
   env.terminalSize = terminalSize
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: host,
+    host: host,
     terminalInputReader: ScriptedGestureInput(schedule: schedule),
     signalReader: EmptyGestureSignals(),
     scheduler: FrameScheduler(),
@@ -1272,7 +1272,7 @@ private final class EmptyGestureSignals: SignalReading {
   }
 }
 
-private final class RecordingGestureTerminalHost: PresentationSurface {
+private final class RecordingGestureTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -1297,7 +1297,7 @@ private final class RecordingGestureTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_: RasterSurface) throws -> HostOutputMetrics {
     presentCountStorage.withLock { $0 += 1 }
     firstPresent.fire()
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)

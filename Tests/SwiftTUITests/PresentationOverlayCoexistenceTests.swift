@@ -771,7 +771,7 @@ private final class CoexistenceHarness<Content: View> {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: CoexistenceEmptyKeyReader(),
       signalReader: CoexistenceEmptySignalReader(),
       scheduler: scheduler,
@@ -833,7 +833,7 @@ private final class CoexistenceHarness<Content: View> {
   }
 }
 
-private final class CoexistenceRecordingHost: PresentationSurface {
+private final class CoexistenceRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -850,7 +850,7 @@ private final class CoexistenceRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(String(rendered.filter { $0 != "\r" }))
     lastPresentedSurface = surface

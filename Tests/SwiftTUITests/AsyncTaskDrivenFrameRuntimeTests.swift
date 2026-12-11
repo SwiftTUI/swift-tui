@@ -11,7 +11,7 @@ import Testing
 struct AsyncTaskDrivenFrameRuntimeTests {
   @Test("lifecycle task state write presents a frame without further input")
   func lifecycleTaskStateWritePresentsFrameWithoutFurtherInput() async throws {
-    let terminal = RecordingPresentationSurface(
+    let terminal = FrameRecordingTerminalHost(
       surfaceSize: .init(width: 32, height: 8)
     )
     let rootIdentity = testIdentity("AsyncTaskDrivenLifecycleRoot")
@@ -24,7 +24,7 @@ struct AsyncTaskDrivenFrameRuntimeTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: ImmediateFinishSignalReader(),
       stateContainer: StateContainer(
@@ -47,7 +47,7 @@ struct AsyncTaskDrivenFrameRuntimeTests {
 
   @Test("action-spawned task state write presents a frame after action returns")
   func actionSpawnedTaskStateWritePresentsFrameAfterActionReturns() async throws {
-    let terminal = RecordingPresentationSurface(
+    let terminal = FrameRecordingTerminalHost(
       surfaceSize: .init(width: 32, height: 8)
     )
     let rootIdentity = testIdentity("AsyncTaskDrivenActionRoot")
@@ -61,7 +61,7 @@ struct AsyncTaskDrivenFrameRuntimeTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: ImmediateFinishSignalReader(),
       stateContainer: StateContainer(

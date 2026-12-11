@@ -1,7 +1,7 @@
 import SwiftTUICore
 
 // Host-integration SPI: the native SwiftUI host (`swift-tui-swiftui`) composites
-// image blend modes against this compositor when drawing a `HostedRasterSurface`.
+// image blend modes against this compositor when drawing a `NativeRasterHost`.
 // Host is the supported native-host profile; Runners remains a compatibility alias.
 @_spi(Host) @_spi(Runners) public struct BlendedImageEncodedPayload: Equatable, Sendable {
   package var wireID: ImageWireID

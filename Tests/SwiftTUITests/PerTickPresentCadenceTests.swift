@@ -360,7 +360,7 @@ struct PerTickPresentCadenceTests {
 /// second tail (the first is the bootstrap frame).
 @MainActor
 private final class PerTickCadenceHarness {
-  let terminal: RecordingPresentationSurface
+  let terminal: FrameRecordingTerminalHost
   let inputReader: InjectedTerminalInputReader
   let gate: AsyncFrameTailBlockingGate
   let probe: RunLoopProgressProbe
@@ -381,7 +381,7 @@ private final class PerTickCadenceHarness {
   init(rootName: String) {
     let model = PerTickProbeModel()
     let rootIdentity = testIdentity(rootName)
-    let terminal = RecordingPresentationSurface(
+    let terminal = FrameRecordingTerminalHost(
       surfaceSize: CellSize(width: 32, height: 6)
     )
     let inputReader = InjectedTerminalInputReader()
@@ -404,7 +404,7 @@ private final class PerTickCadenceHarness {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: scheduler,
       stateContainer: stateContainer,

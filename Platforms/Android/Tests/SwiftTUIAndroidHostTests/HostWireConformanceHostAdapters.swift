@@ -133,8 +133,8 @@
           value(object, "damage", context: context),
           context: "\(context).damage"
         )
-        _ = try host.surface.present(
-          SemanticHostFrame(
+        _ = try host.rasterHost.present(
+          SemanticFrame(
             sequence: UInt64(sequence),
             raster: try rasterSurface(width: width, height: height, rows: rows, context: context),
             semantics: SemanticSnapshot(),

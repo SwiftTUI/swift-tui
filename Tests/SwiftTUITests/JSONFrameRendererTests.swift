@@ -92,7 +92,7 @@ struct JSONFrameRendererTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: JSONRuntimeInputReader(events: [
         .key(KeyPress(.character("c"), modifiers: .ctrl))
       ]),
@@ -124,7 +124,7 @@ struct JSONFrameRendererTests {
   }
 }
 
-private final class JSONRuntimeTestSurface: PresentationSurface {
+private final class JSONRuntimeTestSurface: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -154,9 +154,9 @@ private final class JSONRuntimeTestSurface: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentedSurfaces.append(surface)
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: surface.lines.count,
       cellsChanged: 0

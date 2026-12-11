@@ -33,9 +33,9 @@ import Synchronization
 
   struct TerminalPresentationEmission {
     var output = ""
-    var graphicsReplayScope = TerminalPresentationMetrics.GraphicsReplayScope.none
+    var graphicsReplayScope = HostOutputMetrics.GraphicsReplayScope.none
     var graphicsAttachmentsReplayed = 0
-    var editOperationLowering = TerminalPresentationMetrics.EditOperationLowering.none
+    var editOperationLowering = HostOutputMetrics.EditOperationLowering.none
     var editOperationCount = 0
     var scrollRegionOperationCount = 0
 
@@ -44,7 +44,7 @@ import Synchronization
     }
 
     mutating func recordGraphicsReplay(
-      scope: TerminalPresentationMetrics.GraphicsReplayScope,
+      scope: HostOutputMetrics.GraphicsReplayScope,
       attachmentCount: Int
     ) {
       graphicsReplayScope = scope
@@ -64,14 +64,14 @@ import Synchronization
       for plan: TerminalPresentationPlan,
       output: String,
       usedSynchronizedOutput: Bool
-    ) -> TerminalPresentationMetrics {
-      var metrics = TerminalPresentationMetrics(
+    ) -> HostOutputMetrics {
+      var metrics = HostOutputMetrics(
         bytesWritten: output.utf8.count,
         linesTouched: plan.linesTouched,
         cellsChanged: plan.cellsChanged,
         strategy: plan.strategy == TerminalPresentationPlan.Strategy.fullRepaint
-          ? TerminalPresentationMetrics.Strategy.fullRepaint
-          : TerminalPresentationMetrics.Strategy.incremental,
+          ? HostOutputMetrics.Strategy.fullRepaint
+          : HostOutputMetrics.Strategy.incremental,
         usedSynchronizedOutput: usedSynchronizedOutput,
         graphicsReplayScope: graphicsReplayScope,
         graphicsAttachmentsReplayed: graphicsAttachmentsReplayed,

@@ -14,7 +14,7 @@ struct MotionAndProgressPolicyTests {
     let animation = Animation.linear(duration: .milliseconds(1_000))
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: MotionPolicyTestSurface(),
+      host: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -45,7 +45,7 @@ struct MotionAndProgressPolicyTests {
     let animation = Animation.linear(duration: .seconds(1))
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: MotionPolicyTestSurface(),
+      host: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -409,7 +409,7 @@ private func policyEnvironment(
   return values
 }
 
-private final class MotionPolicyTestSurface: PresentationSurface {
+private final class MotionPolicyTestSurface: TerminalHost {
   let surfaceSize = CellSize(width: 40, height: 8)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -421,8 +421,8 @@ private final class MotionPolicyTestSurface: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_: RasterSurface) throws -> TerminalPresentationMetrics {
-    TerminalPresentationMetrics()
+  func present(_: RasterSurface) throws -> HostOutputMetrics {
+    HostOutputMetrics()
   }
 }
 
@@ -457,7 +457,7 @@ struct ReducedMotionCompletionDeliveryTests {
     let animation = Animation.linear(duration: .milliseconds(400))
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: MotionPolicyTestSurface(),
+      host: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -527,7 +527,7 @@ struct ReducedMotionCompletionDeliveryTests {
     let secondAnimation = Animation.linear(duration: .milliseconds(250))
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: MotionPolicyTestSurface(),
+      host: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),

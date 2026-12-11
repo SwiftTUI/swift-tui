@@ -45,11 +45,11 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
 
 #if !canImport(WASILibc)
   /// Default terminal-backed host that owns raw mode and screen presentation.
-  public final class POSIXTerminalHost: PresentationSurface, DamageAwarePresentationSurface,
-    HostGeometryPresentationSurface,
-    ClipboardWritingPresentationSurface, ClipboardReadingPresentationSurface,
+  public final class POSIXTerminalHost: TerminalHost, DamageAwareHost,
+    LayoutConfigurationHost,
+    ClipboardWritingHost, ClipboardReadingHost,
     TerminalInputCapabilityProviding,
-    TerminalCursorFocusPresentationSurface
+    TerminalCursorFocusHost
   {
     public var surfaceSize: CellSize {
       guard let size = try? controller.windowSize(of: outputFileDescriptor),
@@ -126,7 +126,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       }
       return rawModeSession.mouseCoordinateMode
     }
-    var capabilityProbe = TerminalHostCapabilityProbeState()
+    var capabilityProbe = TerminalCapabilityProbeState()
     private var presentationSession = TerminalPresentationSession()
     private var frameCursorOutput: String?
     /// Process-level kill switch for the verified scroll-region emission
@@ -306,27 +306,27 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       }
 
       if readerMode {
-        try write(TerminalHostEscapeSequences.showCursor)
-        try write(TerminalHostEscapeSequences.enableBracketedPaste)
+        try write(TerminalEscapeSequences.showCursor)
+        try write(TerminalEscapeSequences.enableBracketedPaste)
         shouldRestoreOnFailure = false
         return
       }
       refreshAppearanceIfNeeded()
-      try write(TerminalHostEscapeSequences.enterAlternateScreen)
+      try write(TerminalEscapeSequences.enterAlternateScreen)
       TerminalScreenOwnership.acquire(outputFileDescriptor)
       rawModeSession.ownsScreen = true
-      try write(TerminalHostEscapeSequences.clearScreen)
-      try write(TerminalHostEscapeSequences.cursor(to: .zero))
-      try write(TerminalHostEscapeSequences.hideCursor)
+      try write(TerminalEscapeSequences.clearScreen)
+      try write(TerminalEscapeSequences.cursor(to: .zero))
+      try write(TerminalEscapeSequences.hideCursor)
       if rawModeSession.mouseCoordinateMode.reportsMouseInput {
         try write(
-          TerminalHostEscapeSequences.enableMouseReporting(
+          TerminalEscapeSequences.enableMouseReporting(
             mouseCoordinateMode: rawModeSession.mouseCoordinateMode,
             hoverEnabled: rawModeSession.pointerHoverEnabled
           )
         )
       }
-      try write(TerminalHostEscapeSequences.enableBracketedPaste)
+      try write(TerminalEscapeSequences.enableBracketedPaste)
       // Kitty keyboard protocol: push after entering the alternate screen
       // (the enhancement stack is per-screen, so an unclean exit can never
       // leave the user's shell in enhanced mode) and refresh the
@@ -337,7 +337,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
           inputFileDescriptor: inputFileDescriptor,
           outputFileDescriptor: outputFileDescriptor
         )
-        try write(TerminalHostEscapeSequences.pushKittyKeyboardEnhancements)
+        try write(TerminalEscapeSequences.pushKittyKeyboardEnhancements)
       }
       shouldRestoreOnFailure = false
     }
@@ -361,8 +361,8 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         let clear =
           restorePlan.readerMode
           ? ""
-          : TerminalHostEscapeSequences.clearScreen
-            + TerminalHostEscapeSequences.cursor(to: .zero)
+          : TerminalEscapeSequences.clearScreen
+            + TerminalEscapeSequences.cursor(to: .zero)
         try controller.write(
           clear + restorePlan.resetOutput, to: outputFileDescriptor,
           budget: TerminalWriteBudget(deadline: deadline))
@@ -419,18 +419,18 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     public func clearScreen() throws {
-      try write(TerminalHostEscapeSequences.clearScreen)
+      try write(TerminalEscapeSequences.clearScreen)
     }
 
     public func moveCursor(to point: CellPoint) throws {
-      try writeControl(TerminalHostEscapeSequences.cursor(to: point))
+      try writeControl(TerminalEscapeSequences.cursor(to: point))
     }
 
     package func withCursorFocus(
-      at point: CellPoint?, presenting frame: () throws -> PresentationMetrics
-    ) throws -> PresentationMetrics {
+      at point: CellPoint?, presenting frame: () throws -> HostOutputMetrics
+    ) throws -> HostOutputMetrics {
       let previous = frameCursorOutput
-      frameCursorOutput = TerminalHostEscapeSequences.cursorFocus(to: point)
+      frameCursorOutput = TerminalEscapeSequences.cursorFocus(to: point)
       defer { frameCursorOutput = previous }
       return try frame()
     }
@@ -439,7 +439,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       let presentationWriter = presentationWriterIfNeeded()
       try consumePendingErrorInvalidatingOnFailure(presentationWriter)
       presentationWriter.submitSupplementalOutput(
-        TerminalHostEscapeSequences.cursorFocus(to: point)
+        TerminalEscapeSequences.cursorFocus(to: point)
       )
     }
 
@@ -451,13 +451,13 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       if rawModeSession.isEnabled, rawModeSession.mouseCoordinateMode.reportsMouseInput {
         let sequence =
           if enabled {
-            TerminalHostEscapeSequences.enableMouseReporting(
+            TerminalEscapeSequences.enableMouseReporting(
               mouseCoordinateMode: rawModeSession.mouseCoordinateMode,
               hoverEnabled: true
             )
           } else {
-            TerminalHostEscapeSequences.disableAllMouseMotion
-              + TerminalHostEscapeSequences.enableMouseReporting(
+            TerminalEscapeSequences.disableAllMouseMotion
+              + TerminalEscapeSequences.enableMouseReporting(
                 mouseCoordinateMode: rawModeSession.mouseCoordinateMode,
                 hoverEnabled: false
               )
@@ -469,7 +469,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     @discardableResult
-    public func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+    public func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
       try present(
         surface,
         damage: nil
@@ -480,7 +480,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     package func present(
       _ surface: RasterSurface,
       damage: PresentationDamage?
-    ) throws -> TerminalPresentationMetrics {
+    ) throws -> HostOutputMetrics {
       try synchronizePresentationState()
       if !surface.imageAttachments.isEmpty, !capabilityProbe.hasProbedGraphicsCapabilities {
         try drainPendingPresentation()
@@ -541,7 +541,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       )
       presentationSession.transmittedKittyImages = transmittedKittyImages
       presentationSession.residentKittyImageData = residentKittyImageData
-      let (bufferedOutput, usedSynchronizedOutput) = TerminalHostEscapeSequences.frameOutput(
+      let (bufferedOutput, usedSynchronizedOutput) = TerminalEscapeSequences.frameOutput(
         emission.output,
         cursorOutput: cursorOutput,
         plan: plan,
@@ -705,8 +705,8 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
 #else
   /// The WASI terminal surface that writes ANSI presentation to an output descriptor.
   /// This public hosting API is available when the platform supplies WASILibc.
-  public final class WebTerminalHost: PresentationSurface, ClipboardWritingPresentationSurface,
-    ClipboardReadingPresentationSurface, TerminalCursorFocusPresentationSurface, Sendable
+  public final class WebTerminalHost: TerminalHost, ClipboardWritingHost,
+    ClipboardReadingHost, TerminalCursorFocusHost, Sendable
   {
     public var supportsUserExit: Bool { false }
 
@@ -800,30 +800,30 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     public func enableRawMode() throws {
-      var setup = TerminalHostEscapeSequences.enterAlternateScreen
-      setup += TerminalHostEscapeSequences.hideCursor
+      var setup = TerminalEscapeSequences.enterAlternateScreen
+      setup += TerminalEscapeSequences.hideCursor
       if capabilityProfile.supportsMouseReporting {
-        setup += TerminalHostEscapeSequences.enableMouseReporting(
+        setup += TerminalEscapeSequences.enableMouseReporting(
           mouseCoordinateMode: .cells,
           hoverEnabled: false
         )
       }
-      setup += TerminalHostEscapeSequences.enableBracketedPaste
+      setup += TerminalEscapeSequences.enableBracketedPaste
       try write(setup)
     }
 
     public func disableRawMode() throws {
       var teardown = ""
       if capabilityProfile.supportsMouseReporting {
-        teardown += TerminalHostEscapeSequences.disableMouseReporting(
+        teardown += TerminalEscapeSequences.disableMouseReporting(
           mouseCoordinateMode: .cells,
           hoverEnabled: false
         )
       }
-      teardown += TerminalHostEscapeSequences.disableBracketedPaste
-      teardown += TerminalHostEscapeSequences.showCursor
-      teardown += TerminalHostEscapeSequences.resetStyle
-      teardown += TerminalHostEscapeSequences.exitAlternateScreen
+      teardown += TerminalEscapeSequences.disableBracketedPaste
+      teardown += TerminalEscapeSequences.showCursor
+      teardown += TerminalEscapeSequences.resetStyle
+      teardown += TerminalEscapeSequences.exitAlternateScreen
       try write(teardown)
     }
 
@@ -844,11 +844,11 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     public func clearScreen() throws {
-      try write(TerminalHostEscapeSequences.clearScreen)
+      try write(TerminalEscapeSequences.clearScreen)
     }
 
     public func moveCursor(to point: CellPoint) throws {
-      try write(TerminalHostEscapeSequences.cursor(to: point))
+      try write(TerminalEscapeSequences.cursor(to: point))
     }
 
     private func writeBytes(_ bytes: [UInt8]) throws {
@@ -920,8 +920,8 @@ func fullRepaintBytesWritten(
   writeSteps: [String],
   origin: CellPoint
 ) -> Int {
-  let cursorSequence = TerminalHostEscapeSequences.cursor(to: origin)
-  return TerminalHostEscapeSequences.clearScreen.utf8.count
+  let cursorSequence = TerminalEscapeSequences.cursor(to: origin)
+  return TerminalEscapeSequences.clearScreen.utf8.count
     + cursorSequence.utf8.count
     + writeSteps.reduce(0) { partial, writeStep in
       partial + writeStep.utf8.count

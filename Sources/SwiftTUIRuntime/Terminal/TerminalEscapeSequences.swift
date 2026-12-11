@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-enum TerminalHostEscapeSequences {
+enum TerminalEscapeSequences {
   static let clearScreen = "\u{001B}[2J"
   static let eraseToEndOfLine = "\u{001B}[K"
   static let deleteVisibleKittyPlacements = "\u{001B}_Ga=d,q=2\u{001B}\\"

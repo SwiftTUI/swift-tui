@@ -61,7 +61,7 @@ struct HotReloadHostTests {
       content: HotReloadGeneration {
         AsyncReloadRoot(version: "one", events: events)
       })
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 40, height: 6))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 40, height: 6))
     let identity = Identity(components: ["AsyncReload"])
     let input = ScriptedAutonomousWakeInputReader(
       frameSignal: surface.frameSignal,
@@ -75,7 +75,7 @@ struct HotReloadHostTests {
         .awaitCondition { surface.frames.last?.contains("two count=2") == true },
       ])
     let loop = RunLoop(
-      rootIdentity: identity, presentationSurface: surface, inputReader: input,
+      rootIdentity: identity, host: surface, inputReader: input,
       signalReader: ImmediateFinishSignalReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
@@ -107,10 +107,10 @@ struct HotReloadHostTests {
       content: HotReloadGeneration {
         StaticReloadRoot(version: "one", events: events)
       })
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 40, height: 6))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 40, height: 6))
     let identity = Identity(components: ["HotReloadTest"])
     let loop = RunLoop(
-      rootIdentity: identity, presentationSurface: surface,
+      rootIdentity: identity, host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),

@@ -440,7 +440,7 @@ private func runPortalForceQueueScenario<V: View>(
   )
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     inputReader: inputReader,
     signalReader: PortalForceQueueEmptySignalReader(),
     stateContainer: StateContainer(
@@ -695,7 +695,7 @@ private func portalForceQueueDiagnosticRows(_ text: String) -> [[String: String]
   }
 }
 
-private final class PortalForceQueueRecordingTerminalHost: PresentationSurface {
+private final class PortalForceQueueRecordingTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -723,7 +723,7 @@ private final class PortalForceQueueRecordingTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let renderer = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     )
@@ -731,7 +731,7 @@ private final class PortalForceQueueRecordingTerminalHost: PresentationSurface {
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     lastPresentedSurface = surface
     notifyFrameObservers()
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: 0,
       cellsChanged: 0,

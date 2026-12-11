@@ -19,7 +19,7 @@
         swift_tui_android_destroy(firstHandle)
         swift_tui_android_destroy(secondHandle)
       }
-      try second.surface.writeClipboard("survivor")
+      try second.rasterHost.writeClipboard("survivor")
       #expect(firstHandle != secondHandle)
       swift_tui_android_destroy(firstHandle)
       #expect(AndroidHostHandleRegistry.host(for: firstHandle) == nil)
@@ -31,26 +31,26 @@
     }
 
     @Test func setA964InvalidInitialSurfaceSizeFallsBackBeforeHostAllocation() throws {
-      // Hypothesis: Android's style initializer bypasses the host-wire grid budget before creating its presentation surface.
+      // Hypothesis: Android's style initializer bypasses the host-wire grid budget before creating its raster host.
       let invalid = try makeHost(style: .init(initialSurfaceSize: .init(width: Int.max, height: 2)))
       #expect(invalid.surfaceSize == .init(width: 80, height: 24))
-      #expect(invalid.surface.surfaceSize == invalid.surfaceSize)
+      #expect(invalid.rasterHost.surfaceSize == invalid.surfaceSize)
       let admitted = try makeHost(style: .init(initialSurfaceSize: .init(width: 256, height: 256)))
       #expect(admitted.surfaceSize == .init(width: 256, height: 256))
-      #expect(admitted.surface.surfaceSize == admitted.surfaceSize)
+      #expect(admitted.rasterHost.surfaceSize == admitted.surfaceSize)
     }
 
     @Test func setA965RejectedResizeCannotPartiallyApplyItsGridOrMetrics() throws {
       // Hypothesis: grid publication happens before metric validation and leaves the host and pointer capabilities inconsistent.
       let host = try makeHost()
       host.resize(columns: 23, rows: 11, cellPixelWidth: 9, cellPixelHeight: 18)
-      let originalPointers = host.surface.pointerInputCapabilities
+      let originalPointers = host.rasterHost.pointerInputCapabilities
       host.resize(columns: 45, rows: 19, cellPixelWidth: .infinity, cellPixelHeight: 20)
       #expect(host.surfaceSize == .init(width: 23, height: 11))
-      #expect(host.surface.surfaceSize == host.surfaceSize)
+      #expect(host.rasterHost.surfaceSize == host.surfaceSize)
       #expect(host.cellPixelSize == .init(width: 9, height: 18))
-      #expect(host.surface.graphicsCapabilities.cellPixelSize == host.cellPixelSize)
-      #expect(host.surface.pointerInputCapabilities == originalPointers)
+      #expect(host.rasterHost.graphicsCapabilities.cellPixelSize == host.cellPixelSize)
+      #expect(host.rasterHost.pointerInputCapabilities == originalPointers)
     }
 
     @Test func setA966ClipboardABICopiesUTF8BytesIncludingEmbeddedNUL() throws {
@@ -59,7 +59,7 @@
       let handle = AndroidHostHandleRegistry.register(host)
       defer { swift_tui_android_destroy(handle) }
       let text = "漢\0👩‍💻é"
-      try host.surface.writeClipboard(text)
+      try host.rasterHost.writeClipboard(text)
       let required = swift_tui_android_copy_clipboard_text(handle, nil, 0)
       #expect(required == Int32(text.utf8.count))
       var bytes = [UInt8](repeating: 0xA5, count: Int(required) + 2)
@@ -77,7 +77,7 @@
       let host = try makeHost()
       let handle = AndroidHostHandleRegistry.register(host)
       defer { swift_tui_android_destroy(handle) }
-      try host.surface.writeClipboard("payload")
+      try host.rasterHost.writeClipboard("payload")
       var bytes = [UInt8](repeating: 0xA5, count: 7)
       let needed = bytes.withUnsafeMutableBufferPointer { buffer in
         unsafe swift_tui_android_copy_clipboard_text(handle, buffer.baseAddress, 6)
@@ -100,10 +100,10 @@
       // pending text stays. A caller that takes clipboard text gets the empty write instead;
       // AndroidHostSceneHostTests covers that.
       let host = try makeHost()
-      try host.surface.writeClipboard("old")
+      try host.rasterHost.writeClipboard("old")
       #expect(unsafe host.copyPendingClipboardText(to: nil, capacity: 0) == 3)
-      try host.surface.writeClipboard("newer payload")
-      #expect(try host.surface.writeClipboard("") == false)
+      try host.rasterHost.writeClipboard("newer payload")
+      #expect(try host.rasterHost.writeClipboard("") == false)
       var oldCapacity = [UInt8](repeating: 0xA5, count: 3)
       let needed = oldCapacity.withUnsafeMutableBufferPointer { buffer in
         unsafe host.copyPendingClipboardText(to: buffer.baseAddress, capacity: buffer.count)
@@ -275,8 +275,8 @@
     private func present(
       _ host: AndroidHostSceneHost, sequence: UInt64, lines: [String], damageRow: Int? = nil
     ) throws {
-      _ = try host.surface.present(
-        SemanticHostFrame(
+      _ = try host.rasterHost.present(
+        SemanticFrame(
           sequence: sequence, raster: RasterSurface(size: .init(width: 4, height: 2), lines: lines),
           semantics: .init(), focusedIdentity: nil,
           rasterDamage: damageRow.map {

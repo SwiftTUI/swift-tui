@@ -6,15 +6,15 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
 {
   private let source: any TerminalInputReading
   private nonisolated let handoff: (any TerminalInputHandoffSuspending)?
-  private let surface: TerminalReaderSurface
+  private let host: TerminalReaderHost
   private var line = ""
   private var rejectedLine = false
   package weak var sceneHub: TerminalReaderSceneHub?
 
-  package init(source: any TerminalInputReading, surface: TerminalReaderSurface) {
+  package init(source: any TerminalInputReading, host: TerminalReaderHost) {
     self.source = source
     handoff = source as? any TerminalInputHandoffSuspending
-    self.surface = surface
+    self.host = host
   }
 
   package func inputEvents() -> AsyncStream<InputEvent> {
@@ -42,70 +42,70 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
     if case .key(let press) = event, press.key == .functionKey(12) {
       line = ""
       rejectedLine = false
-      try setReading(!surface.isReading)
+      try setReading(!host.isReading)
       return ([], false)
     }
-    guard surface.isReading else { return ([event], false) }
-    let surface = sceneHub?.selectedSurface ?? self.surface
+    guard host.isReading else { return ([event], false) }
+    let host = sceneHub?.selectedHost ?? self.host
     switch event {
     case .key(let press):
       if press.modifiers.contains(.ctrl), case .character(let char) = press.key {
         if char == "c" || (char == "d" && line.isEmpty) {
           line = ""
-          surface.commands.editor = nil
-          try surface.emit("\nReturn to shell.")
+          host.commands.editor = nil
+          try host.emit("\nReturn to shell.")
           return ([], true)
         }
         if char == "u" {
           line = ""
           rejectedLine = false
-          surface.commandIsBeingTyped = false
-          try surface.emit("\nCommand cleared.")
-          try surface.prompt()
+          host.commandIsBeingTyped = false
+          try host.emit("\nCommand cleared.")
+          try host.prompt()
         }
         return ([], false)
       }
       switch press.key {
       case .return:
-        try surface.echo("\r\n")
+        try host.echo("\r\n")
         if rejectedLine {
           line = ""
           rejectedLine = false
-          surface.commandIsBeingTyped = false
-          try surface.emit(
+          host.commandIsBeingTyped = false
+          try host.emit(
             "Command exceeded 65536 UTF-8 bytes and was discarded. Use smaller edits.")
-          try surface.prompt()
+          try host.prompt()
           return ([], false)
         }
         if line == "scenes", let sceneHub {
           line = ""
-          surface.commandIsBeingTyped = false
-          try surface.emit(sceneHub.listing)
-          try surface.prompt()
+          host.commandIsBeingTyped = false
+          try host.emit(sceneHub.listing)
+          try host.prompt()
           return ([], false)
         }
         if line.hasPrefix("scene "), let sceneHub {
           let message = sceneHub.select(WindowIdentifier(line.dropFirst(6)))
           line = ""
-          let selected = sceneHub.selectedSurface ?? surface
+          let selected = sceneHub.selectedHost ?? host
           try selected.emit(message)
           try selected.prompt()
           return ([], false)
         }
-        let current = surface.commands.model.current
-        let result = surface.commands.command(line)
+        let current = host.commands.model.current
+        let result = host.commands.command(line)
         line = ""
-        surface.commandIsBeingTyped = false
-        try surface.emit(result.output)
+        host.commandIsBeingTyped = false
+        try host.emit(result.output)
         if result.exit { return ([], true) }
         if result.grid {
           try setReading(false)
           return ([], false)
         }
-        try surface.prompt()
+        try host.prompt()
         var requests = result.request.map { [InputEvent.accessibility($0)] } ?? []
-        if current != surface.commands.model.current,
-          let node = surface.commands.model.currentChunk?.node,
+        if current != host.commands.model.current,
+          let node = host.commands.model.currentChunk?.node,
           node.control?.actions.contains(.accessibilityFocus) == true,
           let target = node.typedActionTarget
         {
@@ -115,16 +115,16 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
       case .escape:
         line = ""
         rejectedLine = false
-        surface.commandIsBeingTyped = false
-        surface.commands.editor = nil
-        try surface.emit("\nCommand and draft canceled.")
-        try surface.prompt()
+        host.commandIsBeingTyped = false
+        host.commands.editor = nil
+        try host.emit("\nCommand and draft canceled.")
+        try host.prompt()
       case .backspace, .delete:
         if !line.isEmpty {
           line.removeLast()
-          if !surface.commands.protectsInput { try surface.echo("\u{8} \u{8}") }
+          if !host.commands.protectsInput { try host.echo("\u{8} \u{8}") }
         }
-        surface.commandIsBeingTyped = !line.isEmpty
+        host.commandIsBeingTyped = !line.isEmpty
       case .character(let char): try append(String(char))
       case .space: try append(" ")
       default: break
@@ -147,12 +147,12 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
 
   private func setReading(_ enabled: Bool) throws {
     sceneHub?.reset()
-    try surface.setReading(enabled)
-    updateInputCapabilities(surface.resolvedInputCapabilities)
+    try host.setReading(enabled)
+    updateInputCapabilities(host.resolvedInputCapabilities)
   }
 
   private func append(_ text: String) throws {
-    let surface = sceneHub?.selectedSurface ?? self.surface
+    let host = sceneHub?.selectedHost ?? self.host
     guard !rejectedLine else { return }
     guard line.utf8.count + text.utf8.count <= 65_536 else {
       rejectedLine = true
@@ -161,9 +161,9 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
     guard text.unicodeScalars.allSatisfy(TerminalReaderModel.isSafeInputScalar)
     else { return }
     line += text
-    surface.commandIsBeingTyped = true
-    if !surface.commands.protectsInput {
-      try surface.echo(TerminalReaderModel.safe(text, limit: 65_536))
+    host.commandIsBeingTyped = true
+    if !host.commands.protectsInput {
+      try host.echo(TerminalReaderModel.safe(text, limit: 65_536))
     }
   }
 
@@ -189,13 +189,13 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
 extension SceneSessionResources {
   @MainActor
   package func withTerminalReader() -> SceneSessionResources {
-    let surface = TerminalReaderSurface(
-      terminal: presentationSurface,
+    let readerHost = TerminalReaderHost(
+      terminal: host,
       enabled: runtimeConfiguration.terminalReader)
     let resources = SceneSessionResources(
-      presentationSurface: surface,
-      terminalInputReader: TerminalReaderInput(source: terminalInputReader, surface: surface),
-      signalReader: signalReader, scheduler: scheduler, sceneSurface: sceneSurface,
+      host: readerHost,
+      terminalInputReader: TerminalReaderInput(source: terminalInputReader, host: readerHost),
+      signalReader: signalReader, scheduler: scheduler, sceneHostKind: sceneHostKind,
       environmentValues: environmentValues, frameSink: frameSink, progressProbe: progressProbe,
       runtimeConfiguration: runtimeConfiguration, renderMode: renderMode,
       focusPresentationHandler: focusPresentationHandler)

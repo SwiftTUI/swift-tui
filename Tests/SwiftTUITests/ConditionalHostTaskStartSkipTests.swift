@@ -56,7 +56,7 @@ struct ConditionalHostTaskStartSkipTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: ConditionalTaskEmptySignalReader(),
       stateContainer: StateContainer(
@@ -182,7 +182,7 @@ private final class ConditionalTaskIssueLog {
   }
 }
 
-private final class ConditionalTaskRecordingHost: PresentationSurface {
+private final class ConditionalTaskRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -199,7 +199,7 @@ private final class ConditionalTaskRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     notifyFrameObservers()

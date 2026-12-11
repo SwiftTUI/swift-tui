@@ -209,8 +209,8 @@ struct Phase1PresentationIntegrationTests {
 }
 
 private struct PresentationScenarioResult {
-  let metrics: TerminalPresentationMetrics
-  let fullRepaintMetrics: TerminalPresentationMetrics
+  let metrics: HostOutputMetrics
+  let fullRepaintMetrics: HostOutputMetrics
   let incrementalWrites: [String]
 }
 
@@ -232,7 +232,7 @@ private func presentScenario(
   let metrics = try host.present(current)
   try host.drainPendingPresentation()
   let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
-  let fullRepaintMetrics = TerminalPresentationMetrics.fullRepaint(
+  let fullRepaintMetrics = HostOutputMetrics.fullRepaint(
     for: current,
     capabilityProfile: .previewUnicode
   )

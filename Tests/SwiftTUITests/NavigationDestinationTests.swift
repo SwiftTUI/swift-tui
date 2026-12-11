@@ -194,7 +194,7 @@ private func makeNavigationRunLoop<V: View>(
   let rootIdentity = testIdentity("NavigationRuntimeRoot")
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: host,
+    host: host,
     terminalInputReader: InjectedTerminalInputReader(),
     scheduler: FrameScheduler(),
     stateContainer: StateContainer(
@@ -229,7 +229,7 @@ private func surfaceText(_ host: NavigationDestinationTerminalHost) -> String {
   host.latestSurface?.lines.joined(separator: "\n") ?? ""
 }
 
-private final class NavigationDestinationTerminalHost: PresentationSurface {
+private final class NavigationDestinationTerminalHost: TerminalHost {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -256,9 +256,9 @@ private final class NavigationDestinationTerminalHost: PresentationSurface {
   func setPointerHoverEnabled(_: Bool) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     latestSurface = surface
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: surface.size.width * surface.size.height,
       linesTouched: surface.size.height,
       cellsChanged: surface.size.width * surface.size.height,
@@ -267,12 +267,12 @@ private final class NavigationDestinationTerminalHost: PresentationSurface {
   }
 }
 
-extension NavigationDestinationTerminalHost: DamageAwarePresentationSurface {
+extension NavigationDestinationTerminalHost: DamageAwareHost {
   @discardableResult
   func present(
     _ surface: RasterSurface,
     damage _: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     try present(surface)
   }
 }

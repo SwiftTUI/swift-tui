@@ -115,7 +115,7 @@ private final class GeometryTaskHarness {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: AutonomousTaskEmptyKeyReader(),
       signalReader: AutonomousTaskEmptySignalReader(),
       scheduler: scheduler,
@@ -164,7 +164,7 @@ private final class GeometryTaskHarness {
   }
 }
 
-private final class AutonomousTaskRecordingHost: PresentationSurface {
+private final class AutonomousTaskRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -182,7 +182,7 @@ private final class AutonomousTaskRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     lastPresentedSurface = surface

@@ -7,7 +7,7 @@ import Testing
 
 @MainActor
 @Suite
-struct PresentationSurfaceTests {
+struct TerminalHostTests {
   @Test("dropdown presentations render content without title or close chrome")
   func dropdownPresentationsRenderContentWithoutTitleOrCloseChrome() throws {
     let artifacts = DefaultRenderer().render(

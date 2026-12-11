@@ -231,7 +231,7 @@ struct AdversarialSetAReaderTests {
     return reader
   }
 
-  private func frame(_ sequence: UInt64, _ nodes: [AccessibilityNode]) -> SemanticHostFrame {
+  private func frame(_ sequence: UInt64, _ nodes: [AccessibilityNode]) -> SemanticFrame {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 20, height: 4), lines: []),
       semantics: .init(accessibilityNodes: nodes), focusedIdentity: nil)

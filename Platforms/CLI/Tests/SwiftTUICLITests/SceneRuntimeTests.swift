@@ -50,14 +50,14 @@
         runtime.shutdown()
       }
       await changed.wait { invocations == 1 }
-      #expect(!endpoint.surface.terminalIsAttached)
+      #expect(!endpoint.host.terminalIsAttached)
       let path = try #require(runtime.attachPtyPath)
       for _ in 0..<2 {
         let fd = sceneOpen(path, O_RDWR | O_NOCTTY)
         #expect(fd >= 0)
-        await changed.wait { endpoint.surface.terminalIsAttached }
+        await changed.wait { endpoint.host.terminalIsAttached }
         sceneClose(fd)
-        await changed.wait { !endpoint.surface.terminalIsAttached }
+        await changed.wait { !endpoint.host.terminalIsAttached }
       }
       #expect(invocations == 1)
       task.cancel()

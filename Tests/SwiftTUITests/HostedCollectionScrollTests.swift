@@ -9,7 +9,7 @@ struct HostedCollectionScrollTests {
   @Test("the first committed navigation frame uses changed hidden row geometry")
   func hiddenRowChangesKeepFirstNavigationFrame() async throws {
     let recorder = HostedCollectionFrameRecorder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 32, height: 12),
       appearance: .fallback,
       onFrame: { recorder.receive($0) }
@@ -17,7 +17,7 @@ struct HostedCollectionScrollTests {
     let session = try HostedSceneSession(
       for: HostedRowGrowthListApp(multiple: false),
       sceneID: WindowIdentifier("row-growth-list"),
-      surface: surface
+      host: surface
     )
     let run = Task { try await session.start() }
     do {
@@ -72,7 +72,7 @@ struct HostedCollectionScrollTests {
   )
   func rowGrowthKeepsFocusedRow(multiple: Bool) async throws {
     let recorder = HostedCollectionFrameRecorder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 32, height: 12),
       appearance: .fallback,
       onFrame: { recorder.receive($0) }
@@ -80,7 +80,7 @@ struct HostedCollectionScrollTests {
     let session = try HostedSceneSession(
       for: HostedRowGrowthListApp(multiple: multiple),
       sceneID: WindowIdentifier("row-growth-list"),
-      surface: surface
+      host: surface
     )
     let run = Task { try await session.start() }
     do {
@@ -275,17 +275,17 @@ struct HostedCollectionScrollTests {
   private func withFocusedPriorityList(
     _ journey:
       @MainActor (
-        HostedSceneSession, HostedCollectionFrameRecorder, SemanticHostFrame
+        HostedSceneSession, HostedCollectionFrameRecorder, SemanticFrame
       ) async throws -> Void
   ) async throws {
     let recorder = HostedCollectionFrameRecorder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 40, height: 16), appearance: .fallback,
       onFrame: { recorder.receive($0) }
     )
     let session = try HostedSceneSession(
       for: HostedRowGrowthPriorityApp(),
-      sceneID: WindowIdentifier("row-growth-priority"), surface: surface
+      sceneID: WindowIdentifier("row-growth-priority"), host: surface
     )
     let run = Task { try await session.start() }
     do {
@@ -312,7 +312,7 @@ struct HostedCollectionScrollTests {
   @Test("scene-hosted mixed-height list reveals every selected row when navigation reverses")
   func mixedHeightListKeepsReverseNavigationTarget() async throws {
     let recorder = HostedCollectionFrameRecorder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 32, height: 12),
       appearance: .fallback,
       onFrame: { recorder.receive($0) }
@@ -320,7 +320,7 @@ struct HostedCollectionScrollTests {
     let session = try HostedSceneSession(
       for: HostedMixedHeightListApp(),
       sceneID: WindowIdentifier("mixed-height-list"),
-      surface: surface
+      host: surface
     )
     let run = Task { try await session.start() }
     do {
@@ -589,7 +589,7 @@ private struct HostedMixedHeightRow {
 extension HostedMixedHeightRow: Identifiable {}
 extension HostedMixedHeightRow: Sendable {}
 
-extension SemanticHostFrame {
+extension SemanticFrame {
   fileprivate func containsHostedToken(_ token: String) -> Bool {
     raster.lines.contains { $0.split(separator: " ").contains(Substring(token)) }
   }
@@ -612,7 +612,7 @@ extension SemanticHostFrame {
   }
 }
 
-private func requireWholeHostedRow(_ row: Int, in frame: SemanticHostFrame) throws {
+private func requireWholeHostedRow(_ row: Int, in frame: SemanticFrame) throws {
   let raster = frame.raster.lines.joined(separator: "\n")
   try #require(frame.focusesHostedRow(row), "row \(row) remains focused:\n\(raster)")
   #expect(frame.containsHostedToken("Selected=\(row)"), "\(raster)")
@@ -641,12 +641,12 @@ private func requireWholeHostedRow(_ row: Int, in frame: SemanticHostFrame) thro
 
 @MainActor
 private final class HostedCollectionFrameRecorder {
-  private(set) var latest: SemanticHostFrame?
-  private var history: [SemanticHostFrame] = []
+  private(set) var latest: SemanticFrame?
+  private var history: [SemanticFrame] = []
   private let updates = MainActorConditionSignal()
   private let stages = ManualStageClock()
 
-  func receive(_ frame: SemanticHostFrame) {
+  func receive(_ frame: SemanticFrame) {
     latest = frame
     history.append(frame)
     if history.count > 64 { history.removeFirst(history.count - 64) }
@@ -654,15 +654,15 @@ private final class HostedCollectionFrameRecorder {
     updates.notify()
   }
 
-  func firstFrame(after sequence: UInt64, containing token: String) throws -> SemanticHostFrame {
+  func firstFrame(after sequence: UInt64, containing token: String) throws -> SemanticFrame {
     try #require(history.first { $0.sequence > sequence && $0.containsHostedToken(token) })
   }
 
   func wait(
     after sequence: UInt64? = nil,
     description: String,
-    matching predicate: @escaping @MainActor @Sendable (SemanticHostFrame) -> Bool
-  ) async throws -> SemanticHostFrame {
+    matching predicate: @escaping @MainActor @Sendable (SemanticFrame) -> Bool
+  ) async throws -> SemanticFrame {
     do {
       try await updates.wait(
         until: {

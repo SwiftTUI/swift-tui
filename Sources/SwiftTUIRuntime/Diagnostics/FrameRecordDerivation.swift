@@ -108,11 +108,11 @@ package enum FrameRecordDerivation {
       presentationRecoveryAfterDrop: false,
       inputEventsQueuedDuringRenderSuspension:
         sample.inputEventsQueuedDuringRenderSuspension,
-      presentationStrategy: sample.presentationMetrics.strategy == .fullRepaint
+      presentationStrategy: sample.hostOutputMetrics.strategy == .fullRepaint
         ? "full" : "incremental",
-      presentationBytesWritten: sample.presentationMetrics.bytesWritten,
-      presentationLinesTouched: sample.presentationMetrics.linesTouched,
-      presentationCellsChanged: sample.presentationMetrics.cellsChanged,
+      presentationBytesWritten: sample.hostOutputMetrics.bytesWritten,
+      presentationLinesTouched: sample.hostOutputMetrics.linesTouched,
+      presentationCellsChanged: sample.hostOutputMetrics.cellsChanged,
       presentationDuration: sample.presentationDuration,
       damageRowCount: damageDiagnostics?.textRowCount,
       damageRangeAwareRowCount: damageDiagnostics?.rangeAwareTextRowCount,
@@ -122,13 +122,13 @@ package enum FrameRecordDerivation {
       damageRequiresFullTextRepaint: damageDiagnostics?.requiresFullTextRepaint ?? false,
       damageRequiresFullGraphicsReplay: damageDiagnostics?.requiresFullGraphicsReplay
         ?? false,
-      presentationUsedSynchronizedOutput: sample.presentationMetrics.usedSynchronizedOutput,
-      presentationGraphicsReplayScope: sample.presentationMetrics.graphicsReplayScope.rawValue,
-      presentationGraphicsAttachmentsReplayed: sample.presentationMetrics
+      presentationUsedSynchronizedOutput: sample.hostOutputMetrics.usedSynchronizedOutput,
+      presentationGraphicsReplayScope: sample.hostOutputMetrics.graphicsReplayScope.rawValue,
+      presentationGraphicsAttachmentsReplayed: sample.hostOutputMetrics
         .graphicsAttachmentsReplayed,
-      presentationEditOperationLowering: sample.presentationMetrics.editOperationLowering
+      presentationEditOperationLowering: sample.hostOutputMetrics.editOperationLowering
         .rawValue,
-      presentationEditOperationCount: sample.presentationMetrics.editOperationCount,
+      presentationEditOperationCount: sample.hostOutputMetrics.editOperationCount,
       measurementCacheHitRate: cacheHitRate,
       totalFrameDuration: pipelineTotal + sample.presentationDuration,
       elided: false,
@@ -156,7 +156,7 @@ package enum FrameRecordDerivation {
     record.translationCandidate = sample.translationCandidate
     record.committedTranslation = sample.committedTranslation
     record.presentationScrollRegionOperationCount =
-      sample.presentationMetrics.scrollRegionOperationCount
+      sample.hostOutputMetrics.scrollRegionOperationCount
     // Published for every committed frame, not just the ones answering input:
     // the presents join is keyed on frame ordinal, and a momentum frame's write
     // latency is as real as a notch frame's.

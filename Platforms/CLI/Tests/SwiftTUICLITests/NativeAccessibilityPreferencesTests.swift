@@ -12,7 +12,7 @@
       let scheduler = FrameScheduler()
       let terminal = host()
       let resources = SceneSessionResources(
-        presentationSurface: terminal, terminalInputReader: PreferenceEmptyInput(),
+        host: terminal, terminalInputReader: PreferenceEmptyInput(),
         scheduler: scheduler)
       let selection = collectWindowSceneSelections(
         from: WindowGroup("Preferences", id: "preferences") { Text("Idle") })[0]
@@ -49,7 +49,7 @@
         })
       {
         let resources = SceneSessionResources(
-          presentationSurface: terminal, terminalInputReader: PreferenceEmptyInput())
+          host: terminal, terminalInputReader: PreferenceEmptyInput())
         #expect(NativeAccessibilityPreferenceObserver(resources: resources) == nil)
         #expect(terminal.hostLayoutConfiguration().accessibilityPreferences == .init())
       }

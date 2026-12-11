@@ -411,7 +411,7 @@ struct AdversarialSetBGestureTests {
     let host = SetBGeometrySurface()
     let root = testIdentity("SetBGesture", "StaleGeometryDrag")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host,
+      rootIdentity: root, host: host,
       terminalInputReader: SetBGeometryInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
@@ -531,13 +531,13 @@ private final class SetBProbe {
   }
 }
 
-private final class SetBGeometrySurface: HostGeometryPresentationSurface,
-  SemanticHostFramePresentationSurface
+private final class SetBGeometrySurface: LayoutConfigurationHost,
+  SemanticFrameHost
 {
   var session: UInt64 = 7
   var revision: UInt64 = 1
   var size = CellSize(width: 24, height: 6)
-  private(set) var frames: [SemanticHostFrame] = []
+  private(set) var frames: [SemanticFrame] = []
   var surfaceSize: CellSize { size }
   let appearance: TerminalAppearance = .fallback
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
@@ -549,7 +549,7 @@ private final class SetBGeometrySurface: HostGeometryPresentationSurface,
     )
   }
 
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     frames.append(frame)
     return .init(
       bytesWritten: 0,

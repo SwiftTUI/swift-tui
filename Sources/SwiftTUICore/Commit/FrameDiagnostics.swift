@@ -139,7 +139,7 @@ extension FrameDiagnostics {
     resolveWork: ResolveWorkMetrics? = nil,
     layoutWork: LayoutWorkMetrics? = nil,
     presentationDamage: PresentationDamage? = nil,
-    presentationSurfaceWidth: Int = 0,
+    rasterSurfaceWidth: Int = 0,
     phaseTimings: FramePhaseTimings? = nil,
     headTimings: FrameHeadTimings? = nil,
     renderGenerations: FrameRenderGenerations = .init(),
@@ -195,7 +195,7 @@ extension FrameDiagnostics {
         damage: presentationDamage.map {
           .init(
             damage: $0,
-            surfaceWidth: presentationSurfaceWidth
+            surfaceWidth: rasterSurfaceWidth
           )
         }
       ),

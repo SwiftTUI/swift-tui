@@ -12,8 +12,8 @@ struct TerminalReaderTests {
   @Test(
     "typed bidi controls never reach application value or editor actions", arguments: [false, true])
   func typedBidiControls(editor: Bool) throws {
-    let surface = TerminalReaderSurface(terminal: ReaderRecordingHost(), enabled: true)
-    let input = TerminalReaderInput(source: ReaderEmptyInput(), surface: surface)
+    let surface = TerminalReaderHost(terminal: ReaderRecordingHost(), enabled: true)
+    let input = TerminalReaderInput(source: ReaderEmptyInput(), host: surface)
     var field = node("Text", role: .textField)
     field.actionTarget = "text#1"
     field.control = .init(actions: [.setValue], value: .text(""))
@@ -100,7 +100,7 @@ struct TerminalReaderTests {
   private func frame(
     _ sequence: UInt64, _ nodes: [AccessibilityNode],
     announcements: [AccessibilityAnnouncement] = []
-  ) -> SemanticHostFrame {
+  ) -> SemanticFrame {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 20, height: 4), lines: []),
       semantics: .init(accessibilityNodes: nodes, accessibilityAnnouncements: announcements),
@@ -202,12 +202,12 @@ struct TerminalReaderTests {
   func scenes() async throws {
     let primaryHost = ReaderRecordingHost()
     let secondaryHost = ReaderRecordingHost()
-    let primary = TerminalReaderSurface(terminal: primaryHost, enabled: true)
-    let secondary = TerminalReaderSurface(terminal: secondaryHost, enabled: true)
-    func endpoint(_ id: String, _ surface: TerminalReaderSurface) -> SharedSceneEndpoint {
+    let primary = TerminalReaderHost(terminal: primaryHost, enabled: true)
+    let secondary = TerminalReaderHost(terminal: secondaryHost, enabled: true)
+    func endpoint(_ id: String, _ surface: TerminalReaderHost) -> SharedSceneEndpoint {
       .init(
         descriptor: .init(id: .init(id), title: id, isDefault: id == "primary"),
-        resources: .init(presentationSurface: surface, terminalInputReader: ReaderEmptyInput()),
+        resources: .init(host: surface, terminalInputReader: ReaderEmptyInput()),
         isPrimary: false)
     }
     let a = endpoint("primary", primary)
@@ -217,13 +217,13 @@ struct TerminalReaderTests {
       b.stop()
     }
     let hub = TerminalReaderSceneHub(endpoints: [a, b])
-    let input = TerminalReaderInput(source: ReaderEmptyInput(), surface: primary)
+    let input = TerminalReaderInput(source: ReaderEmptyInput(), host: primary)
     input.sceneHub = hub
     var button = node("Secondary action", role: .button)
     button.actionTarget = "secondary#1"
     button.control = .init(actions: [.activate])
-    try a.surface.present(frame(1, [node("Primary content")]))
-    try b.surface.present(frame(1, [button]))
+    try a.host.present(frame(1, [node("Primary content")]))
+    try b.host.present(frame(1, [button]))
     #expect(primaryHost.output.isEmpty && secondaryHost.output.isEmpty)
     for char in "scene secondary" { _ = try input.process(.key(.character(char))) }
     _ = try input.process(.key(.return))
@@ -234,30 +234,30 @@ struct TerminalReaderTests {
     let event = await events.next()
     if case .accessibility(let request) = event?.input {
       #expect(request.target == "secondary#1")
-      b.surface.receiveReaderResponse(
+      b.host.receiveReaderResponse(
         .init(requestID: request.requestID!, target: request.target, result: .accepted))
     } else {
       Issue.record("Reader did not route to the retained secondary scene")
     }
-    try b.surface.present(frame(2, [button]))
+    try b.host.present(frame(2, [button]))
     #expect(primaryHost.output.contains("Action accepted"))
     #expect(secondaryHost.output.isEmpty)
     #expect(
       try InputDispatchContext.$origin.withValue(.terminal) {
-        try b.surface.writeClipboard("review")
+        try b.host.writeClipboard("review")
       })
     #expect(primaryHost.copied == "review" && secondaryHost.copied == nil)
     primaryHost.clipboard = "operator clipboard"
-    #expect(try b.surface.readClipboard() == nil)
+    #expect(try b.host.readClipboard() == nil)
     #expect(
-      try InputDispatchContext.$origin.withValue(.browser) { try b.surface.readClipboard() } == nil)
+      try InputDispatchContext.$origin.withValue(.browser) { try b.host.readClipboard() } == nil)
     #expect(primaryHost.clipboardReads == 0 && secondaryHost.clipboardReads == 0)
     #expect(
-      try InputDispatchContext.$origin.withValue(.terminal) { try b.surface.readClipboard() }
+      try InputDispatchContext.$origin.withValue(.terminal) { try b.host.readClipboard() }
         == "operator clipboard")
     #expect(primaryHost.clipboardReads == 1 && secondaryHost.clipboardReads == 0)
     hub.reset()
-    #expect(hub.selectedSurface === primary)
+    #expect(hub.selectedHost === primary)
     #expect(secondary.commands.model.currentChunk?.node.identity == button.identity)
   }
 
@@ -297,8 +297,8 @@ struct TerminalReaderTests {
   @Test("oversized pasted commands are discarded as a whole and a subsequent command works")
   func inputBound() throws {
     let terminal = ReaderRecordingHost()
-    let surface = TerminalReaderSurface(terminal: terminal, enabled: true)
-    let input = TerminalReaderInput(source: ReaderEmptyInput(), surface: surface)
+    let surface = TerminalReaderHost(terminal: terminal, enabled: true)
+    let input = TerminalReaderInput(source: ReaderEmptyInput(), host: surface)
     try surface.present(frame(1, [node("Content")]))
     _ = try input.process(.paste(.init(content: String(repeating: "x", count: 65_537))))
     #expect(try input.process(.key(.return)).events.isEmpty)
@@ -392,8 +392,8 @@ struct TerminalReaderTests {
   @Test("protected input never echoes into output, history, pending updates or request metadata")
   func secureInput() throws {
     let terminal = ReaderRecordingHost()
-    let surface = TerminalReaderSurface(terminal: terminal, enabled: true)
-    let input = TerminalReaderInput(source: ReaderEmptyInput(), surface: surface)
+    let surface = TerminalReaderHost(terminal: terminal, enabled: true)
+    let input = TerminalReaderInput(source: ReaderEmptyInput(), host: surface)
     var secure = node("Password", role: .secureField)
     secure.actionTarget = "password#1"
     secure.control = .init(actions: [.setValue])
@@ -422,13 +422,13 @@ struct TerminalReaderTests {
   func composedRuntime() throws {
     let root = testIdentity("ReaderRuntime")
     let terminal = ReaderRecordingHost()
-    let reader = TerminalReaderSurface(terminal: terminal, enabled: true)
-    let surface = SharedSceneSurface(terminal: reader, terminalIsAttached: true)
-    let input = TerminalReaderInput(source: ReaderEmptyInput(), surface: reader)
+    let reader = TerminalReaderHost(terminal: terminal, enabled: true)
+    let surface = SharedSceneHost(terminal: reader, terminalIsAttached: true)
+    let input = TerminalReaderInput(source: ReaderEmptyInput(), host: reader)
     var writes = 0
     let scheduler = FrameScheduler()
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface, terminalInputReader: input,
+      rootIdentity: root, host: surface, terminalInputReader: input,
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
@@ -463,8 +463,8 @@ private final class ReaderEmptyInput: TerminalInputReading {
   func inputEvents() -> AsyncStream<InputEvent> { AsyncStream { $0.finish() } }
 }
 
-private final class ReaderRecordingHost: PresentationSurface, ClipboardWritingPresentationSurface,
-  ClipboardReadingPresentationSurface
+private final class ReaderRecordingHost: TerminalHost, ClipboardWritingHost,
+  ClipboardReadingHost
 {
   let surfaceSize = CellSize(width: 40, height: 12)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
@@ -487,7 +487,7 @@ private final class ReaderRecordingHost: PresentationSurface, ClipboardWritingPr
   func write(_ text: String) throws { output += text }
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frames.append(surface)
     return .fullRepaint(for: surface, capabilityProfile: capabilityProfile)
   }

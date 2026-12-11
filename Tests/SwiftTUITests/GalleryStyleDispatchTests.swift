@@ -325,7 +325,7 @@ private func makeRunLoopLocal<V: View>(
   let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     terminalInputReader: GalleryStyleInputReader(),
     signalReader: GalleryStyleSignalReader(),
     scheduler: FrameScheduler(),
@@ -362,7 +362,7 @@ private func settleGalleryPaletteEnvironment<State, V: View>(
 private func latestSurfaceText<State, V: View>(
   for runLoop: RunLoop<State, V>
 ) -> String {
-  guard let terminal = runLoop.presentationSurface as? GalleryStyleTerminalHost,
+  guard let terminal = runLoop.host as? GalleryStyleTerminalHost,
     let surface = terminal.latestSurface
   else {
     return ""
@@ -370,7 +370,7 @@ private func latestSurfaceText<State, V: View>(
   return surface.lines.joined(separator: "\n")
 }
 
-private final class GalleryStyleTerminalHost: PresentationSurface {
+private final class GalleryStyleTerminalHost: TerminalHost {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -396,16 +396,16 @@ private final class GalleryStyleTerminalHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     latestSurface = surface
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0, linesTouched: surface.lines.count, cellsChanged: 0)
   }
 }
 
-extension GalleryStyleTerminalHost: DamageAwarePresentationSurface {
+extension GalleryStyleTerminalHost: DamageAwareHost {
   func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
-    -> TerminalPresentationMetrics
+    -> HostOutputMetrics
   {
     try present(surface)
   }

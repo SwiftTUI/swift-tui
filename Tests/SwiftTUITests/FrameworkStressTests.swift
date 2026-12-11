@@ -4941,7 +4941,7 @@ final class StressRuntimeHarness<Content: View> {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: StressEmptyKeyReader(),
       signalReader: StressEmptySignalReader(),
       scheduler: scheduler,
@@ -5224,7 +5224,7 @@ final class StressRuntimeHarness<Content: View> {
 
 }
 
-private final class StressRecordingHost: PresentationSurface {
+private final class StressRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -5248,7 +5248,7 @@ private final class StressRecordingHost: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     // CRLF is one Character; strip the carriage-return scalar, not a grapheme.
     frames.append(String(String.UnicodeScalarView(rendered.unicodeScalars.filter { $0 != "\r" })))

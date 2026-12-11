@@ -30,7 +30,7 @@ import Testing
       source: .nativePixels, metrics: .init(width: 9, height: 21, source: .reported)),
     supportsHover: true, supportsPreciseScroll: true)
 
-  private func reading(on host: any PresentationSurfaceMetricsProvider) throws
+  private func reading(on host: any HostMetricsProvider) throws
     -> HostEnvironmentReading
   {
     try #require(try HostEnvironmentReading.afterOneFrame(on: host))
@@ -97,7 +97,7 @@ import Testing
 
   @Test("a native raster host gives its style, its cell size and its pointer")
   func nativeRasterHost() throws {
-    let host = HostedRasterSurface(
+    let host = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 3), appearance: Self.paper, theme: Self.brand,
       onFrame: { _ in })
     var reading = try reading(on: host)
@@ -124,7 +124,7 @@ import Testing
 
   @Test("a native raster host states no geometry and no accessibility preference")
   func nativeRasterHostLayoutConfiguration() {
-    let host = HostedRasterSurface(
+    let host = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 3), appearance: Self.paper, onFrame: { _ in })
     let configuration = host.hostLayoutConfiguration()
     #expect(configuration.geometry == nil)
@@ -141,12 +141,12 @@ import Testing
     let terminal = StatedTerminal(
       capabilityProfile: .trueColor, appearance: Self.paper,
       graphicsCapabilities: .init(cellPixelSize: .init(width: 11, height: 23)))
-    let browser = HostedRasterSurface(
+    let browser = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 3), appearance: Self.night, theme: Self.brand,
       onFrame: { _ in })
     browser.updateSurfaceCapabilities(
       cellPixelSize: .init(width: 9, height: 21), pointerInputCapabilities: Self.finePointer)
-    let shared = SharedSceneSurface(terminal: terminal, terminalIsAttached: true)
+    let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     var connected = false
     shared.attachBrowser(BrowserStandIn(browser), isConnected: { connected })
 
@@ -193,7 +193,7 @@ import Testing
       graphicsCapabilities: .init(
         supportedProtocols: [.kitty], cellPixelSize: .init(width: 11, height: 23)),
       pointerInputCapabilities: Self.finePointer)
-    let reading = try reading(on: TerminalReaderSurface(terminal: terminal, enabled: isReading))
+    let reading = try reading(on: TerminalReaderHost(terminal: terminal, enabled: isReading))
     #expect(reading.appearance == Self.paper)
     #expect(reading.theme == Self.brand)
     #expect(reading.cellPixelMetrics == .init(width: 11, height: 23, source: .reported))
@@ -225,7 +225,7 @@ import Testing
     var readings: [HostEnvironmentReading] = []
     _ = try await runTestSceneSession(
       scene: WindowGroup("Probe") { HostEnvironmentProbe { readings.append($0) } },
-      sessionName: "probe", presentationSurface: host, inputReader: ClosedKeyboard())
+      sessionName: "probe", host: host, inputReader: ClosedKeyboard())
     let first = try #require(readings.first)
     #expect(first.appearance == Self.paper)
     #expect(first.theme == Self.brand)
@@ -234,7 +234,7 @@ import Testing
   }
 }
 
-private final class StatedTerminal: PresentationSurface {
+private final class StatedTerminal: TerminalHost {
   let surfaceSize = CellSize(width: 24, height: 4)
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -263,10 +263,10 @@ private final class StatedTerminal: PresentationSurface {
 }
 
 /// A native raster host in the role that a browser transport has.
-private final class BrowserStandIn: SemanticHostFramePresentationSurface {
-  private let host: HostedRasterSurface
+private final class BrowserStandIn: SemanticFrameHost {
+  private let host: NativeRasterHost
 
-  init(_ host: HostedRasterSurface) { self.host = host }
+  init(_ host: NativeRasterHost) { self.host = host }
 
   var surfaceSize: CellSize { host.surfaceSize }
   var capabilityProfile: TerminalCapabilityProfile { host.capabilityProfile }
@@ -275,17 +275,17 @@ private final class BrowserStandIn: SemanticHostFramePresentationSurface {
   var graphicsCapabilities: TerminalGraphicsCapabilities { host.graphicsCapabilities }
   var pointerInputCapabilities: PointerInputCapabilities { host.pointerInputCapabilities }
 
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     .rasterHostMetrics(for: frame.raster, damage: frame.rasterDamage)
   }
 }
 
-private final class SizeOnlyHost: SemanticHostFramePresentationSurface {
+private final class SizeOnlyHost: SemanticFrameHost {
   let surfaceSize = CellSize(width: 12, height: 2)
   let capabilityProfile = TerminalCapabilityProfile.trueColor
   let appearance = TerminalAppearance.fallback
 
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     .rasterHostMetrics(for: frame.raster, damage: frame.rasterDamage)
   }
 }

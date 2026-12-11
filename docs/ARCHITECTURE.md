@@ -32,7 +32,7 @@ or terminal bytes.
 `SwiftTUIRuntime/Accessibility/TerminalReader*` owns terminal semantic review,
 bounded immutable history, line commands and grapheme-based editing. The CLI
 wraps each scene's terminal resources in this presenter; its scene hub routes
-review commands into the existing scene input stream. `SharedSceneSurface`
+review commands into the existing scene input stream. `SharedSceneHost`
 delivers committed semantic frames to both reader and browser. The run loop
 correlates terminal action responses independently from browser responses.
 `POSIXTerminalHost` retains normal scrollback in reader mode and restores its
@@ -938,7 +938,7 @@ uses honest isolation or `Synchronization` primitives.
   (`ResolvedNode`, `MeasuredNode`, `PlacedNode`, `SemanticSnapshot`, `DrawNode`,
   `RasterSurface`, `CommitEffects`). All seven are gathered on package-only
   `FrameArtifacts`. Public snapshot and host code consumes `RenderSnapshot`,
-  `RasterSurface`, `SemanticSnapshot`, or `SemanticHostFrame`.
+  `RasterSurface`, `SemanticSnapshot`, or `SemanticFrame`.
 - **Resolve** — turning an authored `View` tree into a `ResolvedNode` graph
   with the resolved identity projection, structural position, entity identity,
   and state owner attached.

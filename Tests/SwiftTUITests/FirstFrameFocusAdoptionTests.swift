@@ -307,7 +307,7 @@ final class FirstFrameHarness {
   let recorder = FirstFrameRecorder()
   /// A styled profile, so that a presented frame's text carries the focus
   /// highlight and two frames compare equal only when their styles do.
-  let surface = RecordingPresentationSurface(
+  let surface = FrameRecordingTerminalHost(
     surfaceSize: FirstFrameHarness.surfaceSize, capabilityProfile: .trueColor)
   let runLoop: RunLoop<Int, FirstFrameRoot>
   private let sink = FirstFrameSink()
@@ -345,7 +345,7 @@ final class FirstFrameHarness {
     case .synchronous:
       runLoop = RunLoop(
         rootIdentity: rootIdentity,
-        presentationSurface: surface,
+        host: surface,
         terminalInputReader: FinishedInputReader(),
         signalReader: ImmediateFinishSignalReader(),
         scheduler: FrameScheduler(),
@@ -360,7 +360,7 @@ final class FirstFrameHarness {
       // surface, then quits.
       runLoop = RunLoop(
         rootIdentity: rootIdentity,
-        presentationSurface: surface,
+        host: surface,
         terminalInputReader: ScriptedAutonomousWakeInputReader(
           frameSignal: surface.frameSignal,
           steps: [.awaitCondition { !surface.frames.isEmpty }]

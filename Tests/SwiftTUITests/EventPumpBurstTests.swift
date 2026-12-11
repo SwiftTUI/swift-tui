@@ -82,7 +82,7 @@ struct EventPumpBurstTests {
     let input = InjectedTerminalInputReader()
     let runLoop = RunLoop(
       rootIdentity: root,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 4)),
+      host: FrameRecordingTerminalHost(surfaceSize: .init(width: 20, height: 4)),
       terminalInputReader: input,
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),

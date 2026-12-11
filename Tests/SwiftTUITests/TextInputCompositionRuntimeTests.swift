@@ -343,7 +343,7 @@ private struct Scene {
     // field, editor and two-field scenes.
     runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       inputReader: CompositionEmptyKeyReader(),
       signalReader: CompositionEmptySignalReader(),
       scheduler: scheduler,
@@ -440,7 +440,7 @@ private struct Scene {
   }
 }
 
-private final class CompositionRecordingSurface: PresentationSurface {
+private final class CompositionRecordingSurface: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -457,7 +457,7 @@ private final class CompositionRecordingSurface: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     lastSurface = surface
     return .init(
       bytesWritten: 0,

@@ -76,14 +76,14 @@ struct FocusContextClickDispatchTests {
 
 @MainActor
 private final class ClickDispatchHarness {
-  private let terminal: RecordingPresentationSurface
+  private let terminal: FrameRecordingTerminalHost
   private let runLoop: RunLoop<Int, GalleryLikeClickRoot>
   private let scheduler: FrameScheduler
   private var acquiredFrames = 0
 
   init(movesFocus: Bool = false) throws {
     let terminalSize = CellSize(width: 72, height: 22)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity("FocusContextClickRoot")
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -92,7 +92,7 @@ private final class ClickDispatchHarness {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ClickDispatchInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: scheduler,

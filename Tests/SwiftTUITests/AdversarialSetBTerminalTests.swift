@@ -253,7 +253,7 @@ struct AdversarialSetBTerminalTests {
     let reply = Array("\u{1B}]10;rgb:0/0/0\u{7}\u{1B}[?62;4c".utf8)
     let controller = SetBMockTerminalController(isTTY: true, readResponses: [reply])
     let host = makeSetBHost(controller: controller, gate: gate, environment: ["TERM": "xterm"])
-    let surface = TerminalReaderSurface(terminal: host, enabled: false)
+    let surface = TerminalReaderHost(terminal: host, enabled: false)
 
     try surface.enableRawMode()
     defer { try? surface.disableRawMode() }
