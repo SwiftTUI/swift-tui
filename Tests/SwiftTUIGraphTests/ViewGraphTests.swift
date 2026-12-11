@@ -113,8 +113,7 @@ struct ViewGraphTests {
     }
 
     graph.beginFrame()
-    graph.queueDirty([testIdentity("Root", "Leaf")])
-    graph.invalidate([testIdentity("Root", "Leaf")])
+    graph.scheduleEvaluation(of: [testIdentity("Root", "Leaf")])
     let usedDirtyFrontier = graph.evaluateDirtyNodes()
 
     #expect(usedDirtyFrontier)
@@ -122,8 +121,8 @@ struct ViewGraphTests {
     #expect(leafEvaluations == 1)
   }
 
-  @Test("graph-local suppression dirty work forms a plan without scheduler invalidation")
-  func graphLocalSuppressionDirtyWorkFormsPlanWithoutSchedulerInvalidation() {
+  @Test("a scheduled suppression scope forms a plan without scheduler invalidation")
+  func scheduledSuppressionScopeFormsPlanWithoutSchedulerInvalidation() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     let readerIdentity = testIdentity("Root", "Reader")
@@ -150,7 +149,7 @@ struct ViewGraphTests {
     graph.setEvaluator(for: readerIdentity) {}
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirtyDescendants(of: [readerIdentity])
+    graph.scheduleEvaluationOfDescendants(of: [readerIdentity])
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: []
     )
@@ -181,8 +180,7 @@ struct ViewGraphTests {
     }
 
     graph.beginFrame()
-    graph.queueDirty([testIdentity("Root")])
-    graph.invalidate([testIdentity("Root")])
+    graph.scheduleEvaluation(of: [testIdentity("Root")])
     let usedDirtyFrontier = graph.evaluateDirtyNodes()
 
     #expect(usedDirtyFrontier)
@@ -190,8 +188,8 @@ struct ViewGraphTests {
     #expect(rootNodeEvaluatorCalls == 1)
   }
 
-  @Test("unmapped invalidation falls back to root evaluation")
-  func unmappedInvalidationFallsBackToRootEvaluation() {
+  @Test("unmapped invalidation evaluates the root node that it maps to")
+  func unmappedInvalidationEvaluatesTheRootNodeThatItMapsTo() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     _ = graph.runFrame(
@@ -202,16 +200,21 @@ struct ViewGraphTests {
     )
 
     var rootEvaluations = 0
+    var rootNodeEvaluations = 0
     graph.setRootEvaluator(rootIdentity: rootIdentity) {
       rootEvaluations += 1
     }
+    graph.setEvaluator(for: rootIdentity) {
+      rootNodeEvaluations += 1
+    }
 
     graph.beginFrame()
-    graph.invalidate([testIdentity("Root", "RemovedAlias")])
+    graph.scheduleEvaluation(of: [testIdentity("Root", "RemovedAlias")])
 
     #expect(graph.hasDirtyWork)
-    #expect(graph.evaluateDirtyNodes() == false)
-    #expect(rootEvaluations == 1)
+    #expect(graph.evaluateDirtyNodes())
+    #expect(rootNodeEvaluations == 1)
+    #expect(rootEvaluations == 0)
 
     let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
@@ -232,7 +235,7 @@ struct ViewGraphTests {
     graph.setEvaluator(for: containerIdentity) {}
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty([removedIdentity])
+    graph.scheduleEvaluation(of: [removedIdentity])
 
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: [removedIdentity]
@@ -267,7 +270,7 @@ struct ViewGraphTests {
 
     for (checkpoint, expected) in [(coarse, root), (nested, interior), (coarse, root)] {
       graph.restoreCheckpoint(checkpoint)
-      graph.invalidateAndQueueDirty([departed])
+      graph.scheduleEvaluation(of: [departed])
       let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
         invalidatedIdentities: [departed])
       #expect(result.plan?.frontierIdentities == [expected])
@@ -384,7 +387,7 @@ struct ViewGraphTests {
     graph.setEvaluator(for: rootIdentity) {}
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty([removedIdentity])
+    graph.scheduleEvaluation(of: [removedIdentity])
 
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: [removedIdentity]
@@ -398,15 +401,11 @@ struct ViewGraphTests {
     #expect(result.diagnostics.droppedInvalidatedIdentityCount == 0)
   }
 
-  @Test("inter-rail divergence reconciles into the plan instead of escalating")
-  func interRailDivergenceReconcilesIntoThePlan() {
-    // Rail drift — a node in `invalidatedNodeIDs` missing from
-    // `graphLocalDirtyNodeIDs` — used to nil the plan
-    // (`nil_invalidated_nodes_not_graph_local_dirty`) and escalate to a full
-    // root evaluation. The planner now unions the difference into the dirty
-    // set and proceeds; on non-selective frames the force-queued portal root
-    // dominates the union, so the reconciled frontier still resolves from
-    // the root as those frames intend.
+  @Test("a scheduled node adds no target beside the scheduled root")
+  func scheduledNodeAddsNoTargetBesideTheScheduledRoot() {
+    // The shape of a frame that must evaluate from the root. It once formed no
+    // plan and escalated to the root evaluator
+    // (`nil_invalidated_nodes_not_graph_local_dirty`).
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     let containerIdentity = rootIdentity.child(.named("Container"))
@@ -419,8 +418,7 @@ struct ViewGraphTests {
     graph.setEvaluator(for: containerIdentity) {}
 
     graph.beginFrame()
-    graph.invalidate([containerIdentity])
-    graph.queueDirty([rootIdentity])
+    graph.scheduleEvaluation(of: [containerIdentity, rootIdentity])
 
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: [containerIdentity]
@@ -428,30 +426,6 @@ struct ViewGraphTests {
 
     #expect(result.diagnostics.result == "formed")
     #expect(result.plan?.frontierIdentities == [rootIdentity])
-    #expect(result.diagnostics.reconciledInvalidatedNodeCount == 1)
-  }
-
-  @Test("a selective plan reports zero reconciled nodes when the rails agree")
-  func selectivePlanReportsZeroReconciledNodesWhenRailsAgree() {
-    let graph = ViewGraph()
-    let rootIdentity = testIdentity("Root")
-    let containerIdentity = rootIdentity.child(.named("Container"))
-    seedContainerGraph(
-      graph: graph,
-      rootIdentity: rootIdentity,
-      containerIdentity: containerIdentity
-    )
-    graph.setEvaluator(for: containerIdentity) {}
-
-    graph.beginFrame()
-    graph.invalidateAndQueueDirty([containerIdentity])
-
-    let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
-      invalidatedIdentities: [containerIdentity]
-    )
-
-    #expect(result.diagnostics.result == "formed")
-    #expect(result.diagnostics.reconciledInvalidatedNodeCount == 0)
   }
 
   @Test("unmapped invalidation with no live ancestor is dropped, not escalated")
@@ -473,7 +447,7 @@ struct ViewGraphTests {
     graph.setEvaluator(for: rootIdentity) {}
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty([departedRebasedIdentity])
+    graph.scheduleEvaluation(of: [departedRebasedIdentity])
 
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: [departedRebasedIdentity]
@@ -511,7 +485,7 @@ struct ViewGraphTests {
     #expect(translated == [bodyIdentity])
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty(translated)
+    graph.scheduleEvaluation(of: translated)
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: translated
     )
@@ -555,7 +529,7 @@ struct ViewGraphTests {
     #expect(translated == [bodyIdentity])
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty(translated)
+    graph.scheduleEvaluation(of: translated)
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: translated
     )
@@ -592,7 +566,7 @@ struct ViewGraphTests {
     #expect(translated == [unknownBodyDescendant])
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty(translated)
+    graph.scheduleEvaluation(of: translated)
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: translated
     )
@@ -643,7 +617,7 @@ struct ViewGraphTests {
     #expect(translated == [staleEntryDescendant])
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty(translated)
+    graph.scheduleEvaluation(of: translated)
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: translated
     )
@@ -685,7 +659,7 @@ struct ViewGraphTests {
     #expect(translated == [overlayHostIdentity])
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty(translated)
+    graph.scheduleEvaluation(of: translated)
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: translated
     )
@@ -760,7 +734,7 @@ struct ViewGraphTests {
       [staleBodyDescendant],
       portalRootIdentity: portalRootIdentity
     )
-    graph.invalidateAndQueueDirty(translated)
+    graph.scheduleEvaluation(of: translated)
     let dirtyEvaluation = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: translated
     )
@@ -823,41 +797,8 @@ struct ViewGraphTests {
     #expect(lifecycleCounter.count == 0)
   }
 
-  @Test(
-    "characterization: mapped invalidation without graph-local dirt falls back to root evaluation")
-  func mappedInvalidationWithoutDirtyCauseFallsBackToRootEvaluation() {
-    let graph = ViewGraph()
-    let rootIdentity = testIdentity("Root")
-    let childIdentity = testIdentity("Root", "Child")
-    _ = graph.runFrame(
-      applying: ResolvedNode(
-        identity: rootIdentity,
-        kind: .root,
-        children: [
-          ResolvedNode(identity: childIdentity, kind: .view(.init("Child")))
-        ]
-      )
-    )
-
-    var rootEvaluations = 0
-    var childEvaluations = 0
-    graph.setRootEvaluator(rootIdentity: rootIdentity) {
-      rootEvaluations += 1
-    }
-    graph.setEvaluator(for: childIdentity) {
-      childEvaluations += 1
-    }
-
-    graph.beginFrame()
-    graph.invalidate([childIdentity])
-
-    #expect(graph.evaluateDirtyNodes() == false)
-    #expect(rootEvaluations == 1)
-    #expect(childEvaluations == 0)
-  }
-
-  @Test("disabled selective evaluation diagnostics keep invalidation samples")
-  func disabledSelectiveEvaluationDiagnosticsKeepInvalidationSamples() {
+  @Test("a plan for a frame that must evaluate from the root keeps the reasons and the samples")
+  func planForRootEvaluationKeepsReasonsAndInvalidationSamples() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     let childIdentity = testIdentity("Root", "Child")
@@ -873,7 +814,10 @@ struct ViewGraphTests {
       )
     )
 
-    let diagnostics = graph.disabledSelectiveEvaluationPlanDiagnostics(
+    graph.setEvaluator(for: rootIdentity) {}
+    graph.scheduleEvaluation(of: [rootIdentity, childIdentity, unknownIdentity])
+
+    let (plan, diagnostics) = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: [childIdentity, unknownIdentity],
       selectiveEvaluationDisabledReasons: [
         "pressed_changed",
@@ -881,8 +825,9 @@ struct ViewGraphTests {
       ]
     )
 
-    #expect(diagnostics.result == "nil_selective_evaluation_disabled")
-    #expect(diagnostics.frontierRootCount == 0)
+    #expect(plan?.frontierIdentities == [rootIdentity])
+    #expect(diagnostics.result == "formed")
+    #expect(diagnostics.frontierRootCount == 1)
     #expect(diagnostics.invalidatedIdentityCount == 2)
     #expect(diagnostics.unmappedInvalidatedIdentityCount == 1)
     #expect(diagnostics.unmappedInvalidatedIdentitySample == [unknownIdentity])
@@ -1050,7 +995,7 @@ struct ViewGraphTests {
     #expect(graph.dependencies(for: childIdentity) == nil)
   }
 
-  @Test("state writes route to the current reader lifetime after raw node ID reuse")
+  @Test("state writes route to the current reader after a rollback")
   func stateReaderLifetimeAfterRollback() {
     let graph = ViewGraph()
     graph.beginFrame()
@@ -1072,7 +1017,7 @@ struct ViewGraphTests {
     #expect(discarded.isDirty)
     graph.restoreCheckpoint(baseline)
     let current = captureReader(of: 1)
-    #expect(current.viewNodeID == discarded.viewNodeID)
+    #expect(current.viewNodeID != discarded.viewNodeID)
     #expect(current.ownerLifetimeID != discarded.ownerLifetimeID)
 
     owner.setStateSlot(ordinal: 0, value: 2)
@@ -1195,8 +1140,8 @@ struct ViewGraphTests {
     }
 
     graph.beginFrame()
-    graph.invalidate([triggeringIdentity])
-    graph.queueDirtyForObservationChange(observedBy: triggeringIdentity)
+    graph.scheduleEvaluation(of: [triggeringIdentity])
+    graph.scheduleEvaluationForObservationChange(observedBy: triggeringIdentity)
     let usedDirtyFrontier = graph.evaluateDirtyNodes()
 
     #expect(usedDirtyFrontier)
@@ -1270,8 +1215,8 @@ struct ViewGraphTests {
     }
 
     graph.beginFrame()
-    graph.invalidate([triggeringIdentity])
-    graph.queueDirtyForObservationChange(observedBy: triggeringIdentity)
+    graph.scheduleEvaluation(of: [triggeringIdentity])
+    graph.scheduleEvaluationForObservationChange(observedBy: triggeringIdentity)
     let usedDirtyFrontier = graph.evaluateDirtyNodes()
 
     #expect(usedDirtyFrontier)
@@ -1561,7 +1506,7 @@ struct ViewGraphTests {
     )
 
     graph.beginFrame()
-    graph.invalidateAndQueueDirty([childIdentity])
+    graph.scheduleEvaluation(of: [childIdentity])
     let dirtyEvaluation = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: [childIdentity]
     )

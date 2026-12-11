@@ -150,6 +150,96 @@ struct StaleBaselineFrameHeadTests {
     #expect(scaffold.terminal.frames.last?.contains("Item 1") == true)
     #expect(scaffold.terminal.frames.last?.contains("Item 0") == false)
   }
+
+  // Another frame can mint nodes while a prepared head is suspended to its
+  // baseline: the graph is then the baseline graph, and the head's nodes live
+  // only in its prepared checkpoint.
+  @Test("a frame that runs while a head is suspended mints IDs of its own")
+  func siblingFrameMintsIDsOfItsOwn() throws {
+    let scaffold = try StaleBaselineScaffold { value in
+      StaleBaselineBranchProbe(value: value)
+    }
+    let baseline = nodeIDs(
+      in: try #require(scaffold.renderer.viewGraph.committedRootSnapshotIfAvailable()))
+
+    scaffold.setValue(1)
+    let draft = scaffold.prepareHead()
+    let mintedByHead = nodeIDs(in: draft.sampledResolved).subtracting(baseline)
+    try scaffold.commitSibling(value: 2)
+    let committed = nodeIDs(
+      in: try #require(scaffold.renderer.viewGraph.committedRootSnapshotIfAvailable()))
+
+    #expect(!mintedByHead.isEmpty)
+    #expect(!committed.subtracting(baseline).isEmpty)
+    #expect(mintedByHead.isDisjoint(with: committed))
+    scaffold.renderer.abortPreparedFrameHeadForCancellationTesting(draft)
+  }
+
+  // The tail's layout stores measurements under node IDs, and a discard does
+  // not take them back.
+  @Test("a node does not inherit the measurements of a discarded frame's node")
+  func nodeDoesNotInheritDiscardedMeasurements() async throws {
+    let scaffold = try StaleBaselineScaffold { value in
+      StaleBaselineBranchProbe(value: value)
+    }
+    let cache = try #require(scaffold.renderer.layoutEngine.cache)
+    let baseline = nodeIDs(
+      in: try #require(scaffold.renderer.viewGraph.committedRootSnapshotIfAvailable()))
+
+    scaffold.setValue(1)
+    let discarded = scaffold.prepareHead()
+    await scaffold.renderer.renderPreparedFrameTailForCancellationTesting(discarded)
+    let mintedByDiscarded = nodeIDs(in: discarded.sampledResolved).subtracting(baseline)
+    #expect(mintedByDiscarded.contains { !cache.storedBaselineSizes(for: $0).isEmpty })
+    scaffold.renderer.abortPreparedFrameHeadForCancellationTesting(discarded)
+
+    scaffold.setValue(2)
+    let next = scaffold.prepareHead()
+    let mintedByNext = nodeIDs(in: next.sampledResolved).subtracting(baseline)
+    #expect(!mintedByNext.isEmpty)
+    #expect(mintedByNext.allSatisfy { cache.storedBaselineSizes(for: $0).isEmpty })
+    scaffold.renderer.abortPreparedFrameHeadForCancellationTesting(next)
+  }
+
+  // The arrival record of a `.defaultFocus` goes to the live focus registry
+  // during resolve, and a discard does not take it back. The record names the
+  // node whose arrival it reports.
+  @Test("a default focus that arrived only in a discarded frame does not move focus")
+  func discardedDefaultFocusArrivalDoesNotMoveFocus() throws {
+    let scaffold = try StaleBaselineScaffold { value in
+      StaleBaselineArrivalProbe(value: value)
+    }
+    let focused = try #require(scaffold.runLoop.focusTracker.currentFocusIdentity)
+
+    scaffold.setValue(1)
+    let discarded = scaffold.prepareHead()
+    scaffold.renderer.abortPreparedFrameHeadForCancellationTesting(discarded)
+
+    try scaffold.commitSibling(value: 2)
+    #expect(scaffold.terminal.frames.last?.contains("value 2") == true)
+    #expect(scaffold.terminal.frames.last?.contains("plain panel") == true)
+    #expect(scaffold.runLoop.focusTracker.currentFocusIdentity == focused)
+  }
+
+  @Test("a default focus that arrives in a committed frame moves focus")
+  func committedDefaultFocusArrivalMovesFocus() throws {
+    let scaffold = try StaleBaselineScaffold { value in
+      StaleBaselineArrivalProbe(value: value)
+    }
+    let focused = try #require(scaffold.runLoop.focusTracker.currentFocusIdentity)
+    try scaffold.commitSibling(value: 1)
+    #expect(scaffold.runLoop.focusTracker.currentFocusIdentity != focused)
+  }
+
+  private func nodeIDs(in root: ResolvedNode) -> Set<ViewNodeID> {
+    var ids: Set<ViewNodeID> = []
+    var pending = [root]
+    while let node = pending.popLast() {
+      if let id = node.viewNodeID { ids.insert(id) }
+      pending.append(contentsOf: node.children)
+    }
+    return ids
+  }
 }
 
 // MARK: - Scaffold
@@ -217,10 +307,15 @@ private struct StaleBaselineScaffold<Content: View> {
   }
 
   func commitSibling(value: Int) throws {
+    setValue(value)
+    try render()
+  }
+
+  /// Writes the state value without a frame. The next head resolves at it.
+  func setValue(_ value: Int) {
     runLoop.stateContainer.mutate { current in
       current = value
     }
-    try render()
   }
 }
 
@@ -253,6 +348,59 @@ private struct StaleBaselineToolbarProbe: View {
     .toolbarItem(.init(title: "Item \(value)", action: {}))
     .panel(id: "stale-baseline-toolbar")
     .toolbar()
+  }
+}
+
+/// A view whose two branches exist in one value each, so a frame at either
+/// value mints nodes that the committed value-0 frame does not have.
+private struct StaleBaselineBranchProbe: View {
+  let value: Int
+
+  var body: some View {
+    VStack {
+      Text("value \(value)")
+      if value == 1 {
+        Text("first branch").padding(1)
+      }
+      if value == 2 {
+        Text("second").padding(2)
+      }
+    }
+  }
+}
+
+/// Two focusable buttons, and a panel that asks for focus on the second one
+/// when it arrives. Only a frame at value 1 has that panel.
+private struct StaleBaselineArrivalProbe: View {
+  let value: Int
+  @FocusState private var isSecondFocused: Bool
+
+  var body: some View {
+    VStack {
+      Text("value \(value)")
+      Button("first", action: {})
+      Button("second", action: {}).focused($isSecondFocused)
+      if value == 1 {
+        StaleBaselineArrivingPanel(focus: $isSecondFocused)
+      }
+      if value == 2 {
+        StaleBaselinePlainPanel()
+      }
+    }
+  }
+}
+
+private struct StaleBaselineArrivingPanel: View {
+  let focus: FocusState<Bool>.Binding
+
+  var body: some View {
+    Text("arriving panel").padding(0).defaultFocus(focus, true)
+  }
+}
+
+private struct StaleBaselinePlainPanel: View {
+  var body: some View {
+    Text("plain panel").padding(0)
   }
 }
 

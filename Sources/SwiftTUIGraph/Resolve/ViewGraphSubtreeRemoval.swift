@@ -617,8 +617,7 @@ extension ViewGraph {
     node.parent = nil
     removeDependencyEdges(for: node)
     visitedNodeIDs.remove(node.viewNodeID)
-    invalidatedNodeIDs.remove(node.viewNodeID)
-    graphLocalDirtyNodeIDs.remove(node.viewNodeID)
+    dirtyLedger.remove(node.viewNodeID)
     removeLifecycleEvaluationLinks(of: node.viewNodeID)
     removeIndexEntries(of: node)
   }
@@ -672,10 +671,8 @@ extension ViewGraph {
       nodesByOwnerLifetimeID.removeValue(forKey: node.ownerLifetimeID)
     }
     // The effect-owner index mirrors `nodesByNodeID` membership exactly (its
-    // only removal is here, beside the node store's). Raw IDs can repeat after
-    // checkpoint rollback, but the exact-node + owner-lifetime CAS at
-    // `removeSubtree`'s entry proves this removal still targets the current
-    // occupant.
+    // only removal is here, beside the node store's). The check at
+    // `removeSubtree`'s entry proves that the graph still holds this node.
     effectRegistrationOwnerNodeIDs.remove(node.viewNodeID)
   }
 

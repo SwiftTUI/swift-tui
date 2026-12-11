@@ -240,9 +240,14 @@ package final class ViewGraph {
     set { frameCommit.hotReloadTypeAliases = newValue }
   }
 
-  /// Graph-local monotonic owner-lifetime allocator. Deliberately outside
-  /// `GraphIndex`: checkpoint restore may rewind raw `ViewNodeID` allocation,
-  /// but can never make a distinct owner reuse a lifetime token.
+  /// Monotonic allocator for node IDs. Deliberately not checkpointed:
+  /// restoring an older graph state restores that state's nodes with the IDs
+  /// they have, while the allocator continues forward. The ID of a discarded
+  /// node is therefore never issued again, and an ID that outlives its node
+  /// finds no node rather than another one.
+  private var nextViewNodeIDRawValue: UInt64 = 0
+
+  /// Monotonic allocator for owner lifetimes, of the same shape.
   private var nextNodeOwnerLifetimeRawValue: UInt64 = 0
 
   /// Monotonic allocator for graph animation-input tokens. Deliberately not
@@ -257,6 +262,12 @@ package final class ViewGraph {
   /// ID of a discarded frame is therefore never issued again, and a stamp
   /// that a discarded frame left behind cannot match a later frame.
   private var nextFrameID: UInt64 = 0
+
+  func issueViewNodeID() -> ViewNodeID {
+    precondition(nextViewNodeIDRawValue < .max, "ViewNodeID exhausted")
+    nextViewNodeIDRawValue += 1
+    return ViewNodeID(rawValue: nextViewNodeIDRawValue)
+  }
 
   func issueNodeOwnerLifetimeID() -> NodeOwnerLifetimeID {
     precondition(nextNodeOwnerLifetimeRawValue < .max, "NodeOwnerLifetimeID exhausted")
@@ -296,11 +307,6 @@ package final class ViewGraph {
     get { index.lifetimeAnchors }
     set { index.lifetimeAnchors = newValue }
     _modify { yield &index.lifetimeAnchors }
-  }
-  var nextViewNodeIDRawValue: UInt64 {
-    get { index.nextViewNodeIDRawValue }
-    set { index.nextViewNodeIDRawValue = newValue }
-    _modify { yield &index.nextViewNodeIDRawValue }
   }
   var flattenedAuthoredOwnerNodeIDByIdentity: [Identity: ViewNodeID] {
     get { index.flattenedAuthoredOwnerNodeIDByIdentity }
@@ -381,15 +387,10 @@ package final class ViewGraph {
     set { eventBuffers.latestLifecycleEvents = newValue }
     _modify { yield &eventBuffers.latestLifecycleEvents }
   }
-  var invalidatedNodeIDs: Set<ViewNodeID> {
-    get { dirtyState.invalidatedNodeIDs }
-    set { dirtyState.invalidatedNodeIDs = newValue }
-    _modify { yield &dirtyState.invalidatedNodeIDs }
-  }
-  var graphLocalDirtyNodeIDs: Set<ViewNodeID> {
-    get { dirtyState.graphLocalDirtyNodeIDs }
-    set { dirtyState.graphLocalDirtyNodeIDs = newValue }
-    _modify { yield &dirtyState.graphLocalDirtyNodeIDs }
+  var dirtyLedger: DirtyLedger {
+    get { dirtyState.dirtyLedger }
+    set { dirtyState.dirtyLedger = newValue }
+    _modify { yield &dirtyState.dirtyLedger }
   }
   var stateMutationKeys: Set<GraphStateSlotKey> {
     get { dirtyState.stateMutationKeys }
@@ -832,7 +833,7 @@ package final class ViewGraph {
   /// ancestor (`nearestLiveAncestorNodeID`); an identity with no live
   /// ancestor at all is dropped. Neither case escalates to root evaluation
   /// anymore — the plan diagnostics carry the remapped/dropped counts so a
-  /// census can still surface rail drift (F10 slice 1). The per-identity
+  /// census can still see both cases (F10 slice 1). The per-identity
   /// resolution also retires the old `count`-mismatch heuristic, which
   /// false-escalated when two identities mapped to the same node.
   private func nodeIDsForInvalidation(
@@ -858,7 +859,7 @@ package final class ViewGraph {
       count: nodesByNodeID.count,
       detail: [
         "liveNodeIDs": visitedNodeIDs.count,
-        "invalidatedNodeIDs": invalidatedNodeIDs.count,
+        "invalidatedNodeIDs": dirtyLedger.nodeIDs.count,
       ]
     )
   }
@@ -896,7 +897,6 @@ package final class ViewGraph {
       nodeIDsByStructuralPath: nodeIDsByStructuralPath,
       entityRoutingTable: entityRoutingTable,
       lifetimeAnchors: lifetimeAnchors,
-      nextViewNodeIDRawValue: nextViewNodeIDRawValue,
       flattenedAuthoredOwnerNodeIDByIdentity: flattenedAuthoredOwnerNodeIDByIdentity,
       effectRegistrationOwnerNodeIDs: effectRegistrationOwnerNodeIDs,
       rootEvaluator: rootEvaluator != nil,
@@ -912,8 +912,7 @@ package final class ViewGraph {
       structuralDisappearEvents: structuralDisappearEvents,
       teardownBarrierWork: teardownBarrierWork,
       invalidationAncestry: dirtyState.invalidationAncestry,
-      invalidatedNodeIDs: invalidatedNodeIDs,
-      graphLocalDirtyNodeIDs: graphLocalDirtyNodeIDs,
+      dirtyLedger: dirtyLedger,
       latestLifecycleEvents: latestLifecycleEvents,
       stateMutationKeys: stateMutationKeys,
       stateMutationOwnerLifetimeIDsByKey: stateMutationOwnerLifetimeIDsByKey,
@@ -1112,19 +1111,35 @@ package final class ViewGraph {
     return roots
   }
 
-  package func invalidate(_ identities: Set<Identity>) {
+  /// Records live nodes in the dirty ledger. An ID with no live node is
+  /// ignored: no evaluator can serve it.
+  private func recordDirty(_ viewNodeIDs: Set<ViewNodeID>) {
+    for viewNodeID in viewNodeIDs {
+      if let node = nodesByNodeID[viewNodeID] {
+        dirtyLedger.record(node)
+      }
+    }
+  }
+
+  /// Schedules the nodes at `identities` for evaluation: the next dirty
+  /// evaluation plan covers each of them. An identity with no live node
+  /// schedules its nearest live ancestor instead.
+  package func scheduleEvaluation(of identities: Set<Identity>) {
+    recordDirty(nodeIDsForInvalidation(identities))
+  }
+
+  /// Names the frame's invalidation as a cause of the body changes at
+  /// `identities`. A frame that evaluates from the root reports it, because
+  /// no other cause explains a body that runs only because of that. Does
+  /// nothing in a release build.
+  package func noteExplicitInvalidation(of identities: Set<Identity>) {
     #if DEBUG
-      for id in nodeIDsForInvalidation(identities) {
-        if let owner = nodesByNodeID[id]?.ownerLifetimeID {
+      for viewNodeID in nodeIDsForInvalidation(identities) {
+        if let owner = nodesByNodeID[viewNodeID]?.ownerLifetimeID {
           debugBodyChanges.note(.explicit, owner: owner)
         }
       }
     #endif
-    ViewGraphInvalidationPlanner.invalidate(
-      nodeIDsForInvalidation(identities),
-      invalidatedNodeIDs: &invalidatedNodeIDs,
-      nodesByNodeID: nodesByNodeID
-    )
   }
 
   /// Returns the graph node for the given identity, if any. This is a lookup:
@@ -1222,14 +1237,14 @@ package final class ViewGraph {
     nodeIfExists(for: identity) != nil
   }
 
-  /// Whether the node at `identity` is queued dirty work for the next
-  /// selective plan, or sits below a queued dirty ancestor whose re-resolve
-  /// reaches it (same ancestry walk as the dirty-frontier planner, crossing
+  /// Whether the node at `identity` is scheduled for evaluation, or sits
+  /// below a scheduled dirty ancestor whose re-resolve reaches it (same
+  /// ancestry walk as the dirty-frontier planner, crossing
   /// capture-hosted island seams via `evaluationHost`). The frame head uses
   /// this to predict — before planning — that a presentation emitter will
   /// re-resolve this frame and escalate the plan to the portal root, so the
   /// narrow plan the escalation would re-do is skipped entirely.
-  package func hasQueuedDirtyEvaluationPath(
+  package func hasScheduledEvaluationPath(
     to identity: Identity
   ) -> Bool {
     guard let node = nodeIfExists(for: identity) else {
@@ -1241,7 +1256,7 @@ package final class ViewGraph {
       guard visited.insert(ObjectIdentifier(candidate)).inserted else {
         return false
       }
-      if candidate.isDirty, graphLocalDirtyNodeIDs.contains(candidate.viewNodeID) {
+      if candidate.isDirty, dirtyLedger.contains(candidate.viewNodeID) {
         return true
       }
       current = candidate.parent ?? candidate.evaluationHost
@@ -1408,28 +1423,15 @@ package final class ViewGraph {
     )
   }
 
-  /// Invalidates identities AND queues them as graph-local dirty so that
-  /// `selectiveDirtyEvaluationPlan()` can include them in the dirty frontier
-  /// instead of falling back to full root re-evaluation.  Only identities
-  /// with existing graph nodes are queued.
-  package func invalidateAndQueueDirty(_ identities: Set<Identity>) {
-    ViewGraphInvalidationPlanner.invalidateAndQueueDirty(
-      nodeIDsForInvalidation(identities),
-      dirtyState: &dirtyState,
-      nodesByNodeID: nodesByNodeID
-    )
-  }
-
-  /// Invalidates existing graph nodes at or below `identities` and queues them
-  /// as graph-local dirty work without treating a missing authored identity as
-  /// a root-evaluation requirement.
+  /// Schedules the live nodes at or below `identities` for evaluation. An
+  /// identity with no live node at or below it schedules nothing.
   ///
   /// Finite retained-reuse suppression scopes often name an authored identity
   /// whose concrete reader node is a descendant. Root forcing used to make that
-  /// descendant reachable. The dirty-frontier path instead queues the existing
-  /// exact/descendant nodes and lets evaluator-target planning choose the
-  /// nearest reachable roots.
-  package func invalidateAndQueueDirtyDescendants(
+  /// descendant reachable. The dirty-frontier path instead schedules the
+  /// existing exact/descendant nodes and lets evaluator-target planning choose
+  /// the nearest reachable roots.
+  package func scheduleEvaluationOfDescendants(
     of identities: Set<Identity>,
     focusPresentationMembers: Set<Identity> = []
   ) {
@@ -1449,7 +1451,7 @@ package final class ViewGraph {
         // value-verified kind still denies value-blind retained reuse — the
         // member's own body re-run re-presents its values, and the memo
         // compare decides recompute-vs-reuse per slot). One non-exempting
-        // matching member keeps the node queued.
+        // matching member keeps the node scheduled.
         let matchingMembers = focusPresentationMembers.filter { member in
           identity == member || identity.isDescendant(of: member)
         }
@@ -1475,14 +1477,7 @@ package final class ViewGraph {
         )
       }
     }
-    guard !viewNodeIDs.isEmpty else {
-      return
-    }
-    ViewGraphInvalidationPlanner.invalidateAndQueueDirty(
-      viewNodeIDs,
-      dirtyState: &dirtyState,
-      nodesByNodeID: nodesByNodeID
-    )
+    recordDirty(viewNodeIDs)
   }
 
   /// Records a focus-presentation-inert slot declaration on the declaring
@@ -1567,7 +1562,7 @@ package final class ViewGraph {
 
   /// Whether `identity` sits at or below a focus-presentation value-verified
   /// slot that `member` (a focus/press suppression-scope member) itself
-  /// declared. Such a descendant is exempt from the member's dirty-queue walk
+  /// declared. Such a descendant is exempt from the member's scheduling walk
   /// and from *memoized* (value-verified) reuse denial — but never from
   /// value-blind retained-reuse denial: the slot's handed-down value may flip with
   /// the member's focus presentation, and only an `Equatable`-equal value
@@ -1584,41 +1579,27 @@ package final class ViewGraph {
     }
   }
 
-  package func queueDirty(
-    _ identities: Set<Identity>
-  ) {
-    ViewGraphInvalidationPlanner.queueDirty(
-      nodeIDsForInvalidation(identities),
-      graphLocalDirtyNodeIDs: &graphLocalDirtyNodeIDs,
-      nodesByNodeID: nodesByNodeID
-    )
-  }
-
-  package func queueDirtyForStateChange(
+  /// Schedules the readers of a written state slot for evaluation.
+  package func scheduleEvaluationForStateChange(
     _ key: GraphStateSlotKey
   ) {
     recordStateMutation(key)
-    let dirtyNodeIDs = Set(
-      ViewGraphInvalidationPlanner.stateChangeDirtyOwnerLifetimeIDs(
+    scheduleEvaluation(
+      ofOwners: ViewGraphInvalidationPlanner.stateChangeDirtyOwnerLifetimeIDs(
         for: key,
         stateSlotDependents: stateSlotDependents
-      ).compactMap { nodesByOwnerLifetimeID[$0]?.viewNodeID }
-    )
-    ViewGraphInvalidationPlanner.queueDirty(
-      dirtyNodeIDs,
-      graphLocalDirtyNodeIDs: &graphLocalDirtyNodeIDs,
-      nodesByNodeID: nodesByNodeID
+      )
     )
   }
 
-  /// Queues exact live evaluation owners without consulting value-identity
+  /// Schedules exact live evaluation owners without consulting value-identity
   /// aliases, which may refer to a flattening absorber instead.
-  package func queueDirtyEvaluationOwners(_ owners: Set<NodeOwnerLifetimeID>) {
-    ViewGraphInvalidationPlanner.queueDirty(
-      Set(owners.compactMap { nodesByOwnerLifetimeID[$0]?.viewNodeID }),
-      graphLocalDirtyNodeIDs: &graphLocalDirtyNodeIDs,
-      nodesByNodeID: nodesByNodeID
-    )
+  package func scheduleEvaluation(ofOwners owners: Set<NodeOwnerLifetimeID>) {
+    for owner in owners {
+      if let node = nodesByOwnerLifetimeID[owner] {
+        dirtyLedger.record(node)
+      }
+    }
   }
 
   /// Records state-slot mutation currency for checkpoint overlays without
@@ -1666,13 +1647,8 @@ package final class ViewGraph {
         )
       ] = slot
     }
-    let invalidatedOwnerLifetimeIDs = Set(
-      invalidatedNodeIDs.compactMap {
-        nodesByNodeID[$0]?.ownerLifetimeID
-      }.filter { baselineNodes[$0] != nil }
-    )
-    let graphLocalDirtyOwnerLifetimeIDs = Set(
-      graphLocalDirtyNodeIDs.compactMap {
+    let dirtyOwners = Set(
+      dirtyLedger.nodeIDs.compactMap {
         nodesByNodeID[$0]?.ownerLifetimeID
       }.filter { baselineNodes[$0] != nil }
     )
@@ -1689,8 +1665,7 @@ package final class ViewGraph {
     }
     return StateMutationOverlay(
       stateSlots: stateSlots,
-      invalidatedOwnerLifetimeIDs: invalidatedOwnerLifetimeIDs,
-      graphLocalDirtyOwnerLifetimeIDs: graphLocalDirtyOwnerLifetimeIDs,
+      dirtyOwners: dirtyOwners,
       stateMutationKeys: Set(preservableMutationKeys),
       stateMutationOwnerLifetimeIDsByKey: mutationOwnersByKey
     )
@@ -1717,26 +1692,7 @@ package final class ViewGraph {
       node.restoreStateSlot(key.key.slot, slot: slot)
       node.markDirty()
     }
-    let overlayInvalidatedNodeIDs = Set(
-      overlay.invalidatedOwnerLifetimeIDs.compactMap {
-        nodesByOwnerLifetimeID[$0]?.viewNodeID
-      }
-    )
-    let overlayGraphLocalDirtyNodeIDs = Set(
-      overlay.graphLocalDirtyOwnerLifetimeIDs.compactMap {
-        nodesByOwnerLifetimeID[$0]?.viewNodeID
-      }
-    )
-    ViewGraphInvalidationPlanner.invalidate(
-      overlayInvalidatedNodeIDs,
-      invalidatedNodeIDs: &invalidatedNodeIDs,
-      nodesByNodeID: nodesByNodeID
-    )
-    ViewGraphInvalidationPlanner.queueDirty(
-      overlayGraphLocalDirtyNodeIDs,
-      graphLocalDirtyNodeIDs: &graphLocalDirtyNodeIDs,
-      nodesByNodeID: nodesByNodeID
-    )
+    scheduleEvaluation(ofOwners: overlay.dirtyOwners)
     #if DEBUG
       for key in overlay.stateMutationKeys {
         for owner in (stateSlotDependents[key] ?? []).union([key.owner]) {
@@ -1750,7 +1706,8 @@ package final class ViewGraph {
     }
   }
 
-  package func queueDirtyForObservationChange(
+  /// Schedules the node whose observation tracking fired for evaluation.
+  package func scheduleEvaluationForObservationChange(
     observedBy identity: Identity
   ) {
     guard let viewNodeID = viewNodeID(for: identity) else {
@@ -1761,12 +1718,10 @@ package final class ViewGraph {
         debugBodyChanges.note(.observation, owner: owner)
       }
     #endif
-    ViewGraphInvalidationPlanner.queueDirty(
+    recordDirty(
       ViewGraphInvalidationPlanner.observationChangeDirtyNodeIDs(
         observedBy: viewNodeID
-      ),
-      graphLocalDirtyNodeIDs: &graphLocalDirtyNodeIDs,
-      nodesByNodeID: nodesByNodeID
+      )
     )
   }
 
@@ -1888,69 +1843,43 @@ package final class ViewGraph {
   }
 
   package func selectiveDirtyEvaluationPlanWithDiagnostics(
-    invalidatedIdentities: Set<Identity>
+    invalidatedIdentities: Set<Identity>,
+    selectiveEvaluationDisabledReasons: [String] = []
   ) -> (plan: DirtyEvaluationPlan?, diagnostics: DirtyEvaluationPlanDiagnostics) {
     let unmappedIdentities = unmappedInvalidatedIdentities(invalidatedIdentities)
     let baseDiagnostics = dirtyPlanBaseDiagnostics(
       invalidatedIdentities: invalidatedIdentities,
-      unmappedIdentities: unmappedIdentities
+      unmappedIdentities: unmappedIdentities,
+      selectiveEvaluationDisabledReasons: selectiveEvaluationDisabledReasons
     )
     guard root != nil else {
       return (nil, baseDiagnostics("nil_missing_root", 0))
     }
-    guard !invalidatedNodeIDs.isEmpty || !graphLocalDirtyNodeIDs.isEmpty else {
+    guard !dirtyLedger.isEmpty else {
       return (nil, baseDiagnostics("nil_no_dirty_work", 0))
-    }
-    guard !graphLocalDirtyNodeIDs.isEmpty else {
-      return (nil, baseDiagnostics("nil_no_graph_local_dirty_nodes", 0))
-    }
-
-    // Inter-rail reconciliation (F10 slice 2): a live invalidated node
-    // missing from the graph-local dirty set is unioned in instead of
-    // nil-ing the plan (the retired
-    // `nil_invalidated_nodes_not_graph_local_dirty` escalation into a full
-    // root evaluation). Zero on healthy selective frames by construction;
-    // routine on non-selective frames, where `invalidate()` fills only the
-    // invalidated rail and the force-queued portal root dominates the
-    // union, so the reconciled frontier still resolves from the root as
-    // those frames intend. The count is census-visible on the plan
-    // diagnostics.
-    let unqueuedInvalidated =
-      invalidatedNodeIDs
-      .filter { nodesByNodeID[$0] != nil }
-      .subtracting(graphLocalDirtyNodeIDs)
-    if !unqueuedInvalidated.isEmpty {
-      ViewGraphInvalidationPlanner.queueDirty(
-        unqueuedInvalidated,
-        graphLocalDirtyNodeIDs: &graphLocalDirtyNodeIDs,
-        nodesByNodeID: nodesByNodeID
-      )
     }
 
     let planning = ViewGraphDirtyEvaluationPlanner.targetPlan(
       input: ViewGraphDirtyEvaluationPlanningInput(
         hasRoot: root != nil,
-        graphLocalDirtyNodeIDs: graphLocalDirtyNodeIDs,
+        scheduledNodeIDs: dirtyLedger.nodeIDs,
         nodesByNodeID: nodesByNodeID,
         lifecycleEvaluationOwnersByNodeID: lifecycleEvaluationOwnersByNodeID,
         flattenedAuthoredOwnerNodeIDByIdentity: flattenedAuthoredOwnerNodeIDByIdentity
       )
     )
     guard planning.droppedTargetlessNodeCount == 0 else {
-      // A target-less dirty node means the plan cannot cover all queued
-      // dirty work — escalate to a full root evaluation instead of losing
+      // A target-less dirty node means the plan cannot cover every scheduled
+      // node — escalate to a full root evaluation instead of losing
       // the dropped node's re-evaluation (F160; the planner recorded the
       // probe signal at the drop site).
-      var diagnostics = baseDiagnostics(
-        "nil_targetless_frontier", planning.droppedTargetlessNodeCount
+      return (
+        nil,
+        baseDiagnostics("nil_targetless_frontier", planning.droppedTargetlessNodeCount)
       )
-      diagnostics.reconciledInvalidatedNodeCount = unqueuedInvalidated.count
-      return (nil, diagnostics)
     }
     guard let targetPlan = planning.plan else {
-      var diagnostics = baseDiagnostics("nil_no_frontier", 0)
-      diagnostics.reconciledInvalidatedNodeCount = unqueuedInvalidated.count
-      return (nil, diagnostics)
+      return (nil, baseDiagnostics("nil_no_frontier", 0))
     }
 
     for target in targetPlan.targetNodes {
@@ -1960,18 +1889,14 @@ package final class ViewGraph {
     guard !targetPlan.targetNodes.isEmpty,
       targetPlan.targetNodes.allSatisfy(\.hasEvaluator)
     else {
-      var diagnostics = baseDiagnostics("nil_missing_evaluator", targetPlan.targetNodes.count)
-      diagnostics.reconciledInvalidatedNodeCount = unqueuedInvalidated.count
-      return (nil, diagnostics)
+      return (nil, baseDiagnostics("nil_missing_evaluator", targetPlan.targetNodes.count))
     }
 
     let plan = DirtyEvaluationPlan(
       frontierNodeIDs: targetPlan.targetNodes.map(\.viewNodeID),
       frontierIdentities: targetPlan.targetNodes.map(\.identity)
     )
-    var diagnostics = baseDiagnostics("formed", plan.frontierIdentities.count)
-    diagnostics.reconciledInvalidatedNodeCount = unqueuedInvalidated.count
-    return (plan, diagnostics)
+    return (plan, baseDiagnostics("formed", plan.frontierIdentities.count))
   }
 
   package func noDirtyWorkPlanDiagnostics(
@@ -1984,28 +1909,9 @@ package final class ViewGraph {
     )("unchanged_no_dirty_work", 0)
   }
 
-  package func disabledSelectiveEvaluationPlanDiagnostics(
-    invalidatedIdentities: Set<Identity>,
-    selectiveEvaluationDisabledReasons: [String] = []
-  ) -> DirtyEvaluationPlanDiagnostics {
-    let unmappedIdentities = unmappedInvalidatedIdentities(invalidatedIdentities)
-    let remappedCount = unmappedIdentities.filter {
-      nearestLiveAncestorNodeID(for: $0) != nil
-    }.count
-    return DirtyEvaluationPlanDiagnostics(
-      result: "nil_selective_evaluation_disabled",
-      invalidatedIdentityCount: invalidatedIdentities.count,
-      unmappedInvalidatedIdentityCount: unmappedIdentities.count,
-      unmappedInvalidatedIdentitySample: Array(unmappedIdentities.prefix(5)),
-      remappedInvalidatedIdentityCount: remappedCount,
-      droppedInvalidatedIdentityCount: unmappedIdentities.count - remappedCount,
-      selectiveEvaluationDisabledReasons: selectiveEvaluationDisabledReasons
-    )
-  }
-
   /// Whether any identities are dirty and need evaluation this frame.
   package var hasDirtyWork: Bool {
-    !invalidatedNodeIDs.isEmpty || !graphLocalDirtyNodeIDs.isEmpty
+    !dirtyLedger.isEmpty
   }
 
   package func evaluateDirtyNodes(
@@ -3746,8 +3652,7 @@ package final class ViewGraph {
       activeEntities: activeEntities
     )
     pruneDepartedChangeObservationValues()
-    invalidatedNodeIDs.removeAll(keepingCapacity: true)
-    graphLocalDirtyNodeIDs.removeAll(keepingCapacity: true)
+    dirtyLedger.removeAll()
     stateMutationKeys.removeAll(keepingCapacity: true)
     stateMutationOwnerLifetimeIDsByKey.removeAll(keepingCapacity: true)
     if frameSampling.soundnessOracles,
@@ -4786,7 +4691,8 @@ package final class ViewGraph {
 
   private func dirtyPlanBaseDiagnostics(
     invalidatedIdentities: Set<Identity>,
-    unmappedIdentities: [Identity]
+    unmappedIdentities: [Identity],
+    selectiveEvaluationDisabledReasons: [String] = []
   ) -> (_ result: String, _ frontierRootCount: Int) -> DirtyEvaluationPlanDiagnostics {
     let remappedCount = unmappedIdentities.filter {
       nearestLiveAncestorNodeID(for: $0) != nil
@@ -4799,7 +4705,8 @@ package final class ViewGraph {
         unmappedInvalidatedIdentityCount: unmappedIdentities.count,
         unmappedInvalidatedIdentitySample: Array(unmappedIdentities.prefix(5)),
         remappedInvalidatedIdentityCount: remappedCount,
-        droppedInvalidatedIdentityCount: unmappedIdentities.count - remappedCount
+        droppedInvalidatedIdentityCount: unmappedIdentities.count - remappedCount,
+        selectiveEvaluationDisabledReasons: selectiveEvaluationDisabledReasons
       )
     }
   }

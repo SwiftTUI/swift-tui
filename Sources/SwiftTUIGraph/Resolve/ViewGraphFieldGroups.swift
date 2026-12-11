@@ -26,7 +26,6 @@ extension ViewGraph {
     package var nodeIDsByStructuralPath: [StructuralPath: Set<ViewNodeID>] = [:]
     package var entityRoutingTable: EntityRoutingTable = .init()
     package var lifetimeAnchors: LifetimeAnchorIndex = .init()
-    package var nextViewNodeIDRawValue: UInt64 = 0
     // Authored evaluation-owner nodes whose identity index entry a single-child
     // flattening absorber claimed: `normalizeResolvedElements(count == 1)`
     // lets a wrapper commit a snapshot whose root identity is its only
@@ -95,14 +94,13 @@ extension ViewGraph {
     package var latestLifecycleEvents: [LifecycleCommitEntry] = []
   }
 
-  /// The dirty rails: what must be re-evaluated, and the state-mutation keys
+  /// The dirty ledger: what must be re-evaluated, and the state-mutation keys
   /// driving it. `finalizeFrame` clears these once the frame commits. The
   /// frontier is not here: it is the set of evaluator targets that the planner
-  /// lifts from these rails (`DirtyEvaluationPlan`).
+  /// lifts from the ledger (`DirtyEvaluationPlan`).
   package struct DirtyState {
     package var invalidationAncestry: InvalidationAncestry?
-    package var invalidatedNodeIDs: Set<ViewNodeID> = []
-    package var graphLocalDirtyNodeIDs: Set<ViewNodeID> = []
+    package var dirtyLedger = DirtyLedger()
     package var stateMutationKeys: Set<GraphStateSlotKey> = []
     package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] =
       [:]

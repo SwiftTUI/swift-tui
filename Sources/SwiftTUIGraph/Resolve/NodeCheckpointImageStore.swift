@@ -35,10 +35,9 @@ package struct NodeCheckpointImageStore {
   /// variant was measured 2.5× worse on checkpoint create for identical
   /// whole-frame CPU).
   private var capturedGenerations: [ViewNodeID: UInt64] = [:]
-  /// Immutable owner currency paired with each raw node ID. A raw ID and
-  /// checkpoint-mutation generation can both repeat after graph checkpoint
-  /// rollback; generation equality is therefore consulted only when this
-  /// lifetime token also matches.
+  /// The owner lifetime of the node behind each image. Generation equality is
+  /// consulted only when this token also matches, so an image never stands for
+  /// another node.
   private var capturedOwnerLifetimeIDs: [ViewNodeID: NodeOwnerLifetimeID] = [:]
 
   package init() {}

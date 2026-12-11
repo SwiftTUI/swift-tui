@@ -95,7 +95,7 @@ private struct DirtyTrackingCounterView: View {
 extension SwiftTUIRuntime.RunLoop {
   fileprivate var hasGraphDirtyWork: Bool {
     let graph = renderer.debugRuntimeSubsystemSnapshot().viewGraph
-    return !graph.invalidatedIdentities.isEmpty || !graph.graphLocalDirtyIdentities.isEmpty
+    return !graph.dirtyIdentities.isEmpty
   }
 }
 

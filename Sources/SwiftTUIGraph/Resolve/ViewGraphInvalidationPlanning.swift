@@ -1,42 +1,5 @@
 @MainActor
 enum ViewGraphInvalidationPlanner {
-  static func invalidate(
-    _ viewNodeIDs: Set<ViewNodeID>,
-    invalidatedNodeIDs: inout Set<ViewNodeID>,
-    nodesByNodeID: [ViewNodeID: ViewNode]
-  ) {
-    invalidatedNodeIDs.formUnion(viewNodeIDs)
-    markDirty(viewNodeIDs, nodesByNodeID: nodesByNodeID)
-  }
-
-  // Takes the whole `DirtyState` group as ONE `inout` value: the caller's two
-  // dirty sets live in the same stored group property, and two simultaneous
-  // `inout` projections of one class ivar are a dynamic exclusivity violation
-  // under the `_modify` field accessors.
-  static func invalidateAndQueueDirty(
-    _ viewNodeIDs: Set<ViewNodeID>,
-    dirtyState: inout ViewGraph.DirtyState,
-    nodesByNodeID: [ViewNodeID: ViewNode]
-  ) {
-    dirtyState.invalidatedNodeIDs.formUnion(viewNodeIDs)
-    for viewNodeID in viewNodeIDs {
-      guard let node = nodesByNodeID[viewNodeID] else {
-        continue
-      }
-      node.markDirty()
-      dirtyState.graphLocalDirtyNodeIDs.insert(viewNodeID)
-    }
-  }
-
-  static func queueDirty(
-    _ viewNodeIDs: Set<ViewNodeID>,
-    graphLocalDirtyNodeIDs: inout Set<ViewNodeID>,
-    nodesByNodeID: [ViewNodeID: ViewNode]
-  ) {
-    graphLocalDirtyNodeIDs.formUnion(viewNodeIDs)
-    markDirty(viewNodeIDs, nodesByNodeID: nodesByNodeID)
-  }
-
   static func stateChangeDirtyOwnerLifetimeIDs(
     for key: GraphStateSlotKey,
     stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
@@ -60,14 +23,5 @@ enum ViewGraphInvalidationPlanner {
     // tracking fired must re-evaluate. Other readers can serve their memoized
     // value while their read certificates remain current.
     Set([viewNodeID])
-  }
-
-  private static func markDirty(
-    _ viewNodeIDs: Set<ViewNodeID>,
-    nodesByNodeID: [ViewNodeID: ViewNode]
-  ) {
-    for viewNodeID in viewNodeIDs {
-      nodesByNodeID[viewNodeID]?.markDirty()
-    }
   }
 }

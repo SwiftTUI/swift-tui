@@ -260,3 +260,18 @@ ReconciledLayoutStage.layout	ReconciledLayoutStage.laidOut	case	internal	manual	
 SwiftTUIApp	SwiftTUICommand	type	public	all	H1
 SwiftTUI.App	SwiftTUIRuntime.App	type	public	manual	H1
 Sources/SwiftTUI/App.swift	Sources/SwiftTUI/App+EntryPoint.swift	file	internal	all	H1
+invalidate	scheduleEvaluation	member	internal	manual	G4
+invalidateAndQueueDirty	scheduleEvaluation	member	internal	all	G4
+queueDirty	scheduleEvaluation	member	internal	all	G4
+queueDirtyEvaluationOwners	scheduleEvaluation	member	internal	all	G4
+invalidateAndQueueDirtyDescendants	scheduleEvaluationOfDescendants	member	internal	all	G4
+queueDirtyForStateChange	scheduleEvaluationForStateChange	member	internal	all	G4
+queueDirtyForObservationChange	scheduleEvaluationForObservationChange	member	internal	all	G4
+queueRetainedReuseSuppressionScope	scheduleRetainedReuseSuppressionScope	member	internal	all	G4
+hasQueuedDirtyEvaluationPath	hasScheduledEvaluationPath	member	internal	all	G4
+invalidatedNodeIDs	dirtyLedger	member	internal	manual	G4
+graphLocalDirtyNodeIDs	dirtyLedger	member	internal	path:swift-tui/**	G4
+invalidatedOwnerLifetimeIDs	dirtyOwners	member	internal	all	G4
+graphLocalDirtyOwnerLifetimeIDs	dirtyOwners	member	internal	all	G4
+graphLocalDirtyIdentities	dirtyIdentities	member	internal	all	G4
+rail	dirty ledger	prose	doc	manual	G4

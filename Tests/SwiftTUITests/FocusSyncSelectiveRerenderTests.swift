@@ -193,6 +193,49 @@ struct FocusSyncSelectiveRerenderTests {
     let revealFrame = try #require(harness.frame(for: revealSample))
     #expect(revealFrame.contains("below-fold field"))
   }
+
+  @Test("a root evaluation over a live root records its plan")
+  func rootEvaluationOverLiveRootRecordsItsPlan() throws {
+    let harness = try SelectiveRerenderHarness(
+      rootLabel: "RootEvaluationPlanRoot"
+    ) { counter in
+      RootEvaluationPlanRoot(stableCounter: counter)
+    }
+    defer { harness.tearDown() }
+
+    // An open sheet is a declared presentation source with a live emitter,
+    // below the identity that the root evaluation invalidates.
+    try harness.press(KeyPress(.return))
+    #expect(harness.lastFrame?.contains("Sheet action") == true)
+    let framesBeforeRootEvaluation = harness.renderedFrameCount
+    let stableEvaluationsBefore = harness.stableCounter.count
+
+    try harness.evaluateFromRoot(invalidating: [RootEvaluationPlanIDs.trigger])
+
+    let sample = try #require(
+      harness.sink.committedSamples.first { $0.frameNumber > framesBeforeRootEvaluation }
+    )
+    let publication = sample.diagnostics.runtime.registrations.publication
+    #expect(
+      publication.selectiveEvaluationDisabledReasons == [
+        "frame_state_force_root(terminal_handoff)"
+      ]
+    )
+    #expect(publication.presentationPortalRootQueued == true)
+    #expect(publication.presentationPortalEscalated == false)
+    #expect(publication.publicationMode == "all")
+    #expect(publication.subtreeRootCount == 0)
+    // The plan has one target, the portal root. The sheet's emitter is below
+    // the invalidated identity, so it is below a scheduled node.
+    #expect(publication.dirtyPlanResult == "formed")
+    #expect(publication.presentationPortalRootPredicted == true)
+
+    // The frame itself: the sheet stays up, and the sibling outside the
+    // invalidation is served although the plan starts at the root.
+    let text = try #require(harness.frame(for: sample))
+    #expect(text.contains("Sheet action"))
+    #expect(harness.stableCounter.count == stableEvaluationsBefore)
+  }
 }
 
 // MARK: - Harness
@@ -309,12 +352,24 @@ private final class SelectiveRerenderHarness<Root: View> {
     try settle()
   }
 
+  /// Renders a frame that evaluates from the root, as the frame after a
+  /// terminal handoff does, with `identities` invalidated.
+  func evaluateFromRoot(invalidating identities: Set<Identity>) throws {
+    runLoop.renderer.forceRootEvaluation(reason: .terminalHandoff)
+    runLoop.scheduler.requestInvalidation(of: identities)
+    try settle()
+  }
+
   /// The first committed sample after `frameCount` that ran the eager
   /// focus-sync rerender.
   func rerenderSample(after frameCount: Int) -> CommittedFrameSample? {
     sink.committedSamples.first {
       $0.frameNumber > frameCount && $0.focusSyncRerenders == 1
     }
+  }
+
+  var lastFrame: String? {
+    terminal.frames.last
   }
 
   /// The committed terminal frame for `sample` (frame numbers are 1-based and
@@ -407,6 +462,24 @@ private struct SheetRerenderRoot: View {
       SheetRerenderTrigger()
       StableEvaluationProbe(counter: stableCounter)
         .id(SheetRerenderIDs.stable)
+    }
+  }
+}
+
+// MARK: - Root-evaluation fixture
+
+private enum RootEvaluationPlanIDs {
+  static let trigger = testIdentity("RootEvaluationPlan", "Trigger")
+}
+
+private struct RootEvaluationPlanRoot: View {
+  let stableCounter: EvaluationCounter
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      SheetRerenderTrigger()
+        .id(RootEvaluationPlanIDs.trigger)
+      StableEvaluationProbe(counter: stableCounter)
     }
   }
 }

@@ -140,7 +140,7 @@ struct NodeCheckpointImageStoreTests {
         ]
       )
     )
-    graph.invalidateAndQueueDirty([childIdentity])
+    graph.scheduleEvaluation(of: [childIdentity])
     #expect(graph.debugTotalStateSnapshot() != before)
 
     graph.restoreCheckpoint(baseline)

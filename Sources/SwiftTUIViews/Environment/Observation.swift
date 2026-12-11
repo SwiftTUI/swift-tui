@@ -205,7 +205,7 @@ package final class ObservationBridge: Equatable {
       return identities
     }
     for identity in identities {
-      viewGraph?.queueDirtyForObservationChange(observedBy: identity)
+      viewGraph?.scheduleEvaluationForObservationChange(observedBy: identity)
     }
   }
 

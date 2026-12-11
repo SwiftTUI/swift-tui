@@ -19,7 +19,7 @@ struct DeclaredChildRecompositionTests {
     let requests = graph.takeDeclaredChildRecompositionRequests()
     #expect(requests == [owner.ownerLifetimeID])
     #expect(graph.takeDeclaredChildRecompositionRequests().isEmpty)
-    graph.queueDirtyEvaluationOwners(requests)
+    graph.scheduleEvaluation(ofOwners: requests)
     let plan = try #require(graph.selectiveDirtyEvaluationPlan())
     #expect(plan.frontierNodeIDs == [owner.viewNodeID])
     #expect(graph.evaluateDirtyNodes(using: plan))

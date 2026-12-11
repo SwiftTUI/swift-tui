@@ -86,8 +86,7 @@ struct StateSlotTests {
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
         stateSlots: [liveKey: AnyStateSlot(7), vanishedKey: AnyStateSlot(9)],
-        invalidatedOwnerLifetimeIDs: [],
-        graphLocalDirtyOwnerLifetimeIDs: [],
+        dirtyOwners: [],
         stateMutationKeys: [],
         stateMutationOwnerLifetimeIDsByKey: [:]
       )
@@ -131,11 +130,11 @@ struct StateSlotTests {
     let draftSeed: Int = 5
     _ = draftNode.stateSlot(ordinal: 0, seed: draftSeed)
     baselineNode.restoreStateSlot(ordinal: 0, slot: AnyStateSlot(42))
-    graph.queueDirtyForStateChange(
+    graph.scheduleEvaluationForStateChange(
       GraphStateSlotKey(owner: baselineNode.ownerLifetimeID, ordinal: 0)
     )
     draftNode.restoreStateSlot(ordinal: 0, slot: AnyStateSlot(99))
-    graph.queueDirtyForStateChange(
+    graph.scheduleEvaluationForStateChange(
       GraphStateSlotKey(owner: draftNode.ownerLifetimeID, ordinal: 0)
     )
 
@@ -190,7 +189,7 @@ struct StateSlotTests {
     )
   }
 
-  @Test("overlay application unions the dirty and invalidation bookkeeping")
+  @Test("overlay application adds to the dirty bookkeeping")
   @MainActor
   func overlayApplicationUnionsBookkeeping() {
     // F112 (pairs with the F93 drop-alarm test): the overlay's whole point
@@ -206,15 +205,13 @@ struct StateSlotTests {
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
         stateSlots: [:],
-        invalidatedOwnerLifetimeIDs: [node.ownerLifetimeID],
-        graphLocalDirtyOwnerLifetimeIDs: [node.ownerLifetimeID],
+        dirtyOwners: [node.ownerLifetimeID],
         stateMutationKeys: [key],
         stateMutationOwnerLifetimeIDsByKey: [key: [node.ownerLifetimeID]]
       )
     )
 
-    #expect(graph.invalidatedNodeIDs.contains(node.viewNodeID))
-    #expect(graph.graphLocalDirtyNodeIDs.contains(node.viewNodeID))
+    #expect(graph.dirtyLedger.contains(node.viewNodeID))
     #expect(graph.stateMutationKeys.contains(key))
     #expect(
       graph.stateMutationOwnerLifetimeIDsByKey[key]?.contains(node.ownerLifetimeID) == true

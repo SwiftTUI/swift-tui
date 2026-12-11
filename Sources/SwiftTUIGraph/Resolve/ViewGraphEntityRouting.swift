@@ -8,17 +8,14 @@
 // accessors; the guard order inside `findOrCreateNode` is load-bearing.
 
 extension ViewGraph {
-  /// The only place where production code mints a fresh node. Raw node IDs
-  /// may repeat after checkpoint rollback; owner lifetimes never do.
+  /// The only place where production code mints a fresh node. The graph issues
+  /// each node ID once, so the ID of a node that a checkpoint restore
+  /// discarded never names another node.
   private func mintFreshNode(
     identity: Identity,
     installIdentityIndex: Bool
   ) -> ViewNode {
-    // 64-bit raw-ID wraparound remains practically unreachable. Lifetime
-    // safety does not depend on this allocator because the separate owner
-    // sequencer below is checked and never checkpointed.
-    nextViewNodeIDRawValue &+= 1
-    let viewNodeID = ViewNodeID(rawValue: nextViewNodeIDRawValue)
+    let viewNodeID = issueViewNodeID()
     let node = ViewNode(
       viewNodeID: viewNodeID,
       identity: identity,

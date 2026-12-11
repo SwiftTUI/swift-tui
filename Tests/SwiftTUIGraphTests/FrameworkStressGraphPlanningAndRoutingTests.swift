@@ -32,7 +32,7 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
     let node = planningNode(1, "Live", evaluator: true)
     let input = ViewGraphDirtyEvaluationPlanningInput(
       hasRoot: true,
-      graphLocalDirtyNodeIDs: [node.viewNodeID, ViewNodeID(rawValue: 999)],
+      scheduledNodeIDs: [node.viewNodeID, ViewNodeID(rawValue: 999)],
       nodesByNodeID: [node.viewNodeID: node],
       lifecycleEvaluationOwnersByNodeID: [:]
     )
@@ -188,65 +188,46 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
     )
   }
 
-  @Test("stress graph planning 013 invalidate unions ledger and dirties only live nodes")
-  func graphPlanning013InvalidateUnionsLedgerAndDirtiesOnlyLiveNodes() {
-    let live = planningNode(1, "Live", evaluator: false)
-    live.isDirty = false
-    let prior = ViewNodeID(rawValue: 40)
-    let missing = ViewNodeID(rawValue: 41)
-    var invalidated: Set<ViewNodeID> = [prior]
+  @Test("stress graph planning 013 one ledger write marks the node dirty and records it")
+  func graphPlanning013OneLedgerWriteMarksTheNodeDirtyAndRecordsIt() {
+    let node = planningNode(1, "Node", evaluator: false)
+    node.isDirty = false
+    var ledger = DirtyLedger()
 
-    ViewGraphInvalidationPlanner.invalidate(
-      [live.viewNodeID, missing],
-      invalidatedNodeIDs: &invalidated,
-      nodesByNodeID: [live.viewNodeID: live]
-    )
+    ledger.record(node)
+    ledger.record(node)
 
-    #expect(invalidated == [prior, live.viewNodeID, missing])
+    #expect(node.isDirty)
+    #expect(ledger.nodeIDs == [node.viewNodeID])
+    #expect(ledger.contains(node.viewNodeID))
+  }
+
+  @Test("stress graph planning 014 a write for a node that left the graph is ignored")
+  func graphPlanning014WriteForNodeThatLeftTheGraphIsIgnored() throws {
+    let (graph, live, retired) = try graphWithRetiredNode()
+
+    graph.scheduleEvaluation(ofOwners: [live.ownerLifetimeID, retired.ownerLifetimeID])
+
+    #expect(graph.dirtyLedger.nodeIDs == [live.viewNodeID])
     #expect(live.isDirty)
   }
 
-  @Test("stress graph planning 014 invalidate and queue excludes missing node from queue")
-  func graphPlanning014InvalidateAndQueueExcludesMissingNodeFromQueue() {
-    let live = planningNode(1, "Live", evaluator: false)
-    live.isDirty = false
-    let missing = ViewNodeID(rawValue: 99)
-    var dirtyState = ViewGraph.DirtyState()
+  @Test("stress graph planning 015 a carried entry for a departed node cannot join the plan")
+  func graphPlanning015CarriedEntryForDepartedNodeCannotJoinThePlan() throws {
+    let (graph, live, retired) = try graphWithRetiredNode()
+    graph.setEvaluator(for: live.identity) {}
 
-    ViewGraphInvalidationPlanner.invalidateAndQueueDirty(
-      [live.viewNodeID, missing],
-      dirtyState: &dirtyState,
-      nodesByNodeID: [live.viewNodeID: live]
-    )
-
-    #expect(dirtyState.invalidatedNodeIDs == [live.viewNodeID, missing])
-    #expect(dirtyState.graphLocalDirtyNodeIDs == [live.viewNodeID])
-    #expect(live.isDirty)
-  }
-
-  @Test("stress graph planning 015 stale queued ID remains harmless beside live target")
-  func graphPlanning015StaleQueuedIDRemainsHarmlessBesideLiveTarget() {
-    let live = planningNode(1, "Live", evaluator: true)
-    live.isDirty = false
-    let missing = ViewNodeID(rawValue: 99)
-    var queued: Set<ViewNodeID> = []
-
-    ViewGraphInvalidationPlanner.queueDirty(
-      [live.viewNodeID, missing],
-      graphLocalDirtyNodeIDs: &queued,
-      nodesByNodeID: [live.viewNodeID: live]
-    )
-    let planning = ViewGraphDirtyEvaluationPlanner.targetPlan(
-      input: ViewGraphDirtyEvaluationPlanningInput(
-        hasRoot: true,
-        graphLocalDirtyNodeIDs: queued,
-        nodesByNodeID: [live.viewNodeID: live],
-        lifecycleEvaluationOwnersByNodeID: [:]
+    graph.applyStateMutationOverlay(
+      ViewGraph.StateMutationOverlay(
+        stateSlots: [:],
+        dirtyOwners: [live.ownerLifetimeID, retired.ownerLifetimeID],
+        stateMutationKeys: [],
+        stateMutationOwnerLifetimeIDsByKey: [:]
       )
     )
 
-    #expect(queued == [live.viewNodeID, missing])
-    #expect(planning.plan?.targetNodes.map(\.viewNodeID) == [live.viewNodeID])
+    #expect(graph.dirtyLedger.nodeIDs == [live.viewNodeID])
+    #expect(graph.selectiveDirtyEvaluationPlan()?.frontierNodeIDs == [live.viewNodeID])
   }
 
   @Test("stress graph planning 017 dependency reindex replaces every family atomically")
@@ -481,6 +462,31 @@ private func planningNode(
   return node
 }
 
+/// A graph whose second frame removed one of the root's two children.
+@MainActor
+private func graphWithRetiredNode() throws -> (graph: ViewGraph, live: ViewNode, retired: ViewNode)
+{
+  let graph = ViewGraph()
+  let root = testIdentity("Root")
+  let liveChild = root.child(.named("Live"))
+  let retiredChild = root.child(.named("Retired"))
+  func runFrame(children: [Identity]) {
+    _ = graph.runFrame(
+      applying: ResolvedNode(
+        identity: root,
+        kind: .root,
+        children: children.map { ResolvedNode(identity: $0, kind: .view(.init("Child"))) }
+      )
+    )
+  }
+  runFrame(children: [liveChild, retiredChild])
+  let live = try #require(graph.nodeIfExists(for: liveChild))
+  let retired = try #require(graph.nodeIfExists(for: retiredChild))
+  runFrame(children: [liveChild])
+  try #require(graph.nodeForOwnerLifetimeID(retired.ownerLifetimeID) == nil)
+  return (graph, live, retired)
+}
+
 @MainActor
 private func connectPlanningNode(
   _ parent: ViewNode,
@@ -518,7 +524,7 @@ private func planningInput(
 ) -> ViewGraphDirtyEvaluationPlanningInput {
   ViewGraphDirtyEvaluationPlanningInput(
     hasRoot: hasRoot,
-    graphLocalDirtyNodeIDs: Set(dirty.map(\.viewNodeID)),
+    scheduledNodeIDs: Set(dirty.map(\.viewNodeID)),
     nodesByNodeID: Dictionary(uniqueKeysWithValues: nodes.map { ($0.viewNodeID, $0) }),
     lifecycleEvaluationOwnersByNodeID: lifecycleOwners
   )
