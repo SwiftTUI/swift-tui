@@ -8,10 +8,10 @@ import Testing
 
 @Suite
 @MainActor
-struct WebHostCLIRunnerTests {
-  @Test("combined runner parses standard SwiftTUI web arguments")
-  func combinedRunnerParsesStandardSwiftTUIWebArguments() throws {
-    let configuration = try WebHostCLIRunner.runtimeConfiguration(
+struct SwiftTUILauncherWebHostTests {
+  @Test("the launcher parses standard SwiftTUI web arguments")
+  func launcherParsesStandardSwiftTUIWebArguments() throws {
+    let configuration = try SwiftTUILauncher.runtimeConfiguration(
       arguments: [
         "--web", "--port", "4567", "--bind", "127.0.0.1", "--open", "--scene", "details",
       ],
@@ -25,11 +25,11 @@ struct WebHostCLIRunnerTests {
     #expect(configuration.web?.sceneID == WindowIdentifier("details"))
   }
 
-  @Test("combined runner routes web configuration to WebHost runner")
-  func combinedRunnerRoutesWebConfigurationToWebHostRunner() async throws {
+  @Test("the launcher routes web configuration to the web host")
+  func launcherRoutesWebConfigurationToWebHost() async throws {
     var route: RunnerRoute?
 
-    try await WebHostCLIRunner.run(
+    try await SwiftTUILauncher.run(
       SingleSceneApp(),
       configuration: .init(web: .init()),
       webRunner: { _, configuration in
@@ -43,11 +43,11 @@ struct WebHostCLIRunnerTests {
     #expect(route?.isWeb == true)
   }
 
-  @Test("combined runner routes terminal configuration to TerminalRunner")
-  func combinedRunnerRoutesTerminalConfigurationToTerminalRunner() async throws {
+  @Test("the launcher routes terminal configuration to the terminal runner")
+  func launcherRoutesTerminalConfigurationToTerminalRunner() async throws {
     var route: RunnerRoute?
 
-    try await WebHostCLIRunner.run(
+    try await SwiftTUILauncher.run(
       SingleSceneApp(),
       configuration: .default,
       webRunner: { _, configuration in
@@ -59,6 +59,21 @@ struct WebHostCLIRunnerTests {
     )
 
     #expect(route?.isTerminal == true)
+  }
+
+  /// Synchronous on the main actor: the registry is global to the process, and
+  /// `SwiftTUILauncherTests` reads it.
+  @Test("installWebHost installs the runners of the web host and of the companion")
+  func installWebHostInstallsBothRunners() {
+    SwiftTUILaunchRegistry.resetWebRunnerForTesting()
+    defer { SwiftTUILaunchRegistry.resetWebRunnerForTesting() }
+    #expect(SwiftTUILaunchRegistry.webRunner == nil)
+    #expect(SwiftTUILaunchRegistry.companionRunner == nil)
+
+    SwiftTUILauncher.installWebHost()
+
+    #expect(SwiftTUILaunchRegistry.webRunner != nil)
+    #expect(SwiftTUILaunchRegistry.companionRunner != nil)
   }
 
   @Test("terminal-only runner still rejects web configuration")

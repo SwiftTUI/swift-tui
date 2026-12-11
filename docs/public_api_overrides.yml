@@ -249,7 +249,8 @@ classifications:
     - SwiftTUIWebHost.WebHostConfig
     - SwiftTUIWebHost.WebHostRunner
     - SwiftTUIWebHost.WebHostRunnerError
-    - SwiftTUIWebHostCLI.WebHostCLIRunner
+    # The extension that adds the web host to the launcher.
+    - SwiftTUIWebHostCLI.SwiftTUILauncher
     - SwiftTUIAndroidHost.AndroidHostHandleRegistry
     - SwiftTUIAndroidHost.AndroidHostSceneHost
     - SwiftTUIAndroidHost.AndroidHostStyle
@@ -969,6 +970,8 @@ classifications:
     # so SwiftUI's ScrollPosition name is no longer claimed by raw-offset
     # semantics.
     - SwiftTUIViews.ScrollPosition
+    # Folded into SwiftTUITerminalCLI.SwiftTUILauncher.
+    - SwiftTUIWebHostCLI.WebHostCLIRunner
     - SwiftTUIRuntime.FileOpenError
     - SwiftTUIRuntime.Standard
     - SwiftTUIViews.ErrorToastStyle

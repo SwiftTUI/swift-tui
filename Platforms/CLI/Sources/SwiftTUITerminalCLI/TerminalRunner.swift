@@ -480,9 +480,9 @@ public enum TerminalRunnerError: Error, Equatable, Sendable, CustomStringConvert
   public var description: String {
     switch self {
     case .webHostNotLinked:
-      return "--web requires the opt-in WebHost runner, but this executable was built with "
-        + "terminal-only SwiftTUICLI. Link the SwiftTUI" + "WebHostCLI product and call "
-        + "WebHostCLIRunner.run(...), or remove --web."
+      return "--web requires the web host, but this executable did not install it. "
+        + "Link the SwiftTUI" + "WebHostCLI product and call "
+        + "SwiftTUILauncher.installWebHost() before SwiftTUILauncher.run(...), or remove --web."
     }
   }
 }

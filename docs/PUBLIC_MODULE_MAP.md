@@ -53,7 +53,7 @@ implementation/vendor targets are named below; they have no symbol count here.
 | [`SwiftTUICLI`](PUBLIC_API_BASELINE.md#swifttuicli) | `SwiftTUICLI` | 0 | 0 |
 | [`SwiftTUIWASI`](PUBLIC_API_BASELINE.md#swifttuiwasi) | `SwiftTUIWASI` | 2 | 7 |
 | [`SwiftTUIWebHost`](PUBLIC_API_BASELINE.md#swifttuiwebhost) | `SwiftTUIWebHost` | 3 | 17 |
-| [`SwiftTUIWebHostCLI`](PUBLIC_API_BASELINE.md#swifttuiwebhostcli) | `SwiftTUIWebHostCLI` | 1 | 5 |
+| [`SwiftTUIWebHostCLI`](PUBLIC_API_BASELINE.md#swifttuiwebhostcli) | `SwiftTUIWebHostCLI` | 1 | 2 |
 | [`SwiftTUIAndroidHost`](PUBLIC_API_BASELINE.md#swifttuiandroidhost) | `SwiftTUIAndroidHost` | 20 | 49 |
 | [`SwiftTUICore`](PUBLIC_API_BASELINE.md#swifttuicore) | None (non-product support target) | 43 | 296 |
 | [`SwiftTUIPrimitives`](PUBLIC_API_BASELINE.md#swifttuiprimitives) | None (non-product support target) | 198 | 1692 |
@@ -99,6 +99,7 @@ ordinary public API (tracked separately in [.spi-api-baseline.txt](.spi-api-base
 | `SwiftTUIWebHost` | `SwiftTUIRuntime` | `always` | none | [source](../Platforms/WebHost/Sources/SwiftTUIWebHost/SwiftTUIWebHost.swift) |
 | `SwiftTUIWebHostCLI` | `SwiftTUIArguments` | `always` | none | [source](../Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUIWebHostCLI.swift) |
 | `SwiftTUIWebHostCLI` | `SwiftTUIRuntime` | `always` | none | [source](../Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUIWebHostCLI.swift) |
+| `SwiftTUIWebHostCLI` | `SwiftTUITerminalCLI` | `always` | none | [source](../Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUIWebHostCLI.swift) |
 | `SwiftTUIWebHostCLI` | `SwiftTUIWebHost` | `always` | none | [source](../Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUIWebHostCLI.swift) |
 
 ## Reachability through re-exports
@@ -122,7 +123,7 @@ a second symbol census. Use the owner table and baseline for inventoried declara
 | `SwiftTUIViews` | `SwiftTUICore`, `SwiftTUIGraph`, `SwiftTUIPrimitives`, `SwiftTUIVendorFigletEmbeddedFonts` |
 | `SwiftTUIWASI` | `SwiftTUICore`, `SwiftTUIGraph`, `SwiftTUIPrimitives`, `SwiftTUIRuntime`, `SwiftTUIVendorFigletEmbeddedFonts`, `SwiftTUIViews` |
 | `SwiftTUIWebHost` | `SwiftTUICore`, `SwiftTUIGraph`, `SwiftTUIPrimitives`, `SwiftTUIRuntime`, `SwiftTUIVendorFigletEmbeddedFonts`, `SwiftTUIViews` |
-| `SwiftTUIWebHostCLI` | `ArgumentParser`, `SwiftTUIArguments`, `SwiftTUICore`, `SwiftTUIGraph`, `SwiftTUIPrimitives`, `SwiftTUIRuntime`, `SwiftTUIVendorFigletEmbeddedFonts`, `SwiftTUIViews`, `SwiftTUIWebHost` |
+| `SwiftTUIWebHostCLI` | `ArgumentParser`, `SwiftTUIArguments`, `SwiftTUICore`, `SwiftTUIGraph`, `SwiftTUIPlatformIO`, `SwiftTUIPrimitives`, `SwiftTUIRuntime`, `SwiftTUITerminalCLI`, `SwiftTUIVendorFigletEmbeddedFonts`, `SwiftTUIViews`, `SwiftTUIWebHost` |
 
 ## Consumer evidence
 

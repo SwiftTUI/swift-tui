@@ -308,3 +308,8 @@ SceneRuntimeTests	TerminalSceneSupervisorTests	type	internal	all	H4
 Platforms/CLI/Sources/SwiftTUITerminalCLI/SceneRuntime.swift	Platforms/CLI/Sources/SwiftTUITerminalCLI/TerminalSceneSupervisor.swift	file	internal	all	H4
 Platforms/CLI/Tests/SwiftTUICLITests/SceneRuntimeTests.swift	Platforms/CLI/Tests/SwiftTUICLITests/TerminalSceneSupervisorTests.swift	file	internal	all	H4
 Sources/SwiftTUIViews/Environment/RuntimePolicyEnvironment.swift	Sources/SwiftTUIViews/Environment/HostPreferenceEnvironmentKeys.swift	file	internal	all	H15
+WebHostCLIRunner	SwiftTUILauncher	type	public	manual	H3
+installWebHostRunner	installWebHost	member	internal	manual	H3
+WebHostCLIRunnerTests	SwiftTUILauncherWebHostTests	type	internal	all	H3
+Platforms/WebHost/Sources/SwiftTUIWebHostCLI/WebHostCLIRunner.swift	Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUILauncher+WebHost.swift	file	internal	all	H3
+Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostCLIRunnerTests.swift	Platforms/WebHost/Tests/SwiftTUIWebHostTests/SwiftTUILauncherWebHostTests.swift	file	internal	all	H3

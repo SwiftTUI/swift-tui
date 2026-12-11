@@ -332,6 +332,11 @@ The graph's frame ID is a different number again; see **Frame ID**.
   scene's run loop passes to its content builder and its key handler. A change
   to the value invalidates the root. It does not hold the `@State` values of
   the views: the view graph does.
+- **Launcher and runners** — `SwiftTUILauncher` starts an app and chooses where
+  it runs. A runner is one of the places: `TerminalRunner` runs an app on a
+  terminal and `WebHostRunner` serves it to a browser. The launcher knows the
+  web host only after `SwiftTUILauncher.installWebHost()`. `App.main()` in
+  `SwiftTUI` makes both calls.
 - **Scene session and terminal scene supervisor** — `SceneSession` builds the
   run loop of one scene and runs it once. `TerminalSceneSupervisor` is around
   it in a command-line app, one for each scene: it makes the scene's terminal

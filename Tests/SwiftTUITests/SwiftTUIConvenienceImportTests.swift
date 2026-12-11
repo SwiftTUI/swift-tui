@@ -9,7 +9,7 @@ struct SwiftTUIConvenienceImportTests {
     // The umbrella deliberately serves no WebHost surface on Windows
     // (Stage 5.3: one launch surface per platform).
     #if !os(Windows)
-      _ = WebHostCLIRunner.self
+      _ = SwiftTUILauncher.installWebHost
     #endif
     _ = AnimatedGIF.self
     _ = AnimatedImageFrame(
@@ -85,7 +85,7 @@ struct SwiftTUIConvenienceImportTests {
     // The umbrella deliberately serves no WebHost surface on Windows
     // (Stage 5.3: one launch surface per platform).
     #if !os(Windows)
-      let configuration = try WebHostCLIRunner.runtimeConfiguration(
+      let configuration = try SwiftTUILauncher.runtimeConfiguration(
         arguments: ["--web", "--port", "2468", "--bind", "127.0.0.1"],
         environment: [:],
         isStdoutTTY: true

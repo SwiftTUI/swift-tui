@@ -1,4 +1,5 @@
-// An app on the combined terminal and web product alone calls its runner.
+// An app on the combined terminal and web product alone installs the web host and
+// calls the launcher.
 
 import SwiftTUIWebHostCLI
 
@@ -9,6 +10,7 @@ struct WebHostApp: App {
   }
 
   static func main() async throws {
-    try await WebHostCLIRunner.run(Self.self)
+    SwiftTUILauncher.installWebHost()
+    try await SwiftTUILauncher.run(Self.self)
   }
 }

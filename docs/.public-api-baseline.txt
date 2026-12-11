@@ -6077,8 +6077,4 @@ SwiftTUIWebHost.WebHostRunnerError
 SwiftTUIWebHost.WebHostRunnerError.description
 SwiftTUIWebHost.WebHostRunnerError.multipleScenesUnsupported(count:)
 SwiftTUIWebHost.WebHostRunnerError.sceneNotFound(_:available:)
-SwiftTUIWebHostCLI.WebHostCLIRunner
-SwiftTUIWebHostCLI.WebHostCLIRunner.run(_:)
-SwiftTUIWebHostCLI.WebHostCLIRunner.run(_:)
-SwiftTUIWebHostCLI.WebHostCLIRunner.run(_:configuration:)
-SwiftTUIWebHostCLI.WebHostCLIRunner.run(_:configuration:)
+SwiftTUIWebHostCLI.SwiftTUILauncher.installWebHost()

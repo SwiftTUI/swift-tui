@@ -30,7 +30,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUICLI` | 0 | 0 |
 | `SwiftTUIWASI` | 2 | 7 |
 | `SwiftTUIWebHost` | 3 | 17 |
-| `SwiftTUIWebHostCLI` | 1 | 5 |
+| `SwiftTUIWebHostCLI` | 1 | 2 |
 | `SwiftTUIAndroidHost` | 20 | 49 |
 | `SwiftTUICore` | 43 | 296 |
 | `SwiftTUIPrimitives` | 198 | 1692 |
@@ -636,7 +636,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ### Canonical surface (1)
 
-- `WebHostCLIRunner` — enum — 4 members
+- `SwiftTUILauncher` — extension — 1 member
 
 ## SwiftTUIAndroidHost
 

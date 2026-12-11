@@ -326,7 +326,8 @@ contains no nested Swift packages.
   depends on this leaf value; its `UnixSignal` spelling is a compatibility
   alias, so existing typed signal arrays still work with `SignalReader`;
   `SwiftTUIWASI` (`WASIRunner`), `SwiftTUIWebHost` (`WebHostRunner`),
-  `SwiftTUIWebHostCLI` (`WebHostCLIRunner`), `SwiftTUIAndroidHost`, and
+  `SwiftTUIWebHostCLI` (`SwiftTUILauncher.installWebHost()`),
+  `SwiftTUIAndroidHost`, and
   `SwiftTUIArguments` (argument parsing and `RuntimeConfiguration` flags).
   `SwiftTUITerminalCLI`, `SwiftTUICLIAttach`, and `SwiftTUIPlatformIO` are
   non-product support targets. External packages select `SwiftTUICLI` or another

@@ -47,8 +47,11 @@ package enum SwiftTUILaunchRegistry {
 /// This is the platform-neutral launch router (Stage 5.2 of the Windows
 /// plan): it lives with the portable terminal half so `import SwiftTUI` +
 /// `@main` composes identically on every platform, and only *names* the web
-/// arm through the internal `SwiftTUILaunchRegistry`. The legacy spelling
-/// `WebHostCLIRunner` remains in the web CLI module as a delegating facade.
+/// arm through the internal `SwiftTUILaunchRegistry`. The combined
+/// product adds the step that installs the web host, `installWebHost()`.
+///
+/// `SwiftTUI`'s `App.main()` calls this launcher. ``TerminalRunner`` runs an
+/// app on a terminal, and `WebHostRunner` serves one to a browser.
 public enum SwiftTUILauncher {
   /// Constructs an app on the main actor and launches it using parsed CLI options.
   @MainActor

@@ -333,7 +333,7 @@ compiles. In a debug build its launch stops and names the conformance to add.
 | Product | The app's `main()` calls |
 | --- | --- |
 | `SwiftTUICLI` | `TerminalRunner.run(_:)` |
-| `SwiftTUIWebHostCLI` | `WebHostCLIRunner.run(_:)` |
+| `SwiftTUIWebHostCLI` | `SwiftTUILauncher.installWebHost()`, then `SwiftTUILauncher.run(_:)` |
 | `SwiftTUIWASI` | `WASIRunner.run(_:)` |
 
 On `SwiftTUICLI` or `SwiftTUIWebHostCLI` alone, an app with arguments can
