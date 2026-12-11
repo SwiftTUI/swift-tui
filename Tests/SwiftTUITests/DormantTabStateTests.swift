@@ -179,7 +179,7 @@ struct DormantTabStateTests {
     #expect(probe.bodyEvaluations["A"] == evaluationsBeforeLeavingA)
     #expect(probe.bodyEvaluations["B"] == 1)
 
-    let owner = renderer.viewGraph.nodeForIdentity(root)
+    let owner = renderer.viewGraph.node(at: root)
     let archived = tabDormantRegistrySnapshot(in: owner)
     #expect(archived.archivedTabCount == 1)
     #expect(archived.persistentSlotCount > 0)
@@ -410,7 +410,7 @@ struct DormantTabStateTests {
     )
     #expect(surfaceText(committed).contains("A count 1"))
     let archiveBefore = tabDormantRegistrySnapshot(
-      in: renderer.viewGraph.nodeForIdentity(root)
+      in: renderer.viewGraph.node(at: root)
     )
 
     model.selection = "B"
@@ -437,7 +437,7 @@ struct DormantTabStateTests {
     bindingProbe.binding?.wrappedValue = 2
     #expect(bindingProbe.binding?.wrappedValue == 2)
     #expect(
-      tabDormantRegistrySnapshot(in: renderer.viewGraph.nodeForIdentity(root))
+      tabDormantRegistrySnapshot(in: renderer.viewGraph.node(at: root))
         == archiveBefore,
       "a candidate's value-only refresh must not publish while its tail is suspended"
     )
@@ -445,7 +445,7 @@ struct DormantTabStateTests {
     let discarded = await discardTask.value
     #expect(discarded)
     #expect(
-      tabDormantRegistrySnapshot(in: renderer.viewGraph.nodeForIdentity(root))
+      tabDormantRegistrySnapshot(in: renderer.viewGraph.node(at: root))
         == archiveBefore
     )
 
@@ -487,7 +487,7 @@ struct DormantTabStateTests {
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
       context: dormantContext(root: root, actions: LocalActionRegistry())
     )
-    let ownerNode = try #require(renderer.viewGraph.nodeForIdentity(root))
+    let ownerNode = try #require(renderer.viewGraph.node(at: root))
     let owner = try #require(ownerNode.stateOwnerHandle)
     let registryBefore = tabDormantRegistrySnapshot(in: ownerNode)
 
@@ -852,7 +852,7 @@ struct DormantTabStateTests {
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
       context: dormantContext(root: root, actions: LocalActionRegistry())
     )
-    let owner = renderer.viewGraph.nodeForIdentity(root)
+    let owner = renderer.viewGraph.node(at: root)
     #expect(tabDormantRegistrySnapshot(in: owner).archivedTabCount == 0)
 
     model.includesA = true
@@ -983,7 +983,7 @@ struct DormantTabStateTests {
     #expect(surfaceText(second).contains("plain-B"))
     #expect(lifecycleProbe.disappears == 1)
 
-    let archived = tabDormantRegistrySnapshot(in: renderer.viewGraph.nodeForIdentity(root))
+    let archived = tabDormantRegistrySnapshot(in: renderer.viewGraph.node(at: root))
     #expect(archived.persistentSlotCount >= 2)
 
     model.selection = "A"
@@ -1024,7 +1024,7 @@ struct DormantTabStateTests {
     let restoredGraph = ViewGraph()
     restoredGraph.beginFrame()
     restoredGraph.restoreDormantStateArchive(archive)
-    let restoredNode = try #require(restoredGraph.nodeForIdentity(root))
+    let restoredNode = try #require(restoredGraph.node(at: root))
     #expect(
       try #require(restoredNode.stateSlotStorage(ordinal: 3_001)).value(as: [SIMD2<Float>].self)
         == points
@@ -1133,7 +1133,7 @@ struct DormantTabStateTests {
     let restoredGraph = ViewGraph()
     restoredGraph.beginFrame()
     restoredGraph.restoreDormantStateArchive(archive)
-    let restoredNode = try #require(restoredGraph.nodeForIdentity(root))
+    let restoredNode = try #require(restoredGraph.node(at: root))
     #expect(storedCollectionScrollAnchor(in: restoredNode) == expected)
     #expect(restoredNode.stateSlotStorage(ordinal: 1_001) == nil)
     #expect(restoredNode.stateSlotStorage(ordinal: 1_002) == nil)
@@ -1203,7 +1203,7 @@ struct DormantTabStateTests {
     let restoredGraph = ViewGraph()
     restoredGraph.beginFrame()
     restoredGraph.restoreDormantStateArchive(archive)
-    let restoredNode = try #require(restoredGraph.nodeForIdentity(root))
+    let restoredNode = try #require(restoredGraph.node(at: root))
     #expect(restoredNode.stateSlotStorage(ordinal: 2_011) == nil)
     #expect(restoredNode.stateSlotStorage(ordinal: 2_012) == nil)
     let namedIdentifier = try #require(
@@ -1346,7 +1346,7 @@ struct DormantTabStateTests {
     #expect(graph.effectRegistrationOwnerNodeIDs.isSubset(of: graph.liveNodeIDs))
     #expect(graph.nodesByNodeID.count < 40)
 
-    let archive = tabDormantRegistrySnapshot(in: renderer.viewGraph.nodeForIdentity(root))
+    let archive = tabDormantRegistrySnapshot(in: renderer.viewGraph.node(at: root))
     #expect(archive.archivedTabCount == 1)
     #expect(archive.archivedNodeCount < 20)
   }
@@ -2243,7 +2243,7 @@ extension DormantTabStateTests {
     #expect(surfaceText(away).contains("B plain"))
     #expect(!surfaceText(away).contains("row0 count"))
 
-    let archived = tabDormantRegistrySnapshot(in: renderer.viewGraph.nodeForIdentity(root))
+    let archived = tabDormantRegistrySnapshot(in: renderer.viewGraph.node(at: root))
     #expect(archived.archivedTabCount == 1)
     #expect(archived.persistentSlotCount >= 2)
 

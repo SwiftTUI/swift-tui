@@ -624,7 +624,7 @@ public struct State<Value> {
       return location(for: binding.owner, path: binding.path)
     }
     if let liveGraph = LiveViewGraphRegistry.graph(for: binding.graphScope),
-      let occupant = liveGraph.nodeForIdentity(binding.identity),
+      let occupant = liveGraph.node(at: binding.identity),
       let refreshedOwner = occupant.stateOwnerHandle
     {
       StateCaptureCensus.record(.captureRefreshedOwner)

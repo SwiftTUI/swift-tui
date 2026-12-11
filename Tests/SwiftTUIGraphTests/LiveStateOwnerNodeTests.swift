@@ -43,7 +43,7 @@ struct LiveStateOwnerNodeTests {
   @Test("a live exact handle resolves in O(1)")
   func liveExactHandleResolves() throws {
     let graph = makeGraph()
-    let registered = try #require(graph.nodeForIdentity(childIdentity))
+    let registered = try #require(graph.node(at: childIdentity))
     let handle = try #require(registered.stateOwnerHandle)
 
     #expect(graph.nodeForOwnerLifetimeID(handle.ownerLifetime) === registered)
@@ -53,14 +53,14 @@ struct LiveStateOwnerNodeTests {
   @Test("a same-identity re-mint cannot capture the retired handle")
   func remintDoesNotCaptureRetiredHandle() throws {
     let graph = makeGraph()
-    let registered = try #require(graph.nodeForIdentity(childIdentity))
+    let registered = try #require(graph.node(at: childIdentity))
     let registeredHandle = try #require(registered.stateOwnerHandle)
 
     // Leave and return: teardown evicts the node, the next visit mints a
     // fresh one at the same identity.
     removeChild(from: graph)
     applyChild(to: graph)
-    let reminted = try #require(graph.nodeForIdentity(childIdentity))
+    let reminted = try #require(graph.node(at: childIdentity))
     #expect(reminted !== registered)
     #expect(reminted.viewNodeID != registered.viewNodeID)
     #expect(reminted.ownerLifetimeID != registered.ownerLifetimeID)
@@ -71,7 +71,7 @@ struct LiveStateOwnerNodeTests {
   @Test("a retired owner handle resolves nil")
   func retiredHandleResolvesNil() throws {
     let graph = makeGraph()
-    let registered = try #require(graph.nodeForIdentity(childIdentity))
+    let registered = try #require(graph.node(at: childIdentity))
     let handle = try #require(registered.stateOwnerHandle)
 
     removeChild(from: graph)

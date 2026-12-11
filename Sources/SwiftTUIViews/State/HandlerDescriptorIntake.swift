@@ -372,7 +372,7 @@ package struct HandlerDescriptorIntake {
     }
     // Deferred collection resolution can finish under a child's ambient node.
     // The scroll route and its replay record belong to the resolved container.
-    let ownerNode = context.viewGraph?.nodeForIdentity(identity) ?? ViewNodeContext.current
+    let ownerNode = context.viewGraph?.node(at: identity) ?? ViewNodeContext.current
     ViewNodeContext.withValue(ownerNode) {
       context.localScrollPositionRegistry?.register(
         identity: identity,

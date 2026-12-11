@@ -170,10 +170,10 @@ struct TeardownContextEquivalenceTests {
         children: [subtree]
       )
     )
-    let subtreeRoot = graph.nodeForIdentity(for: identities[0])
+    let subtreeRoot = graph.findOrCreateNode(for: identities[0])
     for index in 0..<(identities.count - 1) {
-      let source = graph.nodeForIdentity(for: identities[index])
-      let target = graph.nodeForIdentity(for: identities[index + 1])
+      let source = graph.findOrCreateNode(for: identities[index])
+      let target = graph.findOrCreateNode(for: identities[index + 1])
       graph.lifetimeAnchors.remove(
         anchor: .parent(source.viewNodeID),
         for: target.viewNodeID

@@ -36,7 +36,7 @@ struct CollectionAccessibilityTransportRegressionTests {
         })
       let target = try #require(node.actionTarget)
       if label == "Inspect 1" {
-        let live = harness.runLoop.renderer.viewGraph.nodeForIdentity(node.identity)
+        let live = harness.runLoop.renderer.viewGraph.node(at: node.identity)
         #expect(node.viewNodeID == live?.viewNodeID)
       }
       if node.control?.actions.contains(.focus) == true {

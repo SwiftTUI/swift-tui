@@ -363,7 +363,7 @@ package final class ViewNode {
   }
 
   /// Standalone-node fixture initializer. Nodes inserted into a `ViewGraph`
-  /// must use the graph-issued owner lifetime supplied by its minting door.
+  /// must use the graph-issued owner lifetime that `mintFreshNode` supplies.
   package convenience init(
     viewNodeID: ViewNodeID,
     identity: Identity
@@ -1186,7 +1186,7 @@ package final class ViewNode {
     resolved.handlerInventory = registeredHandlers.committedHandlerInventory
     // Reuse fast path: an unchanged reused subtree hands back exactly the nodes
     // already attached, in the same order (recordReusedSubtree resolves each child
-    // via nodeForIdentity). The detach and re-parent loops below are then no-ops
+    // via findOrCreateNode). The detach and re-parent loops below are then no-ops
     // and the identity Set is pure O(children) overhead, so refresh the committed
     // snapshot and bail. Structural changes (reorder/add/remove) fail the check and
     // take the full reconciliation path.

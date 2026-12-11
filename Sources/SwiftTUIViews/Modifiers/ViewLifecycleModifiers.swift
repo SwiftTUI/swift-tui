@@ -203,7 +203,7 @@ public struct ChangeLifecycleModifier<Value: Equatable>: IterativePrimitiveViewM
       }
       let ownerNode =
         exactEntityIdentity.flatMap { viewGraph?.nodeForEntityIdentity($0) }
-        ?? viewGraph?.nodeForIdentity(node.identity)
+        ?? viewGraph?.node(at: node.identity)
       // A content-first `.id(...).onChange(...)` can expose a freshly routed
       // node before its resolved identity has entered the graph index. Keep the
       // established identity for observation baselines, but queue the event on
@@ -343,7 +343,7 @@ public struct TaskLifecycleModifier: IterativePrimitiveViewModifier {
         for: lifecycleIdentity,
         in: context
       )
-      let ownerNode = context.viewGraph?.nodeForIdentity(lifecycleIdentity)
+      let ownerNode = context.viewGraph?.node(at: lifecycleIdentity)
       let taskOrdinal = ownerNode?.claimTaskModifierOrdinal() ?? 0
       let token = context.viewGraph.flatMap { graph in
         (descriptorIdentity ?? TaskLifecycleDescriptorIdentity(ImplicitTaskIdentity.task))

@@ -218,7 +218,7 @@ struct EntityRoutingTests {
     )
 
     // G13 (closed) — same-collection duplicate ids (`ForEach([7, 7])`) now get
-    // distinct runtime lifetimes. `ViewGraph.nodeForIdentity` is
+    // distinct runtime lifetimes. `ViewGraph.findOrCreateNode` is
     // occurrence-aware: a duplicate-occurrence sibling no longer adopts or
     // evicts the primary's node, so both elements coexist as separate
     // `ViewNode`s.

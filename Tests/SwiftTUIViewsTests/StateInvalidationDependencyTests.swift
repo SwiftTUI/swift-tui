@@ -159,7 +159,7 @@ struct StateInvalidationDependencyTests {
       in: context
     )
 
-    let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+    let owner = try #require(graph.node(at: ownerIdentity))
     let unreadKey = StateSlotKey(
       owner: owner.ownerLifetimeID,
       ordinal: ConditionalStateReaderProbe.valueOrdinal

@@ -57,7 +57,7 @@ struct LifecycleCoordinatorSkipTests {
         ResolvedNode(
           identity: testIdentity("root"), kind: .root,
           children: [ResolvedNode(identity: id, kind: .view(.group))]))
-      return try #require(graph.nodeForIdentity(id))
+      return try #require(graph.node(at: id))
     }
     let old = try mount(identity)
     let registry = LocalLifecycleRegistry()

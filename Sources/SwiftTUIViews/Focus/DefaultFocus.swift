@@ -273,7 +273,7 @@ private final class DefaultFocusArrivalLifetime {
     guard graphBacked else { return true }
     guard let graph else { return false }
     if let ownerNodeID { return graph.nodeForViewNodeID(ownerNodeID) != nil }
-    guard let owner = graph.nodeForIdentity(contextIdentity) else { return false }
+    guard let owner = graph.node(at: contextIdentity) else { return false }
     ownerNodeID = owner.viewNodeID
     return true
   }

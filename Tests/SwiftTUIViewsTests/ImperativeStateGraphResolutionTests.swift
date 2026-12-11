@@ -100,7 +100,7 @@ struct ImperativeStateGraphResolutionTests {
     let value = withImperativeAuthoringContext(snapshot) { probe.flagReader()() }
     #expect(value == false)
     // The read initialized the slot on the owner node itself, not a detached seed.
-    let node = try #require(graph.nodeForIdentity(ownerIdentity))
+    let node = try #require(graph.node(at: ownerIdentity))
     let storage = try #require(node.stateSlotStorage(ordinal: Self.flagOrdinal))
     #expect(storage.value(as: Bool.self) == false)
   }
@@ -115,7 +115,7 @@ struct ImperativeStateGraphResolutionTests {
 
     // The write must land on the owner's graph slot, observable to any later
     // resolve — not on a per-box seed the next view construction would discard.
-    let node = try #require(graph.nodeForIdentity(ownerIdentity))
+    let node = try #require(graph.node(at: ownerIdentity))
     let storage = try #require(node.stateSlotStorage(ordinal: Self.flagOrdinal))
     #expect(storage.value(as: Bool.self) == true)
 
@@ -155,7 +155,7 @@ struct ImperativeStateGraphResolutionTests {
         children: [ResolvedNode(identity: descendantIdentity, kind: .view(.button))]
       )
     )
-    let descendant = try #require(graph.nodeForIdentity(descendantIdentity))
+    let descendant = try #require(graph.node(at: descendantIdentity))
     let descendantSnapshot = try snapshot(for: descendant)
 
     // The deleted live-parent ancestor walk used to route this write to the
@@ -167,7 +167,7 @@ struct ImperativeStateGraphResolutionTests {
     withDeliberateSeedFallback {
       withImperativeAuthoringContext(descendantSnapshot) { probe.flagWriter()(true) }
     }
-    let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+    let owner = try #require(graph.node(at: ownerIdentity))
     #expect(owner.stateSlot(ordinal: Self.flagOrdinal, seed: false) == false)
     #expect(descendant.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
     // The author's own snapshot still serves the live slot exactly.
@@ -182,7 +182,7 @@ struct ImperativeStateGraphResolutionTests {
     for index in 0..<8 {
       captured.snapshot = nil
       let mounted = try resolve(probe, captured: captured)
-      let owner = try #require(mounted.graph.nodeForIdentity(mounted.ownerIdentity))
+      let owner = try #require(mounted.graph.node(at: mounted.ownerIdentity))
       if index < 7 {
         mounted.graph.beginFrame()
         mounted.graph.removeSubtree(rootedAt: owner)
@@ -224,7 +224,7 @@ struct ImperativeStateGraphResolutionTests {
     withImperativeAuthoringContext(snapshot) { probe2.flagWriter()(true) }
 
     #expect(withImperativeAuthoringContext(snapshot) { readViaBox1() } == true)
-    let node = try #require(graph.nodeForIdentity(ownerIdentity))
+    let node = try #require(graph.node(at: ownerIdentity))
     let storage = try #require(node.stateSlotStorage(ordinal: Self.flagOrdinal))
     #expect(storage.value(as: Bool.self) == true)
   }
@@ -251,8 +251,8 @@ struct ImperativeStateGraphResolutionTests {
         ]
       )
     )
-    let leaf = try #require(graph.nodeForIdentity(leafIdentity))
-    let sibling = try #require(graph.nodeForIdentity(siblingIdentity))
+    let leaf = try #require(graph.node(at: leafIdentity))
+    let sibling = try #require(graph.node(at: siblingIdentity))
     let leafSnapshot = try snapshot(for: leaf)
 
     // The deleted live-parent walk used to find the author's binding from
@@ -263,7 +263,7 @@ struct ImperativeStateGraphResolutionTests {
     withDeliberateSeedFallback {
       withImperativeAuthoringContext(leafSnapshot) { probe.flagWriter()(true) }
     }
-    let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+    let owner = try #require(graph.node(at: ownerIdentity))
     #expect(owner.stateSlot(ordinal: Self.flagOrdinal, seed: false) == false)
     #expect(leaf.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
     #expect(sibling.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
@@ -289,14 +289,14 @@ struct ImperativeStateGraphResolutionTests {
         ]
       )
     )
-    let owner = try #require(graph.nodeForIdentity(ownerIdentity))
-    let leaf = try #require(graph.nodeForIdentity(leafIdentity))
+    let owner = try #require(graph.node(at: ownerIdentity))
+    let leaf = try #require(graph.node(at: leafIdentity))
     _ = withImperativeAuthoringContext(try snapshot(for: owner)) { probe.flagReader()() }
     let retiredLeafSnapshot = try snapshot(for: leaf)
 
     graph.beginFrame()
     graph.removeSubtree(rootedAt: owner)
-    let replacement = graph.nodeForIdentity(for: ownerIdentity)
+    let replacement = graph.findOrCreateNode(for: ownerIdentity)
     withImperativeAuthoringContext(retiredLeafSnapshot) { probe.flagWriter()(true) }
 
     #expect(replacement.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
@@ -333,7 +333,7 @@ struct ImperativeStateGraphResolutionTests {
     _ = Resolver().resolve(probe, in: context)
     let snapshot = try #require(captured.snapshot)
     #expect(withImperativeAuthoringContext(snapshot) { probe.flagReader()() } == false)
-    let candidateNodeID = try #require(graph.nodeForIdentity(ownerIdentity)).viewNodeID
+    let candidateNodeID = try #require(graph.node(at: ownerIdentity)).viewNodeID
 
     graph.restoreCheckpoint(baseline)
     _ = graph.applySnapshot(
@@ -345,7 +345,7 @@ struct ImperativeStateGraphResolutionTests {
         ]
       )
     )
-    let successor = try #require(graph.nodeForIdentity(successorIdentity))
+    let successor = try #require(graph.node(at: successorIdentity))
     #expect(
       successor.viewNodeID == candidateNodeID,
       "checkpoint restore must reproduce the raw ViewNodeID ABA premise"
@@ -393,11 +393,11 @@ struct ImperativeStateGraphResolutionTests {
     _ = Resolver().resolve(probe, in: context)
     let snapshot = try #require(captured.snapshot)
     #expect(withImperativeAuthoringContext(snapshot) { probe.flagReader()() } == false)
-    let retiredID = try #require(graph.nodeForIdentity(ownerIdentity)).viewNodeID
+    let retiredID = try #require(graph.node(at: ownerIdentity)).viewNodeID
 
     graph.restoreCheckpoint(baseline)
     applyOwner()
-    let replacement = try #require(graph.nodeForIdentity(ownerIdentity))
+    let replacement = try #require(graph.node(at: ownerIdentity))
     #expect(replacement.viewNodeID == retiredID)
 
     withImperativeAuthoringContext(snapshot) {
@@ -413,7 +413,7 @@ struct ImperativeStateGraphResolutionTests {
     let probe = BodyNeverReadsFlagProbe(captured: CapturedSnapshot())
     let graph = ViewGraph()
     let ownerIdentity = testIdentity("StateEntityReplacementRoot", "Owner")
-    var firstOwner: SwiftTUICore.ViewNode? = graph.nodeForIdentity(
+    var firstOwner: SwiftTUICore.ViewNode? = graph.findOrCreateNode(
       for: ownerIdentity,
       entityIdentity: EntityIdentity("first")
     )
@@ -439,7 +439,7 @@ struct ImperativeStateGraphResolutionTests {
     graph.beginFrame()
     graph.removeSubtree(rootedAt: try #require(firstOwner))
     firstOwner = nil
-    let replacement = graph.nodeForIdentity(
+    let replacement = graph.findOrCreateNode(
       for: ownerIdentity,
       entityIdentity: EntityIdentity("replacement")
     )
@@ -485,7 +485,7 @@ struct ImperativeStateGraphResolutionTests {
     _ = Resolver().resolve(probe, in: context)
     let snapshot = try #require(captured.snapshot)
     #expect(withImperativeAuthoringContext(snapshot) { probe.flagReader()() } == false)
-    let retiredOwner = try #require(graph.nodeForIdentity(originalIdentity))
+    let retiredOwner = try #require(graph.node(at: originalIdentity))
 
     _ = graph.applySnapshot(
       ResolvedNode(
@@ -496,7 +496,7 @@ struct ImperativeStateGraphResolutionTests {
         ]
       )
     )
-    let replacementOwner = try #require(graph.nodeForIdentity(replacementIdentity))
+    let replacementOwner = try #require(graph.node(at: replacementIdentity))
 
     withImperativeAuthoringContext(snapshot) {
       probe.flagWriter()(true)
@@ -547,7 +547,7 @@ struct ImperativeStateGraphResolutionTests {
     let readBack = withImperativeAuthoringContext(snapshot) { probe.flagReader()() }
     #expect(readBack == true)
     // And the unrelated live graph never received the write.
-    let otherSlot = otherGraph.nodeForIdentity(ownerIdentity)?.stateSlotStorage(
+    let otherSlot = otherGraph.node(at: ownerIdentity)?.stateSlotStorage(
       ordinal: Self.flagOrdinal
     )
     #expect(otherSlot == nil)

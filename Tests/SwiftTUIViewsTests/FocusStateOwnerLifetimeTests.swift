@@ -58,7 +58,7 @@ import Testing
 
       resolve(probe, identity: identity, graph: graph)
       let binding = try #require(capture.binding)
-      var owner = graph.nodeForIdentity(identity)
+      var owner = graph.node(at: identity)
       let weakOwner = try makeWeakFocusOwnerReference(owner)
 
       graph.beginFrame()
@@ -81,7 +81,7 @@ import Testing
 
       resolve(probe, identity: identity, graph: graph)
       let retiredBinding = try #require(capture.binding)
-      let resolvedOwner = try #require(graph.nodeForIdentity(identity))
+      let resolvedOwner = try #require(graph.node(at: identity))
       var retiredOwner: SwiftTUICore.ViewNode? = resolvedOwner
       let retiredNodeID = resolvedOwner.viewNodeID
 
@@ -90,7 +90,7 @@ import Testing
       retiredOwner = nil
       resolve(probe, identity: identity, graph: graph)
 
-      let liveOwner = try #require(graph.nodeForIdentity(identity))
+      let liveOwner = try #require(graph.node(at: identity))
       let liveBinding = try #require(capture.binding)
       #expect(liveOwner.viewNodeID != retiredNodeID)
       #expect(liveBinding.bindingKey != retiredBinding.bindingKey)
@@ -118,7 +118,7 @@ import Testing
       resolve(probe, identity: identity, graph: graph)
       let retiredBinding = try #require(capture.binding)
       let observedGeneration = retiredBinding.requestGeneration
-      let resolvedOwner = try #require(graph.nodeForIdentity(identity))
+      let resolvedOwner = try #require(graph.node(at: identity))
       var retiredOwner: SwiftTUICore.ViewNode? = resolvedOwner
 
       graph.beginFrame()
@@ -171,7 +171,7 @@ import Testing
 
       resolve(FocusOwnerLifetimeProbe(capture: capture), identity: ownerIdentity, graph: graph)
       let binding = try #require(capture.binding)
-      let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+      let owner = try #require(graph.node(at: ownerIdentity))
       let invalidator = FocusOwnerLifetimeInvalidator()
       owner.invalidator = invalidator
 
@@ -209,7 +209,7 @@ import Testing
       resolve(
         FocusOwnerLifetimeReadingProbe(capture: capture), identity: ownerIdentity, graph: graph)
       let binding = try #require(capture.binding)
-      let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+      let owner = try #require(graph.node(at: ownerIdentity))
       let invalidator = FocusOwnerLifetimeInvalidator()
       owner.invalidator = invalidator
       _ = graph.finalizeFrame(rootIdentity: ownerIdentity)
@@ -257,7 +257,7 @@ import Testing
       resolve(
         FocusOwnerLifetimeReadingProbe(capture: capture), identity: ownerIdentity, graph: graph)
       let binding = try #require(capture.binding)
-      let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+      let owner = try #require(graph.node(at: ownerIdentity))
       let invalidator = FocusOwnerLifetimeInvalidator()
       owner.invalidator = invalidator
 
@@ -316,7 +316,7 @@ import Testing
     _ = Resolver().resolve(probe, in: context)
     let weakStorage = WeakFocusStorageReference(capture.storageObject)
     capture.binding = nil
-    if let owner = graph.nodeForIdentity(identity) {
+    if let owner = graph.node(at: identity) {
       graph.beginFrame()
       graph.removeSubtree(rootedAt: owner)
     }

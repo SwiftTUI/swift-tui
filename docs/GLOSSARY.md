@@ -6,6 +6,17 @@ discussion needs it. Improve a definition when it is not clear. Example-app
 vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 `SwiftTUI/swift-tui-examples`.
 
+## The view graph
+
+- **Node lookup** — `ViewGraph.node(at:)` returns the node for an identity, or
+  `nil`. It never creates a node.
+- **Find or create** — `ViewGraph.findOrCreateNode(for:entityIdentity:)` returns
+  the node for an identity and creates the node when the graph has none. An
+  entity identity can route the call to the node that already serves the
+  entity. The order of the guards in this function is part of its contract.
+- **Door** — This word means the reuse door only. See "Reuse door" below. The
+  find-or-create function is not a door.
+
 ## Reconciliation & reuse
 
 - **Committed snapshot** — A `ViewNode` keeps its most recent committed

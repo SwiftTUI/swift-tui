@@ -37,7 +37,7 @@ struct EntityRoutedOwnerPreparationTests {
     #expect(preparedA.ownerLifetimeID != preparedB.ownerLifetimeID)
     #expect(preparedA.identity == sharedIdentity)
     #expect(preparedB.identity == sharedIdentity)
-    #expect(graph.nodeForIdentity(sharedIdentity) === preparedA)
+    #expect(graph.node(at: sharedIdentity) === preparedA)
     #expect(graph.nodeForEntityIdentity(entityA) === preparedA)
     #expect(graph.nodeForEntityIdentity(entityB) === preparedB)
 

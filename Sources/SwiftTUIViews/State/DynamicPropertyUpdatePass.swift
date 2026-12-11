@@ -565,7 +565,7 @@ package func prepareDynamicProperties<V>(
   {
     existingGraphNode = routed
   } else {
-    existingGraphNode = context.viewGraph?.nodeForIdentity(context.identity)
+    existingGraphNode = context.viewGraph?.node(at: context.identity)
   }
   if let prepared = ForwardedDynamicPropertyPreparationScope.take(
     &view,

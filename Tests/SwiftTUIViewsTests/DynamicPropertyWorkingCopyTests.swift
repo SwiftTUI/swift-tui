@@ -318,7 +318,7 @@ struct DynamicPropertyWorkingCopyTests {
     graph.beginFrame()
     let identity = testIdentity("WorkingCopyMemoWitness")
     _ = Resolver().resolve(TickingBodyHost(log: log), in: makeContext(graph, identity: identity))
-    let stashed = graph.nodeForIdentity(identity)?.memoViewValue as? TickingBodyHost
+    let stashed = graph.node(at: identity)?.memoViewValue as? TickingBodyHost
     // The memo comparison witness must be the value the author wrote. If the
     // prepared copy were stashed instead, next frame's authored value would
     // never compare equal and the memo gate would be dead.

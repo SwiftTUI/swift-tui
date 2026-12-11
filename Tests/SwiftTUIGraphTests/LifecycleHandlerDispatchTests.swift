@@ -28,8 +28,8 @@ struct LifecycleHandlerDispatchTests {
         ]
       )
     )
-    let nodeA = try #require(graph.nodeForIdentity(testIdentity("DispatchRoot", "A")))
-    let nodeB = try #require(graph.nodeForIdentity(testIdentity("DispatchRoot", "B")))
+    let nodeA = try #require(graph.node(at: testIdentity("DispatchRoot", "A")))
+    let nodeB = try #require(graph.node(at: testIdentity("DispatchRoot", "B")))
 
     let registry = LocalLifecycleRegistry()
     let log = FireLog()
@@ -77,8 +77,8 @@ struct LifecycleHandlerDispatchTests {
         ]
       )
     )
-    let nodeA = try #require(graph.nodeForIdentity(testIdentity("SnapshotRoot", "A")))
-    let nodeB = try #require(graph.nodeForIdentity(testIdentity("SnapshotRoot", "B")))
+    let nodeA = try #require(graph.node(at: testIdentity("SnapshotRoot", "A")))
+    let nodeB = try #require(graph.node(at: testIdentity("SnapshotRoot", "B")))
 
     let registry = LocalLifecycleRegistry()
     let log = FireLog()
@@ -119,7 +119,7 @@ struct LifecycleHandlerDispatchTests {
         ]
       )
     )
-    let node = try #require(graph.nodeForIdentity(testIdentity("TeardownRoot", "Owner")))
+    let node = try #require(graph.node(at: testIdentity("TeardownRoot", "Owner")))
 
     let registry = LocalLifecycleRegistry()
     let log = FireLog()

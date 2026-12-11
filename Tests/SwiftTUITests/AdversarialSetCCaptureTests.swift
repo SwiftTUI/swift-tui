@@ -116,8 +116,8 @@ struct AdversarialSetCCaptureTests {
     #if DEBUG
       let capture = try #require(retired.capture)
       let capturedNode = LiveViewGraphRegistry.node(for: capture.owner)
-      let occupant = LiveViewGraphRegistry.graph(for: capture.graphScope)?.nodeForIdentity(
-        capture.identity)
+      let occupant = LiveViewGraphRegistry.graph(for: capture.graphScope)?.node(
+        at: capture.identity)
       try #require(capturedNode == nil, "fixture must retire its original owner")
       try #require(occupant == nil, "the retired write must have no live successor")
     #endif

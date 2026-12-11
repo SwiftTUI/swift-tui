@@ -666,7 +666,7 @@ struct DynamicPropertyUpdatePassTests {
     _ = graph.finalizeFrame(resolved: firstFrame, placed: nil)
     #expect(log.events == ["update:composed-tick", "body:0"])
 
-    let ownerNode = try #require(graph.nodeForIdentity(rootIdentity))
+    let ownerNode = try #require(graph.node(at: rootIdentity))
     let spy = RecordingInvalidator()
     ownerNode.invalidator = spy
 
@@ -847,7 +847,7 @@ struct DynamicPropertyUpdatePassTests {
       )
     }
 
-    let hostNode = try #require(graph.nodeForIdentity(hostIdentity))
+    let hostNode = try #require(graph.node(at: hostIdentity))
     #expect(capture.updateOwner == hostNode.viewNodeID)
     #expect(capture.bodyOwner == hostNode.viewNodeID)
     #expect(capture.updateOwner != foreignNode.viewNodeID)
@@ -875,7 +875,7 @@ struct DynamicPropertyUpdatePassTests {
       _ = Resolver().resolve(builder, in: makeContext(graph, identity: hostIdentity))
     }
 
-    let hostNode = try #require(graph.nodeForIdentity(hostIdentity))
+    let hostNode = try #require(graph.node(at: hostIdentity))
     #expect(capture.updateOwner == hostNode.viewNodeID)
     #expect(capture.bodyOwner == hostNode.viewNodeID)
     #expect(capture.updateOwner != foreignNode.viewNodeID)
@@ -1108,7 +1108,7 @@ struct DynamicPropertyUpdatePassTests {
 
     _ = Resolver().resolve(outer, in: makeContext(graph, identity: hostIdentity))
 
-    let hostNode = try #require(graph.nodeForIdentity(hostIdentity))
+    let hostNode = try #require(graph.node(at: hostIdentity))
     #expect(capture.updateOwner == hostNode.viewNodeID)
     #expect(capture.bodyOwner == hostNode.viewNodeID)
     #expect(capture.updateOwner != authoredNode.viewNodeID)
@@ -1134,7 +1134,7 @@ struct DynamicPropertyUpdatePassTests {
 
     #expect(log.updateValues == [1, 2])
     #expect(log.bodyValues == [1, 2])
-    let slots = try #require(graph.nodeForIdentity(identity))
+    let slots = try #require(graph.node(at: identity))
       .debugTotalStateSnapshot().stateSlots
     #expect(slots.count == 1)
     #expect(slots.first?.slot.path == .root)
@@ -1168,11 +1168,11 @@ struct DynamicPropertyUpdatePassTests {
 
     #expect(log.updateValues == [1, 2])
     #expect(log.bodyValues == [1, 2])
-    let routedNode = try #require(graph.nodeForIdentity(exactIdentity))
+    let routedNode = try #require(graph.node(at: exactIdentity))
     let slots = routedNode.debugTotalStateSnapshot().stateSlots
     #expect(slots.count == 1)
     #expect(slots.first?.slot.path == .root)
-    #expect(graph.nodeForIdentity(identity)?.debugTotalStateSnapshot().stateSlots.isEmpty == true)
+    #expect(graph.node(at: identity)?.debugTotalStateSnapshot().stateSlots.isEmpty == true)
   }
 
   @Test("a forwarded DynamicProperty modifier keeps nested State at its root path")
@@ -1192,7 +1192,7 @@ struct DynamicPropertyUpdatePassTests {
 
     #expect(log.updateValues == [1, 2])
     #expect(log.bodyValues == [1, 2])
-    let slots = try #require(graph.nodeForIdentity(identity))
+    let slots = try #require(graph.node(at: identity))
       .debugTotalStateSnapshot().stateSlots
     #expect(slots.count == 1)
     #expect(slots.first?.slot.path == .root)
@@ -1216,7 +1216,7 @@ struct DynamicPropertyUpdatePassTests {
 
     #expect(log.updateValues == [1, 2])
     #expect(log.bodyValues == [1, 2])
-    let slots = try #require(graph.nodeForIdentity(identity))
+    let slots = try #require(graph.node(at: identity))
       .debugTotalStateSnapshot().stateSlots
     #expect(slots.count == 1)
     #expect(slots.first?.slot.path == .root)
@@ -1284,7 +1284,7 @@ struct DynamicPropertyUpdatePassTests {
     let context = makeContext(graph, identity: identity)
     graph.beginFrame()
     let output = Resolver().resolve(OracleProbe(), in: context)
-    let node = try #require(graph.nodeForIdentity(identity))
+    let node = try #require(graph.node(at: identity))
     var decorated = output
     decorated.layoutBehavior = .frame(width: 20, height: 1, alignment: .leading)
     node.apply(resolved: decorated, children: node.children)

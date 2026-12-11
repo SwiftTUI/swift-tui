@@ -301,7 +301,7 @@ struct ViewGraphTests {
     let second = graph.makeCheckpoint()
     for (checkpoint, underA) in [(first, true), (second, false), (first, true)] {
       graph.restoreCheckpoint(checkpoint)
-      let node = try #require(graph.nodeForIdentity(a))
+      let node = try #require(graph.node(at: a))
       #expect(
         graph.memoSubtreeHasInvalidation(node, identity: a, invalidatedIdentities: [departed])
           == underA)
@@ -328,7 +328,7 @@ struct ViewGraphTests {
     let dirty = Set(children.dropFirst().dropLast()).union([missing])
     func compare(_ invalidated: Set<Identity>) throws {
       for id in [a, b] + children {
-        let node = try #require(graph.nodeForIdentity(id))
+        let node = try #require(graph.node(at: id))
         #expect(
           graph.structuralInvalidationIntersects(node, invalidatedIdentities: invalidated)
             == invalidated.contains {
@@ -348,9 +348,9 @@ struct ViewGraphTests {
     try compare(dirty)
     // The previous nearest-live remap is superseded by a new exact mapping.
     let mounted = graph.prepareDynamicPropertyUpdate(identity: missing)
-    mounted.parent = graph.nodeForIdentity(a)
+    mounted.parent = graph.node(at: a)
     try compare(dirty)
-    mounted.parent = graph.nodeForIdentity(b)
+    mounted.parent = graph.node(at: b)
     try compare(dirty)
     try compare(dirty.union([testIdentity("unanchored")]))
     graph.restoreCheckpoint(saved)
@@ -2113,7 +2113,7 @@ private func seedPortalRegistrationGraph(
     portalRootIdentity: portalRootIdentity,
     bodyIdentity: bodyIdentity
   )
-  let bodyNode = graph.nodeForIdentity(bodyIdentity)!
+  let bodyNode = graph.node(at: bodyIdentity)!
   recordPortalRuntimeRegistrations(
     on: bodyNode,
     identity: bodyIdentity,

@@ -646,7 +646,7 @@ package final class ViewGraph {
     {
       return node
     }
-    return nodeForIdentity(for: resolved.identity)
+    return findOrCreateNode(for: resolved.identity)
   }
 
   func nodeIDsForResolvedNode(
@@ -1103,12 +1103,13 @@ package final class ViewGraph {
     )
   }
 
-  /// Returns the graph node for the given identity, if any.
+  /// Returns the graph node for the given identity, if any. This is a lookup:
+  /// it never creates a node. `findOrCreateNode(for:entityIdentity:)` creates.
   ///
   /// Used by view modifiers such as ``ValueAnimationModifier`` that need
   /// to reach into per-node state slot storage without triggering
   /// invalidation.
-  package func nodeForIdentity(_ identity: Identity) -> ViewNode? {
+  package func node(at identity: Identity) -> ViewNode? {
     nodeIfExists(for: identity)
   }
 
@@ -1802,7 +1803,7 @@ package final class ViewGraph {
     for identity: Identity,
     _ evaluate: @escaping @MainActor () -> Void
   ) {
-    nodeForIdentity(for: identity).setEvaluator(evaluate)
+    findOrCreateNode(for: identity).setEvaluator(evaluate)
   }
 
   package func recordLifecycleEvaluationOwner(
@@ -1853,7 +1854,7 @@ package final class ViewGraph {
     ordinal: Int,
     value: ID
   ) -> UInt64 {
-    let viewNodeID = nodeForIdentity(for: identity).viewNodeID
+    let viewNodeID = findOrCreateNode(for: identity).viewNodeID
     return taskDescriptorIdentityToken(
       for: viewNodeID,
       ordinal: ordinal,
@@ -2217,7 +2218,7 @@ package final class ViewGraph {
     invalidator: (any Invalidating)?,
     suppressesStructuralLifecycle: Bool = false
   ) -> ViewNode {
-    let node = nodeForIdentity(
+    let node = findOrCreateNode(
       for: identity,
       entityIdentity: entityIdentity
     )
@@ -2266,7 +2267,7 @@ package final class ViewGraph {
     identity: Identity,
     entityIdentity: EntityIdentity? = nil
   ) -> ViewNode {
-    let node = nodeForIdentity(for: identity, entityIdentity: entityIdentity)
+    let node = findOrCreateNode(for: identity, entityIdentity: entityIdentity)
     node.prepareForFrame(currentFrameID)
     node.beginDynamicPropertyUpdate()
     return node

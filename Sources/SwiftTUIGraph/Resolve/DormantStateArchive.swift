@@ -47,7 +47,7 @@ extension ViewGraph {
   package func captureDormantStateArchive(
     rootedAt rootIdentity: Identity
   ) -> DormantStateArchive {
-    captureDormantStateArchive(root: nodeForIdentity(rootIdentity))
+    captureDormantStateArchive(root: node(at: rootIdentity))
   }
 
   /// Records the stamped node IDs of a freshly resolved lazy payload. Keeping
@@ -124,7 +124,7 @@ extension ViewGraph {
       guard let edge = candidate.committed.declarationOwnerEdge else { continue }
       switch edge.token {
       case .family(.sheet), .family(.fullScreenCover), .item(.sheet, _), .item(.fullScreenCover, _):
-        if let source = nodeForIdentity(edge.sourceIdentity) {
+        if let source = node(at: edge.sourceIdentity) {
           presentations[source.viewNodeID, default: []].append(candidate)
         }
       default: break

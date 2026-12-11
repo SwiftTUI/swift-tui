@@ -101,7 +101,7 @@ func resolveViewWork<V: View>(
     // beginEvaluation resets dirty state and marks the occurrence visited.
     let memoObservation = beginMemoObservation(
       view,
-      graphNode: context.viewGraph?.nodeForIdentity(context.identity),
+      graphNode: context.viewGraph?.node(at: context.identity),
       context: context,
       dynamicPropertyUpdateResult: dynamicPropertyUpdateResult
     )

@@ -1,15 +1,15 @@
 // Entity routing and identity adoption, extracted from ViewGraph.swift
 // (F115): the five identity/entity-adoption policies of
-// `nodeForIdentity(for:entityIdentity:)` (entity re-route, same-entity
+// `findOrCreateNode(for:entityIdentity:)` (entity re-route, same-entity
 // re-bind, duplicate-occurrence minting, flattened-state-owner tiebreak,
 // fresh mint), the flattened-state-owner lookup, entity binding/collection,
 // and the frame-barrier release/prune of entity routes (the Stage 6
 // deferred-removal contract). Consumes ViewGraph's module-internal state
-// accessors; the guard order inside `nodeForIdentity` is load-bearing.
+// accessors; the guard order inside `findOrCreateNode` is load-bearing.
 
 extension ViewGraph {
-  /// The sole production fresh-node minting door. Raw node IDs may repeat
-  /// after checkpoint rollback; owner lifetimes never do.
+  /// The only place where production code mints a fresh node. Raw node IDs
+  /// may repeat after checkpoint rollback; owner lifetimes never do.
   private func mintFreshNode(
     identity: Identity,
     installIdentityIndex: Bool
@@ -34,7 +34,10 @@ extension ViewGraph {
     return node
   }
 
-  func nodeForIdentity(
+  /// Returns the node for `identity`, and creates it when the graph has
+  /// none. An entity identity can route the call to the node that already
+  /// serves that entity. ``node(at:)`` only looks up and never creates.
+  func findOrCreateNode(
     for identity: Identity,
     entityIdentity: EntityIdentity? = nil
   ) -> ViewNode {
@@ -44,7 +47,7 @@ extension ViewGraph {
     {
       if let routedNode = nodeIfExists(for: routedNodeID) {
         // A route-prepared owner is provisional until authored resolution
-        // claims it. Reaching it through the ordinary entity-routing door is
+        // claims it. Reaching it through `findOrCreateNode` is
         // that claim: withdraw its end-of-frame scratch debt before the
         // teardown barrier runs. Ordinary routed nodes have no such debt, so
         // this is a no-op for every non-staged adoption.
@@ -187,7 +190,7 @@ extension ViewGraph {
   /// identity-index occupant untouched.
   ///
   /// Every prepared owner carries resolve-scope scratch debt. Ordinary
-  /// `nodeForIdentity(for:entityIdentity:)` route adoption clears that debt;
+  /// `findOrCreateNode(for:entityIdentity:)` route adoption clears that debt;
   /// an unclaimed owner is reclaimed at the frame teardown barrier. The
   /// checkpointed graph index and teardown work make candidate-frame rollback
   /// restore both membership and route ownership atomically.
@@ -219,7 +222,7 @@ extension ViewGraph {
         node = coResident
       }
     } else {
-      node = nodeForIdentity(for: identity, entityIdentity: entityIdentity)
+      node = findOrCreateNode(for: identity, entityIdentity: entityIdentity)
     }
 
     enqueueTeardownWork(.resolveScopeScratch, for: node.viewNodeID)
@@ -270,7 +273,7 @@ extension ViewGraph {
     // hijacked element resolves ON the container mid-evaluation, where reuse
     // serves the container's whole committed `Group` as that element (the
     // counter-demo ripple wedge, 2026-09-01). The entity stays with the node
-    // that resolved the value's identity (see also `nodeForIdentity`'s absorber
+    // that resolved the value's identity (see also `findOrCreateNode`'s absorber
     // tiebreak and `lifetimeReachabilityContext`'s flattened-home fact).
     //
     // Exact and `.id()` entities are deliberately NOT covered: their hosts

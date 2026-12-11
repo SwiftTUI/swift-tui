@@ -204,7 +204,7 @@ struct ImperativeAuthoringContextPreservationTests {
     // handle no longer resolves (the identity-churn shape: list reshapes,
     // `.id` remounts between registration and fire).
     _ = withImperativeAuthoringContext(snapshot) { probe.flagReader()() }
-    let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+    let owner = try #require(graph.node(at: ownerIdentity))
     graph.beginFrame()
     graph.removeSubtree(rootedAt: owner)
     _ = drainSeedFallbackIssues()

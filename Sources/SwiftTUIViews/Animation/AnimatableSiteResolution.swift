@@ -147,7 +147,7 @@ package enum AnimatableSiteResolver {
     if let current = ViewNodeContext.current, current.ownerGraph === viewGraph {
       return current.viewNodeID
     }
-    return viewGraph.nodeForIdentity(context.identity)?.viewNodeID
+    return viewGraph.node(at: context.identity)?.viewNodeID
   }
 
   private struct Request {

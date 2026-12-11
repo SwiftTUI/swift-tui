@@ -13,7 +13,7 @@ import Testing
 /// unwraps a lone element instead of minting a `Group`). The container node's
 /// apply then claimed the element's entity under the "outermost same-frame claim
 /// owns the entity" rule (`ViewGraph.bindEntityIdentity`), so the next frame's
-/// `nodeForIdentity` routed the element onto the CONTAINER node: its `@State`
+/// `findOrCreateNode` routed the element onto the CONTAINER node: its `@State`
 /// re-seeded there, an imperative write made through a body-created closure (the
 /// ripple's `.task`) landed on the orphaned element node, and the element's body
 /// never observed it — the ripple stayed at `progress == 0` until its completion

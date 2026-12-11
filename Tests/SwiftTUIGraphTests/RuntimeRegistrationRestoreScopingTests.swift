@@ -196,7 +196,7 @@ struct RuntimeRegistrationRestoreScopingTests {
 
     // The rewrite is real: the node authored at `Custom` committed the resolved
     // identity `Custom/Rewritten`.
-    #expect(graph.nodeForIdentity(authored)?.resolvedIdentity == rewritten)
+    #expect(graph.node(at: authored)?.resolvedIdentity == rewritten)
 
     // Frame 1: full publish — the canonical order.
     let liveRegistrations = RuntimeRegistrationSet.scratch()

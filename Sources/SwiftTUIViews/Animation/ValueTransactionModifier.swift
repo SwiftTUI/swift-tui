@@ -246,7 +246,7 @@ package struct ValueGateRecords {
     if let current = ViewNodeContext.current, current.ownerGraph === viewGraph {
       return current
     }
-    return viewGraph.nodeForIdentity(context.identity)
+    return viewGraph.node(at: context.identity)
   }
 
   /// Compares `value` with the value recorded at `key` on `owner` and
@@ -293,7 +293,7 @@ package struct ValueGateRecords {
     owner: SwiftTUICore.ViewNode,
     in viewGraph: ViewGraph
   ) -> Bool {
-    if viewGraph.nodeForIdentity(identity) != nil {
+    if viewGraph.node(at: identity) != nil {
       return true
     }
     var node = owner.committed
@@ -327,7 +327,7 @@ package struct ValueGateRecords {
     while let candidateIdentity = identity {
       for candidate in [
         viewGraph.flattenedAuthoredOwnerNode(for: candidateIdentity),
-        viewGraph.nodeForIdentity(candidateIdentity),
+        viewGraph.node(at: candidateIdentity),
       ] {
         guard let candidate, candidate !== owner else {
           continue

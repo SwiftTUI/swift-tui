@@ -170,7 +170,7 @@ struct DynamicPropertyLeaseTests {
     context.viewGraph = graph
     _ = Resolver().resolve(BuiltinLeaseHost(), in: context)
 
-    let node = try #require(graph.nodeForIdentity(identity))
+    let node = try #require(graph.node(at: identity))
     #expect(node.debugTotalStateSnapshot().dynamicPropertyLeaseTokens.isEmpty)
   }
 
@@ -189,7 +189,7 @@ struct DynamicPropertyLeaseTests {
     resolve(capture: capture, graph: graph, identity: identity)
 
     let recorder = LeaseInvalidationRecorder()
-    try #require(graph.nodeForIdentity(identity)).invalidator = recorder
+    try #require(graph.node(at: identity)).invalidator = recorder
     let lease = try #require(capture.lease)
     await Task.detached { lease.invalidate() }.value
     await drainMainActorJobs()
@@ -207,7 +207,7 @@ struct DynamicPropertyLeaseTests {
     let first = try #require(capture.lease)
 
     let recorder = LeaseInvalidationRecorder()
-    try #require(graph.nodeForIdentity(identity)).invalidator = recorder
+    try #require(graph.node(at: identity)).invalidator = recorder
     graph.beginFrame()
     resolve(
       capture: capture,
@@ -220,7 +220,7 @@ struct DynamicPropertyLeaseTests {
     // proxy, so its fresh evaluation clears the node's weak invalidator. Bind
     // the recorder to the live replacement registration before firing either
     // generation.
-    try #require(graph.nodeForIdentity(identity)).invalidator = recorder
+    try #require(graph.node(at: identity)).invalidator = recorder
 
     first.invalidate()
     await drainMainActorJobs()
@@ -241,7 +241,7 @@ struct DynamicPropertyLeaseTests {
     let departed = try #require(capture.lease)
 
     let recorder = LeaseInvalidationRecorder()
-    try #require(graph.nodeForIdentity(identity)).invalidator = recorder
+    try #require(graph.node(at: identity)).invalidator = recorder
     var context = ResolveContext(
       identity: identity,
       environmentValues: .init(),
@@ -251,7 +251,7 @@ struct DynamicPropertyLeaseTests {
     context.viewGraph = graph
     _ = Resolver().resolve(Text("replacement"), in: context)
 
-    let node = try #require(graph.nodeForIdentity(identity))
+    let node = try #require(graph.node(at: identity))
     #expect(node.debugTotalStateSnapshot().dynamicPropertyLeaseTokens.isEmpty)
 
     node.invalidator = recorder
@@ -284,7 +284,7 @@ struct DynamicPropertyLeaseTests {
     _ = Resolver().resolve(Text("replacement"), in: context)
     _ = graph.finalizeFrame(rootIdentity: identity)
 
-    let node = try #require(graph.nodeForIdentity(identity))
+    let node = try #require(graph.node(at: identity))
     #expect(node.debugTotalStateSnapshot().dynamicPropertyLeaseTokens.isEmpty)
     let recorder = LeaseInvalidationRecorder()
     node.invalidator = recorder
@@ -310,7 +310,7 @@ struct DynamicPropertyLeaseTests {
     #expect(capture.updateCount == 1)
     let lease = try #require(capture.lease)
     let recorder = LeaseInvalidationRecorder()
-    try #require(graph.nodeForIdentity(identity)).invalidator = recorder
+    try #require(graph.node(at: identity)).invalidator = recorder
     lease.invalidate()
     await drainMainActorJobs()
     #expect(recorder.requests.contains([identity]))
@@ -332,8 +332,8 @@ struct DynamicPropertyLeaseTests {
 
     #expect(capture.updateCount == 1)
     #expect(capture.ownerIdentity == baseIdentity)
-    let outerNode = try #require(graph.nodeForIdentity(identity))
-    let baseNode = try #require(graph.nodeForIdentity(baseIdentity))
+    let outerNode = try #require(graph.node(at: identity))
+    let baseNode = try #require(graph.node(at: baseIdentity))
     #expect(outerNode.debugTotalStateSnapshot().dynamicPropertyLeaseTokens.isEmpty)
     #expect(baseNode.debugTotalStateSnapshot().dynamicPropertyLeaseTokens.count == 1)
 
@@ -360,8 +360,8 @@ struct DynamicPropertyLeaseTests {
 
     #expect(capture.updateCount == 1)
     #expect(capture.ownerIdentity == baseIdentity)
-    let outerNode = try #require(graph.nodeForIdentity(identity))
-    let baseNode = try #require(graph.nodeForIdentity(baseIdentity))
+    let outerNode = try #require(graph.node(at: identity))
+    let baseNode = try #require(graph.node(at: baseIdentity))
     #expect(outerNode.debugTotalStateSnapshot().dynamicPropertyLeaseTokens.isEmpty)
     #expect(baseNode.debugTotalStateSnapshot().dynamicPropertyLeaseTokens.count == 1)
   }
@@ -425,7 +425,7 @@ struct DynamicPropertyLeaseTests {
     #expect(capture.bodyCount == 1)
     #expect(capture.observedIsEnabled == [false, false])
     let ownerIdentity = try #require(capture.ownerIdentity)
-    let node = try #require(graph.nodeForIdentity(ownerIdentity))
+    let node = try #require(graph.node(at: ownerIdentity))
     #expect(!node.debugTotalStateSnapshot().dynamicPropertyLeaseTokens.isEmpty)
     let recorder = LeaseInvalidationRecorder()
     node.invalidator = recorder
@@ -550,7 +550,7 @@ struct DynamicPropertyLeaseTests {
     let innerLease = try #require(inner.lease)
     let outerLease = try #require(outer.lease)
     let recorder = LeaseInvalidationRecorder()
-    let node = try #require(graph.nodeForIdentity(identity))
+    let node = try #require(graph.node(at: identity))
     node.invalidator = recorder
 
     innerLease.invalidate()
@@ -568,7 +568,7 @@ struct DynamicPropertyLeaseTests {
     let recorder = LeaseInvalidationRecorder()
     graph.beginFrame()
     resolve(capture: capture, graph: graph, identity: identity)
-    try #require(graph.nodeForIdentity(identity)).invalidator = recorder
+    try #require(graph.node(at: identity)).invalidator = recorder
     let committed = try #require(capture.lease)
     let checkpoint = graph.makeCheckpoint()
 

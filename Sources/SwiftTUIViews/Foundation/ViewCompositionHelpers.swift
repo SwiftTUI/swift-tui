@@ -170,8 +170,8 @@ package struct CapturedSubviewPayload: Sendable {
     guard let sourceContext else { return self }
     let identity = sourceContext.identity.child(.named(slotName))
     let graph = sourceContext.viewGraph
-    let owner = graph?.nodeForIdentity(sourceContext.identity)?.stateOwnerHandle
-    let previous = graph?.nodeForIdentity(identity)
+    let owner = graph?.node(at: sourceContext.identity)?.stateOwnerHandle
+    let previous = graph?.node(at: identity)
     let restoration = previous.flatMap { node in
       graph.map {
         $0.captureRetainedSubviewState(

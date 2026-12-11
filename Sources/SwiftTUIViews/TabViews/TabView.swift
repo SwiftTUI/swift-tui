@@ -106,7 +106,7 @@ extension TabView {
       showsFocusEffect: context.environmentValues.isFocusEffectEnabled,
       isEnabled: context.environmentValues.isEnabled
     )
-    let ownerNode = ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
+    let ownerNode = ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity)
     let tabs = resolvedTabs(ownerNode: ownerNode, in: context)
     let semanticTabs = accessibilityTabs(
       for: tabs.options, selectedIndex: tabs.selectedIndex, ownerNode: ownerNode, in: context)

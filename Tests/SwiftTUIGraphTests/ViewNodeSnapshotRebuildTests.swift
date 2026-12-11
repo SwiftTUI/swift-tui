@@ -69,7 +69,7 @@ struct ViewNodeSnapshotRebuildTests {
     )
     _ = graph.finalizeFrame(rootIdentity: rootIdentity)
 
-    let placeholderNode = try #require(graph.nodeForIdentity(placeholderIdentity))
+    let placeholderNode = try #require(graph.node(at: placeholderIdentity))
     #expect(placeholderNode.children.isEmpty)
 
     // Frame 2: a sibling under the host re-evaluates AFTER the host's
@@ -134,7 +134,7 @@ struct ViewNodeSnapshotRebuildTests {
     )
     _ = graph.finalizeFrame(rootIdentity: rootIdentity)
 
-    let placeholderNode = try #require(graph.nodeForIdentity(placeholderIdentity))
+    let placeholderNode = try #require(graph.node(at: placeholderIdentity))
     #expect(!placeholderNode.hasCachedSnapshot)
     _ = placeholderNode.snapshot()
     // Pre-fix the rebuild set `isCommittedSnapshotFresh = true` on the

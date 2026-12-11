@@ -80,7 +80,7 @@ struct GesturePropertyCaptureBindingTests {
     #expect(read() == 0)
     graph.beginFrame()
     graph.removeSubtree(
-      rootedAt: try #require(graph.nodeForIdentity(testIdentity("gesture-capture"))))
+      rootedAt: try #require(graph.node(at: testIdentity("gesture-capture"))))
     resolve(host, graph: graph)
     let replacementProjection = try #require(log.projection)
     let replacement = replacementProjection()
@@ -104,7 +104,7 @@ struct GesturePropertyCaptureBindingTests {
         #expect(wrapper.rememberedLocationCountForTesting == 1)
         graph.beginFrame()
         graph.removeSubtree(
-          rootedAt: try #require(graph.nodeForIdentity(testIdentity("gesture-capture"))))
+          rootedAt: try #require(graph.node(at: testIdentity("gesture-capture"))))
       }
     }
   #endif
