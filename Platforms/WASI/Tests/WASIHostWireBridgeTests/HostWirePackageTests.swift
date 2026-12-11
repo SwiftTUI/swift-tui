@@ -38,7 +38,7 @@ struct HostWirePackageTests {
       buttons.map { $0["label"] as? String } == ["Increment", "Reset counter", "Subtract one"])
   }
 
-  @Test("package encoder keeps raster-only frames on web-surface version 1")
+  @Test("package encoder keeps raster-only frames on host-wire version 1")
   func packageEncoderKeepsRasterOnlyFramesOnVersionOne() throws {
     let frame = try decodedSurfaceFrame(HostWireFrameEncoder.encode(Self.basicSurface()))
     #expect(frame["version"] as? Int == 1)

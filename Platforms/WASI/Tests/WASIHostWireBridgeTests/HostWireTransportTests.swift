@@ -15,14 +15,14 @@
   struct HostWireTransportTests {
     @Test("encoder emits the shared basic host wire fixture")
     func encoderEmitsBasicFixture() throws {
-      let fixture = try Self.fixture("web-surface-basic")
+      let fixture = try Self.fixture("host-wire-basic")
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
       #expect(HostWireFrameEncoder.encode(Self.basicSurface(), state: &state) == fixture)
     }
 
     @Test("encoder preserves styles, spans, escaping, and skips continuation cells")
     func encoderEmitsStyledFixture() throws {
-      let fixture = try Self.fixture("web-surface-styled")
+      let fixture = try Self.fixture("host-wire-styled")
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
       #expect(HostWireFrameEncoder.encode(Self.styledSurface(), state: &state) == fixture)
     }
@@ -41,7 +41,7 @@
       let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
       pipe.fileHandleForReading.closeFile()
 
-      let fixture = try Self.fixture("web-surface-basic")
+      let fixture = try Self.fixture("host-wire-basic")
       let frame = try Self.decodedSurfaceFrame(output)
       let epoch = try #require(frame["epoch"] as? Int)
       let normalized = output.replacingOccurrences(

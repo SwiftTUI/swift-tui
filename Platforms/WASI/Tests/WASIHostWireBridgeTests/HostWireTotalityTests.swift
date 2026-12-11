@@ -376,7 +376,7 @@ struct HostWireTotalityTests {
 
   @Test("the canonical shared totality fixture matches the encoder output")
   func canonicalFixtureMatchesEncoderOutput() throws {
-    // `Fixtures/Transport/web-surface-totality.txt` is the cross-repo
+    // `Fixtures/Transport/host-wire-totality.txt` is the cross-repo
     // canonical fixture: swift-tui-web's decoder tests parse a byte-identical
     // copy, and the coordination root's transport_fixture_sync gate keeps the
     // copies in lockstep — so this pin is what makes an encoder change
@@ -392,7 +392,7 @@ struct HostWireTotalityTests {
       fallbackBackground: TerminalAppearance.fallback.backgroundColor,
       state: &state
     )
-    let url = Self.fixtureURL("web-surface-totality.txt")
+    let url = Self.fixtureURL("host-wire-totality.txt")
 
     if ProcessInfo.processInfo.environment["SWIFTTUI_REGENERATE_TRANSPORT_FIXTURES"] == "1" {
       try encoded
@@ -407,7 +407,7 @@ struct HostWireTotalityTests {
 
   @Test("the canonical composited-image fixture matches the encoder output")
   func compositedImageFixtureMatchesEncoderOutput() throws {
-    // `Fixtures/Transport/web-surface-composited-image.txt` byte-pins the
+    // `Fixtures/Transport/host-wire-composited-image.txt` byte-pins the
     // image pre-blend contract: an attachment carrying `compositing` metadata
     // is replaced on the wire by the deterministic blended PNG payload
     // (stable `blend:png:` content-hash ID, blended bytes, visible bounds).
@@ -429,7 +429,7 @@ struct HostWireTotalityTests {
     #expect(images.first?["format"] as? String == "png")
     #expect(images.first?["dataBase64"] != nil)
 
-    let url = Self.fixtureURL("web-surface-composited-image.txt")
+    let url = Self.fixtureURL("host-wire-composited-image.txt")
     if ProcessInfo.processInfo.environment["SWIFTTUI_REGENERATE_TRANSPORT_FIXTURES"] == "1" {
       try encoded
         .replacingOccurrences(of: "\u{001E}", with: "\\u001E")

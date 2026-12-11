@@ -351,3 +351,16 @@ web-surface emission	host wire emission	prose	doc	all	H10
 WebSurfaceImageEncoder	HostWireImageEncoder	token	internal	all	H10
 WebSurfaceInput.swift	HostWireInput.swift	file	internal	all	H10
 WebSurfaceIO.swift	HostWireIO.swift	file	internal	all	H10
+Fixtures/Transport/web-surface-basic.txt	Fixtures/Transport/host-wire-basic.txt	file	internal	all	H10
+Fixtures/Transport/web-surface-styled.txt	Fixtures/Transport/host-wire-styled.txt	file	internal	all	H10
+Fixtures/Transport/web-surface-composited-image.txt	Fixtures/Transport/host-wire-composited-image.txt	file	internal	all	H10
+Fixtures/Transport/web-surface-totality.txt	Fixtures/Transport/host-wire-totality.txt	file	internal	all	H10
+Fixtures/Transport/web-surface-open-world-tokens.txt	Fixtures/Transport/host-wire-open-world-tokens.txt	file	internal	all	H10
+swift-tui-host/src/test/resources/web-surface-composited-image.txt	swift-tui-host/src/test/resources/host-wire-composited-image.txt	file	internal	all	H10
+swift-tui-host/src/test/resources/web-surface-totality.txt	swift-tui-host/src/test/resources/host-wire-totality.txt	file	internal	all	H10
+web-surface-basic	host-wire-basic	token	internal	all	H10
+web-surface-styled	host-wire-styled	token	internal	all	H10
+web-surface-composited-image	host-wire-composited-image	token	internal	all	H10
+web-surface-totality	host-wire-totality	token	internal	all	H10
+web-surface-open-world-tokens	host-wire-open-world-tokens	token	internal	all	H10
+web-surface	host-wire	token	internal	path:swift-tui/**,swift-tui-web/**,swift-tui-android/**,swift-tui-examples/**	H10

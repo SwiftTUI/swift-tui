@@ -104,7 +104,7 @@
     "valid": false
   },
   {
-    "id": "producer-web-surface-basic",
+    "id": "producer-host-wire-basic",
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
@@ -151,7 +151,7 @@
     "valid": true
   },
   {
-    "id": "producer-web-surface-styled",
+    "id": "producer-host-wire-styled",
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
@@ -246,7 +246,7 @@
     "valid": true
   },
   {
-    "id": "producer-web-surface-composited-image",
+    "id": "producer-host-wire-composited-image",
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
