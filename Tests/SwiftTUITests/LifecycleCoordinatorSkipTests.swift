@@ -78,7 +78,7 @@ struct LifecycleCoordinatorSkipTests {
     registry.reset()
     tasks.reset()
     coordinator.pruneDepartedRegistrations(in: graph, lifecycle: registry, tasks: tasks)
-    let plan = CommitPlan(lifecycle: [
+    let plan = CommitEffects(lifecycle: [
       .init(
         viewNodeID: replacement.viewNodeID, identity: identity,
         operation: .change(handlerIDs: [oldID])),
@@ -124,7 +124,7 @@ struct LifecycleCoordinatorSkipTests {
   func taskStartWithoutRegistrationIsCountedAndReported() {
     let coordinator = LifecycleCoordinator(assertsOnTaskStartSkip: false)
     let descriptor = TaskDescriptor(id: "orphaned-start", priority: .medium)
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),
@@ -159,7 +159,7 @@ struct LifecycleCoordinatorSkipTests {
       identity: identity,
       registration: TaskRegistration(descriptor: descriptor) {}
     )
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(identity: identity, operation: .taskStart(descriptor))
       ]
@@ -180,7 +180,7 @@ struct LifecycleCoordinatorSkipTests {
   @Test("a departed-node .taskCancel is a benign skip: counted, never reported")
   func departedNodeTaskCancelIsBenign() {
     let coordinator = LifecycleCoordinator(assertsOnTaskStartSkip: false)
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           identity: testIdentity("Root", "departed"),
@@ -219,7 +219,7 @@ struct LifecycleCoordinatorSkipTests {
     )
     // The 559 shape: carried start prepended, current frame's diff cancels
     // the stale descriptor and starts its replacement.
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),
@@ -267,7 +267,7 @@ struct LifecycleCoordinatorSkipTests {
     // (cancel-first order), re-mints duplicated the carried stale start
     // under fresh viewNodeIDs, and the registry has re-registered under the
     // replacement descriptor — the cancelled-and-gone starts must drop.
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),
@@ -315,7 +315,7 @@ struct LifecycleCoordinatorSkipTests {
       identity: identity,
       registration: TaskRegistration(descriptor: descriptor) {}
     )
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),
@@ -364,7 +364,7 @@ struct LifecycleCoordinatorSkipTests {
         registration: TaskRegistration(descriptor: descriptor) {}
       )
     }
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: descriptors.map { descriptor in
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),
@@ -388,7 +388,7 @@ struct LifecycleCoordinatorSkipTests {
   @Test("an .appear handler missing from the current registry is counted and reported")
   func appearHandlerMissingIsCountedAndReported() {
     let coordinator = LifecycleCoordinator(assertsOnTaskStartSkip: false)
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),
@@ -416,7 +416,7 @@ struct LifecycleCoordinatorSkipTests {
   @Test("a .disappear handler missing from the previous snapshot is counted and reported")
   func disappearHandlerMissingIsCountedAndReported() {
     let coordinator = LifecycleCoordinator(assertsOnTaskStartSkip: false)
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),
@@ -442,7 +442,7 @@ struct LifecycleCoordinatorSkipTests {
   @Test("an .onChange handler missing from the current registry is counted and reported")
   func changeHandlerMissingIsCountedAndReported() {
     let coordinator = LifecycleCoordinator(assertsOnTaskStartSkip: false)
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),
@@ -483,7 +483,7 @@ struct LifecycleCoordinatorSkipTests {
       changeFired += 1
     }
     _ = coordinator.applyCommittedFrame(
-      plan: CommitPlan(
+      plan: CommitEffects(
         lifecycle: [
           .init(
             viewNodeID: ViewNodeID(rawValue: 1),
@@ -501,7 +501,7 @@ struct LifecycleCoordinatorSkipTests {
     // publication removed the departed owner; nothing re-registered), but
     // the committed plan still fires the handler.
     let issues = coordinator.applyCommittedFrame(
-      plan: CommitPlan(
+      plan: CommitEffects(
         lifecycle: [
           .init(
             viewNodeID: ViewNodeID(rawValue: 2),
@@ -523,12 +523,12 @@ struct LifecycleCoordinatorSkipTests {
     // registration frames before the committed tree stops naming it, with
     // intervening commits that carry no lifecycle entries at all.
     _ = coordinator.applyCommittedFrame(
-      plan: CommitPlan(lifecycle: []),
+      plan: CommitEffects(lifecycle: []),
       currentLifecycleRegistry: LocalLifecycleRegistry(),
       currentTaskRegistry: LocalTaskRegistry()
     )
     let lateIssues = coordinator.applyCommittedFrame(
-      plan: CommitPlan(
+      plan: CommitEffects(
         lifecycle: [
           .init(
             viewNodeID: ViewNodeID(rawValue: 3),
@@ -558,13 +558,13 @@ struct LifecycleCoordinatorSkipTests {
       changeFired += 1
     }
     _ = coordinator.applyCommittedFrame(
-      plan: CommitPlan(lifecycle: []),
+      plan: CommitEffects(lifecycle: []),
       currentLifecycleRegistry: firstRegistry,
       currentTaskRegistry: LocalTaskRegistry()
     )
 
     _ = coordinator.applyCommittedFrame(
-      plan: CommitPlan(
+      plan: CommitEffects(
         lifecycle: [
           .init(
             viewNodeID: ViewNodeID(rawValue: 1),
@@ -579,7 +579,7 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = withoutSoundnessTrace {
       coordinator.applyCommittedFrame(
-        plan: CommitPlan(
+        plan: CommitEffects(
           lifecycle: [
             .init(
               viewNodeID: ViewNodeID(rawValue: 2),
@@ -602,7 +602,7 @@ struct LifecycleCoordinatorSkipTests {
   func commitTimeAbsorbedRegistrationDispatchesAfterRemoval() {
     // Gallery fuzzer find (2026-07-17 §5 residual, presentation-lab sheet
     // `onChange`): a focus-sync convergence re-render (or an elided commit)
-    // publishes a frame's registrations and folds its unapplied commit plan
+    // publishes a frame's registrations and folds its unapplied commit effects
     // into the lifecycle carry-forward — `applyCommittedFrame` never runs
     // for that frame, so apply-time absorption alone never witnesses the
     // registration. When the next pass's scoped publication removes it (the
@@ -628,7 +628,7 @@ struct LifecycleCoordinatorSkipTests {
 
     // The carried-forward plan finally dispatches.
     let issues = coordinator.applyCommittedFrame(
-      plan: CommitPlan(
+      plan: CommitEffects(
         lifecycle: [
           .init(
             viewNodeID: ViewNodeID(rawValue: 1),
@@ -668,7 +668,7 @@ struct LifecycleCoordinatorSkipTests {
       disappearFired += 1
     }
     let firstIssues = coordinator.applyCommittedFrame(
-      plan: CommitPlan(
+      plan: CommitEffects(
         lifecycle: [
           .init(
             viewNodeID: ViewNodeID(rawValue: 1),
@@ -689,7 +689,7 @@ struct LifecycleCoordinatorSkipTests {
     // Frame 2: the node departed; its disappear handler resolves through the
     // previous frame's snapshot.
     let secondIssues = coordinator.applyCommittedFrame(
-      plan: CommitPlan(
+      plan: CommitEffects(
         lifecycle: [
           .init(
             viewNodeID: ViewNodeID(rawValue: 1),
@@ -727,7 +727,7 @@ struct LifecycleCoordinatorSkipTests {
         await suspendUntilCancelled()
       }
     )
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       lifecycle: [
         .init(
           viewNodeID: ViewNodeID(rawValue: 1),

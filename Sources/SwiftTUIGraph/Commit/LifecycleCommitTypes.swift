@@ -70,7 +70,7 @@ public struct TaskDescriptor: Equatable, Sendable {
 
 }
 
-/// A lifecycle operation emitted during commit planning.
+/// A lifecycle operation that the commit effects carry.
 package enum LifecycleCommitOperation: Equatable, Sendable {
   case appear(handlerIDs: [LifecycleHandlerID])
   case disappear(handlerIDs: [LifecycleHandlerID])
@@ -124,7 +124,7 @@ package struct LifecycleCommitEntry: Equatable, Sendable {
   }
 }
 
-/// Closed categories of observable side effects carried by ``CommitPlan``.
+/// Closed categories of observable side effects carried by ``CommitEffects``.
 package enum CommitEffectCategory: CaseIterable, Sendable {
   case lifecycleAppear
   case lifecycleDisappear

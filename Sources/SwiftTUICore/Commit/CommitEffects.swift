@@ -13,7 +13,7 @@ package struct HandlerInstallation: Equatable, Sendable {
 /// handler-installation work that the runtime must apply in order. The semantic
 /// snapshot is carried for runtime consumers; lifecycle and handler entries are
 /// the commit-owned side-effect plan.
-package struct CommitPlan: Equatable, Sendable {
+package struct CommitEffects: Equatable, Sendable {
   package var transaction: TransactionSnapshot
   package var semanticSnapshot: SemanticSnapshot
   package var lifecycle: [LifecycleCommitEntry]

@@ -16,7 +16,7 @@ public struct DefaultRenderer {
   package let semanticExtractor: SemanticExtractor
   package let drawExtractor: DrawExtractor
   package let rasterizer: Rasterizer
-  package let commitPlanner: CommitPlanner
+  package let commitEffectsBuilder: CommitEffectsBuilder
   private let imageRepository: ImageAssetRepository
   let viewGraph: ViewGraph
   private let frameState: FrameResolveState
@@ -84,7 +84,7 @@ public struct DefaultRenderer {
       semanticExtractor: .init(),
       drawExtractor: .init(),
       rasterizer: .init(),
-      commitPlanner: .init()
+      commitEffectsBuilder: .init()
     )
   }
 
@@ -96,7 +96,7 @@ public struct DefaultRenderer {
     semanticExtractor: SemanticExtractor = .init(),
     drawExtractor: DrawExtractor = .init(),
     rasterizer: Rasterizer = .init(),
-    commitPlanner: CommitPlanner = .init()
+    commitEffectsBuilder: CommitEffectsBuilder = .init()
   ) {
     self.resolver = resolver
     self.layoutEngine = layoutEngine
@@ -107,7 +107,7 @@ public struct DefaultRenderer {
       TerminalImageRenderer.effectProjection(for: attachment, background: background)
     }
     self.rasterizer = rasterizer
-    self.commitPlanner = commitPlanner
+    self.commitEffectsBuilder = commitEffectsBuilder
     imageRepository = sharedImageAssetRepository
     viewGraph = .init()
     frameState = .init()
@@ -493,7 +493,7 @@ public struct DefaultRenderer {
           elisionHasExplicitAnimationTransactions: elisionHasExplicitAnimationTransactions,
           proposalChanged: proposalChanged
         ),
-        latePreferenceReconciliation: { draft in
+        layout: { draft in
           switch await renderer.frameTailCoordinator.renderFrameTailLayoutStage(
             draft,
             cancellation: FrameTailCancellationStrategy(
@@ -529,8 +529,8 @@ public struct DefaultRenderer {
             )
           }
         },
-        fusedFrameTail: { draft, layoutStage in
-          await renderer.frameTailCoordinator.renderFrameTailRasterStage(
+        raster: { draft, layoutStage in
+          await renderer.frameTailCoordinator.renderRasterStageAsync(
             draft: draft,
             layoutStage: layoutStage.layoutStage,
             completionToken: layoutStage.cancellationToken
@@ -740,13 +740,13 @@ public struct DefaultRenderer {
           elisionHasExplicitAnimationTransactions: elisionHasExplicitAnimationTransactions,
           proposalChanged: proposalChanged
         ),
-        latePreferenceReconciliation: { draft in
+        layout: { draft in
           renderer.frameTailCoordinator.renderLayoutResolvingLatePreferences(
             draft
           )
         },
-        fusedFrameTail: { draft, reconciledTailLayout in
-          renderer.frameTailCoordinator.renderFusedFrameTail(
+        raster: { draft, reconciledTailLayout in
+          renderer.frameTailCoordinator.renderRasterStage(
             draft: draft,
             reconciledTailLayout: reconciledTailLayout
           )
@@ -784,7 +784,7 @@ public struct DefaultRenderer {
       draft: draft,
       reconciledTailLayout: reconciledTailLayout,
       tail: tail,
-      commit: effects.commitPlan,
+      commit: effects.commitEffects,
       commitDuration: effects.commitDuration,
       workerTimings: workerTimings,
       runtimeRegistrationDiagnostics: effects.runtimeRegistrationDiagnostics
@@ -850,7 +850,7 @@ public struct DefaultRenderer {
           elisionHasExplicitAnimationTransactions: elisionHasExplicitAnimationTransactions,
           proposalChanged: proposalChanged
         ),
-        latePreferenceReconciliation: { draft in
+        layout: { draft in
           switch await renderer.frameTailCoordinator.renderFrameTailLayoutStage(draft) {
           case .cancelledBeforeStart:
             // This path passes no cancellation strategy, so the layout stage
@@ -860,8 +860,8 @@ public struct DefaultRenderer {
             return .layout(layoutStage)
           }
         },
-        fusedFrameTail: { draft, layoutStage in
-          await renderer.frameTailCoordinator.renderFrameTailRasterStage(
+        raster: { draft, layoutStage in
+          await renderer.frameTailCoordinator.renderRasterStageAsync(
             draft: draft,
             layoutStage: layoutStage
           )

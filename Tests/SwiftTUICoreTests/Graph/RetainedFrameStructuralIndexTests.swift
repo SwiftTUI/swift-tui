@@ -257,7 +257,7 @@ private func frame(
     rasterSurface: .init(),
     presentationDamage: nil,
     drawnIdentities: [],
-    commitPlan: .init()
+    commitEffects: .init()
   )
 }
 

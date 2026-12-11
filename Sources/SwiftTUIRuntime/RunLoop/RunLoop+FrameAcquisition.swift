@@ -39,7 +39,7 @@ extension RunLoop {
       // rewrote the live registries — but `applyCommittedFrame`'s
       // retained-store absorb may never run for it: an elided commit
       // produces no frame artifacts at all, and a focus-sync convergence
-      // re-render commits its pass, folds the unapplied commit plan into
+      // re-render commits its pass, folds the unapplied commit effects into
       // the lifecycle carry-forward, and loops. A later pass's scoped
       // publication can then remove a registration NO store ever
       // witnessed — the owner's record was legitimately reset by a

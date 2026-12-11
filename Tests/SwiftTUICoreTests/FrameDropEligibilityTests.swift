@@ -351,7 +351,7 @@ private func makeArtifacts(
     ),
     drop: .init(eligibilityBlockers: dropEligibilityBlockers)
   )
-  let commitPlan = CommitPlan(
+  let commitEffects = CommitEffects(
     transaction: .init(),
     semanticSnapshot: .init(),
     lifecycle: lifecycle,
@@ -365,7 +365,7 @@ private func makeArtifacts(
     drawTree: draw,
     rasterSurface: .init(),
     presentationDamage: presentationDamage,
-    commitPlan: commitPlan,
+    commitEffects: commitEffects,
     diagnostics: diagnostics
   )
 }

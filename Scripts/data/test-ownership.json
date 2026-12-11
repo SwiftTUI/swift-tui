@@ -494,7 +494,7 @@
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
-    "Tests/SwiftTUICoreTests/Phase2CommitPlannerTests.swift": {
+    "Tests/SwiftTUICoreTests/Phase2CommitEffectsBuilderTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },

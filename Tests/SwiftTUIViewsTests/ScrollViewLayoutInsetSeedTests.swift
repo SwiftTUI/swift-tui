@@ -159,7 +159,7 @@ struct ScrollViewLayoutInsetSeedTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
 
     // The scroll route itself is invalidated on a wheel frame, so retained
@@ -230,7 +230,7 @@ struct ScrollViewLayoutInsetSeedTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
 
     let shadowContext = LayoutPassContext(

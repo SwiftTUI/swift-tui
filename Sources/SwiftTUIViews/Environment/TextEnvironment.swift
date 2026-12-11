@@ -6,7 +6,7 @@ public import SwiftTUICore
 // are plain environment writes (innermost write wins; `lineLimit(nil)`
 // clears), matching SwiftUI's ambient-propagation contract. Text-run-producing
 // leaves stamp the effective values into their node's `LayoutMetadata` at
-// resolve time, because the fused frame tail cannot read the environment —
+// resolve time, because the frame tail cannot read the environment —
 // measurement, draw extraction, and semantics all consume the stamped
 // metadata.
 

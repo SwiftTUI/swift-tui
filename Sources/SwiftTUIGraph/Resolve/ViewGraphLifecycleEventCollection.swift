@@ -39,7 +39,7 @@ enum ViewGraphLifecycleEventCollector {
   /// node's structural appearing arm fires while the host's stable diff also
   /// sees the task appear). The two events differ only in `viewNodeID` — the
   /// identity index re-aliases from the branch node to the host during the
-  /// host's apply — so whole-event dedupe missed them, the commit plan
+  /// host's apply — so whole-event dedupe missed them, the commit effects
   /// carried both, and the second dispatch restarted the one-shot task 0-1ms
   /// after its first run (counter-demo RippleLayer, 2026-08-06; SwiftUI
   /// starts it once). Merge instead of append: keep one entry and refresh

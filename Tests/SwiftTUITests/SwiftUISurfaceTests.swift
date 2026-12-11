@@ -622,13 +622,13 @@ struct SwiftUISurfaceTests {
     )
 
     #expect(box.events.isEmpty)
-    #expect(initialArtifacts.commitPlan.lifecycle.map(\.identity) == [testIdentity("Root")])
+    #expect(initialArtifacts.commitEffects.lifecycle.map(\.identity) == [testIdentity("Root")])
     #expect(
-      initialArtifacts.commitPlan.lifecycle.map(\.operation.handlerLabels) == [
+      initialArtifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
         .change(handlerIDs: ["Root#change[0]"])
       ]
     )
-    #expect(initialArtifacts.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true])
+    #expect(initialArtifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true])
 
     await MainActor.run {
       lifecycleRegistry.changeHandler(for: "Root#change[0]")?()
@@ -645,13 +645,13 @@ struct SwiftUISurfaceTests {
       )
     )
 
-    #expect(updatedArtifacts.commitPlan.lifecycle.map(\.identity) == [testIdentity("Root")])
+    #expect(updatedArtifacts.commitEffects.lifecycle.map(\.identity) == [testIdentity("Root")])
     #expect(
-      updatedArtifacts.commitPlan.lifecycle.map(\.operation.handlerLabels) == [
+      updatedArtifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
         .change(handlerIDs: ["Root#change[0]"])
       ]
     )
-    #expect(updatedArtifacts.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true])
+    #expect(updatedArtifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true])
 
     await MainActor.run {
       lifecycleRegistry.changeHandler(for: "Root#change[0]")?()
@@ -668,7 +668,7 @@ struct SwiftUISurfaceTests {
       )
     )
 
-    #expect(unchangedArtifacts.commitPlan.lifecycle.isEmpty)
+    #expect(unchangedArtifacts.commitEffects.lifecycle.isEmpty)
   }
 
   @Test("onChange treats an explicit ID change as a fresh observation lifetime")
@@ -721,7 +721,7 @@ struct SwiftUISurfaceTests {
           applyEnvironmentValues: true
         )
       )
-      let changeEvents = artifacts.commitPlan.lifecycle.compactMap {
+      let changeEvents = artifacts.commitEffects.lifecycle.compactMap {
         entry -> [LifecycleHandlerID]? in
         guard case .change(let handlerIDs) = entry.operation else {
           return nil
@@ -803,13 +803,13 @@ struct SwiftUISurfaceTests {
       )
     )
 
-    #expect(artifacts.commitPlan.lifecycle.map(\.identity) == [testIdentity("Root")])
+    #expect(artifacts.commitEffects.lifecycle.map(\.identity) == [testIdentity("Root")])
     #expect(
-      artifacts.commitPlan.lifecycle.map(\.operation.handlerLabels) == [
+      artifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
         .change(handlerIDs: ["Root#change[0]"])
       ]
     )
-    #expect(artifacts.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true])
+    #expect(artifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true])
 
     await MainActor.run {
       lifecycleRegistry.changeHandler(for: "Root#change[0]")?()
@@ -896,35 +896,36 @@ struct SwiftUISurfaceTests {
     )
 
     let rowIdentity = testIdentity("Root", "VStack[0]", "true", "VStack[0]")
-    #expect(shownArtifacts.commitPlan.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
+    #expect(shownArtifacts.commitEffects.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
     #expect(
-      shownArtifacts.commitPlan.lifecycle.map(\.operation.handlerLabels) == [
+      shownArtifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
         .appear(handlerIDs: ["Root/VStack[0]/true/VStack[0]#appear[0]"]),
         .taskStart(
           .init(id: "Root/VStack[0]/true/VStack[0]#task[id:1]", priority: .userInitiated)),
       ]
     )
-    #expect(shownArtifacts.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [false, true])
+    #expect(shownArtifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [false, true])
     #expect(
-      updatedTaskArtifacts.commitPlan.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
+      updatedTaskArtifacts.commitEffects.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
     #expect(
-      updatedTaskArtifacts.commitPlan.lifecycle.map(\.operation) == [
+      updatedTaskArtifacts.commitEffects.lifecycle.map(\.operation) == [
         .taskCancel(
           .init(id: "Root/VStack[0]/true/VStack[0]#task[id:1]", priority: .userInitiated)),
         .taskStart(
           .init(id: "Root/VStack[0]/true/VStack[0]#task[id:2]", priority: .userInitiated)),
       ]
     )
-    #expect(updatedTaskArtifacts.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true, true])
-    #expect(removedArtifacts.commitPlan.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
     #expect(
-      removedArtifacts.commitPlan.lifecycle.map(\.operation.handlerLabels) == [
+      updatedTaskArtifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true, true])
+    #expect(removedArtifacts.commitEffects.lifecycle.map(\.identity) == [rowIdentity, rowIdentity])
+    #expect(
+      removedArtifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
         .taskCancel(
           .init(id: "Root/VStack[0]/true/VStack[0]#task[id:2]", priority: .userInitiated)),
         .disappear(handlerIDs: ["Root/VStack[0]/true/VStack[0]#disappear[0]"]),
       ]
     )
-    #expect(removedArtifacts.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true, false])
+    #expect(removedArtifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true, false])
   }
 
   @Test("explicit view identity churn cancels and restarts a lifecycle task")
@@ -945,19 +946,19 @@ struct SwiftUISurfaceTests {
       context: .init(identity: testIdentity("Root"))
     )
 
-    #expect(updated.commitPlan.lifecycle.count == 2)
-    guard updated.commitPlan.lifecycle.count == 2 else {
+    #expect(updated.commitEffects.lifecycle.count == 2)
+    guard updated.commitEffects.lifecycle.count == 2 else {
       return
     }
     guard
-      case .taskCancel(let oldTask) = updated.commitPlan.lifecycle[0].operation,
-      case .taskStart(let newTask) = updated.commitPlan.lifecycle[1].operation
+      case .taskCancel(let oldTask) = updated.commitEffects.lifecycle[0].operation,
+      case .taskStart(let newTask) = updated.commitEffects.lifecycle[1].operation
     else {
       Issue.record("identity churn must emit taskCancel followed by taskStart")
       return
     }
     #expect(oldTask != newTask)
-    #expect(updated.commitPlan.lifecycle.allSatisfy { $0.viewNodeID != nil })
+    #expect(updated.commitEffects.lifecycle.allSatisfy { $0.viewNodeID != nil })
   }
 
   @Test("ancestor identity churn resets state below a stable descendant ID")
@@ -1002,13 +1003,13 @@ struct SwiftUISurfaceTests {
       context: .init(identity: testIdentity("Root"))
     )
 
-    #expect(updated.commitPlan.lifecycle.count == 2)
-    guard updated.commitPlan.lifecycle.count == 2 else {
+    #expect(updated.commitEffects.lifecycle.count == 2)
+    guard updated.commitEffects.lifecycle.count == 2 else {
       return
     }
     guard
-      case .taskCancel(let oldTask) = updated.commitPlan.lifecycle[0].operation,
-      case .taskStart(let newTask) = updated.commitPlan.lifecycle[1].operation
+      case .taskCancel(let oldTask) = updated.commitEffects.lifecycle[0].operation,
+      case .taskStart(let newTask) = updated.commitEffects.lifecycle[1].operation
     else {
       Issue.record("ancestor identity churn must emit taskCancel followed by taskStart")
       return
@@ -1018,7 +1019,7 @@ struct SwiftUISurfaceTests {
     // The author-facing owner is stable, but the replacement graph lifetime
     // owns a new id-less task token. Cancellation must name the old token.
     #expect(oldTask.typedID != newTask.typedID)
-    let taskOwnerIDs = updated.commitPlan.lifecycle.compactMap(\.viewNodeID)
+    let taskOwnerIDs = updated.commitEffects.lifecycle.compactMap(\.viewNodeID)
     #expect(taskOwnerIDs.count == 2)
     #expect(taskOwnerIDs.first != taskOwnerIDs.last)
   }
@@ -1055,7 +1056,7 @@ struct SwiftUISurfaceTests {
       )
     )
 
-    #expect(focusedArtifacts.commitPlan.lifecycle.isEmpty)
+    #expect(focusedArtifacts.commitEffects.lifecycle.isEmpty)
   }
 
   @Test("scroll position changes do not emit lifecycle deltas for off-screen stable identities")
@@ -1098,7 +1099,7 @@ struct SwiftUISurfaceTests {
     )
 
     #expect(scrolledArtifacts.rasterSurface.lines.prefix(2) == ["Row 1", "Row 2"])
-    #expect(scrolledArtifacts.commitPlan.lifecycle.isEmpty)
+    #expect(scrolledArtifacts.commitEffects.lifecycle.isEmpty)
   }
 
   @Test("custom View types can author through body like SwiftUI")
@@ -4361,7 +4362,7 @@ struct SwiftUISurfaceTests {
     )
 
     #expect(scrolledArtifacts.rasterSurface.lines.prefix(2) == ["Row 1", "Row 2"])
-    let operations = scrolledArtifacts.commitPlan.lifecycle.map(\.operation)
+    let operations = scrolledArtifacts.commitEffects.lifecycle.map(\.operation)
     #expect(operations.count == 2)
     #expect(operations.contains(where: isAppear))
     #expect(operations.contains(where: isTaskStart))
@@ -4446,7 +4447,7 @@ struct SwiftUISurfaceTests {
       context: .init(identity: testIdentity("LazyForEachScrollRoot"))
     )
 
-    let operations = scrolledArtifacts.commitPlan.lifecycle.map(\.operation)
+    let operations = scrolledArtifacts.commitEffects.lifecycle.map(\.operation)
 
     #expect(scrolledArtifacts.rasterSurface.lines.prefix(2) == ["Row 1", "Row 2"])
     #expect(operations.count == 4)
@@ -4498,7 +4499,7 @@ struct SwiftUISurfaceTests {
     )
 
     #expect(scrolledArtifacts.rasterSurface.lines.prefix(2) == ["Row 0", "Row 1"])
-    let operations = scrolledArtifacts.commitPlan.lifecycle.map(\.operation)
+    let operations = scrolledArtifacts.commitEffects.lifecycle.map(\.operation)
     #expect(operations.count == 2)
     #expect(operations.contains(where: isAppear))
     #expect(operations.contains(where: isTaskStart))
@@ -5646,7 +5647,7 @@ struct SwiftUISurfaceTests {
     )
 
     #expect(
-      artifacts.commitPlan.lifecycle.contains(where: { entry in
+      artifacts.commitEffects.lifecycle.contains(where: { entry in
         guard case .taskStart(let descriptor) = entry.operation else {
           return false
         }

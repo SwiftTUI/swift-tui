@@ -442,7 +442,7 @@ struct IssuedProposalRecordTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     let session = RetainedLayoutSession(
       previousFrameIndex: .init(frame: artifacts),
@@ -588,7 +588,7 @@ struct IssuedProposalRecordTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     return RetainedLayoutSession(
       previousFrameIndex: .init(frame: artifacts),

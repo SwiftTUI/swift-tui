@@ -73,7 +73,7 @@ struct MeasureSizeStabilityCutoffTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     return RetainedLayoutSession(
       previousFrameIndex: .init(frame: artifacts),

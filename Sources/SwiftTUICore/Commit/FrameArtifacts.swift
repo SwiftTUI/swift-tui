@@ -2,7 +2,7 @@
 ///
 /// The individual phase products keep their own ownership contracts. This
 /// bundle preserves the current-frame products together with diagnostics,
-/// presentation hints, and the commit plan. Retained-layout indexes must use a
+/// presentation hints, and the commit effects. Retained-layout indexes must use a
 /// canonical baseline placed tree rather than an animation-decorated placed tree
 /// when storing these artifacts for a later frame.
 ///
@@ -15,7 +15,7 @@
 ///   baselines must store the canonical placement product.
 /// - Renderer artifact raster damage: ``presentationDamage``.
 /// - Advisory visibility signals: ``drawnIdentities``.
-/// - Side-effect plan: ``commitPlan``.
+/// - Side-effect plan: ``commitEffects``.
 /// - Diagnostics: ``diagnostics``.
 package struct FrameArtifacts: Equatable, Sendable {
   package var resolvedTree: ResolvedNode
@@ -50,7 +50,7 @@ package struct FrameArtifacts: Equatable, Sendable {
   /// fall outside ``presentationDamage`` for this particular frame is
   /// still recorded here.
   package var drawnIdentities: Set<Identity>
-  package var commitPlan: CommitPlan
+  package var commitEffects: CommitEffects
   package var diagnostics: FrameDiagnostics
   /// Committed scroll-route table extracted from ``placedTree`` in the frame
   /// tail (scroll-latency R3.2a). Retained as the next frame's baseline for
@@ -71,7 +71,7 @@ package struct FrameArtifacts: Equatable, Sendable {
     semanticSnapshot: SemanticSnapshot,
     drawTree: DrawNode,
     rasterSurface: RasterSurface,
-    commitPlan: CommitPlan,
+    commitEffects: CommitEffects,
     diagnostics: FrameDiagnostics = .init()
   ) {
     self.resolvedTree = resolvedTree
@@ -82,7 +82,7 @@ package struct FrameArtifacts: Equatable, Sendable {
     self.rasterSurface = rasterSurface
     presentationDamage = nil
     drawnIdentities = []
-    self.commitPlan = commitPlan
+    self.commitEffects = commitEffects
     self.diagnostics = diagnostics
     committedScrollRoutes = nil
     committedScrollTranslation = nil
@@ -97,7 +97,7 @@ package struct FrameArtifacts: Equatable, Sendable {
     rasterSurface: RasterSurface,
     presentationDamage: PresentationDamage?,
     drawnIdentities: Set<Identity> = [],
-    commitPlan: CommitPlan,
+    commitEffects: CommitEffects,
     diagnostics: FrameDiagnostics = .init()
   ) {
     self.resolvedTree = resolvedTree
@@ -108,7 +108,7 @@ package struct FrameArtifacts: Equatable, Sendable {
     self.rasterSurface = rasterSurface
     self.presentationDamage = presentationDamage
     self.drawnIdentities = drawnIdentities
-    self.commitPlan = commitPlan
+    self.commitEffects = commitEffects
     self.diagnostics = diagnostics
     committedScrollRoutes = nil
     committedScrollTranslation = nil
@@ -125,6 +125,6 @@ extension FrameArtifacts {
       && lhs.rasterSurface == rhs.rasterSurface
       && lhs.presentationDamage == rhs.presentationDamage
       && lhs.drawnIdentities == rhs.drawnIdentities
-      && lhs.commitPlan == rhs.commitPlan
+      && lhs.commitEffects == rhs.commitEffects
   }
 }

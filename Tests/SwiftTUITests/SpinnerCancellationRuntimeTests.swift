@@ -85,7 +85,7 @@ private final class SpinnerCancellationHarness {
     let snapshot = render()
     #expect(snapshot.rasterSurface.lines.first == "A")
     #expect(invalidator.requests.isEmpty)
-    let starts = snapshot.commitPlan.lifecycle.filter {
+    let starts = snapshot.commitEffects.lifecycle.filter {
       if case .taskStart = $0.operation { return true }
       return false
     }
@@ -101,9 +101,11 @@ private final class SpinnerCancellationHarness {
     // TaskRunner inherits this task-local dependency into the registered
     // Spinner operation; no replacement operation stands in for the view.
     var task: Task<Void, Never>?
-    SpinnerTaskClock.withSleep(.init { duration in
-      try await sleeper.suspendTick(duration: duration)
-    }) {
+    SpinnerTaskClock.withSleep(
+      .init { duration in
+        try await sleeper.suspendTick(duration: duration)
+      }
+    ) {
       task = runner.start(viewNodeID: nodeID, identity: entry.identity, registration: registration)
     }
     return try #require(task)

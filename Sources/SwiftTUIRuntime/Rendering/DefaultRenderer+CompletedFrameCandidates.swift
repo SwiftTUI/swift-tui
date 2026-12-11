@@ -132,14 +132,14 @@ extension DefaultRenderer {
       capturedSubviewArchiveRefreshes: candidate.capturedSubviewArchiveRefreshes,
       preview: (
         lifecyclePlan: candidate.previewLifecyclePlan,
-        commitPlan: candidate.previewArtifacts.commitPlan
+        commitEffects: candidate.previewArtifacts.commitEffects
       )
     )
     let artifacts = CommittedFrameArtifactBuilder.makeCompletedFrameArtifacts(
       draft: candidate.draft,
       tailOutput: candidate.tailOutput,
       resolved: candidate.resolved,
-      commit: effects.commitPlan,
+      commit: effects.commitEffects,
       commitDuration: effects.commitDuration,
       workerTimings: candidate.workerTimings,
       runtimeRegistrationDiagnostics: effects.runtimeRegistrationDiagnostics
@@ -155,12 +155,12 @@ extension DefaultRenderer {
   }
 
   /// Commits a frame's graph and registration effects and produces its
-  /// commit plan.
+  /// commit effects.
   ///
   /// When `preview` is supplied (the async ordered-commit path), the
-  /// lifecycle plan and commit plan computed for the drop-eligibility
+  /// lifecycle plan and commit effects computed for the drop-eligibility
   /// preview are reused instead of recomputed: nothing runs on the main
-  /// actor between preview and commit, `CommitPlanner.plan` is a pure
+  /// actor between preview and commit, `CommitEffectsBuilder.plan` is a pure
   /// function of inputs that are identical across the two calls, and
   /// `finalizeFrame` DEBUG-asserts the previewed lifecycle plan against a
   /// recompute (F61). The one-shot/sync path passes no preview and plans
@@ -174,7 +174,7 @@ extension DefaultRenderer {
     workerCustomLayoutCacheUpdates: [WorkerCustomLayoutCacheUpdate],
     dormantTabArchiveRefreshes: [DormantTabArchiveCommitRefresh] = [],
     capturedSubviewArchiveRefreshes: [CapturedSubviewArchiveCommitRefresh]? = nil,
-    preview: (lifecyclePlan: ViewGraphFrameLifecycleEventPlan, commitPlan: CommitPlan)? = nil
+    preview: (lifecyclePlan: ViewGraphFrameLifecycleEventPlan, commitEffects: CommitEffects)? = nil
   ) -> CommittedFrameEffects {
     var runtimeRegistrationDiagnostics = RuntimeRegistrationDiagnostics()
     let (commit, commitDuration) = measurePhase(clock: draft.clock) {
@@ -195,9 +195,9 @@ extension DefaultRenderer {
       )
       runtimeRegistrationDiagnostics = commitFrameHeadDraftEffects(draft)
       if let preview {
-        return preview.commitPlan
+        return preview.commitEffects
       }
-      return commitPlanner.plan(
+      return commitEffectsBuilder.build(
         semantics: semantics,
         transaction: draft.frameContext.transaction,
         lifecycleEvents: lifecycleEvents
@@ -217,7 +217,7 @@ extension DefaultRenderer {
       )
     }
     return CommittedFrameEffects(
-      commitPlan: commit,
+      commitEffects: commit,
       commitDuration: commitDuration,
       runtimeRegistrationDiagnostics: runtimeRegistrationDiagnostics
     )
@@ -285,7 +285,7 @@ extension DefaultRenderer {
     tailOutput: AsyncFrameTailDraftOutput,
     canonicalResolved: ResolvedNode
   ) -> (
-    commit: CommitPlan, lifecyclePlan: ViewGraphFrameLifecycleEventPlan, duration: Duration
+    commit: CommitEffects, lifecyclePlan: ViewGraphFrameLifecycleEventPlan, duration: Duration
   ) {
     let tail = tailOutput.tail
     draft.transaction.materializePreparedState()
@@ -299,7 +299,7 @@ extension DefaultRenderer {
         resolved: canonicalResolved,
         placed: tail.placed.viewportVisibilitySummary
       )
-      let commit = commitPlanner.plan(
+      let commit = commitEffectsBuilder.build(
         semantics: tail.semantics,
         transaction: draft.frameContext.transaction,
         lifecycleEvents: lifecyclePlan.events

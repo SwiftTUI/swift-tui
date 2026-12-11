@@ -399,7 +399,7 @@ extension RunLoop {
     reportNewSoundnessProbeViolations()
     mergeLifecycleCarryForward(
       convergence.lifecycleCarryForward,
-      into: &artifacts.commitPlan.lifecycle
+      into: &artifacts.commitEffects.lifecycle
     )
     appendPendingAccessibilityAnnouncements(to: &artifacts)
     accessibilityTargetLifetimes.stamp(&artifacts.semanticSnapshot)
@@ -435,7 +435,7 @@ extension RunLoop {
       // the focus re-render removed resolves from the planning pass's
       // registrations (STUI-1298).
       lifecycleCoordinator.applyCommittedFrame(
-        plan: artifacts.commitPlan,
+        plan: artifacts.commitEffects,
         currentLifecycleRegistry: localLifecycleRegistry,
         currentTaskRegistry: localTaskRegistry,
         carriedEntryCount: convergence.lifecycleCarryForward.count

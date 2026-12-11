@@ -15,8 +15,8 @@ struct RuntimeRenderPipelineTests {
       pipeline.stageOrder == [
         .head,
         .animationInjection,
-        .latePreferenceReconciliation,
-        .fusedFrameTail,
+        .layout,
+        .raster,
         .commit,
       ])
   }
@@ -32,10 +32,10 @@ struct RuntimeRenderPipelineTests {
 @MainActor
 @Suite
 struct AsyncRenderStageWalkTests {
-  @Test("a frame finished at reconciliation skips the tail and commit")
+  @Test("a frame finished at layout skips raster and commit")
   func finishingAtReconciliationSkipsRemainingStages() async {
-    // The cancelled-before-start shape, in the abstract: the reconciliation
-    // stage reports a terminal outcome, so no later stage may run. Before the
+    // The cancelled-before-start shape, in the abstract: the layout stage
+    // reports a terminal outcome, so no later stage may run. Before the
     // executors were unified this leg existed only on the cancellable path and
     // had no test at all.
     let renderer = DefaultRenderer()
@@ -51,15 +51,15 @@ struct AsyncRenderStageWalkTests {
       handlers: AsyncRenderStageHandlers<Int, String>(
         animationInjection: { $0 },
         commitElidedFrameIfOffscreen: { _ in false },
-        latePreferenceReconciliation: { _ in .finished("cancelled-before-start") },
-        fusedFrameTail: { _, _ in
-          reached.fusedFrameTail = true
-          Issue.record("fusedFrameTail ran after the frame finished at reconciliation")
-          fatalError("unreachable: a finished frame must skip the fused frame tail")
+        layout: { _ in .finished("cancelled-before-start") },
+        raster: { _, _ in
+          reached.raster = true
+          Issue.record("raster ran after the frame finished at layout")
+          fatalError("unreachable: a finished frame must skip the raster stage")
         },
         commit: { _, _ in
           reached.commit = true
-          Issue.record("commit ran after the frame finished at reconciliation")
+          Issue.record("commit ran after the frame finished at layout")
           fatalError("unreachable: a finished frame must skip commit")
         }
       )
@@ -71,13 +71,13 @@ struct AsyncRenderStageWalkTests {
       return
     }
     #expect(outcome == "cancelled-before-start")
-    #expect(!reached.fusedFrameTail)
+    #expect(!reached.raster)
     #expect(!reached.commit)
 
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
   }
 
-  @Test("elision after animation injection skips reconciliation onward")
+  @Test("elision after animation injection skips layout onward")
   func elisionSkipsRemainingStages() async {
     // The same short-circuit the concrete paths rely on, asserted against the
     // shared walk rather than one path's handlers.
@@ -94,15 +94,15 @@ struct AsyncRenderStageWalkTests {
       handlers: AsyncRenderStageHandlers<Int, String>(
         animationInjection: { $0 },
         commitElidedFrameIfOffscreen: { _ in true },
-        latePreferenceReconciliation: { _ in
+        layout: { _ in
           reached.latePreference = true
-          Issue.record("latePreferenceReconciliation ran for an elided frame")
-          fatalError("unreachable: an elided frame must skip reconciliation")
+          Issue.record("layout ran for an elided frame")
+          fatalError("unreachable: an elided frame must skip layout")
         },
-        fusedFrameTail: { _, _ in
-          reached.fusedFrameTail = true
-          Issue.record("fusedFrameTail ran for an elided frame")
-          fatalError("unreachable: an elided frame must skip the fused frame tail")
+        raster: { _, _ in
+          reached.raster = true
+          Issue.record("raster ran for an elided frame")
+          fatalError("unreachable: an elided frame must skip the raster stage")
         },
         commit: { _, _ in
           reached.commit = true
@@ -118,7 +118,7 @@ struct AsyncRenderStageWalkTests {
       return
     }
     #expect(!reached.latePreference)
-    #expect(!reached.fusedFrameTail)
+    #expect(!reached.raster)
     #expect(!reached.commit)
 
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
@@ -142,9 +142,9 @@ struct AsyncRenderStageWalkTests {
       handlers: AsyncRenderStageHandlers<Int, String>(
         animationInjection: { $0 },
         commitElidedFrameIfOffscreen: { _ in true },
-        latePreferenceReconciliation: { _ in .finished("should not be reached") },
-        fusedFrameTail: { _, _ in
-          fatalError("unreachable: an elided frame must skip the fused frame tail")
+        layout: { _ in .finished("should not be reached") },
+        raster: { _, _ in
+          fatalError("unreachable: an elided frame must skip the raster stage")
         },
         commit: { _, _ in
           fatalError("unreachable: an elided frame must skip commit")
@@ -164,6 +164,6 @@ struct AsyncRenderStageWalkTests {
 
 private final class StageWalkReachFlags {
   var latePreference = false
-  var fusedFrameTail = false
+  var raster = false
   var commit = false
 }

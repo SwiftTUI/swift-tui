@@ -326,7 +326,7 @@ private func lifecycleOperations(
   for identity: Identity,
   in artifacts: RenderSnapshot
 ) -> [LifecycleCommitOperation] {
-  artifacts.commitPlan.lifecycle
+  artifacts.commitEffects.lifecycle
     .filter { $0.identity == identity }
     .map(\.operation)
 }

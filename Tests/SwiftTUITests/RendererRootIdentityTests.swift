@@ -25,7 +25,7 @@ struct RendererRootIdentityTests {
 
     let initial = renderer.render(seed(1), context: first, proposal: proposal)
     let oldLeaf = try #require(
-      initial.commitPlan.lifecycle.first {
+      initial.commitEffects.lifecycle.first {
         if case .appear = $0.operation { return true }
         return false
       }?.identity)
@@ -42,7 +42,7 @@ struct RendererRootIdentityTests {
     let switched = await renderer.renderAsync(seed(3), context: second, proposal: proposal)
     #expect(switched.rasterSurface.lines.contains { $0.contains("seed 3") })
     #expect(
-      switched.commitPlan.lifecycle.contains {
+      switched.commitEffects.lifecycle.contains {
         guard $0.identity == oldLeaf, case .disappear = $0.operation else { return false }
         return true
       })

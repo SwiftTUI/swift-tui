@@ -20,15 +20,15 @@ enum CompletedFrameCandidateResolution {
 
 /// Side effects produced by committing a frame's effects.
 struct CommittedFrameEffects {
-  var commitPlan: CommitPlan
+  var commitEffects: CommitEffects
   var commitDuration: Duration
   var runtimeRegistrationDiagnostics: RuntimeRegistrationDiagnostics
 }
 
-/// Pairs a candidate's previewed commit plan with the plan actually committed,
+/// Pairs a candidate's previewed commit effects with the effects actually committed,
 /// so tests can assert the preview matched the commit.
-package struct CompletedFrameCandidateCommitPlanComparison {
-  package var previewCommit: CommitPlan
-  package var committedCommit: CommitPlan
+package struct CompletedFrameCandidateCommitEffectsComparison {
+  package var previewCommit: CommitEffects
+  package var committedCommit: CommitEffects
   package var committedArtifacts: FrameArtifacts
 }

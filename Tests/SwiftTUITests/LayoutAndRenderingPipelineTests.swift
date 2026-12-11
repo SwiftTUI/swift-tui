@@ -67,7 +67,7 @@ struct LayoutAndRenderingPipelineTests {
     #expect(verticalSpacer.measuredSize == .init(width: 0, height: 8))
   }
 
-  @Test("default renderer builds geometry, semantics, draw tree, raster output, and commit plan")
+  @Test("default renderer builds geometry, semantics, draw tree, raster output, and commit effects")
   func defaultRendererBuildsEndToEndArtifacts() {
     let root = VStack(alignment: .leading, spacing: 1) {
       Text("Hello")
@@ -90,9 +90,9 @@ struct LayoutAndRenderingPipelineTests {
         .pairsIgnoringOwner(with: testRoute("Root", "VStack[1]")))
     #expect(artifacts.drawTree.children.count == 2)
     #expect(artifacts.rasterSurface.lines == ["Hello", "", "Tap"])
-    #expect(artifacts.commitPlan.handlerInstallations.count == 1)
+    #expect(artifacts.commitEffects.handlerInstallations.count == 1)
     #expect(
-      artifacts.commitPlan.handlerInstallations.first?.handlerID
+      artifacts.commitEffects.handlerInstallations.first?.handlerID
         .pairsIgnoringOwner(with: testRoute("Root", "VStack[1]")) == true)
   }
 
@@ -176,7 +176,7 @@ struct LayoutAndRenderingPipelineTests {
     #expect(focusRegion.rect == .init(origin: .init(x: 2, y: 1), size: .init(width: 3, height: 1)))
   }
 
-  @Test("render registers lifecycle work in the commit plan without executing it during resolve")
+  @Test("render registers lifecycle work in the commit effects without executing it during resolve")
   func renderRegistersLifecycleWorkWithoutExecutingItDuringResolve() async throws {
     final class CounterBox: Sendable {
       private struct State: Sendable {
@@ -224,18 +224,18 @@ struct LayoutAndRenderingPipelineTests {
     #expect(counters.disappearCount == 0)
     #expect(counters.taskCount == 0)
     #expect(
-      artifacts.commitPlan.lifecycle.map(\.identity) == [
+      artifacts.commitEffects.lifecycle.map(\.identity) == [
         testIdentity("Root"),
         testIdentity("Root"),
       ])
     let taskRegistration = try #require(taskRegistry.registration(for: testIdentity("Root")))
     #expect(
-      artifacts.commitPlan.lifecycle.map(\.operation.handlerLabels) == [
+      artifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
         .appear(handlerIDs: ["Root#appear[0]"]),
         .taskStart(taskRegistration.descriptor),
       ]
     )
-    #expect(artifacts.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [false, true])
+    #expect(artifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [false, true])
     #expect(lifecycleRegistry.appearHandler(for: "Root#appear[0]") != nil)
     #expect(lifecycleRegistry.disappearHandler(for: "Root#disappear[0]") != nil)
 

@@ -284,8 +284,8 @@ extension ResolvedNode {
   /// other field must match exactly, recursing into children. This is the
   /// sound oracle for memoization, vs the stricter `==` used elsewhere.
   package func memoReuseEquivalent(to other: ResolvedNode) -> Bool {
-    // Heap-backed traversal: this runs on the resolve leg of the fused frame
-    // tail (`ViewFoundation`'s memo gate), on the same small worker stack that
+    // Heap-backed traversal: this runs on the resolve leg of the frame tail
+    // (`ViewFoundation`'s memo gate), on the same small worker stack that
     // overflowed `isEquivalentForMeasurement` in production.
     var pending: [(ResolvedNode, ResolvedNode)] = [(self, other)]
     while let (lhs, rhs) = pending.popLast() {

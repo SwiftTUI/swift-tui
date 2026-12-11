@@ -27,12 +27,12 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
   var frameTailRenderer: FrameTailRenderer
   var latePreferenceReconciliationPolicy: LatePreferenceReconciliationPolicy
 
-  /// Shared fused-frame-tail head: captures the baseline placed tree for the
+  /// Shared head of the raster stage: captures the baseline placed tree for the
   /// animation controller and snapshots any pending placed-level animation
   /// overlays.
   ///
-  /// Both the synchronous (`renderFusedFrameTail`) and asynchronous
-  /// (`renderFrameTailRasterStage`) tail strategies run exactly this work before
+  /// Both the synchronous (`renderRasterStage`) and asynchronous
+  /// (`renderRasterStageAsync`) tail strategies run exactly this work before
   /// they diverge: the sync path calls `renderRaster`, and the async path calls
   /// `renderRasterAsync`.
   ///
@@ -70,7 +70,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
   }
 
   @MainActor
-  func renderFusedFrameTail(
+  func renderRasterStage(
     draft: FrameHeadDraft,
     reconciledTailLayout: ReconciledFrameTailLayout
   ) -> FrameTailOutput {
@@ -206,7 +206,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
     guard case .output(let layoutStage, _) = layoutResult else {
       preconditionFailure("Non-cancellable frame tail unexpectedly cancelled.")
     }
-    return await renderFrameTailRasterStage(
+    return await renderRasterStageAsync(
       draft: draft,
       layoutStage: layoutStage
     )
@@ -283,7 +283,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
   }
 
   @MainActor
-  func renderFrameTailRasterStage(
+  func renderRasterStageAsync(
     draft: FrameHeadDraft,
     layoutStage: AsyncFrameTailLayoutStageOutput,
     completionToken: FrameTailJobCancellationToken? = nil

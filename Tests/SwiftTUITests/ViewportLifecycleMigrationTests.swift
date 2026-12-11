@@ -38,7 +38,7 @@ struct ViewportLifecycleMigrationTests {
           view, context: context, proposal: proposal, frameInstant: instant)
         : renderer.renderArtifacts(
           view, context: context, proposal: proposal, frameInstant: instant)
-      let events = Set(frame.commitPlan.lifecycle.map(\.identity))
+      let events = Set(frame.commitEffects.lifecycle.map(\.identity))
       if shown {
         rowOwners = events
         #expect(!rowOwners.isEmpty)

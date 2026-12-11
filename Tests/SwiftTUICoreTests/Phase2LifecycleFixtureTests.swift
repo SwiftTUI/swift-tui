@@ -30,7 +30,7 @@ struct Phase2LifecycleFixtureTests {
       )
     )
 
-    let plan = fixture.commitPlan()
+    let plan = fixture.commitEffects()
 
     #expect(
       plan.lifecycle.map(\.identity) == [
@@ -77,7 +77,7 @@ struct Phase2LifecycleFixtureTests {
       )
     )
 
-    let plan = fixture.commitPlan()
+    let plan = fixture.commitEffects()
 
     #expect(
       plan.lifecycle.map(\.identity) == [

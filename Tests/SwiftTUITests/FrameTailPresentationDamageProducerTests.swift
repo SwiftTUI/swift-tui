@@ -244,7 +244,7 @@ struct FrameTailPresentationDamageProducerTests {
       rasterSurface: .init(),
       presentationDamage: nil,
       drawnIdentities: [],
-      commitPlan: .init()
+      commitEffects: .init()
     )
   }
 

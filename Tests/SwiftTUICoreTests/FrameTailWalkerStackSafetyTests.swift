@@ -5,7 +5,7 @@ import Testing
 @_spi(Testing) @testable import SwiftTUICore
 @testable import SwiftTUIGraph
 
-/// D72: every tree walker reachable from the fused frame tail completes on a
+/// D72: every tree walker reachable from the frame tail completes on a
 /// worker-sized stack.
 ///
 /// The tail runs on plain `DispatchQueue` workers, whose threads carry the

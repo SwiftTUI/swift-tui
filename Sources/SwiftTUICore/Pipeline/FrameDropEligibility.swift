@@ -170,7 +170,7 @@ package struct FrameDropEligibility: Equatable, Sendable {
       impact.formUnion(CompletedFrameImpact(blocker: blocker))
     }
 
-    for category in artifacts.commitPlan.effectCategories {
+    for category in artifacts.commitEffects.effectCategories {
       if category == .handlerInstallations,
         candidate.redundantHandlerInstallationsAreVisualOnly
       {

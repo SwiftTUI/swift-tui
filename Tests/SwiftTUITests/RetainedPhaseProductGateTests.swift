@@ -35,7 +35,7 @@ struct RetainedPhaseProductGateTests {
       semanticSnapshot: .init(),
       drawTree: draw,
       rasterSurface: .init(),
-      commitPlan: CommitPlan(
+      commitEffects: CommitEffects(
         transaction: .init(),
         semanticSnapshot: .init(),
         lifecycle: [],

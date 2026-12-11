@@ -3666,7 +3666,7 @@ struct AsyncFrameTailRenderingTests {
       commandRegistry.keyCommand(at: commandScope, matching: draftBinding)?.isEnabled == false)
   }
 
-  @Test("previewed commit plan equals the committed plan for a completed async frame")
+  @Test("previewed commit effects equal the committed effects for a completed async frame")
   func previewCommitEqualsRealCommit() async {
     let rootIdentity = testIdentity("AsyncPreviewCommitEquivalenceRoot")
     let proposal = ProposedSize(width: 32, height: 6)
@@ -3698,7 +3698,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(!comparison.committedCommit.lifecycle.isEmpty)
     #expect(comparison.previewCommit == comparison.committedCommit)
-    #expect(comparison.committedArtifacts.commitPlan == comparison.committedCommit)
+    #expect(comparison.committedArtifacts.commitEffects == comparison.committedCommit)
   }
 
   @Test("empty visual-only reconciliation discards completed tail without commit")

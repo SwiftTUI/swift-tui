@@ -54,8 +54,8 @@ struct RenderPipelineStructureTests {
       RuntimeRenderStageName.orderedComposition == [
         .head,
         .animationInjection,
-        .latePreferenceReconciliation,
-        .fusedFrameTail,
+        .layout,
+        .raster,
         .commit,
       ])
     // `RuntimeRenderPipeline` has a single, parameterless initializer: the only
@@ -109,7 +109,7 @@ struct RenderPipelineStructureTests {
     ].joined(separator: "\n")
 
     #expect(combinedSource.contains("renderFrameTailLayoutStage("))
-    #expect(combinedSource.contains("renderFrameTailRasterStage("))
+    #expect(combinedSource.contains("renderRasterStageAsync("))
     #expect(combinedSource.contains("resolveCompletedFrameCandidate("))
     #expect(!combinedSource.contains("renderFrameTailAsync("))
     #expect(!combinedSource.contains("renderAsyncFrameTailLayoutStage("))

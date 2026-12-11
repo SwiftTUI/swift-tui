@@ -38,7 +38,7 @@ struct OffscreenFrameElisionRuntimeTests {
       rasterSurface: .init(),
       presentationDamage: nil,
       drawnIdentities: expected,
-      commitPlan: CommitPlan(
+      commitEffects: CommitEffects(
         transaction: .init(), semanticSnapshot: .init(), lifecycle: [], handlerInstallations: []),
       diagnostics: .init()
     )
@@ -536,10 +536,10 @@ struct OffscreenFrameElisionRuntimeTests {
   // MARK: - Executor short-circuit
 
   /// When `commitElidedFrameIfOffscreen` fires right after animation injection, the
-  /// synchronous one-shot executor must skip every remaining stage —
-  /// late-preference reconciliation, the fused frame tail, and commit — and
-  /// return ``RenderExecutionResult/elided``. The tail/commit handlers flip a
-  /// flag if they are ever reached; the flag must stay clear.
+  /// synchronous one-shot executor must skip every remaining stage — layout,
+  /// raster, and commit — and return ``RenderExecutionResult/elided``. The
+  /// raster and commit handlers flip a flag if they are ever reached; the flag
+  /// must stay clear.
   @Test("renderOneShot short-circuits the tail and commit when the gate fires")
   func renderOneShotShortCircuitsTailAndCommitWhenGateFires() throws {
     let renderer = DefaultRenderer()
@@ -555,15 +555,15 @@ struct OffscreenFrameElisionRuntimeTests {
       handlers: OneShotRenderStageHandlers(
         animationInjection: { $0 },
         commitElidedFrameIfOffscreen: { _ in true },
-        latePreferenceReconciliation: { _ in
+        layout: { _ in
           reached.latePreference = true
-          Issue.record("latePreferenceReconciliation ran for an elided one-shot frame")
-          fatalError("unreachable: elided frame must skip late-preference reconciliation")
+          Issue.record("layout ran for an elided one-shot frame")
+          fatalError("unreachable: elided frame must skip layout")
         },
-        fusedFrameTail: { _, _ in
-          reached.fusedFrameTail = true
-          Issue.record("fusedFrameTail ran for an elided one-shot frame")
-          fatalError("unreachable: elided frame must skip the fused frame tail")
+        raster: { _, _ in
+          reached.raster = true
+          Issue.record("raster ran for an elided one-shot frame")
+          fatalError("unreachable: elided frame must skip the raster stage")
         },
         commit: { _, _, _ in
           reached.commit = true
@@ -578,7 +578,7 @@ struct OffscreenFrameElisionRuntimeTests {
       return
     }
     #expect(!reached.latePreference)
-    #expect(!reached.fusedFrameTail)
+    #expect(!reached.raster)
     #expect(!reached.commit)
 
     // Tidy up the prepared head: the synthetic handlers never ran the reduced
@@ -602,15 +602,15 @@ struct OffscreenFrameElisionRuntimeTests {
       handlers: AsyncRenderStageHandlers<AsyncFrameTailLayoutStageOutput, FrameArtifacts>(
         animationInjection: { $0 },
         commitElidedFrameIfOffscreen: { _ in true },
-        latePreferenceReconciliation: { _ in
+        layout: { _ in
           reached.latePreference = true
-          Issue.record("latePreferenceReconciliation ran for an elided async frame")
-          fatalError("unreachable: elided frame must skip late-preference reconciliation")
+          Issue.record("layout ran for an elided async frame")
+          fatalError("unreachable: elided frame must skip layout")
         },
-        fusedFrameTail: { _, _ in
-          reached.fusedFrameTail = true
-          Issue.record("fusedFrameTail ran for an elided async frame")
-          fatalError("unreachable: elided frame must skip the fused frame tail")
+        raster: { _, _ in
+          reached.raster = true
+          Issue.record("raster ran for an elided async frame")
+          fatalError("unreachable: elided frame must skip the raster stage")
         },
         commit: { _, _ in
           reached.commit = true
@@ -625,7 +625,7 @@ struct OffscreenFrameElisionRuntimeTests {
       return
     }
     #expect(!reached.latePreference)
-    #expect(!reached.fusedFrameTail)
+    #expect(!reached.raster)
     #expect(!reached.commit)
 
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
@@ -1867,7 +1867,7 @@ private func makeStoredArtifacts(
     rasterSurface: .init(),
     presentationDamage: nil,
     drawnIdentities: [],
-    commitPlan: CommitPlan(
+    commitEffects: CommitEffects(
       transaction: .init(), semanticSnapshot: semantics, lifecycle: [], handlerInstallations: []),
     diagnostics: .init()
   )
@@ -1909,7 +1909,7 @@ private final class SteppingReadinessClock {
 @MainActor
 private final class StageReachFlags {
   var latePreference = false
-  var fusedFrameTail = false
+  var raster = false
   var commit = false
 }
 

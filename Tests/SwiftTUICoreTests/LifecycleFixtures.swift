@@ -21,14 +21,14 @@ struct LifecycleDiffFixture: Sendable {
     self.transaction = transaction
   }
 
-  func commitPlan(
-    planner: CommitPlanner = .init()
-  ) -> CommitPlan {
+  func commitEffects(
+    builder: CommitEffectsBuilder = .init()
+  ) -> CommitEffects {
     let graph = ViewGraph()
     _ = graph.applySnapshot(previous)
     let lifecycleEvents = graph.applySnapshot(next)
 
-    return planner.plan(
+    return builder.build(
       semantics: semantics,
       transaction: transaction,
       lifecycleEvents: lifecycleEvents
@@ -74,14 +74,14 @@ func assertLifecycleDiff(
   expectedLifecycle: [LifecycleCommitEntry],
   semantics: SemanticSnapshot = .init(),
   transaction: TransactionSnapshot = .init(),
-  planner: CommitPlanner = .init()
+  builder: CommitEffectsBuilder = .init()
 ) {
   let plan = LifecycleDiffFixture(
     previous: previous,
     next: next,
     semantics: semantics,
     transaction: transaction
-  ).commitPlan(planner: planner)
+  ).commitEffects(builder: builder)
 
   #expect(plan.lifecycle == expectedLifecycle)
 }

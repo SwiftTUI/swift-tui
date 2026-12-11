@@ -387,8 +387,8 @@ These migration-era APIs are no longer public:
 - The old public styling shims — `EnvironmentValues.theme` and the string-based
   `foregroundStyle`/`backgroundStyle`/`borderStyle` helpers.
 - Render-pipeline implementation IR — `Resolver`, `ResolvedNode`,
-  `MeasuredNode`, `PlacedNode`, `DrawNode`, `FrameArtifacts`, `CommitPlan`,
-  `CommitPlanner`, `LayoutEngine`, `SemanticExtractor`, `DrawExtractor`,
+  `MeasuredNode`, `PlacedNode`, `DrawNode`, `FrameArtifacts`, `CommitEffects`,
+  `CommitEffectsBuilder`, `LayoutEngine`, `SemanticExtractor`, `DrawExtractor`,
   `Rasterizer`, `SnapshotRenderer`, and `FrameDropEligibility`. The public
   one-shot renderer result is `RenderSnapshot`. Public diagnostics use
   `FrameDropBlocker` for completed-frame drop blocker vocabulary.

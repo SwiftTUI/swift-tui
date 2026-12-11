@@ -145,7 +145,7 @@ package final class FrameHeadTransaction {
   ///
   /// Same single commit body as ``commit()``, with the elided-frame timing
   /// recorder measuring the two heavyweight steps. Precondition: the caller
-  /// must NOT run finalizeFrame/commitPlanner/present afterward.
+  /// must NOT run finalizeFrame/commitEffectsBuilder/present afterward.
   package func commitElided() -> RuntimeRegistrationDiagnostics {
     commitSubDrafts(measuringWith: elidedFrameTimingRecorder)
   }

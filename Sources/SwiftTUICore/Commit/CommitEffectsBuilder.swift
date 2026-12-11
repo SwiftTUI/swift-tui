@@ -1,18 +1,18 @@
-/// Produces a runtime-facing commit plan from resolved structure and semantics.
-package struct CommitPlanner {
+/// Builds the runtime-facing commit effects from resolved structure and semantics.
+package struct CommitEffectsBuilder {
   package init() {}
 
-  /// Plans lifecycle and handler-installation work for a frame.
-  package func plan(
+  /// Builds the lifecycle and handler-installation work of a frame.
+  package func build(
     semantics: SemanticSnapshot,
     transaction: TransactionSnapshot = .init(),
     lifecycleEvents: [LifecycleEvent] = []
-  ) -> CommitPlan {
+  ) -> CommitEffects {
     let lifecycle = lifecycleEvents.map(lifecycleCommitEntry)
     let handlerInstallations = semantics.interactionRegions.map {
       HandlerInstallation(handlerID: $0.routeID)
     }
-    return CommitPlan(
+    return CommitEffects(
       transaction: transaction,
       semanticSnapshot: semantics,
       lifecycle: lifecycle,

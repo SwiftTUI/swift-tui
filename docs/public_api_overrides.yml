@@ -1001,8 +1001,8 @@ classifications:
     - SwiftTUIViews.PlainPickerStyle
     - SwiftTUIViews.Resolver
     - SwiftTUICore.ChildAllocation
-    - SwiftTUICore.CommitPlan
-    - SwiftTUICore.CommitPlanner
+    - SwiftTUICore.CommitEffects
+    - SwiftTUICore.CommitEffectsBuilder
     - SwiftTUICore.ContainerAllocationSnapshot
     - SwiftTUICore.CustomLayoutHandle
     - SwiftTUICore.CustomLayoutProxy

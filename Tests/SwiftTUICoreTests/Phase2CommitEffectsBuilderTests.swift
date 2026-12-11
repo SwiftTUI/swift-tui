@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 @Suite
-struct Phase2CommitPlannerTests {
+struct Phase2CommitEffectsBuilderTests {
   @Test("new lifecycle owner emits appear and task start deltas")
   func newLifecycleOwnerEmitsAppearAndTaskStart() {
     let task = TaskDescriptor(id: "load", priority: .medium)
@@ -52,7 +52,7 @@ struct Phase2CommitPlannerTests {
     let graph = ViewGraph()
     _ = graph.applySnapshot(tree)
     let lifecycleEvents = graph.applySnapshot(tree)
-    let plan = CommitPlanner().plan(
+    let plan = CommitEffectsBuilder().build(
       semantics: .init(),
       lifecycleEvents: lifecycleEvents
     )
@@ -287,7 +287,7 @@ struct Phase2CommitPlannerTests {
       resolved,
       placed: placed.viewportVisibilitySummary
     )
-    let plan = CommitPlanner().plan(
+    let plan = CommitEffectsBuilder().build(
       semantics: .init(),
       lifecycleEvents: lifecycleEvents
     )
@@ -321,14 +321,14 @@ struct Phase2CommitPlannerTests {
     from previous: ResolvedNode,
     to next: ResolvedNode,
     placed: PlacedNode? = nil
-  ) -> CommitPlan {
+  ) -> CommitEffects {
     let graph = ViewGraph()
     _ = graph.applySnapshot(previous)
     let lifecycleEvents = graph.applySnapshot(
       next,
       placed: placed?.viewportVisibilitySummary
     )
-    return CommitPlanner().plan(
+    return CommitEffectsBuilder().build(
       semantics: .init(),
       lifecycleEvents: lifecycleEvents
     )

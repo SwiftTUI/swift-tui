@@ -224,7 +224,7 @@ the owning module remains unchanged.
   signal rather than a direct measure of main-actor CPU occupancy.
 - **`SwiftTUICore`** — the render engine. Consumes the graph's immutable
   `ResolvedNode` snapshots. It runs measure, place, the semantic and draw
-  extractors, the rasterizer, and the commit planner. It also runs the text/image
+  extractors, the rasterizer, and the commit effects builder. It also runs the text/image
   content engine, style *resolution*, focus tracking, and frame-drop/elision
   policy. The one sanctioned back-edge from render to graph is the
   layout-dependent-content realization callback (the GeometryReader analog).
@@ -691,12 +691,12 @@ as `PNG.Image` continue to resolve against the enum without changes.
 A frame is built by running an authored view tree through **seven typed
 phases** (`resolve → measure → place → semantics → draw → raster → commit`).
 Each phase produces a distinct package-owned product (`ResolvedNode`, `MeasuredNode`,
-`PlacedNode`, `SemanticSnapshot`, `DrawNode`, `RasterSurface`, `CommitPlan`).
+`PlacedNode`, `SemanticSnapshot`, `DrawNode`, `RasterSurface`, `CommitEffects`).
 The public one-shot renderer returns a `RenderSnapshot`. It exposes the
 committed raster, semantic snapshot, presentation damage, and diagnostics. The
 intermediate phase IR remains package-only.
 The runtime drives these phases through a small **stage pipeline**
-(`head → animationInjection → latePreferenceReconciliation → fusedFrameTail →
+(`head → animationInjection → layout → raster →
 commit`) that decides what runs on the main actor versus a frame-tail worker.
 
 The first frame takes two render passes when the tree has a region that can
@@ -910,7 +910,7 @@ uses honest isolation or `Synchronization` primitives.
 
 - **Phase product** — the package-only typed value that a pipeline phase emits
   (`ResolvedNode`, `MeasuredNode`, `PlacedNode`, `SemanticSnapshot`, `DrawNode`,
-  `RasterSurface`, `CommitPlan`). All seven are gathered on package-only
+  `RasterSurface`, `CommitEffects`). All seven are gathered on package-only
   `FrameArtifacts`. Public snapshot and host code consumes `RenderSnapshot`,
   `RasterSurface`, `SemanticSnapshot`, or `SemanticHostFrame`.
 - **Resolve** — turning an authored `View` tree into a `ResolvedNode` graph
@@ -919,7 +919,10 @@ uses honest isolation or `Synchronization` primitives.
 - **Frame tail** — the off-main portion of a frame: measure through raster.
 - **Frame head** — the on-main portion that resolves the tree and stages
   side effects before the tail runs.
-- **Commit** — applying a finished frame's `CommitPlan` to a host surface.
+- **Commit** — the renderer's last stage. It commits the frame to the graph and
+  builds the frame's `CommitEffects`: the lifecycle and handler-installation
+  work that the run loop applies, with the semantic snapshot. It writes nothing
+  to a host. The run loop presents a frame in a separate step.
 - **Cell space** — the integer terminal grid (`CellPoint`, `CellSize`,
   `CellRect`).
 - **Continuous cell space** — fractional coordinates over that grid (`Point`,

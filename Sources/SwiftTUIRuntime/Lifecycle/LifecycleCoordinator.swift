@@ -23,8 +23,8 @@ package final class LifecycleCoordinator {
   package private(set) var taskStartSnapshotFallbackCount = 0
 
   /// Cumulative count of committed `.taskStart` entries dropped because the
-  /// registration or view-node lookup failed at commit time. The commit plan
-  /// only carries `.taskStart` for work the graph decided must run, so every
+  /// registration or view-node lookup failed at commit time. The commit effects
+  /// only carry `.taskStart` for work the graph decided must run, so every
   /// skip here is a `.task` that silently never started — the failure mode
   /// behind the entity-rebind bug (docs/plans/2026-07-01-002, "START-SKIP
   /// hasReg=false"). Read by tests as a zero-oracle.
@@ -48,7 +48,7 @@ package final class LifecycleCoordinator {
 
   /// Cumulative counts of committed appear/disappear/change handler IDs whose
   /// lookup failed at commit time (F163). Mirrors ``taskStartSkipCount``: the
-  /// commit plan only carries handler IDs the graph decided must fire, so
+  /// commit effects only carry handler IDs the graph decided must fire, so
   /// every miss is a committed lifecycle callback that silently never ran —
   /// the same publication-loss class the task path instruments. Read by tests
   /// as zero-oracles. Every skip is counted and reported; if a benign class
@@ -90,7 +90,7 @@ package final class LifecycleCoordinator {
     self.assertsOnTaskStartSkip = assertsOnTaskStartSkip
   }
 
-  /// Creates a coordinator for tests that drive commit plans directly, with
+  /// Creates a coordinator for tests that drive commit effects directly, with
   /// explicit control over the DEBUG start-skip assertion.
   package convenience init(assertsOnTaskStartSkip: Bool) {
     self.init(taskRunner: .init(), assertsOnTaskStartSkip: assertsOnTaskStartSkip)
@@ -101,7 +101,7 @@ package final class LifecycleCoordinator {
   /// ``RuntimeIssueSink``.
   @discardableResult
   func applyCommittedFrame(
-    plan: CommitPlan,
+    plan: CommitEffects,
     currentLifecycleRegistry: LocalLifecycleRegistry,
     currentTaskRegistry: LocalTaskRegistry,
     carriedEntryCount: Int = 0
@@ -205,7 +205,7 @@ package final class LifecycleCoordinator {
   }
 
   /// Absorbs a just-published live registry into the retained handler store
-  /// at COMMIT time, for frames whose commit plan does not reach
+  /// at COMMIT time, for frames whose commit effects do not reach
   /// ``applyCommittedFrame`` with the publication still live: elided commits
   /// publish registration state but produce no frame artifacts at all, and a
   /// focus-sync convergence re-render commits its pass, folds the unapplied
@@ -271,7 +271,7 @@ package final class LifecycleCoordinator {
       return (remaining, [])
     }
     let issues = applyCommittedFrame(
-      plan: CommitPlan(lifecycle: handlers),
+      plan: CommitEffects(lifecycle: handlers),
       currentLifecycleRegistry: currentLifecycleRegistry,
       currentTaskRegistry: currentTaskRegistry
     )

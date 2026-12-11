@@ -108,7 +108,7 @@ extension DefaultRenderer {
   @MainActor
   package func commitCompletedFrameCandidateForTesting(
     _ draft: FrameHeadDraft
-  ) async -> CompletedFrameCandidateCommitPlanComparison {
+  ) async -> CompletedFrameCandidateCommitEffectsComparison {
     let tailOutput = await frameTailCoordinator.renderFrameTailDraft(draft)
     let candidate = makeCompletedFrameCandidate(
       draft: draft,
@@ -116,9 +116,9 @@ extension DefaultRenderer {
       newestDesiredGeneration: draft.renderGeneration
     )
     let artifacts = commitCompletedFrameCandidate(candidate)
-    return CompletedFrameCandidateCommitPlanComparison(
-      previewCommit: candidate.previewArtifacts.commitPlan,
-      committedCommit: artifacts.commitPlan,
+    return CompletedFrameCandidateCommitEffectsComparison(
+      previewCommit: candidate.previewArtifacts.commitEffects,
+      committedCommit: artifacts.commitEffects,
       committedArtifacts: artifacts
     )
   }

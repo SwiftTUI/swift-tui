@@ -130,8 +130,8 @@ struct PipelineContractTests {
       pipeline.stageOrder == [
         .head,
         .animationInjection,
-        .latePreferenceReconciliation,
-        .fusedFrameTail,
+        .layout,
+        .raster,
         .commit,
       ])
   }
@@ -765,7 +765,7 @@ private func makePipelineContractArtifacts(
     drawTree: draw,
     rasterSurface: .init(),
     presentationDamage: nil,
-    commitPlan: .init(transaction: .init(), semanticSnapshot: .init()),
+    commitEffects: .init(transaction: .init(), semanticSnapshot: .init()),
     diagnostics: diagnostics
   )
 }

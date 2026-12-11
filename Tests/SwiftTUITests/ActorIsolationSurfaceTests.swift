@@ -85,7 +85,7 @@ struct ActorIsolationSurfaceTests {
     )
 
     #expect(artifacts.resolvedTree.identity == identity)
-    #expect(!artifacts.commitPlan.lifecycle.isEmpty)
+    #expect(!artifacts.commitEffects.lifecycle.isEmpty)
   }
 
   @Test("App and Scene authoring compile on the main actor")

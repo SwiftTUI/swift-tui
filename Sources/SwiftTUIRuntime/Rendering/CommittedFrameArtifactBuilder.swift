@@ -28,7 +28,7 @@ enum CommittedFrameArtifactBuilder {
     draft: FrameHeadDraft,
     reconciledTailLayout: ReconciledFrameTailLayout,
     tail: FrameTailOutput,
-    commit: CommitPlan,
+    commit: CommitEffects,
     commitDuration: Duration,
     workerTimings: FrameWorkerTimings?,
     runtimeRegistrationDiagnostics: RuntimeRegistrationDiagnostics
@@ -61,7 +61,7 @@ enum CommittedFrameArtifactBuilder {
     draft: FrameHeadDraft,
     tailOutput: AsyncFrameTailDraftOutput,
     resolved: ResolvedNode,
-    commit: CommitPlan,
+    commit: CommitEffects,
     commitDuration: Duration,
     workerTimings: FrameWorkerTimings?,
     runtimeRegistrationDiagnostics: RuntimeRegistrationDiagnostics = .init()
@@ -141,7 +141,7 @@ enum CommittedFrameArtifactBuilder {
     layout: FrameTailLayoutOutput,
     resolved: ResolvedNode,
     tail: FrameTailOutput,
-    commit: CommitPlan,
+    commit: CommitEffects,
     phaseTimings: FramePhaseTimings,
     workerTimings: FrameWorkerTimings?,
     mainActorTimings: FrameMainActorTimings,
@@ -172,7 +172,7 @@ enum CommittedFrameArtifactBuilder {
       rasterSurface: tail.raster,
       presentationDamage: tail.presentationDamage,
       drawnIdentities: tail.drawnIdentities,
-      commitPlan: commit,
+      commitEffects: commit,
       diagnostics: diagnostics
     )
     artifacts.committedScrollRoutes = tail.committedScrollRoutes

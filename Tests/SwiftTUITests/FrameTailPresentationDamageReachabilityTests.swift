@@ -508,7 +508,7 @@ extension FrameTailPresentationDamageReachabilityTests {
       rasterSurface: .init(),
       presentationDamage: nil,
       drawnIdentities: [],
-      commitPlan: .init()
+      commitEffects: .init()
     )
   }
 

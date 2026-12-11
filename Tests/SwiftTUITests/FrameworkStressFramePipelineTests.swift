@@ -330,7 +330,7 @@ private func framePipelineArtifacts(
   root: FramePipelineArtifactNode,
   rasterLine: String,
   drawnIdentities: Set<Identity>? = nil,
-  commitPlan: CommitPlan = .init(),
+  commitEffects: CommitEffects = .init(),
   diagnostics: FrameDiagnostics = .init()
 ) -> FrameArtifacts {
   func resolved(_ node: FramePipelineArtifactNode) -> ResolvedNode {
@@ -405,7 +405,7 @@ private func framePipelineArtifacts(
     rasterSurface: .init(size: root.bounds.size, lines: [rasterLine]),
     presentationDamage: nil,
     drawnIdentities: drawnIdentities ?? identities(root),
-    commitPlan: commitPlan,
+    commitEffects: commitEffects,
     diagnostics: diagnostics
   )
 }
@@ -651,7 +651,7 @@ extension FrameworkStressFramePipelineTests {
 extension FrameworkStressFramePipelineTests {
   @Test("stress frame pipeline 011 lifecycle owner reappears after steady removal cycle")
   func framePipeline011LifecycleOwnerReappearsAfterSteadyRemovalCycle() {
-    // Hypothesis: the commit planner can preserve the first lifetime in its
+    // Hypothesis: the commit effects builder can preserve the first lifetime in its
     // lifecycle baseline and suppress appear when the same identity returns.
     let graph = ViewGraph()
     let empty = framePipelineLifecycleTree(prefix: "FramePipeline011", includesLeaf: false)
@@ -715,12 +715,12 @@ private func framePipelinePlan(
   graph: ViewGraph,
   resolved: ResolvedNode,
   placed: PlacedNode? = nil
-) -> CommitPlan {
+) -> CommitEffects {
   let lifecycleEvents = graph.applySnapshot(
     resolved,
     placed: placed?.viewportVisibilitySummary
   )
-  return CommitPlanner().plan(
+  return CommitEffectsBuilder().build(
     semantics: .init(),
     lifecycleEvents: lifecycleEvents
   )
@@ -731,7 +731,7 @@ private func framePipelinePlan(
 extension FrameworkStressFramePipelineTests {
   @Test("stress frame pipeline 012 task descriptor A B A restarts exact lifetime")
   func framePipeline012TaskDescriptorABARestartsExactLifetime() {
-    // Hypothesis: commit-plan task diffing can remember that descriptor A ran
+    // Hypothesis: commit-effects task diffing can remember that descriptor A ran
     // once and suppress its restart after an intervening descriptor B.
     let graph = ViewGraph()
     let taskA = TaskDescriptor(id: "task-A", priority: .medium)
@@ -940,13 +940,13 @@ extension FrameworkStressFramePipelineTests {
     let proposal = ProposedSize(width: 32, height: 5)
 
     _ = renderer.render(
-      FramePipelineCommitPlanView(generation: 0, showsExtra: false),
+      FramePipelineCommitEffectsView(generation: 0, showsExtra: false),
       context: .init(identity: rootIdentity),
       proposal: proposal
     )
     for generation in 1...8 {
       _ = renderer.render(
-        FramePipelineCommitPlanView(
+        FramePipelineCommitEffectsView(
           generation: generation,
           showsExtra: generation.isMultiple(of: 2)
         ),
@@ -959,7 +959,7 @@ extension FrameworkStressFramePipelineTests {
     }
 
     let draft = renderer.prepareFrameHeadForCancellationTesting(
-      FramePipelineCommitPlanView(generation: 9, showsExtra: true),
+      FramePipelineCommitEffectsView(generation: 9, showsExtra: true),
       context: .init(
         identity: rootIdentity,
         invalidatedIdentities: [rootIdentity]
@@ -969,7 +969,7 @@ extension FrameworkStressFramePipelineTests {
     let comparison = await renderer.commitCompletedFrameCandidateForTesting(draft)
 
     #expect(comparison.previewCommit == comparison.committedCommit)
-    #expect(comparison.committedArtifacts.commitPlan == comparison.committedCommit)
+    #expect(comparison.committedArtifacts.commitEffects == comparison.committedCommit)
     #expect(
       comparison.committedCommit.lifecycle.contains {
         if case .taskStart = $0.operation { true } else { false }
@@ -980,7 +980,7 @@ extension FrameworkStressFramePipelineTests {
 }
 
 @MainActor
-private struct FramePipelineCommitPlanView: View {
+private struct FramePipelineCommitEffectsView: View {
   let generation: Int
   let showsExtra: Bool
 
@@ -1207,7 +1207,7 @@ extension FrameworkStressFramePipelineTests {
     // Hypothesis: exempting handler installation as redundant can subtract the
     // whole runtime-registration impact and accidentally erase preferences.
     let root = framePipelineArtifactTree(prefix: "FramePipeline019", childCount: 1)
-    let commitPlan = CommitPlan(
+    let commitEffects = CommitEffects(
       handlerInstallations: [
         HandlerInstallation(handlerID: testRoute("FramePipeline019", "Button"))
       ]
@@ -1218,7 +1218,7 @@ extension FrameworkStressFramePipelineTests {
     let artifacts = framePipelineArtifacts(
       root: root,
       rasterLine: "preference-blocker",
-      commitPlan: commitPlan,
+      commitEffects: commitEffects,
       diagnostics: diagnostics
     )
 

@@ -87,14 +87,14 @@ struct StatePersistenceTests {
     )
 
     #expect(
-      artifacts.commitPlan.lifecycle.map(\.identity) == [
+      artifacts.commitEffects.lifecycle.map(\.identity) == [
         testIdentity("StatefulOnChangeInitial")
       ])
     #expect(
-      artifacts.commitPlan.lifecycle.map(\.operation.handlerLabels) == [
+      artifacts.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
         .change(handlerIDs: ["StatefulOnChangeInitial#change[0]"])
       ])
-    #expect(artifacts.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true])
+    #expect(artifacts.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true])
 
     await MainActor.run {
       lifecycleRegistry.changeHandler(for: "StatefulOnChangeInitial#change[0]")?()
@@ -142,14 +142,14 @@ struct StatePersistenceTests {
     )
 
     #expect(
-      updated.commitPlan.lifecycle.map(\.identity) == [
+      updated.commitEffects.lifecycle.map(\.identity) == [
         testIdentity("StatefulOnChangeRerender")
       ])
     #expect(
-      updated.commitPlan.lifecycle.map(\.operation.handlerLabels) == [
+      updated.commitEffects.lifecycle.map(\.operation.handlerLabels) == [
         .change(handlerIDs: ["StatefulOnChangeRerender#change[0]"])
       ])
-    #expect(updated.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true])
+    #expect(updated.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true])
 
     await MainActor.run {
       lifecycleRegistry.changeHandler(for: "StatefulOnChangeRerender#change[0]")?()

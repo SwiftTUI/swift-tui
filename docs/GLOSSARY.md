@@ -47,6 +47,21 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   owns the live child. Upward walks cannot reach the original node through this
   child. Thus, the committed snapshot of the original node can become stale.
 
+## The frame
+
+- **Render stages** — `RuntimeRenderPipeline` runs the stages of
+  `RuntimeRenderStageName` in order: `head`, `animationInjection`, `layout`,
+  `raster`, `commit`. The `layout` stage measures and places the tree. The
+  late-preference reconciliation loop runs inside it and can repeat the layout.
+  The `raster` stage makes the semantics, draw and raster products from the
+  placed tree. Together, `layout` and `raster` are the frame tail: the work that
+  `FrameTailRenderer` does.
+- **Commit effects** — `CommitEffects` is the product of the commit phase: the
+  lifecycle entries and handler installations that the run loop must apply for
+  the committed frame, with the frame's transaction and semantic snapshot.
+  `CommitEffectsBuilder` builds it. It is not a diff, and it does not reach a
+  host.
+
 ## Lifetimes & teardown
 
 - **Lifetime anchor** — `LifetimeAnchorIndex` records why a stored node can stay

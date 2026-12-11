@@ -967,7 +967,7 @@ struct DormantTabStateTests {
         )
       )
       coordinator.applyCommittedFrame(
-        plan: snapshot.commitPlan,
+        plan: snapshot.commitEffects,
         currentLifecycleRegistry: lifecycle,
         currentTaskRegistry: tasks
       )

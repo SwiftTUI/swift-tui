@@ -55,8 +55,8 @@ extension RenderSnapshot {
     requirePhaseArtifacts().drawTree
   }
 
-  package var commitPlan: CommitPlan {
-    requirePhaseArtifacts().commitPlan
+  package var commitEffects: CommitEffects {
+    requirePhaseArtifacts().commitEffects
   }
 
   package var drawnIdentities: Set<Identity> {

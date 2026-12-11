@@ -31,7 +31,7 @@ struct InteractionGateTests {
 
     let focusIdentities = artifacts.semanticSnapshot.focusRegions.map(\.identity)
     let interactionIdentities = artifacts.semanticSnapshot.interactionRegions.map(\.identity)
-    let lifecycleIdentities = artifacts.commitPlan.lifecycle.map(\.identity)
+    let lifecycleIdentities = artifacts.commitEffects.lifecycle.map(\.identity)
 
     #expect(!focusIdentities.contains(gatedIdentity))
     #expect(!interactionIdentities.contains(gatedIdentity))

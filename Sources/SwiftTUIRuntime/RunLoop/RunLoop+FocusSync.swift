@@ -275,7 +275,7 @@ extension RunLoop {
       convergence.midFrameRelocationInvalidations.formUnion(
         schedulerPendingInvalidations().subtracting(convergence.pendingInvalidationsAtPassStart))
       carryCommittedLifecycleForward(
-        renderedArtifacts.commitPlan.lifecycle, into: &convergence.lifecycleCarryForward)
+        renderedArtifacts.commitEffects.lifecycle, into: &convergence.lifecycleCarryForward)
       return .rerender
     }
 
@@ -627,7 +627,7 @@ extension RunLoop {
       return .converged
     }
     carryCommittedLifecycleForward(
-      renderedArtifacts.commitPlan.lifecycle,
+      renderedArtifacts.commitEffects.lifecycle,
       into: &convergence.lifecycleCarryForward
     )
 

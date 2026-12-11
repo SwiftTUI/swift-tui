@@ -164,8 +164,8 @@ while IFS= read -r pattern; do
   fi
 done <<'EOF'
 public\s+struct\s+ChildAllocation\b
-public\s+struct\s+CommitPlan\b
-public\s+struct\s+CommitPlanner\b
+public\s+struct\s+CommitEffects\b
+public\s+struct\s+CommitEffectsBuilder\b
 public\s+struct\s+ContainerAllocationSnapshot\b
 public\s+final\s+class\s+CustomLayoutHandle\b
 public\s+protocol\s+CustomLayoutProxy\b

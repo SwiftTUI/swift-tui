@@ -11,7 +11,7 @@ import Testing
 /// determining labels and selection tags. The side effect was that inactive
 /// tabs' .onAppear and .task handlers fired on frame 1 while the user was
 /// still looking at a different tab. Because lifecycle events are scheduled
-/// from the resolved tree, inactive tabs landed in the commit plan for tabs
+/// from the resolved tree, inactive tabs landed in the commit effects for tabs
 /// the user had never visited.
 ///
 /// The fix: enumerate declared `Tab(...)` entries, read their eager metadata
@@ -52,10 +52,10 @@ struct TabViewLifecycleTests {
       )
     )
 
-    // The commit plan must contain only one appear entry — the active
+    // The commit effects must contain only one appear entry — the active
     // "home" tab. If the fix regresses, all three tabs' handlers are
     // scheduled on frame 1 and at least two of these asserts will fire.
-    let appearEntries = artifacts.commitPlan.lifecycle.filter {
+    let appearEntries = artifacts.commitEffects.lifecycle.filter {
       if case .appear = $0.operation { return true }
       return false
     }
@@ -64,7 +64,7 @@ struct TabViewLifecycleTests {
     // active tab's surface ("Home content"). Inactive surfaces must
     // contribute zero appear entries.
     LifecycleCoordinator().applyCommittedFrame(
-      plan: artifacts.commitPlan,
+      plan: artifacts.commitEffects,
       currentLifecycleRegistry: lifecycleRegistry,
       currentTaskRegistry: taskRegistry
     )
@@ -103,7 +103,7 @@ struct TabViewLifecycleTests {
         )
       )
       LifecycleCoordinator().applyCommittedFrame(
-        plan: artifacts.commitPlan,
+        plan: artifacts.commitEffects,
         currentLifecycleRegistry: lifecycleRegistry,
         currentTaskRegistry: taskRegistry
       )
@@ -152,10 +152,10 @@ struct TabViewLifecycleTests {
       )
     )
 
-    // No task-start entries must be present in the commit plan: the
+    // No task-start entries must be present in the commit effects: the
     // tab that carries a .task is not active, and the active tab
     // carries no .task.
-    let taskStarts = artifacts.commitPlan.lifecycle.filter {
+    let taskStarts = artifacts.commitEffects.lifecycle.filter {
       if case .taskStart = $0.operation { return true }
       return false
     }
@@ -200,7 +200,7 @@ struct TabViewLifecycleTests {
     )
 
     LifecycleCoordinator().applyCommittedFrame(
-      plan: artifacts.commitPlan,
+      plan: artifacts.commitEffects,
       currentLifecycleRegistry: lifecycleRegistry,
       currentTaskRegistry: taskRegistry
     )

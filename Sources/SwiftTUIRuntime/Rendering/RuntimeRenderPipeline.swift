@@ -10,8 +10,8 @@ import SwiftTUICore
 enum RuntimeRenderStageName: String, CaseIterable, Sendable {
   case head
   case animationInjection
-  case latePreferenceReconciliation
-  case fusedFrameTail
+  case layout
+  case raster
   case commit
 
   /// Canonical stage order consumed by every `RuntimeRenderPipeline.render*`
@@ -34,11 +34,11 @@ struct CancellableFrameTailLayoutStageOutput {
   var cancellationToken: FrameTailJobCancellationToken
 }
 
-/// What the reconciliation stage produced.
+/// What the layout stage produced.
 ///
-/// `.layout` continues into the frame tail. `.finished` ends the frame there,
-/// before the tail starts — the cancellable path's cancelled-before-start leg.
-/// A path that cannot be cancelled simply never returns `.finished`, which is
+/// `.layout` continues into the raster stage. `.finished` ends the frame there,
+/// before the raster stage starts — the cancellable path's cancelled-before-start
+/// leg. A path that cannot be cancelled simply never returns `.finished`, which is
 /// how one executor serves both without a cancellation-shaped special case.
 enum ReconciledLayoutStage<Layout, Outcome> {
   case layout(Layout)
@@ -75,14 +75,14 @@ struct OneShotRenderStageHandlers {
   /// has run the reduced commit for an off-screen-only animation tick, telling
   /// the executor to skip the tail, present, and commit stages.
   var commitElidedFrameIfOffscreen: (FrameHeadDraft) -> Bool
-  var latePreferenceReconciliation: (FrameHeadDraft) -> ReconciledFrameTailLayout
-  var fusedFrameTail: (FrameHeadDraft, ReconciledFrameTailLayout) -> FrameTailOutput
+  var layout: (FrameHeadDraft) -> ReconciledFrameTailLayout
+  var raster: (FrameHeadDraft, ReconciledFrameTailLayout) -> FrameTailOutput
   var commit: (FrameHeadDraft, ReconciledFrameTailLayout, FrameTailOutput) -> FrameArtifacts
 }
 
 /// Per-stage handlers for an asynchronous render path, keyed by stage.
 ///
-/// `Layout` is what this path's reconciliation stage hands to its frame tail,
+/// `Layout` is what this path's layout stage hands to its raster stage,
 /// and `Outcome` is what its commit stage produces. The abortable path uses
 /// (`AsyncFrameTailLayoutStageOutput`, `FrameArtifacts`); the cancellable path
 /// carries a cancellation token in its layout and may commit *or drop*, so it
@@ -95,13 +95,14 @@ struct AsyncRenderStageHandlers<Layout, Outcome> {
   var animationInjection: (FrameHeadDraft) -> FrameHeadDraft
   /// See ``OneShotRenderStageHandlers/commitElidedFrameIfOffscreen``.
   var commitElidedFrameIfOffscreen: (FrameHeadDraft) -> Bool
-  /// Produces the layout for the tail, or finishes the frame before it starts.
+  /// Produces the layout for the raster stage, or finishes the frame before
+  /// that stage starts.
   ///
   /// A path with no cancellation returns `.layout` unconditionally; where the
   /// former executor asserted "non-cancellable frame unexpectedly cancelled",
   /// that claim now lives in the handler that actually knows it holds.
-  var latePreferenceReconciliation: (FrameHeadDraft) async -> ReconciledLayoutStage<Layout, Outcome>
-  var fusedFrameTail: (FrameHeadDraft, Layout) async -> AsyncFrameTailDraftOutput
+  var layout: (FrameHeadDraft) async -> ReconciledLayoutStage<Layout, Outcome>
+  var raster: (FrameHeadDraft, Layout) async -> AsyncFrameTailDraftOutput
   var commit: (FrameHeadDraft, AsyncFrameTailDraftOutput) -> Outcome
 }
 
@@ -161,14 +162,14 @@ struct RuntimeRenderPipeline: Sendable {
       case .animationInjection:
         currentDraft = handlers.animationInjection(currentDraft)
         elided = handlers.commitElidedFrameIfOffscreen(currentDraft)
-      case .latePreferenceReconciliation:
-        reconciledLayout = handlers.latePreferenceReconciliation(currentDraft)
-      case .fusedFrameTail:
+      case .layout:
+        reconciledLayout = handlers.layout(currentDraft)
+      case .raster:
         guard let layout = reconciledLayout else {
           preconditionFailure(
-            "fusedFrameTail stage ran before latePreferenceReconciliation.")
+            "The raster stage ran before the layout stage.")
         }
-        tail = handlers.fusedFrameTail(currentDraft, layout)
+        tail = handlers.raster(currentDraft, layout)
       case .commit:
         guard let layout = reconciledLayout, let tailOutput = tail else {
           preconditionFailure("commit stage ran before the frame tail completed.")
@@ -215,7 +216,7 @@ struct RuntimeRenderPipeline: Sendable {
     var elided = false
 
     for stage in RuntimeRenderStageName.orderedComposition {
-      // A frame finished at the reconciliation stage (cancellation), or an
+      // A frame finished at the layout stage (cancellation), or an
       // off-screen elision observed after animation injection, skips every
       // remaining stage: the loop stops dispatching work once either is
       // recorded. A path that cannot be cancelled only ever records an outcome
@@ -228,19 +229,19 @@ struct RuntimeRenderPipeline: Sendable {
       case .animationInjection:
         currentDraft = handlers.animationInjection(currentDraft)
         elided = handlers.commitElidedFrameIfOffscreen(currentDraft)
-      case .latePreferenceReconciliation:
-        switch await handlers.latePreferenceReconciliation(currentDraft) {
+      case .layout:
+        switch await handlers.layout(currentDraft) {
         case .finished(let finished):
           outcome = finished
         case .layout(let layout):
           layoutStage = layout
         }
-      case .fusedFrameTail:
+      case .raster:
         guard let layout = layoutStage else {
           preconditionFailure(
-            "fusedFrameTail stage ran before latePreferenceReconciliation.")
+            "The raster stage ran before the layout stage.")
         }
-        tailOutput = await handlers.fusedFrameTail(currentDraft, layout)
+        tailOutput = await handlers.raster(currentDraft, layout)
       case .commit:
         guard let tail = tailOutput else {
           preconditionFailure("commit stage ran before the frame tail completed.")

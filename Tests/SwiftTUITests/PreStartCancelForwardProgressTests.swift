@@ -190,7 +190,7 @@ private struct PreStartCancelProgressView: View {
     // Re-keying per value makes every state change structural churn, and the
     // appear handler gives that churn a lifecycle effect — so the forced
     // (uncancellable) tail is never droppable as visual-only and must commit
-    // (mirroring the tab-leave frame, whose commit plan carries the leaving
+    // (mirroring the tab-leave frame, whose commit effects carry the leaving
     // tab's `taskCancel`).
     Text("progress \(value)")
       .onAppear {}

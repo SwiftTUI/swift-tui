@@ -10,3 +10,15 @@
 # ordinary word (`resolved`, `placed`, `write`) the scope `manual`: it is
 # recorded here and changed by hand.
 old	new	kind	surface	scope	item
+latePreferenceReconciliation	layout	case	internal	all	F1
+fusedFrameTail	raster	case	internal	all	F2
+renderFusedFrameTail	renderRasterStage	member	internal	all	F2
+renderFrameTailRasterStage	renderRasterStageAsync	member	internal	all	F2
+CommitPlan	CommitEffects	type	internal	all	F6
+commitPlan	commitEffects	member	internal	all	F6
+CommitPlanner	CommitEffectsBuilder	type	internal	all	F6
+commitPlanner	commitEffectsBuilder	member	internal	all	F6
+CompletedFrameCandidateCommitPlanComparison	CompletedFrameCandidateCommitEffectsComparison	type	internal	all	F6
+Sources/SwiftTUICore/Commit/CommitPlan.swift	Sources/SwiftTUICore/Commit/CommitEffects.swift	file	internal	all	F6
+Sources/SwiftTUICore/Commit/CommitPlanner.swift	Sources/SwiftTUICore/Commit/CommitEffectsBuilder.swift	file	internal	all	F6
+Tests/SwiftTUICoreTests/Phase2CommitPlannerTests.swift	Tests/SwiftTUICoreTests/Phase2CommitEffectsBuilderTests.swift	file	internal	all	F6

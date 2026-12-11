@@ -65,7 +65,7 @@ struct LifecycleSelectiveEvaluationTests {
     #expect(updatedNode.identity == initialNode.identity)
     #expect(updatedNode.lifecycleMetadata.tasks == [expectedTask])
     #expect(taskRegistry.registration(for: updatedNode.identity)?.descriptor == expectedTask)
-    #expect(updatedArtifacts.commitPlan.lifecycle.isEmpty)
+    #expect(updatedArtifacts.commitEffects.lifecycle.isEmpty)
   }
 
   @Test("selective child invalidation under transparent appear disappear owner preserves handlers")
@@ -124,7 +124,7 @@ struct LifecycleSelectiveEvaluationTests {
     #expect(
       updatedNode.lifecycleMetadata.disappearHandlerIDs
         == initialNode.lifecycleMetadata.disappearHandlerIDs)
-    #expect(updatedArtifacts.commitPlan.lifecycle.isEmpty)
+    #expect(updatedArtifacts.commitEffects.lifecycle.isEmpty)
   }
 
   @Test("task id replacement compares authored values instead of reflected strings")
@@ -141,12 +141,12 @@ struct LifecycleSelectiveEvaluationTests {
     )
 
     #expect(
-      updated.commitPlan.lifecycle.map(\.identity) == [
+      updated.commitEffects.lifecycle.map(\.identity) == [
         testIdentity("Root", "Group[0]"),
         testIdentity("Root", "Group[0]"),
       ])
     #expect(
-      updated.commitPlan.lifecycle.map(\.operation) == [
+      updated.commitEffects.lifecycle.map(\.operation) == [
         .taskCancel(
           .init(id: "Root/Group[0]#task[id:1]", priority: .userInitiated)
         ),
@@ -154,7 +154,7 @@ struct LifecycleSelectiveEvaluationTests {
           .init(id: "Root/Group[0]#task[id:2]", priority: .userInitiated)
         ),
       ])
-    #expect(updated.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true, true])
+    #expect(updated.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true, true])
   }
 
   @Test("transparent task owner still cancels and restarts when descriptor changes")
@@ -171,12 +171,12 @@ struct LifecycleSelectiveEvaluationTests {
     )
 
     #expect(
-      updated.commitPlan.lifecycle.map(\.identity) == [
+      updated.commitEffects.lifecycle.map(\.identity) == [
         testIdentity("Root", "Group[0]"),
         testIdentity("Root", "Group[0]"),
       ])
     #expect(
-      updated.commitPlan.lifecycle.map(\.operation) == [
+      updated.commitEffects.lifecycle.map(\.operation) == [
         .taskCancel(
           .init(id: "Root/Group[0]#task[id:1]", priority: .userInitiated)
         ),
@@ -184,7 +184,7 @@ struct LifecycleSelectiveEvaluationTests {
           .init(id: "Root/Group[0]#task[id:2]", priority: .userInitiated)
         ),
       ])
-    #expect(updated.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true, true])
+    #expect(updated.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true, true])
   }
 
   @Test("transparent task owner still cancels when the task modifier is removed")
@@ -201,16 +201,16 @@ struct LifecycleSelectiveEvaluationTests {
     )
 
     #expect(
-      updated.commitPlan.lifecycle.map(\.identity) == [
+      updated.commitEffects.lifecycle.map(\.identity) == [
         testIdentity("Root", "false", "Group[0]")
       ])
     #expect(
-      updated.commitPlan.lifecycle.map(\.operation) == [
+      updated.commitEffects.lifecycle.map(\.operation) == [
         .taskCancel(
           .init(id: "Root/true/Group[0]#task[id:1]", priority: .userInitiated)
         )
       ])
-    #expect(updated.commitPlan.lifecycle.map { $0.viewNodeID != nil } == [true])
+    #expect(updated.commitEffects.lifecycle.map { $0.viewNodeID != nil } == [true])
   }
 }
 

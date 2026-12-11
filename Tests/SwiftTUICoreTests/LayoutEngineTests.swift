@@ -1522,7 +1522,7 @@ struct LayoutEngineTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     let secondContext = LayoutPassContext(
       retainedLayout: RetainedLayoutSession(
@@ -1606,7 +1606,7 @@ struct LayoutEngineTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     let secondContext = LayoutPassContext(
       retainedLayout: RetainedLayoutSession(
@@ -1701,7 +1701,7 @@ struct LayoutEngineTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     let passContext = LayoutPassContext(
       retainedLayout: RetainedLayoutSession(
@@ -1781,7 +1781,7 @@ struct LayoutEngineTests {
       ),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
 
     func remeasure(offset: Int) -> (MeasuredNode, Int) {
@@ -2469,7 +2469,7 @@ struct LayoutEngineTests {
       drawTree: .init(identity: resolved.identity, bounds: initialBounds),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     let retainedLayout = RetainedLayoutSession(
       previousFrameIndex: .init(frame: previousFrame),
@@ -2541,7 +2541,7 @@ struct LayoutEngineTests {
       drawTree: .init(identity: resolved.identity, bounds: bounds),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     let retainedLayout = RetainedLayoutSession(
       previousFrameIndex: .init(frame: previousFrame),
@@ -2655,7 +2655,7 @@ struct LayoutEngineTests {
       drawTree: .init(identity: initial.identity, bounds: bounds),
       rasterSurface: .init(),
       presentationDamage: nil,
-      commitPlan: .init()
+      commitEffects: .init()
     )
     let retainedLayout = RetainedLayoutSession(
       previousFrameIndex: .init(frame: previousFrame),

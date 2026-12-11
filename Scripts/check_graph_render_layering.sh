@@ -49,8 +49,8 @@ deny_types=(
   RasterSurface
   RasterSurfaceFragment
   RasterPresentationLayer
-  CommitPlan
-  CommitPlanner
+  CommitEffects
+  CommitEffectsBuilder
   SemanticSnapshot
   SemanticExtractor
   DrawExtractor

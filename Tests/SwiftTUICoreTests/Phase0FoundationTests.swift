@@ -37,7 +37,7 @@ private struct CommitBoundaryHarness {
   let lifecycleStager: LifecycleStagerSpy
   let handlerInstaller: HandlerInstallerSpy
 
-  func stage(_ plan: CommitPlan) {
+  func stage(_ plan: CommitEffects) {
     interactionInstaller.installInteractionRegions(plan.semanticSnapshot.interactionRegions)
     lifecycleStager.stageLifecycleEntries(plan.lifecycle, transaction: plan.transaction)
     handlerInstaller.installHandlers(plan.handlerInstallations)
@@ -209,7 +209,7 @@ struct Phase0FoundationTests {
     )
     let identity = testIdentity("Button")
     let routeID = testRoute("Button")
-    let plan = CommitPlan(
+    let plan = CommitEffects(
       transaction: .init(debugSignature: "txn"),
       semanticSnapshot: SemanticSnapshot(
         interactionRegions: [

@@ -322,7 +322,7 @@ struct AnimationRepeatForeverGrowthTests {
           proposal: runLoop.proposal()
         )
         runLoop.lifecycleCoordinator.applyCommittedFrame(
-          plan: artifacts.commitPlan,
+          plan: artifacts.commitEffects,
           currentLifecycleRegistry: runLoop.localLifecycleRegistry,
           currentTaskRegistry: runLoop.localTaskRegistry
         )
@@ -465,7 +465,7 @@ struct AnimationRepeatForeverGrowthTests {
           proposal: runLoop.proposal()
         )
         runLoop.lifecycleCoordinator.applyCommittedFrame(
-          plan: artifacts.commitPlan,
+          plan: artifacts.commitEffects,
           currentLifecycleRegistry: runLoop.localLifecycleRegistry,
           currentTaskRegistry: runLoop.localTaskRegistry
         )

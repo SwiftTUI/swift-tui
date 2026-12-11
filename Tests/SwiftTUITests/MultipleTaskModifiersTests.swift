@@ -96,7 +96,7 @@ struct MultipleTaskModifiersTests {
   }
 
   private func startedDescriptors(_ artifacts: RenderSnapshot) -> [TaskDescriptor] {
-    artifacts.commitPlan.lifecycle.compactMap { entry in
+    artifacts.commitEffects.lifecycle.compactMap { entry in
       if case .taskStart(let descriptor) = entry.operation {
         return descriptor
       }
@@ -131,7 +131,7 @@ struct MultipleTaskModifiersTests {
 
     let coordinator = LifecycleCoordinator()
     coordinator.applyCommittedFrame(
-      plan: artifacts.commitPlan,
+      plan: artifacts.commitEffects,
       currentLifecycleRegistry: lifecycleRegistry,
       currentTaskRegistry: taskRegistry
     )
