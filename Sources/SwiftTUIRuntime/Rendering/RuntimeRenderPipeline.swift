@@ -57,13 +57,9 @@ package enum RenderExecutionOutcome<Outcome> {
   case elided
 }
 
-/// The non-cancellable paths commit artifacts directly.
+/// The non-cancellable paths commit artifacts directly. The cancellable path
+/// has more endings than these two; it returns ``CancellableRenderOutcome``.
 package typealias RenderExecutionResult = RenderExecutionOutcome<FrameArtifacts>
-
-/// The cancellable path commits an outcome that may instead be cancelled or
-/// dropped.
-package typealias CancellableRenderExecutionResult =
-  RenderExecutionOutcome<CancellableRenderOutcome>
 
 /// Per-stage handlers for the synchronous one-shot render path, keyed by stage.
 ///

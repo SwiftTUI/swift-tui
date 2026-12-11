@@ -499,7 +499,7 @@ extension RunLoop {
       frameNumber: renderedFrames,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
       renderGeneration: artifacts.diagnostics.timing.renderGenerations.render.rawValue,
-      tailJobState: acquisition.tailJobState
+      ending: .committed
     )
 
     // Cost includes acquisition and synchronous commit/present submission,
@@ -521,7 +521,6 @@ extension RunLoop {
       focusedValuesChanged: convergence.focusedValuesChanged,
       scrollPositionChanged: convergence.scrollPositionChanged,
       preferenceObservationChanged: preferenceObservationChanged,
-      tailJobState: acquisition.tailJobState,
       newestDesiredAtTailResult: acquisition.newestDesiredAtTailResult,
       completedFrameDropDecision: acquisition.completedFrameDropDecision,
       animationControllerHasPendingWork: animationTick.hasPendingWork,
@@ -709,9 +708,10 @@ extension RunLoop {
         )
         switch acquired {
         case .skipped:
-          // Tail job was cancelled-before-start or dropped-completed; the
-          // acquisition step already reported issues, carried lifecycle
-          // forward, and logged the tail. Abandon this frame.
+          // The frame ended cancelled before start, dropped completed, or
+          // skipped for a stale baseline; the acquisition step already
+          // reported issues, carried lifecycle forward, and logged the tail.
+          // Abandon this frame.
           //
           // A skipped frame never commits, so — unlike the committed and elided
           // paths — it does not reschedule the animation deadline. If it was the
@@ -756,6 +756,8 @@ extension RunLoop {
             scheduledFrame: scheduledFrame,
             renderIntentDiagnostics: renderIntentDiagnostics
           )
+          // No `ending` here: the event of an elided frame carries no tail
+          // state. To pass `.elided` would add a `tailJobState` of "-" to it.
           progressProbe?.record(
             .frameCommitted,
             frameNumber: renderedFrames,
@@ -764,10 +766,9 @@ extension RunLoop {
           previousRenderedState = currentState
           continue frameLoop
         case .rendered(
-          let renderedArtifacts, let tailJobState, let dropDecision, let geometry, let newestDesired
+          let renderedArtifacts, let dropDecision, let geometry, let newestDesired
         ):
           acquisition.geometry = geometry
-          acquisition.tailJobState = tailJobState
           acquisition.newestDesiredAtTailResult = newestDesired
           acquisition.completedFrameDropDecision = dropDecision
           progressProbe?.record(
@@ -776,7 +777,7 @@ extension RunLoop {
             desiredGeneration: renderIntentDiagnostics.desiredGeneration,
             renderGeneration: renderedArtifacts.diagnostics.timing.renderGenerations.render
               .rawValue,
-            tailJobState: tailJobState
+            ending: .committed
           )
           artifacts = renderedArtifacts
           let focusSync = try observeCallbackInvalidations(under: drainPolicy) {

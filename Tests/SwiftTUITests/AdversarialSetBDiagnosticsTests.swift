@@ -33,6 +33,37 @@ struct AdversarialSetBDiagnosticsTests {
     #expect(record.newestDesiredAtTailStart == sample.desiredGeneration)
   }
 
+  // Tools read these two columns as text. Each way a frame can end keeps the
+  // text it has always printed; a stale-baseline skip differs from a cancel
+  // before start only in the reason column.
+  @Test("each frame ending prints its tail_job_state and tail_cancel_reason text")
+  func frameEndingTailColumns() {
+    let expected: [(ending: FrameEnding, state: String, reason: String)] = [
+      (.committed, "completed", "-"),
+      (.elided, "-", "-"),
+      (.cancelledBeforeStart, "cancelled_before_start", "newer_render_intent"),
+      (.droppedCompleted, "dropped_completed", "-"),
+      (.skippedStaleBaseline, "cancelled_before_start", "stale_baseline"),
+    ]
+    #expect(expected.map(\.ending) == FrameEnding.allCases)
+    for row in expected {
+      let sample: RuntimeFrameSample
+      switch row.ending {
+      case .committed:
+        sample = .committed(SetBSamples.committed())
+      case .elided:
+        sample = .elided(SetBSamples.elided(frameNumber: 1))
+      case .cancelledBeforeStart, .droppedCompleted, .skippedStaleBaseline:
+        sample = .zeroArtifact(SetBSamples.zeroArtifact(frameNumber: 1, ending: row.ending))
+      }
+      let printed = columns(FrameRecordDerivation.record(from: sample))
+      #expect(printed["tail_job_state"] == row.state, "\(row.ending)")
+      #expect(printed["tail_cancel_reason"] == row.reason, "\(row.ending)")
+      #expect(row.ending.tailJobStateColumn == row.state)
+      #expect(row.ending.tailCancelReasonColumn == row.reason)
+    }
+  }
+
   private var header: [String] { FrameDiagnosticsTSVFormatting.headerFields }
 
   private func columns(_ record: FrameDiagnosticRecord) -> [String: String] {
@@ -50,9 +81,7 @@ struct AdversarialSetBDiagnosticsTests {
       .frame(
         FrameRecordDerivation.record(
           from: .zeroArtifact(
-            SetBSamples.zeroArtifact(
-              frameNumber: 2, tailJobState: "cancelled_before_start",
-              tailCancelReason: .newerRenderIntent)))))
+            SetBSamples.zeroArtifact(frameNumber: 2, ending: .cancelledBeforeStart)))))
     sink.emit(
       .frame(FrameRecordDerivation.record(from: .elided(SetBSamples.elided(frameNumber: 3)))))
     let report = sink.report()
@@ -372,7 +401,7 @@ private enum SetBSamples {
       intentRequestCount: 1, focusSyncRerenders: 0, animationControllerActiveAnimationCount: 0,
       animationControllerHasPendingWork: false, cancelledRenderCount: 0,
       inputEventsQueuedDuringRenderSuspension: 0, dropEligibilityBlockers: [],
-      completedFrameDropDecision: nil, tailJobState: .completed,
+      completedFrameDropDecision: nil,
       presentationMetrics: PresentationMetrics(), presentationDuration: presentationDuration,
       answeredInputs: answeredInputs, commitInstant: commitInstant,
       collectionProbes: collectionProbes)
@@ -380,15 +409,14 @@ private enum SetBSamples {
 
   static func zeroArtifact(
     frameNumber: Int,
-    tailJobState: String = "dropped_completed",
-    tailCancelReason: FrameTailCancelReason? = nil
+    ending: FrameEnding = .droppedCompleted
   ) -> ZeroArtifactFrameSample {
     ZeroArtifactFrameSample(
       frameNumber: frameNumber, scheduledFrame: scheduledFrame(), desiredGeneration: 2,
       coalescedEventBatches: 0, coalescedWakeCauses: [], intentRequestCount: 1,
       renderGeneration: RenderGeneration(2), runtimeIssues: [],
-      staleFramePolicy: "drop_completed_visual_only", tailJobState: tailJobState,
-      tailCancelReason: tailCancelReason, newestDesiredAtTailResult: 2,
+      staleFramePolicy: "drop_completed_visual_only", ending: ending,
+      newestDesiredAtTailResult: 2,
       animationControllerActiveAnimationCount: 0, animationControllerHasPendingWork: false,
       cancelledRenderCount: 0, inputEventsQueuedDuringRenderSuspension: 0,
       dropEligibilityBlockers: [], dropDecision: "-", dropGeneration: nil,

@@ -360,7 +360,7 @@ public struct DefaultRenderer {
       @escaping @MainActor @Sendable (any PendingFrameWaitReleasing) async -> Void = { _ in },
     shouldCancelQueued: @escaping @MainActor @Sendable () async -> Bool
   ) async -> CancellableRenderOutcome {
-    switch await renderCancellableExecution(
+    let outcome = await renderCancellableExecution(
       root,
       context: context,
       proposal: proposal,
@@ -373,20 +373,19 @@ public struct DefaultRenderer {
       redundantHandlerInstallationsAreVisualOnly: redundantHandlerInstallationsAreVisualOnly,
       awaitQueuedCancellationSignal: awaitQueuedCancellationSignal,
       shouldCancelQueued: shouldCancelQueued
-    ) {
-    case .rendered(let outcome):
-      return outcome
-    case .elided:
+    )
+    if case .elided = outcome {
       preconditionFailure(
         "Off-screen elision must never fire for renderAsyncCancellable (empty causes)."
       )
     }
+    return outcome
   }
 
   /// Run-loop entry point for the cancellable async path that may elide an
   /// off-screen-only animation tick. Returns
-  /// ``CancellableRenderExecutionResult/elided`` when the gate fires (the
-  /// reduced commit has already run); otherwise the cancellable outcome.
+  /// ``CancellableRenderOutcome/elided`` when the gate fires (the reduced
+  /// commit has already run); otherwise one of the other four endings.
   @MainActor
   package func renderAsyncCancellableEliding<V: View>(
     _ root: V,
@@ -406,7 +405,7 @@ public struct DefaultRenderer {
     awaitQueuedCancellationSignal:
       @escaping @MainActor @Sendable (any PendingFrameWaitReleasing) async -> Void = { _ in },
     shouldCancelQueued: @escaping @MainActor @Sendable () async -> Bool
-  ) async -> CancellableRenderExecutionResult {
+  ) async -> CancellableRenderOutcome {
     await renderCancellableExecution(
       root,
       context: context,
@@ -440,7 +439,7 @@ public struct DefaultRenderer {
     awaitQueuedCancellationSignal:
       @escaping @MainActor @Sendable (any PendingFrameWaitReleasing) async -> Void,
     shouldCancelQueued: @escaping @MainActor @Sendable () async -> Bool
-  ) async -> CancellableRenderExecutionResult {
+  ) async -> CancellableRenderOutcome {
     #if DEBUG
       if BodyChangeOutput.sink == nil {
         return await BodyChangeOutput.$sink.withValue(.nativeRuntime) {
@@ -477,7 +476,7 @@ public struct DefaultRenderer {
       frameInstant: frameInstant,
       mode: .checkpointed
     )
-    return await RuntimeRenderPipeline().renderAsync(
+    let execution = await RuntimeRenderPipeline().renderAsync(
       head: draft,
       handlers: AsyncRenderStageHandlers<
         CancellableFrameTailLayoutStageOutput, CancellableRenderOutcome
@@ -507,14 +506,12 @@ public struct DefaultRenderer {
             // reports the cancellation as its outcome.
             renderer.abortPreparedFrameHead(draft)
             return .finished(
-              CancellableRenderOutcome(
-                artifacts: nil,
-                runtimeIssues: draft.runtimeIssues,
-                renderGeneration: draft.renderGeneration,
-                newestDesiredGeneration: RenderGeneration(draft.renderGeneration.rawValue + 1),
-                tailJobState: .cancelledBeforeStart,
-                tailCancelReason: .newerRenderIntent,
-                completedFrameDropDecision: nil
+              .cancelledBeforeStart(
+                CancellableRenderOutcome.UncommittedFrame(
+                  runtimeIssues: draft.runtimeIssues,
+                  renderGeneration: draft.renderGeneration,
+                  newestDesiredGeneration: RenderGeneration(draft.renderGeneration.rawValue + 1)
+                )
               )
             )
           case .output(let layoutStage, let cancellationToken):
@@ -554,42 +551,45 @@ public struct DefaultRenderer {
               redundantHandlerInstallationsAreVisualOnly
           ) {
           case .dropped(let runtimeIssues, let dropDecision):
-            return CancellableRenderOutcome(
-              artifacts: nil,
-              runtimeIssues: runtimeIssues,
-              renderGeneration: draft.renderGeneration,
-              newestDesiredGeneration: newestGeneration,
-              tailJobState: .droppedCompleted,
-              tailCancelReason: nil,
-              completedFrameDropDecision: dropDecision
+            return .droppedCompleted(
+              CancellableRenderOutcome.UncommittedFrame(
+                runtimeIssues: runtimeIssues,
+                renderGeneration: draft.renderGeneration,
+                newestDesiredGeneration: newestGeneration
+              ),
+              dropDecision
             )
           case .skippedStaleBaseline(let runtimeIssues):
-            // Report as cancelled-before-start so the run loop replays the
-            // frame intent: the skipped content re-renders against the graph
-            // state the sibling commit left behind.
-            return CancellableRenderOutcome(
-              artifacts: nil,
-              runtimeIssues: runtimeIssues,
-              renderGeneration: draft.renderGeneration,
-              newestDesiredGeneration: newestGeneration,
-              tailJobState: .cancelledBeforeStart,
-              tailCancelReason: .staleBaseline,
-              completedFrameDropDecision: nil
+            // The run loop replays the frame intent for this ending: the
+            // skipped content renders again against the graph state that the
+            // sibling commit left behind.
+            return .skippedStaleBaseline(
+              CancellableRenderOutcome.UncommittedFrame(
+                runtimeIssues: runtimeIssues,
+                renderGeneration: draft.renderGeneration,
+                newestDesiredGeneration: newestGeneration
+              )
             )
           case .committed(let artifacts, let dropDecision):
-            return CancellableRenderOutcome(
-              artifacts: artifacts,
-              runtimeIssues: artifacts.diagnostics.runtime.issues,
-              renderGeneration: draft.renderGeneration,
-              newestDesiredGeneration: newestGeneration,
-              tailJobState: .completed,
-              tailCancelReason: nil,
-              completedFrameDropDecision: dropDecision
+            return .committed(
+              CancellableRenderOutcome.CommittedFrame(
+                artifacts: artifacts,
+                newestDesiredGeneration: newestGeneration,
+                completedFrameDropDecision: dropDecision
+              )
             )
           }
         }
       )
     )
+    // The executor reports an elision beside what the stages produced. Here
+    // the two become one value: the frame's ending.
+    switch execution {
+    case .rendered(let outcome):
+      return outcome
+    case .elided:
+      return .elided
+    }
   }
 
   /// Builds the executor-stage off-screen elision closure. The closure runs

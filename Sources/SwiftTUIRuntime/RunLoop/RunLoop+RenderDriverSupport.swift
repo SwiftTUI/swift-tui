@@ -120,11 +120,10 @@ extension RunLoop {
     static var minimumLeadTime: Duration { .milliseconds(1) }
   }
 
-  /// Strategy state describing how the async path acquired a frame; the
-  /// synchronous path always supplies `.completed` / `nil`.
+  /// Strategy state describing how the async path acquired a committed frame;
+  /// the synchronous path supplies `nil` for the tail result and the decision.
   struct FrameAcquisitionState {
     var geometry: HostGeometryStamp?
-    var tailJobState: FrameTailJobState = .completed
     var newestDesiredAtTailResult: UInt64?
     var completedFrameDropDecision: CompletedFrameDropDecision?
   }

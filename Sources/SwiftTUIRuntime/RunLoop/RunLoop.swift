@@ -165,8 +165,10 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var pendingCoalescedEventBatches = 0
   package var pendingCoalescedWakeCauses: Set<WakeCause> = []
   package var cancelledRenderCount = 0
-  /// Consecutive `cancelled_before_start` outcomes caused by a newer render
-  /// intent. The forward-progress bound for the pre-start cancel path: once
+  /// Consecutive frames that ended `FrameEnding.cancelledBeforeStart`: a newer
+  /// render intent cancelled the queued tail. A stale-baseline skip is another
+  /// ending and does not count. The forward-progress bound for the pre-start
+  /// cancel path: once
   /// this reaches ``maxConsecutivePreStartCancels``, the next queued tail is
   /// not cancellable and runs to its commit-or-drop decision. Without the
   /// bound, a prepared frame whose commit would stop an invalidation source

@@ -76,7 +76,6 @@ import SwiftTUICore
   package var inputEventsQueuedDuringRenderSuspension: Int
   package var dropEligibilityBlockers: Set<FrameDropEligibility.Blocker>
   package var completedFrameDropDecision: CompletedFrameDropDecision?
-  package var tailJobState: FrameTailJobState
   package var presentationMetrics: PresentationMetrics
   package var presentationDuration: Duration
   /// The inputs this frame answered — how many, and the arrival edges that
@@ -126,7 +125,6 @@ import SwiftTUICore
     inputEventsQueuedDuringRenderSuspension: Int,
     dropEligibilityBlockers: Set<FrameDropEligibility.Blocker>,
     completedFrameDropDecision: CompletedFrameDropDecision?,
-    tailJobState: FrameTailJobState,
     presentationMetrics: PresentationMetrics,
     presentationDuration: Duration,
     answeredInputs: AnsweredInputs? = nil,
@@ -158,7 +156,6 @@ import SwiftTUICore
     self.inputEventsQueuedDuringRenderSuspension = inputEventsQueuedDuringRenderSuspension
     self.dropEligibilityBlockers = dropEligibilityBlockers
     self.completedFrameDropDecision = completedFrameDropDecision
-    self.tailJobState = tailJobState
     self.presentationMetrics = presentationMetrics
     self.presentationDuration = presentationDuration
     self.answeredInputs = answeredInputs
@@ -173,8 +170,9 @@ import SwiftTUICore
   }
 }
 
-/// Inputs for a frame that produced no pipeline artifacts (cancelled tail or
-/// dropped completed). The string fields are run-loop facts (enum raw values
+/// Inputs for a frame that produced no pipeline artifacts: it ended cancelled
+/// before start, dropped completed, or skipped for a stale baseline, and
+/// `ending` says which. The string fields are run-loop facts (enum raw values
 /// and fixed policy tags), captured verbatim at the emit point.
 @_spi(Runners) public struct ZeroArtifactFrameSample: Sendable {
   package var frameNumber: Int
@@ -186,8 +184,7 @@ import SwiftTUICore
   package var renderGeneration: RenderGeneration
   package var runtimeIssues: [RuntimeIssue]
   package var staleFramePolicy: String
-  package var tailJobState: String
-  package var tailCancelReason: FrameTailCancelReason?
+  package var ending: FrameEnding
   package var newestDesiredAtTailResult: UInt64
   package var animationControllerActiveAnimationCount: Int
   package var animationControllerHasPendingWork: Bool
@@ -210,8 +207,7 @@ import SwiftTUICore
     renderGeneration: RenderGeneration,
     runtimeIssues: [RuntimeIssue],
     staleFramePolicy: String,
-    tailJobState: String,
-    tailCancelReason: FrameTailCancelReason?,
+    ending: FrameEnding,
     newestDesiredAtTailResult: UInt64,
     animationControllerActiveAnimationCount: Int,
     animationControllerHasPendingWork: Bool,
@@ -233,8 +229,7 @@ import SwiftTUICore
     self.renderGeneration = renderGeneration
     self.runtimeIssues = runtimeIssues
     self.staleFramePolicy = staleFramePolicy
-    self.tailJobState = tailJobState
-    self.tailCancelReason = tailCancelReason
+    self.ending = ending
     self.newestDesiredAtTailResult = newestDesiredAtTailResult
     self.animationControllerActiveAnimationCount = animationControllerActiveAnimationCount
     self.animationControllerHasPendingWork = animationControllerHasPendingWork

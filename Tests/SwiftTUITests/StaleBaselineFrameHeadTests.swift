@@ -67,6 +67,47 @@ struct StaleBaselineFrameHeadTests {
     #expect(scaffold.terminal.frames.last?.contains("value 1") == true)
   }
 
+  // The cancellable path reports the skip as an ending of its own. It is not
+  // a cancel before start: the tail ran, and no newer render intent asked for
+  // the cancel.
+  @Test("a stale-baseline skip on the cancellable path is its own frame ending")
+  func staleBaselineSkipIsItsOwnFrameEnding() async throws {
+    let renderer = DefaultRenderer()
+    let rootIdentity = testIdentity("StaleBaselineFrameEndingRoot")
+    let proposal = ProposedSize(width: 20, height: 3)
+    _ = renderer.render(
+      Text("value 0"),
+      context: .init(identity: rootIdentity),
+      proposal: proposal
+    )
+
+    let outcome = await renderer.renderAsyncCancellable(
+      Text("value 1"),
+      context: .init(identity: rootIdentity, invalidatedIdentities: [rootIdentity]),
+      proposal: proposal,
+      completedFramePolicy: .dropCompletedVisualOnly,
+      awaitQueuedCancellationSignal: { _ in
+        // A sibling frame commits while this frame's tail job is queued.
+        _ = renderer.render(
+          Text("value 2"),
+          context: .init(identity: rootIdentity, invalidatedIdentities: [rootIdentity]),
+          proposal: proposal
+        )
+      },
+      shouldCancelQueued: { false }
+    )
+
+    #expect(outcome.ending == .skippedStaleBaseline)
+    #expect(outcome.artifacts == nil)
+    #expect(outcome.completedFrameDropDecision == nil)
+    guard case .skippedStaleBaseline(let frame) = outcome else {
+      return
+    }
+    // No newer render intent was pending, so the newest wanted generation is
+    // the frame's own. A cancel before start reports the next generation.
+    #expect(frame.newestDesiredGeneration == frame.renderGeneration)
+  }
+
   @Test("aborting a fresh-baseline frame head still restores its baseline")
   func abortingFreshBaselineHeadStillRestores() throws {
     let scaffold = try StaleBaselineScaffold()

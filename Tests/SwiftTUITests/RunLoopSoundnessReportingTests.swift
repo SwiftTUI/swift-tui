@@ -8,8 +8,8 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct RunLoopSoundnessReportingTests {
-  @Test(arguments: [FrameTailJobState.cancelledBeforeStart, .droppedCompleted])
-  func skippedFrameReportsWithoutPresentation(state: FrameTailJobState) throws {
+  @Test(arguments: [FrameEnding.cancelledBeforeStart, .skippedStaleBaseline, .droppedCompleted])
+  func skippedFrameReportsWithoutPresentation(ending: FrameEnding) throws {
     let restore = suppressInjectedViolation()
     defer { restore() }
     let surface = RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 2))
@@ -21,14 +21,31 @@ struct RunLoopSoundnessReportingTests {
     let frame = ScheduledFrame(
       causes: [.invalidation], invalidatedIdentities: [], signalNames: [],
       externalReasons: [], triggeredDeadline: nil, nextDeadline: nil)
-    let outcome = loop.recordSkippedCancellableFrame(
-      .init(
-        artifacts: nil, runtimeIssues: [], renderGeneration: RenderGeneration(1),
-        tailJobState: state),
+    let uncommitted = CancellableRenderOutcome.UncommittedFrame(
+      runtimeIssues: [], renderGeneration: RenderGeneration(1),
+      newestDesiredGeneration: RenderGeneration(1))
+    let renderOutcome: CancellableRenderOutcome
+    switch ending {
+    case .cancelledBeforeStart:
+      renderOutcome = .cancelledBeforeStart(uncommitted)
+    case .skippedStaleBaseline:
+      renderOutcome = .skippedStaleBaseline(uncommitted)
+    case .droppedCompleted:
+      renderOutcome = .droppedCompleted(
+        uncommitted,
+        .dropVisualOnly(eligibility: FrameDropEligibility(decision: .canDropVisualOnly)))
+    case .committed, .elided:
+      Issue.record("\(ending) is not an ending that skips the frame")
+      return
+    }
+    #expect(renderOutcome.ending == ending)
+    let outcome = loop.recordCancellableFrameEnding(
+      renderOutcome,
       scheduledFrame: frame,
       renderIntentDiagnostics: loop.nextRenderIntentDiagnostics(for: frame),
       renderedFrames: 0,
-      convergence: .init()
+      convergence: .init(),
+      geometry: nil
     )
     guard case .skipped = outcome else {
       Issue.record("expected skipped acquisition")

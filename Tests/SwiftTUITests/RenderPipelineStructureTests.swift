@@ -161,6 +161,38 @@ struct RenderPipelineStructureTests {
     #expect(sources.contains("package init(mode: Mode)"))
   }
 
+  /// F11: how a frame ended (`FrameEnding`) and the state of a tail job's
+  /// cancellation token (`FrameTailJobState`) are two things. The diagnostics
+  /// print the ending. When they printed the token's state, a stale-baseline
+  /// skip had to travel as a cancel before start with a reason beside it.
+  @Test("the diagnostics print the frame's ending, not the token's state")
+  func diagnosticsPrintTheFrameEnding() throws {
+    let sources = try [
+      "Sources/SwiftTUIRuntime/Diagnostics/RuntimeFrameSample.swift",
+      "Sources/SwiftTUIRuntime/Diagnostics/FrameRecordDerivation.swift",
+      "Sources/SwiftTUIRuntime/Diagnostics/EnvFrameTraceSink.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/RunLoopProgressProbe.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/RunLoop+FrameDiagnostics.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/RunLoop+FrameAcquisitionOutcome.swift",
+    ].map { try String(contentsOf: Self.sourceURL($0), encoding: .utf8) }
+      .joined(separator: "\n")
+
+    #expect(!sources.contains("FrameTailJobState"))
+    #expect(sources.contains("FrameEnding"))
+
+    // The token has no state for an ending that only the commit stage decides.
+    let token = try String(
+      contentsOf: Self.sourceURL(
+        "Sources/SwiftTUIRuntime/Rendering/FrameTailJobCancellation.swift"),
+      encoding: .utf8)
+    let tokenStates = try #require(
+      token.range(of: "package enum FrameTailJobState").map { start in
+        token[start.lowerBound...].prefix { $0 != "}" }
+      })
+    #expect(!tokenStates.contains("droppedCompleted"))
+    #expect(!tokenStates.contains("staleBaseline"))
+  }
+
   /// Wall-clock budget assertions are inherently flaky on shared CI runners:
   /// a starved core inflates the measured time with no real regression. This
   /// blunder-detector is therefore opt-in — set `SWIFTTUI_RUN_WALLCLOCK_PERF` to

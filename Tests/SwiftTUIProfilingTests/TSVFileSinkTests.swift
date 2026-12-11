@@ -117,8 +117,7 @@ struct TSVFileSinkTests {
       Issue.record("Expected a zero-artifact sample")
       return
     }
-    cancelled.tailJobState = "cancelled_before_start"
-    cancelled.tailCancelReason = .newerRenderIntent
+    cancelled.ending = .cancelledBeforeStart
     cancelled.dropDecision = "-"
     let elided = ElidedFrameSample(
       frameNumber: 9,
@@ -229,7 +228,6 @@ struct TSVFileSinkTests {
         inputEventsQueuedDuringRenderSuspension: 0,
         dropEligibilityBlockers: [],
         completedFrameDropDecision: nil,
-        tailJobState: .completed,
         presentationMetrics: PresentationMetrics(),
         presentationDuration: .zero
       )
@@ -248,8 +246,7 @@ struct TSVFileSinkTests {
         renderGeneration: RenderGeneration(5),
         runtimeIssues: [],
         staleFramePolicy: "drop_completed_visual_only",
-        tailJobState: "dropped_completed",
-        tailCancelReason: nil,
+        ending: .droppedCompleted,
         newestDesiredAtTailResult: 6,
         animationControllerActiveAnimationCount: 0,
         animationControllerHasPendingWork: false,

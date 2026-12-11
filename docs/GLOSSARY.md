@@ -86,6 +86,18 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   (the resolved, measured, placed and draw trees, the semantic snapshot, the
   raster surface) as readable text for fixtures and diagnostics. It renders
   nothing. The renderer is `DefaultRenderer`.
+- **Frame ending** — `FrameEnding` names the five ways a frame ends.
+  `committed`: the frame ran through its commit stage. `elided`: the
+  off-screen elision gate fired, the reduced commit ran, and nothing was
+  presented. `cancelledBeforeStart`: a newer render intent cancelled the tail
+  job while it was queued. `droppedCompleted`: the tail completed, and the
+  completed-frame policy dropped the frame. `skippedStaleBaseline`: the tail
+  completed, but a sibling frame had committed after the head was prepared, so
+  the head was discarded without a restore. `FrameTailJobState` is a different
+  thing: it is the state of one tail job's cancellation token. The diagnostics
+  columns `tail_job_state` and `tail_cancel_reason` print the ending; a
+  stale-baseline skip prints `cancelled_before_start` with the reason
+  `stale_baseline`.
 - **Completed-frame policy** — `CompletedFramePolicy` says what the renderer
   does with a frame whose tail completed while a newer render intent was
   already waiting. `orderedCommitOnly` commits it. `dropCompletedVisualOnly`

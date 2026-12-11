@@ -2,81 +2,91 @@ import SwiftTUICore
 
 extension RunLoop {
   /// Outcome of the async artifact-acquisition strategy for one focus-sync
-  /// iteration. A `.rendered` outcome
-  /// carries a frame plus its tail state; `.skipped` reports that the tail
-  /// job was cancelled-before-start or dropped-completed and the enclosing
+  /// iteration. A `.rendered` outcome carries a committed frame; `.skipped`
+  /// reports that the frame ended cancelled before start, dropped completed,
+  /// or skipped for a stale baseline, and the enclosing
   /// frame must be abandoned without invoking the shared per-frame body;
   /// `.elided` reports that the off-screen elision gate fired — the reduced
   /// commit already ran (firing completions and publishing animation state),
   /// so the frame must reschedule the next deadline and emit its diagnostic
   /// without running the tail or presenting.
   enum FrameAcquisitionOutcome {
-    case rendered(
-      FrameArtifacts, FrameTailJobState, CompletedFrameDropDecision?, HostGeometryStamp?, UInt64?)
+    case rendered(FrameArtifacts, CompletedFrameDropDecision?, HostGeometryStamp?, UInt64?)
     case skipped
     case elided
   }
 
-  func recordSkippedCancellableFrame(
+  /// Does the run loop's bookkeeping for the ending of one cancellable frame,
+  /// and says what the frame loop acquired.
+  ///
+  /// Each ending has its own arm. A new ending does not compile until it has
+  /// one, so it cannot fall into the bookkeeping of another ending.
+  func recordCancellableFrameEnding(
     _ renderOutcome: CancellableRenderOutcome,
     scheduledFrame: ScheduledFrame,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
     renderedFrames: Int,
-    convergence: FocusSyncConvergenceState
-  ) -> FrameAcquisitionOutcome? {
-    switch renderOutcome.tailJobState {
-    case .cancelledBeforeStart:
-      defer { reportNewSoundnessProbeViolations() }
-      // Only newer-intent cancels count toward the forward-progress bound: a
-      // stale-baseline skip means a sibling frame committed (progress
-      // happened), so it resets the run instead.
-      if renderOutcome.tailCancelReason == .newerRenderIntent {
-        consecutivePreStartCancelCount += 1
-      } else {
-        consecutivePreStartCancelCount = 0
-      }
-      reportRuntimeIssues(renderOutcome.runtimeIssues)
-      deferCarriedLifecycle(convergence.lifecycleCarryForward)
-      cancelledRenderCount += 1
-      replayCancelledFrameIntent(scheduledFrame)
-      emitCancelledFrameTail(
-        renderedFrames: renderedFrames,
+    convergence: FocusSyncConvergenceState,
+    geometry: HostGeometryStamp?
+  ) -> FrameAcquisitionOutcome {
+    switch renderOutcome {
+    case .committed(let frame):
+      // No reset here: a COMPLETED convergence pass can still belong to a
+      // frame that a later pass abandons, and resetting per pass lets an
+      // input frame's multi-pass convergence stretch the pre-start cancel
+      // run past the bound. The reset for genuinely applied frames lives in
+      // `applyAcquiredFrame`.
+      return .rendered(
+        frame.artifacts,
+        frame.completedFrameDropDecision,
+        geometry,
+        frame.newestDesiredGeneration.rawValue
+      )
+    case .elided:
+      // The elided commit published state — progress happened.
+      consecutivePreStartCancelCount = 0
+      return .elided
+    case .cancelledBeforeStart(let frame):
+      // Only this ending counts toward the forward-progress bound.
+      consecutivePreStartCancelCount += 1
+      recordCancelledFrame(
+        frame,
+        ending: .cancelledBeforeStart,
         scheduledFrame: scheduledFrame,
         renderIntentDiagnostics: renderIntentDiagnostics,
-        renderGeneration: renderOutcome.renderGeneration,
-        runtimeIssues: renderOutcome.runtimeIssues,
-        tailJobState: renderOutcome.tailJobState,
-        tailCancelReason: renderOutcome.tailCancelReason,
-        newestDesiredGeneration: renderOutcome.newestDesiredGeneration
-          ?? renderOutcome.renderGeneration,
-        animationControllerActiveAnimationCount: renderer
-          .internalAnimationController.activeAnimationCount,
-        animationControllerHasPendingWork: renderer
-          .internalAnimationController.lastTickResult.hasPendingWork
-      )
-      recordSkippedFrameProgress(
         renderedFrames: renderedFrames,
-        renderIntentDiagnostics: renderIntentDiagnostics,
-        renderOutcome: renderOutcome
+        convergence: convergence
       )
       return .skipped
-    case .droppedCompleted:
+    case .skippedStaleBaseline(let frame):
+      // A stale-baseline skip means a sibling frame committed (progress
+      // happened), so it resets the pre-start cancel run.
+      consecutivePreStartCancelCount = 0
+      recordCancelledFrame(
+        frame,
+        ending: .skippedStaleBaseline,
+        scheduledFrame: scheduledFrame,
+        renderIntentDiagnostics: renderIntentDiagnostics,
+        renderedFrames: renderedFrames,
+        convergence: convergence
+      )
+      return .skipped
+    case .droppedCompleted(let frame, let decision):
       defer { reportNewSoundnessProbeViolations() }
       // The tail ran to completion — the pre-start cancel run is broken.
       // Drop starvation is separately bounded by `progress_starvation`.
       consecutivePreStartCancelCount = 0
-      reportRuntimeIssues(renderOutcome.runtimeIssues)
+      reportRuntimeIssues(frame.runtimeIssues)
       deferCarriedLifecycle(convergence.lifecycleCarryForward)
       replayCancelledFrameIntent(scheduledFrame)
       emitDroppedCompletedFrame(
         renderedFrames: renderedFrames,
         scheduledFrame: scheduledFrame,
         renderIntentDiagnostics: renderIntentDiagnostics,
-        renderGeneration: renderOutcome.renderGeneration,
-        newestDesiredGeneration: renderOutcome.newestDesiredGeneration
-          ?? renderOutcome.renderGeneration,
-        decision: renderOutcome.completedFrameDropDecision,
-        runtimeIssues: renderOutcome.runtimeIssues,
+        renderGeneration: frame.renderGeneration,
+        newestDesiredGeneration: frame.newestDesiredGeneration,
+        decision: decision,
+        runtimeIssues: frame.runtimeIssues,
         animationControllerActiveAnimationCount: renderer
           .internalAnimationController.activeAnimationCount,
         animationControllerHasPendingWork: renderer
@@ -85,17 +95,49 @@ extension RunLoop {
       recordSkippedFrameProgress(
         renderedFrames: renderedFrames,
         renderIntentDiagnostics: renderIntentDiagnostics,
-        renderOutcome: renderOutcome
+        renderGeneration: frame.renderGeneration,
+        ending: .droppedCompleted
       )
       return .skipped
-    case .queued, .started, .completed:
-      // No reset here: a COMPLETED convergence pass can still belong to a
-      // frame that a later pass abandons, and resetting per pass lets an
-      // input frame's multi-pass convergence stretch the pre-start cancel
-      // run past the bound. The reset for genuinely applied frames lives in
-      // `applyAcquiredFrame`.
-      return nil
     }
+  }
+
+  /// The bookkeeping that a cancel before start and a stale-baseline skip
+  /// share: the head was abandoned, so the frame intent is replayed and the
+  /// frame is counted and logged as cancelled. `ending` says which of the two
+  /// it was.
+  private func recordCancelledFrame(
+    _ frame: CancellableRenderOutcome.UncommittedFrame,
+    ending: FrameEnding,
+    scheduledFrame: ScheduledFrame,
+    renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
+    renderedFrames: Int,
+    convergence: FocusSyncConvergenceState
+  ) {
+    defer { reportNewSoundnessProbeViolations() }
+    reportRuntimeIssues(frame.runtimeIssues)
+    deferCarriedLifecycle(convergence.lifecycleCarryForward)
+    cancelledRenderCount += 1
+    replayCancelledFrameIntent(scheduledFrame)
+    emitCancelledFrameTail(
+      renderedFrames: renderedFrames,
+      scheduledFrame: scheduledFrame,
+      renderIntentDiagnostics: renderIntentDiagnostics,
+      renderGeneration: frame.renderGeneration,
+      runtimeIssues: frame.runtimeIssues,
+      ending: ending,
+      newestDesiredGeneration: frame.newestDesiredGeneration,
+      animationControllerActiveAnimationCount: renderer
+        .internalAnimationController.activeAnimationCount,
+      animationControllerHasPendingWork: renderer
+        .internalAnimationController.lastTickResult.hasPendingWork
+    )
+    recordSkippedFrameProgress(
+      renderedFrames: renderedFrames,
+      renderIntentDiagnostics: renderIntentDiagnostics,
+      renderGeneration: frame.renderGeneration,
+      ending: ending
+    )
   }
 
   @MainActor
@@ -143,14 +185,15 @@ extension RunLoop {
   private func recordSkippedFrameProgress(
     renderedFrames: Int,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
-    renderOutcome: CancellableRenderOutcome
+    renderGeneration: RenderGeneration,
+    ending: FrameEnding
   ) {
     progressProbe?.record(
       .frameSkipped,
       frameNumber: renderedFrames + 1,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
-      renderGeneration: renderOutcome.renderGeneration.rawValue,
-      tailJobState: renderOutcome.tailJobState
+      renderGeneration: renderGeneration.rawValue,
+      ending: ending
     )
   }
 }

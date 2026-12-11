@@ -106,7 +106,7 @@ import SwiftTUICore
     frameNumber: Int,
     desiredGeneration: UInt64? = nil,
     renderGeneration: UInt64? = nil,
-    tailJobState: FrameTailJobState? = nil,
+    ending: FrameEnding? = nil,
     eventCount: Int? = nil,
     coalescedEventBatches: Int? = nil
   ) {
@@ -116,7 +116,7 @@ import SwiftTUICore
       frameNumber: frameNumber,
       desiredGeneration: desiredGeneration,
       renderGeneration: renderGeneration,
-      tailJobState: tailJobState?.rawValue,
+      tailJobState: ending?.tailJobStateColumn,
       eventCount: eventCount,
       coalescedEventBatches: coalescedEventBatches
     )

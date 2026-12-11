@@ -244,10 +244,10 @@ struct PerTickPresentCadenceTests {
     #expect(!skips.isEmpty)
     // The held frame had already started, so its disposal is specifically the
     // completed-frame drop arm; later tick frames may hit either arm.
-    #expect(skips.first?.tailJobState == FrameTailJobState.droppedCompleted.rawValue)
+    #expect(skips.first?.tailJobState == FrameEnding.droppedCompleted.tailJobStateColumn)
     let disposalReasons = [
-      FrameTailJobState.droppedCompleted.rawValue,
-      FrameTailJobState.cancelledBeforeStart.rawValue,
+      FrameEnding.droppedCompleted.tailJobStateColumn,
+      FrameEnding.cancelledBeforeStart.tailJobStateColumn,
     ]
     #expect(
       skips.allSatisfy { event in
@@ -338,7 +338,7 @@ struct PerTickPresentCadenceTests {
     let skips = harness.probe.events.filter { $0.kind == .frameSkipped }
     #expect(
       skips.allSatisfy {
-        $0.tailJobState == FrameTailJobState.cancelledBeforeStart.rawValue
+        $0.tailJobState == FrameEnding.cancelledBeforeStart.tailJobStateColumn
       }
     )
     // The trace names the guard as the biting layer: the superseded frame's

@@ -1166,24 +1166,24 @@ extension FrameworkStressFramePipelineTests {
     }
 
     let first = await renderStale(1)
-    #expect(first.tailJobState == .droppedCompleted)
+    #expect(first.ending == .droppedCompleted)
     #expect(first.completedFrameDropDecision?.action == .dropVisualOnly)
     #expect(renderer.visualOnlyDropRun.count == 1)
 
     let second = await renderStale(2)
-    #expect(second.tailJobState == .droppedCompleted)
+    #expect(second.ending == .droppedCompleted)
     #expect(second.completedFrameDropDecision?.action == .dropVisualOnly)
     #expect(renderer.visualOnlyDropRun.count == 2)
 
     let forced = await renderStale(3)
-    #expect(forced.tailJobState == .completed)
+    #expect(forced.ending == .committed)
     #expect(forced.completedFrameDropDecision?.action == .commitOrdered)
     #expect(forced.completedFrameDropDecision?.reconciliation.blockReason == .progressStarvation)
     _ = try #require(forced.artifacts)
     #expect(renderer.visualOnlyDropRun.count == 0)
 
     let afterProgress = await renderStale(4)
-    #expect(afterProgress.tailJobState == .droppedCompleted)
+    #expect(afterProgress.ending == .droppedCompleted)
     #expect(afterProgress.completedFrameDropDecision?.action == .dropVisualOnly)
     #expect(renderer.visualOnlyDropRun.count == 1)
   }
