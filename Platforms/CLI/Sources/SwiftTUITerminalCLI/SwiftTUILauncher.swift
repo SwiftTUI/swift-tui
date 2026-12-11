@@ -73,10 +73,10 @@ public enum SwiftTUILauncher {
       // The bare launcher owns this namespace. Validate here so a malformed
       // selector cannot silently launch an app, while explicit-configuration
       // callers retain ownership of their custom command-line parser.
-      let mode = try CLIMode(parsed: RunnerCLI.parseAsRoot(arguments))
+      let verb = try RunnerVerb(parsed: RunnerCLI.parseAsRoot(arguments))
       var configuration = try SwiftTUIOptions.parse([]).runtimeConfiguration()
       configuration.web = nil
-      try await TerminalRunner.launch(app, configuration: configuration, mode: mode)
+      try await TerminalRunner.launch(app, configuration: configuration, verb: verb)
       return
     }
     let command = try OptionsOnlyCommand.parse(arguments)

@@ -1,7 +1,7 @@
 // Adversarial set B, pass 4: CLI runner and attach (361–370).
 //
 // The terminal runner resolves SwiftTUIOptions over the environment baseline,
-// parses its own verbs with a fall-through to app mode, and advertises scenes
+// parses its own verbs with a fall-through to the run verb, and advertises scenes
 // over a line-framed Unix socket whose path the server reports. These probes
 // feed the resolver an empty --scene and env-enabled web sub-options, give
 // the verbs conflicting selectors and malformed argument lists, push a line
@@ -68,23 +68,23 @@
     // usage error, not a silent preference for the PID.
     @Test func setB363ConflictingInstanceSelectorsAreRejected() {
       let conflicting = ["attach", "dash", "--pid", "1", "--instance", "dev"]
-      let mode = CLIMode.parse(["app"] + conflicting)
+      let verb = RunnerVerb.parse(["app"] + conflicting)
       do {
-        #expect(throws: (any Error).self, "\(mode)") {
+        #expect(throws: (any Error).self, "\(verb)") {
           _ = try RunnerCLI.parseAsRoot(conflicting)
         }
         #expect(throws: (any Error).self) {
           _ = try RunnerCLI.parseAsRoot(["scenes", "--pid", "1", "--instance", "dev"])
         }
       }
-      let single = CLIMode.parse(["app", "scenes", "--instance", "dev"])
+      let single = RunnerVerb.parse(["app", "scenes", "--instance", "dev"])
       #expect(single == .listScenes(selector: .name("dev")), "\(single)")
     }
 
     // A runner verb with a malformed argument list (a missing scene id, an
     // out-of-range or non-numeric --pid, an extra value, a verb behind `--`
-    // or behind an option) is not an error to the bare-mode runner: it falls
-    // through to plain app mode.
+    // or behind an option) is not an error to the bare runner: it falls
+    // through to the plain run verb.
     @Test func setB364MalformedRunnerVerbsFallThroughToAppMode() {
       let malformed: [[String]] = [
         ["app", "attach"],
@@ -95,10 +95,10 @@
         ["app", "--instance", "dev", "instances"],
       ]
       for arguments in malformed {
-        let mode = CLIMode.parse(arguments)
-        #expect(mode == .app(instanceName: nil), "\(arguments) -> \(mode)")
+        let verb = RunnerVerb.parse(arguments)
+        #expect(verb == .run(instanceName: nil), "\(arguments) -> \(verb)")
       }
-      let wellFormed = CLIMode.parse(["app", "attach", "dash", "--pid", "2147483647"])
+      let wellFormed = RunnerVerb.parse(["app", "attach", "dash", "--pid", "2147483647"])
       #expect(wellFormed == .attach(sceneID: "dash", selector: .pid(Int32.max)), "\(wellFormed)")
     }
 

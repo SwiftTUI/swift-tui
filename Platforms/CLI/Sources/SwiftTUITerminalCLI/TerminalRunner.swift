@@ -19,7 +19,7 @@ public import SwiftTUIArguments
   import CRT
 #endif
 
-/// Orchestrates scene-based app launch, CLI mode routing, and scene lifecycle.
+/// Orchestrates scene-based app launch, verb routing, and scene lifecycle.
 ///
 /// This is the public CLI launch entry point for scene-based SwiftTUI apps.
 public enum TerminalRunner {
@@ -64,7 +64,7 @@ public enum TerminalRunner {
   /// For example, `SwiftTUIArguments` can parse these values.
   @MainActor
   public static func run<A: App>(_ app: A, configuration: RuntimeConfiguration) async throws {
-    try await launch(app, configuration: configuration, mode: .app(instanceName: nil))
+    try await launch(app, configuration: configuration, verb: .run(instanceName: nil))
   }
 
   @MainActor
@@ -73,14 +73,14 @@ public enum TerminalRunner {
     configuration: RuntimeConfiguration,
     arguments: [String]
   ) async throws {
-    try await launch(app, configuration: configuration, mode: CLIMode.parse(arguments))
+    try await launch(app, configuration: configuration, verb: RunnerVerb.parse(arguments))
   }
 
   @MainActor
   static func launch<A: App>(
     _ app: A,
     configuration: RuntimeConfiguration,
-    mode: CLIMode
+    verb: RunnerVerb
   ) async throws {
     if configuration.printCompanionURL {
       try printCompanionURLs(appName: appNameFromType(A.self))
@@ -89,8 +89,8 @@ public enum TerminalRunner {
     let sessionName = String(reflecting: A.self)
     let appName = appNameFromType(A.self)
 
-    switch mode {
-    case .app(let instanceName):
+    switch verb {
+    case .run(let instanceName):
       guard configuration.web == nil else { throw TerminalRunnerError.webHostNotLinked }
       let selections = collectWindowSceneSelections(from: app.body)
       try validateWindowSceneIdentifiers(selections.map(\.descriptor))

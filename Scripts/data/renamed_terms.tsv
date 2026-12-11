@@ -297,3 +297,8 @@ KeyEvent	Key	type	public	path:swift-tui/Sources/SwiftTUIGraph/**,swift-tui/Sourc
 keyEvent	key	member	internal	manual	V21
 KeyHandlingResult	AppKeyHandlerResult	type	public	all	V21
 geometryStalepointer	geometryStalePointer	member	public	all	H17
+CLIMode	RunnerVerb	type	internal	all	H5
+CLIMode.app	RunnerVerb.run	case	internal	manual	H5
+CLIModeTests	RunnerVerbTests	type	internal	all	H5
+Platforms/CLI/Sources/SwiftTUITerminalCLI/CLIMode.swift	Platforms/CLI/Sources/SwiftTUITerminalCLI/RunnerVerb.swift	file	internal	all	H5
+Platforms/CLI/Tests/SwiftTUICLITests/CLIModeTests.swift	Platforms/CLI/Tests/SwiftTUICLITests/RunnerVerbTests.swift	file	internal	all	H5

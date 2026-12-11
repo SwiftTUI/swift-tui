@@ -50,7 +50,7 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/CLI/Tests/SwiftTUICLITests/CLIModeTests.swift": {
+    "Platforms/CLI/Tests/SwiftTUICLITests/RunnerVerbTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
