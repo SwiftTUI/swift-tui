@@ -475,7 +475,7 @@ func resolveView<V: View>(
 /// a per-type ``MemoComparisonPlan`` (`Equatable` / POD byte compare / field
 /// plan). Capture only types with a plan, so an unplannable node leaves
 /// `memoViewValue` nil and the gate bails at its first guard — keeping the
-/// gate near-free on trees the memo layer cannot serve. The plan is built and
+/// gate near-free on trees memo reuse cannot serve. The plan is built and
 /// cached here (the cold, once-per-type site); the gate path is lookup-only.
 /// The caller CLEARS the slot when this returns false, so "no plan" always
 /// means "no witness" — leaving an earlier frame's value standing would let a

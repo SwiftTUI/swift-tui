@@ -20,16 +20,21 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   foreign-parented child prevents value-blind reuse but does not prevent memo
   reuse. Value equality gives memo reuse a separate proof of freshness. Code,
   not a comment, defines this difference between the queries.
-- **Layer A / retained reuse** — This layer performs value-blind subtree reuse.
-  It returns the committed snapshot when the freshness stamps, environment, and
-  transaction permit reuse. It does not examine the view value.
-- **Memo gate (Layer B)** — This layer provides value-verified reuse for
-  `.equatable()` boundaries. It returns the snapshot only when the view values
-  are equal. The graph consults this layer after Layer A denies reuse.
+- **Retained reuse** — The value-blind kind of subtree reuse. It returns the
+  committed snapshot when the freshness stamps, environment, and transaction
+  permit reuse. It does not examine the view value. `ReuseDecision.retained`
+  names a serve by it.
+- **Memo reuse** — The value-verified kind of subtree reuse. The reuse door
+  consults it only after retained reuse declines. It serves a node below an
+  invalidated ancestor when the presented view value compares equal to the
+  stored one under the type's comparison plan, the subtree's recorded reads
+  still hold, and no invalidation lies inside the subtree.
+  `ReuseDecision.memoized` names a serve by it. The **memo gate** is the
+  function that decides it, `ViewGraph.memoizedReusableSnapshot`.
 - **Reuse door** — `ViewGraph.reuseResolvedSubtree(inputs:viewValue:)` is the
-  single interface for reuse. It owns the A→B order, suppression logic, and
-  graph acceptance path. It returns `.retained`, `.memoized`, or `nil`. Callers
-  keep only the context tallies.
+  single interface for reuse. It owns the retained-before-memo order,
+  suppression logic, and graph acceptance path. It returns `.retained`,
+  `.memoized`, or `nil`. Callers keep only the context tallies.
 - **ReuseDecisionInputs** — This Graph value contains all data that crosses into
   the reuse door. This data includes identity, invalidation, environment,
   transaction, suppression, subtree churn, and profile flags. The value is

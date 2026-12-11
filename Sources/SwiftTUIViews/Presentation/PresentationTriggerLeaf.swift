@@ -162,7 +162,7 @@ func resolvePresentationModifier<Base: View>(
     // captured at activation) and record no observation, so the frame head
     // would never re-reconcile an open presentation whose source content,
     // cardinality, or environment changed. Activation-only frames still spare
-    // the background — its Layer-A reuse is what makes sheet-open O(overlay).
+    // the background — its retained reuse is what makes sheet-open O(overlay).
     triggerContext.withinChurnedSubtree = true
     let triggerIdentity = triggerContext.identity
     // Captured at the modifier's context so the declaration carries the

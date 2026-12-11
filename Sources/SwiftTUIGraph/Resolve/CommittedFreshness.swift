@@ -75,7 +75,7 @@ package struct CommittedFreshness: Equatable {
 
   // MARK: Service queries
 
-  /// Whether value-blind Layer-A retained reuse may serve the committed
+  /// Whether value-blind retained reuse may serve the committed
   /// snapshot, as far as freshness is concerned. All three stamps deny.
   package var canServeValueBlind: Bool {
     isCommittedSnapshotFresh

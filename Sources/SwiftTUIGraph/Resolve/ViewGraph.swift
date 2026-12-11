@@ -1419,7 +1419,7 @@ package final class ViewGraph {
         // declared needs no queueing (see
         // `focusPresentationInertSlotExempts(member:identity:)` /
         // `focusPresentationValueVerifiedSlotExempts(member:identity:)`; the
-        // value-verified kind still denies value-blind Layer-A reuse — the
+        // value-verified kind still denies value-blind retained reuse — the
         // member's own body re-run re-presents its values, and the memo
         // compare decides recompute-vs-reuse per slot). One non-exempting
         // matching member keeps the node queued.
@@ -1542,7 +1542,7 @@ package final class ViewGraph {
   /// slot that `member` (a focus/press suppression-scope member) itself
   /// declared. Such a descendant is exempt from the member's dirty-queue walk
   /// and from *memoized* (value-verified) reuse denial — but never from
-  /// value-blind Layer-A denial: the slot's handed-down value may flip with
+  /// value-blind retained-reuse denial: the slot's handed-down value may flip with
   /// the member's focus presentation, and only an `Equatable`-equal value
   /// proves the subtree unchanged.
   package func focusPresentationValueVerifiedSlotExempts(
@@ -3142,13 +3142,13 @@ package final class ViewGraph {
     else {
       return nil
     }
-    // The memo layer exists precisely for nodes whose invalidated ANCESTOR
+    // Memo reuse exists precisely for nodes whose invalidated ANCESTOR
     // re-ran, so an ancestor-side invalidation match is expected and exempt —
     // but an invalidation INSIDE the served subtree is not: a descendant
     // reader re-runs through its own identity (`@Observable` mutation, focus
     // flip, `@State` write), and serving its ancestor wholesale would replay
-    // the stale committed child. This is the descendant arm of Layer A's
-    // conflict scan; the `Equatable`-only gate rode without it because
+    // the stale committed child. This is the descendant arm of retained
+    // reuse's conflict scan; the `Equatable`-only gate rode without it because
     // opt-in boundaries are author-audited read-free, and the plan-widened
     // capture is not.
     guard
@@ -3204,8 +3204,8 @@ package final class ViewGraph {
   }
 
   #if DEBUG
-    /// Value-verified-slot soundness oracle: when the memo layer reuses a
-    /// subtree that value-blind Layer-A suppression would have denied (a
+    /// Value-verified-slot soundness oracle: when memo reuse serves a
+    /// subtree that value-blind retained-reuse suppression would have denied (a
     /// focus/press move's member cone, exempted through a value-verified
     /// slot), no node in that subtree may carry a recorded *wholesale*
     /// runtime-focus dependency (`focusedIdentity`/`pressedIdentity`
@@ -4519,12 +4519,12 @@ package final class ViewGraph {
   }
 
   /// Descendant-only sibling of ``structuralInvalidationIntersects`` for the
-  /// memo layer: reports an invalidation at or structurally *below* the
+  /// memo reuse: reports an invalidation at or structurally *below* the
   /// candidate (bridging island seams), while deliberately ignoring the
   /// ancestor direction the memo exemption is for. Unmappable invalidated
   /// identities remap to their nearest live ancestor; one landing at or below
   /// the candidate — or with no live ancestor at all, leaving the changed
-  /// region unbounded — denies (mirrors Layer A's 8ace32a5 stance).
+  /// region unbounded — denies (mirrors retained reuse's 8ace32a5 stance).
   package func memoSubtreeHasInvalidation(
     _ node: ViewNode, identity: Identity, invalidatedIdentities: Set<Identity>
   ) -> Bool {
@@ -4633,7 +4633,7 @@ package final class ViewGraph {
       // Seam-bridging descent: an invalidated node living on a capture-hosted
       // island (a node-backed style body's interior) must still deny reuse of
       // the ancestors above the seam — the strict-parent walk cannot see it,
-      // which let Layer-A retained reuse serve a stale style-hosted subtree
+      // which let retained reuse serve a stale style-hosted subtree
       // after an explicit-identity state write (the 8ace32a5 wedge).
       if invalidatedNode === node
         || invalidatedNode.isDescendantBridgingIslandSeams(of: node)

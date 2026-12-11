@@ -140,7 +140,7 @@ extension TabView {
       // Options or style changed across a re-resolve. Force the style body to
       // recompute even if the TabView node reused across an `.id`-island seam,
       // so the rendered chrome (route/label bindings) follows the new options
-      // instead of being served stale by value-blind Layer-A reuse.
+      // instead of being served stale by value-blind retained reuse.
       tabBodyContext.withinChurnedSubtree = true
     }
     return tabStyle.resolveBody(

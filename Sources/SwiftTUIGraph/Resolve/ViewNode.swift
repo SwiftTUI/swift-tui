@@ -1254,7 +1254,7 @@ package final class ViewNode {
 
   /// A child this node still lists was adopted under a different live parent.
   /// Marks the sticky foreign-parented flag (see `hasForeignParentedChild`) so
-  /// value-blind Layer-A retained reuse stops serving this node's committed
+  /// value-blind retained reuse stops serving this node's committed
   /// snapshot by identity; the node's own next apply re-owns its children and
   /// clears the flag.
   package func noteChildReseatedAway() {
