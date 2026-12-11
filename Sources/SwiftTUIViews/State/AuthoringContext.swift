@@ -10,9 +10,10 @@ package import SwiftTUICore
 // view identity into per-graph storage live here too.
 //
 // Split out of `State.swift` so that file stays focused on the `@State`
-// property wrapper and its backing storage. `AuthoringOrdinalTracker` and
-// `StateSlotOrdinals` stay with `State.swift` — they are storage-slot
-// machinery, not authoring-context machinery.
+// property wrapper and its backing storage. `StateSlotOrdinals` stays with
+// `State.swift` — it is storage-slot machinery, not authoring-context
+// machinery. The `DefaultFocusOrdinalTracker` that this context carries is
+// declared beside default focus, in `Focus/DefaultFocus.swift`.
 
 @MainActor
 package struct AuthoringContext {
@@ -40,7 +41,7 @@ package struct AuthoringContext {
   /// rollback and never follows authored identity into a new entity lifetime.
   var stateOwnerHandle: StateOwnerHandle?
   var stateGraphScope: StateGraphScopeID?
-  var ordinalTracker: AuthoringOrdinalTracker = .init()
+  var defaultFocusOrdinalTracker: DefaultFocusOrdinalTracker = .init()
   /// When this context is a per-mount rebase of a captured enclosing scope
   /// (an identity modifier's `resolveOwnedWork`), the owner the capture named
   /// before the rebase. A modifier chain about to reinstall a construction
@@ -64,7 +65,7 @@ package struct AuthoringContext {
     ownerNodeID: SwiftTUICore.ViewNodeID? = nil,
     stateOwnerHandle: StateOwnerHandle? = nil,
     stateGraphScope: StateGraphScopeID? = nil,
-    ordinalTracker: AuthoringOrdinalTracker = .init(),
+    defaultFocusOrdinalTracker: DefaultFocusOrdinalTracker = .init(),
     rebasedFromOwnerNodeID: SwiftTUICore.ViewNodeID? = nil
   ) {
     self.viewIdentity = viewIdentity
@@ -86,7 +87,7 @@ package struct AuthoringContext {
     self.stateGraphScope =
       self.stateOwnerHandle?.graphScope ?? stateGraphScope
       ?? viewNode?.ownerGraph.map(StateGraphScopeID.init)
-    self.ordinalTracker = ordinalTracker
+    self.defaultFocusOrdinalTracker = defaultFocusOrdinalTracker
     self.rebasedFromOwnerNodeID = rebasedFromOwnerNodeID
   }
 }
@@ -249,8 +250,8 @@ package struct CapturedAuthoringContextSnapshot: Sendable {
 
   @MainActor
   package var authoringContext: AuthoringContext {
-    let ordinalTracker = AuthoringOrdinalTracker()
-    ordinalTracker.freeze()
+    let defaultFocusOrdinalTracker = DefaultFocusOrdinalTracker()
+    defaultFocusOrdinalTracker.freeze()
     return AuthoringContext(
       viewIdentity: viewIdentity,
       structuralIdentity: structuralIdentity,
@@ -260,7 +261,7 @@ package struct CapturedAuthoringContextSnapshot: Sendable {
       ownerNodeID: ownerNodeID,
       stateOwnerHandle: stateOwnerHandle,
       stateGraphScope: stateGraphScope,
-      ordinalTracker: ordinalTracker
+      defaultFocusOrdinalTracker: defaultFocusOrdinalTracker
     )
   }
 }
@@ -298,7 +299,7 @@ package func makeAuthoringContext(
     structuralPath: context.structuralPath,
     focusedValues: context.focusedValues,
     viewNode: viewNode,
-    ordinalTracker: .init()
+    defaultFocusOrdinalTracker: .init()
   )
 }
 
@@ -317,7 +318,7 @@ package func dynamicPropertyAuthoringContext(
       ownerNodeID: current.ownerNodeID,
       stateOwnerHandle: current.stateOwnerHandle,
       stateGraphScope: current.stateGraphScope,
-      ordinalTracker: current.ordinalTracker,
+      defaultFocusOrdinalTracker: current.defaultFocusOrdinalTracker,
       rebasedFromOwnerNodeID: current.rebasedFromOwnerNodeID
     )
   }

@@ -128,7 +128,7 @@ func resolveViewWork<V: View>(
     let resolveFresh = { () -> ResolveWork<ResolvedNode> in
       context.recordResolvedComputation()
       let erased: Any = view
-      var ordinalTracker: AuthoringOrdinalTracker?
+      var defaultFocusOrdinalTracker: DefaultFocusOrdinalTracker?
       graphNode?.beginRegistrationCapture()
       let elementsWork = ViewUpdateGuard.withViewUpdate {
         EnvironmentValuesStorage.binding(context.environmentValues) {
@@ -173,7 +173,7 @@ func resolveViewWork<V: View>(
                 viewNode: graphNode
               )
             return withAuthoringContext(authoringContext) {
-              ordinalTracker = authoringContext.ordinalTracker
+              defaultFocusOrdinalTracker = authoringContext.defaultFocusOrdinalTracker
               return resolveViewElementsWork(prepared, in: evaluationContext).map {
                 normalizeResolvedElements($0, in: context, loneForEachElementKeepsGroup: true)
               }
@@ -184,7 +184,7 @@ func resolveViewWork<V: View>(
       return elementsWork.map { completed in
         graphNode?.endRegistrationCapture()
         var resolved = completed
-        let accessedStateSlots = ordinalTracker?.nextOrdinal ?? 0
+        let accessedStateSlots = defaultFocusOrdinalTracker?.nextOrdinal ?? 0
         assignEntityIdentityOccurrences(to: &resolved._storedChildren)
         if let rebuilding {
           // Commit the same entity metadata used by initial ForEach consumption.

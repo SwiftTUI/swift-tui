@@ -149,7 +149,7 @@ package struct ModifierContentInputs<Base: View> {
         stateOwnerHandle: ViewNodeContext.current?.stateOwnerHandle ?? scope.stateOwnerHandle,
         stateGraphScope: ViewNodeContext.current?.ownerGraph.map(StateGraphScopeID.init)
           ?? scope.stateGraphScope,
-        ordinalTracker: scope.ordinalTracker,
+        defaultFocusOrdinalTracker: scope.defaultFocusOrdinalTracker,
         rebasedFromOwnerNodeID: scope.ownerNodeID
       )
     }

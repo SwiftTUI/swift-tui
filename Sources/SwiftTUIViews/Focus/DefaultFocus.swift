@@ -135,7 +135,7 @@ public struct BoolDefaultFocusModifier: IterativePrimitiveViewModifier {
   ) -> (isFresh: Bool, ownerIdentity: Identity?) {
     guard
       let authoringContext = currentAuthoringContext(),
-      let modifierOrdinal = authoringContext.ordinalTracker.claimOrdinal(),
+      let modifierOrdinal = authoringContext.defaultFocusOrdinalTracker.claimOrdinal(),
       let viewNode = authoringContext.viewNode
     else {
       return (true, nil)
@@ -195,7 +195,7 @@ public struct OptionalDefaultFocusModifier<Value: Hashable>: IterativePrimitiveV
   ) -> (isFresh: Bool, ownerIdentity: Identity?) {
     guard
       let authoringContext = currentAuthoringContext(),
-      let modifierOrdinal = authoringContext.ordinalTracker.claimOrdinal(),
+      let modifierOrdinal = authoringContext.defaultFocusOrdinalTracker.claimOrdinal(),
       let viewNode = authoringContext.viewNode
     else {
       return (true, nil)
@@ -276,5 +276,31 @@ private final class DefaultFocusArrivalLifetime {
     guard let owner = graph.node(at: contextIdentity) else { return false }
     ownerNodeID = owner.viewNodeID
     return true
+  }
+}
+
+/// Numbers the default-focus modifiers of one view body in the order in which
+/// the body claims them. `StateSlotOrdinals.defaultFocus` turns each number
+/// into the state slot that records whether the modifier has seeded its
+/// binding. `AuthoringContext` carries the tracker of the body that is
+/// authoring.
+@MainActor
+package final class DefaultFocusOrdinalTracker {
+  private(set) var nextOrdinal = 0
+  private var frozen = false
+
+  package init() {}
+
+  /// Prevents new ordinal claims: `claimOrdinal()` then returns `nil`.
+  package func freeze() {
+    frozen = true
+  }
+
+  package func claimOrdinal() -> Int? {
+    guard !frozen else { return nil }
+    defer {
+      nextOrdinal += 1
+    }
+    return nextOrdinal
   }
 }

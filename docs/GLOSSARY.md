@@ -169,6 +169,11 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 
 ## Authoring seam
 
+- **Default-focus ordinal tracker** — `DefaultFocusOrdinalTracker` numbers the
+  default-focus modifiers of one view body in the order in which the body
+  claims them. `AuthoringContext` carries it as `defaultFocusOrdinalTracker`.
+  Default focus is its only user. A `@State` slot does not use it: that slot
+  takes its ordinal from its source location.
 - **resolveView** — This deep module owns the authoring seam. A two-argument call
   contains frame-input refresh, reuse layers, entity routing, and lifetime
   scope.

@@ -638,6 +638,6 @@ package func rebasedAuthoringContext(
     ownerNodeID: authoringContext.ownerNodeID,
     stateOwnerHandle: authoringContext.stateOwnerHandle,
     stateGraphScope: authoringContext.stateGraphScope,
-    ordinalTracker: authoringContext.ordinalTracker
+    defaultFocusOrdinalTracker: authoringContext.defaultFocusOrdinalTracker
   )
 }
