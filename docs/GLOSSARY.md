@@ -61,6 +61,16 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   the committed frame, with the frame's transaction and semantic snapshot.
   `CommitEffectsBuilder` builds it. It is not a diff, and it does not reach a
   host.
+- **Canonical and sampled resolved tree** — The frame head resolves the
+  canonical tree (`canonicalResolved`). The animation-injection stage applies
+  the frame's animation samples to a copy of it. That copy is the sampled tree
+  (`sampledResolved`). Measure, place and draw read the sampled tree. Work
+  that writes back to the view graph reads the canonical tree.
+- **Baseline and effective placed tree** — Layout places the sampled tree. The
+  result is the baseline placed tree (`baselinePlaced`). It is kept for layout
+  reuse and for animation capture. The raster stage puts the frame's transient
+  animation overlays on a copy of it. That copy is the effective placed tree
+  (`effectivePlaced`). Semantics, draw, raster and commit read it.
 - **Head mode** — `FrameHeadMode` selects what the frame head captures.
   `oneShot` takes no checkpoints: the frame runs synchronously to its commit.
   `checkpointed` takes the graph and resolve checkpoints. The head can then

@@ -182,7 +182,7 @@ struct DefaultRendererFrameHeadCoordinator {
     mode: FrameHeadMode
   ) -> FrameHeadDraft {
     var draft = draft
-    var resolved = draft.resolved
+    var resolved = draft.sampledResolved
     // The head already carries this frame's instant; injection animates to the
     // same one rather than re-reading the clock. Sampling here used to
     // overwrite `draft.animationTimestamp`, so a single frame stamped two
@@ -207,7 +207,7 @@ struct DefaultRendererFrameHeadCoordinator {
       )
     }
 
-    draft.resolved = resolved
+    draft.sampledResolved = resolved
     // Injection rewrites already-resolved values, so the tail cannot infer
     // these from `invalidatedIdentities`. Carry them so the raster reuse
     // resolver can refuse to claim damage completeness on an animating frame.
@@ -219,7 +219,7 @@ struct DefaultRendererFrameHeadCoordinator {
       frameTailRenderer.needsIndexedChildSourceWorkerSnapshot(draft.frameTailInput)
     {
       draft.transaction.materializePreparedState()
-      // Late preferences rebuild the presentation from the canonical tree.
+      // Late preferences rebuild the sampled tree from the canonical tree.
       // Freeze its sources once so reconciliation and any subsequent layout
       // pass retain the same rows that made this frame eligible for the worker.
       let canonical = indexedChildSourceWorkerSnapshot(of: draft.frameTailInput.canonicalResolved)
@@ -228,7 +228,7 @@ struct DefaultRendererFrameHeadCoordinator {
       controller.snapshotIndexedRemovalSourcesForWorker()
       var presented = canonical
       controller.reapplyCurrentResolvedPresentation(to: &presented)
-      draft.resolved = presented
+      draft.sampledResolved = presented
       draft.transaction.recordPreparedGraphState()
       draft.transaction.suspendPreparedState()
     }
@@ -866,7 +866,7 @@ struct DefaultRendererFrameHeadCoordinator {
     let frameTailInput = FrameTailInput(
       generation: renderGeneration,
       canonicalResolved: resolved,
-      resolved: resolved,
+      sampledResolved: resolved,
       proposal: resolveInputs.proposal,
       rootIdentity: resolveContext.identity,
       retained: frameTailRetainedInput,

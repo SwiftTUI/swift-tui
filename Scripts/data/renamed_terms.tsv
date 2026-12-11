@@ -29,3 +29,5 @@ Sources/SwiftTUICore/Pipeline/SnapshotRenderer+CanonicalDraw.swift	Sources/Swift
 Sources/SwiftTUICore/Pipeline/SnapshotRenderer+Diagnostics.swift	Sources/SwiftTUICore/Pipeline/ArtifactTextPrinter+Diagnostics.swift	file	internal	all	F15
 Sources/SwiftTUICore/Pipeline/SnapshotRenderer+StyleDescriptions.swift	Sources/SwiftTUICore/Pipeline/ArtifactTextPrinter+StyleDescriptions.swift	file	internal	all	F15
 Sources/SwiftTUICore/Pipeline/SnapshotRenderer+TreeDescriptions.swift	Sources/SwiftTUICore/Pipeline/ArtifactTextPrinter+TreeDescriptions.swift	file	internal	all	F15
+resolved	sampledResolved	member	internal	manual	F16
+placed	effectivePlaced	member	internal	manual	F16

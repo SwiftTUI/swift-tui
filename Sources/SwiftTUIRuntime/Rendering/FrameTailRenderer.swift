@@ -75,7 +75,7 @@ final class FrameTailRenderer: Sendable {
     clock: ContinuousClock?,
     cancellationToken: FrameTailJobCancellationToken? = nil
   ) async -> FrameTailLayoutOutput? {
-    if input.resolved.customLayoutFallbackSummary.layoutRealizedContentCount > 0 {
+    if input.sampledResolved.customLayoutFallbackSummary.layoutRealizedContentCount > 0 {
       input.layoutPassContext.updateWorkMetrics {
         $0.layoutDependentMainActorFallbacks += 1
       }

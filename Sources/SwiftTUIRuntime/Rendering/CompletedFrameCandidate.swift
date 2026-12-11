@@ -9,7 +9,7 @@ import SwiftTUIViews
 struct CompletedFrameCandidate {
   var draft: FrameHeadDraft
   var tailOutput: AsyncFrameTailDraftOutput
-  var resolved: ResolvedNode
+  var sampledResolved: ResolvedNode
   var workerTimings: FrameWorkerTimings?
   /// Value-only outgoing-tab snapshots read while the suspended committed
   /// graph is still live. Commit applies them after prepared materialization;

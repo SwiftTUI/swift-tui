@@ -129,10 +129,12 @@ struct FrameTailInput {
   var cellSampleInstant: MonotonicInstant = .zero
   var generation: RenderGeneration
   /// Canonical pre-animation resolved product. Tail stages that write back to
-  /// ViewGraph must consume this value, never transient presentation overrides.
+  /// ViewGraph must consume this value, never the sampled tree.
   var canonicalResolved: ResolvedNode
-  /// Presentation tree for measure/place/draw.
-  var resolved: ResolvedNode
+  /// The sampled tree: the canonical tree with this frame's animation samples
+  /// applied. Measure, place and draw read it. It equals `canonicalResolved`
+  /// until the animation-injection stage has run.
+  var sampledResolved: ResolvedNode
   var proposal: ProposedSize
   var rootIdentity: Identity
   var retained: FrameTailRetainedInput
@@ -261,7 +263,8 @@ struct FrameTailLayoutOutput {
 struct ReconciledFrameTailLayout {
   var input: FrameTailInput
   var layout: FrameTailLayoutOutput
-  var resolved: ResolvedNode
+  /// The sampled tree the final layout pass read: `input.sampledResolved`.
+  var sampledResolved: ResolvedNode
   var runtimeIssues: [RuntimeIssue]
 }
 
@@ -289,12 +292,12 @@ struct FrameTailOutput {
   var measured: MeasuredNode
   /// Effective current-frame placed tree consumed by semantics, draw, raster,
   /// and commit. This may include transient animation overlays.
-  var placed: PlacedNode
+  var effectivePlaced: PlacedNode
   /// Canonical pre-overlay layout product retained for future layout reuse.
   var baselinePlaced: PlacedNode
   /// Whether an animation sample (exit overlay, insertion or matched offset)
-  /// decorated `placed` this frame. The commit-side products gate keys on
-  /// this rather than on `placed == baselinePlaced`: co-present adoption
+  /// decorated `effectivePlaced` this frame. The commit-side products gate
+  /// keys on this rather than on `effectivePlaced == baselinePlaced`: co-present adoption
   /// decorates every frame with the same layout identically, so its phase
   /// products stay reusable.
   var overlayHasTransientDecoration: Bool
@@ -326,8 +329,8 @@ struct AsyncFrameTailDraftOutput {
   var layout: FrameTailLayoutOutput
   /// Effective tail output after overlay decoration, semantics, draw, and raster.
   var tail: FrameTailOutput
-  /// Resolved tree after late layout-realized content reconciliation.
-  var resolved: ResolvedNode
+  /// The sampled tree after late layout-realized content reconciliation.
+  var sampledResolved: ResolvedNode
   var runtimeIssues: [RuntimeIssue]
   var renderSuspensionDuration: Duration
 }

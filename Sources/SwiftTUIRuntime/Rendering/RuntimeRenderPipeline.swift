@@ -24,7 +24,7 @@ enum RuntimeRenderStageName: String, CaseIterable, Sendable {
 struct AsyncFrameTailLayoutStageOutput {
   var frameTailInput: FrameTailInput
   var layout: FrameTailLayoutOutput
-  var resolved: ResolvedNode
+  var sampledResolved: ResolvedNode
   var runtimeIssues: [RuntimeIssue]
   var suspensionDuration: Duration
 }

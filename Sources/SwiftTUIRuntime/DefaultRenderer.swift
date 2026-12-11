@@ -776,7 +776,7 @@ public struct DefaultRenderer {
     let effects = commitFrameEffects(
       draft: draft,
       canonicalResolved: reconciledTailLayout.input.canonicalResolved,
-      placed: tail.placed,
+      placed: tail.effectivePlaced,
       semantics: tail.semantics,
       workerCustomLayoutCacheUpdates: layout.workerCustomLayoutCacheUpdates
     )

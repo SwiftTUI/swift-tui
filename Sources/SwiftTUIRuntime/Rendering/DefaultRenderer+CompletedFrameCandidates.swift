@@ -13,7 +13,7 @@ extension DefaultRenderer {
     redundantHandlerInstallationsAreVisualOnly:
       @MainActor @Sendable (FrameArtifacts) -> Bool = { _ in false }
   ) -> CompletedFrameCandidate {
-    let resolved = tailOutput.resolved
+    let sampledResolved = tailOutput.sampledResolved
     let dormantTabArchiveRefreshes = captureDormantTabArchiveCommitRefreshes(
       in: viewGraph,
       requests: tailOutput.frameTailInput.canonicalResolved.preferenceValues[
@@ -34,7 +34,7 @@ extension DefaultRenderer {
     let artifacts = CommittedFrameArtifactBuilder.makeCompletedFrameArtifacts(
       draft: draft,
       tailOutput: tailOutput,
-      resolved: resolved,
+      resolved: sampledResolved,
       commit: preview.commit,
       commitDuration: preview.duration,
       workerTimings: workerTimings
@@ -49,7 +49,7 @@ extension DefaultRenderer {
     return CompletedFrameCandidate(
       draft: draft,
       tailOutput: tailOutput,
-      resolved: resolved,
+      sampledResolved: sampledResolved,
       workerTimings: workerTimings,
       dormantTabArchiveRefreshes: dormantTabArchiveRefreshes,
       capturedSubviewArchiveRefreshes: capturedSubviewArchiveRefreshes,
@@ -125,7 +125,7 @@ extension DefaultRenderer {
     let effects = commitFrameEffects(
       draft: candidate.draft,
       canonicalResolved: candidate.tailOutput.frameTailInput.canonicalResolved,
-      placed: tail.placed,
+      placed: tail.effectivePlaced,
       semantics: tail.semantics,
       workerCustomLayoutCacheUpdates: layout.workerCustomLayoutCacheUpdates,
       dormantTabArchiveRefreshes: candidate.dormantTabArchiveRefreshes,
@@ -138,7 +138,7 @@ extension DefaultRenderer {
     let artifacts = CommittedFrameArtifactBuilder.makeCompletedFrameArtifacts(
       draft: candidate.draft,
       tailOutput: candidate.tailOutput,
-      resolved: candidate.resolved,
+      resolved: candidate.sampledResolved,
       commit: effects.commitEffects,
       commitDuration: effects.commitDuration,
       workerTimings: candidate.workerTimings,
@@ -297,7 +297,7 @@ extension DefaultRenderer {
       let lifecyclePlan = viewGraph.previewLifecycleEventPlan(
         rootIdentity: draft.graphRootIdentity,
         resolved: canonicalResolved,
-        placed: tail.placed.viewportVisibilitySummary
+        placed: tail.effectivePlaced.viewportVisibilitySummary
       )
       let commit = commitEffectsBuilder.build(
         semantics: tail.semantics,
