@@ -87,6 +87,24 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   refuses later task starts. The retained handlers stay, so the last frames of
   a quitting app still dispatch their handlers. `shutdown()` does the same and
   then clears the retained handlers and task registrations.
+- **Lifecycle carry-forward** — The run loop keeps the lifecycle entries of a
+  committed pass that it has not applied yet, and applies them with a later
+  frame. A focus-sync re-render and an acquisition that presents nothing both
+  produce such entries. `RunLoop.deferredLifecycleCarryForward` holds them
+  between acquisitions, and `LifecycleCarryForward.append` keeps task
+  transfers in order. This is the only "carry-forward" of lifecycle work.
+- **Viewport row transfer** — A lazy container records the lifecycle state of
+  each visible row under a key: the row's node, or its identity when no node
+  is indexed. When a visible row's identity was recorded under another key,
+  `ViewGraphLifecyclePlanner` moves the record to the new key. The row does
+  not disappear and appear again; its unchanged tasks move to the new node as
+  `taskTransfer` events. This happens in the graph and is not the run loop's
+  carry-forward.
+- **Animation registration carry** — `AnimationRegistrationCarry` keeps the
+  completion and animation registrations that an async task made on the live
+  `AnimationController` while a frame was in flight. The frame's publish
+  restores the controller from the draft, and the carry applies those
+  registrations again. It is animation-only.
 - **Hostless content state** — `HostlessContentState` holds the persistent
   state slots of captured content while no host shows that content, for
   example a label that a style omits. The declaring container owns it. Its

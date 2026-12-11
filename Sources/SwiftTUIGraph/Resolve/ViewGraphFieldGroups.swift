@@ -60,7 +60,7 @@ extension ViewGraph {
     package var evaluationRootIdentity: Identity?
   }
 
-  /// Viewport (lazy-container) lifecycle bookkeeping carried across frames.
+  /// Viewport (lazy-container) lifecycle rows, kept from frame to frame.
   package struct ViewportLifecycleState {
     package var viewportLifecycleNodesByKey: [ViewportLifecycleKey: LifecycleStateNode] = [:]
     package var viewportLifecycleOrder: [ViewportLifecycleKey] = []

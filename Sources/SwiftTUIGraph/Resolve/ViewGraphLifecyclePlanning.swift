@@ -249,13 +249,17 @@ enum ViewGraphLifecyclePlanner {
         tasks: node.lifecycleMetadata.tasks
       )
       let previousNode: LifecycleStateNode?
+      // Viewport row transfer: a visible row whose identity was recorded
+      // under another key takes that record. The key changes when the row's
+      // backing node changes, or when the node index gains or loses the
+      // identity. The row does not disappear and appear again.
       if viewportLifecycleNodesByKey[key] == nil,
         let previousKey = previousKeyByIdentity[node.identity],
         !seenKeys.contains(previousKey),
         viewportLifecycleNodesByKey[previousKey]?.identity == node.identity,
-        let carriedNode = viewportLifecycleNodesByKey.removeValue(forKey: previousKey)
+        let transferredNode = viewportLifecycleNodesByKey.removeValue(forKey: previousKey)
       {
-        previousNode = carriedNode
+        previousNode = transferredNode
       } else {
         previousNode = viewportLifecycleNodesByKey[key]
       }
@@ -287,7 +291,7 @@ enum ViewGraphLifecyclePlanner {
           )
         )
       }
-      // Carry migration preserves the mounted identity; only changed task
+      // A row transfer preserves the mounted identity; only changed task
       // descriptors cancel and restart. Cancels still address the old owner.
       let diff = TaskLifecycleDiff.between(
         previous: previousNode?.tasks ?? [],

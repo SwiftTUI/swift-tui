@@ -28,3 +28,8 @@ RetainedSubviewState	HostlessContentState	type	internal	all	L8
 captureRetainedSubviewState	captureHostlessContentState	member	internal	all	L8
 restoreRetainedSubviewState	restoreHostlessContentState	member	internal	all	L8
 Sources/SwiftTUIGraph/Resolve/RetainedSubviewState.swift	Sources/SwiftTUIGraph/Resolve/HostlessContentState.swift	file	internal	all	L8
+ConcurrentRegistrationCarry	AnimationRegistrationCarry	type	internal	all	L2
+ConcurrentRegistrationCarryTests	AnimationRegistrationCarryTests	type	internal	all	L2
+Sources/SwiftTUIRuntime/Lifecycle/ConcurrentRegistrationCarry.swift	Sources/SwiftTUIRuntime/Lifecycle/AnimationRegistrationCarry.swift	file	internal	all	L2
+Tests/SwiftTUITests/ConcurrentRegistrationCarryTests.swift	Tests/SwiftTUITests/AnimationRegistrationCarryTests.swift	file	internal	all	L2
+viewport lifecycle carry	viewport row transfer	prose	doc	all	L2

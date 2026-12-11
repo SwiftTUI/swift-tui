@@ -576,7 +576,7 @@ and source-file-set changes require a restart. The app acknowledges a committed 
 the driver's optional JSON event log its timing endpoint. Native release and
 WASI builds contain no loader, signal hook or public `HotReloadExport` API.
 
-Viewport lifecycle carry follows a uniquely matched visible identity when its
+Viewport row transfer follows a uniquely matched visible identity when its
 backing node changes. `ViewGraphLifecyclePlanning.swift` emits task transfers
 for unchanged descriptors and keeps replacements keyed to their old cancel and
 new start owners. `LifecycleCoordinator` applies these transfers at commit;

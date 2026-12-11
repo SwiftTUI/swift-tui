@@ -91,7 +91,7 @@ struct AnimationCompletionConcurrencyTests {
     #expect(controller.debugStateSnapshot().registeredAnimationCount == 1)
 
     // Frame N commits. A full restore from the draft (which predates the
-    // registration) would clobber the box; the carry-forward must preserve it.
+    // registration) would clobber the box; the registration carry must preserve it.
     draft.commit()
 
     #expect(

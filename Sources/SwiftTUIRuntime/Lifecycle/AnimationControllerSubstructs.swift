@@ -600,11 +600,11 @@ extension AnimationController {
       -> ConcurrentRegistrations
     {
       ConcurrentRegistrations(
-        completions: ConcurrentRegistrationCarry.sinceBaseline(
+        completions: AnimationRegistrationCarry.sinceBaseline(
           live: completions,
           baseline: baseline.completions
         ),
-        registeredAnimations: ConcurrentRegistrationCarry.sinceBaseline(
+        registeredAnimations: AnimationRegistrationCarry.sinceBaseline(
           live: registeredAnimations,
           baseline: baseline.registeredAnimations
         )
@@ -614,8 +614,8 @@ extension AnimationController {
     /// Re-applies `carried` concurrent registrations into this (post-restore
     /// draft) ledger, never overwriting an entry the restored draft already holds.
     package mutating func reapply(_ carried: ConcurrentRegistrations) {
-      ConcurrentRegistrationCarry.reapply(carried.completions, into: &completions)
-      ConcurrentRegistrationCarry.reapply(carried.registeredAnimations, into: &registeredAnimations)
+      AnimationRegistrationCarry.reapply(carried.completions, into: &completions)
+      AnimationRegistrationCarry.reapply(carried.registeredAnimations, into: &registeredAnimations)
     }
 
     /// The carried async registrations between two ledger snapshots.
