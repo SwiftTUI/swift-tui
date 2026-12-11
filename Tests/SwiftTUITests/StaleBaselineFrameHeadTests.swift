@@ -4,7 +4,7 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-// Regression: a prepared (abortable) frame head whose baseline checkpoints
+// Regression: a prepared (checkpointed) frame head whose baseline checkpoints
 // predate a SIBLING frame's commit must not restore those checkpoints — the
 // whole-index restore would rewind the sibling's committed effects, evicting
 // subtrees it minted while their `@State`/task closures stay bound to the
@@ -24,7 +24,7 @@ struct StaleBaselineFrameHeadTests {
   func abortingStaleBaselineHeadPreservesSiblingCommit() throws {
     let scaffold = try StaleBaselineScaffold()
 
-    // Prepare an abortable head against the committed value-0 frame.
+    // Prepare a checkpointed head against the committed value-0 frame.
     let draft = scaffold.prepareHead()
 
     // Sibling commit: a later frame commits value 1 while the head is

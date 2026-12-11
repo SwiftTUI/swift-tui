@@ -475,7 +475,7 @@ public struct DefaultRenderer {
       context: context,
       proposal: proposal,
       frameInstant: frameInstant,
-      mode: .abortable
+      mode: .checkpointed
     )
     return await RuntimeRenderPipeline().renderAsync(
       head: draft,
@@ -485,7 +485,7 @@ public struct DefaultRenderer {
         animationInjection: { draft in
           renderer.injectAnimations(
             into: draft,
-            mode: .abortable
+            mode: .checkpointed
           )
         },
         commitElidedFrameIfOffscreen: renderer.makeCommitElidedFrameIfOffscreen(
@@ -834,7 +834,7 @@ public struct DefaultRenderer {
       context: context,
       proposal: proposal,
       frameInstant: frameInstant,
-      mode: .abortable
+      mode: .checkpointed
     )
     return await RuntimeRenderPipeline().renderAsync(
       head: draft,
@@ -842,7 +842,7 @@ public struct DefaultRenderer {
         animationInjection: { draft in
           renderer.injectAnimations(
             into: draft,
-            mode: .abortable
+            mode: .checkpointed
           )
         },
         commitElidedFrameIfOffscreen: renderer.makeCommitElidedFrameIfOffscreen(
@@ -886,10 +886,10 @@ public struct DefaultRenderer {
     )
   }
 
-  /// Resolves `root` and prepares the shared frame head consumed by both the
-  /// synchronous one-shot renderer and the abortable async renderer.
+  /// Resolves `root` and prepares the shared frame head consumed by the
+  /// synchronous one-shot renderer and by both asynchronous renderers.
   ///
-  /// `mode` selects execution-strategy-specific head work: `.abortable`
+  /// `mode` selects execution-strategy-specific head work: `.checkpointed`
   /// captures rollback state for the graph registrations, observation, portal,
   /// and animation drafts. `.oneShot` skips the rollback checkpoints. Worker-safe indexed
   /// child snapshotting happens after the animation-injection stage.

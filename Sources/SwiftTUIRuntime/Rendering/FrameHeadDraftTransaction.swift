@@ -44,19 +44,21 @@ final class VisualOnlyDropRunCounter {
 /// Selects execution-strategy-specific work when preparing a frame head.
 package enum FrameHeadMode {
   /// Synchronous one-shot render: captures no checkpoints and no worker-safe
-  /// indexed-child snapshot, because a one-shot head is never aborted and its
-  /// frame tail runs synchronously on the main actor.
+  /// indexed-child snapshot, because a one-shot head is never discarded and
+  /// its frame tail runs synchronously on the main actor.
   case oneShot
-  /// Asynchronous render whose head may be aborted before tail work starts.
-  /// Captures the remaining live-state checkpoint bundle and the worker-safe
-  /// indexed-child snapshot.
-  case abortable
+  /// Asynchronous render: captures the live-state checkpoint bundle and the
+  /// worker-safe indexed-child snapshot. Both asynchronous strategies use this
+  /// mode, the one that can cancel a queued tail and the one that cannot. The
+  /// checkpoints let the head stay suspended while the tail runs, and let it
+  /// be discarded when its frame does not commit.
+  case checkpointed
 }
 
-/// The non-graph checkpoint bundle captured for an abortable frame head.
+/// The non-graph checkpoint bundle captured for a checkpointed frame head.
 ///
-/// Present only on drafts prepared with `FrameHeadMode.abortable`; a one-shot
-/// draft carries `nil`. The graph checkpoint is owned by
+/// Present only on drafts prepared with `FrameHeadMode.checkpointed`; a
+/// one-shot draft carries `nil`. The graph checkpoint is owned by
 /// ``ViewGraphFrameDraft``.
 package struct FrameHeadCheckpoints {
   /// Previous-frame selector memory only. Current-frame resolve inputs are

@@ -57,7 +57,7 @@ struct DefaultRendererFrameHeadCoordinator {
     switch mode {
     case .oneShot:
       graphCheckpoint = nil
-    case .abortable:
+    case .checkpointed:
       graphCheckpoint = elidedFrameTimingRecorder.measure(
         .graphCheckpointCreate
       ) {
@@ -148,7 +148,7 @@ struct DefaultRendererFrameHeadCoordinator {
       checkpoints: checkpoints,
       commitSequence: frameCommitSequence
     )
-    if mode == .abortable {
+    if mode == .checkpointed {
       transaction.suspendPreparedState()
     }
 
@@ -215,7 +215,7 @@ struct DefaultRendererFrameHeadCoordinator {
     // Worker-safe snapshotting of lazy indexed child sources is only needed
     // when the frame tail runs off-main. One-shot renders run the tail
     // synchronously on the main actor, so they skip it.
-    if mode == .abortable,
+    if mode == .checkpointed,
       frameTailRenderer.needsIndexedChildSourceWorkerSnapshot(draft.frameTailInput)
     {
       draft.transaction.materializePreparedState()
@@ -253,11 +253,11 @@ struct DefaultRendererFrameHeadCoordinator {
       context: context,
       proposal: proposal,
       frameInstant: frameInstant,
-      mode: .abortable
+      mode: .checkpointed
     )
     return injectAnimations(
       into: draft,
-      mode: .abortable
+      mode: .checkpointed
     )
   }
 
@@ -274,7 +274,7 @@ struct DefaultRendererFrameHeadCoordinator {
     switch mode {
     case .oneShot:
       nil
-    case .abortable:
+    case .checkpointed:
       FrameHeadBaselineCheckpoints(
         frameState: frameState.makeCheckpoint(),
         frameInputs: frameInputs.makeCheckpoint()
@@ -894,9 +894,9 @@ struct DefaultRendererFrameHeadCoordinator {
     switch mode {
     case .oneShot:
       return nil
-    case .abortable:
+    case .checkpointed:
       guard let baseline else {
-        preconditionFailure("Abortable frame heads require baseline checkpoints.")
+        preconditionFailure("Checkpointed frame heads require baseline checkpoints.")
       }
       elidedFrameTimingRecorder.measure(.graphCheckpointCreate) {
         frameHeadTimingRecorder.measure(.graphCheckpointCreate) {

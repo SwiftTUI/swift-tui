@@ -141,7 +141,7 @@ struct TransitionBodyInsertionTests {
 
   @Test("the abortable frame path, where the graph is suspended, shows the same frames")
   func interpolableBodyFramesOnTheAbortablePath() async throws {
-    // The async renderer runs the abortable frame head: the prepared graph
+    // The async renderer runs the checkpointed frame head: the prepared graph
     // is not live while the insertion is planned, and the frame tail runs
     // on its worker. The willAppear phase is evaluated without the graph, so
     // the frames are the ones the one-shot path produces.

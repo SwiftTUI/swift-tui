@@ -61,6 +61,12 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   the committed frame, with the frame's transaction and semantic snapshot.
   `CommitEffectsBuilder` builds it. It is not a diff, and it does not reach a
   host.
+- **Head mode** — `FrameHeadMode` selects what the frame head captures.
+  `oneShot` takes no checkpoints: the frame runs synchronously to its commit.
+  `checkpointed` takes the graph and resolve checkpoints. The head can then
+  stay suspended while the tail runs, and it can be discarded when the frame
+  does not commit. Both asynchronous strategies use `checkpointed`: the one
+  that can cancel a queued tail and the one that cannot.
 
 ## Lifetimes & teardown
 

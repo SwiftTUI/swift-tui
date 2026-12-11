@@ -112,7 +112,7 @@ struct TransitionBodyRemovalTests {
 
   @Test("the abortable frame path, where the graph is suspended, shows the same frames")
   func framesOnTheAbortablePath() async throws {
-    // The async renderer runs the abortable frame head: the prepared graph
+    // The async renderer runs the checkpointed frame head: the prepared graph
     // is not live while the removal is planned, and the frame tail runs on
     // its worker. The didDisappear phase is evaluated without the graph and
     // laid out on the main actor, so the frames are those of the one-shot

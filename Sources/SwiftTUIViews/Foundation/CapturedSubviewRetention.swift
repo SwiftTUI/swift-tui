@@ -77,7 +77,7 @@ package struct CapturedSubviewArchiveCommitRefresh {
 
 /// One-shot heads cannot rewind to an outgoing graph after resolution. Save
 /// persistent-slot fallbacks before a structural replacement can evict nodes.
-/// Abortable heads instead read the suspended live graph at tail completion.
+/// Checkpointed heads instead read the suspended live graph at tail completion.
 @MainActor
 package func captureCapturedSubviewHeadFallbacks(
   in graph: ViewGraph
