@@ -507,7 +507,7 @@ private final class ByteSinkPump: Sendable {
   }
 
   /// Check the record budget before encoding; byte admission follows once
-  /// the encoded size is known. Presentations remain synchronous/nonblocking.
+  /// the encoded size is known. Presenting stays synchronous and does not block.
   func canEnqueue(connectionToken: UInt64?) -> Bool {
     let result = state.withLock { state -> (allowed: Bool, disconnect: Bool) in
       guard !state.overflowed else { return (false, false) }

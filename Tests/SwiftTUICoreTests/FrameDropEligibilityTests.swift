@@ -162,7 +162,7 @@ struct FrameDropEligibilityTests {
     )
     #expect(
       FrameDropEligibility.classify(artifacts).blockers == [
-        .presentationFullRepaint,
+        .hostFullRepaint,
         .graphicsReplay,
       ])
   }
@@ -181,7 +181,7 @@ struct FrameDropEligibilityTests {
     #expect(eligibility.canDrop == false)
   }
 
-  @Test("the presented-progress guard blocks any non-empty presentation diff")
+  @Test("the presented-progress guard blocks any frame that differs from the presented one")
   func presentedProgressGuardBlocksNonEmptyPresentationDiff() {
     let artifacts = makeArtifacts(
       presentationDamage: PresentationDamage(
@@ -341,7 +341,7 @@ private func makeArtifacts(
   let draw = DrawNode(identity: identity, bounds: .init(origin: .zero, size: .zero))
   let diagnostics = FrameDiagnostics(
     work: .init(customLayoutFallbackCount: customLayoutFallbackCount),
-    presentation: .init(
+    raster: .init(
       damage: presentationDamage.map {
         .init(
           damage: $0,

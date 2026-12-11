@@ -3,7 +3,7 @@ import SwiftTUICore
 /// Renders a raster surface into terminal text for a specific capability
 /// profile.
 ///
-/// This is the terminal presentation boundary.
+/// This is the terminal output boundary.
 /// It adapts glyphs, style, color, and hyperlink support for the selected profile.
 /// It also sanitizes authored text and OSC 8 link destinations.
 /// Thus, raster content cannot add terminal control sequences to the output stream.
@@ -153,7 +153,7 @@ extension TerminalSurfaceRenderer {
     row: Int,
     currentRow: [RasterCell],
     spans: [Range<Int>]
-  ) -> TerminalPresentationPlan.RowBatch? {
+  ) -> TerminalOutputPlan.RowBatch? {
     damageRenderer.renderRowBatch(
       row: row,
       currentRow: currentRow,

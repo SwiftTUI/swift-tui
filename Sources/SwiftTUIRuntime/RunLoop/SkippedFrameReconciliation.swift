@@ -168,7 +168,7 @@ package struct CompletedFramePolicy: Equatable, Sendable {
   /// a commit. Dropping is an optimization for bursts (a superseded frame's
   /// content reappears in the newer frame about to render); two in a row is
   /// already a sign the pipeline is being outpaced, and the bound converts a
-  /// potential presentation livelock into at-worst one committed frame per
+  /// potential present livelock into at-worst one committed frame per
   /// three completed ones.
   package static let maxConsecutiveVisualOnlyDrops = 2
 
@@ -189,7 +189,7 @@ package struct CompletedFramePolicy: Equatable, Sendable {
       // Forward-progress guard: under a sustained invalidation cadence faster
       // than frame latency, every completed frame has a newer intent pending
       // and would drop forever — the screen never updates again. Bound the
-      // consecutive-drop run so presentation always makes progress.
+      // consecutive-drop run so that presenting always makes progress.
       guard consecutiveVisualOnlyDrops < Self.maxConsecutiveVisualOnlyDrops else {
         return .progressStarvationCommit(eligibility: eligibility)
       }

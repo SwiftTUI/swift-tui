@@ -12,7 +12,7 @@ flowchart LR
     views["SwiftTUIViews<br/>authoring surface"]
     core["SwiftTUICore<br/>pipeline + data model"]
     runtime["SwiftTUIRuntime<br/>run loop + hosting"]
-    host["Host presentation"]
+    host["Host"]
 
     author --> views
     views --> core
@@ -377,7 +377,7 @@ event. Completed receive tasks retire by connection token. See the
 `SwiftTUIRuntime/Terminal/HostGeometry.swift` defines the atomic host layout
 configuration and private session/revision stamp. WASI and WebSocket transports
 capture them under their configuration lock; `RunLoop/` carries that capture
-from acquisition through presentation. `RunLoop+HostGeometry.swift` cancels
+from acquisition to the present. `RunLoop+HostGeometry.swift` cancels
 coordinate gestures and rejects pointers whose stamp does not match both the
 current request and applied interaction map. The negotiated wire contract is
 documented in [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md).

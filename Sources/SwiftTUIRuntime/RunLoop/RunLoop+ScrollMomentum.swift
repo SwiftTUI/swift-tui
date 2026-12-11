@@ -5,7 +5,7 @@ extension RunLoop {
   /// frame interval so a fling decays in step with how animations advance.
   ///
   /// A measured 16 ms adaptive arm (scroll-latency R1.5, plan 2026-08-08-001)
-  /// was refuted at the vehicle: the committed presentation cadence of a fling
+  /// was refuted at the vehicle: the committed present cadence of a fling
   /// is already ~16 ms effective in the high-velocity window (each tick's
   /// registry write is followed by the `@State`-echo invalidation frame — two
   /// committed frames per 33 ms tick), and past that window the integer-cell

@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-struct CommittedFramePresentationResult {
+struct CommittedFramePresentResult {
   var metrics: HostOutputMetrics
   var duration: Duration
 }
@@ -11,8 +11,8 @@ extension RunLoop {
     convergence _: FocusSyncConvergenceState
   ) -> PresentationDamage? {
     // Async acquisition may commit renderer artifacts that are later withheld
-    // from the presentation stream. Frontends consume damage relative to the
-    // last surface they actually received, so derive that contract here.
+    // from the host. A host consumes damage relative to the
+    // last surface that it received, so derive that contract here.
     RasterSurfaceDamageDiff.diff(
       previous: previousPresentedRasterSurface,
       current: artifacts.rasterSurface
@@ -30,7 +30,7 @@ extension RunLoop {
     translationCandidate: ScrollTranslationCandidate? = nil,
     hasFrameSink: Bool,
     frameOrdinal: Int
-  ) throws -> CommittedFramePresentationResult {
+  ) throws -> CommittedFramePresentResult {
     let presentStart: ContinuousClock.Instant?
     let presentClock: ContinuousClock?
     if hasFrameSink {
@@ -46,7 +46,7 @@ extension RunLoop {
     // submits to an asynchronous writer can stamp the submission with it —
     // that stamp is the join key between `frames.tsv` and `presents.tsv`.
     // The scroll-translation candidate rides the same channel: a terminal
-    // host consumes it (behind the presentation trust latch) without every
+    // host consumes it (behind the output trust latch) without every
     // conformer of a host role growing a parameter for it.
     let metrics = try PresentingFrameOrdinal.$current.withValue(frameOrdinal) {
       try PresentingScrollTranslation.$current.withValue(translationCandidate) {
@@ -63,7 +63,7 @@ extension RunLoop {
       } else {
         .zero
       }
-    return CommittedFramePresentationResult(
+    return CommittedFramePresentResult(
       metrics: metrics,
       duration: duration
     )

@@ -209,7 +209,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// presented, so those inputs are still unanswered and belong to whichever
   /// frame does present.
   package var pendingAnsweredInputs: AnsweredInputs?
-  // Schedulers without input attribution still owe a presentation after input.
+  // Schedulers without input attribution still owe a present after input.
   // Keep that obligation separate from the optional diagnostic envelope.
   var pendingUnattributedInput = false
   /// The injected scheduler's request-tally probe, resolved once. `nil` for a
@@ -517,7 +517,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     // See ``SoundnessViolationCounts/currentTotals()``: report only
     // violations recorded during this run loop's own lifetime.
     lastSeenSoundnessViolationCounts = .currentTotals()
-    // Runs after all session cleanup, even if setup/presentation throws.
+    // Runs after all session cleanup, even if the setup or a present throws.
     // Shutdown can record violations without leaving a frame to apply.
     defer { reportNewSoundnessProbeViolations() }
     stateContainer.invalidator = scheduler
@@ -568,7 +568,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     var iterator = eventPump.stream.makeAsyncIterator()
 
     scheduler.requestInvalidation(of: [rootIdentity])
-    try await presentFrames(in: &session, eventPump: nil, drainPolicy: .initialPresentation)
+    try await presentFrames(in: &session, eventPump: nil, drainPolicy: .initialPresent)
 
     // After the initial render establishes the view tree and evaluator
     // closures, enable selective dirty evaluation for subsequent frames.

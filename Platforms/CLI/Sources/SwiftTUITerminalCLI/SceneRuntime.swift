@@ -239,7 +239,7 @@ final class SceneRuntime {
 
     if let endpoint = companionEndpoint {
       // Keep dormant secondary scenes alive. PTY attachment only changes their
-      // presentation/input, never the graph or its @State storage.
+      // output and input, never the graph or its @State storage.
       let monitor = Task { @MainActor in
         #if os(macOS) || os(iOS) || os(Linux) || os(Android)
           guard let ptyPair else { return }

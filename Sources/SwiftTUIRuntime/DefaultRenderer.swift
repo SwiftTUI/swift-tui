@@ -599,7 +599,7 @@ public final class DefaultRenderer {
   ) -> (FrameHeadDraft) -> Bool {
     // Preserve the barrier through the last tick: animation injection may
     // retire the slot before this closure runs, but its final geometry (or
-    // final revealing mask) still needs presentation on this frame.
+    // final revealing mask) must still be presented on this frame.
     let hadElisionBarrier = animationController.blocksOffscreenFrameElision
     return { [self] draft in
       guard !proposalChanged else {

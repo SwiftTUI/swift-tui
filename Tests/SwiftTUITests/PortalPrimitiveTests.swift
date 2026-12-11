@@ -251,7 +251,7 @@ private final class PortalPrimitiveRecordingTerminalHost: TerminalHost {
       capabilityProfile: capabilityProfile
     )
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(
+    let plan = TerminalOutputPlanner(
       capabilityProfile: capabilityProfile
     ).plan(
       previousSurface: lastPresentedSurface,
@@ -275,7 +275,7 @@ private final class PortalPrimitiveRecordingTerminalHost: TerminalHost {
       bytesWritten: bytesWritten,
       linesTouched: plan.linesTouched,
       cellsChanged: plan.cellsChanged,
-      strategy: plan.strategy == .fullRepaint ? .fullRepaint : .incremental
+      strategy: plan.strategy
     )
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     lastPresentedSurface = surface

@@ -242,17 +242,17 @@ final class TerminalImageRenderer: Sendable {
       guard !attachment.effectiveVisibleBounds.isEmpty else {
         continue
       }
-      let presentation = presentationVariant(
+      let output = outputVariant(
         for: attachment,
         fallbackBackground: fallbackBackground
       )
-      var displayAttachment = presentation?.attachment ?? attachment
+      var displayAttachment = output?.attachment ?? attachment
       displayAttachment.unoccludedVisibleBounds = attachment.unoccludedVisibleBounds
       guard
         let overlay = fallbackOverlay(
           for: displayAttachment,
           sourceReference: attachment.resolvedReference,
-          variant: presentation,
+          variant: output,
           capabilityProfile: capabilityProfile
         )
       else {
@@ -353,16 +353,16 @@ final class TerminalImageRenderer: Sendable {
 
       switch graphicsProtocol {
       case .kitty:
-        let presentation = presentationVariant(
+        let output = outputVariant(
           for: attachment,
           fallbackBackground: fallbackBackground
         )
         // A blend variant rebuilds its attachment (bounds == the source's
         // visibleBounds) without the occlusion trim; re-apply it so a
         // covered blended image is cropped like a plain one.
-        var displayAttachment = presentation?.attachment ?? attachment
+        var displayAttachment = output?.attachment ?? attachment
         displayAttachment.unoccludedVisibleBounds = attachment.unoccludedVisibleBounds
-        let image = presentation?.image ?? sourceImage
+        let image = output?.image ?? sourceImage
         // Non-PNG payloads ship as raw RGBA capped at the placement's
         // displayable pixel footprint. The placement's source rect, the
         // payload's `s=`/`v=` keys, and the image id must all agree on
@@ -386,9 +386,9 @@ final class TerminalImageRenderer: Sendable {
           continue
         }
         let imageID =
-          if let presentation {
+          if let output {
             kittyVariantImageID(
-              variantID: presentation.id.rawValue,
+              variantID: output.id.rawValue,
               rgbaTransmitSize: isDownsampled ? transmitPixelSize : nil
             )
           } else if let content {
@@ -416,10 +416,10 @@ final class TerminalImageRenderer: Sendable {
           referencedImageIDs.insert(imageID)
         } else if let payload = kittyPayload(
           sourceID: sourceID,
-          variantID: presentation?.id.rawValue,
+          variantID: output?.id.rawValue,
           image: image,
           rgbaOutputSize: transmitPixelSize,
-          preferRawRGBA: presentation != nil
+          preferRawRGBA: output != nil
         ) {
           writeSteps.append(
             contentsOf: kittyTransmitAndPlaceCommands(
@@ -443,19 +443,19 @@ final class TerminalImageRenderer: Sendable {
           for: attachment.visibleBounds,
           graphicsCapabilities: graphicsCapabilities
         )
-        let presentation = presentationVariant(
+        let output = outputVariant(
           for: attachment,
           outputSize: outputSize,
           fallbackBackground: fallbackBackground
         )
-        var displayAttachment = presentation?.attachment ?? attachment
+        var displayAttachment = output?.attachment ?? attachment
         displayAttachment.unoccludedVisibleBounds = attachment.unoccludedVisibleBounds
-        let image = presentation?.image ?? sourceImage
+        let image = output?.image ?? sourceImage
         guard
           let payload = sixelPayload(
             for: displayAttachment,
             sourceID: sourceID,
-            variantID: presentation?.id.rawValue,
+            variantID: output?.id.rawValue,
             image: image,
             capabilityProfile: capabilityProfile,
             graphicsCapabilities: graphicsCapabilities
@@ -647,7 +647,7 @@ final class TerminalImageRenderer: Sendable {
     -> (bounds: CellRect, cells: [[RasterCell?]])?
   {
     let renderer = effectImageRenderer
-    let variant = renderer.presentationVariant(for: attachment, fallbackBackground: background)
+    let variant = renderer.outputVariant(for: attachment, fallbackBackground: background)
     let display = variant?.attachment ?? attachment
     guard
       let overlay = renderer.fallbackOverlay(
@@ -658,7 +658,7 @@ final class TerminalImageRenderer: Sendable {
     return (display.bounds, overlay.cells)
   }
 
-  private func presentationVariant(
+  private func outputVariant(
     for attachment: RasterImageAttachment,
     outputSize: PixelSize? = nil,
     fallbackBackground: Color

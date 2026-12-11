@@ -11,7 +11,7 @@ import Testing
 
 @MainActor
 @Suite
-struct Phase1PresentationIntegrationTests {
+struct Phase1TerminalOutputIntegrationTests {
   @Test("button press presents as a thin incremental span")
   func buttonPressPresentsAsThinIncrementalSpan() throws {
     let result = try presentScenario(
@@ -190,14 +190,14 @@ struct Phase1PresentationIntegrationTests {
       lines: ["alpha", "bravo"]
     )
     _ = try host.present(initial)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let resized = RasterSurface(
       size: .init(width: 10, height: 2),
       lines: ["alpha", "bravo"]
     )
     let metrics = try host.present(resized)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(metrics.strategy == .fullRepaint)
     #expect(metrics.usedFullRepaint)
@@ -227,10 +227,10 @@ private func presentScenario(
     capabilityProfile: .previewUnicode
   )
   _ = try host.present(previous)
-  try host.drainPendingPresentation()
+  try host.drainPendingOutput()
   let writesBeforeUpdate = controller.writes.count
   let metrics = try host.present(current)
-  try host.drainPendingPresentation()
+  try host.drainPendingOutput()
   let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
   let fullRepaintMetrics = HostOutputMetrics.fullRepaint(
     for: current,

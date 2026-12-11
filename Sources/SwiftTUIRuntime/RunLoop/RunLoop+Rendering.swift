@@ -379,7 +379,7 @@ extension RunLoop {
   /// `renderPendingFramesAsync` delegate to this once their (differing)
   /// artifact-acquisition strategy has produced a converged frame. Both drivers perform the same lifecycle
   /// carry-forward merge, accessibility announcements, focus presentation,
-  /// frame presentation, preference-observation reconciliation,
+  /// the present, preference-observation reconciliation,
   /// animation-deadline rescheduling, observation pruning, and the full
   /// `FrameDiagnosticRecord` construction.
   private func applyAcquiredFrame(
@@ -417,11 +417,11 @@ extension RunLoop {
       frameOrdinal: acquiredFrames + 1
     )
     appliedHostGeometry = acquisition.geometry
-    let presentationResult = try presentCommittedFrameWithDiagnosticsTiming(
+    let presentResult = try presentCommittedFrameWithDiagnosticsTiming(
       artifacts,
       damage: presentationDamage(for: artifacts, convergence: convergence),
       geometry: acquisition.geometry,
-      translationCandidate: presentationScrollTranslationCandidate(
+      translationCandidate: presentScrollTranslationCandidate(
         committed: artifacts.committedScrollTranslation,
         presentTime: scrollTranslation.candidate,
         frameOrdinal: acquiredFrames + 1
@@ -488,7 +488,7 @@ extension RunLoop {
     // clipped subtrees, but the gate had a one-way trap — once a
     // tick produced an empty redraw set the only thing that could
     // restart the loop was another tick.  ``redrawIdentities`` is
-    // still consulted by the incremental presentation diff for
+    // still consulted by the incremental output diff for
     // dirty-region calculation; only the wake-up decision is
     // unconditional now.
     let animationTick = renderer.internalAnimationController.lastTickResult
@@ -527,8 +527,8 @@ extension RunLoop {
       newestDesiredAtTailResult: acquisition.newestDesiredAtTailResult,
       completedFrameDropDecision: acquisition.completedFrameDropDecision,
       animationControllerHasPendingWork: animationTick.hasPendingWork,
-      hostOutputMetrics: presentationResult.metrics,
-      presentationDuration: presentationResult.duration,
+      hostOutputMetrics: presentResult.metrics,
+      presentDuration: presentResult.duration,
       answeredInputs: answeredInputs,
       frameInstant: frameInstant,
       consumedAt: consumedAt,
@@ -585,7 +585,7 @@ extension RunLoop {
   ///
   /// The drain policy owns acquisition limits, elapsed-work budgeting and
   /// whether a presented frame's callback invalidations require another frame.
-  /// Skipped and elided acquisitions never satisfy an exit presentation.
+  /// Skipped and elided acquisitions never satisfy an exit present.
   @discardableResult
   package func renderPendingFramesAsync(
     acquiredFrames: inout Int,
@@ -700,7 +700,7 @@ extension RunLoop {
           scheduledFrame: passScheduledFrame,
           frameInstant: frameInstant,
           currentState: currentState,
-          // The signal flush gets one acquisition. Its owed presentation must
+          // The signal flush gets one acquisition. Its owed present must
           // survive a newer invalidation because there will be no retry.
           allowsSupersession: eventPump != nil && drainPolicy != .signalExit,
           renderIntentDiagnostics: renderIntentDiagnostics,

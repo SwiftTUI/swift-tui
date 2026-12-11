@@ -262,8 +262,8 @@ extension Rasterizer {
 
     // Bake fractional opacity into the foreground color so animations and
     // `.opacity()` modifiers produce continuously different rendered
-    // colors.  Without this, the presentation layer only sees the binary
-    // SGR "faint" attribute (`TerminalPresentation.swift`), which gives
+    // colors.  Without this, the terminal output only sees the binary
+    // SGR "faint" attribute (`TerminalSurfaceRenderer.swift`), which gives
     // a single visible "dimmed" step regardless of progress.
     //
     // Blend target priority:
@@ -361,7 +361,7 @@ extension Rasterizer {
       emphasis: emphasis,
       underlineStyle: decoration(style.underlineStyle),
       strikethroughStyle: decoration(style.strikethroughStyle),
-      // Reset opacity to 1 after baking so presentation doesn't also
+      // Reset opacity to 1 after baking so that the output does not also
       // emit the SGR "faint" attribute on top of the blended color.
       opacity: bakeOpacityIntoForeground ? 1.0 : opacity
     )

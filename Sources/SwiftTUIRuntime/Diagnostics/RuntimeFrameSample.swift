@@ -77,7 +77,7 @@ import SwiftTUICore
   package var dropEligibilityBlockers: Set<FrameDropEligibility.Blocker>
   package var completedFrameDropDecision: CompletedFrameDropDecision?
   package var hostOutputMetrics: HostOutputMetrics
-  package var presentationDuration: Duration
+  package var presentDuration: Duration
   /// The inputs this frame answered — how many, and the arrival edges that
   /// bracket them. `nil` for a frame that answered none (a deadline-driven
   /// animation or momentum tick).
@@ -126,7 +126,7 @@ import SwiftTUICore
     dropEligibilityBlockers: Set<FrameDropEligibility.Blocker>,
     completedFrameDropDecision: CompletedFrameDropDecision?,
     hostOutputMetrics: HostOutputMetrics,
-    presentationDuration: Duration,
+    presentDuration: Duration,
     answeredInputs: AnsweredInputs? = nil,
     commitInstant: MonotonicInstant = .zero,
     frameInstant: MonotonicInstant = .zero,
@@ -162,7 +162,7 @@ import SwiftTUICore
     self.dropEligibilityBlockers = dropEligibilityBlockers
     self.completedFrameDropDecision = completedFrameDropDecision
     self.hostOutputMetrics = hostOutputMetrics
-    self.presentationDuration = presentationDuration
+    self.presentDuration = presentDuration
     self.answeredInputs = answeredInputs
     self.commitInstant = commitInstant
     self.frameInstant = frameInstant

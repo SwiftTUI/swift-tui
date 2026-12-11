@@ -15,7 +15,7 @@ import Testing
   import Dispatch
 #endif
 
-/// WP-1: the presentation writer reports every submission's fate.
+/// WP-1: the output writer reports every submission's fate.
 ///
 /// The frame row in `frames.tsv` is emitted at commit; the `write(2)` that puts
 /// its bytes on the wire completes later, on the writer queue. These cases pin
@@ -24,12 +24,12 @@ import Testing
 /// terminal or was superseded. Silence on the supersede path would fake the
 /// dropped frame's write latency onto the frame that displaced it.
 #if !canImport(WASILibc)
-  struct PresentationWriteRecordTests {
+  struct TerminalOutputWriteRecordTests {
     @Test("A written frame reports its bytes, its completion, and the written outcome")
     func writtenFrameReportsBytesAndCompletion() async throws {
       let controller = GatedWriteController()
-      let sink = RecordingPresentationWriteSink()
-      let writer = TerminalPresentationWriter(
+      let sink = RecordingOutputWriteSink()
+      let writer = TerminalOutputWriter(
         controller: controller,
         outputFileDescriptor: 1,
         writeSink: sink
@@ -57,8 +57,8 @@ import Testing
     @Test("A superseded submission is recorded as superseded, so the join stays total")
     func supersededSubmissionIsRecorded() async throws {
       let controller = GatedWriteController()
-      let sink = RecordingPresentationWriteSink()
-      let writer = TerminalPresentationWriter(
+      let sink = RecordingOutputWriteSink()
+      let writer = TerminalOutputWriter(
         controller: controller,
         outputFileDescriptor: 1,
         writeSink: sink
@@ -96,8 +96,8 @@ import Testing
     @Test("Discarding a pending frame before planning records it as superseded")
     func reconcileBeforePlanningRecordsSupersession() async throws {
       let controller = GatedWriteController()
-      let sink = RecordingPresentationWriteSink()
-      let writer = TerminalPresentationWriter(
+      let sink = RecordingOutputWriteSink()
+      let writer = TerminalOutputWriter(
         controller: controller,
         outputFileDescriptor: 1,
         writeSink: sink
@@ -123,8 +123,8 @@ import Testing
     @Test("Supplemental output carries no frame ordinal and produces no row")
     func supplementalOutputIsNotRecorded() throws {
       let controller = GatedWriteController(gatesFirstWrite: false)
-      let sink = RecordingPresentationWriteSink()
-      let writer = TerminalPresentationWriter(
+      let sink = RecordingOutputWriteSink()
+      let writer = TerminalOutputWriter(
         controller: controller,
         outputFileDescriptor: 1,
         writeSink: sink
@@ -142,7 +142,7 @@ import Testing
     @Test("With no sink installed the writer records nothing and still writes")
     func unarmedWriterIsInert() throws {
       let controller = GatedWriteController(gatesFirstWrite: false)
-      let writer = TerminalPresentationWriter(
+      let writer = TerminalOutputWriter(
         controller: controller,
         outputFileDescriptor: 1
       )
@@ -156,14 +156,14 @@ import Testing
 
   // MARK: - Doubles
 
-  private final class RecordingPresentationWriteSink: PresentationWriteSink {
-    private let storage = Mutex<[PresentationWriteSample]>([])
+  private final class RecordingOutputWriteSink: TerminalOutputWriteSink {
+    private let storage = Mutex<[TerminalOutputWriteSample]>([])
 
-    var records: [PresentationWriteSample] {
+    var records: [TerminalOutputWriteSample] {
       storage.withLock { $0 }
     }
 
-    func record(_ sample: PresentationWriteSample) {
+    func record(_ sample: TerminalOutputWriteSample) {
       storage.withLock { $0.append(sample) }
     }
   }
@@ -195,8 +195,6 @@ import Testing
     func windowSize(of _: Int32) throws -> CellSize { .init(width: 80, height: 24) }
 
     func cellPixelSize(of _: Int32) throws -> PixelSize? { nil }
-
-
 
     func write(_ output: String, to _: Int32) throws {
       gate.enterBlockingSection()

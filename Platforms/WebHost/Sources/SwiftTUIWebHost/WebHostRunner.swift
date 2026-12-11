@@ -100,7 +100,7 @@ public enum WebHostRunner {
     }
 
     // Every scene keeps one graph owner for the app lifetime. Browser visibility
-    // and connection changes attach presentation/input to these existing owners.
+    // and connection changes attach output and input to these existing owners.
     let sceneTasks = selections.map { selection in
       Task { @MainActor in
         let channel = session.channels[selection.identifier]!

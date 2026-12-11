@@ -47,7 +47,7 @@ package struct FrameDropEligibility: Equatable, Sendable {
     /// handlers.
     package var redundantHandlerInstallationsAreVisualOnly: Bool
     /// Presented-Progress Guard (opt-in): when set, any non-empty
-    /// presentation diff against the last presented surface blocks the drop
+    /// difference from the last presented surface blocks the drop
     /// (``FrameDropBlocker/undeliveredPresentationDamage``) — undelivered
     /// pixels are never droppable. The caller reads the gate
     /// (``PresentedProgressGuardConfiguration``) so classification stays a
@@ -187,9 +187,9 @@ package struct FrameDropEligibility: Equatable, Sendable {
     for blocker in artifacts.diagnostics.drop.eligibilityBlockers {
       record(blocker)
     }
-    if let damage = artifacts.diagnostics.presentation.damage {
+    if let damage = artifacts.diagnostics.raster.damage {
       if damage.requiresFullTextRepaint {
-        record(.presentationFullRepaint)
+        record(.hostFullRepaint)
       }
       if damage.requiresFullGraphicsReplay || damage.graphicsInvalidationCount > 0 {
         record(.graphicsReplay)

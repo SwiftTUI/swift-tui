@@ -170,10 +170,10 @@ public import SwiftTUIRuntime
   }
 
   private func renderFirstFrame() throws {
-    // The start of `run()`: the first frame under the initial-presentation
+    // The start of `run()`: the first frame under the initial-present
     // policy, then selective evaluation, then the frames that are still due.
     scheduler.requestInvalidation(of: [rootIdentity])
-    try drive { try renderPass(.initialPresentation) }
+    try drive { try renderPass(.initialPresent) }
     runLoop.renderer.enableSelectiveEvaluation()
     try drive { try renderDueFrames() }
     guard surface.presentedFrameCount > 0 else {

@@ -48,7 +48,7 @@ extension CommittedFrameArtifactBuilder {
       dropEligibilityBlockers: dropEligibilityBlockers
     )
     diagnostics.runtime.registrations = input.runtimeRegistrationDiagnostics
-    diagnostics.presentation.rasterReuse = .init(
+    diagnostics.raster.rasterReuse = .init(
       path: input.tail.diagnostics.rasterPath,
       barriers: input.tail.diagnostics.rasterReuseBarriers.sorted { $0.rawValue < $1.rawValue }
     )

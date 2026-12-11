@@ -17,14 +17,14 @@ import Synchronization
 /// `presents.tsv` sibling of `frames.tsv`.
 ///
 /// The frame row is emitted at commit, but the `write(2)` that puts its bytes
-/// on the wire completes later on the presentation writer's queue. Rather than
+/// on the wire completes later on the output writer's queue. Rather than
 /// delay the frame row, write completion lands here and joins back on `frame`.
 ///
 /// Unlike ``TSVFileSink`` this is not main-actor-isolated: submission and
 /// supersession are recorded on the main actor, completion on the writer
 /// queue. A mutex guards the descriptor and the lazy header so rows from both
 /// never interleave mid-line.
-@_spi(Runners) public final class PresentationWriteTSVSink: PresentationWriteSink {
+@_spi(Runners) public final class TerminalOutputWriteTSVSink: TerminalOutputWriteSink {
   @_spi(Runners) public static let headerFields = [
     "frame",
     "submitted_ms",
@@ -76,7 +76,7 @@ import Synchronization
     #endif
   }
 
-  @_spi(Runners) public func record(_ sample: PresentationWriteSample) {
+  @_spi(Runners) public func record(_ sample: TerminalOutputWriteSample) {
     let writeDuration = sample.writtenAt.map { sample.submittedAt.duration(to: $0) }
     let row = [
       String(sample.frame),

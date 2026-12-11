@@ -741,7 +741,7 @@ classifications:
     - SwiftTUICore.FrameDiagnosticCounts
     - SwiftTUICore.FrameDiagnosticDrop
     - SwiftTUICore.FrameDiagnosticInput
-    - SwiftTUICore.FrameDiagnosticPresentation
+    - SwiftTUICore.FrameDiagnosticRaster
     - SwiftTUICore.FrameDiagnosticRuntime
     - SwiftTUICore.FrameDiagnosticTiming
     - SwiftTUICore.FrameDiagnosticWork

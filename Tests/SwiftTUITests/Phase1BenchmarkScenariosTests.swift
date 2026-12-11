@@ -427,7 +427,7 @@ private final class BenchmarkHarness {
       artifacts.rasterSurface,
       damage: artifacts.presentationDamage
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     return BenchmarkFrame(
       diagnostics: artifacts.diagnostics,
       presentation: presentation

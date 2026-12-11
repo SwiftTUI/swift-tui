@@ -150,7 +150,7 @@ enum TerminalEscapeSequences {
   static func frameOutput(
     _ drawing: String,
     cursorOutput: String = "",
-    plan: TerminalPresentationPlan,
+    plan: TerminalOutputPlan,
     capabilityProfile: TerminalCapabilityProfile
   ) -> (output: String, synchronized: Bool) {
     let synchronized = usesSynchronizedOutput(
@@ -165,7 +165,7 @@ enum TerminalEscapeSequences {
 
   static func usesSynchronizedOutput(
     for output: String,
-    plan: TerminalPresentationPlan,
+    plan: TerminalOutputPlan,
     capabilityProfile: TerminalCapabilityProfile,
     restoresCursor: Bool = false
   ) -> Bool {

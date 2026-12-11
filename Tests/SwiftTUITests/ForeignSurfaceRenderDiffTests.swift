@@ -86,7 +86,7 @@ private final class ByteCountingTerminalHost: TerminalHost {
       Thread.sleep(forTimeInterval: artificialPresentationDelay)
     }
 
-    let plan = TerminalPresentationPlanner(
+    let plan = TerminalOutputPlanner(
       capabilityProfile: capabilityProfile
     ).plan(
       previousSurface: previousSurface,
@@ -103,7 +103,7 @@ private final class ByteCountingTerminalHost: TerminalHost {
   }
 
   private func metrics(
-    for plan: TerminalPresentationPlan,
+    for plan: TerminalOutputPlan,
     surface: RasterSurface
   ) -> HostOutputMetrics {
     let bytesWritten =

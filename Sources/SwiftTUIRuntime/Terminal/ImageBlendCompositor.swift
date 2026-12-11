@@ -432,7 +432,7 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
     if let cached = lookup.payload {
       return BlendedImageVariant(
         id: cached.id, image: cached.image,
-        attachment: imageBlendPresentationAttachment(from: attachment, outputSize: outputSize))
+        attachment: imageBlendOutputAttachment(from: attachment, outputSize: outputSize))
     }
 
     guard let sourceImage = repository.decodedImage(for: content) else {
@@ -458,7 +458,7 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
     // already encoded for this key (e.g. via `encodedPNGPayload` on the SwiftUI/
     // web host); otherwise skip the per-frame `crc32`/`adler32`/deflate passes.
     let encodedBytes = lookup.encodedBytes ?? []
-    let presentationAttachment = imageBlendPresentationAttachment(
+    let outputAttachment = imageBlendOutputAttachment(
       from: attachment,
       outputSize: outputSize
     )
@@ -471,7 +471,7 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
         pixelSize: outputSize,
         pixels: pixels
       ),
-      attachment: presentationAttachment
+      attachment: outputAttachment
     )
 
     storage.withLockUnchecked { storage in
@@ -556,7 +556,7 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
     return payload
   }
 
-  private func imageBlendPresentationAttachment(
+  private func imageBlendOutputAttachment(
     from attachment: RasterImageAttachment,
     outputSize: PixelSize
   ) -> RasterImageAttachment {

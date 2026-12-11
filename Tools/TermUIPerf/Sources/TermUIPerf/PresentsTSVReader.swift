@@ -2,7 +2,7 @@ import Foundation
 
 /// One terminal write submission, read back from `presents.tsv`.
 ///
-/// Written by the runtime's presentation writer, not by this harness: the
+/// Written by the runtime's output writer, not by this harness: the
 /// `write(2)` that puts a frame's bytes on the wire completes after commit, on
 /// the writer's own queue, so it cannot ride the frame row. Joined to
 /// `frames.tsv` on `frame`.
@@ -41,7 +41,7 @@ public struct PerfPresentRecord: Equatable, Sendable {
 /// Reads the optional `presents.tsv` sibling.
 ///
 /// Absence is not an error and must not be treated as one: only the real
-/// terminal host runs an asynchronous presentation writer, so a scenario run
+/// terminal host runs an asynchronous output writer, so a scenario run
 /// against the in-process perf host legitimately produces no file. A
 /// synchronous host's "write latency" would be a fabricated zero — an absent
 /// measurement is more honest than an invented one.

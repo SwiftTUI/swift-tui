@@ -229,7 +229,7 @@ public enum WASIRunner {
         case .resync(let request):
           host.requestResync(request)
           // Repair must progress even when the app has no further input or
-          // animation. Encoding state alone only affects the next presentation.
+          // animation. Encoding state alone only affects the next present.
           signalReader.send(.windowChange)
         }
       }

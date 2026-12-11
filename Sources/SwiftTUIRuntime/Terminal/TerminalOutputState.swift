@@ -16,7 +16,7 @@ import Synchronization
 #endif
 
 #if !canImport(WASILibc)
-  struct TerminalPresentationFrame: Sendable {
+  struct TerminalOutputFrame: Sendable {
     /// Monotonic content-frame ordinal assigned by the host, or `nil` for
     /// supplemental-only output (accessibility cursor focus) that carries no
     /// cell content and therefore never moves the diff baseline.
@@ -31,7 +31,7 @@ import Synchronization
     var submittedAt: MonotonicInstant
   }
 
-  struct TerminalPresentationEmission {
+  struct TerminalOutputEmission {
     var output = ""
     var graphicsReplayScope = HostOutputMetrics.GraphicsReplayScope.none
     var graphicsAttachmentsReplayed = 0
@@ -61,7 +61,7 @@ import Synchronization
     }
 
     func metrics(
-      for plan: TerminalPresentationPlan,
+      for plan: TerminalOutputPlan,
       output: String,
       usedSynchronizedOutput: Bool
     ) -> HostOutputMetrics {
@@ -69,9 +69,7 @@ import Synchronization
         bytesWritten: output.utf8.count,
         linesTouched: plan.linesTouched,
         cellsChanged: plan.cellsChanged,
-        strategy: plan.strategy == TerminalPresentationPlan.Strategy.fullRepaint
-          ? HostOutputMetrics.Strategy.fullRepaint
-          : HostOutputMetrics.Strategy.incremental,
+        strategy: plan.strategy,
         usedSynchronizedOutput: usedSynchronizedOutput,
         graphicsReplayScope: graphicsReplayScope,
         graphicsAttachmentsReplayed: graphicsAttachmentsReplayed,
@@ -93,9 +91,9 @@ import Synchronization
   /// with certainty it never will. `reconcileBeforePlanning()` gives
   /// `POSIXTerminalHost` that dichotomy so recovery after a dropped frame can diff
   /// against the last surface actually written instead of full repainting.
-  final class TerminalPresentationWriter: Sendable {
+  final class TerminalOutputWriter: Sendable {
     private struct State: Sendable {
-      var pending: TerminalPresentationFrame?
+      var pending: TerminalOutputFrame?
       // Cursor/control bytes are independent of replaceable cell content.
       var supplementalOutput = ""
       // Frames share this budget until a drain installs a deadline on the
@@ -114,12 +112,12 @@ import Synchronization
     /// once at construction: the registry read takes a lock, and the write
     /// path must not pay for it per frame. `nil` — the default — makes every
     /// recording site a single branch.
-    private let writeSink: (any PresentationWriteSink)?
+    private let writeSink: (any TerminalOutputWriteSink)?
 
     init(
       controller: any TerminalControlling,
       outputFileDescriptor: Int32,
-      writeSink: (any PresentationWriteSink)? = nil
+      writeSink: (any TerminalOutputWriteSink)? = nil
     ) {
       self.controller = controller
       self.outputFileDescriptor = outputFileDescriptor
@@ -127,7 +125,7 @@ import Synchronization
     }
 
     func submit(
-      _ frame: TerminalPresentationFrame
+      _ frame: TerminalOutputFrame
     ) {
       // A pending content frame replaced here never reaches the terminal.
       // Record the supersession rather than staying silent: a missing row
@@ -137,7 +135,7 @@ import Synchronization
       // Captured under the lock, recorded after it — a sink write is a
       // syscall, and this is the main actor's present path. Instrumentation
       // that stalls the thing it measures is not a measurement.
-      var superseded: TerminalPresentationFrame?
+      var superseded: TerminalOutputFrame?
       let admitted = startWriterIfNeeded { state in
         superseded = state.pending
         state.pending = frame
@@ -161,7 +159,7 @@ import Synchronization
     /// terminal write. Supplemental-only pending output is left in place: it
     /// carries no cell content, so it cannot invalidate a diff baseline.
     func reconcileBeforePlanning() -> UInt64 {
-      var superseded: TerminalPresentationFrame?
+      var superseded: TerminalOutputFrame?
       let lastCommittedSequence = state.withLock { state -> UInt64 in
         if state.pending?.sequence != nil {
           superseded = state.pending
@@ -235,14 +233,14 @@ import Synchronization
 
     private func writePendingFrames(budget: TerminalWriteBudget) {
       while true {
-        let batch: (frame: TerminalPresentationFrame, output: String)? = state.withLock { state in
+        let batch: (frame: TerminalOutputFrame, output: String)? = state.withLock { state in
           guard state.pending != nil || !state.supplementalOutput.isEmpty else {
             state.activeBudget = nil
             return nil
           }
           let frame =
             state.pending
-            ?? TerminalPresentationFrame(
+            ?? TerminalOutputFrame(
               sequence: nil, output: "", frameOrdinal: nil, submittedAt: .now())
           let output = frame.output + state.supplementalOutput
           state.supplementalOutput = ""
@@ -268,8 +266,8 @@ import Synchronization
       }
     }
 
-    private func recordWriteFailure(_ error: TerminalHostError, frame: TerminalPresentationFrame) {
-      var superseded: TerminalPresentationFrame?
+    private func recordWriteFailure(_ error: TerminalHostError, frame: TerminalOutputFrame) {
+      var superseded: TerminalOutputFrame?
       state.withLock { state in
         superseded = state.pending
         state.pending = nil
@@ -283,7 +281,7 @@ import Synchronization
 
     /// Records a completed `write(2)` — called from the writer queue, right
     /// after the bytes are on the wire.
-    private func recordWriteCompletion(of frame: TerminalPresentationFrame) {
+    private func recordWriteCompletion(of frame: TerminalOutputFrame) {
       recordOutcome(of: frame, outcome: .written, writtenAt: .now())
     }
 
@@ -294,20 +292,20 @@ import Synchronization
     /// displaced frame *under* the lock that clears `pending` — so a
     /// submission is recorded as written or as superseded, never both and
     /// never neither — and calls this *outside* it, keeping the sink's own
-    /// write off the presentation lock.
-    private func recordSupersessionIfNeeded(of frame: TerminalPresentationFrame?) {
+    /// write off the writer's lock.
+    private func recordSupersessionIfNeeded(of frame: TerminalOutputFrame?) {
       guard let frame else { return }
       recordOutcome(of: frame, outcome: .superseded, writtenAt: nil)
     }
 
     private func recordOutcome(
-      of frame: TerminalPresentationFrame,
-      outcome: PresentationWriteSample.Outcome,
+      of frame: TerminalOutputFrame,
+      outcome: TerminalOutputWriteSample.Outcome,
       writtenAt: MonotonicInstant?
     ) {
       guard let writeSink, let frameOrdinal = frame.frameOrdinal else { return }
       writeSink.record(
-        PresentationWriteSample(
+        TerminalOutputWriteSample(
           frame: frameOrdinal,
           submittedAt: frame.submittedAt,
           writtenAt: writtenAt,
@@ -318,7 +316,7 @@ import Synchronization
     }
   }
 
-  /// Retained presentation state for one terminal session.
+  /// Retained output state for one terminal session.
   ///
   /// The diff baseline is the last surface known to have reached the terminal
   /// write. Each submitted frame is tracked in flight until `reconcile` learns
@@ -327,7 +325,7 @@ import Synchronization
   /// the Kitty bookkeeping rolls back to its pre-submission snapshot. Recovery
   /// after a drop is therefore an ordinary incremental diff — a full repaint
   /// happens when the baseline is unknown or explicit damage requires it.
-  struct TerminalPresentationSession {
+  struct TerminalOutputSession {
     /// A submitted content frame whose write outcome is not yet known.
     struct InFlightFrame {
       var sequence: UInt64
@@ -360,7 +358,7 @@ import Synchronization
     /// preserved across invalidations, letting the recovery frame free the
     /// images it superseded instead of leaking one per repaint.
     var residentKittyImageData: Set<UInt32> = []
-    var writer: TerminalPresentationWriter?
+    var writer: TerminalOutputWriter?
 
     mutating func reset() {
       lastWrittenSurface = nil
@@ -436,7 +434,7 @@ import Synchronization
     /// frame the latch already flags for the damage hint. Must be read at
     /// plan time, BEFORE the latch re-arms, like
     /// ``presentationDamage(requested:)``.
-    func presentationTranslationCandidate(
+    func outputTranslationCandidate(
       requested candidate: ScrollTranslationCandidate?
     ) -> ScrollTranslationCandidate? {
       requestedDamageTrustsBaseline ? candidate : nil

@@ -73,7 +73,7 @@ extension RunLoop {
   /// Ends the session for a programmatic termination request.
   ///
   /// Startup callbacks and off-turn tasks can request termination without
-  /// invalidating the tree. Their external wake still owes a presentation,
+  /// invalidating the tree. Their external wake still owes a present,
   /// including any state written by the termination handler and its final
   /// callbacks.
   func finishProgrammaticTermination(
@@ -94,7 +94,7 @@ extension RunLoop {
   /// Pulls the input that arrived during startup, so the first wake serves it
   /// before unrelated producer work can start another drain pass. With no
   /// input waiting, presents any frame startup left pending instead. Returns
-  /// the session's result when that presentation ended the session.
+  /// the session's result when that present ended the session.
   func pullStartupInput(
     in session: inout EventLoopSession
   ) async throws -> RunLoopResult<State>? {
@@ -186,7 +186,7 @@ extension RunLoop {
     let eventPump = session.eventPump
     var handledNonExitEvent = false
     for event in events {
-      let owedPresentation = handledNonExitEvent || hasUnpresentedInput
+      let owedPresent = handledNonExitEvent || hasUnpresentedInput
       let hadReadyFrameBeforeEvent = scheduler.hasPendingFrame(at: .now())
       guard let exitReason = handle(event) else {
         handledNonExitEvent = true
@@ -201,7 +201,7 @@ extension RunLoop {
         effectiveExit = reason
       }
       if shouldFlushOnExit(
-        effectiveExit, owedPresentation: owedPresentation,
+        effectiveExit, owedPresent: owedPresent,
         hadReadyFrame: hadReadyFrameBeforeEvent)
       {
         // Cooperative exits present the final input and its synchronous

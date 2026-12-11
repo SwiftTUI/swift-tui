@@ -1,6 +1,6 @@
 import SwiftTUIViews
 
-/// Attachment point for presentation and input, never a second graph owner.
+/// Attachment point for frames and input, never a second graph owner.
 @MainActor
 package final class SharedSceneEndpoint {
   package let descriptor: SceneDescriptor

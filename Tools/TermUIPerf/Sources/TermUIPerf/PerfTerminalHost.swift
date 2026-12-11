@@ -124,7 +124,7 @@ public final class PerfTerminalHost: TerminalHost {
       PerfFrameRecord(
         frameNumber: frame.frameNumber,
         presentedAtSeconds: frame.timestampSeconds,
-        presentationDurationMs: 0,
+        presentDurationMs: 0,
         tailJobState: "completed",
         dropDecision: "commit_ordered"
       )

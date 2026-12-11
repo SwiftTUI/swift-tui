@@ -84,8 +84,8 @@ struct SummaryReducerTests {
     #expect(summary.skippedFrameCount == 1)
   }
 
-  @Test("presentation duration excludes skipped frames")
-  func presentationDurationExcludesSkippedFrames() throws {
+  @Test("present duration excludes skipped frames")
+  func presentDurationExcludesSkippedFrames() throws {
     let summary = SummaryReducer.reduce(
       metadata: metadata(),
       events: [],
@@ -108,8 +108,8 @@ struct SummaryReducerTests {
     #expect(summary.diagnosticFrameCount == 3)
     #expect(summary.skippedFrameCount == 2)
     #expect(summary.elidedFrameCount == 1)
-    #expect(summary.presentationDurationMs.count == 1)
-    #expect(isApproximately(summary.presentationDurationMs.p50, 3))
+    #expect(summary.presentDurationMs.count == 1)
+    #expect(isApproximately(summary.presentDurationMs.p50, 3))
   }
 
   @Test("elided frame spans are summarized")
@@ -356,7 +356,7 @@ struct SummaryReducerTests {
       workerRasterComputeMs: 4,
       mainActorBlockedMs: totalMs == nil ? nil : 1,
       mainActorSuspendedMs: totalMs == nil ? nil : 2,
-      presentationDurationMs: 3,
+      presentDurationMs: 3,
       headPrepareMs: headPrepareMs,
       headGraphCheckpointCreateMs: headGraphCheckpointCreateMs,
       headGraphCheckpointRestoreMs: headGraphCheckpointRestoreMs,

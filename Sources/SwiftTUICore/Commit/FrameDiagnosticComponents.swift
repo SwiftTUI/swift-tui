@@ -102,7 +102,7 @@ public struct FrameDiagnosticWork: Equatable, Sendable {
   }
 }
 
-public struct FrameDiagnosticPresentation: Equatable, Sendable {
+public struct FrameDiagnosticRaster: Equatable, Sendable {
   public var damage: PresentationDamageDiagnostics?
   /// Which rasterizer path this frame took, and why raster-reuse damage
   /// production barriered when it did.

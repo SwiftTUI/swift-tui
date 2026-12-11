@@ -157,7 +157,7 @@ struct TSVFileSinkTests {
       FrameDiagnosticsTSVFormatting.headerFields.firstIndex(of: "damage_rows"))
     for strategy in ["full", "incremental"] {
       var record = FrameDiagnosticRecord(
-        frameNumber: 1, causeSummary: "test", presentationStrategy: strategy)
+        frameNumber: 1, causeSummary: "test", presentStrategy: strategy)
       #expect(FrameDiagnosticsTSVFormatting.fields(for: record)[index] == "full")
       record.damageRowCount = 0
       #expect(FrameDiagnosticsTSVFormatting.fields(for: record)[index] == "0")
@@ -229,7 +229,7 @@ struct TSVFileSinkTests {
         dropEligibilityBlockers: [],
         completedFrameDropDecision: nil,
         hostOutputMetrics: HostOutputMetrics(),
-        presentationDuration: .zero
+        presentDuration: .zero
       )
     )
   }

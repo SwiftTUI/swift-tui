@@ -4,10 +4,10 @@ import Testing
 @testable import SwiftTUIRuntime
 
 @Suite
-struct TerminalPresentationContractTests {
+struct TerminalOutputContractTests {
   @Test func fullTextRepaintIsRequiredEvenWhenCellsAreUnchanged() {
     let surface = RasterSurface(size: .init(width: 4, height: 1), lines: ["same"])
-    let planner = TerminalPresentationPlanner(capabilityProfile: .previewUnicode)
+    let planner = TerminalOutputPlanner(capabilityProfile: .previewUnicode)
     #expect(
       planner.plan(previousSurface: surface, currentSurface: surface).strategy == .incremental)
     #expect(
@@ -29,7 +29,7 @@ struct TerminalPresentationContractTests {
         "abXY".map { RasterCell(character: $0) }, "CHANGED".map { RasterCell(character: $0) },
       ])
     let renderer = TerminalSurfaceRenderer(capabilityProfile: .previewUnicode)
-    let planner = TerminalPresentationPlanner(capabilityProfile: .previewUnicode)
+    let planner = TerminalOutputPlanner(capabilityProfile: .previewUnicode)
     #expect(renderer.render(current) == "ab")
     #expect(fullRepaintWriteSteps(for: current, capabilityProfile: .previewUnicode) == ["ab"])
     #expect(planner.plan(previousSurface: previous, currentSurface: current).rowBatches.isEmpty)
@@ -43,7 +43,7 @@ struct TerminalPresentationContractTests {
       pixelSize: .init(width: 8, height: 8), isResizable: false, scalingMode: .stretch)
     let surface = RasterSurface(
       size: .init(width: 4, height: 1), lines: ["same"], imageAttachments: [image])
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode,
       graphicsCapabilities: .init(supportedProtocols: [.kitty], preferredProtocol: .kitty))
     for full in [false, true] {
@@ -55,7 +55,7 @@ struct TerminalPresentationContractTests {
       #expect(plan.rowBatches.isEmpty)
       #expect(plan.graphicsReplay.scope == (full ? .full : .targeted))
       #expect(plan.graphicsReplay.attachmentsToReplay == [image])
-      let sixel = TerminalPresentationPlanner(
+      let sixel = TerminalOutputPlanner(
         capabilityProfile: .previewUnicode,
         graphicsCapabilities: .init(supportedProtocols: [.sixel], preferredProtocol: .sixel))
       #expect(
@@ -65,7 +65,7 @@ struct TerminalPresentationContractTests {
   }
 
   @Test func droppedFrameDoesNotCancelExplicitRepaintIntent() {
-    var session = TerminalPresentationSession()
+    var session = TerminalOutputSession()
     session.lastWrittenSurface = RasterSurface(size: .init(width: 4, height: 3), lines: ["old"])
     session.requestedDamageTrustsBaseline = false
     let requested = PresentationDamage(

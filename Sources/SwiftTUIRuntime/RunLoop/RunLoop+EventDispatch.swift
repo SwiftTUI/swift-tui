@@ -29,7 +29,7 @@ extension RunLoop {
   /// how the scheduler already coalesces causes.
   ///
   /// An input with no arrival, or under a scheduler that keeps no request
-  /// tally, cannot be attributed. It still owes a presentation when it left
+  /// tally, cannot be attributed. It still owes a present when it left
   /// a frame pending.
   @discardableResult
   package func handle(_ event: RuntimeEvent) -> RunLoopExitReason? {
@@ -56,9 +56,9 @@ extension RunLoop {
   }
 
   func shouldFlushOnExit(
-    _ reason: RunLoopExitReason, owedPresentation: Bool, hadReadyFrame: Bool
+    _ reason: RunLoopExitReason, owedPresent: Bool, hadReadyFrame: Bool
   ) -> Bool {
-    if owedPresentation { return true }
+    if owedPresent { return true }
     if case .signal = reason { return hadReadyFrame }
     return false
   }

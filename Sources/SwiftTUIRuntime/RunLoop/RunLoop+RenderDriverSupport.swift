@@ -3,7 +3,7 @@ import SwiftTUICore
 extension RunLoop {
   /// Owns acquisition bounds and continuation decisions for one drain pass.
   package enum FrameDrainPolicy {
-    case initialPresentation
+    case initialPresent
     case normal
     case cooperativeExit
     case signalExit
@@ -19,7 +19,7 @@ extension RunLoop {
 
     var acquisitionLimit: Int {
       switch self {
-      case .initialPresentation, .normal, .cooperativeExit:
+      case .initialPresent, .normal, .cooperativeExit:
         return RunLoop.maxFramesPerDrainPass
       case .signalExit:
         return 1
@@ -28,7 +28,7 @@ extension RunLoop {
 
     var observesCallbackInvalidations: Bool {
       switch self {
-      case .initialPresentation, .cooperativeExit:
+      case .initialPresent, .cooperativeExit:
         return true
       case .normal, .signalExit:
         return false
@@ -39,7 +39,7 @@ extension RunLoop {
       switch self {
       case .normal:
         return true
-      case .initialPresentation, .cooperativeExit, .signalExit:
+      case .initialPresent, .cooperativeExit, .signalExit:
         return false
       }
     }
@@ -50,7 +50,7 @@ extension RunLoop {
         return true
       case .signalExit:
         return false
-      case .initialPresentation, .cooperativeExit:
+      case .initialPresent, .cooperativeExit:
         switch invalidations {
         case .none:
           return false

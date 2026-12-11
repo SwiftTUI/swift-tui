@@ -615,7 +615,7 @@ package struct Rasterizer: Sendable {
   /// The incremental path keeps retained attachments (outside the dirty rows)
   /// at the front of the array and appends repainted ones behind them, so a
   /// repainted attachment that paints *before* a retained one in the draw tree
-  /// would otherwise land *after* it. Attachment order is presentation z-order
+  /// would otherwise land *after* it. Attachment order is z-order
   /// for overlapping images, and the F13 verification oracle compares it
   /// against a fresh raster order-sensitively.
   ///

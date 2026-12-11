@@ -78,7 +78,7 @@ package final class SharedSceneHost: LayoutConfigurationHost,
     let local = terminal.hostLayoutConfiguration()
     let connected = browserIsConnected()
     let remote = connected ? browser?.hostLayoutConfiguration() : nil
-    let presentation = connected ? remote ?? local : local
+    let shown = connected ? remote ?? local : local
     var size = terminalIsAttached ? local.size : remote?.size ?? local.size
     if terminalIsAttached, connected, let remote {
       // The common grid fits both viewports. Browser enlargement can reflow it,
@@ -86,7 +86,7 @@ package final class SharedSceneHost: LayoutConfigurationHost,
       size = .init(
         width: min(size.width, remote.size.width), height: min(size.height, remote.size.height))
     }
-    let paragraphSpacing = connected ? presentation.paragraphSpacing : local.paragraphSpacing
+    let paragraphSpacing = connected ? shown.paragraphSpacing : local.paragraphSpacing
     if let lastGrid, lastGrid != size || lastParagraphSpacing != paragraphSpacing {
       viewportRevision += 1
       repaintTerminal = true
@@ -98,12 +98,12 @@ package final class SharedSceneHost: LayoutConfigurationHost,
         session: $0.session, revision: $0.revision, viewportRevision: viewportRevision)
     }
     return .init(
-      size: size, appearance: presentation.appearance, theme: presentation.theme,
-      graphics: terminalIsAttached ? local.graphics : presentation.graphics,
-      pointer: presentation.pointer, geometry: geometry,
-      reduceMotion: presentation.reduceMotion,
-      accessibilityPreferences: presentation.accessibilityPreferences
-        .inheriting(.init(reduceMotion: presentation.reduceMotion))
+      size: size, appearance: shown.appearance, theme: shown.theme,
+      graphics: terminalIsAttached ? local.graphics : shown.graphics,
+      pointer: shown.pointer, geometry: geometry,
+      reduceMotion: shown.reduceMotion,
+      accessibilityPreferences: shown.accessibilityPreferences
+        .inheriting(.init(reduceMotion: shown.reduceMotion))
         .inheriting(local.accessibilityPreferences),
       paragraphSpacing: paragraphSpacing)
   }

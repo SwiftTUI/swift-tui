@@ -59,7 +59,7 @@ struct TerminalImageOcclusionEmissionTests {
         imageAttachments: [attachment]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     #expect(
       controller.writes.contains { $0.contains("_Ga=T") },
       "the first frame must transmit and place the image"
@@ -78,7 +78,7 @@ struct TerminalImageOcclusionEmissionTests {
         imageAttachments: [trimmedAttachment]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let trimWrites = controller.writes[writesBeforeTrim...]
 
     #expect(
@@ -103,7 +103,7 @@ struct TerminalImageOcclusionEmissionTests {
         imageAttachments: [coveredAttachment]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let coverWrites = controller.writes[writesBeforeCover...]
 
     #expect(

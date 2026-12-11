@@ -121,7 +121,7 @@ extension RunLoop {
   /// verification (cell or row-identity) can actually prove against the
   /// written baseline. `frames.tsv` keeps recording both currencies
   /// unchanged (`translation_candidate`, `translation_committed`).
-  func presentationScrollTranslationCandidate(
+  func presentScrollTranslationCandidate(
     committed: CommittedScrollTranslation?,
     presentTime: ScrollTranslationCandidate?,
     frameOrdinal: Int
@@ -150,8 +150,8 @@ extension RunLoop {
   /// Production only: nothing acts on the candidate in this slice. It is
   /// recorded in `frames.tsv` (`translation_candidate`) and carried through
   /// the present call chain for the scroll-region planner and translation
-  /// blit to consume, gated there by the presentation trust latch
-  /// (`TerminalPresentationSession.presentationTranslationCandidate`).
+  /// blit to consume, gated there by the output trust latch
+  /// (`TerminalOutputSession.outputTranslationCandidate`).
   func scrollTranslation(
     for artifacts: FrameArtifacts,
     frameOrdinal: Int

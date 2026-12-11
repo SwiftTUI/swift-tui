@@ -1724,8 +1724,8 @@
         causeSummary: causeSummary,
         renderGenerations: .init(render: .init(UInt64(frameNumber))),
         desiredGeneration: UInt64(frameNumber),
-        presentationStrategy: "incremental",
-        presentationDuration: .zero,
+        presentStrategy: "incremental",
+        presentDuration: .zero,
         totalFrameDuration: .zero
       )
     }

@@ -106,7 +106,7 @@
       while unsafe read(master, &bytes, bytes.count) > 0 {}
       let recovery = try host.present(surface)
       #expect(recovery.strategy == .fullRepaint)
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
     }
 
     @Test("an in-flight raw terminal write preserves flags restored through an alias")

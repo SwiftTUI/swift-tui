@@ -114,7 +114,7 @@ The pipeline and source layout are documented in
   [the frame pipeline](docs/ARCHITECTURE.md#the-frame-pipeline-in-one-paragraph).
 - For wrapper-hosted or scene-hosted regressions, reproduce against the
   composed runtime path, not just the inner view in isolation.
-- Keep terminal-output sanitization at the presentation boundary, covering both
+- Keep terminal-output sanitization in the terminal output code, covering both
   text control scalars and OSC 8 hyperlink destinations.
 
 ## Code Style

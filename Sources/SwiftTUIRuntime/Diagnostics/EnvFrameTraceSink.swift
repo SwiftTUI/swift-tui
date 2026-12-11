@@ -115,7 +115,7 @@ import Synchronization
           drop: s.completedFrameDropDecision?.action.rawValue ?? "-",
           blockers: s.dropEligibilityBlockers.map(\.rawValue),
           extra:
-            "present=\(s.presentationDuration) pace=\(s.scheduledFrame.pacing.engaged ? String(describing: s.scheduledFrame.pacing.gap) : "-")"
+            "present=\(s.presentDuration) pace=\(s.scheduledFrame.pacing.engaged ? String(describing: s.scheduledFrame.pacing.gap) : "-")"
         ))
     case .zeroArtifact(let s):
       writeLine(

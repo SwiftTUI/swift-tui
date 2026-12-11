@@ -8,7 +8,7 @@ struct TerminalSurfaceDamageRenderer: Sendable {
     row: Int,
     currentRow: [RasterCell],
     spans: [Range<Int>]
-  ) -> TerminalPresentationPlan.RowBatch? {
+  ) -> TerminalOutputPlan.RowBatch? {
     let orderedSpans =
       spans
       .filter { !$0.isEmpty }
@@ -31,7 +31,7 @@ struct TerminalSurfaceDamageRenderer: Sendable {
     )
     var state = TerminalCellTextRenderer.RenderState()
     var cursorColumn = firstSpan.lowerBound
-    var spanUpdates: [TerminalPresentationPlan.SpanUpdate] = []
+    var spanUpdates: [TerminalOutputPlan.SpanUpdate] = []
 
     for span in orderedSpans {
       if span.lowerBound > cursorColumn {

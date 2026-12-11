@@ -4,7 +4,7 @@ import SwiftTUICore
 public struct FrameDiagnosticRecord: Sendable {
   package enum Kind: String, Sendable { case committed, zeroArtifact, elided }
   /// Preserve the sample discriminator instead of reconstructing it from
-  /// counts, presentation strategy, or optional timing fields.
+  /// counts, output strategy, or optional timing fields.
   package var kind = Kind.committed
   public var frameNumber: Int
   public var causeSummary: String
@@ -103,7 +103,7 @@ public struct FrameDiagnosticRecord: Sendable {
   public var newestDesiredAtDrop: UInt64?
   public var dropReconciliationMode: String
   public var dropReconciliationEffects: String
-  public var presentationRecoveryAfterDrop: Bool
+  public var presentRecoveryAfterDrop: Bool
   public var inputEventsQueuedDuringRenderSuspension: Int
   /// How many input events this frame answered — inputs dispatched since the
   /// previous frame acquisition whose dispatch asked the scheduler for work.
@@ -144,11 +144,11 @@ public struct FrameDiagnosticRecord: Sendable {
   /// Ingress counters since the previous committed frame and the pump's
   /// state at acquisition — the `ingress_*` and `drain_pass_*` columns.
   package var ingress: IngressFrameSample = .init()
-  public var presentationStrategy: String
-  public var presentationBytesWritten: Int
-  public var presentationLinesTouched: Int
-  public var presentationCellsChanged: Int
-  public var presentationDuration: Duration
+  public var presentStrategy: String
+  public var presentBytesWritten: Int
+  public var presentLinesTouched: Int
+  public var presentCellsChanged: Int
+  public var presentDuration: Duration
   public var rasterPath: String = "-"
   public var rasterReuseBarriers: [String] = []
   public var damageRowCount: Int?
@@ -158,16 +158,16 @@ public struct FrameDiagnosticRecord: Sendable {
   public var damageGraphicsInvalidationCount: Int?
   public var damageRequiresFullTextRepaint: Bool
   public var damageRequiresFullGraphicsReplay: Bool
-  public var presentationUsedSynchronizedOutput: Bool
-  public var presentationGraphicsReplayScope: String
-  public var presentationGraphicsAttachmentsReplayed: Int
-  public var presentationEditOperationLowering: String
-  public var presentationEditOperationCount: Int
+  public var presentUsedSynchronizedOutput: Bool
+  public var presentGraphicsReplayScope: String
+  public var presentGraphicsAttachmentsReplayed: Int
+  public var presentEditOperationLowering: String
+  public var presentEditOperationCount: Int
   /// How many scroll-region translations (DECSTBM + SU/SD + reset, R2.3)
   /// the frame's emission carried — the `present_scroll_region` column.
   /// `package` (set post-init, defaulting 0) so the public record surface
   /// stays frozen.
-  package var presentationScrollRegionOperationCount = 0
+  package var presentScrollRegionOperationCount = 0
   /// The frame's scroll-translation candidate (R2.2), when its scroll ledger
   /// described a pure single-route vertical shift against the previously
   /// presented frame. Rendered into the `translation_candidate` column as
@@ -202,8 +202,8 @@ extension FrameDiagnosticRecord {
     causeSummary: String,
     renderGenerations: FrameRenderGenerations = .init(),
     desiredGeneration: UInt64 = 0,
-    presentationStrategy: String = "-",
-    presentationDuration: Duration = .zero,
+    presentStrategy: String = "-",
+    presentDuration: Duration = .zero,
     totalFrameDuration: Duration = .zero
   ) {
     self.frameNumber = frameNumber
@@ -263,13 +263,13 @@ extension FrameDiagnosticRecord {
     newestDesiredAtDrop = nil
     dropReconciliationMode = "-"
     dropReconciliationEffects = "-"
-    presentationRecoveryAfterDrop = false
+    presentRecoveryAfterDrop = false
     inputEventsQueuedDuringRenderSuspension = 0
-    self.presentationStrategy = presentationStrategy
-    presentationBytesWritten = 0
-    presentationLinesTouched = 0
-    presentationCellsChanged = 0
-    self.presentationDuration = presentationDuration
+    self.presentStrategy = presentStrategy
+    presentBytesWritten = 0
+    presentLinesTouched = 0
+    presentCellsChanged = 0
+    self.presentDuration = presentDuration
     damageRowCount = nil
     damageRangeAwareRowCount = nil
     damageTextSpanCount = nil
@@ -277,11 +277,11 @@ extension FrameDiagnosticRecord {
     damageGraphicsInvalidationCount = nil
     damageRequiresFullTextRepaint = false
     damageRequiresFullGraphicsReplay = false
-    presentationUsedSynchronizedOutput = false
-    presentationGraphicsReplayScope = "-"
-    presentationGraphicsAttachmentsReplayed = 0
-    presentationEditOperationLowering = "-"
-    presentationEditOperationCount = 0
+    presentUsedSynchronizedOutput = false
+    presentGraphicsReplayScope = "-"
+    presentGraphicsAttachmentsReplayed = 0
+    presentEditOperationLowering = "-"
+    presentEditOperationCount = 0
     measurementCacheHitRate = nil
     self.totalFrameDuration = totalFrameDuration
     elided = false

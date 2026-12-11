@@ -1270,7 +1270,7 @@ extension FrameworkStressFramePipelineTests {
     #expect(eligibility.impact.animation)
     #expect(eligibility.impact.workerOrCache)
     #expect(eligibility.impact.retainedBaselines)
-    #expect(eligibility.impact.presentationRecovery)
+    #expect(eligibility.impact.presentRecovery)
     #expect(eligibility.impact.diagnostics)
     #expect(!eligibility.impact.isVisualOnly)
     #expect(decision.action == .blocked)

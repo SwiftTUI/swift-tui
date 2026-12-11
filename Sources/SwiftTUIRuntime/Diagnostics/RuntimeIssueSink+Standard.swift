@@ -4,7 +4,7 @@ import Synchronization
 
 extension RuntimeIssueSink {
   /// Reports to the active bundle first, then stderr if it is not an owned
-  /// presentation terminal. A separate TTY, file or pipe streams live. Unsafe
+  /// terminal that shows the frames. A separate TTY, file or pipe streams live. Unsafe
   /// or failed destinations use a bounded buffer, flushed after teardown.
   public static var standardError: RuntimeIssueSink { standardError(to: 2) }
 

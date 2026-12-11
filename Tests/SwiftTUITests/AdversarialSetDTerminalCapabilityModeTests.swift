@@ -124,7 +124,7 @@ struct AdversarialSetDTerminalCapabilityModeTests {
     let current = SetDTerminal.raster(
       Link("月本", destination: LinkDestination(SetDTerminal.destination)), "183b", width: 10,
       height: 1)
-    let plan = TerminalPresentationPlanner(capabilityProfile: .trueColor)
+    let plan = TerminalOutputPlanner(capabilityProfile: .trueColor)
       .plan(previousSurface: previous, currentSurface: current)
     let batch = try #require(plan.rowBatches.first, "\(plan)")
     let open = try #require(

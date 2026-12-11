@@ -447,6 +447,32 @@ The graph's frame ID is a different number again; see **Frame ID**.
   coordinator also hosts a popover tip. `overlayEntryKindName` is the fixed
   name of that coordinator's overlay entries, such as `SheetPresentation`.
 
+## Hosts and their output
+
+- **Host, surface, presentation** — A *host* receives the frames of a scene
+  and shows them: a terminal, a browser page or a native view. A *surface* is
+  a rectangle of cells with its own content, such as `RasterSurface`, the
+  panel of a sheet, or a `ForeignSurface`. A *presentation* is an alert, a
+  sheet, a menu or another element of `PresentationKind`. The verb is not
+  related to the noun: the run loop *presents* a frame to the host, and a
+  *present* is one such call.
+- **Host roles** — Each `…Host` protocol is one role. Every host is a
+  `HostMetricsProvider`. `RasterHost` takes raster surfaces,
+  `SemanticFrameHost` takes a `SemanticFrame`, and `TerminalCommandHost`
+  takes terminal commands. `TerminalHost` joins the roles of a terminal.
+  `POSIXTerminalHost` is the terminal host on macOS and Linux, and
+  `NativeRasterHost` is the frame sink of a native view. `SceneHostKind` says
+  which kind of host owns a scene session.
+- **Terminal output** — What a terminal host writes for a frame.
+  `TerminalOutputPlan` is the plan of the bytes, `TerminalOutputWriter` writes
+  them off the main thread, and `HostOutputMetrics` says what was written.
+  The *output baseline* is the surface that the terminal is known to show.
+  `writeInvalidatingBaseline(_:)` writes other bytes and forgets the baseline,
+  so the next frame is written in full.
+- **Terminal session** — The time between `enterSession()` and
+  `exitSession()`, when the host owns the terminal: raw mode, the alternate
+  screen, mouse reports, bracketed paste and the keyboard protocol.
+
 ## Cross-host wire
 
 - **Capability declaration** — A connected host declares the features that it

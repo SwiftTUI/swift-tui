@@ -1,8 +1,8 @@
 /// Process-level switch for the Presented-Progress Guard
 /// (`SWIFTTUI_PRESENTED_PROGRESS_GUARD`, opt-in).
 ///
-/// With the guard on, a completed frame whose presentation diff against the
-/// last presented surface is non-empty is never drop-eligible
+/// With the guard on, a completed frame that differs from the last presented
+/// surface is never drop-eligible
 /// (``FrameDropBlocker/undeliveredPresentationDamage``): the bounded
 /// completed-frame starvation backstop becomes the invariant "undelivered
 /// pixels are never droppable", uniformly for every host. This is the Tier-2

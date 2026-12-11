@@ -122,7 +122,7 @@ package struct AnimationTickResult: Sendable {
   /// next tick.  `nil` when no wake-up is needed.
   package var nextDeadline: MonotonicInstant?
   /// Identities whose rendered cells need to be redrawn this frame.
-  /// Used by the render pipeline's incremental presentation diff to
+  /// Used by the render pipeline's incremental output diff to
   /// decide which subtrees need re-rasterizing — NOT by the run loop
   /// to decide whether to schedule another tick.
   package var redrawIdentities: Set<Identity>

@@ -681,7 +681,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `FrameDiagnosticCounts` — struct — 9 members
 - `FrameDiagnosticDrop` — struct — 2 members
 - `FrameDiagnosticInput` — struct — 3 members
-- `FrameDiagnosticPresentation` — struct — 3 members
+- `FrameDiagnosticRaster` — struct — 3 members
 - `FrameDiagnosticRuntime` — struct — 3 members
 - `FrameDiagnostics` — struct — 9 members
 - `FrameDiagnosticTiming` — struct — 6 members

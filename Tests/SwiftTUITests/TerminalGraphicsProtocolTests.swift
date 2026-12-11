@@ -39,7 +39,7 @@ struct TerminalGraphicsProtocolTests {
 
   @Test("targeted Kitty uploads are tracked and reclaimed by the next full replay")
   func targetedKittyResidency() throws {
-    let builder = TerminalHostPresentationEmissionBuilder(
+    let builder = TerminalOutputEmissionBuilder(
       capabilityProfile: .trueColor,
       usesTerminalEditOperations: false,
       imageRenderer: TerminalImageRenderer(repository: ImageAssetRepository()),
@@ -521,7 +521,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let kittyWrite = try #require(
       controller.writes.first { write in
@@ -854,7 +854,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let firstKittyWrite = try #require(
       controller.writes.first { write in
@@ -980,7 +980,7 @@ struct TerminalGraphicsProtocolTests {
     #expect(attachment.visibleBounds == .init(origin: .zero, size: .init(width: 4, height: 3)))
 
     _ = try host.present(artifacts.rasterSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let kittyWrite = try #require(
       controller.writes.first { write in
@@ -1055,7 +1055,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let output = controller.writes.joined()
 
@@ -1124,7 +1124,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes.contains { write in
@@ -1166,7 +1166,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes == [
@@ -1228,11 +1228,11 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(initialSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeIncrementalUpdate = controller.writes.count
 
     let metrics = try host.present(updatedSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeIncrementalUpdate))
 
     #expect(incrementalWrites.count == 1)
@@ -1304,11 +1304,11 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(initialSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeFullRepaintUpdate = controller.writes.count
 
     let metrics = try host.present(updatedSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let updateWrites = Array(controller.writes.dropFirst(writesBeforeFullRepaintUpdate))
 
     #expect(metrics.strategy == .incremental)
@@ -1367,14 +1367,14 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(initialSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let transmittedID = try #require(
       kittyTransmitImageID(in: Array(controller.writes).joined())
     )
     let writesBeforeUpdate = controller.writes.count
 
     let metrics = try host.present(updatedSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let updateWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
 
     #expect(metrics.strategy == .incremental)
@@ -1431,7 +1431,7 @@ struct TerminalGraphicsProtocolTests {
     }
 
     _ = try host.present(blendedSurface(signature: 1, background: .blue))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let firstVariantID = try #require(
       kittyTransmitImageID(in: Array(controller.writes).joined())
     )
@@ -1441,7 +1441,7 @@ struct TerminalGraphicsProtocolTests {
     // minted under a fresh kitty image id, so the previous variant's stored
     // pixels must be freed or the terminal accumulates one image per frame.
     _ = try host.present(blendedSurface(signature: 2, background: .green))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let updateWrite = Array(controller.writes.dropFirst(writesBeforeUpdate)).joined()
     let secondVariantID = try #require(kittyTransmitImageID(in: updateWrite))
 
@@ -1458,7 +1458,7 @@ struct TerminalGraphicsProtocolTests {
   // resident data stays freeable exactly as before.
   @Test("kitty bookkeeping rolls back when the in-flight frame is dropped")
   func kittyBookkeepingRollsBackOnDroppedInFlightFrame() {
-    var session = TerminalPresentationSession()
+    var session = TerminalOutputSession()
     let writtenSurface = RasterSurface(
       size: .init(width: 2, height: 1),
       lines: ["ab"]
@@ -1488,7 +1488,7 @@ struct TerminalGraphicsProtocolTests {
 
   @Test("kitty bookkeeping is kept when the in-flight frame committed")
   func kittyBookkeepingIsKeptWhenInFlightFrameCommitted() {
-    var session = TerminalPresentationSession()
+    var session = TerminalOutputSession()
     let submittedSurface = RasterSurface(
       size: .init(width: 2, height: 1),
       lines: ["cd"]
@@ -1516,7 +1516,7 @@ struct TerminalGraphicsProtocolTests {
   func residentKittyImageDataSurvivesRetainedStateInvalidation() {
     // Stored kitty data outlives a screen clear; placements do not. The
     // recovery repaint must still be able to free superseded image data.
-    var invalidated = TerminalPresentationSession()
+    var invalidated = TerminalOutputSession()
     invalidated.transmittedKittyImages = [10]
     invalidated.residentKittyImageData = [10]
     invalidated.invalidateRetainedState()
@@ -1524,7 +1524,7 @@ struct TerminalGraphicsProtocolTests {
     #expect(invalidated.residentKittyImageData == [10])
 
     // A full session reset drops the record (fresh writer / unknown store).
-    var session = TerminalPresentationSession()
+    var session = TerminalOutputSession()
     session.transmittedKittyImages = [10, 20]
     session.residentKittyImageData = [10, 20]
     session.reset()
@@ -1552,7 +1552,7 @@ struct TerminalGraphicsProtocolTests {
         blendedRasterImageAttachment(pngBytes: pngBytes, background: .blue, signature: 1)
       ]
     )
-    let builder = TerminalHostPresentationEmissionBuilder(
+    let builder = TerminalOutputEmissionBuilder(
       capabilityProfile: .trueColor,
       usesTerminalEditOperations: false,
       imageRenderer: renderer,
@@ -1566,7 +1566,7 @@ struct TerminalGraphicsProtocolTests {
     var resident: Set<UInt32> = [999_999]
     let emission = builder.build(
       for: surface,
-      plan: TerminalPresentationPlan.fullRepaint(surfaceSize: surface.size),
+      plan: TerminalOutputPlan.fullRepaint(surfaceSize: surface.size),
       graphicsCapabilities: graphicsCapabilities,
       transmittedKittyImages: &transmitted,
       residentKittyImageData: &resident
@@ -1626,7 +1626,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let kittyWrite = try #require(
       controller.writes.first { write in
@@ -1683,7 +1683,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let kittyWrite = try #require(
       controller.writes.first { write in
@@ -1764,7 +1764,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     // A graphics-protocol image command should be emitted.
     #expect(
@@ -1830,7 +1830,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     // Cell row 2 (the "....") must remain intact — the fallback overlay
     // must not have replaced its dots with half-block image cells.
@@ -1872,7 +1872,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     // The 'XX' siblings in columns 2..<4 must remain — the fallback
     // overlay must not have replaced them with half-block image cells.
@@ -1928,7 +1928,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     // Kitty payload must be transmitted, NOT the dithered half-block
     // fallback. If this fails, the probe is once again giving up on
@@ -1983,7 +1983,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes.contains { write in

@@ -5,7 +5,7 @@ import Testing
 @_spi(Runners) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Strip-presentation state writes: a Tab/arrow key dispatched to a focused
+/// Strip-state writes: a Tab/arrow key dispatched to a focused
 /// `TabView` writes `storedFocusedTabIndex`, whose reader is the TabView body
 /// itself — so reader attribution invalidates the near-root container identity
 /// and conflict-denies the whole cone, recomputing the content subtree and
@@ -19,7 +19,7 @@ import Testing
 /// the liveness check and keeps today's reader-attributed broad invalidation.
 @MainActor
 @Suite(.serialized)
-struct TabStripPresentationWriteNarrowingTests {
+struct TabStripStateWriteNarrowingTests {
   @Test("an arrow keypress in the strip spares the tab content subtree")
   func stripArrowKeypressSparesContent() throws {
     let harness = try StripWriteHarness(
@@ -48,7 +48,7 @@ struct TabStripPresentationWriteNarrowingTests {
       """
       the tab content probe re-evaluated \
       \(harness.contentCounter.count - evaluationsBefore) time(s) during an \
-      arrow-key strip focus move; the certified strip-presentation write \
+      arrow-key strip focus move; the certified strip-state write \
       should have spared it
       """
     )
@@ -93,7 +93,7 @@ struct TabStripPresentationWriteNarrowingTests {
       frameAfter.contains(">Two"),
       """
       the custom style's focused-item marker did not move after an arrow \
-      keypress; a certified strip-presentation write must fall back to broad \
+      keypress; a certified strip-state write must fall back to broad \
       invalidation when its identities have no live nodes
       """
     )

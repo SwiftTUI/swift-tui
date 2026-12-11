@@ -1841,7 +1841,7 @@ private final class Phase4RecordingTerminalHost: TerminalHost {
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let renderer = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile)
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(capabilityProfile: capabilityProfile).plan(
+    let plan = TerminalOutputPlanner(capabilityProfile: capabilityProfile).plan(
       previousSurface: lastPresentedSurface,
       currentSurface: surface
     )
@@ -1898,7 +1898,7 @@ private final class Phase4MutableAppearanceTerminalHost: TerminalHost {
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let renderer = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile)
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(capabilityProfile: capabilityProfile).plan(
+    let plan = TerminalOutputPlanner(capabilityProfile: capabilityProfile).plan(
       previousSurface: lastPresentedSurface,
       currentSurface: surface
     )

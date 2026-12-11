@@ -44,7 +44,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
 }
 
 #if !canImport(WASILibc)
-  /// Default terminal-backed host that owns raw mode and screen presentation.
+  /// Default terminal-backed host that owns the terminal session and writes the screen.
   public final class POSIXTerminalHost: TerminalHost, DamageAwareHost,
     LayoutConfigurationHost,
     ClipboardWritingHost, ClipboardReadingHost,
@@ -127,7 +127,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       return sessionState.mouseCoordinateMode
     }
     var capabilityProbe = TerminalCapabilityProbeState()
-    private var presentationSession = TerminalPresentationSession()
+    private var outputSession = TerminalOutputSession()
     private var frameCursorOutput: String?
     /// Process-level kill switch for the verified scroll-region emission
     /// (`SWIFTTUI_SCROLL_REGION=0`, default on). Latched once per host: the
@@ -264,7 +264,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         inputFileDescriptor: inputFileDescriptor,
         outputFileDescriptor: outputFileDescriptor
       )
-      presentationSession.reset()
+      outputSession.reset()
 
       var shouldRestoreOnFailure = true
       defer {
@@ -274,7 +274,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
             sessionState.ownsScreen = false
           }
           let restorePlan = sessionState.restorePlan
-          presentationSession.reset()
+          outputSession.reset()
           var restoredOutput = false
           do {
             try controller.write(
@@ -346,16 +346,16 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       guard sessionState.isEnabled else {
         return
       }
-      let presentationWriter = presentationSession.writer
+      let outputWriter = outputSession.writer
       let restorePlan = sessionState.restorePlan
-      presentationSession.reset()
+      outputSession.reset()
       // A single deadline covers the active frame, pending frame, and reset
       // bytes. No writer survives this call to emit into the restored shell.
       let deadline = ContinuousClock.now + .milliseconds(250)
-      presentationWriter?.finishWithin(.milliseconds(250))
+      outputWriter?.finishWithin(.milliseconds(250))
       var outputError: (any Error)?
       do {
-        try presentationWriter?.consumePendingError()
+        try outputWriter?.consumePendingError()
       } catch { outputError = error }
       do {
         let clear =
@@ -385,9 +385,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
 
     public func writeInvalidatingBaseline(_ output: String) throws {
       let deadline = ContinuousClock.now + .seconds(1)
-      try drainPendingPresentation(deadline: deadline)
+      try drainPendingOutput(deadline: deadline)
       // Even a throwing controller may already have written a prefix.
-      invalidatePresentationState()
+      invalidateOutputState()
       try controller.write(
         output, to: outputFileDescriptor, budget: TerminalWriteBudget(deadline: deadline))
     }
@@ -397,12 +397,12 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     /// subsequent output, and therefore the retained screen, unknowable.
     private func writeControl(_ output: String) throws {
       let deadline = ContinuousClock.now + .seconds(1)
-      try drainPendingPresentation(deadline: deadline)
+      try drainPendingOutput(deadline: deadline)
       do {
         try controller.write(
           output, to: outputFileDescriptor, budget: TerminalWriteBudget(deadline: deadline))
       } catch {
-        invalidatePresentationState()
+        invalidateOutputState()
         throw error
       }
     }
@@ -436,9 +436,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     package func presentAccessibilityCursorFocus(at point: CellPoint?) throws {
-      let presentationWriter = presentationWriterIfNeeded()
-      try consumePendingErrorInvalidatingOnFailure(presentationWriter)
-      presentationWriter.submitSupplementalOutput(
+      let outputWriter = outputWriterIfNeeded()
+      try consumePendingErrorInvalidatingOnFailure(outputWriter)
+      outputWriter.submitSupplementalOutput(
         TerminalEscapeSequences.cursorFocus(to: point)
       )
     }
@@ -481,9 +481,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       _ surface: RasterSurface,
       damage: PresentationDamage?
     ) throws -> HostOutputMetrics {
-      try synchronizePresentationState()
+      try synchronizeOutputState()
       if !surface.imageAttachments.isEmpty, !capabilityProbe.hasProbedGraphicsCapabilities {
-        try drainPendingPresentation()
+        try drainPendingOutput()
       }
 
       let graphicsCapabilities = resolvedGraphicsCapabilities(
@@ -501,23 +501,23 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       // against the written baseline before any scroll-region bytes exist
       // (R2.3); the latch alone already discards it on the recovery frame
       // after a writer drop.
-      let translationCandidate = presentationSession.presentationTranslationCandidate(
+      let translationCandidate = outputSession.outputTranslationCandidate(
         requested: PresentingScrollTranslation.current
       )
-      let plan = TerminalPresentationPlanner(
+      let plan = TerminalOutputPlanner(
         capabilityProfile: capabilityProfile,
         graphicsCapabilities: graphicsCapabilities,
         terminalBackgroundColor: appearance.backgroundColor
       ).plan(
-        previousSurface: presentationSession.previousSurface,
+        previousSurface: outputSession.previousSurface,
         currentSurface: preparedSurface,
-        damage: presentationSession.presentationDamage(requested: damage),
+        damage: outputSession.presentationDamage(requested: damage),
         translationCandidate: scrollRegionEmissionEnabled ? translationCandidate : nil
       )
-      let cursorOutput = presentationSession.cursorOutput(requested: frameCursorOutput)
-      presentationSession.requestedDamageTrustsBaseline = true
+      let cursorOutput = outputSession.cursorOutput(requested: frameCursorOutput)
+      outputSession.requestedDamageTrustsBaseline = true
 
-      let emissionBuilder = TerminalHostPresentationEmissionBuilder(
+      let emissionBuilder = TerminalOutputEmissionBuilder(
         capabilityProfile: capabilityProfile,
         usesTerminalEditOperations: usesTerminalEditOperations,
         imageRenderer: imageRenderer,
@@ -525,11 +525,11 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         terminalBackgroundColor: appearance.backgroundColor
       )
       // Bind to locals: passing two `inout` arguments both derived from
-      // `presentationSession` would overlap and trap on exclusive access.
+      // `outputSession` would overlap and trap on exclusive access.
       // The pre-submission values also feed the in-flight snapshot, restored
       // if this frame is later dropped without reaching the terminal.
-      let transmittedKittyImagesBeforeSubmission = presentationSession.transmittedKittyImages
-      let residentKittyImageDataBeforeSubmission = presentationSession.residentKittyImageData
+      let transmittedKittyImagesBeforeSubmission = outputSession.transmittedKittyImages
+      let residentKittyImageDataBeforeSubmission = outputSession.residentKittyImageData
       var transmittedKittyImages = transmittedKittyImagesBeforeSubmission
       var residentKittyImageData = residentKittyImageDataBeforeSubmission
       let emission = emissionBuilder.build(
@@ -539,8 +539,8 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         transmittedKittyImages: &transmittedKittyImages,
         residentKittyImageData: &residentKittyImageData
       )
-      presentationSession.transmittedKittyImages = transmittedKittyImages
-      presentationSession.residentKittyImageData = residentKittyImageData
+      outputSession.transmittedKittyImages = transmittedKittyImages
+      outputSession.residentKittyImageData = residentKittyImageData
       let (bufferedOutput, usedSynchronizedOutput) = TerminalEscapeSequences.frameOutput(
         emission.output,
         cursorOutput: cursorOutput,
@@ -548,15 +548,15 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         capabilityProfile: capabilityProfile
       )
       if !bufferedOutput.isEmpty {
-        let sequence = presentationSession.nextFrameSequence
-        presentationSession.nextFrameSequence += 1
-        presentationSession.inFlightFrame = .init(
+        let sequence = outputSession.nextFrameSequence
+        outputSession.nextFrameSequence += 1
+        outputSession.inFlightFrame = .init(
           sequence: sequence,
           surface: preparedSurface,
           transmittedKittyImagesBeforeSubmission: transmittedKittyImagesBeforeSubmission,
           residentKittyImageDataBeforeSubmission: residentKittyImageDataBeforeSubmission
         )
-        presentationWriterIfNeeded().submit(
+        outputWriterIfNeeded().submit(
           .init(
             sequence: sequence,
             output: bufferedOutput,
@@ -567,7 +567,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       } else {
         // Nothing was emitted, so this surface is cell-identical to the
         // written baseline — adopt it as the baseline directly.
-        presentationSession.lastWrittenSurface = preparedSurface
+        outputSession.lastWrittenSurface = preparedSurface
       }
 
       return emission.metrics(
@@ -577,56 +577,56 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       )
     }
 
-    package func drainPendingPresentation(deadline: ContinuousClock.Instant = .now + .seconds(1))
+    package func drainPendingOutput(deadline: ContinuousClock.Instant = .now + .seconds(1))
       throws
     {
-      guard let presentationWriter = presentationSession.writer else {
+      guard let outputWriter = outputSession.writer else {
         return
       }
 
-      presentationWriter.finishWithin(ContinuousClock.now.duration(to: deadline))
-      presentationSession.reconcile(
-        lastCommittedSequence: presentationWriter.lastCommittedSequence()
+      outputWriter.finishWithin(ContinuousClock.now.duration(to: deadline))
+      outputSession.reconcile(
+        lastCommittedSequence: outputWriter.lastCommittedSequence()
       )
-      try consumePendingErrorInvalidatingOnFailure(presentationWriter)
+      try consumePendingErrorInvalidatingOnFailure(outputWriter)
     }
 
-    private func synchronizePresentationState() throws {
-      guard let presentationWriter = presentationSession.writer else {
+    private func synchronizeOutputState() throws {
+      guard let outputWriter = outputSession.writer else {
         return
       }
 
-      presentationSession.reconcile(
-        lastCommittedSequence: presentationWriter.reconcileBeforePlanning()
+      outputSession.reconcile(
+        lastCommittedSequence: outputWriter.reconcileBeforePlanning()
       )
-      try consumePendingErrorInvalidatingOnFailure(presentationWriter)
+      try consumePendingErrorInvalidatingOnFailure(outputWriter)
     }
 
     private func consumePendingErrorInvalidatingOnFailure(
-      _ presentationWriter: TerminalPresentationWriter
+      _ outputWriter: TerminalOutputWriter
     ) throws {
       do {
-        try presentationWriter.consumePendingError()
+        try outputWriter.consumePendingError()
       } catch {
         // A failed write leaves the terminal contents unknowable; the next
         // present must rebuild from scratch.
-        presentationSession.invalidateRetainedState()
+        outputSession.invalidateRetainedState()
         throw error
       }
     }
 
-    private func presentationWriterIfNeeded() -> TerminalPresentationWriter {
-      if let presentationWriter = presentationSession.writer {
-        return presentationWriter
+    private func outputWriterIfNeeded() -> TerminalOutputWriter {
+      if let outputWriter = outputSession.writer {
+        return outputWriter
       }
 
-      let presentationWriter = TerminalPresentationWriter(
+      let outputWriter = TerminalOutputWriter(
         controller: controller,
         outputFileDescriptor: outputFileDescriptor,
-        writeSink: ProfilingRegistry.shared.presentationWriteSink
+        writeSink: ProfilingRegistry.shared.outputWriteSink
       )
-      presentationSession.writer = presentationWriter
-      return presentationWriter
+      outputSession.writer = outputWriter
+      return outputWriter
     }
 
     private func writeSynchronously(
@@ -635,8 +635,8 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       try controller.write(output, to: outputFileDescriptor)
     }
 
-    private func invalidatePresentationState() {
-      presentationSession.invalidateRetainedState()
+    private func invalidateOutputState() {
+      outputSession.invalidateRetainedState()
     }
 
     private func refreshAppearanceIfNeeded() {
@@ -703,7 +703,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
 
   }
 #else
-  /// The WASI terminal surface that writes ANSI presentation to an output descriptor.
+  /// The WASI terminal host that writes ANSI output to a file descriptor.
   /// This public hosting API is available when the platform supplies WASILibc.
   public final class WebTerminalHost: TerminalHost, ClipboardWritingHost,
     ClipboardReadingHost, TerminalCursorFocusHost, Sendable

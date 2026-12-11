@@ -76,7 +76,7 @@ public struct PerfSummary: Codable, Equatable, Sendable {
   public var workerLayoutComputeMs: PerfDistribution
   public var workerRasterEnqueueMs: PerfDistribution
   public var workerRasterComputeMs: PerfDistribution
-  public var presentationDurationMs: PerfDistribution
+  public var presentDurationMs: PerfDistribution
   public var headPrepareMs: PerfDistribution
   public var headGraphCheckpointCreateMs: PerfDistribution
   public var headGraphCheckpointRestoreMs: PerfDistribution
@@ -186,7 +186,7 @@ public struct PerfSummary: Codable, Equatable, Sendable {
     workerLayoutComputeMs: PerfDistribution,
     workerRasterEnqueueMs: PerfDistribution,
     workerRasterComputeMs: PerfDistribution,
-    presentationDurationMs: PerfDistribution,
+    presentDurationMs: PerfDistribution,
     headPrepareMs: PerfDistribution = PerfDistribution(values: []),
     headGraphCheckpointCreateMs: PerfDistribution = PerfDistribution(values: []),
     headGraphCheckpointRestoreMs: PerfDistribution = PerfDistribution(values: []),
@@ -254,7 +254,7 @@ public struct PerfSummary: Codable, Equatable, Sendable {
     self.workerLayoutComputeMs = workerLayoutComputeMs
     self.workerRasterEnqueueMs = workerRasterEnqueueMs
     self.workerRasterComputeMs = workerRasterComputeMs
-    self.presentationDurationMs = presentationDurationMs
+    self.presentDurationMs = presentDurationMs
     self.headPrepareMs = headPrepareMs
     self.headGraphCheckpointCreateMs = headGraphCheckpointCreateMs
     self.headGraphCheckpointRestoreMs = headGraphCheckpointRestoreMs
@@ -318,7 +318,7 @@ public struct PerfSummary: Codable, Equatable, Sendable {
     case workerLayoutComputeMs = "worker_layout_compute_ms"
     case workerRasterEnqueueMs = "worker_raster_enqueue_ms"
     case workerRasterComputeMs = "worker_raster_compute_ms"
-    case presentationDurationMs = "presentation_duration_ms"
+    case presentDurationMs = "presentation_duration_ms"
     case headPrepareMs = "head_prepare_ms"
     case headGraphCheckpointCreateMs = "head_graph_checkpoint_create_ms"
     case headGraphCheckpointRestoreMs = "head_graph_checkpoint_restore_ms"
@@ -424,9 +424,9 @@ public struct PerfSummary: Codable, Equatable, Sendable {
         PerfDistribution.self,
         forKey: .workerRasterComputeMs
       ),
-      presentationDurationMs: try container.decode(
+      presentDurationMs: try container.decode(
         PerfDistribution.self,
-        forKey: .presentationDurationMs
+        forKey: .presentDurationMs
       ),
       headPrepareMs: try container.decodeIfPresent(
         PerfDistribution.self,

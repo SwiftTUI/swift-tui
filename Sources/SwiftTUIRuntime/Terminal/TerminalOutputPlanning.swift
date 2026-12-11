@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-struct TerminalPresentationPlan: Sendable {
+struct TerminalOutputPlan: Sendable {
   struct GraphicsReplayPlan: Equatable, Sendable {
     enum Scope: String, Equatable, Sendable {
       case none
@@ -54,11 +54,6 @@ struct TerminalPresentationPlan: Sendable {
     }
   }
 
-  enum Strategy: String, Equatable, Sendable {
-    case fullRepaint
-    case incremental
-  }
-
   /// A verified scroll-region translation emitted as a prefix on an
   /// incremental plan: DECSTBM over `topRow...bottomRow`, SU/SD by `delta`,
   /// region reset, cursor re-home — then the plan's ordinary row batches
@@ -79,7 +74,7 @@ struct TerminalPresentationPlan: Sendable {
     var delta: Int
   }
 
-  var strategy: Strategy
+  var strategy: HostOutputMetrics.Strategy
   var rowBatches: [RowBatch]
   var graphicsReplay: GraphicsReplayPlan
   var surfaceSize: CellSize
@@ -135,7 +130,7 @@ struct TerminalPresentationPlan: Sendable {
   }
 }
 
-struct TerminalPresentationPlanner {
+struct TerminalOutputPlanner {
   let capabilityProfile: TerminalCapabilityProfile
   let graphicsCapabilities: TerminalGraphicsCapabilities
   let terminalBackgroundColor: Color?
@@ -170,7 +165,7 @@ struct TerminalPresentationPlanner {
     currentSurface: RasterSurface,
     damage: PresentationDamage? = nil,
     translationCandidate: ScrollTranslationCandidate? = nil
-  ) -> TerminalPresentationPlan {
+  ) -> TerminalOutputPlan {
     guard damage?.requiresFullTextRepaint != true,
       let previousSurface,
       previousSurface.size == currentSurface.size,
@@ -218,7 +213,7 @@ struct TerminalPresentationPlanner {
       return scrollRegionPlan
     }
 
-    var rowBatches: [TerminalPresentationPlan.RowBatch] = []
+    var rowBatches: [TerminalOutputPlan.RowBatch] = []
     appendDiffedRowBatches(
       rows: rowsToDiff(damage: damage, rowCount: rowCount),
       previousSurface: previousSurface,
@@ -262,7 +257,7 @@ struct TerminalPresentationPlanner {
     currentSurface: RasterSurface,
     damage: PresentationDamage?,
     renderer: TerminalSurfaceRenderer,
-    to rowBatches: inout [TerminalPresentationPlan.RowBatch]
+    to rowBatches: inout [TerminalOutputPlan.RowBatch]
   ) {
     for row in rows {
       let previousRow = row < previousSurface.cells.count ? previousSurface.cells[row] : []
@@ -322,7 +317,7 @@ struct TerminalPresentationPlanner {
     damage: PresentationDamage?,
     renderer: TerminalSurfaceRenderer,
     rowCount: Int
-  ) -> TerminalPresentationPlan? {
+  ) -> TerminalOutputPlan? {
     let band = candidate.band
     let dy = candidate.dy
     guard
@@ -418,7 +413,7 @@ struct TerminalPresentationPlanner {
       Double(bandCellCount) * Self.scrollRegionMismatchFallbackShare
     )
     var mismatchedCellCount = 0
-    var rowBatches: [TerminalPresentationPlan.RowBatch] = []
+    var rowBatches: [TerminalOutputPlan.RowBatch] = []
 
     for row in bandRows {
       let sourceRow = row - dy
@@ -578,7 +573,7 @@ struct TerminalPresentationPlanner {
     dirtyRows: Set<Int>,
     damage: PresentationDamage?,
     supportsIncrementalGraphicsReplay: Bool
-  ) -> TerminalPresentationPlan.GraphicsReplayPlan {
+  ) -> TerminalOutputPlan.GraphicsReplayPlan {
     guard supportsIncrementalGraphicsReplay else {
       return .none
     }

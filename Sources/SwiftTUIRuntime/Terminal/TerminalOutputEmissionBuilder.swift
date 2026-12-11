@@ -1,7 +1,7 @@
 import SwiftTUICore
 
 #if !canImport(WASILibc)
-  struct TerminalHostPresentationEmissionBuilder {
+  struct TerminalOutputEmissionBuilder {
     var capabilityProfile: TerminalCapabilityProfile
     var usesTerminalEditOperations: Bool
     var imageRenderer: TerminalImageRenderer
@@ -10,12 +10,12 @@ import SwiftTUICore
 
     func build(
       for preparedSurface: RasterSurface,
-      plan: TerminalPresentationPlan,
+      plan: TerminalOutputPlan,
       graphicsCapabilities: TerminalGraphicsCapabilities,
       transmittedKittyImages: inout Set<UInt32>,
       residentKittyImageData: inout Set<UInt32>
-    ) -> TerminalPresentationEmission {
-      var emission = TerminalPresentationEmission()
+    ) -> TerminalOutputEmission {
+      var emission = TerminalOutputEmission()
       // Image ids whose pixel data is resident in the terminal's store before
       // this frame. A frame that re-places every attachment (full repaint /
       // full-scope replay) reports every id it still needs via
@@ -40,7 +40,7 @@ import SwiftTUICore
         )
 
       case .incremental:
-        appendIncrementalPresentation(
+        appendIncrementalOutput(
           to: &emission,
           for: preparedSurface,
           plan: plan,
@@ -71,7 +71,7 @@ import SwiftTUICore
     }
 
     private func appendFullRepaint(
-      to emission: inout TerminalPresentationEmission,
+      to emission: inout TerminalOutputEmission,
       for preparedSurface: RasterSurface,
       graphicsCapabilities: TerminalGraphicsCapabilities,
       transmittedKittyImages: inout Set<UInt32>,
@@ -113,10 +113,10 @@ import SwiftTUICore
       }
     }
 
-    private func appendIncrementalPresentation(
-      to emission: inout TerminalPresentationEmission,
+    private func appendIncrementalOutput(
+      to emission: inout TerminalOutputEmission,
       for preparedSurface: RasterSurface,
-      plan: TerminalPresentationPlan,
+      plan: TerminalOutputPlan,
       graphicsCapabilities: TerminalGraphicsCapabilities,
       transmittedKittyImages: inout Set<UInt32>,
       referencedImageIDs: inout Set<UInt32>
@@ -152,8 +152,8 @@ import SwiftTUICore
     /// every subsequent row batch emits an absolute CUP anyway — the re-home
     /// just pins the state deterministically for the byte-stream pins.
     private func appendScrollRegionOperation(
-      _ scrollRegion: TerminalPresentationPlan.ScrollRegionOperation,
-      to emission: inout TerminalPresentationEmission
+      _ scrollRegion: TerminalOutputPlan.ScrollRegionOperation,
+      to emission: inout TerminalOutputEmission
     ) {
       emission.append(
         TerminalEscapeSequences.setScrollRegion(
@@ -172,9 +172,9 @@ import SwiftTUICore
     }
 
     private func incrementalRowOutput(
-      for rowBatch: TerminalPresentationPlan.RowBatch,
+      for rowBatch: TerminalOutputPlan.RowBatch,
       surfaceWidth: Int,
-      emission: inout TerminalPresentationEmission
+      emission: inout TerminalOutputEmission
     ) -> String {
       guard usesTerminalEditOperations,
         rowBatch.canLowerToEraseToEndOfLine(surfaceWidth: surfaceWidth)
@@ -187,8 +187,8 @@ import SwiftTUICore
     }
 
     private func appendKittyGraphicsReplay(
-      to emission: inout TerminalPresentationEmission,
-      plan: TerminalPresentationPlan,
+      to emission: inout TerminalOutputEmission,
+      plan: TerminalOutputPlan,
       graphicsCapabilities: TerminalGraphicsCapabilities,
       transmittedKittyImages: inout Set<UInt32>,
       referencedImageIDs: inout Set<UInt32>
@@ -230,7 +230,7 @@ import SwiftTUICore
 
     private func appendGraphicsWriteSteps(
       for attachments: [RasterImageAttachment],
-      to emission: inout TerminalPresentationEmission,
+      to emission: inout TerminalOutputEmission,
       graphicsCapabilities: TerminalGraphicsCapabilities,
       transmittedKittyImages: inout Set<UInt32>,
       referencedImageIDs: inout Set<UInt32>

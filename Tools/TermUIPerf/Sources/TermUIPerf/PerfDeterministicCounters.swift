@@ -125,7 +125,7 @@ public struct PerfDeterministicCounters: Codable, Equatable, Sendable {
   /// UTF-8 bytes presented. Meaningful as a wire number only when the
   /// emission lane was armed; the in-process host's byte count is still
   /// deterministic and still ratchets. `nil` in the cold lane — the one-shot
-  /// path has no presentation writer, so there are no bytes to miscount.
+  /// path has no output writer, so there are no bytes to miscount.
   public var presentBytes: Int?
   /// Cells presented (warm) or non-empty cells the raster produced (cold) —
   /// both are the "rasterized cells" census of D4, each lane's honest form.

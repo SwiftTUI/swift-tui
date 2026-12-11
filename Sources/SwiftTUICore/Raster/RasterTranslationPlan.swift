@@ -11,7 +11,7 @@
 /// preserving the buffer's identity at its new y — and restrict repainting to
 /// `repaintRows` plus the ordinary off-band damage.
 ///
-/// The plan is a *raster-internal* instruction, not a presentation contract:
+/// The plan is a *raster-internal* instruction, not a host contract:
 /// hosts still see full cells + damage, and the F13 verification oracle
 /// compares the blitted surface against a fresh rasterization unchanged.
 package struct RasterTranslationPlan: Equatable, Sendable {

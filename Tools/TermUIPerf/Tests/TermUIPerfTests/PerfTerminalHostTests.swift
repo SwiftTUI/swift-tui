@@ -72,8 +72,8 @@ struct PerfTerminalHostTests {
     #expect(frame.text.contains("ready"))
   }
 
-  @Test("raster presentation records full repaint metrics")
-  func rasterPresentationRecordsFullRepaintMetrics() throws {
+  @Test("a raster present records full repaint metrics")
+  func rasterPresentRecordsFullRepaintMetrics() throws {
     let host = PerfTerminalHost(size: PerfTerminalSize(columns: 6, rows: 2))
     let surface = RasterSurface(
       size: CellSize(width: 6, height: 2),
@@ -88,8 +88,8 @@ struct PerfTerminalHostTests {
     #expect(host.presentedFrames.last?.metrics == metrics)
   }
 
-  @Test("semantic host presentation records incremental damage metrics")
-  func semanticHostPresentationRecordsIncrementalDamageMetrics() throws {
+  @Test("a semantic frame present records incremental damage metrics")
+  func semanticFramePresentRecordsIncrementalDamageMetrics() throws {
     let host = PerfTerminalHost(size: PerfTerminalSize(columns: 6, rows: 2))
     let surface = RasterSurface(
       size: CellSize(width: 6, height: 2),

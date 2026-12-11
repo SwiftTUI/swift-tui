@@ -4871,7 +4871,7 @@ private final class RecordingTerminalHost: TerminalHost, LayoutConfigurationHost
       capabilityProfile: capabilityProfile
     )
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(
+    let plan = TerminalOutputPlanner(
       capabilityProfile: capabilityProfile
     ).plan(
       previousSurface: lastPresentedSurface,
@@ -4976,7 +4976,7 @@ private final class DamageRecordingTerminalHost: TerminalHost,
       let renderer = TerminalSurfaceRenderer(
         capabilityProfile: capabilityProfile
       )
-      let plan = TerminalPresentationPlanner(
+      let plan = TerminalOutputPlanner(
         capabilityProfile: capabilityProfile
       ).plan(
         previousSurface: state.lastSubmittedSurface,

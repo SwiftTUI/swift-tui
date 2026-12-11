@@ -61,8 +61,8 @@ struct TerminalScrollRegionEmissionTests {
     damage: PresentationDamage? = nil,
     candidate: ScrollTranslationCandidate?,
     capabilityProfile: TerminalCapabilityProfile = scrollRegionProfile
-  ) -> TerminalPresentationPlan {
-    TerminalPresentationPlanner(capabilityProfile: capabilityProfile).plan(
+  ) -> TerminalOutputPlan {
+    TerminalOutputPlanner(capabilityProfile: capabilityProfile).plan(
       previousSurface: previous,
       currentSurface: current,
       damage: damage,
@@ -72,12 +72,12 @@ struct TerminalScrollRegionEmissionTests {
 
   private static func emissionOutput(
     for surface: RasterSurface,
-    plan: TerminalPresentationPlan,
+    plan: TerminalOutputPlan,
     capabilityProfile: TerminalCapabilityProfile = scrollRegionProfile
   ) -> String {
     var transmittedKittyImages: Set<UInt32> = []
     var residentKittyImageData: Set<UInt32> = []
-    let emission = TerminalHostPresentationEmissionBuilder(
+    let emission = TerminalOutputEmissionBuilder(
       capabilityProfile: capabilityProfile,
       usesTerminalEditOperations: false,
       imageRenderer: TerminalImageRenderer(repository: sharedImageAssetRepository),
@@ -103,7 +103,7 @@ struct TerminalScrollRegionEmissionTests {
   private static func expectRoundTrip(
     previous: RasterSurface = previousSurface,
     current: RasterSurface,
-    plan: TerminalPresentationPlan
+    plan: TerminalOutputPlan
   ) {
     var screen = ANSIVisibleScreen(size: surfaceSize)
     let previousRepaint =

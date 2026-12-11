@@ -30,7 +30,7 @@ package enum FrameRecordDerivation {
   private static func committedRecord(_ sample: CommittedFrameSample) -> FrameDiagnosticRecord {
     let diag = sample.diagnostics
     let publication = diag.runtime.registrations.publication
-    let damageDiagnostics = diag.presentation.damage
+    let damageDiagnostics = diag.raster.damage
     let geometryDiagnostics = diag.geometryResolutionDiagnostics
     let cacheMetrics = diag.work.measurementCache
     let cacheHitRate: Double? =
@@ -105,15 +105,15 @@ package enum FrameRecordDerivation {
         .rawValue ?? "-",
       dropReconciliationEffects: sample.completedFrameDropDecision?.reconciliation
         .effectSummary ?? "-",
-      presentationRecoveryAfterDrop: false,
+      presentRecoveryAfterDrop: false,
       inputEventsQueuedDuringRenderSuspension:
         sample.inputEventsQueuedDuringRenderSuspension,
-      presentationStrategy: sample.hostOutputMetrics.strategy == .fullRepaint
+      presentStrategy: sample.hostOutputMetrics.strategy == .fullRepaint
         ? "full" : "incremental",
-      presentationBytesWritten: sample.hostOutputMetrics.bytesWritten,
-      presentationLinesTouched: sample.hostOutputMetrics.linesTouched,
-      presentationCellsChanged: sample.hostOutputMetrics.cellsChanged,
-      presentationDuration: sample.presentationDuration,
+      presentBytesWritten: sample.hostOutputMetrics.bytesWritten,
+      presentLinesTouched: sample.hostOutputMetrics.linesTouched,
+      presentCellsChanged: sample.hostOutputMetrics.cellsChanged,
+      presentDuration: sample.presentDuration,
       damageRowCount: damageDiagnostics?.textRowCount,
       damageRangeAwareRowCount: damageDiagnostics?.rangeAwareTextRowCount,
       damageTextSpanCount: damageDiagnostics?.textSpanCount,
@@ -122,15 +122,15 @@ package enum FrameRecordDerivation {
       damageRequiresFullTextRepaint: damageDiagnostics?.requiresFullTextRepaint ?? false,
       damageRequiresFullGraphicsReplay: damageDiagnostics?.requiresFullGraphicsReplay
         ?? false,
-      presentationUsedSynchronizedOutput: sample.hostOutputMetrics.usedSynchronizedOutput,
-      presentationGraphicsReplayScope: sample.hostOutputMetrics.graphicsReplayScope.rawValue,
-      presentationGraphicsAttachmentsReplayed: sample.hostOutputMetrics
+      presentUsedSynchronizedOutput: sample.hostOutputMetrics.usedSynchronizedOutput,
+      presentGraphicsReplayScope: sample.hostOutputMetrics.graphicsReplayScope.rawValue,
+      presentGraphicsAttachmentsReplayed: sample.hostOutputMetrics
         .graphicsAttachmentsReplayed,
-      presentationEditOperationLowering: sample.hostOutputMetrics.editOperationLowering
+      presentEditOperationLowering: sample.hostOutputMetrics.editOperationLowering
         .rawValue,
-      presentationEditOperationCount: sample.hostOutputMetrics.editOperationCount,
+      presentEditOperationCount: sample.hostOutputMetrics.editOperationCount,
       measurementCacheHitRate: cacheHitRate,
-      totalFrameDuration: pipelineTotal + sample.presentationDuration,
+      totalFrameDuration: pipelineTotal + sample.presentDuration,
       elided: false,
       elidedHeadTotalDuration: nil,
       elidedGraphCheckpointCreateDuration: nil,
@@ -155,7 +155,7 @@ package enum FrameRecordDerivation {
     record.listLayoutDerivationCount = sample.collectionProbes.listLayoutDerivations
     record.translationCandidate = sample.translationCandidate
     record.committedTranslation = sample.committedTranslation
-    record.presentationScrollRegionOperationCount =
+    record.presentScrollRegionOperationCount =
       sample.hostOutputMetrics.scrollRegionOperationCount
     // Published for every committed frame, not just the ones answering input:
     // the presents join is keyed on frame ordinal, and a momentum frame's write
@@ -166,8 +166,8 @@ package enum FrameRecordDerivation {
       $0.duration(to: sample.frameInstant)
     }
     record.ingress = sample.ingress
-    record.rasterPath = diag.presentation.rasterReuse?.path.rawValue ?? "-"
-    record.rasterReuseBarriers = diag.presentation.rasterReuse?.barriers.map(\.rawValue) ?? []
+    record.rasterPath = diag.raster.rasterReuse?.path.rawValue ?? "-"
+    record.rasterReuseBarriers = diag.raster.rasterReuse?.barriers.map(\.rawValue) ?? []
     record.runtimePublicationMode = publication.publicationMode
     record.runtimeDirtyPlanResult = publication.dirtyPlanResult
     record.runtimePublicationSubtreeRootCount = publication.subtreeRootCount
@@ -277,14 +277,14 @@ package enum FrameRecordDerivation {
       newestDesiredAtDrop: sample.newestDesiredAtDrop,
       dropReconciliationMode: sample.dropReconciliationMode,
       dropReconciliationEffects: sample.dropReconciliationEffects,
-      presentationRecoveryAfterDrop: false,
+      presentRecoveryAfterDrop: false,
       inputEventsQueuedDuringRenderSuspension:
         sample.inputEventsQueuedDuringRenderSuspension,
-      presentationStrategy: "-",
-      presentationBytesWritten: 0,
-      presentationLinesTouched: 0,
-      presentationCellsChanged: 0,
-      presentationDuration: .zero,
+      presentStrategy: "-",
+      presentBytesWritten: 0,
+      presentLinesTouched: 0,
+      presentCellsChanged: 0,
+      presentDuration: .zero,
       damageRowCount: nil,
       damageRangeAwareRowCount: nil,
       damageTextSpanCount: nil,
@@ -292,11 +292,11 @@ package enum FrameRecordDerivation {
       damageGraphicsInvalidationCount: nil,
       damageRequiresFullTextRepaint: false,
       damageRequiresFullGraphicsReplay: false,
-      presentationUsedSynchronizedOutput: false,
-      presentationGraphicsReplayScope: "-",
-      presentationGraphicsAttachmentsReplayed: 0,
-      presentationEditOperationLowering: "-",
-      presentationEditOperationCount: 0,
+      presentUsedSynchronizedOutput: false,
+      presentGraphicsReplayScope: "-",
+      presentGraphicsAttachmentsReplayed: 0,
+      presentEditOperationLowering: "-",
+      presentEditOperationCount: 0,
       measurementCacheHitRate: nil,
       totalFrameDuration: .zero,
       elided: false,
@@ -370,13 +370,13 @@ package enum FrameRecordDerivation {
       newestDesiredAtDrop: nil,
       dropReconciliationMode: "-",
       dropReconciliationEffects: "-",
-      presentationRecoveryAfterDrop: false,
+      presentRecoveryAfterDrop: false,
       inputEventsQueuedDuringRenderSuspension: 0,
-      presentationStrategy: "-",
-      presentationBytesWritten: 0,
-      presentationLinesTouched: 0,
-      presentationCellsChanged: 0,
-      presentationDuration: .zero,
+      presentStrategy: "-",
+      presentBytesWritten: 0,
+      presentLinesTouched: 0,
+      presentCellsChanged: 0,
+      presentDuration: .zero,
       damageRowCount: nil,
       damageRangeAwareRowCount: nil,
       damageTextSpanCount: nil,
@@ -384,11 +384,11 @@ package enum FrameRecordDerivation {
       damageGraphicsInvalidationCount: nil,
       damageRequiresFullTextRepaint: false,
       damageRequiresFullGraphicsReplay: false,
-      presentationUsedSynchronizedOutput: false,
-      presentationGraphicsReplayScope: "-",
-      presentationGraphicsAttachmentsReplayed: 0,
-      presentationEditOperationLowering: "-",
-      presentationEditOperationCount: 0,
+      presentUsedSynchronizedOutput: false,
+      presentGraphicsReplayScope: "-",
+      presentGraphicsAttachmentsReplayed: 0,
+      presentEditOperationLowering: "-",
+      presentEditOperationCount: 0,
       measurementCacheHitRate: nil,
       // Head preparation, animation injection, and elided commit are disjoint.
       // Their nested checkpoint/registration timings must not be counted twice.

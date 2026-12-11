@@ -127,7 +127,7 @@ struct TerminationRequestTests {
     var frames = 0
     scheduler.requestInvalidation(of: [root])
     _ = try await loop.renderPendingFramesAsync(
-      acquiredFrames: &frames, eventPump: nil, drainPolicy: .initialPresentation)
+      acquiredFrames: &frames, eventPump: nil, drainPolicy: .initialPresent)
     _ = loop.handle(.input(.key(.return)))
     loop.frameClockDidAcquire = { _ in scheduler.requestInvalidation(of: [root]) }
     _ = try await loop.renderPendingFramesAsync(

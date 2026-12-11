@@ -9,15 +9,15 @@ import Testing
 /// cannot ride the frame row because it happens after commit on the writer's
 /// own queue.
 @Suite
-struct PresentationWriteTSVSinkTests {
+struct TerminalOutputWriteTSVSinkTests {
   @Test("The sink writes one header then one row per submission")
   func writesHeaderAndRows() throws {
     let path = Self.temporaryPath()
-    let sink = try #require(PresentationWriteTSVSink(path: path))
+    let sink = try #require(TerminalOutputWriteTSVSink(path: path))
 
     let submittedAt = MonotonicInstant(offset: .milliseconds(1_000))
     sink.record(
-      PresentationWriteSample(
+      TerminalOutputWriteSample(
         frame: 7,
         submittedAt: submittedAt,
         writtenAt: submittedAt.advanced(by: .microseconds(2_500)),
@@ -26,7 +26,7 @@ struct PresentationWriteTSVSinkTests {
       )
     )
     sink.record(
-      PresentationWriteSample(
+      TerminalOutputWriteSample(
         frame: 8,
         submittedAt: submittedAt.advanced(by: .milliseconds(3)),
         writtenAt: nil,
@@ -39,7 +39,7 @@ struct PresentationWriteTSVSinkTests {
       .split(separator: "\n", omittingEmptySubsequences: true)
       .map(String.init)
     #expect(lines.count == 3)
-    #expect(lines[0] == PresentationWriteTSVSink.headerFields.joined(separator: "\t"))
+    #expect(lines[0] == TerminalOutputWriteTSVSink.headerFields.joined(separator: "\t"))
 
     let written = lines[1].split(separator: "\t", omittingEmptySubsequences: false)
       .map(String.init)

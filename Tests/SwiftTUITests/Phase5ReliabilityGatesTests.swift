@@ -90,7 +90,7 @@ private final class Phase5PresentationHarness {
     // that arrives before the writer takes the previous frame supersedes it,
     // and must then repaint what that frame would have written. Settle the
     // writer so the next render is planned against this frame (STUI-1540).
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     return .init(diagnostics: artifacts.diagnostics, presentation: presentation)
   }
 }

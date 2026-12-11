@@ -2243,7 +2243,7 @@ private final class RecordingTerminalHost: TerminalHost {
       capabilityProfile: capabilityProfile
     )
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(
+    let plan = TerminalOutputPlanner(
       capabilityProfile: capabilityProfile
     ).plan(
       previousSurface: lastPresentedSurface,

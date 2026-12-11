@@ -13,7 +13,7 @@
 
   @MainActor
   @Suite(.serialized, .timeLimit(.minutes(1)))
-  struct AdversarialSetATerminalPresentationLifetimeTests {
+  struct AdversarialSetATerminalOutputLifetimeTests {
     @Test func setA1026PartialExplicitWriteFailureMakesTheRetainedScreenUnknown() throws {
       // Hypothesis: invalidation after a successful write misses a prefix that
       // reached the terminal before the controller reported a failure.
@@ -27,7 +27,7 @@
       }
       #expect(controller.writes.last == "\u{1B}[1;1HXXX")
       let recovered = try host.present(original, damage: .init(dirtyRows: []))
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       do {
         #expect(recovered.usedFullRepaint)
         #expect(controller.writes.last == "\u{1B}[2J\u{1B}[1;1HAAAA")
@@ -48,7 +48,7 @@
       }
       #expect(controller.writes.last == "\u{1B}[1;1HB")
       let recovered = try host.present(surface("BBBB"), damage: .init(dirtyRows: []))
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       do {
         #expect(recovered.usedFullRepaint)
         #expect(controller.writes.last == "\u{1B}[2J\u{1B}[1;1HBBBB")
@@ -67,7 +67,7 @@
         defer { gate.release() }
         try presentAndDrain(surface("AAAA"), host)
         try host.presentAccessibilityCursorFocus(at: .init(x: 2, y: 0))
-        try host.drainPendingPresentation()
+        try host.drainPendingOutput()
         #expect(controller.writes.last == "\u{1B}[1;3H\u{1B}[?25h")
         let alreadyWritten = controller.writes.count
         controller.enqueue(.init(gate: gate))
@@ -77,7 +77,7 @@
         try host.presentAccessibilityCursorFocus(at: nil)
         _ = try host.present(surface("CAAA"))
         gate.release()
-        try host.drainPendingPresentation()
+        try host.drainPendingOutput()
         let output = controller.writes.dropFirst(alreadyWritten).joined()
         #expect(output.contains("\u{1B}[1;1HC"))
         do {
@@ -101,11 +101,11 @@
       _ = try host.present(surface("BBBB"))
       gate.release()
       #expect(throws: TerminalHostError.failedToWrite(errno: EIO)) {
-        try host.drainPendingPresentation()
+        try host.drainPendingOutput()
       }
       #expect(controller.attempts.count == 1)
       let recovery = try host.present(surface("CCCC"), damage: .init(dirtyRows: []))
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       #expect(recovery.usedFullRepaint)
       #expect(controller.writes.last == "\u{1B}[2J\u{1B}[1;1HCCCC")
     }
@@ -136,7 +136,7 @@
       let gate = BlockingWriteGate()
       controller.enqueue(.init(gate: gate, failure: .terminal(EIO)))
       let sink = SetAPresentationSink()
-      let writer = TerminalPresentationWriter(
+      let writer = TerminalOutputWriter(
         controller: controller, outputFileDescriptor: 101, writeSink: sink)
       defer { gate.release() }
       writer.submit(frame(1, "active", ordinal: 701))
@@ -218,7 +218,7 @@
       controller?.enqueue(.init(failure: .terminal(EIO)))
       var terminal: POSIXTerminalHost? = host(try #require(controller))
       _ = try terminal?.present(surface("failed"))
-      #expect(throws: TerminalHostError.self) { try terminal?.drainPendingPresentation() }
+      #expect(throws: TerminalHostError.self) { try terminal?.drainPendingOutput() }
       terminal = nil
       controller = nil
       #expect(weakController == nil)
@@ -253,9 +253,9 @@
       try presentAndDrain(surface("AAAA"), good)
       failedController.enqueue(.init(failure: .terminal(EIO)))
       _ = try failed.present(surface("bad!"))
-      #expect(throws: TerminalHostError.self) { try failed.drainPendingPresentation() }
+      #expect(throws: TerminalHostError.self) { try failed.drainPendingOutput() }
       let metrics = try good.present(surface("AAZA"))
-      try good.drainPendingPresentation()
+      try good.drainPendingOutput()
       #expect(metrics.strategy == .incremental)
       #expect(goodController.writes.last == "\u{1B}[1;3HZ")
     }
@@ -288,7 +288,7 @@
       _ = try host.present(surface("BB"))
       let metrics = try host.present(surface("CC"))
       gate.release()
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       #expect(metrics.usedFullRepaint)
       #expect(
         controller.writes == [
@@ -325,7 +325,7 @@
       let reverted = try host.present(surface("AAAA"))
       #expect(reverted.bytesWritten == 0)
       gate.release()
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       #expect(controller.writes.count == 1)
       try presentAndDrain(surface("AAZA"), host)
       #expect(controller.writes.last == "\u{1B}[1;3HZ")
@@ -340,7 +340,7 @@
       let firstID = try #require(transmittedIDs(controller.writes.last ?? "").first)
       let metrics = try host.present(
         imageSurface([try attachment(2)]), damage: .init(dirtyRows: []))
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       let output = try #require(controller.writes.last)
       #expect(metrics.cellsChanged == 0)
       #expect(metrics.graphicsReplayScope == .full)
@@ -371,7 +371,7 @@
       let latestMetrics = try host.present(latest)
       #expect(latestMetrics.usedSynchronizedOutput)
       gate.release()
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       #expect(controller.writes.count == 2)
       for output in controller.writes {
         #expect(output.hasPrefix("\u{1B}[?2026h"))
@@ -389,7 +389,7 @@
       let gate = BlockingWriteGate()
       controller.enqueue(.init(gate: gate))
       let sink = SetAPresentationSink()
-      let writer = TerminalPresentationWriter(
+      let writer = TerminalOutputWriter(
         controller: controller, outputFileDescriptor: 101, writeSink: sink)
       defer { gate.release() }
       writer.submit(frame(1, "one", ordinal: 90))
@@ -458,9 +458,9 @@
       let raster = imageSurface([try attachment(13)])
       controller.enqueue(.init(failure: .terminal(EIO), prefixCount: 5))
       _ = try host.present(raster)
-      #expect(throws: TerminalHostError.self) { try host.drainPendingPresentation() }
+      #expect(throws: TerminalHostError.self) { try host.drainPendingOutput() }
       let recovered = try host.present(raster)
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       #expect(recovered.usedFullRepaint)
       #expect(transmittedIDs(controller.writes.last ?? "").count == 1)
       #expect(!(controller.writes.last ?? "").contains("_Ga=p"))
@@ -494,7 +494,7 @@
       _ = try host.present(imageSurface([], text: "A   "))
       _ = try host.present(imageSurface([image], text: "B   "))
       gate.release()
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       let output = try #require(controller.writes.last)
       #expect(transmittedIDs(output).isEmpty)
       #expect(!freedIDs(output).contains(originalID))
@@ -552,12 +552,12 @@
       return terminal
     }
 
-    private func writer(_ controller: SetAPresentationController) -> TerminalPresentationWriter {
-      TerminalPresentationWriter(controller: controller, outputFileDescriptor: 101)
+    private func writer(_ controller: SetAPresentationController) -> TerminalOutputWriter {
+      TerminalOutputWriter(controller: controller, outputFileDescriptor: 101)
     }
 
     private func frame(_ sequence: UInt64, _ output: String, ordinal: Int? = nil)
-      -> TerminalPresentationFrame
+      -> TerminalOutputFrame
     {
       .init(sequence: sequence, output: output, frameOrdinal: ordinal, submittedAt: .now())
     }
@@ -568,7 +568,7 @@
 
     private func presentAndDrain(_ surface: RasterSurface, _ host: POSIXTerminalHost) throws {
       _ = try host.present(surface)
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
     }
 
     private func waitForBlockedWrite(_ gate: BlockingWriteGate) async throws {
@@ -585,8 +585,8 @@
       // Inspect only the host-owned writer so its actual serial queue provides
       // the completion barrier without changing the state under investigation.
       let session = try #require(
-        Mirror(reflecting: host).descendant("presentationSession") as? TerminalPresentationSession,
-        "POSIXTerminalHost's private presentationSession fixture lookup changed")
+        Mirror(reflecting: host).descendant("outputSession") as? TerminalOutputSession,
+        "POSIXTerminalHost's private outputSession fixture lookup changed")
       let writer = try #require(session.writer, "The initial presentation must create a writer")
       writer.drain()
     }
@@ -730,10 +730,10 @@
     }
   }
 
-  private final class SetAPresentationSink: PresentationWriteSink {
-    private let storage = Mutex<[PresentationWriteSample]>([])
-    var samples: [PresentationWriteSample] { storage.withLock { $0 } }
-    func record(_ sample: PresentationWriteSample) { storage.withLock { $0.append(sample) } }
+  private final class SetAPresentationSink: TerminalOutputWriteSink {
+    private let storage = Mutex<[TerminalOutputWriteSample]>([])
+    var samples: [TerminalOutputWriteSample] { storage.withLock { $0 } }
+    func record(_ sample: TerminalOutputWriteSample) { storage.withLock { $0.append(sample) } }
   }
 
   private final class SetAPresentationPipe: Sendable {

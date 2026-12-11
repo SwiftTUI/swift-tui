@@ -322,7 +322,7 @@ struct DeterministicCounterTests {
     // branching counters must be live, and the custom slice empty.
     #expect((report.counters.builtinChildMeasureRequests ?? 0) > 0)
     #expect(report.counters.customContainerMeasures == 0)
-    // No presentation writer in the one-shot path: bytes must be absent,
+    // No output writer in the one-shot path: bytes must be absent,
     // not zero.
     #expect(report.counters.presentBytes == nil)
   }

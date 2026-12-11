@@ -66,8 +66,8 @@ extension RunLoop {
     )
   }
 
-  /// Live `clipboardWrite` action. Returns `false` when the presentation
-  /// surface cannot write to a clipboard or the write throws.
+  /// Live `clipboardWrite` action. Returns `false` when the host
+  /// cannot write to a clipboard or the write throws.
   package func runtimeClipboardWriteAction() -> ClipboardWriteAction {
     ClipboardWriteAction(
       snapshotLabel: "ClipboardWriteAction.runtime",
@@ -219,7 +219,7 @@ extension RunLoop {
     synchronizeInputCapabilities()
 
     // The external operation owned the primary screen and may have changed
-    // every visible cell. Forget both presentation baselines and force the
+    // every visible cell. Forget both output baselines and force the
     // next frame through root evaluation before requesting the wake.
     previousPresentedRasterSurface = nil
     renderer.forceRootEvaluation(reason: .terminalHandoff)

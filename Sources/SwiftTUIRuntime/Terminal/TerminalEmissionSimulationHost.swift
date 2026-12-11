@@ -2,7 +2,7 @@ import SwiftTUICore
 
 #if !canImport(WASILibc)
   /// An in-process terminal host that runs the REAL terminal
-  /// presentation planner and emission builder against a byte-counting sink,
+  /// output planner and emission builder against a byte-counting sink,
   /// with no tty and no writer thread.
   ///
   /// TermUIPerf's emission-visible lane (`SWIFTTUI_PERF_EMISSION=1`) installs
@@ -22,7 +22,7 @@ import SwiftTUICore
   /// (CSI K) ON. Byte counts for identical scenario content are therefore
   /// stable run to run.
   ///
-  /// Baseline semantics reuse ``TerminalPresentationSession`` faithfully: the
+  /// Baseline semantics reuse ``TerminalOutputSession`` faithfully: the
   /// planner diffs against `lastWrittenSurface` and the damage hint flows
   /// through `presentationDamage(requested:)`. The sink is synchronous, so
   /// every emission "reaches the terminal": the prepared surface becomes the
@@ -63,7 +63,7 @@ import SwiftTUICore
     /// any emission logic.
     private let onPresent: (RasterSurface, HostOutputMetrics) -> Void
 
-    private var presentationSession = TerminalPresentationSession()
+    private var outputSession = TerminalOutputSession()
     private let imageRenderer = TerminalImageRenderer(repository: sharedImageAssetRepository)
     /// Same kill-switch latch as `POSIXTerminalHost` (`SWIFTTUI_SCROLL_REGION=0`)
     /// so a lane run can A/B the emission off without a rebuild.
@@ -111,30 +111,30 @@ import SwiftTUICore
       // the trust latch BEFORE the latch re-arms. The synchronous sink means
       // the latch never actually trips here, but the lane must keep the real
       // consumer's ordering or its bytes stop being representative.
-      let translationCandidate = presentationSession.presentationTranslationCandidate(
+      let translationCandidate = outputSession.outputTranslationCandidate(
         requested: PresentingScrollTranslation.current
       )
-      let plan = TerminalPresentationPlanner(
+      let plan = TerminalOutputPlanner(
         capabilityProfile: capabilityProfile,
         graphicsCapabilities: graphicsCapabilities,
         terminalBackgroundColor: appearance.backgroundColor
       ).plan(
-        previousSurface: presentationSession.previousSurface,
+        previousSurface: outputSession.previousSurface,
         currentSurface: preparedSurface,
-        damage: presentationSession.presentationDamage(requested: damage),
+        damage: outputSession.presentationDamage(requested: damage),
         translationCandidate: scrollRegionEmissionEnabled ? translationCandidate : nil
       )
-      presentationSession.requestedDamageTrustsBaseline = true
+      outputSession.requestedDamageTrustsBaseline = true
 
-      let emissionBuilder = TerminalHostPresentationEmissionBuilder(
+      let emissionBuilder = TerminalOutputEmissionBuilder(
         capabilityProfile: capabilityProfile,
         usesTerminalEditOperations: true,
         imageRenderer: imageRenderer,
         fallbackBackground: appearance.backgroundColor,
         terminalBackgroundColor: appearance.backgroundColor
       )
-      var transmittedKittyImages = presentationSession.transmittedKittyImages
-      var residentKittyImageData = presentationSession.residentKittyImageData
+      var transmittedKittyImages = outputSession.transmittedKittyImages
+      var residentKittyImageData = outputSession.residentKittyImageData
       let emission = emissionBuilder.build(
         for: preparedSurface,
         plan: plan,
@@ -142,8 +142,8 @@ import SwiftTUICore
         transmittedKittyImages: &transmittedKittyImages,
         residentKittyImageData: &residentKittyImageData
       )
-      presentationSession.transmittedKittyImages = transmittedKittyImages
-      presentationSession.residentKittyImageData = residentKittyImageData
+      outputSession.transmittedKittyImages = transmittedKittyImages
+      outputSession.residentKittyImageData = residentKittyImageData
 
       let (bufferedOutput, usedSynchronizedOutput) = TerminalEscapeSequences.frameOutput(
         emission.output,
@@ -152,7 +152,7 @@ import SwiftTUICore
       )
       // Synchronous sink: the emission cannot be dropped, so the prepared
       // surface is the written baseline the moment its bytes are counted.
-      presentationSession.lastWrittenSurface = preparedSurface
+      outputSession.lastWrittenSurface = preparedSurface
 
       let metrics = emission.metrics(
         for: plan,

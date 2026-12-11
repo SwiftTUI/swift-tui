@@ -14,10 +14,10 @@ import Testing
 
 @MainActor
 @Suite
-struct TerminalHostPresentationBatchingTests {
+struct TerminalHostOutputBatchingTests {
   @Test("terminal host batches a full repaint into one write")
   func fullRepaintBatchesWrites() throws {
-    let controller = PresentationWriteCountingController(isTTY: true)
+    let controller = OutputWriteCountingController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -32,7 +32,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["ABCD", "EFGH"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(controller.writes.count == 1)
     #expect(controller.writes.first == "\u{001B}[2J\u{001B}[1;1HABCD\u{001B}[2;1HEFGH")
@@ -40,7 +40,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("terminal host wraps full repaints in synchronized output when supported")
   func fullRepaintUsesSynchronizedOutputWhenSupported() throws {
-    let controller = PresentationWriteCountingController(isTTY: true)
+    let controller = OutputWriteCountingController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -60,7 +60,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["ABCD"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(controller.writes == ["\u{001B}[?2026h\u{001B}[2J\u{001B}[1;1HABCD\u{001B}[?2026l"])
   }
@@ -69,7 +69,7 @@ struct TerminalHostPresentationBatchingTests {
     "a spinner tick restores the focused editor caret in the same write", .timeLimit(.minutes(1)),
     arguments: [true, false])
   func spinnerTickRestoresCaret(synchronized: Bool) async throws {
-    let controller = PresentationWriteCountingController(isTTY: true)
+    let controller = OutputWriteCountingController(isTTY: true)
     var profile = TerminalCapabilityProfile.previewUnicode
     profile.supportsSynchronizedOutput = synchronized
     let host = POSIXTerminalHost(
@@ -111,7 +111,7 @@ struct TerminalHostPresentationBatchingTests {
     try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(runLoop.handleKeyPress(KeyPress(.arrowLeft)) == nil)
     try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let caret = try #require(
       runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == editor }?
         .cursorAnchor)
@@ -120,7 +120,7 @@ struct TerminalHostPresentationBatchingTests {
     ticks.continuation.yield(())
     await scheduler.waitForPendingFrame()
     try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let writes = controller.writes.dropFirst(beforeTick)
     #expect(writes.count == 1)
@@ -132,7 +132,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("a superseded frame carries its cursor hide into the next repaint")
   func supersededFramePreservesCursorHide() async throws {
-    let controller = BlockingPresentationWriteController(isTTY: true)
+    let controller = BlockingOutputWriteController(isTTY: true)
     var profile = TerminalCapabilityProfile.previewUnicode
     profile.supportsSynchronizedOutput = true
     let host = POSIXTerminalHost(
@@ -148,7 +148,7 @@ struct TerminalHostPresentationBatchingTests {
     }
     let metrics = try host.present(RasterSurface(size: size, lines: ["C"]))
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let output = try #require(controller.writes.last)
     #expect(output == "\u{1B}[?2026h\u{1B}[1;1HC\u{1B}[?25l\u{1B}[?2026l")
     #expect(metrics.bytesWritten == output.utf8.count)
@@ -157,7 +157,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("terminal host batches incremental spans into one write")
   func incrementalUpdatesBatchedIntoOneWrite() throws {
-    let controller = PresentationWriteCountingController(isTTY: true)
+    let controller = OutputWriteCountingController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -172,7 +172,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["alpha"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeUpdate = controller.writes.count
 
     _ = try host.present(
@@ -181,7 +181,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["alpXa"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
 
@@ -190,7 +190,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("terminal host batches multi-span row updates behind one row anchor")
   func multiSpanRowUpdatesBatchBehindOneAnchor() throws {
-    let controller = PresentationWriteCountingController(isTTY: true)
+    let controller = OutputWriteCountingController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -205,7 +205,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["abcd1234"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeUpdate = controller.writes.count
 
     _ = try host.present(
@@ -214,7 +214,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["abXd12Y4"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
 
@@ -223,7 +223,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("terminal host queues accessibility cursor focus behind pending presentation")
   func accessibilityCursorFocusQueuesBehindPendingPresentation() async throws {
-    let controller = BlockingPresentationWriteController(isTTY: true)
+    let controller = BlockingOutputWriteController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -243,7 +243,7 @@ struct TerminalHostPresentationBatchingTests {
     try host.presentAccessibilityCursorFocus(at: .init(x: 2, y: 0))
 
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes == [
@@ -255,7 +255,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("terminal host damage-aware presentation batches only hinted rows")
   func damageAwareUpdatesBatchOnlyHintedRows() throws {
-    let controller = PresentationWriteCountingController(isTTY: true)
+    let controller = OutputWriteCountingController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -270,7 +270,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["same", "beta"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeUpdate = controller.writes.count
 
     let damageAwareHost: any DamageAwareHost = host
@@ -281,7 +281,7 @@ struct TerminalHostPresentationBatchingTests {
       ),
       damage: .init(dirtyRows: [1])
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
     #expect(incrementalWrites == ["\u{001B}[2;3HX"])
@@ -289,7 +289,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("terminal host lowers trailing tail clears into erase-to-end-of-line when enabled")
   func trailingTailClearsLowerIntoEraseToEndOfLineWhenEnabled() throws {
-    let controller = PresentationWriteCountingController(isTTY: true)
+    let controller = OutputWriteCountingController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -304,7 +304,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["alphabet"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeUpdate = controller.writes.count
 
     _ = try host.present(
@@ -313,7 +313,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["alph"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
     #expect(incrementalWrites == ["\u{001B}[1;5H\u{001B}[K"])
@@ -321,7 +321,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("terminal host keeps literal tail clears when edit-op lowering is disabled")
   func trailingTailClearsStayLiteralWhenEditOpLoweringIsDisabled() throws {
-    let controller = PresentationWriteCountingController(isTTY: true)
+    let controller = OutputWriteCountingController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -337,7 +337,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["alphabet"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeUpdate = controller.writes.count
 
     _ = try host.present(
@@ -346,7 +346,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["alph"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
     #expect(incrementalWrites == ["\u{001B}[1;5H    "])
@@ -360,7 +360,7 @@ struct TerminalHostPresentationBatchingTests {
   // "BAAA" never influences the emitted bytes.
   @Test("terminal host drops stale pending frames and recovers with an incremental diff")
   func droppedPendingFramesRecoverWithAnIncrementalDiff() async throws {
-    let controller = BlockingPresentationWriteController(isTTY: true)
+    let controller = BlockingOutputWriteController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -391,7 +391,7 @@ struct TerminalHostPresentationBatchingTests {
     )
 
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes == [
@@ -406,7 +406,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["WXYZ"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(metrics.strategy == .incremental)
     #expect(
@@ -423,7 +423,7 @@ struct TerminalHostPresentationBatchingTests {
     "terminal host recovers with an incremental diff when the current submit replaces a queued frame"
   )
   func replacingQueuedFrameRecoversWithAnIncrementalDiff() async throws {
-    let controller = BlockingPresentationWriteController(
+    let controller = BlockingOutputWriteController(
       isTTY: true,
       blocksFirstWrite: false
     )
@@ -441,7 +441,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["AAAA"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     controller.armBlockNextWrite()
     _ = try host.present(
@@ -466,7 +466,7 @@ struct TerminalHostPresentationBatchingTests {
     )
 
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(metrics.strategy == .incremental)
     #expect(
@@ -489,7 +489,7 @@ struct TerminalHostPresentationBatchingTests {
   // "multi-row incremental presentations are wrapped in synchronized output".
   @Test("drop recovery diffs stay incremental under synchronized-output terminals")
   func dropRecoveryDiffsStayIncrementalUnderSynchronizedOutputTerminals() async throws {
-    let controller = BlockingPresentationWriteController(isTTY: true)
+    let controller = BlockingOutputWriteController(isTTY: true)
     let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
@@ -525,7 +525,7 @@ struct TerminalHostPresentationBatchingTests {
     )
 
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let metrics = try host.present(
       RasterSurface(
@@ -533,7 +533,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["WXYZ"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(metrics.strategy == .incremental)
     #expect(
@@ -543,7 +543,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("dropped-frame recovery diffs against the last written surface")
   func droppedFrameRecoveryDiffsAgainstLastWrittenSurface() async throws {
-    let controller = BlockingPresentationWriteController(
+    let controller = BlockingOutputWriteController(
       isTTY: true,
       blocksFirstWrite: false
     )
@@ -561,7 +561,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["AAAA"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     controller.armBlockNextWrite()
     _ = try host.present(
@@ -592,7 +592,7 @@ struct TerminalHostPresentationBatchingTests {
     )
 
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(metrics.strategy == .incremental)
     #expect(
@@ -606,7 +606,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("a stale damage hint is ignored after a dropped frame")
   func staleDamageHintIsIgnoredAfterDroppedFrame() async throws {
-    let controller = BlockingPresentationWriteController(
+    let controller = BlockingOutputWriteController(
       isTTY: true,
       blocksFirstWrite: false
     )
@@ -624,7 +624,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["CAAA", "BBBB"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     controller.armBlockNextWrite()
     _ = try host.present(
@@ -656,7 +656,7 @@ struct TerminalHostPresentationBatchingTests {
     )
 
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(metrics.strategy == .incremental)
     #expect(
@@ -666,7 +666,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("pending accessibility cursor focus keeps the next present incremental")
   func pendingAccessibilityCursorFocusKeepsNextPresentIncremental() async throws {
-    let controller = BlockingPresentationWriteController(
+    let controller = BlockingOutputWriteController(
       isTTY: true,
       blocksFirstWrite: false
     )
@@ -684,7 +684,7 @@ struct TerminalHostPresentationBatchingTests {
         lines: ["AAAA"]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     controller.armBlockNextWrite()
     try host.presentAccessibilityCursorFocus(at: .init(x: 2, y: 0))
@@ -702,7 +702,7 @@ struct TerminalHostPresentationBatchingTests {
     )
 
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(metrics.strategy == .incremental)
     #expect(controller.writes.last == "\u{001B}[1;3HB\u{001B}[1;2H\u{001B}[?25h")
@@ -710,7 +710,7 @@ struct TerminalHostPresentationBatchingTests {
 
   @Test("kitty images transmitted only in a dropped frame are retransmitted on recovery")
   func kittyImagesFromDroppedFramesAreRetransmittedOnRecovery() async throws {
-    let controller = BlockingPresentationWriteController(
+    let controller = BlockingOutputWriteController(
       isTTY: true,
       blocksFirstWrite: false
     )
@@ -767,7 +767,7 @@ struct TerminalHostPresentationBatchingTests {
         imageAttachments: [attachmentX]
       )
     )
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     controller.armBlockNextWrite()
     _ = try host.present(
@@ -797,7 +797,7 @@ struct TerminalHostPresentationBatchingTests {
     )
 
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(metrics.strategy == .incremental)
     let recoveryWrite = try #require(controller.writes.last)
@@ -809,7 +809,7 @@ struct TerminalHostPresentationBatchingTests {
   }
 }
 
-private final class PresentationWriteCountingController: TerminalControlling {
+private final class OutputWriteCountingController: TerminalControlling {
   private let isTTYValue: Bool
   private let writesStorage = LockedBox<[String]>([])
 
@@ -853,7 +853,7 @@ private final class PresentationWriteCountingController: TerminalControlling {
   }
 }
 
-private final class BlockingPresentationWriteController: TerminalControlling {
+private final class BlockingOutputWriteController: TerminalControlling {
   private let isTTYValue: Bool
   /// Fired (synchronously, from the blocking sync `write`) once the gate has
   /// entered its blocked state, so the test can await it directly instead of

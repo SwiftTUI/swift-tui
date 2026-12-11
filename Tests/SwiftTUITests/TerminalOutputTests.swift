@@ -14,7 +14,7 @@ import Testing
 
 @MainActor
 @Suite
-struct TerminalPresentationTests {
+struct TerminalOutputTests {
   @Test(
     "terminal features are independent and terminal names match at family boundaries",
     arguments: [
@@ -717,7 +717,7 @@ struct TerminalPresentationTests {
     #expect(rendered == "\(trueColorBackgroundSequence(for: expectedBackground)) \u{001B}[0m")
   }
 
-  @Test("presentation planner composites incremental alpha backgrounds over terminal background")
+  @Test("output planner composites incremental alpha backgrounds over terminal background")
   func presentationPlannerCompositesIncrementalAlphaBackgroundsOverTerminalBackground() {
     let terminalBackground = hexColor("#F8F7F6")
     let expectedBackground =
@@ -737,7 +737,7 @@ struct TerminalPresentationTests {
       ]
     )
 
-    let plan = TerminalPresentationPlanner(
+    let plan = TerminalOutputPlanner(
       capabilityProfile: .trueColor,
       terminalBackgroundColor: terminalBackground
     ).plan(
@@ -967,7 +967,7 @@ struct TerminalPresentationTests {
       capabilityProfile: .trueColor
     )
     let metrics = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     #expect(metrics.strategy == .fullRepaint)
     #expect(controller.writes.joined().contains(open + "  " + close))
 
@@ -1010,9 +1010,9 @@ struct TerminalPresentationTests {
     #expect(emitted(ascii) == linked(ascii))
   }
 
-  @Test("presentation planner falls back to full repaint when size attachments or metadata differ")
+  @Test("output planner falls back to full repaint when size attachments or metadata differ")
   func presentationPlannerFallsBackOnSurfaceMismatch() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1071,7 +1071,7 @@ struct TerminalPresentationTests {
 
   @Test("kitty graphics mismatches keep text planning incremental and request a graphics replay")
   func kittyGraphicsMismatchesKeepTextPlanningIncremental() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode,
       graphicsCapabilities: .init(
         supportedProtocols: [.kitty],
@@ -1129,7 +1129,7 @@ struct TerminalPresentationTests {
 
   @Test("non-kitty graphics mismatches still fall back to a full repaint")
   func nonKittyGraphicsMismatchesStillFallBackToFullRepaint() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode,
       graphicsCapabilities: .init(
         supportedProtocols: [.sixel],
@@ -1194,9 +1194,9 @@ struct TerminalPresentationTests {
     #expect(damage.dirtyRows == [2])
   }
 
-  @Test("presentation planner accepts range-aware damage hints while staying row compatible")
+  @Test("output planner accepts range-aware damage hints while staying row compatible")
   func presentationPlannerAcceptsRangeAwareDamageHints() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1239,9 +1239,9 @@ struct TerminalPresentationTests {
     #expect(plan.cellsChanged == 1)
   }
 
-  @Test("presentation planner emits a narrow span for a mid-row edit")
+  @Test("output planner emits a narrow span for a mid-row edit")
   func presentationPlannerEmitsNarrowSpanForMidRowEdit() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1274,9 +1274,9 @@ struct TerminalPresentationTests {
     #expect(plan.cellsChanged == 1)
   }
 
-  @Test("presentation planner only diffs hinted rows when damage is provided")
+  @Test("output planner only diffs hinted rows when damage is provided")
   func presentationPlannerOnlyDiffsHintedRows() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1310,9 +1310,9 @@ struct TerminalPresentationTests {
     #expect(plan.cellsChanged == 1)
   }
 
-  @Test("presentation planner clears trailing text when the row shrinks")
+  @Test("output planner clears trailing text when the row shrinks")
   func presentationPlannerClearsTrailingTailWhenTextShrinks() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1347,7 +1347,7 @@ struct TerminalPresentationTests {
 
   @Test("row batches lower trailing tail clears into erase-to-end-of-line safely")
   func rowBatchesLowerTrailingTailClearsIntoEraseToEndOfLineSafely() {
-    let trailingClearBatch = TerminalPresentationPlan.RowBatch(
+    let trailingClearBatch = TerminalOutputPlan.RowBatch(
       row: 0,
       anchorColumn: 4,
       renderedBatch: "    ",
@@ -1355,7 +1355,7 @@ struct TerminalPresentationTests {
         .init(row: 0, column: 4, renderedSpan: "    ", cellsChanged: 4)
       ]
     )
-    let disjointBatch = TerminalPresentationPlan.RowBatch(
+    let disjointBatch = TerminalOutputPlan.RowBatch(
       row: 0,
       anchorColumn: 2,
       renderedBatch: "X\u{001B}[2CY",
@@ -1373,9 +1373,9 @@ struct TerminalPresentationTests {
     )
   }
 
-  @Test("presentation planner widens continuation cell diffs to glyph boundaries")
+  @Test("output planner widens continuation cell diffs to glyph boundaries")
   func presentationPlannerWidensContinuationCellDiffs() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1439,9 +1439,9 @@ struct TerminalPresentationTests {
     #expect(plan.cellsChanged == 2)
   }
 
-  @Test("presentation planner preserves wide glyph normalization with damage hints")
+  @Test("output planner preserves wide glyph normalization with damage hints")
   func presentationPlannerPreservesWideGlyphNormalizationWithDamageHints() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1506,9 +1506,9 @@ struct TerminalPresentationTests {
     #expect(plan.cellsChanged == 2)
   }
 
-  @Test("presentation planner orders multiple spans from left to right")
+  @Test("output planner orders multiple spans from left to right")
   func presentationPlannerOrdersMultipleSpansLeftToRight() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1542,9 +1542,9 @@ struct TerminalPresentationTests {
     #expect(plan.cellsChanged == 2)
   }
 
-  @Test("presentation planner limits incremental work to hinted dirty rows")
+  @Test("output planner limits incremental work to hinted dirty rows")
   func presentationPlannerLimitsIncrementalWorkToHintedDirtyRows() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1578,9 +1578,9 @@ struct TerminalPresentationTests {
     #expect(plan.cellsChanged == 1)
   }
 
-  @Test("presentation planner ignores damage hints when surfaces are incompatible")
+  @Test("output planner ignores damage hints when surfaces are incompatible")
   func presentationPlannerIgnoresDamageHintsForIncompatibleSurfaces() {
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode
     )
     let previousSurface = RasterSurface(
@@ -1631,7 +1631,7 @@ struct TerminalPresentationTests {
       ]
     )
     let metrics = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes == [
@@ -1677,7 +1677,7 @@ struct TerminalPresentationTests {
       lines: ["ABCD", "EFGH"]
     )
     let metrics = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes == [
@@ -1703,7 +1703,7 @@ struct TerminalPresentationTests {
       lines: ["alpha", "same"]
     )
     _ = try host.present(initialSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let writesBeforeUpdate = controller.writes.count
     let updatedSurface = RasterSurface(
@@ -1711,7 +1711,7 @@ struct TerminalPresentationTests {
       lines: ["alpXa", "same"]
     )
     let metrics = try host.present(updatedSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
 
     #expect(
@@ -1740,7 +1740,7 @@ struct TerminalPresentationTests {
         size: .init(width: 8, height: 3),
         lines: ["alpha", "bravo", "charlie"]
       ))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let writesBeforeUpdate = controller.writes.count
     let metrics = try host.present(
@@ -1748,7 +1748,7 @@ struct TerminalPresentationTests {
         size: .init(width: 8, height: 3),
         lines: ["alpXa", "bravo", "chaXlie"]
       ))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let incrementalOutput = controller.writes.dropFirst(writesBeforeUpdate).joined()
 
     #expect(metrics.strategy == .incremental)
@@ -1775,7 +1775,7 @@ struct TerminalPresentationTests {
         size: .init(width: 8, height: 2),
         lines: ["alpha", "same"]
       ))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let writesBeforeUpdate = controller.writes.count
     let metrics = try host.present(
@@ -1783,7 +1783,7 @@ struct TerminalPresentationTests {
         size: .init(width: 8, height: 2),
         lines: ["alpXa", "same"]
       ))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
 
     #expect(metrics.strategy == .incremental)
@@ -1807,7 +1807,7 @@ struct TerminalPresentationTests {
         size: .init(width: 8, height: 3),
         lines: ["alpha", "bravo", "charlie"]
       ))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let writesBeforeUpdate = controller.writes.count
     let metrics = try host.present(
@@ -1815,7 +1815,7 @@ struct TerminalPresentationTests {
         size: .init(width: 8, height: 3),
         lines: ["alpXa", "bravo", "chaXlie"]
       ))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let incrementalOutput = controller.writes.dropFirst(writesBeforeUpdate).joined()
 
     #expect(metrics.strategy == .incremental)
@@ -1826,14 +1826,14 @@ struct TerminalPresentationTests {
   @Test("synchronized-output gating keys on the plan's row-batch count")
   func synchronizedOutputGatingKeysOnRowBatchCount() {
     let profile = Self.synchronizedOutputProfile
-    let singleBatch = TerminalPresentationPlan.incremental(
+    let singleBatch = TerminalOutputPlan.incremental(
       rowBatches: [
         .init(row: 0, anchorColumn: 0, renderedBatch: "X", spanUpdates: [])
       ],
       graphicsReplay: .none,
       surfaceSize: .init(width: 8, height: 2)
     )
-    let multiBatch = TerminalPresentationPlan.incremental(
+    let multiBatch = TerminalOutputPlan.incremental(
       rowBatches: [
         .init(row: 0, anchorColumn: 0, renderedBatch: "X", spanUpdates: []),
         .init(row: 1, anchorColumn: 0, renderedBatch: "Y", spanUpdates: []),

@@ -92,7 +92,7 @@ struct RunLoopDrainFairnessTests {
       #expect(result.invalidations == .none)
     }
     #expect(reads == 0)
-    for policy: Loop.FrameDrainPolicy in [.initialPresentation, .cooperativeExit] {
+    for policy: Loop.FrameDrainPolicy in [.initialPresent, .cooperativeExit] {
       let readsBefore = reads
       let changed = Loop.FrameCallbackInvalidations.observe(under: policy, generation: read) {
         generation += 1

@@ -149,7 +149,7 @@ struct AggregateReducerTests {
       workerLayoutComputeMs: PerfDistribution(count: 0, p50: nil, p95: nil, p99: nil),
       workerRasterEnqueueMs: PerfDistribution(count: 0, p50: nil, p95: nil, p99: nil),
       workerRasterComputeMs: PerfDistribution(count: 0, p50: nil, p95: nil, p99: nil),
-      presentationDurationMs: PerfDistribution(count: 0, p50: nil, p95: nil, p99: nil),
+      presentDurationMs: PerfDistribution(count: 0, p50: nil, p95: nil, p99: nil),
       completedDropCount: 4,
       customLayoutFallbackCount: 0,
       layoutDependentMainActorFallbackCount: 0)

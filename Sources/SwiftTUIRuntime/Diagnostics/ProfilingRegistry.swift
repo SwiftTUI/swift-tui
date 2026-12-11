@@ -13,7 +13,7 @@ package final class ProfilingRegistry: Sendable {
   private struct State {
     var frameSink: (any FrameDiagnosticSink)?
     var progressObserver: (any RunLoopProgressObserver)?
-    var presentationWriteSink: (any PresentationWriteSink)?
+    var outputWriteSink: (any TerminalOutputWriteSink)?
   }
 
   private let state = Mutex(State())
@@ -31,11 +31,11 @@ package final class ProfilingRegistry: Sendable {
   }
 
   /// Sink for per-submission terminal write records (`presents.tsv`).
-  /// Read once by each ``TerminalPresentationWriter`` at construction, so it
+  /// Read once by each ``TerminalOutputWriter`` at construction, so it
   /// must be installed before the first frame is presented — which the
   /// profiling product's activation guarantees.
-  package var presentationWriteSink: (any PresentationWriteSink)? {
-    get { state.withLock { $0.presentationWriteSink } }
-    set { state.withLock { $0.presentationWriteSink = newValue } }
+  package var outputWriteSink: (any TerminalOutputWriteSink)? {
+    get { state.withLock { $0.outputWriteSink } }
+    set { state.withLock { $0.outputWriteSink = newValue } }
   }
 }

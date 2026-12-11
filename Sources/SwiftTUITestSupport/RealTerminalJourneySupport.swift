@@ -717,7 +717,7 @@ import Synchronization
 
 /// Minimal visible-screen projection for ANSI output captured from a PTY.
 ///
-/// The model intentionally implements only presentation operations emitted by
+/// The model intentionally implements only the output operations emitted by
 /// SwiftTUI's terminal host: cursor addressing and movement, clear-screen and
 /// clear-line, styling/private-mode no-ops, and OSC/APC string suppression.
 /// It is a test assertion boundary, not a general terminal emulator.

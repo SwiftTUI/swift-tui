@@ -5,7 +5,7 @@ package protocol TerminalReaderResponseReceiving: AnyObject {
   @discardableResult func receiveReaderResponse(_ response: AccessibilityActionResponse) -> Bool
 }
 
-/// Presentation-only wrapper. The existing run loop continues to own state and dispatch.
+/// Output-only wrapper. The existing run loop continues to own state and dispatch.
 package final class TerminalReaderHost: LayoutConfigurationHost,
   SemanticFrameHost, TerminalCommandHost,
   TerminalCursorFocusHost, TerminalInputCapabilityProviding,
@@ -17,7 +17,7 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
   package private(set) var isReading: Bool
   package var commandIsBeingTyped = false
   package var externalReaderOutput: (any TerminalCommandHost)?
-  package var suppressReaderPresentation = false
+  package var suppressReaderOutput = false
   private var queuedNotices: [String] = []
   private var response: AccessibilityActionResponse?
   private var lastFrame: SemanticFrame?
@@ -137,7 +137,7 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
       self.response = nil
       queuedNotices.append(acknowledgement)
     }
-    if !suppressReaderPresentation
+    if !suppressReaderOutput
       && (externalReaderOutput != nil || (terminalAttached && isReading))
     {
       if first {

@@ -40,7 +40,7 @@ package final class TerminalReaderSceneHub {
     selected = index
     guard let primary = entries.first else { return "No scenes available." }
     if index != 0 {
-      primary.host.suppressReaderPresentation = true
+      primary.host.suppressReaderOutput = true
       entries[index].host.externalReaderOutput =
         primary.host.terminal as? any TerminalCommandHost
     }
@@ -57,7 +57,7 @@ package final class TerminalReaderSceneHub {
   package func reset() {
     for entry in entries {
       entry.host.externalReaderOutput = nil
-      entry.host.suppressReaderPresentation = false
+      entry.host.suppressReaderOutput = false
       entry.host.commands.editor = nil
       entry.host.commandIsBeingTyped = false
     }
