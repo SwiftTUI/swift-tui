@@ -52,7 +52,7 @@ struct DisclosureGroupContentAccessibilityTests {
     #expect(activations == 1)
   }
 
-  @Test("a style can replace the content's accessibility presentation", arguments: [1, 2])
+  @Test("a style can replace the content's accessibility representation", arguments: [1, 2])
   func representedStyleContent(childCount: Int) {
     let result = DefaultRenderer().render(
       DisclosureGroup("Details", isExpanded: .constant(true)) {

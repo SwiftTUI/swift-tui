@@ -26,7 +26,7 @@ SwiftTUIProfiling.ProfiledMemorySnapshot.name
 SwiftTUIProfiling.TSVFileSink
 SwiftTUIProfiling.TSVFileSink.init(path:)
 SwiftTUIProfiling.TSVFileSink.record(_:)
-SwiftTUIRuntime.AccessibilityNode.presentationIdentity
+SwiftTUIRuntime.AccessibilityNode.hostElementIdentity
 SwiftTUIRuntime.AccessibilityNode.runtimeFocusIdentity
 SwiftTUIRuntime.BlendedImageEncodedPayload
 SwiftTUIRuntime.BlendedImageEncodedPayload.bytes
@@ -61,7 +61,7 @@ SwiftTUIRuntime.HostedRasterSurfaceFrameDelivery.assumedMainActor
 SwiftTUIRuntime.HostedRasterSurfaceFrameDelivery.asynchronousMainActor
 SwiftTUIRuntime.HostedSceneSession.flushPendingInputEventsForTesting()
 SwiftTUIRuntime.HostedSceneSession.init(for:sceneID:surface:renderMode:runtimeIssueSink:onFocusIndicatorChange:)
-SwiftTUIRuntime.Identity.hasPresentationOccurrence
+SwiftTUIRuntime.Identity.hasEntityOccurrence
 SwiftTUIRuntime.ImageBlendCompositor
 SwiftTUIRuntime.ImageBlendCompositor.encodedPNGPayload(for:fallbackBackground:)
 SwiftTUIRuntime.ImageBlendCompositor.init()

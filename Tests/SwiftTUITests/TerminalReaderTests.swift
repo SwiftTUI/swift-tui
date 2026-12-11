@@ -317,7 +317,7 @@ struct TerminalReaderTests {
       actions: [.setValue], value: .text("opaque-a"),
       selection:
         .init(
-          presentation: .menu,
+          pattern: .menu,
           options: [
             .init(id: "opaque-a", label: "First", isEnabled: false),
             .init(id: "opaque-b", label: "Second", isEnabled: true),

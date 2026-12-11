@@ -11,8 +11,8 @@ public enum AccessibilityValue: Equatable, Sendable {
   case text(String)
 }
 
-/// The native selection pattern used by an assistive presenter.
-public enum AccessibilitySelectionPresentation: String, Sendable {
+/// The interaction pattern by which assistive technology offers the choices.
+public enum AccessibilitySelectionPattern: String, Sendable {
   case menu, list, radioGroup, segmented
 }
 
@@ -32,13 +32,13 @@ public struct AccessibilitySelectionOption: Equatable, Sendable {
 
 /// All choices, including choices outside the visual picker viewport.
 public struct AccessibilitySelection: Equatable, Sendable {
-  public let presentation: AccessibilitySelectionPresentation
+  public let pattern: AccessibilitySelectionPattern
   public let options: [AccessibilitySelectionOption]
 
   public init(
-    presentation: AccessibilitySelectionPresentation, options: [AccessibilitySelectionOption]
+    pattern: AccessibilitySelectionPattern, options: [AccessibilitySelectionOption]
   ) {
-    self.presentation = presentation
+    self.pattern = pattern
     self.options = options
   }
 }
@@ -168,7 +168,7 @@ public struct AccessibilityActionRequest: Equatable, Sendable {
   }
 }
 
-/// Typed presentation supplied by a primitive control. Secure controls never
+/// The typed state and operations that a primitive control supplies. Secure controls never
 /// publish their text value, including in debug or wire snapshots.
 public final class AccessibilityControlState: Equatable, Sendable {
   public let actions: [AccessibilityActionKind]

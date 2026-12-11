@@ -345,6 +345,17 @@ The graph's frame ID is a different number again; see **Frame ID**.
   child slot of a control gets no value that depends on the control's focus, so
   a focus move reuses the slot's subtree. A *value-verified* slot gets such a
   value, and the subtree is reused when the value is equal.
+- **Accessibility text route** — `AccessibilityTextRoute` is the route by which
+  the text of a node reaches assistive technology. Either the text is read as
+  content, or an ancestor's label already names it, or a control speaks for it.
+  The naming pass of accessibility extraction decides it for each node.
+- **Selection pattern** — `AccessibilitySelectionPattern` is the way in which
+  assistive technology offers the choices of a picker: `menu`, `list`,
+  `radioGroup` or `segmented`. A picker style names it. It does not say how the
+  picker is drawn.
+- **Text input display** — `TextInputDisplay` is what a text control shows for a
+  value: the text with its prompt or its mask, the runs, the caret and the
+  selection. `TextInputValue` is the value itself.
 - **Route key and route ID** — A `RouteKey` is the logical address of a route:
   the control's identity and the route's kind. A `RouteID` adds the view node
   that minted the route, and its equality includes that node. When a control's

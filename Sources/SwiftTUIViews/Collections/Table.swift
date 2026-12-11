@@ -477,7 +477,7 @@ extension Table {
     return rows.map { row in
       var row = row
       row.children = row.children.prefix(columns.count).enumerated().map { index, cell in
-        // Retained rows already carry this parent's presentation wrapper.
+        // Retained rows already carry this parent's cell wrapper.
         // Rebuild its geometry around the authored cell, never around itself.
         let identity = row.identity.child(.indexed("HostedTableCell", index: index))
         let authoredCell =

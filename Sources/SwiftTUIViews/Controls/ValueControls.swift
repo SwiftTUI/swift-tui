@@ -180,7 +180,7 @@ extension TextField {
       authoringScope: authoringScope,
       in: context
     )
-    let presentation = TextInputPresentation(
+    let display = TextInputDisplay(
       value: synchronizedValue,
       traits: .singleLine,
       prompt: prompt?.content,
@@ -188,7 +188,7 @@ extension TextField {
       cursorFollowsFocus: cursorFollowsFocus,
       width: nil
     )
-    let fallbackPresentation = TextInputPresentation(
+    let fallbackDisplay = TextInputDisplay(
       value: synchronizedValue,
       traits: .singleLine,
       prompt: prompt?.content,
@@ -197,20 +197,20 @@ extension TextField {
       width: nil
     )
     let configuration = TextFieldStyleConfiguration(
-      displayText: fallbackPresentation.displayText,
+      displayText: fallbackDisplay.displayText,
       fieldContent: .init(
-        displayText: presentation.displayText,
-        displayRuns: presentation.displayRuns,
+        displayText: display.displayText,
+        displayRuns: display.displayRuns,
         ownerIdentity: context.identity,
-        caretAnchor: presentation.caretAnchor,
+        caretAnchor: display.caretAnchor,
         accessibilityText: .init(
           text: synchronizedValue.text,
           anchor: synchronizedValue.selection.anchor.rawValue,
           head: synchronizedValue.selection.head.rawValue,
-          displayText: presentation.displayText),
+          displayText: display.displayText),
         scrollsToCaret: isFocused
       ),
-      isShowingPrompt: presentation.isShowingPrompt,
+      isShowingPrompt: display.isShowingPrompt,
       label: .init(
         stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },

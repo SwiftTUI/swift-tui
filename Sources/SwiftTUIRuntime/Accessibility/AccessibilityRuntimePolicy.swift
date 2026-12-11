@@ -42,16 +42,18 @@ extension AccessibilityNode {
 extension Identity {
   /// Whether this identity distinguishes a later occurrence of a repeated entity.
   /// Hosts must not infer occurrence semantics by parsing the displayed path.
-  @_spi(Host) public var hasPresentationOccurrence: Bool {
+  @_spi(Host) public var hasEntityOccurrence: Bool {
     typedComponents.contains(where: \.hasEntityOccurrence)
   }
 }
 
 extension AccessibilityNode {
-  /// Stable presentation identity for this occurrence, distinct from the opaque
-  /// action target and from the runtime keyboard-focus identity of a row selector.
-  @_spi(Host) public var presentationIdentity: Identity {
+  /// The identity of the element that a host shows for this node, distinct from
+  /// the opaque action target. A later occurrence of a repeated entity keeps its
+  /// occurrence, so it has the runtime focus identity. Any other node has its
+  /// reported identity.
+  @_spi(Host) public var hostElementIdentity: Identity {
     let focus = runtimeFocusIdentity
-    return focus != identity && focus.hasPresentationOccurrence ? focus : identity
+    return focus != identity && focus.hasEntityOccurrence ? focus : identity
   }
 }

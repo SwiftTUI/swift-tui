@@ -1,5 +1,5 @@
 extension AccessibilityNode {
-  /// A readable value shared by semantic composition and linear presentation.
+  /// A readable value shared by semantic composition and linear reading.
   /// Selection IDs remain opaque: report their labels, never their tokens.
   package var readableValueDescription: String? {
     if role == .secureField { return "Protected value" }

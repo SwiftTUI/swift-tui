@@ -790,7 +790,7 @@ package enum WebSurfaceFrameEncoder {
                 + "\"isEnabled\":\(option.isEnabled ? "true" : "false")\(rect)}"
             }.joined(separator: ",")
             fields.append(
-              "\"selection\":{\"presentation\":\(jsonString(selection.presentation.rawValue)),"
+              "\"selection\":{\"presentation\":\(jsonString(selection.pattern.rawValue)),"
                 + "\"options\":[\(options)]}")
           }
           if let selection = node.textSelection, node.roleToken != "secureField" {

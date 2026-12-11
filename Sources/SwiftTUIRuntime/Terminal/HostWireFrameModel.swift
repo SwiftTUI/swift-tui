@@ -200,7 +200,7 @@ package struct HostWireFrameModel {
   package let paragraphs: [ParagraphRegion]
   package let accessibilityAnnouncements: [WireAnnouncement]
   package let accessibilityActionResponse: AccessibilityActionResponse?
-  package let accessibilityFocusRequest: AccessibilityFocusPresentation?
+  package let accessibilityFocusRequest: AccessibilityFocusRequest?
   package let scrollRegions: [WireScrollRegion]
   package let dragRegions: [CellRect]
 

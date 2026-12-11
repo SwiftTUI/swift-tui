@@ -208,7 +208,7 @@ struct BoundControlStyleTests {
     let scrollWidth = 12
     let contentWidth = wrapCase == .reservedTrack ? 11 : 8
     func predicted(width: Int) -> TextOffset {
-      TextInputPresentation(
+      TextInputDisplay(
         value: .init(text: text, selection: .caret(at: TextOffset(text.count))),
         traits: .multiline, prompt: nil, isFocused: true, cursorFollowsFocus: false, width: width
       )

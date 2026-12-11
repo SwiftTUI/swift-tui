@@ -1,6 +1,6 @@
 // Adversarial set B, pass 2: text input (101–110).
 //
-// `TextInputReducer` owns caret and selection arithmetic, `TextInputPresentation`
+// `TextInputReducer` owns caret and selection arithmetic, `TextInputDisplay`
 // projects the value onto cells, and the run loop maps keys and assistive
 // requests onto reducer commands. The probes here sit where those three
 // disagree with AppKit's editing model or with each other: selection-modifying
@@ -164,17 +164,17 @@ struct AdversarialSetBTextInputTests {
   // last row to the document end, as AppKit's editors do.
   @Test func setB105VerticalMovementAtTheEdgesReachesTheDocumentEnds() {
     let top = TextInputValue(text: "abcd\nef", selection: .caret(at: TextOffset(2)))
-    let topPresentation = TextInputPresentation(
+    let topDisplay = TextInputDisplay(
       value: top, traits: .multiline, prompt: nil, isFocused: true, cursorFollowsFocus: false,
       width: 10)
-    let up = reduce(top, .move(.up, selecting: false), layout: topPresentation.layoutMap)
+    let up = reduce(top, .move(.up, selecting: false), layout: topDisplay.layoutMap)
     let bottom = TextInputValue(text: "abcd\nef", selection: .caret(at: TextOffset(6)))
-    let bottomPresentation = TextInputPresentation(
+    let bottomDisplay = TextInputDisplay(
       value: bottom, traits: .multiline, prompt: nil, isFocused: true, cursorFollowsFocus: false,
       width: 10)
-    let down = reduce(bottom, .move(.down, selecting: false), layout: bottomPresentation.layoutMap)
+    let down = reduce(bottom, .move(.down, selecting: false), layout: bottomDisplay.layoutMap)
     // Shift+Up from the first row selects back to the start.
-    let selectUp = reduce(top, .move(.up, selecting: true), layout: topPresentation.layoutMap)
+    let selectUp = reduce(top, .move(.up, selecting: true), layout: topDisplay.layoutMap)
     do {
       #expect(up.value.selection == .caret(at: TextOffset(0)), "\(up.value.selection)")
       #expect(down.value.selection == .caret(at: TextOffset(7)), "\(down.value.selection)")
@@ -185,11 +185,11 @@ struct AdversarialSetBTextInputTests {
 
     // Ordinary vertical moves between rows keep working.
     let middle = TextInputValue(text: "abcd\nef\ngh", selection: .caret(at: TextOffset(6)))
-    let middlePresentation = TextInputPresentation(
+    let middleDisplay = TextInputDisplay(
       value: middle, traits: .multiline, prompt: nil, isFocused: true, cursorFollowsFocus: false,
       width: 10)
     #expect(
-      reduce(middle, .move(.up, selecting: false), layout: middlePresentation.layoutMap).value
+      reduce(middle, .move(.up, selecting: false), layout: middleDisplay.layoutMap).value
         .selection == .caret(at: TextOffset(1)))
   }
 

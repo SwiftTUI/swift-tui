@@ -265,7 +265,7 @@ extension Picker {
           actions: [.focus, .setValue],
           value: .text(selectedIndex.map { String(options[$0].token) } ?? ""),
           selection: .init(
-            presentation: inputs.pickerStyle.accessibilityPresentation,
+            pattern: inputs.pickerStyle.accessibilitySelectionPattern,
             options: options.map {
               .init(
                 id: String($0.token), label: $0.accessibilityLabel,

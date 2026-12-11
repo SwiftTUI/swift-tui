@@ -11,7 +11,7 @@ import Testing
     node.control = .init(
       actions: [.focus, .setValue], value: .text("first"),
       selection: .init(
-        presentation: .radioGroup,
+        pattern: .radioGroup,
         options: [
           .init(id: "first", label: "First", isEnabled: true),
           .init(id: "other", label: "Other", isEnabled: false),

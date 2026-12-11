@@ -290,7 +290,7 @@ enum TabSelectionState {
     )
   }
 
-  /// Chrome routes whose presentation can differ between cursor positions.
+  /// Chrome routes whose appearance can differ between cursor positions.
   /// Content depends on selection, so a pure strip move excludes its slot.
   /// Styles without these live route identities retain broad invalidation.
   static func stripFocusInvalidationIdentities(

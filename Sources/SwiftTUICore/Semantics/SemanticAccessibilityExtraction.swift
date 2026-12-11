@@ -5,7 +5,7 @@ package struct AccessibilityVisualLabelRoutes: Sendable {
   package var claimedVisualTraversalOrdinals: Set<Int> = []
 }
 
-struct TextInputAccessibilityPresentation {
+struct TextInputAccessibilityEntry {
   let anchor: CellPoint
   let textInput: AccessibilityTextInput?
 }
@@ -29,7 +29,7 @@ private struct EmissionInputs {
   var focusIdentities: Set<Identity>
   /// The first focus route of each identity, matching focus traversal.
   var focusRoutes: [Identity: FocusRegion]
-  var textInputPresentations: [Identity: TextInputAccessibilityPresentation]
+  var textInputEntries: [Identity: TextInputAccessibilityEntry]
 }
 
 private struct EmissionState {
@@ -92,7 +92,7 @@ extension SemanticExtractor {
       survey: survey,
       focusIdentities: focusIdentities,
       focusRoutes: focusRoutes,
-      textInputPresentations: textInputAccessibilityPresentations(from: root)
+      textInputEntries: textInputAccessibilityEntries(from: root)
     )
     var state = EmissionState()
     state.stack.append(
@@ -218,7 +218,7 @@ extension SemanticExtractor {
     inputs: EmissionInputs,
     state: inout EmissionState
   ) -> Bool {
-    let textPresentation = inputs.survey.textPresentations[traversalOrdinal] ?? .independent
+    let textRoute = inputs.survey.textRoutes[traversalOrdinal] ?? .independent
     let hasEmittedChild = accessibilityHasEmittedChild(
       for: node,
       emittedSubtrees: inputs.survey.emittedSubtrees
@@ -229,19 +229,19 @@ extension SemanticExtractor {
         parentIdentity: parentIdentity,
         hasEmittedChild: hasEmittedChild,
         focusIdentities: inputs.focusIdentities,
-        textInputPresentations: inputs.textInputPresentations,
+        textInputEntries: inputs.textInputEntries,
         inferredVisualRole:
           inputs.survey.visualLabelRoutes.inferredRolesByTraversalOrdinal[traversalOrdinal],
         authoredLabel: inputs.survey.authoredLabels[traversalOrdinal],
         authoredValue: inputs.survey.authoredValues[traversalOrdinal],
-        textPresentation: textPresentation
+        textRoute: textRoute
       )
     else { return false }
     applyTextProperties(
-      to: &accessibilityNode, for: node, language: language, textPresentation: textPresentation)
+      to: &accessibilityNode, for: node, language: language, textRoute: textRoute)
     let inlineNodes = inlineAccessibilityNodes(
       for: node, parent: accessibilityNode, focusRoutes: inputs.focusRoutes,
-      textPresentation: textPresentation)
+      textRoute: textRoute)
     if !inlineNodes.isEmpty { accessibilityNode.label = nil }
     if node.semanticMetadata.accessibilityStructure?.tabs != nil,
       accessibilityNode.role == .tabView
@@ -287,7 +287,7 @@ extension SemanticExtractor {
     to accessibilityNode: inout AccessibilityNode,
     for node: PlacedNode,
     language: String?,
-    textPresentation: AccessibilityTextPresentation
+    textRoute: AccessibilityTextRoute
   ) {
     if let language, accessibilityNode.properties?.language == nil {
       accessibilityNode.properties = (accessibilityNode.properties ?? .init()).merging(
@@ -296,7 +296,7 @@ extension SemanticExtractor {
     // Independent source text has real text content in semantic hosts.
     // Authored group names and primitive labels remain names; ordinary
     // Text does not acquire an inferred paragraph boundary.
-    if textPresentation == .independent,
+    if textRoute == .independent,
       node.semanticMetadata.accessibilityRole == nil,
       node.semanticMetadata.accessibilityLabel == nil,
       accessibilityTextLabel(from: node.drawPayload) != nil,
@@ -311,9 +311,9 @@ extension SemanticExtractor {
   /// reuse the primitive's existing placed focus routes and open-link handlers.
   private func inlineAccessibilityNodes(
     for node: PlacedNode, parent: AccessibilityNode, focusRoutes: [Identity: FocusRegion],
-    textPresentation: AccessibilityTextPresentation
+    textRoute: AccessibilityTextRoute
   ) -> [AccessibilityNode] {
-    guard textPresentation == .independent,
+    guard textRoute == .independent,
       node.semanticMetadata.accessibilityLabel == nil,
       node.semanticMetadata.accessibilityControl == nil,
       case .richText(let payload) = node.drawPayload,
@@ -415,10 +415,10 @@ extension SemanticExtractor {
   func accessibilitySelfIsRelevant(
     _ node: PlacedNode,
     focusIdentities: Set<Identity>,
-    textInputPresentations: [Identity: TextInputAccessibilityPresentation] = [:],
-    textPresentation: AccessibilityTextPresentation = .independent
+    textInputEntries: [Identity: TextInputAccessibilityEntry] = [:],
+    textRoute: AccessibilityTextRoute = .independent
   ) -> Bool {
-    if textPresentation == .primitiveOwned || accessibilityVisualContentIsUnlabeled(node) {
+    if textRoute == .primitiveOwned || accessibilityVisualContentIsUnlabeled(node) {
       return false
     }
 
@@ -427,13 +427,13 @@ extension SemanticExtractor {
       || node.semanticMetadata.accessibilityStructure?.children != nil
       || node.semanticMetadata.accessibilityLabel != nil
       || node.semanticMetadata.usesAuthoredAccessibilityLabel
-      || (textPresentation == .independent
+      || (textRoute == .independent
         && hasNonEmptyAccessibilityLabel(accessibilityTextLabel(from: node.drawPayload)))
       || node.semanticMetadata.accessibilityProperties != nil
       || node.semanticMetadata.accessibilityHint != nil
       || node.semanticMetadata.accessibilityLiveRegion != nil
       || node.semanticMetadata.accessibilityCursorAnchor != nil
-      || textInputPresentations[node.identity] != nil
+      || textInputEntries[node.identity] != nil
       || focusIdentities.contains(node.identity)
   }
 
@@ -442,17 +442,17 @@ extension SemanticExtractor {
     parentIdentity: Identity?,
     hasEmittedChild: Bool,
     focusIdentities: Set<Identity>,
-    textInputPresentations: [Identity: TextInputAccessibilityPresentation],
+    textInputEntries: [Identity: TextInputAccessibilityEntry],
     inferredVisualRole: AccessibilityRole?,
     authoredLabel: String?,
     authoredValue: String?,
-    textPresentation: AccessibilityTextPresentation
+    textRoute: AccessibilityTextRoute
   ) -> AccessibilityNode? {
     let selfIsRelevant = accessibilitySelfIsRelevant(
       node,
       focusIdentities: focusIdentities,
-      textInputPresentations: textInputPresentations,
-      textPresentation: textPresentation
+      textInputEntries: textInputEntries,
+      textRoute: textRoute
     )
     guard
       let role = accessibilityRole(
@@ -465,11 +465,11 @@ extension SemanticExtractor {
       return nil
     }
 
-    let suppressingPresentation = textPresentation == .primitiveOwned
+    let isPrimitiveOwned = textRoute == .primitiveOwned
     // An explicitly named container replaces only automatic descendant text.
     // Existing explicit child names/roles/hints still form independent items.
     let infersTextLabel =
-      textPresentation == .independent || (!suppressingPresentation && selfIsRelevant)
+      textRoute == .independent || (!isPrimitiveOwned && selfIsRelevant)
     var result = AccessibilityNode(
       // Static reading items have no retained owner. Allocation IDs differ
       // between fresh and retained graphs; controls and live regions need
@@ -486,30 +486,30 @@ extension SemanticExtractor {
         ?? parentIdentity?.strippingEntityOccurrences,
       rect: semanticBounds(for: node),
       role: role,
-      label: suppressingPresentation
+      label: isPrimitiveOwned
         ? nil
         : node.semanticMetadata.accessibilityLabel ?? authoredLabel
           ?? accessibilityLabel(for: node, role: role, infersTextLabel: infersTextLabel),
-      hint: suppressingPresentation ? nil : node.semanticMetadata.accessibilityHint,
+      hint: isPrimitiveOwned ? nil : node.semanticMetadata.accessibilityHint,
       // Hidden subtrees were already pruned. A hidden label decoration must
       // not hide its visible control (or ancestors) in browser/native hosts.
       hidden: false,
-      liveRegion: suppressingPresentation ? nil : node.semanticMetadata.accessibilityLiveRegion,
-      cursorAnchor: textInputPresentations[node.identity]?.anchor
+      liveRegion: isPrimitiveOwned ? nil : node.semanticMetadata.accessibilityLiveRegion,
+      cursorAnchor: textInputEntries[node.identity]?.anchor
         ?? accessibilityCursorAnchor(for: node)
     )
     if node.identity != result.identity { result.occurrenceIdentity = node.identity }
-    result.textInput = role == .secureField ? nil : textInputPresentations[node.identity]?.textInput
+    result.textInput = role == .secureField ? nil : textInputEntries[node.identity]?.textInput
     result.properties =
-      suppressingPresentation ? nil : node.semanticMetadata.accessibilityProperties
-    if !suppressingPresentation, let authoredValue {
+      isPrimitiveOwned ? nil : node.semanticMetadata.accessibilityProperties
+    if !isPrimitiveOwned, let authoredValue {
       let valueProperties = AccessibilityProperties(valueDescription: authoredValue)
       result.properties = result.properties.map { valueProperties.merging($0) } ?? valueProperties
     }
     result.navigationCategories =
       node.semanticMetadata.accessibilityStructure?.navigationCategories ?? []
     result.control = node.semanticMetadata.accessibilityControl
-    if result.control?.selection?.presentation == .menu,
+    if result.control?.selection?.pattern == .menu,
       let trigger = accessibilityRouteRects(
         for: node, tokens: [pickerTriggerIdentity(for: node.identity): "trigger"])["trigger"]
     {
@@ -519,7 +519,7 @@ extension SemanticExtractor {
       result.rect = trigger
     }
     if let selection = result.control?.selection,
-      selection.presentation == .radioGroup || selection.presentation == .segmented
+      selection.pattern == .radioGroup || selection.pattern == .segmented
     {
       result.selectionOptionRects = accessibilitySelectionOptionRects(
         for: node, selection: selection)
@@ -580,10 +580,10 @@ extension SemanticExtractor {
     return result
   }
 
-  private func textInputAccessibilityPresentations(
+  private func textInputAccessibilityEntries(
     from root: PlacedNode
-  ) -> [Identity: TextInputAccessibilityPresentation] {
-    var anchors: [Identity: TextInputAccessibilityPresentation] = [:]
+  ) -> [Identity: TextInputAccessibilityEntry] {
+    var anchors: [Identity: TextInputAccessibilityEntry] = [:]
     var stack = [root]
 
     while let node = stack.popLast() {
@@ -597,7 +597,7 @@ extension SemanticExtractor {
           route.wrappedText.map {
             wrappedTextCursorAnchor($0, offset: route.characterOffset, width: bounds.size.width)
           } ?? route.anchor
-        anchors[route.ownerIdentity] = TextInputAccessibilityPresentation(
+        anchors[route.ownerIdentity] = TextInputAccessibilityEntry(
           anchor: CellPoint(x: bounds.origin.x + anchor.x, y: bounds.origin.y + anchor.y),
           textInput: route.text.map {
             accessibilityTextInput($0, bounds: bounds, wraps: route.wrappedText != nil)
@@ -737,7 +737,7 @@ extension SemanticExtractor {
     }
   }
 
-  func accessibilityOwnsControlPresentation(_ node: PlacedNode) -> Bool {
+  func accessibilityOwnsControlChrome(_ node: PlacedNode) -> Bool {
     // A collection's focus route supports scrolling/selection; it does not own
     // the authored content of its rows as control chrome.
     if node.semanticMetadata.hostedCollectionContainer != nil { return false }

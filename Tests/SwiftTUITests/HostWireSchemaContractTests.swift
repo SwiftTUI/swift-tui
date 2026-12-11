@@ -22,8 +22,8 @@ struct HostWireSchemaContractTests {
       ),
       ("HostWireEncodingState", HostWireEncodingState(deltaEnabled: true)),
       (
-        "AccessibilityFocusPresentation",
-        AccessibilityFocusPresentation(generation: 1, target: "node")
+        "AccessibilityFocusRequest",
+        AccessibilityFocusRequest(generation: 1, target: "node")
       ),
       (
         "AccessibilityActionResponse",
@@ -132,7 +132,7 @@ struct HostWireSchemaContractTests {
     }
     // These nested records are emitted independently of the top-level model.
     let nestedSources: [String: Set<String>] = [
-      "AccessibilityFocusPresentation": ["generation", "actionTarget"],
+      "AccessibilityFocusRequest": ["generation", "actionTarget"],
       "AccessibilityActionResponse": ["requestID", "actionTarget", "result"],
       "TerminalRenderStyle": ["appearance"],
       "TerminalAppearance": HostWireSchema.WebWire.terminalStyleKeys,

@@ -58,7 +58,7 @@ extension TextEditor {
       value: $textInputValue,
       traits: .multiline,
       layout: { value in
-        TextInputPresentation(
+        TextInputDisplay(
           value: value,
           traits: .multiline,
           prompt: nil,
@@ -74,7 +74,7 @@ extension TextEditor {
     // Text performs visible wrapping. Carry the source caret offset to semantic
     // extraction, where the current placed width is available even on the first
     // frame and immediately after a resize.
-    let presentation = TextInputPresentation(
+    let display = TextInputDisplay(
       value: synchronizedValue,
       traits: .multiline,
       prompt: nil,
@@ -90,16 +90,16 @@ extension TextEditor {
         ScrollView(.vertical, position: position) {
           VStack(alignment: .leading, spacing: 0) {
             TextInputContent(
-              displayText: presentation.displayText,
-              displayRuns: presentation.displayRuns,
+              displayText: display.displayText,
+              displayRuns: display.displayRuns,
               ownerIdentity: ownerIdentity,
-              caretAnchor: presentation.caretAnchor,
+              caretAnchor: display.caretAnchor,
               wrappedCaretOffset: synchronizedValue.selection.head.rawValue,
               accessibilityText: .init(
                 text: synchronizedValue.text,
                 anchor: synchronizedValue.selection.anchor.rawValue,
                 head: synchronizedValue.selection.head.rawValue,
-                displayText: presentation.displayText)
+                displayText: display.displayText)
             )
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(chrome.foregroundStyle)

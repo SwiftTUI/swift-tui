@@ -17,7 +17,7 @@ package struct TextInputDisplayRun: Equatable, Sendable {
   }
 }
 
-package struct TextInputPresentation: Equatable, Sendable {
+package struct TextInputDisplay: Equatable, Sendable {
   package var displayText: String
   package var displayRuns: [TextInputDisplayRun]
   package var isShowingPrompt: Bool

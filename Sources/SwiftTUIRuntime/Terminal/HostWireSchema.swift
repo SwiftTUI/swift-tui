@@ -107,7 +107,7 @@ package enum HostWireSchema {
       .init(
         "omitsAccessibility", wire: .notSerialized("deduplicates accessibility budget diagnostics")),
     ],
-    "AccessibilityFocusPresentation": [
+    "AccessibilityFocusRequest": [
       .init("generation", wire: .key("generation")),
       .init("actionTarget", wire: .key("target")),
     ],

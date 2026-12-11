@@ -34,7 +34,7 @@ classifications:
     - SwiftTUIPrimitives.AccessibilityPreferences
     - SwiftTUIPrimitives.AccessibilityColorProfile
     - SwiftTUIViews.AccessibilityFocusState
-    - SwiftTUICore.AccessibilityFocusPresentation
+    - SwiftTUICore.AccessibilityFocusRequest
     - SwiftTUIViews.AccessibilityTraits
     - SwiftTUIViews.AccessibilityAdjustmentDirection
     - SwiftTUIGraph.AccessibilityChildBehavior

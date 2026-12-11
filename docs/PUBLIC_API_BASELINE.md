@@ -672,7 +672,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 ### Canonical surface (40)
 
 - `AccessibilityAnnouncement` — struct — 3 members
-- `AccessibilityFocusPresentation` — struct — 5 members
+- `AccessibilityFocusRequest` — struct — 5 members
 - `CanvasPixelGridDrawing` — struct — 6 members
 - `CanvasPixelGridMode` — enum — 3 members
 - `DrawCommand` — enum — 14 members
@@ -1012,7 +1012,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `AccessibilityControlState` — class — 10 members
 - `AccessibilitySelection` — struct — 3 members
 - `AccessibilitySelectionOption` — struct — 4 members
-- `AccessibilitySelectionPresentation` — enum — 5 members
+- `AccessibilitySelectionPattern` — enum — 5 members
 - `AccessibilityValue` — enum — 3 members
 - `DeadlineArmCut` — struct — 2 members
 - `DrainPassDeadlineCutting` — protocol — 2 members
