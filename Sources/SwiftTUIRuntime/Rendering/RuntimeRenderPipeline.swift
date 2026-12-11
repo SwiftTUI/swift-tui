@@ -40,12 +40,12 @@ struct CancellableFrameTailLayoutStageOutput {
 
 /// What the layout stage produced.
 ///
-/// `.layout` continues into the raster stage. `.finished` ends the frame there,
+/// `.laidOut` continues into the raster stage. `.finished` ends the frame there,
 /// before the raster stage starts — the cancellable path's cancelled-before-start
 /// leg. A path that cannot be cancelled simply never returns `.finished`, which is
 /// how one executor serves both without a cancellation-shaped special case.
 enum ReconciledLayoutStage<Layout, Outcome> {
-  case layout(Layout)
+  case laidOut(Layout)
   case finished(Outcome)
 }
 
@@ -227,7 +227,7 @@ struct RuntimeRenderPipeline: Sendable {
         switch await handlers.layout(currentDraft) {
         case .finished(let finished):
           outcome = finished
-        case .layout(let layout):
+        case .laidOut(let layout):
           layoutStage = layout
         }
       case .raster:

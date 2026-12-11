@@ -227,7 +227,7 @@ struct RenderStageHandlerOrderTests {
           walk.ran.append("layout")
           switch await renderer.frameTailCoordinator.renderFrameTailLayoutStage(draft) {
           case .output(let layoutStage, _):
-            return .layout(layoutStage)
+            return .laidOut(layoutStage)
           case .cancelledBeforeStart:
             return .finished("cancelled")
           }

@@ -4,7 +4,7 @@ import Testing
 @_spi(Runners) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// The toolbar strip is reconciled in the late-preference stage from the
+/// The toolbar strip is reconciled in the layout stage from the
 /// content's `.toolbarItem` contributions, so it re-resolves FRESH whenever the
 /// item set changes — outside any dirty plan. When the change is driven by a
 /// state read below the scope (a frontier-scoped `.subtrees` publication whose

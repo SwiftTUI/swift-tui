@@ -12,7 +12,7 @@ import Testing
 ///
 /// The strip resolves beside the host's content, outside every invalidation
 /// cone, so value-blind retained reuse served its interior from the previous
-/// item set whenever the host re-resolved it. The late-preference stage then
+/// item set whenever the host re-resolved it. The layout stage then
 /// produced the presented strip, but the asynchronous render modes run that
 /// stage against the committed graph and discard its graph effects at commit.
 /// The screen showed the new items while the first slot's graph node kept the

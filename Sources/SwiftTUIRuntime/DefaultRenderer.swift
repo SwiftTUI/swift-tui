@@ -504,7 +504,7 @@ public final class DefaultRenderer {
             guard let cancellationToken else {
               preconditionFailure("Cancellable layout stage completed without a token.")
             }
-            return .layout(
+            return .laidOut(
               CancellableFrameTailLayoutStageOutput(
                 layoutStage: layoutStage,
                 cancellationToken: cancellationToken
@@ -838,7 +838,7 @@ public final class DefaultRenderer {
             // has nothing to cancel against.
             preconditionFailure("Non-cancellable frame tail unexpectedly cancelled.")
           case .output(let layoutStage, _):
-            return .layout(layoutStage)
+            return .laidOut(layoutStage)
           }
         },
         raster: { draft, layoutStage in
