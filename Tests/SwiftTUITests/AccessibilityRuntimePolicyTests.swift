@@ -780,9 +780,9 @@ private final class CursorFocusTestTerminalHost: TerminalHost,
     self.appearance = appearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws { writes.append(output) }
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws { writes.append(output) }
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws { movedCursorPoints.append(point) }
 
@@ -817,14 +817,14 @@ private final class SemanticFrameDispatchHost:
   let surfaceSize = CellSize(width: 24, height: 6)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
-  let semanticHostFrameCapabilities: SemanticHostFrameCapabilities = []
+  let hostFrameOptions: HostFrameOptions = []
   private(set) var semanticFrames: [SemanticFrame] = []
   private(set) var rasterOnlyPresentations = 0
   private(set) var rasterDamagePresentations = 0
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
@@ -865,7 +865,7 @@ private final class SemanticOnlyHostFrameSurface:
   let surfaceSize = CellSize(width: 24, height: 6)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
-  let semanticHostFrameCapabilities: SemanticHostFrameCapabilities = .standard
+  let hostFrameOptions: HostFrameOptions = .standard
   private(set) var frames: [SemanticFrame] = []
 
   @discardableResult

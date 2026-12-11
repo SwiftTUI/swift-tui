@@ -18,7 +18,7 @@ extension RunLoop {
     else {
       return false
     }
-    return semanticFrameHost.semanticHostFrameCapabilities
+    return semanticFrameHost.hostFrameOptions
       .contains(.accessibilityAnnouncements)
   }
 

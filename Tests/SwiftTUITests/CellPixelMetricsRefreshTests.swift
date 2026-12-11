@@ -43,8 +43,8 @@ struct CellPixelMetricsRefreshTests {
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 80, height: 24),
       controller: controller, environment: ["TERM": "xterm-256color"],
       mouseInputResolution: .automatic(.assumeWhenCellMetricsKnown))
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     let original = host.resolvedInputCapabilities
     controller.pixelSize = .init(width: 16, height: 32)
     let updated = host.resolvedInputCapabilities
@@ -75,8 +75,8 @@ struct CellPixelMetricsRefreshTests {
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       environment: ["TERM": "xterm-256color"],
       mouseInputResolution: .automatic(.assumeWhenCellMetricsKnown))
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     let reader = RefreshInputReader()
     let root = testIdentity("RefreshMetrics")
     let loop = RunLoop(

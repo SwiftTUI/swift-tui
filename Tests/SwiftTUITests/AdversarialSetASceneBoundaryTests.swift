@@ -321,14 +321,14 @@ struct AdversarialSetASceneBoundaryTests {
     // attachment calls enter/leave the physical terminal more than once.
     let terminal = SceneBoundaryTerminal()
     let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: false)
-    try shared.enableRawMode()
+    try shared.enterSession()
     #expect(terminal.rawEnables == 0)
     try shared.setTerminalAttached(true)
     try shared.setTerminalAttached(true)
     try shared.setTerminalAttached(false)
     try shared.setTerminalAttached(false)
     #expect(terminal.rawEnables == 1 && terminal.rawDisables == 1)
-    try shared.disableRawMode()
+    try shared.exitSession()
     try shared.setTerminalAttached(true)
     #expect(terminal.rawEnables == 1 && terminal.rawDisables == 1)
   }
@@ -628,9 +628,9 @@ private final class SceneBoundaryTerminal: TerminalHost, SemanticFrameHost {
   let appearance = TerminalAppearance.fallback
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let supportsUserExit = true
-  func enableRawMode() throws { rawEnables += 1 }
-  func disableRawMode() throws { rawDisables += 1 }
-  func write(_: String) throws {}
+  func enterSession() throws { rawEnables += 1 }
+  func exitSession() throws { rawDisables += 1 }
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {

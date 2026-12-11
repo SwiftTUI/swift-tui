@@ -248,7 +248,7 @@
             let host = POSIXTerminalHost(
               inputFileDescriptor: input, outputFileDescriptor: output,
               capabilityProfile: .previewUnicode, environment: [:])
-            try host.write("peer gone")
+            try host.writeInvalidatingBaseline("peer gone")
           }
         }
       }

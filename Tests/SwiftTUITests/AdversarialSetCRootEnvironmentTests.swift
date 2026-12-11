@@ -136,9 +136,9 @@ private final class SetCHostSurface: TerminalHost, LayoutConfigurationHost {
 
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration { configuration }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
 

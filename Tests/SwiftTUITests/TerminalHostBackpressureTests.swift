@@ -36,7 +36,7 @@
         inputFileDescriptor: slave, outputFileDescriptor: slave,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
         capabilityProfile: .previewUnicode, environment: [:])
-      try host.enableRawMode()
+      try host.enterSession()
       var bytes = [UInt8](repeating: 0x61, count: 4096)
       while unsafe write(slave, &bytes, bytes.count) > 0 {}
       #expect(errno == EAGAIN || errno == EWOULDBLOCK)
@@ -47,7 +47,7 @@
         _ = try host.present(RasterSurface(size: .init(width: 1, height: 1), lines: ["x"]))
       }
       let start = ContinuousClock.now
-      #expect(throws: TerminalHostError.self) { try host.disableRawMode() }
+      #expect(throws: TerminalHostError.self) { try host.exitSession() }
       #expect(start.duration(to: .now) < .seconds(1))
       var restored = termios()
       #expect(unsafe tcgetattr(slave, &restored) == 0)
@@ -56,7 +56,7 @@
       #expect(restored.c_iflag == original.c_iflag)
       #expect(fcntl(slave, F_GETFL) & O_NONBLOCK == flags & O_NONBLOCK)
       // Idempotent after output timeout; the writer has joined before returning.
-      try host.disableRawMode()
+      try host.exitSession()
     }
 
     enum Control: CaseIterable { case move, clipboard, hover }
@@ -82,14 +82,14 @@
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
         capabilityProfile: .trueColor, environment: [:],
         mouseInputResolution: .preResolved(.cell))
-      try host.enableRawMode()
+      try host.enterSession()
       var bytes = [UInt8](repeating: 0x61, count: 4096)
       while unsafe write(slave, &bytes, bytes.count) > 0 {}
       #expect(errno == EAGAIN || errno == EWOULDBLOCK)
       // Linux may move queued bytes into another kernel buffer after EAGAIN.
       // Freeze output flow so even a small reset remains backpressured.
       #expect(tcflow(slave, TCOOFF) == 0)
-      defer { try? host.disableRawMode() }
+      defer { try? host.exitSession() }
       let surface = RasterSurface(size: .init(width: 1, height: 1), lines: ["x"])
       _ = try host.present(surface)
       let start = ContinuousClock.now
@@ -132,8 +132,8 @@
         inputFileDescriptor: slave, outputFileDescriptor: output,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
         capabilityProfile: .previewUnicode, environment: [:])
-      try host.enableRawMode()
-      defer { try? host.disableRawMode() }
+      try host.enterSession()
+      defer { try? host.exitSession() }
       try #require(fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK) == 0)
       var bytes = [UInt8](repeating: 0, count: 4096)
       while unsafe read(master, &bytes, bytes.count) > 0 {}
@@ -204,12 +204,12 @@
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 80, height: 24), controller: badController,
         capabilityProfile: .previewUnicode, environment: [:])
-      try good.enableRawMode()
-      defer { try? good.disableRawMode() }
+      try good.enterSession()
+      defer { try? good.exitSession() }
       badController.failures.withLock { $0 = (true, true) }
-      #expect(throws: TerminalHostError.self) { try bad.enableRawMode() }
+      #expect(throws: TerminalHostError.self) { try bad.enterSession() }
       badController.failures.withLock { $0 = (false, false) }
-      try bad.disableRawMode()
+      try bad.exitSession()
       #expect(TerminalScreenOwnership.isScreenOwned)
     }
 
@@ -220,14 +220,14 @@
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 80, height: 24), controller: controller,
         capabilityProfile: .previewUnicode, environment: [:])
-      try host.enableRawMode()
+      try host.enterSession()
       controller.failures.withLock { $0 = (true, true) }
-      #expect(throws: TerminalHostError.self) { try host.disableRawMode() }
+      #expect(throws: TerminalHostError.self) { try host.exitSession() }
       #expect(controller.restores.withLock { $0 } == 1)
       controller.failures.withLock { $0 = (false, false) }
-      try host.disableRawMode()
+      try host.exitSession()
       #expect(controller.restores.withLock { $0 } == 2)
-      try host.disableRawMode()
+      try host.exitSession()
       #expect(controller.restores.withLock { $0 } == 2)
     }
   }

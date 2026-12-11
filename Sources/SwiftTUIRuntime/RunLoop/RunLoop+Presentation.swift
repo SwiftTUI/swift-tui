@@ -129,7 +129,7 @@ extension RunLoop {
     else {
       throw HostRoleError.missingTerminalCommandHost
     }
-    try terminalCommandHost.write(output)
+    try terminalCommandHost.writeInvalidatingBaseline(output)
     return metrics(forWrittenOutput: output)
   }
 

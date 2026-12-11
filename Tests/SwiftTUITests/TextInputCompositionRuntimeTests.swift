@@ -451,8 +451,8 @@ private final class CompositionRecordingSurface: TerminalHost {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
@@ -467,7 +467,7 @@ private final class CompositionRecordingSurface: TerminalHost {
     )
   }
 
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 }
 
 private final class CompositionEmptyKeyReader: InputReading {

@@ -338,3 +338,13 @@ SemanticHostFrameDispatchSurface	SemanticFrameDispatchHost	type	internal	all	H6
 SemanticHostFrameDispatchRoot	SemanticFrameDispatchRoot	token	internal	all	H6
 SemanticHostFrameButtonView	SemanticFrameButtonView	type	internal	all	H6
 presentationSurfaceWidth	rasterSurfaceWidth	member	internal	all	H6
+enableRawMode	enterSession	member	public	all	H8
+disableRawMode	exitSession	member	public	all	H8
+rawModeRequested	sessionRequested	member	internal	all	H8
+rawModeSession	sessionState	member	internal	all	H8
+TerminalRawModeSession	TerminalSessionState	type	internal	all	H8
+TerminalRawModeRestorePlan	TerminalSessionRestorePlan	type	internal	all	H8
+Sources/SwiftTUIRuntime/Terminal/TerminalRawModeSession.swift	Sources/SwiftTUIRuntime/Terminal/TerminalSessionState.swift	file	internal	all	H8
+SemanticHostFrameCapabilities	HostFrameOptions	type	public	all	H11
+semanticHostFrameCapabilities	hostFrameOptions	member	spi	all	H11
+write	writeInvalidatingBaseline	member	public	manual	H14

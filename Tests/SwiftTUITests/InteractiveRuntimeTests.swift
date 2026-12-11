@@ -582,8 +582,8 @@ struct InteractiveRuntimeTests {
       capabilityProfile: .previewUnicode
     )
 
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
 
     // Raw mode entered exactly once and its snapshot restored exactly once;
     // what "raw" means bit-for-bit is the platform controller's own
@@ -629,8 +629,8 @@ struct InteractiveRuntimeTests {
       capabilityProfile: .trueColor
     )
 
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
 
     #expect(controller.writes.contains("\u{001B}[?1006h\u{001B}[?1002h"))
     #expect(controller.writes.joined().contains("\u{001B}[?1002l\u{001B}[?1006l"))
@@ -651,13 +651,13 @@ struct InteractiveRuntimeTests {
       lines: ["session"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     _ = try host.present(surface)
-    try host.disableRawMode()
+    try host.exitSession()
 
-    try host.enableRawMode()
+    try host.enterSession()
     let metrics = try host.present(surface)
-    try host.disableRawMode()
+    try host.exitSession()
 
     #expect(metrics.strategy == .fullRepaint)
     #expect(metrics.usedFullRepaint)
@@ -4859,8 +4859,8 @@ private final class RecordingTerminalHost: TerminalHost, LayoutConfigurationHost
     self.presentObserver = presentObserver
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
@@ -4905,7 +4905,7 @@ private final class RecordingTerminalHost: TerminalHost, LayoutConfigurationHost
     return metrics
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
     notifyFrameObservers()
   }
@@ -4957,8 +4957,8 @@ private final class DamageRecordingTerminalHost: TerminalHost,
     self.appearance = appearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
@@ -5085,7 +5085,7 @@ private final class DamageRecordingTerminalHost: TerminalHost,
     return presentedMetrics
   }
 
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 }
 
 private struct DamageRecordingTerminalHostState: Sendable {

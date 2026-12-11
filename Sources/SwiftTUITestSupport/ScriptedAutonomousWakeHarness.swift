@@ -44,8 +44,8 @@ package final class FrameRecordingTerminalHost: TerminalHost {
     self.appearance = appearance
   }
 
-  package func enableRawMode() throws {}
-  package func disableRawMode() throws {}
+  package func enterSession() throws {}
+  package func exitSession() throws {}
   package func clearScreen() throws {}
   package func moveCursor(to _: CellPoint) throws {}
 
@@ -62,7 +62,7 @@ package final class FrameRecordingTerminalHost: TerminalHost {
     )
   }
 
-  package func write(_ output: String) throws {
+  package func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(normalizedNewlines(output))
     notifyFrameObservers()
   }

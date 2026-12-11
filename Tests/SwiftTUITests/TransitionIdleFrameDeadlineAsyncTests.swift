@@ -611,9 +611,9 @@ private final class AsyncIdleHost: TerminalHost {
     }
   }
 
-  nonisolated func enableRawMode() throws {}
-  nonisolated func disableRawMode() throws {}
-  nonisolated func write(_: String) throws {}
+  nonisolated func enterSession() throws {}
+  nonisolated func exitSession() throws {}
+  nonisolated func writeInvalidatingBaseline(_: String) throws {}
   nonisolated func clearScreen() throws {}
   nonisolated func moveCursor(to _: CellPoint) throws {}
 

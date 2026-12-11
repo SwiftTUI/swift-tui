@@ -166,13 +166,13 @@ private final class SoundnessShutdownSurface: TerminalHost {
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {
+  func enterSession() throws {}
+  func exitSession() throws {
     MainActor.assumeIsolated {
       SoundnessProbeConfiguration.recordDeltaCheckpointViolation("shutdown")
     }
   }
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {

@@ -167,6 +167,7 @@ classifications:
     - SwiftTUIRuntime.HostedSurfaceConfirmedSlack
     - SwiftTUIRuntime.HostedSurfaceSizeNegotiation
     - SwiftTUIRuntime.HostedSurfaceSizeNegotiator
+    - SwiftTUIRuntime.HostFrameOptions
     - SwiftTUIRuntime.HostLengthSize
     - SwiftTUIRuntime.HostMetricsProvider
     - SwiftTUIRuntime.HostOutputMetrics
@@ -195,7 +196,6 @@ classifications:
     - SwiftTUIRuntime.SceneDescriptor
     - SwiftTUIRuntime.SceneManifest
     - SwiftTUIRuntime.SemanticFrame
-    - SwiftTUIRuntime.SemanticHostFrameCapabilities
     - SwiftTUIRuntime.SignalReading
     - SwiftTUIPrimitives.RuntimeSignal
     - SwiftTUIRuntime.StateKeyHandler

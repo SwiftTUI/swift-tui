@@ -538,11 +538,11 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
       lifecycleCoordinator.shutdown()
       deactivateTerminalHandoffSession()
       if enteredRawTerminalMode {
-        try? terminalCommandHost?.disableRawMode()
+        try? terminalCommandHost?.exitSession()
       }
     }
     if usesRawTerminalMode {
-      try terminalCommandHost?.enableRawMode()
+      try terminalCommandHost?.enterSession()
       enteredRawTerminalMode = true
       synchronizeInputCapabilities()
       if terminalCommandHost != nil {

@@ -51,15 +51,17 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
     terminal.hostLayoutConfiguration()
   }
 
-  package func enableRawMode() throws {
-    try output?.enableRawMode()
+  package func enterSession() throws {
+    try output?.enterSession()
     if isReading { try emit("Sequential terminal reader. Type help then Enter for commands.") }
   }
-  package func disableRawMode() throws {
+  package func exitSession() throws {
     commands.editor = nil
-    try output?.disableRawMode()
+    try output?.exitSession()
   }
-  package func write(_ text: String) throws { if !isReading { try output?.write(text) } }
+  package func writeInvalidatingBaseline(_ text: String) throws {
+    if !isReading { try output?.writeInvalidatingBaseline(text) }
+  }
   package func clearScreen() throws { if !isReading { try output?.clearScreen() } }
   package func moveCursor(to point: CellPoint) throws {
     if !isReading { try output?.moveCursor(to: point) }
@@ -91,12 +93,12 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
       if let host = terminal as? POSIXTerminalHost {
         try host.setReaderMode(enabled)
       } else {
-        try output?.disableRawMode()
-        if !enabled { try output?.enableRawMode() }
+        try output?.exitSession()
+        if !enabled { try output?.enterSession() }
       }
     #else
-      try output?.disableRawMode()
-      if !enabled { try output?.enableRawMode() }
+      try output?.exitSession()
+      if !enabled { try output?.enterSession() }
     #endif
     isReading = enabled
     if enabled {
@@ -164,7 +166,7 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
 
   package func flushNotices() throws {
     guard !queuedNotices.isEmpty else { return }
-    try output?.write("\r\n")
+    try output?.writeInvalidatingBaseline("\r\n")
     for notice in queuedNotices { try emit(notice) }
     queuedNotices.removeAll(keepingCapacity: true)
     try prompt()
@@ -176,11 +178,12 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
       if scalar == "\n" { message += "\r" }
       message.unicodeScalars.append(scalar)
     }
-    try output?.write(message + "\r\n")
+    try output?.writeInvalidatingBaseline(message + "\r\n")
   }
-  package func echo(_ text: String) throws { try output?.write(text) }
+  package func echo(_ text: String) throws { try output?.writeInvalidatingBaseline(text) }
   package func prompt() throws {
-    try output?.write(commands.protectsInput ? "Protected command: " : "Command: ")
+    try output?.writeInvalidatingBaseline(
+      commands.protectsInput ? "Protected command: " : "Command: ")
   }
 
   @MainActor @discardableResult

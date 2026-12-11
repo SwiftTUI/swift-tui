@@ -2156,11 +2156,11 @@ private final class FallbackPresentationHost: TerminalHost {
     )
   }
 
-  func enableRawMode() throws {}
+  func enterSession() throws {}
 
-  func disableRawMode() throws {}
+  func exitSession() throws {}
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     writes.append(output)
   }
 

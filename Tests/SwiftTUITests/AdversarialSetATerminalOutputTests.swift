@@ -361,7 +361,7 @@ import Testing
       let raster = RasterSurface(size: .init(width: 3, height: 1), lines: ["ABC"])
       _ = try host.present(raster)
       try host.drainPendingPresentation()
-      try host.write("\u{1B}[1;1HXXX")
+      try host.writeInvalidatingBaseline("\u{1B}[1;1HXXX")
       let repaired = try host.present(raster, damage: .init(dirtyRows: []))
       try host.drainPendingPresentation()
       #expect(repaired.usedFullRepaint)

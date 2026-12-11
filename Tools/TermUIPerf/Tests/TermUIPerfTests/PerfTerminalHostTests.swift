@@ -111,7 +111,7 @@ struct PerfTerminalHostTests {
         rasterDamage: damage
       ))
 
-    #expect(host.semanticHostFrameCapabilities == [.rasterDamage])
+    #expect(host.hostFrameOptions == [.rasterDamage])
     #expect(metrics.strategy == .incremental)
     #expect(metrics.linesTouched == 2)
     #expect(metrics.cellsChanged == 8)

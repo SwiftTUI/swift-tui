@@ -149,7 +149,7 @@ public struct HostOutputMetrics: Equatable, Sendable {
 ///
 /// Metrics providers can be terminal devices, web transports, native raster
 /// hosts, or pure semantic-frame consumers. This role intentionally excludes
-/// terminal raw-mode and byte-writing obligations.
+/// terminal session and byte-writing obligations.
 public protocol HostMetricsProvider: AnyObject {
   var surfaceSize: CellSize { get }
   var capabilityProfile: TerminalCapabilityProfile { get }
@@ -164,9 +164,14 @@ public protocol HostMetricsProvider: AnyObject {
 
 /// Terminal-control role for hosts that emit terminal bytes.
 public protocol TerminalCommandHost: AnyObject {
-  func enableRawMode() throws
-  func disableRawMode() throws
-  func write(_ output: String) throws
+  /// Takes the terminal for an interactive session: raw mode, the alternate
+  /// screen, mouse reports, bracketed paste and the keyboard protocol.
+  func enterSession() throws
+  /// Gives the terminal back in the state that ``enterSession()`` found.
+  func exitSession() throws
+  /// Writes bytes that no frame planned. The host then no longer knows what
+  /// the screen shows, so it writes the next frame in full.
+  func writeInvalidatingBaseline(_ output: String) throws
   func clearScreen() throws
   func moveCursor(to point: CellPoint) throws
   func setPointerHoverEnabled(_ enabled: Bool) throws
@@ -196,8 +201,8 @@ package protocol DamageAwareHost: RasterHost {
   ) throws -> HostOutputMetrics
 }
 
-/// Capabilities requested by a host that consumes semantic frames.
-public struct SemanticHostFrameCapabilities: OptionSet, Sendable {
+/// The parts of a semantic frame that a host asks for.
+public struct HostFrameOptions: OptionSet, Sendable {
   public let rawValue: UInt8
 
   public init(rawValue: UInt8) {
@@ -219,7 +224,7 @@ public struct SemanticHostFrameCapabilities: OptionSet, Sendable {
   /// The host consumes focus regions or focused identity.
   public static let focusRouting = Self(rawValue: 1 << 4)
 
-  /// Default capability set for current semantic frame consumers.
+  /// The default options of a host that consumes semantic frames.
   public static let standard: Self = [
     .rasterDamage,
     .accessibilityTree,
@@ -271,14 +276,14 @@ public struct SemanticFrame: Equatable, Sendable {
 public protocol SemanticFrameHost:
   HostMetricsProvider
 {
-  var semanticHostFrameCapabilities: SemanticHostFrameCapabilities { get }
+  var hostFrameOptions: HostFrameOptions { get }
 
   @discardableResult
   func present(_ frame: SemanticFrame) throws -> HostOutputMetrics
 }
 
 extension SemanticFrameHost {
-  public var semanticHostFrameCapabilities: SemanticHostFrameCapabilities {
+  public var hostFrameOptions: HostFrameOptions {
     .standard
   }
 }
@@ -346,7 +351,7 @@ extension TerminalHost {
     try moveCursor(to: origin)
 
     for writeStep in writeSteps {
-      try write(writeStep)
+      try writeInvalidatingBaseline(writeStep)
     }
     return metrics
   }

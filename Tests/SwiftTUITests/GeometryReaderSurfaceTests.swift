@@ -529,8 +529,8 @@ private final class GeometryReaderAutonomousTaskTerminalHost: TerminalHost {
     self.conditionSignal = conditionSignal
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
@@ -554,7 +554,7 @@ private final class GeometryReaderAutonomousTaskTerminalHost: TerminalHost {
     )
   }
 
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   private static func counterValue(in surface: RasterSurface) -> Int? {
     for line in surface.lines {

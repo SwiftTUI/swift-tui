@@ -84,9 +84,9 @@ import SwiftTUICore
       self.onPresent = onPresent
     }
 
-    public func enableRawMode() throws {}
-    public func disableRawMode() throws {}
-    public func write(_: String) throws {}
+    public func enterSession() throws {}
+    public func exitSession() throws {}
+    public func writeInvalidatingBaseline(_: String) throws {}
     public func clearScreen() throws {}
     public func moveCursor(to _: CellPoint) throws {}
     public func setPointerHoverEnabled(_: Bool) throws {}

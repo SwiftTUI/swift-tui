@@ -19,20 +19,20 @@
         capabilityProfile: .trueColor, environment: [:])
       defer {
         controller.clearErrors()
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
         do { try sink.close() } catch { Issue.record("fixture descriptor close failed: \(error)") }
       }
       host.readerMode = [59, 60, 62, 64, 67].contains(id)
       switch id {
       case 51:
         controller.state.withLock { $0.tty = false }
-        #expect(throws: TerminalHostError.self) { try host.enableRawMode() }
+        #expect(throws: TerminalHostError.self) { try host.enterSession() }
         #expect(controller.snapshot.enters == 0)
         #expect(controller.snapshot.restores == 0)
         controller.state.withLock { $0.tty = true }
       case 52:
         controller.state.withLock { $0.enterErrors = 1 }
-        #expect(throws: SetETerminalError.entry) { try host.enableRawMode() }
+        #expect(throws: SetETerminalError.entry) { try host.enterSession() }
         #expect(controller.snapshot.enters == 1)
         #expect(controller.snapshot.restores == 0)
       case 53...60:
@@ -49,50 +49,50 @@
         default: command = TerminalEscapeSequences.enableBracketedPaste
         }
         controller.failWrite(command)
-        #expect(throws: SetETerminalError.write) { try host.enableRawMode() }
+        #expect(throws: SetETerminalError.write) { try host.enterSession() }
         #expect(controller.snapshot.enters == 1)
         #expect(controller.snapshot.restores == 1)
         let reset = try #require(controller.snapshot.writes.last)
         #expect(reset.contains(TerminalEscapeSequences.disableBracketedPaste))
         #expect(reset.contains(TerminalEscapeSequences.showCursor))
         #expect(reset.contains(TerminalEscapeSequences.exitAlternateScreen) == !host.readerMode)
-        try host.disableRawMode()
+        try host.exitSession()
         #expect(controller.snapshot.restores == 1)
       case 61, 62:
-        try host.enableRawMode()
+        try host.enterSession()
         controller.state.withLock { $0.restoreErrors = 1 }
-        #expect(throws: SetETerminalError.restore) { try host.disableRawMode() }
-        try host.enableRawMode()
+        #expect(throws: SetETerminalError.restore) { try host.exitSession() }
+        try host.enterSession()
         #expect(controller.snapshot.enters == 1)
-        try host.disableRawMode()
+        try host.exitSession()
         #expect(controller.snapshot.restores == 2)
       case 63, 64:
-        try host.enableRawMode()
+        try host.enterSession()
         controller.failWrite(TerminalEscapeSequences.disableBracketedPaste)
-        #expect(throws: SetETerminalError.write) { try host.disableRawMode() }
+        #expect(throws: SetETerminalError.write) { try host.exitSession() }
         #expect(controller.snapshot.restores == 1)
         let count = controller.snapshot.writes.count
-        try host.disableRawMode()
+        try host.exitSession()
         #expect(controller.snapshot.writes.count == count)
         #expect(controller.snapshot.restores == 1)
       case 65:
-        try host.enableRawMode()
+        try host.enterSession()
         controller.failWrite(TerminalEscapeSequences.disableBracketedPaste)
         controller.state.withLock { $0.restoreErrors = 1 }
-        #expect(throws: SetETerminalError.restore) { try host.disableRawMode() }
-        try host.disableRawMode()
+        #expect(throws: SetETerminalError.restore) { try host.exitSession() }
+        try host.exitSession()
         #expect(controller.snapshot.restores == 2)
       case 66, 67:
-        try host.enableRawMode()
+        try host.enterSession()
         let writes = controller.snapshot.writes.count
-        try host.enableRawMode()
+        try host.enterSession()
         #expect(controller.snapshot.enters == 1)
         #expect(controller.snapshot.writes.count == writes)
-        try host.disableRawMode()
-        try host.disableRawMode()
+        try host.exitSession()
+        try host.exitSession()
         #expect(controller.snapshot.restores == 1)
       case 68:
-        try host.enableRawMode()
+        try host.enterSession()
         controller.state.withLock { $0.restoreErrors = 1 }
         #expect(throws: SetETerminalError.restore) { try host.setReaderMode(true) }
         #expect(!host.readerMode)
@@ -103,7 +103,7 @@
         try host.setReaderMode(true)
         #expect(controller.snapshot.enters == 2)
       case 69:
-        try host.enableRawMode()
+        try host.enterSession()
         let command = TerminalEscapeSequences.enableMouseReporting(
           mouseCoordinateMode: .cells, hoverEnabled: true)
         controller.failWrite(command)
@@ -114,16 +114,16 @@
         try host.setPointerHoverEnabled(true)
         #expect(controller.snapshot.writes.count == beforeRetry + 1)
       default:
-        try host.disableRawMode()
+        try host.exitSession()
         #expect(controller.snapshot.enters == 0)
         #expect(controller.snapshot.restores == 0)
         #expect(controller.snapshot.writes.isEmpty)
       }
       controller.clearErrors()
-      try host.disableRawMode()
+      try host.exitSession()
       let before = controller.snapshot
-      try host.enableRawMode()
-      try host.disableRawMode()
+      try host.enterSession()
+      try host.exitSession()
       #expect(controller.snapshot.enters == before.enters + 1)
       #expect(controller.snapshot.restores == before.restores + 1)
     }

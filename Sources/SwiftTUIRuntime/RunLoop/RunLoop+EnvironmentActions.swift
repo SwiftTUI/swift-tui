@@ -157,7 +157,7 @@ extension RunLoop {
 
     try await inputSuspender.withInputSuspended {
       do {
-        try terminalHost.disableRawMode()
+        try terminalHost.exitSession()
       } catch let disableError {
         do {
           try restoreTerminalAfterHandoff(
@@ -215,7 +215,7 @@ extension RunLoop {
     guard activeTerminalHandoffSessionGeneration == sessionGeneration else {
       throw TerminalHandoffError.unavailable
     }
-    try terminalHost.enableRawMode()
+    try terminalHost.enterSession()
     synchronizeInputCapabilities()
 
     // The external operation owned the primary screen and may have changed

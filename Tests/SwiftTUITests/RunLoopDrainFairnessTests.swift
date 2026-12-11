@@ -171,7 +171,7 @@ struct RunLoopDrainFairnessTests {
     #expect(harness.runLoop.lifecycleCoordinator.refusedStartsAfterShutdownCount == 1)
     #expect(harness.runLoop.lifecycleCoordinator.taskStartSkipCount == 0)
     #expect(harness.runLoop.lifecycleCoordinator.activeTaskCount == 0)
-    if !synchronous { #expect(harness.surface.rawModeEvents == ["enable", "disable"]) }
+    if !synchronous { #expect(harness.surface.sessionEvents == ["enter", "exit"]) }
     try await waitUntil { harness.producer.finished }
     #expect(harness.state.state.tick == harness.inputTick)
   }
@@ -395,7 +395,7 @@ struct RunLoopDrainFairnessTests {
     #expect(harness.producer.answeredInputFrames == 1)
     #expect(harness.producer.isActive)
     #expect(harness.scheduler.hasPendingFrame(at: .now()))
-    #expect(harness.surface.rawModeEvents == ["enable", "disable"])
+    #expect(harness.surface.sessionEvents == ["enter", "exit"])
     #expect(!harness.runLoop.isSessionActive)
   }
 
@@ -555,7 +555,7 @@ struct RunLoopDrainFairnessTests {
       #expect(harness.producer.committedFrames == 1)
       #expect(harness.producer.answeredInputFrames == 1)
       #expect(harness.producer.isActive)
-      #expect(harness.surface.rawModeEvents == ["enable", "disable"])
+      #expect(harness.surface.sessionEvents == ["enter", "exit"])
     } catch {
       workerGate.release()
       await workerTask.value
@@ -797,7 +797,7 @@ struct RunLoopDrainFairnessTests {
     #expect(harness.runLoop.lifecycleCoordinator.disappearHandlerSkipCount == 0)
     #expect(harness.runLoop.lifecycleCoordinator.changeHandlerSkipCount == 0)
     #expect(harness.runLoop.lifecycleCoordinator.activeTaskCount == 0)
-    #expect(harness.surface.rawModeEvents == ["enable", "disable"])
+    #expect(harness.surface.sessionEvents == ["enter", "exit"])
   }
 }
 
@@ -1093,13 +1093,13 @@ private final class CooperativeExitSurface: TerminalHost {
   let appearance = TerminalAppearance.fallback
   private(set) var frames: [String] = []
   private(set) var frameSizes: [CellSize] = []
-  private(set) var rawModeEvents: [String] = []
+  private(set) var sessionEvents: [String] = []
 
-  func enableRawMode() throws { rawModeEvents.append("enable") }
-  func disableRawMode() throws { rawModeEvents.append("disable") }
+  func enterSession() throws { sessionEvents.append("enter") }
+  func exitSession() throws { sessionEvents.append("exit") }
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   func lastFrameContainsLine(_ line: String) -> Bool {
     guard let frame = frames.last else { return false }

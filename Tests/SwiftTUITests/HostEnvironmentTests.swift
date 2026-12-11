@@ -255,9 +255,9 @@ private final class StatedTerminal: TerminalHost {
     self.pointerInputCapabilities = pointerInputCapabilities
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws { self.output += output }
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws { self.output += output }
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 }

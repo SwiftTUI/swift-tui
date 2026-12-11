@@ -681,14 +681,14 @@ private final class PipelineContractSemanticSurface:
   let surfaceSize = CellSize(width: 24, height: 6)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
-  let semanticHostFrameCapabilities: SemanticHostFrameCapabilities = .standard
+  let hostFrameOptions: HostFrameOptions = .standard
   private(set) var semanticFrames: [SemanticFrame] = []
   private(set) var rasterOnlyPresentations = 0
   private(set) var rasterDamagePresentations = 0
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 

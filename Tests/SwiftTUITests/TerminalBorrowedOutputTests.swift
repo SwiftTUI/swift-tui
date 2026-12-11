@@ -365,8 +365,8 @@
         inputFileDescriptor: transport.output, outputFileDescriptor: transport.output,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
         capabilityProfile: .previewUnicode, environment: [:])
-      try host.enableRawMode()
-      try host.disableRawMode()
+      try host.enterSession()
+      try host.exitSession()
       #expect(fcntl(transport.output, F_GETNOSIGPIPE) == initialPolicy)
     }
 

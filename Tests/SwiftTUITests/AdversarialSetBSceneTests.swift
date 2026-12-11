@@ -230,13 +230,13 @@ struct AdversarialSetBSceneTests {
       consumer.cancel()
       endpoint.stop()
     }
-    try endpoint.host.enableRawMode()
+    try endpoint.host.enterSession()
     reader.send(.key(KeyPress(.character("a"))))
     await received.updates.wait(until: { !received.events.isEmpty })
     try #require(received.keys == [KeyPress(.character("a"))], "\(received.events)")
     try endpoint.setTerminalAttached(false)
     #expect(!endpoint.host.terminalIsAttached)
-    #expect(terminal.rawModeEvents == ["enable", "disable"], "\(terminal.rawModeEvents)")
+    #expect(terminal.sessionEvents == ["enter", "exit"], "\(terminal.sessionEvents)")
     terminal.failsNextEnable = true
     #expect(throws: SetBTerminalFailure.self) {
       try endpoint.setTerminalAttached(true)
@@ -280,7 +280,7 @@ struct AdversarialSetBSceneTests {
     #expect(terminal.frames.first?.contains("first frame") == true, "\(terminal.frames)")
     #expect(recorder.results == [true, true])
     #expect(recorder.requests == [.programmatic], "\(recorder.requests)")
-    #expect(terminal.rawModeEvents == ["enable", "disable"], "\(terminal.rawModeEvents)")
+    #expect(terminal.sessionEvents == ["enter", "exit"], "\(terminal.sessionEvents)")
   }
 }
 
@@ -489,23 +489,23 @@ private final class SetBSharedTerminal: TerminalHost {
   let appearance = TerminalAppearance.fallback
   var failsNextEnable = false
   private(set) var frames: [String] = []
-  private(set) var rawModeEvents: [String] = []
+  private(set) var sessionEvents: [String] = []
 
-  func enableRawMode() throws {
-    rawModeEvents.append("enable")
+  func enterSession() throws {
+    sessionEvents.append("enter")
     if failsNextEnable {
       failsNextEnable = false
       throw SetBTerminalFailure()
     }
   }
 
-  func disableRawMode() throws {
-    rawModeEvents.append("disable")
+  func exitSession() throws {
+    sessionEvents.append("exit")
   }
 
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   @discardableResult
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {

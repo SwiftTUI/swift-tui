@@ -86,8 +86,8 @@ struct TerminalGraphicsProtocolTests {
       capabilityProfile: .trueColor, environment: ["TERM": "unknown"])
     host.inputSuspensionGate = gate
     let surface = TerminalReaderHost(terminal: host, enabled: true)
-    try surface.enableRawMode()
-    defer { try? surface.disableRawMode() }
+    try surface.enterSession()
+    defer { try? surface.exitSession() }
     try surface.setReading(false)
     #expect(gate.replayed == Array("a\u{1B}]10;rgb:f/f/f\u{7}bc".utf8))
 
@@ -118,8 +118,8 @@ struct TerminalGraphicsProtocolTests {
     let surface = TerminalReaderHost(terminal: host, enabled: true)
     let source = ReaderCapabilitySpy()
     let input = TerminalReaderInput(source: source, host: surface)
-    try surface.enableRawMode()
-    defer { try? surface.disableRawMode() }
+    try surface.enterSession()
+    defer { try? surface.exitSession() }
     input.updateInputCapabilities(surface.resolvedInputCapabilities)
     #expect(source.capabilities.mouseCoordinateMode == .disabled)
     reads.withLock { $0.removeAll() }
@@ -195,7 +195,7 @@ struct TerminalGraphicsProtocolTests {
       environment: ["TERM": "unknown"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
 
     #expect(
       host.pointerInputCapabilities.precision
@@ -205,7 +205,7 @@ struct TerminalGraphicsProtocolTests {
         )
     )
 
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?1016$p"))
@@ -228,7 +228,7 @@ struct TerminalGraphicsProtocolTests {
       environment: ["TERM": "xterm-kitty"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(
       host.pointerInputCapabilities.precision
         == .subCell(
@@ -236,7 +236,7 @@ struct TerminalGraphicsProtocolTests {
           metrics: CellPixelMetrics(width: 8, height: 16, source: .reported)
         )
     )
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?1016$p"))
@@ -259,10 +259,10 @@ struct TerminalGraphicsProtocolTests {
       mouseInputResolution: .automatic(.liveProbeOnly)
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
     #expect(host.pointerInputCapabilities.supportsHover)
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?1016$p"))
@@ -285,9 +285,9 @@ struct TerminalGraphicsProtocolTests {
       environment: ["TERM": "xterm-kitty"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
-    try host.disableRawMode()
+    try host.exitSession()
 
     #expect(!controller.writes.joined().contains("\u{001B}[?1016h"))
   }
@@ -308,10 +308,10 @@ struct TerminalGraphicsProtocolTests {
       mouseInputResolution: .preResolved(.cell)
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
     #expect(host.pointerInputCapabilities.supportsHover)
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(!output.contains("\u{001B}[?1016$p"))
@@ -335,12 +335,12 @@ struct TerminalGraphicsProtocolTests {
       mouseInputResolution: .preResolved(.sgrPixels(metrics: metrics))
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(
       host.pointerInputCapabilities.precision
         == .subCell(source: .terminalPixels, metrics: metrics)
     )
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(!output.contains("\u{001B}[?1016$p"))
@@ -364,10 +364,10 @@ struct TerminalGraphicsProtocolTests {
     )
 
     try host.setPointerHoverEnabled(true)
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
     #expect(!host.pointerInputCapabilities.supportsHover)
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(!output.contains("\u{001B}[?1016$p"))
@@ -393,9 +393,9 @@ struct TerminalGraphicsProtocolTests {
       ]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
-    try host.disableRawMode()
+    try host.exitSession()
 
     #expect(!controller.writes.joined().contains("\u{001B}[?1016h"))
   }
@@ -411,8 +411,8 @@ struct TerminalGraphicsProtocolTests {
       capabilityProfile: .trueColor
     )
 
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
     #expect(!controller.writes.joined().contains("1003"))
 
     let hoverController = GraphicsProtocolMockTerminalController(isTTY: true)
@@ -424,8 +424,8 @@ struct TerminalGraphicsProtocolTests {
       capabilityProfile: .trueColor
     )
     try hoverHost.setPointerHoverEnabled(true)
-    try hoverHost.enableRawMode()
-    try hoverHost.disableRawMode()
+    try hoverHost.enterSession()
+    try hoverHost.exitSession()
 
     let output = hoverController.writes.joined()
     #expect(output.contains("\u{001B}[?1006h\u{001B}[?1002h\u{001B}[?1003h"))
@@ -443,10 +443,10 @@ struct TerminalGraphicsProtocolTests {
       capabilityProfile: .trueColor
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     try host.setPointerHoverEnabled(true)
     try host.setPointerHoverEnabled(false)
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?1006h\u{001B}[?1002h\u{001B}[?1003h"))
@@ -472,8 +472,8 @@ struct TerminalGraphicsProtocolTests {
       pointerPrecisionPolicy: .forceTerminalPixels
     )
 
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
 
     #expect(controller.writes.joined().contains("\u{001B}[?1016h"))
   }

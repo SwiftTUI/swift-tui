@@ -56,9 +56,9 @@ public final class PerfTerminalHost: TerminalHost {
     self.pointerInputCapabilities = pointerInputCapabilities
   }
 
-  public func enableRawMode() throws {}
-  public func disableRawMode() throws {}
-  public func write(_: String) throws {}
+  public func enterSession() throws {}
+  public func exitSession() throws {}
+  public func writeInvalidatingBaseline(_: String) throws {}
   public func clearScreen() throws {}
   public func moveCursor(to _: CellPoint) throws {}
   public func setPointerHoverEnabled(_: Bool) throws {}
@@ -138,7 +138,7 @@ public final class PerfTerminalHost: TerminalHost {
 
 @_spi(Runners)
 extension PerfTerminalHost: SemanticFrameHost {
-  public var semanticHostFrameCapabilities: SemanticHostFrameCapabilities { [.rasterDamage] }
+  public var hostFrameOptions: HostFrameOptions { [.rasterDamage] }
 
   @discardableResult
   public func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {

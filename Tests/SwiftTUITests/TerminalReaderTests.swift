@@ -482,9 +482,9 @@ private final class ReaderRecordingHost: TerminalHost, ClipboardWritingHost,
     copied = text
     return true
   }
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ text: String) throws { output += text }
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ text: String) throws { output += text }
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {

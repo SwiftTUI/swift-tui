@@ -82,8 +82,8 @@ struct AdversarialSetBTerminalOutputTests {
   @Test func setB283HoverModeToggleKeepsTheWrittenBaseline() throws {
     let controller = SetBRecordingController(isTTY: true)
     let host = makeHost(controller, profile: .trueColor)
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     _ = try host.present(surface(["alpha", "beta"], width: 8, height: 2))
     try host.drainPendingPresentation()
     try host.setPointerHoverEnabled(true)
@@ -100,13 +100,13 @@ struct AdversarialSetBTerminalOutputTests {
   @Test func setB284HoverReportingSurvivesARawModeRoundTrip() throws {
     let controller = SetBRecordingController(isTTY: true)
     let host = makeHost(controller, profile: .trueColor)
-    try host.enableRawMode()
+    try host.enterSession()
     try host.setPointerHoverEnabled(true)
     try #require(controller.writes.joined().contains("\u{1B}[?1003h"))
-    try host.disableRawMode()
+    try host.exitSession()
     let before = controller.writes.count
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     let reenabled = controller.writes.dropFirst(before).joined()
     #expect(reenabled.contains("\u{1B}[?1006h"), "\(reenabled.debugDescription)")
     do {

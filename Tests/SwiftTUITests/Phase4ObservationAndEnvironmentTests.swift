@@ -1831,9 +1831,9 @@ private final class Phase4RecordingTerminalHost: TerminalHost {
   private(set) var frames: [String] = []
   private var lastPresentedSurface: RasterSurface?
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
@@ -1888,9 +1888,9 @@ private final class Phase4MutableAppearanceTerminalHost: TerminalHost {
     self.nextAppearance = nextAppearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 

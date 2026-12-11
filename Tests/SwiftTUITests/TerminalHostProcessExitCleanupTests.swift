@@ -34,7 +34,7 @@
         fallbackSize: .init(width: 80, height: 24), controller: controller,
         capabilityProfile: .trueColor)
       host.readerMode = reader
-      #expect(throws: CleanupWriteError.self) { try host.enableRawMode() }
+      #expect(throws: CleanupWriteError.self) { try host.enterSession() }
       #expect(controller.restores.value == 1)
       let immediate = controller.writes.value.joined()
       if !failCleanup {
@@ -71,7 +71,7 @@
         outputFileDescriptor: outputPipe.writeEnd, fallbackSize: .init(width: 80, height: 24),
         controller: ProcessExitCleanupController(), capabilityProfile: .trueColor)
       host.readerMode = true
-      try host.enableRawMode()
+      try host.enterSession()
       TerminalProcessExitCleanupRegistry.runForTesting()
       closeFileDescriptor(&outputPipe.writeEnd)
       #expect(try readUTF8(from: outputPipe.readEnd) == "\u{001B}[?2004l\u{001B}[?25h\u{001B}[0m")
@@ -95,12 +95,12 @@
         capabilityProfile: .trueColor
       )
 
-      try host.enableRawMode()
+      try host.enterSession()
       // Leave raw mode before the pipes close: an enabled host keeps its
       // screen-ownership entry, whose captured pipe identity a later test's
       // pipe can reuse (macOS recycles pipe objects), refusing its writes.
       defer {
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
 
       TerminalProcessExitCleanupRegistry.runForTesting()
@@ -133,12 +133,12 @@
         pointerPrecisionPolicy: .forceTerminalPixels
       )
 
-      try host.enableRawMode()
+      try host.enterSession()
       // Leave raw mode before the pipes close: an enabled host keeps its
       // screen-ownership entry, whose captured pipe identity a later test's
       // pipe can reuse (macOS recycles pipe objects), refusing its writes.
       defer {
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
 
       TerminalProcessExitCleanupRegistry.runForTesting()
@@ -170,12 +170,12 @@
         capabilityProfile: .trueColor
       )
 
-      try host.enableRawMode()
+      try host.enterSession()
       // Leave raw mode before the pipes close: an enabled host keeps its
       // screen-ownership entry, whose captured pipe identity a later test's
       // pipe can reuse (macOS recycles pipe objects), refusing its writes.
       defer {
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
       try host.setPointerHoverEnabled(true)
 
@@ -208,8 +208,8 @@
         capabilityProfile: .trueColor
       )
 
-      try host.enableRawMode()
-      try host.disableRawMode()
+      try host.enterSession()
+      try host.exitSession()
 
       TerminalProcessExitCleanupRegistry.runForTesting()
       closeFileDescriptor(&outputPipe.writeEnd)

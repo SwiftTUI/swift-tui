@@ -824,11 +824,11 @@ private final class DepthTerminalSurface: TerminalHost {
   let appearance = TerminalAppearance.fallback
   var surface: RasterSurface?
   init(size: CellSize) { surfaceSize = size }
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     self.surface = surface
     return .init(

@@ -33,7 +33,7 @@
         capabilityProfile: .trueColor, environment: [:])
       defer {
         controller.clearErrors()
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
         do { try sink.close() } catch { Issue.record("fixture descriptor close failed: \(error)") }
       }
       host.readerMode = id == 135
@@ -49,11 +49,11 @@
         }
       }
       if id == 131 {
-        #expect(throws: SetERawError.write) { try host.enableRawMode() }
+        #expect(throws: SetERawError.write) { try host.enterSession() }
         #expect(controller.snapshot.enters == 1)
         #expect(controller.snapshot.restores == 1)
         controller.clearErrors()
-        try host.enableRawMode()
+        try host.enterSession()
         // STUI-1300 (repaired): a failed entry always clears the session.
         #expect(controller.snapshot.enters == 2, "the retry performed no raw-mode entry")
         return
@@ -105,14 +105,14 @@
             inputFileDescriptor: slave, outputFileDescriptor: slave,
             fallbackSize: .init(width: 20, height: 4), capabilityProfile: .trueColor,
             environment: ["SWIFTTUI_KITTY_KEYBOARD": "0"])
-          try host.enableRawMode()
+          try host.enterSession()
           var raw = termios()
           try #require(unsafe tcgetattr(slave, &raw) == 0)
           #expect(raw.c_lflag & tcflag_t(ICANON | ECHO) == 0)
           let rawControls = setEControlCharacters(raw)
           #expect(rawControls.vmin == 1)
           #expect(rawControls.vtime == 0)
-          try host.disableRawMode()
+          try host.exitSession()
           var restored = termios()
           try #require(unsafe tcgetattr(slave, &restored) == 0)
           // PENDIN is kernel-maintained state (termios(4)): the line
@@ -147,7 +147,7 @@
             inputFileDescriptor: input[0], outputFileDescriptor: output[1],
             fallbackSize: .init(width: 20, height: 4), capabilityProfile: .trueColor,
             environment: ["SWIFTTUI_KITTY_KEYBOARD": "0"])
-          #expect(throws: TerminalHostError.self) { try host.enableRawMode() }
+          #expect(throws: TerminalHostError.self) { try host.enterSession() }
           var byte: UInt8 = 0
           let count = unsafe read(output[0], &byte, 1)
           #expect(count == -1 && (errno == EAGAIN || errno == EWOULDBLOCK))
@@ -175,15 +175,15 @@
         capabilityProfile: .trueColor, environment: [:])
       defer {
         controller.clearErrors()
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
       controller.failWrite(TerminalEscapeSequences.enterAlternateScreen)
       controller.failWrite(TerminalEscapeSequences.exitAlternateScreen)
-      #expect(throws: SetERawError.write) { try host.enableRawMode() }
+      #expect(throws: SetERawError.write) { try host.enterSession() }
       controller.clearErrors()
-      try host.enableRawMode()
+      try host.enterSession()
       #expect(controller.snapshot.enters == 2, "the retry performed no raw-mode entry")
-      try host.disableRawMode()
+      try host.exitSession()
       TerminalProcessExitCleanupRegistry.runForTesting()
       var byte: UInt8 = 0
       let count = unsafe read(output[0], &byte, 1)
@@ -202,17 +202,17 @@
         capabilityProfile: .trueColor, environment: [:])
       defer {
         controller.clearErrors()
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
         do { try sink.close() } catch { Issue.record("fixture descriptor close failed: \(error)") }
       }
       controller.failWrite(TerminalEscapeSequences.enterAlternateScreen)
       controller.state.withLock { $0.restoreErrors = 1 }
-      #expect(throws: SetERawError.write) { try host.enableRawMode() }
+      #expect(throws: SetERawError.write) { try host.enterSession() }
       #expect(controller.snapshot.restoredEntries == [1])
       controller.clearErrors()
-      try host.enableRawMode()
+      try host.enterSession()
       #expect(controller.snapshot.enters == 2, "the retry performed no raw-mode entry")
-      try host.disableRawMode()
+      try host.exitSession()
       #expect(
         controller.snapshot.restoredEntries == [1, 1],
         "leaving raw mode restored the snapshot captured while raw")

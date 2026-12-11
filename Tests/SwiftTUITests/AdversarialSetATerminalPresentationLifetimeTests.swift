@@ -23,7 +23,7 @@
       try presentAndDrain(original, host)
       controller.enqueue(.init(failure: .terminal(EIO), prefixCount: 9))
       #expect(throws: TerminalHostError.failedToWrite(errno: EIO)) {
-        try host.write("\u{1B}[1;1HXXXX")
+        try host.writeInvalidatingBaseline("\u{1B}[1;1HXXXX")
       }
       #expect(controller.writes.last == "\u{1B}[1;1HXXX")
       let recovered = try host.present(original, damage: .init(dirtyRows: []))
@@ -236,7 +236,7 @@
       try await waitForBlockedWrite(gate)
       _ = try host.present(surface("BBBB"))
       gate.release()
-      try host.write("DIRECT")
+      try host.writeInvalidatingBaseline("DIRECT")
       #expect(
         controller.writes == [
           "\u{1B}[2J\u{1B}[1;1HAAAA", "\u{1B}[1;1HBBBB", "DIRECT",

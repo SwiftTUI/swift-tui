@@ -12,7 +12,7 @@ import SwiftTUICore
 
 // Positive host test, not "not WASI" (Stage 3.5 of the Windows plan).
 #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(ucrt)
-  struct TerminalRawModeRestorePlan {
+  struct TerminalSessionRestorePlan {
     var readerMode = false
     var savedSnapshot: TerminalModeSnapshot?
     var mouseCoordinateMode: MouseCoordinateMode
@@ -29,7 +29,7 @@ import SwiftTUICore
     }
   }
 
-  struct TerminalRawModeSession {
+  struct TerminalSessionState {
     var crashResetChanged: (([UInt8]) -> Void)?
     var readerMode = false
     private var savedSnapshot: TerminalModeSnapshot?
@@ -68,7 +68,7 @@ import SwiftTUICore
       owedProcessExitCleanupToken = nil
     }
 
-    mutating func deactivate() -> TerminalRawModeRestorePlan {
+    mutating func deactivate() -> TerminalSessionRestorePlan {
       unregisterProcessExitCleanup()
       let plan = restorePlan
       crashResetChanged?([])
@@ -94,8 +94,8 @@ import SwiftTUICore
       reset()
     }
 
-    var restorePlan: TerminalRawModeRestorePlan {
-      TerminalRawModeRestorePlan(
+    var restorePlan: TerminalSessionRestorePlan {
+      TerminalSessionRestorePlan(
         readerMode: readerMode,
         savedSnapshot: savedSnapshot,
         mouseCoordinateMode: mouseCoordinateMode,

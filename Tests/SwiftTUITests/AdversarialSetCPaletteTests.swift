@@ -177,9 +177,9 @@ private final class SetCPaletteSurface: TerminalHost {
   let appearance: TerminalAppearance = .fallback
   private(set) var frame = ""
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
 

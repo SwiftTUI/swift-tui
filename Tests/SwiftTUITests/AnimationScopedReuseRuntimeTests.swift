@@ -348,11 +348,11 @@ private final class ScopedReuseProbeTerminalHost: TerminalHost {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   @discardableResult
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {

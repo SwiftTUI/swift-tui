@@ -1359,7 +1359,7 @@ extension FrameworkStressAccessibilityFocusTests {
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     for generation in 1...12 {
-      surface.semanticHostFrameCapabilities =
+      surface.hostFrameOptions =
         generation.isMultiple(of: 2) ? [.accessibilityAnnouncements] : []
       let firstNewFrame = surface.frames.count
       #expect(runLoop.handleKeyPress(KeyPress(.return)) == nil)
@@ -1397,7 +1397,7 @@ private final class StressAF025Surface: SemanticFrameHost {
   let surfaceSize = CellSize(width: 48, height: 7)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
-  var semanticHostFrameCapabilities: SemanticHostFrameCapabilities = []
+  var hostFrameOptions: HostFrameOptions = []
   private(set) var frames: [SemanticFrame] = []
 
   @discardableResult

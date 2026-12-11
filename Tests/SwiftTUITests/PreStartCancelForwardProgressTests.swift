@@ -208,12 +208,12 @@ private final class PreStartCancelTerminalHost: TerminalHost {
   let appearance = TerminalAppearance.fallback
   private(set) var frames: [String] = []
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
   }
 

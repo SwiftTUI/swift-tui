@@ -11,7 +11,7 @@ package final class SharedSceneHost: LayoutConfigurationHost,
   package let terminal: any HostMetricsProvider
   package private(set) var terminalIsAttached: Bool
   private let toleratesTerminalDetach: Bool
-  private var rawModeRequested = false
+  private var sessionRequested = false
   private var browser: (any SemanticFrameHost)?
   private var browserIsConnected: () -> Bool = { false }
   private var lastGrid: CellSize?
@@ -39,11 +39,11 @@ package final class SharedSceneHost: LayoutConfigurationHost,
 
   package func setTerminalAttached(_ attached: Bool) throws {
     guard attached != terminalIsAttached else { return }
-    if rawModeRequested {
+    if sessionRequested {
       if attached {
-        try terminalCommands?.enableRawMode()
+        try terminalCommands?.enterSession()
       } else {
-        try? terminalCommands?.disableRawMode()
+        try? terminalCommands?.exitSession()
       }
     }
     // Publish the transition only after its fallible preparation succeeds.
@@ -108,16 +108,16 @@ package final class SharedSceneHost: LayoutConfigurationHost,
       paragraphSpacing: paragraphSpacing)
   }
 
-  package func enableRawMode() throws {
-    if terminalIsAttached { try terminalCommands?.enableRawMode() }
-    rawModeRequested = true
+  package func enterSession() throws {
+    if terminalIsAttached { try terminalCommands?.enterSession() }
+    sessionRequested = true
   }
-  package func disableRawMode() throws {
-    rawModeRequested = false
-    if terminalIsAttached { try terminalCommands?.disableRawMode() }
+  package func exitSession() throws {
+    sessionRequested = false
+    if terminalIsAttached { try terminalCommands?.exitSession() }
   }
-  package func write(_ output: String) throws {
-    if terminalIsAttached { try terminalCommands?.write(output) }
+  package func writeInvalidatingBaseline(_ output: String) throws {
+    if terminalIsAttached { try terminalCommands?.writeInvalidatingBaseline(output) }
   }
   package func clearScreen() throws {
     if terminalIsAttached { try terminalCommands?.clearScreen() }

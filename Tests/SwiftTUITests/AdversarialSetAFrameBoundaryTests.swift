@@ -681,11 +681,11 @@ private final class FrameBoundaryHost: TerminalHost, SemanticFrameHost {
   var graphicsCapabilities = TerminalGraphicsCapabilities.none
   var frames: [SemanticFrame] = []
   var onPresent: ((SemanticFrame) -> Void)?
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     try present(
       .init(

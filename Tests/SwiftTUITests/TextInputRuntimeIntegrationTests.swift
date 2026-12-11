@@ -650,9 +650,9 @@ private final class TextInputRuntimeTerminalHost: TerminalHost,
     self.appearance = appearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws { writes.append(output) }
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws { writes.append(output) }
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws { movedCursorPoints.append(point) }
 

@@ -63,6 +63,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `HostedSurfaceConfirmedSlack` — struct — 4 members
 - `HostedSurfaceSizeNegotiation` — struct — 3 members
 - `HostedSurfaceSizeNegotiator` — struct — 9 members
+- `HostFrameOptions` — struct — 8 members
 - `HostLengthSize` — struct — 3 members
 - `HostMetricsProvider` — protocol — 11 members
 - `HostOutputMetrics` — struct — 24 members
@@ -92,7 +93,6 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `SceneDescriptor` — struct — 5 members
 - `SceneManifest` — struct — 6 members
 - `SemanticFrame` — struct — 7 members
-- `SemanticHostFrameCapabilities` — struct — 8 members
 - `SignalReading` — protocol — 3 members
 - `StateKeyHandler` — typealias
 - `TerminalCapabilityProfile` — struct — 24 members

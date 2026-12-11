@@ -98,33 +98,33 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     private let usesTerminalEditOperations: Bool
     private let imageRenderer: TerminalImageRenderer
 
-    private var rawModeSession = TerminalRawModeSession()
+    private var sessionState = TerminalSessionState()
     /// The primary CLI scene mirrors the raw-mode plan into signal-safe storage.
     package var crashResetChanged: (([UInt8]) -> Void)? {
-      get { rawModeSession.crashResetChanged }
-      set { rawModeSession.crashResetChanged = newValue }
+      get { sessionState.crashResetChanged }
+      set { sessionState.crashResetChanged = newValue }
     }
     package var readerMode = false
 
     package func setReaderMode(_ enabled: Bool) throws {
       guard readerMode != enabled else { return }
-      let active = rawModeSession.isEnabled
-      if active { try disableRawMode() }
+      let active = sessionState.isEnabled
+      if active { try exitSession() }
       readerMode = enabled
-      if active { try enableRawMode() }
+      if active { try enterSession() }
     }
     var activeMouseCoordinateMode: MouseCoordinateMode {
       // Keep the negotiated protocol fixed for the raw-mode session, but
       // refresh automatically detected pixel divisors after font/zoom changes.
-      if rawModeSession.isEnabled, case .automatic = mouseInputResolution,
-        case .pixels(_, let source) = rawModeSession.mouseCoordinateMode,
+      if sessionState.isEnabled, case .automatic = mouseInputResolution,
+        case .pixels(_, let source) = sessionState.mouseCoordinateMode,
         let size = baselineGraphicsCapabilities().cellPixelSize
       {
-        rawModeSession.mouseCoordinateMode = .pixels(
+        sessionState.mouseCoordinateMode = .pixels(
           metrics: .init(width: max(1, size.width), height: max(1, size.height), source: .reported),
           source: source)
       }
-      return rawModeSession.mouseCoordinateMode
+      return sessionState.mouseCoordinateMode
     }
     var capabilityProbe = TerminalCapabilityProbeState()
     private var presentationSession = TerminalPresentationSession()
@@ -241,8 +241,8 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       )
     }
 
-    public func enableRawMode() throws {
-      guard !rawModeSession.isEnabled else {
+    public func enterSession() throws {
+      guard !sessionState.isEnabled else {
         return
       }
       guard controller.isATTY(inputFileDescriptor) else {
@@ -257,8 +257,8 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         output: outputFileDescriptor
       )
       rawController = baseController.forRawSession(output: outputFileDescriptor)
-      rawModeSession.readerMode = readerMode
-      rawModeSession.activate(
+      sessionState.readerMode = readerMode
+      sessionState.activate(
         snapshot: snapshot,
         mouseCoordinateMode: readerMode ? .disabled : resolvedMouseCoordinateMode(),
         inputFileDescriptor: inputFileDescriptor,
@@ -269,11 +269,11 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       var shouldRestoreOnFailure = true
       defer {
         if shouldRestoreOnFailure {
-          if rawModeSession.ownsScreen {
+          if sessionState.ownsScreen {
             TerminalScreenOwnership.release(outputFileDescriptor)
-            rawModeSession.ownsScreen = false
+            sessionState.ownsScreen = false
           }
-          let restorePlan = rawModeSession.restorePlan
+          let restorePlan = sessionState.restorePlan
           presentationSession.reset()
           var restoredOutput = false
           do {
@@ -299,55 +299,55 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
           // later session performs a fresh entry. The entry's own error is
           // what throws; a rollback that could not finish stays owed apart
           // from the session, in the process-exit fallback.
-          rawModeSession.abandonFailedEntry(
+          sessionState.abandonFailedEntry(
             restoredOutput: restoredOutput, restoredMode: restoredMode)
           rawController = nil
         }
       }
 
       if readerMode {
-        try write(TerminalEscapeSequences.showCursor)
-        try write(TerminalEscapeSequences.enableBracketedPaste)
+        try writeInvalidatingBaseline(TerminalEscapeSequences.showCursor)
+        try writeInvalidatingBaseline(TerminalEscapeSequences.enableBracketedPaste)
         shouldRestoreOnFailure = false
         return
       }
       refreshAppearanceIfNeeded()
-      try write(TerminalEscapeSequences.enterAlternateScreen)
+      try writeInvalidatingBaseline(TerminalEscapeSequences.enterAlternateScreen)
       TerminalScreenOwnership.acquire(outputFileDescriptor)
-      rawModeSession.ownsScreen = true
-      try write(TerminalEscapeSequences.clearScreen)
-      try write(TerminalEscapeSequences.cursor(to: .zero))
-      try write(TerminalEscapeSequences.hideCursor)
-      if rawModeSession.mouseCoordinateMode.reportsMouseInput {
-        try write(
+      sessionState.ownsScreen = true
+      try writeInvalidatingBaseline(TerminalEscapeSequences.clearScreen)
+      try writeInvalidatingBaseline(TerminalEscapeSequences.cursor(to: .zero))
+      try writeInvalidatingBaseline(TerminalEscapeSequences.hideCursor)
+      if sessionState.mouseCoordinateMode.reportsMouseInput {
+        try writeInvalidatingBaseline(
           TerminalEscapeSequences.enableMouseReporting(
-            mouseCoordinateMode: rawModeSession.mouseCoordinateMode,
-            hoverEnabled: rawModeSession.pointerHoverEnabled
+            mouseCoordinateMode: sessionState.mouseCoordinateMode,
+            hoverEnabled: sessionState.pointerHoverEnabled
           )
         )
       }
-      try write(TerminalEscapeSequences.enableBracketedPaste)
+      try writeInvalidatingBaseline(TerminalEscapeSequences.enableBracketedPaste)
       // Kitty keyboard protocol: push after entering the alternate screen
       // (the enhancement stack is per-screen, so an unclean exit can never
       // leave the user's shell in enhanced mode) and refresh the
       // process-exit cleanup so crash-path reset bytes include the pop.
       if probeKittyKeyboardSupportIfNeeded() {
-        rawModeSession.kittyKeyboardPushed = true
-        rawModeSession.refreshProcessExitCleanupRegistration(
+        sessionState.kittyKeyboardPushed = true
+        sessionState.refreshProcessExitCleanupRegistration(
           inputFileDescriptor: inputFileDescriptor,
           outputFileDescriptor: outputFileDescriptor
         )
-        try write(TerminalEscapeSequences.pushKittyKeyboardEnhancements)
+        try writeInvalidatingBaseline(TerminalEscapeSequences.pushKittyKeyboardEnhancements)
       }
       shouldRestoreOnFailure = false
     }
 
-    public func disableRawMode() throws {
-      guard rawModeSession.isEnabled else {
+    public func exitSession() throws {
+      guard sessionState.isEnabled else {
         return
       }
       let presentationWriter = presentationSession.writer
-      let restorePlan = rawModeSession.restorePlan
+      let restorePlan = sessionState.restorePlan
       presentationSession.reset()
       // A single deadline covers the active frame, pending frame, and reset
       // bytes. No writer survives this call to emit into the restored shell.
@@ -378,12 +378,12 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
           savedSnapshot,
           input: inputFileDescriptor, output: outputFileDescriptor)
       }
-      if rawModeSession.ownsScreen { TerminalScreenOwnership.release(outputFileDescriptor) }
-      _ = rawModeSession.deactivate()
+      if sessionState.ownsScreen { TerminalScreenOwnership.release(outputFileDescriptor) }
+      _ = sessionState.deactivate()
       if let outputError { throw outputError }
     }
 
-    public func write(_ output: String) throws {
+    public func writeInvalidatingBaseline(_ output: String) throws {
       let deadline = ContinuousClock.now + .seconds(1)
       try drainPendingPresentation(deadline: deadline)
       // Even a throwing controller may already have written a prefix.
@@ -419,7 +419,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     public func clearScreen() throws {
-      try write(TerminalEscapeSequences.clearScreen)
+      try writeInvalidatingBaseline(TerminalEscapeSequences.clearScreen)
     }
 
     public func moveCursor(to point: CellPoint) throws {
@@ -444,27 +444,27 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     public func setPointerHoverEnabled(_ enabled: Bool) throws {
-      guard rawModeSession.pointerHoverEnabled != enabled else {
+      guard sessionState.pointerHoverEnabled != enabled else {
         return
       }
 
-      if rawModeSession.isEnabled, rawModeSession.mouseCoordinateMode.reportsMouseInput {
+      if sessionState.isEnabled, sessionState.mouseCoordinateMode.reportsMouseInput {
         let sequence =
           if enabled {
             TerminalEscapeSequences.enableMouseReporting(
-              mouseCoordinateMode: rawModeSession.mouseCoordinateMode,
+              mouseCoordinateMode: sessionState.mouseCoordinateMode,
               hoverEnabled: true
             )
           } else {
             TerminalEscapeSequences.disableAllMouseMotion
               + TerminalEscapeSequences.enableMouseReporting(
-                mouseCoordinateMode: rawModeSession.mouseCoordinateMode,
+                mouseCoordinateMode: sessionState.mouseCoordinateMode,
                 hoverEnabled: false
               )
           }
         try writeControl(sequence)
       }
-      rawModeSession.pointerHoverEnabled = enabled
+      sessionState.pointerHoverEnabled = enabled
       refreshProcessExitCleanupRegistration()
     }
 
@@ -695,7 +695,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     private func refreshProcessExitCleanupRegistration() {
-      rawModeSession.refreshProcessExitCleanupRegistration(
+      sessionState.refreshProcessExitCleanupRegistration(
         inputFileDescriptor: inputFileDescriptor,
         outputFileDescriptor: outputFileDescriptor
       )
@@ -799,7 +799,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       }
     }
 
-    public func enableRawMode() throws {
+    public func enterSession() throws {
       var setup = TerminalEscapeSequences.enterAlternateScreen
       setup += TerminalEscapeSequences.hideCursor
       if capabilityProfile.supportsMouseReporting {
@@ -809,10 +809,10 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         )
       }
       setup += TerminalEscapeSequences.enableBracketedPaste
-      try write(setup)
+      try writeInvalidatingBaseline(setup)
     }
 
-    public func disableRawMode() throws {
+    public func exitSession() throws {
       var teardown = ""
       if capabilityProfile.supportsMouseReporting {
         teardown += TerminalEscapeSequences.disableMouseReporting(
@@ -824,10 +824,10 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       teardown += TerminalEscapeSequences.showCursor
       teardown += TerminalEscapeSequences.resetStyle
       teardown += TerminalEscapeSequences.exitAlternateScreen
-      try write(teardown)
+      try writeInvalidatingBaseline(teardown)
     }
 
-    public func write(_ output: String) throws {
+    public func writeInvalidatingBaseline(_ output: String) throws {
       let bytes = Array(output.utf8)
       try writeBytes(bytes)
     }
@@ -835,7 +835,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     @discardableResult
     @MainActor
     public func writeClipboard(_ text: String) throws -> Bool {
-      try write(terminalClipboardSequence(for: text))
+      try writeInvalidatingBaseline(terminalClipboardSequence(for: text))
       return true
     }
 
@@ -844,11 +844,11 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     public func clearScreen() throws {
-      try write(TerminalEscapeSequences.clearScreen)
+      try writeInvalidatingBaseline(TerminalEscapeSequences.clearScreen)
     }
 
     public func moveCursor(to point: CellPoint) throws {
-      try write(TerminalEscapeSequences.cursor(to: point))
+      try writeInvalidatingBaseline(TerminalEscapeSequences.cursor(to: point))
     }
 
     private func writeBytes(_ bytes: [UInt8]) throws {

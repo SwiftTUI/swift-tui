@@ -248,9 +248,9 @@ private final class NavigationDestinationTerminalHost: TerminalHost {
     self.appearance = appearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
   func setPointerHoverEnabled(_: Bool) throws {}

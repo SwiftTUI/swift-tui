@@ -294,8 +294,8 @@ private final class IncrementalRasterRecordingHost: TerminalHost {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
@@ -312,7 +312,7 @@ private final class IncrementalRasterRecordingHost: TerminalHost {
     )
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(String(output.filter { $0 != "\r" }))
   }
 

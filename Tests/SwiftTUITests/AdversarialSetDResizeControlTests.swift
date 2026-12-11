@@ -69,11 +69,11 @@ final class SetDResizableSurface: TerminalHost {
   let appearance = TerminalAppearance.fallback
   var raster: RasterSurface?
   var presentCount = 0
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     raster = surface
     presentCount += 1

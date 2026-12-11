@@ -28,9 +28,9 @@ struct TerminalHandoffRuntimeTests {
     #expect(
       recorder.events == [
         "suspend-input",
-        "disable-raw-mode",
+        "exit-session",
         "operation",
-        "enable-raw-mode",
+        "enter-session",
         "synchronize-input-capabilities",
         "resume-input",
       ]
@@ -60,9 +60,9 @@ struct TerminalHandoffRuntimeTests {
     #expect(
       recorder.events == [
         "suspend-input",
-        "disable-raw-mode",
+        "exit-session",
         "operation",
-        "enable-raw-mode",
+        "enter-session",
         "synchronize-input-capabilities",
         "resume-input",
       ]
@@ -100,14 +100,14 @@ struct TerminalHandoffRuntimeTests {
     await cancellationObserved.wait()
 
     #expect(recorder.events.last == "resume-input")
-    #expect(recorder.events.contains("enable-raw-mode"))
+    #expect(recorder.events.contains("enter-session"))
     #expect(!fixture.runLoop.terminalHandoffInProgress)
   }
 
   @Test("raw-mode exit failure still attempts runtime restoration")
   func rawModeExitFailureRestoresRuntime() async {
     let recorder = HandoffRecorder()
-    let fixture = makeHandoffRunLoop(recorder: recorder, failsDisableRawMode: true)
+    let fixture = makeHandoffRunLoop(recorder: recorder, failsExitSession: true)
     let action = fixture.runLoop.runtimeTerminalHandoffAction()
 
     do {
@@ -115,7 +115,7 @@ struct TerminalHandoffRuntimeTests {
         Issue.record("operation must not run when raw-mode exit fails")
       }
       Issue.record("handoff unexpectedly succeeded")
-    } catch HandoffTestError.rawModeExitFailed {
+    } catch HandoffTestError.sessionExitFailed {
     } catch {
       Issue.record("unexpected error: \(error)")
     }
@@ -123,8 +123,8 @@ struct TerminalHandoffRuntimeTests {
     #expect(
       recorder.events == [
         "suspend-input",
-        "disable-raw-mode",
-        "enable-raw-mode",
+        "exit-session",
+        "enter-session",
         "synchronize-input-capabilities",
         "resume-input",
       ]
@@ -135,7 +135,7 @@ struct TerminalHandoffRuntimeTests {
   @Test("failed runtime restoration resumes input and reports a typed error")
   func restorationFailureResumesInput() async {
     let recorder = HandoffRecorder()
-    let fixture = makeHandoffRunLoop(recorder: recorder, failsEnableRawMode: true)
+    let fixture = makeHandoffRunLoop(recorder: recorder, failsEnterSession: true)
     let action = fixture.runLoop.runtimeTerminalHandoffAction()
 
     do {
@@ -184,7 +184,7 @@ struct TerminalHandoffRuntimeTests {
     #expect(
       recorder.events == [
         "suspend-input",
-        "disable-raw-mode",
+        "exit-session",
         "operation",
         "resume-input",
       ]
@@ -211,9 +211,9 @@ struct TerminalHandoffRuntimeTests {
     #expect(
       recorder.events == [
         "suspend-input",
-        "disable-raw-mode",
+        "exit-session",
         "operation",
-        "enable-raw-mode",
+        "enter-session",
         "synchronize-input-capabilities",
         "resume-input",
         "clipboard-write",
@@ -263,8 +263,8 @@ struct TerminalHandoffRuntimeTests {
 
 private enum HandoffTestError: Error {
   case operationFailed
-  case rawModeExitFailed
-  case rawModeEntryFailed
+  case sessionExitFailed
+  case sessionEntryFailed
 }
 
 private final class HandoffRecorder: Sendable {
@@ -327,34 +327,34 @@ private final class HandoffTerminalHost: TerminalHost,
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
   let resolvedInputCapabilities = ResolvedTerminalInputCapabilities()
-  let failsDisableRawMode: Bool
-  let failsEnableRawMode: Bool
+  let failsExitSession: Bool
+  let failsEnterSession: Bool
 
   init(
     recorder: HandoffRecorder,
-    failsDisableRawMode: Bool,
-    failsEnableRawMode: Bool
+    failsExitSession: Bool,
+    failsEnterSession: Bool
   ) {
     self.recorder = recorder
-    self.failsDisableRawMode = failsDisableRawMode
-    self.failsEnableRawMode = failsEnableRawMode
+    self.failsExitSession = failsExitSession
+    self.failsEnterSession = failsEnterSession
   }
 
-  func enableRawMode() throws {
-    recorder.append("enable-raw-mode")
-    if failsEnableRawMode {
-      throw HandoffTestError.rawModeEntryFailed
+  func enterSession() throws {
+    recorder.append("enter-session")
+    if failsEnterSession {
+      throw HandoffTestError.sessionEntryFailed
     }
   }
 
-  func disableRawMode() throws {
-    recorder.append("disable-raw-mode")
-    if failsDisableRawMode {
-      throw HandoffTestError.rawModeExitFailed
+  func exitSession() throws {
+    recorder.append("exit-session")
+    if failsExitSession {
+      throw HandoffTestError.sessionExitFailed
     }
   }
 
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func writeClipboard(_: String) throws -> Bool {
     recorder.append("clipboard-write")
     return true
@@ -376,8 +376,8 @@ private final class HandoffTerminalHost: TerminalHost,
 private func makeHandoffRunLoop(
   recorder: HandoffRecorder,
   environmentValues: EnvironmentValues = .init(),
-  failsDisableRawMode: Bool = false,
-  failsEnableRawMode: Bool = false
+  failsExitSession: Bool = false,
+  failsEnterSession: Bool = false
 ) -> (
   runLoop: RunLoop<Int, Text>,
   scheduler: FrameScheduler
@@ -389,8 +389,8 @@ private func makeHandoffRunLoop(
     renderer: DefaultRenderer(),
     host: HandoffTerminalHost(
       recorder: recorder,
-      failsDisableRawMode: failsDisableRawMode,
-      failsEnableRawMode: failsEnableRawMode
+      failsExitSession: failsExitSession,
+      failsEnterSession: failsEnterSession
     ),
     terminalInputReader: HandoffInputReader(recorder: recorder),
     scheduler: scheduler,

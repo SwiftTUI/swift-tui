@@ -20,8 +20,8 @@ struct TerminalKittyKeyboardProtocolTests {
     let controller = KittyKeyboardMockTerminalController(readResponses: [])
     let host = makeHost(controller: controller)
     host.readerMode = true
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?2004h"))
     #expect(output.contains("\u{001B}[?2004l"))
@@ -40,7 +40,7 @@ struct TerminalKittyKeyboardProtocolTests {
     )
     let host = makeHost(controller: controller)
 
-    try host.enableRawMode()
+    try host.enterSession()
 
     let output = controller.writes.joined()
     let altScreenRange = try #require(output.firstLiteralRange(of: "\u{001B}[?1049h"))
@@ -49,14 +49,14 @@ struct TerminalKittyKeyboardProtocolTests {
   }
 
   @Test("Disabling raw mode pops the enhancement before leaving the alternate screen")
-  func disableRawModePopsBeforeAlternateScreenExit() throws {
+  func exitSessionPopsBeforeAlternateScreenExit() throws {
     let controller = KittyKeyboardMockTerminalController(
       readResponses: [Self.flagsReportWithDeviceAttributes]
     )
     let host = makeHost(controller: controller)
 
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     let popRange = try #require(output.firstLiteralRange(of: "\u{001B}[<u"))
@@ -71,8 +71,8 @@ struct TerminalKittyKeyboardProtocolTests {
     )
     let host = makeHost(controller: controller)
 
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     // The probe itself ran (DA-terminated), but no flags were pushed.
@@ -91,7 +91,7 @@ struct TerminalKittyKeyboardProtocolTests {
       environment: ["TERM": "xterm-kitty", "SWIFTTUI_KITTY_KEYBOARD": "0"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
 
     let output = controller.writes.joined()
     #expect(!output.contains("\u{001B}[?u"))
@@ -108,7 +108,7 @@ struct TerminalKittyKeyboardProtocolTests {
       environment: ["TERM": "xterm-kitty", "TMUX": "/tmp/tmux-1000/default,42,0"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
 
     let output = controller.writes.joined()
     #expect(!output.contains("\u{001B}[?u"))
@@ -172,7 +172,7 @@ struct TerminalKittyKeyboardProtocolTests {
 }
 
 /// Minimal TTY mock for keyboard-protocol tests. Reports no cell pixel
-/// metrics so `enableRawMode` skips the SGR-pixels mode probe and the
+/// metrics so `enterSession` skips the SGR-pixels mode probe and the
 /// queued read responses line up with the keyboard flags query.
 private final class KittyKeyboardMockTerminalController: TerminalControlling {
   private let queuedReadResponsesStorage: LockedBox<[[UInt8]]>

@@ -281,7 +281,7 @@ public enum WASIRunner {
         sceneHostKind: .ghosttyWeb
       )
       resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        try? host.write(WebSurfaceFrameEncoder.encodeRuntimeIssue(issue))
+        try? host.writeInvalidatingBaseline(WebSurfaceFrameEncoder.encodeRuntimeIssue(issue))
       }
       return resources
     }

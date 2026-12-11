@@ -164,16 +164,16 @@ private final class SetESessionSurface: TerminalHost {
   /// Runs inside raw-mode entry, before a configured failure (FW3-A neighbor).
   var onEnable: (@MainActor () -> Void)?
   init(kind: Int) { self.kind = kind }
-  func enableRawMode() throws {
+  func enterSession() throws {
     enables += 1
     if let onEnable { MainActor.assumeIsolated { onEnable() } }
     if kind == 81 { throw SetESessionError.planned(kind) }
   }
-  func disableRawMode() throws {
+  func exitSession() throws {
     disables += 1
     if kind == 84 { throw SetESessionError.planned(kind) }
   }
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
   func setPointerHoverEnabled(_ enabled: Bool) throws {

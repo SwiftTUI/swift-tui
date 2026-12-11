@@ -75,8 +75,8 @@ private final class ByteCountingTerminalHost: TerminalHost {
     outOfBandBytes + hostOutputMetrics.map(\.bytesWritten).reduce(0, +)
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
@@ -98,7 +98,7 @@ private final class ByteCountingTerminalHost: TerminalHost {
     return metrics
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     outOfBandBytes += output.utf8.count
   }
 

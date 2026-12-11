@@ -120,9 +120,9 @@ private final class CompanionTestHost: TerminalHost {
   var surfaceSize = CellSize(width: 30, height: 8)
   let appearance: TerminalAppearance = .fallback
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {

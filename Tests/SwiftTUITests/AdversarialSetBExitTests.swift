@@ -323,7 +323,7 @@ struct AdversarialSetBExitTests {
     #expect(recorder.requests == [.inputEnded])
     #expect(result.finalState == 9)
     #expect(result.renderedFrames == surface.frames.count)
-    #expect(surface.rawModeEvents == ["enable", "disable"])
+    #expect(surface.sessionEvents == ["enter", "exit"])
     #expect(!runLoop.isSessionActive)
     #expect(runLoop.lifecycleCoordinator.activeTaskCount == 0)
     #expect(box.action != nil)
@@ -611,13 +611,13 @@ private final class SetBTerminalHost: TerminalHost {
   let appearance = TerminalAppearance.fallback
   private(set) var frames: [String] = []
   private(set) var frameSizes: [CellSize] = []
-  private(set) var rawModeEvents: [String] = []
+  private(set) var sessionEvents: [String] = []
 
-  func enableRawMode() throws { rawModeEvents.append("enable") }
-  func disableRawMode() throws { rawModeEvents.append("disable") }
+  func enterSession() throws { sessionEvents.append("enter") }
+  func exitSession() throws { sessionEvents.append("exit") }
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   @discardableResult
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
