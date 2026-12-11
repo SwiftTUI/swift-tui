@@ -2,7 +2,7 @@ import Testing
 
 @testable import SwiftTUIViews
 
-/// The toolbar erasure must not flatten what the strip's reuse-cache key is
+/// The toolbar erasure must not flatten what the strip's signature-cache key is
 /// built from. `AnyToolbarStyle` keeps the concrete style boxed so the
 /// signature still comes from the concrete item layout; deriving it from the
 /// erased `AnyLayout` would give every style one key.

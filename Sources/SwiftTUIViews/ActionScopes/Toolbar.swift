@@ -409,7 +409,7 @@ extension ResolvedNode {
 private enum EmptyToolbarStrip: Hashable { case empty }
 
 /// The strip subtree plus whether its item-set/style signature differs from
-/// the one the reuse cache last stored for this strip — i.e. a committed
+/// the one the signature cache last stored for this strip — i.e. a committed
 /// strip was REPLACED by a different item set. A plain cache miss (first
 /// frame, environment or transaction drift, a suppressed-reuse frame) is not
 /// a replacement and must not re-arm the host follow-up frame.
@@ -425,12 +425,12 @@ private func resolvedToolbarItemsStripWork(
   context: ResolveContext
 ) -> ResolveWork<ResolvedToolbarStrip> {
   if items.isEmpty {
-    let previous = context.viewGraph?.resolvedNodeReuseCacheSignature(
+    let previous = context.viewGraph?.signatureCacheStoredSignature(
       namespace: .toolbarStrip, owner: context.identity)
     let emptySignature = AnyID(EmptyToolbarStrip.empty)
     // Store only the absence signature. No view, handlers or paint is mounted
     // for an empty edge; the marker is never restored as a resolved subtree.
-    context.viewGraph?.storeResolvedNodeReuseCache(
+    context.viewGraph?.storeInSignatureCache(
       namespace: .toolbarStrip, owner: context.identity,
       signature: emptySignature,
       node: ResolvedNode(identity: context.identity, kind: .view(.emptyToolbarStrip)))
@@ -462,14 +462,14 @@ private func resolvedToolbarItemsStripWork(
   }
 
   let cacheSignature = AnyID(signature)
-  let previousSignature = context.viewGraph?.resolvedNodeReuseCacheSignature(
+  let previousSignature = context.viewGraph?.signatureCacheStoredSignature(
     namespace: .toolbarStrip,
     owner: context.identity
   )
   let itemSetChanged =
     previousSignature != nil && previousSignature != cacheSignature
   if !context.effectiveSuppressesRetainedReuse(at: context.identity),
-    let reused = context.viewGraph?.cachedReusableResolvedNode(
+    let reused = context.viewGraph?.signatureCachedResolvedNode(
       namespace: .toolbarStrip,
       owner: context.identity,
       signature: cacheSignature,
@@ -511,7 +511,7 @@ private func resolvedToolbarItemsStripWork(
 
   return ToolbarItemsStrip(items: items, style: style).resolveWork(in: freshStripContext).map {
     resolved in
-    context.viewGraph?.storeResolvedNodeReuseCache(
+    context.viewGraph?.storeInSignatureCache(
       namespace: .toolbarStrip,
       owner: context.identity,
       signature: cacheSignature,

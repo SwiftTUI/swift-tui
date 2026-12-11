@@ -127,7 +127,7 @@ struct ViewGraphCheckpointTotalityTests {
     // (asserted in `beginFrame`), so no checkpoint can ever observe
     // non-default state — and the DEBUG-only
     // `debugReachabilityContextBuildCount` and
-    // `debugReuseCacheEvictionFlushCount` diagnostics, whose monotonic
+    // `debugSignatureCacheEvictionFlushCount` diagnostics, whose monotonic
     // observation counts are deliberately not graph state and are not rewound
     // by restore — plus the immutable `stateGraphScopeID` and
     // `nextNodeOwnerLifetimeRawValue`, which form the lifetime-addressing
@@ -165,7 +165,7 @@ struct ViewGraphCheckpointTotalityTests {
           "stateGraphScopeID", "nextNodeOwnerLifetimeRawValue",
           "nextAnimationInputMutationToken",
           "debugReachabilityContextBuildCount",
-          "debugReuseCacheEvictionFlushCount",
+          "debugSignatureCacheEvictionFlushCount",
           "resolveDiagnostics", "debugBodyChanges",
           "preferenceDeltaEscalationRequested",
           "preferenceDeltaNotesThisFrame",

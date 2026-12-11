@@ -189,19 +189,19 @@ package final class ViewGraph {
     /// restore deliberately does not rewind it.
     package private(set) var debugReachabilityContextBuildCount = 0
 
-    /// Test-only observability for resolved-node reuse-cache filtering.
+    /// Test-only observability for signature-cache filtering.
     ///
     /// A removal cascade must filter the cache at most once, after all related
     /// nodes have contributed their eviction roots. Like the reachability
     /// counter, this is diagnostic instrumentation rather than graph state.
-    package private(set) var debugReuseCacheEvictionFlushCount = 0
+    package private(set) var debugSignatureCacheEvictionFlushCount = 0
 
     package func noteReachabilityContextBuild() {
       debugReachabilityContextBuildCount += 1
     }
 
-    package func noteReuseCacheEvictionFlush() {
-      debugReuseCacheEvictionFlushCount += 1
+    package func noteSignatureCacheEvictionFlush() {
+      debugSignatureCacheEvictionFlushCount += 1
     }
   #endif
 
@@ -475,10 +475,10 @@ package final class ViewGraph {
     set { frameCommit.liveNodeIDs = newValue }
     _modify { yield &frameCommit.liveNodeIDs }
   }
-  var resolvedNodeReuseCache: [ResolvedNodeReuseCacheKey: ResolvedNodeReuseCacheEntry] {
-    get { frameCommit.resolvedNodeReuseCache }
-    set { frameCommit.resolvedNodeReuseCache = newValue }
-    _modify { yield &frameCommit.resolvedNodeReuseCache }
+  var signatureCache: [SignatureCacheKey: SignatureCacheEntry] {
+    get { frameCommit.signatureCache }
+    set { frameCommit.signatureCache = newValue }
+    _modify { yield &frameCommit.signatureCache }
   }
   private var changeObservationValues: [ChangeObservationValueKey: ChangeObservationSlot] {
     get { frameCommit.changeObservationValues }
@@ -923,7 +923,7 @@ package final class ViewGraph {
       currentFrameID: currentFrameID,
       animationInputMutationToken: animationInputMutationToken,
       liveNodeIDs: liveNodeIDs,
-      resolvedNodeReuseCache: resolvedNodeReuseCache,
+      signatureCache: signatureCache,
       changeObservationValues: changeObservationValues.mapValues {
         $0.current.storedTypeDescription
       },
@@ -937,8 +937,14 @@ package final class ViewGraph {
     )
   }
 
-  package func cachedReusableResolvedNode(
-    namespace: ReuseCacheNamespace,
+  /// Serves a resolved subtree from the signature cache: the third reuse
+  /// mechanism, beside retained reuse and memo reuse. A caller outside the
+  /// invalidation tracker's reach (today the toolbar strip) stores a subtree
+  /// under a namespace, an owner and a signature it computes itself; the
+  /// entry is served only while the signature, the environment and the
+  /// transaction still match and the cached node passes `canReuse`.
+  package func signatureCachedResolvedNode(
+    namespace: SignatureCacheNamespace,
     owner: Identity,
     signature: AnyID,
     environment: EnvironmentSnapshot,
@@ -947,8 +953,8 @@ package final class ViewGraph {
     // Every denial branch records a `cache-*` reason (F94) so this path is
     // diagnosable through the same `[REUSE-TRACE]` histogram as its
     // `reusableSnapshot` siblings; `record` self-guards on `isEnabled`.
-    let key = ResolvedNodeReuseCacheKey(namespace: namespace, owner: owner)
-    guard var entry = resolvedNodeReuseCache[key] else {
+    let key = SignatureCacheKey(namespace: namespace, owner: owner)
+    guard var entry = signatureCache[key] else {
       ReuseDenialTrace.record(.cacheMiss)
       return nil
     }
@@ -961,7 +967,7 @@ package final class ViewGraph {
       entry.node.viewNodeID.flatMap { nodeIfExists(for: $0) }
       ?? nodeIfExists(for: entry.node.identity)
     guard let node = cachedNode else {
-      resolvedNodeReuseCache.removeValue(forKey: key)
+      signatureCache.removeValue(forKey: key)
       ReuseDenialTrace.record(.cacheNodeDeparted)
       return nil
     }
@@ -1002,33 +1008,33 @@ package final class ViewGraph {
 
     entry.node = node.snapshot()
     entry.frameID = currentFrameID
-    resolvedNodeReuseCache[key] = entry
+    signatureCache[key] = entry
     return entry.node
   }
 
-  /// The signature the reuse cache last stored for `owner` in `namespace`,
+  /// The signature the signature cache last stored for `owner` in `namespace`,
   /// independent of whether that entry would currently be served (its
   /// environment or transaction may have moved on). Lets a late-preference
   /// consumer tell "the item set changed" apart from "the cache merely
   /// missed" — a focus move inside a text field changes the environment
   /// every frame, and treating that miss as a content change re-arms the
   /// toolbar host's follow-up frame forever.
-  package func resolvedNodeReuseCacheSignature(
-    namespace: ReuseCacheNamespace,
+  package func signatureCacheStoredSignature(
+    namespace: SignatureCacheNamespace,
     owner: Identity
   ) -> AnyID? {
-    resolvedNodeReuseCache[ResolvedNodeReuseCacheKey(namespace: namespace, owner: owner)]?
+    signatureCache[SignatureCacheKey(namespace: namespace, owner: owner)]?
       .signature
   }
 
-  package func storeResolvedNodeReuseCache(
-    namespace: ReuseCacheNamespace,
+  package func storeInSignatureCache(
+    namespace: SignatureCacheNamespace,
     owner: Identity,
     signature: AnyID,
     node: ResolvedNode
   ) {
-    let key = ResolvedNodeReuseCacheKey(namespace: namespace, owner: owner)
-    resolvedNodeReuseCache[key] = ResolvedNodeReuseCacheEntry(
+    let key = SignatureCacheKey(namespace: namespace, owner: owner)
+    signatureCache[key] = SignatureCacheEntry(
       signature: signature,
       node: node,
       frameID: currentFrameID

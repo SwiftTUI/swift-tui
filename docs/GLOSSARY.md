@@ -31,6 +31,13 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   still hold, and no invalidation lies inside the subtree.
   `ReuseDecision.memoized` names a serve by it. The **memo gate** is the
   function that decides it, `ViewGraph.memoizedReusableSnapshot`.
+- **Signature cache** — The third reuse mechanism, apart from retained reuse
+  and memo reuse and outside the reuse door. A caller that the invalidation
+  tracker cannot see stores a resolved subtree in `ViewGraph.signatureCache`
+  under a namespace, an owner, and a signature that the caller computes. Only
+  the toolbar strip uses it. `signatureCachedResolvedNode` serves an entry
+  while the signature, the environment, and the transaction still match. Its
+  denial reasons are the `cache-*` tokens of the reuse-denial trace.
 - **Reuse door** — `ViewGraph.reuseResolvedSubtree(inputs:viewValue:)` is the
   single interface for reuse. It owns the retained-before-memo order,
   suppression logic, and graph acceptance path. It returns `.retained`,

@@ -67,7 +67,7 @@ public enum ToolbarPlacement: Hashable, Sendable {
 public protocol ToolbarStyle: Sendable {
   /// The concrete `Layout` type that arranges the strip's items.
   ///
-  /// It stays concrete rather than erased so the strip's reuse cache can key on
+  /// It stays concrete rather than erased so the strip's signature cache can key on
   /// the real layout's signature instead of collapsing every style onto one
   /// entry.
   associatedtype ItemLayout: Layout
@@ -83,7 +83,7 @@ public protocol ToolbarStyle: Sendable {
 
   /// The label reported in snapshots and diagnostics.
   ///
-  /// It is also part of the toolbar strip's reuse-cache signature, alongside the
+  /// It is also part of the toolbar strip's signature-cache signature, alongside the
   /// placement and the concrete layout's signature. Two styles that report the
   /// same label must therefore render the same strip; give a custom style a
   /// label of its own rather than reusing a built-in's.
@@ -154,7 +154,7 @@ private protocol AnyToolbarStyleBox: AnyStyleBox {
   var placement: ToolbarPlacement { get }
   /// The *concrete* item layout's reuse signature.
   ///
-  /// Load-bearing: the toolbar strip's reuse-cache key is derived from the
+  /// Load-bearing: the toolbar strip's signature-cache key is derived from the
   /// concrete layout's type and signature. Deriving it from the erased
   /// `AnyLayout` instead would give every style the same string and
   /// silently collapse distinct styles onto one cache entry, so the

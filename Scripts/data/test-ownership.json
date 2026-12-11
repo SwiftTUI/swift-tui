@@ -858,11 +858,11 @@
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
-    "Tests/SwiftTUIGraphTests/ResolvedNodeReuseCacheTraceTests.swift": {
+    "Tests/SwiftTUIGraphTests/SignatureCacheTraceTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
-    "Tests/SwiftTUIGraphTests/ReuseCacheCascadeEvictionTests.swift": {
+    "Tests/SwiftTUIGraphTests/SignatureCacheCascadeEvictionTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },

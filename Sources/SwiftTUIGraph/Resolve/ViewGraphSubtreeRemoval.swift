@@ -112,7 +112,7 @@ extension ViewGraph {
   final class SubtreeRemovalWalk {
     var enteredNodeIDs: Set<ViewNodeID> = []
     var relationCascadeNodeIDs: Set<ViewNodeID> = []
-    var reuseCacheEvictionRoots: [Identity] = []
+    var signatureCacheEvictionRoots: [Identity] = []
     /// Memoized no-argument reachability context for this cascade. This is
     /// sound while that context depends only on `root`, which is never
     /// reassigned during a removal cascade.
@@ -147,7 +147,7 @@ extension ViewGraph {
     let walk = walk ?? SubtreeRemovalWalk()
     defer {
       if ownsWalk {
-        flushReuseCacheEvictions(walk)
+        flushSignatureCacheEvictions(walk)
       }
     }
     // The descent below walks committed snapshots whose identity and
@@ -179,7 +179,7 @@ extension ViewGraph {
 
     node.prepareForFrame(currentFrameID)
     let snapshot = committedSnapshot ?? node.committed
-    noteReuseCacheEvictionRoots(for: node, snapshot: snapshot, walk: walk)
+    noteSignatureCacheEvictionRoots(for: node, snapshot: snapshot, walk: walk)
     removeChildren(of: node, snapshot: snapshot, policy: policy, walk: walk)
     removeHostedDetachedTargets(of: node, policy: policy, walk: walk)
     removeRelationTargets(relationTargets, of: node, policy: policy, walk: walk)
@@ -404,20 +404,20 @@ extension ViewGraph {
   // MARK: - Descent
 
   /// Records every identity the removed node answers to, so the cascade's
-  /// owner can evict the reuse-cache entries beneath them in one flush.
-  private func noteReuseCacheEvictionRoots(
+  /// owner can evict the signature-cache entries beneath them in one flush.
+  private func noteSignatureCacheEvictionRoots(
     for node: ViewNode,
     snapshot: ResolvedNode,
     walk: SubtreeRemovalWalk
   ) {
-    walk.reuseCacheEvictionRoots.append(node.identity)
+    walk.signatureCacheEvictionRoots.append(node.identity)
     if node.resolvedIdentity != node.identity {
-      walk.reuseCacheEvictionRoots.append(node.resolvedIdentity)
+      walk.signatureCacheEvictionRoots.append(node.resolvedIdentity)
     }
     if snapshot.identity != node.identity,
       snapshot.identity != node.resolvedIdentity
     {
-      walk.reuseCacheEvictionRoots.append(snapshot.identity)
+      walk.signatureCacheEvictionRoots.append(snapshot.identity)
     }
   }
 
@@ -679,16 +679,16 @@ extension ViewGraph {
     effectRegistrationOwnerNodeIDs.remove(node.viewNodeID)
   }
 
-  private func flushReuseCacheEvictions(_ walk: SubtreeRemovalWalk) {
-    guard !resolvedNodeReuseCache.isEmpty,
-      !walk.reuseCacheEvictionRoots.isEmpty
+  private func flushSignatureCacheEvictions(_ walk: SubtreeRemovalWalk) {
+    guard !signatureCache.isEmpty,
+      !walk.signatureCacheEvictionRoots.isEmpty
     else {
       return
     }
 
     // Component-wise preorder keeps every descendant contiguous behind its
     // ancestor, so the previous retained root is the only possible ancestor.
-    let sortedRoots = Set(walk.reuseCacheEvictionRoots).sorted(by: identityPathLessThan)
+    let sortedRoots = Set(walk.signatureCacheEvictionRoots).sorted(by: identityPathLessThan)
     var minimalRoots: [Identity] = []
     minimalRoots.reserveCapacity(sortedRoots.count)
     for root in sortedRoots {
@@ -701,9 +701,9 @@ extension ViewGraph {
     }
 
     #if DEBUG
-      noteReuseCacheEvictionFlush()
+      noteSignatureCacheEvictionFlush()
     #endif
-    resolvedNodeReuseCache = resolvedNodeReuseCache.filter { key, entry in
+    signatureCache = signatureCache.filter { key, entry in
       !minimalRoots.contains { root in
         root.isAncestor(of: key.owner)
           || root.isAncestor(of: entry.node.identity)
@@ -729,7 +729,7 @@ extension ViewGraph {
     let walk = walk ?? SubtreeRemovalWalk()
     defer {
       if ownsWalk {
-        flushReuseCacheEvictions(walk)
+        flushSignatureCacheEvictions(walk)
       }
     }
     let nodes = nodeIDsForResolvedNode(resolved)
