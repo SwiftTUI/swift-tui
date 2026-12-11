@@ -1184,10 +1184,13 @@ private final class KeyboardActivationSession {
     runTask?.cancel()
   }
 
-  /// True when the last drain pass has ended and nothing is scheduled.
+  /// True when the last drain pass has ended and nothing is scheduled. The run
+  /// loop records `runLoopIdle` after the pass, before it waits for the next
+  /// event, so either event can be the last one when a waiter wakes.
   private var isQuiescent: Bool {
     let now = MonotonicInstant.now()
-    return probe.events.last?.kind == .drainPassEnded
+    let lastKind = probe.events.last?.kind
+    return (lastKind == .drainPassEnded || lastKind == .runLoopIdle)
       && !scheduler.hasPendingFrame(at: now)
       && scheduler.nextWakeInstant(after: now) == nil
   }
