@@ -50,9 +50,9 @@ package enum LiveViewGraphRegistry {
     return graph
   }
 
-  /// Resolves an exact callback-facing state owner without consulting raw node
-  /// IDs or authored identities.
+  /// Resolves an exact callback-facing state owner without consulting authored
+  /// identities.
   package static func node(for handle: StateOwnerHandle) -> ViewNode? {
-    graph(for: handle.graphScope)?.nodeForOwnerLifetimeID(handle.ownerLifetime)
+    graph(for: handle.graphScope)?.nodeForViewNodeID(handle.ownerNodeID)
   }
 }

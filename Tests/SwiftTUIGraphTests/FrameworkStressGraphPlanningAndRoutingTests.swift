@@ -206,7 +206,7 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
   func graphPlanning014WriteForNodeThatLeftTheGraphIsIgnored() throws {
     let (graph, live, retired) = try graphWithRetiredNode()
 
-    graph.scheduleEvaluation(ofOwners: [live.ownerLifetimeID, retired.ownerLifetimeID])
+    graph.scheduleEvaluation(ofNodes: [live.viewNodeID, retired.viewNodeID])
 
     #expect(graph.dirtyLedger.nodeIDs == [live.viewNodeID])
     #expect(live.isDirty)
@@ -220,9 +220,9 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
         stateSlots: [:],
-        dirtyOwners: [live.ownerLifetimeID, retired.ownerLifetimeID],
+        dirtyNodeIDs: [live.viewNodeID, retired.viewNodeID],
         stateMutationKeys: [],
-        stateMutationOwnerLifetimeIDsByKey: [:]
+        stateMutationOwnersByKey: [:]
       )
     )
 
@@ -233,22 +233,20 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
   @Test("stress graph planning 017 dependency reindex replaces every family atomically")
   func graphPlanning017DependencyReindexReplacesEveryFamilyAtomically() {
     let nodeID = ViewNodeID(rawValue: 7)
-    let ownerLifetimeID = NodeOwnerLifetimeID(rawValue: 7)
-    let stateA = GraphStateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 1), ordinal: 0)
-    let stateB = GraphStateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 2), ordinal: 1)
+    let stateA = GraphStateSlotKey(owner: ViewNodeID(rawValue: 1), ordinal: 0)
+    let stateB = GraphStateSlotKey(owner: ViewNodeID(rawValue: 2), ordinal: 1)
     let environmentShared = ObjectIdentifier(GraphPlanningEnvironmentKeyA.self)
     let observableOld = ObjectIdentifier(GraphPlanningObservableA.self)
     let observableNew = ObjectIdentifier(GraphPlanningObservableB.self)
     let writtenOld = ObjectIdentifier(GraphPlanningEnvironmentKeyB.self)
     var index = ViewGraph.DependencyIndex()
-    index.stateSlotDependents = [stateA: Set([ownerLifetimeID])]
+    index.stateSlotDependents = [stateA: Set([nodeID])]
     index.environmentDependents = [environmentShared: Set([nodeID])]
     index.observableDependents = [observableOld: Set([nodeID])]
     index.environmentKeyWriters = [writtenOld: Set([nodeID])]
 
     ViewGraphDependencyIndex.reindex(
       viewNodeID: nodeID,
-      ownerLifetimeID: ownerLifetimeID,
       previous: .init(
         stateSlotReads: [stateA],
         environmentReads: [environmentShared],
@@ -264,7 +262,7 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
       index: &index
     )
 
-    #expect(index.stateSlotDependents == [stateB: [ownerLifetimeID]])
+    #expect(index.stateSlotDependents == [stateB: [nodeID]])
     #expect(index.environmentDependents == [environmentShared: [nodeID]])
     #expect(index.observableDependents == [observableNew: [nodeID]])
     // A node that stopped writing a key must drop out of the writer index
@@ -483,7 +481,7 @@ private func graphWithRetiredNode() throws -> (graph: ViewGraph, live: ViewNode,
   let live = try #require(graph.nodeIfExists(for: liveChild))
   let retired = try #require(graph.nodeIfExists(for: retiredChild))
   runFrame(children: [liveChild])
-  try #require(graph.nodeForOwnerLifetimeID(retired.ownerLifetimeID) == nil)
+  try #require(graph.nodeForViewNodeID(retired.viewNodeID) == nil)
   return (graph, live, retired)
 }
 

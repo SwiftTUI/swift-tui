@@ -141,8 +141,8 @@ package final class ViewGraphFrameDraft {
     guard let checkpoint else {
       return false
     }
-    return checkpoint.index.nodesByOwnerLifetimeID.keys.contains {
-      viewGraph.nodeForOwnerLifetimeID($0) == nil
+    return checkpoint.index.nodesByNodeID.keys.contains {
+      viewGraph.nodeForViewNodeID($0) == nil
     }
   }
 

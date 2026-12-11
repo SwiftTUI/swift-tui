@@ -16,14 +16,9 @@ extension ViewGraph {
     installIdentityIndex: Bool
   ) -> ViewNode {
     let viewNodeID = issueViewNodeID()
-    let node = ViewNode(
-      viewNodeID: viewNodeID,
-      identity: identity,
-      ownerLifetimeID: issueNodeOwnerLifetimeID()
-    )
+    let node = ViewNode(viewNodeID: viewNodeID, identity: identity)
     node.ownerGraph = self
     nodesByNodeID[viewNodeID] = node
-    nodesByOwnerLifetimeID[node.ownerLifetimeID] = node
     identityByNodeID[viewNodeID] = ResolvedIdentity(rawValue: identity)
     if installIdentityIndex {
       setIndexedNode(viewNodeID, for: identity)

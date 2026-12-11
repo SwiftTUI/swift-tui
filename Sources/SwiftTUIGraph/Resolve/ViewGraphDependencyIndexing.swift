@@ -7,13 +7,12 @@ package enum ViewGraphDependencyIndex {
   // enforcement is per stored property, not per sub-path).
   package static func reindex(
     viewNodeID: ViewNodeID,
-    ownerLifetimeID: NodeOwnerLifetimeID,
     previous: DependencySet,
     current: DependencySet,
     index: inout ViewGraph.DependencyIndex
   ) {
     replaceMembership(
-      of: ownerLifetimeID, from: previous.stateSlotReads, to: current.stateSlotReads,
+      of: viewNodeID, from: previous.stateSlotReads, to: current.stateSlotReads,
       in: &index.stateSlotDependents
     )
     replaceMembership(
@@ -32,13 +31,11 @@ package enum ViewGraphDependencyIndex {
 
   package static func remove(
     viewNodeID: ViewNodeID,
-    ownerLifetimeID: NodeOwnerLifetimeID,
     dependencies: DependencySet,
     index: inout ViewGraph.DependencyIndex
   ) {
     reindex(
       viewNodeID: viewNodeID,
-      ownerLifetimeID: ownerLifetimeID,
       previous: dependencies,
       current: .init(),
       index: &index

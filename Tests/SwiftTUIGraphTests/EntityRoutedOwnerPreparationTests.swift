@@ -34,7 +34,6 @@ struct EntityRoutedOwnerPreparationTests {
 
     #expect(preparedA !== preparedB)
     #expect(preparedA.viewNodeID != preparedB.viewNodeID)
-    #expect(preparedA.ownerLifetimeID != preparedB.ownerLifetimeID)
     #expect(preparedA.identity == sharedIdentity)
     #expect(preparedB.identity == sharedIdentity)
     #expect(graph.node(at: sharedIdentity) === preparedA)
@@ -135,11 +134,9 @@ struct EntityRoutedOwnerPreparationTests {
       entityIdentity: firstEntity
     )
     let firstNodeID = first.viewNodeID
-    let firstOwnerLifetimeID = first.ownerLifetimeID
     graph.restoreCheckpoint(baseline)
 
     #expect(graph.nodeForViewNodeID(firstNodeID) == nil)
-    #expect(graph.nodeForOwnerLifetimeID(firstOwnerLifetimeID) == nil)
     #expect(graph.nodeForEntityIdentity(firstEntity) == nil)
 
     let successorEntity = EntityIdentity("successor")
@@ -152,19 +149,16 @@ struct EntityRoutedOwnerPreparationTests {
     // discarded candidate, and the candidate's ID is not issued again.
     #expect(successor.viewNodeID != firstNodeID)
     #expect(graph.nodeForViewNodeID(firstNodeID) == nil)
-    #expect(successor.ownerLifetimeID != firstOwnerLifetimeID)
     #expect(graph.nodeForEntityIdentity(firstEntity) == nil)
     #expect(graph.nodeForEntityIdentity(successorEntity) === successor)
-    #expect(graph.nodeForOwnerLifetimeID(successor.ownerLifetimeID) === successor)
+    #expect(graph.nodeForViewNodeID(successor.viewNodeID) === successor)
 
     // A late teardown of the discarded candidate removes nothing.
     graph.removeSubtree(rootedAt: first)
     #expect(graph.nodeForViewNodeID(successor.viewNodeID) === successor)
-    #expect(graph.nodeForOwnerLifetimeID(successor.ownerLifetimeID) === successor)
 
     graph.restoreCheckpoint(baseline)
     #expect(graph.nodeForViewNodeID(successor.viewNodeID) == nil)
-    #expect(graph.nodeForOwnerLifetimeID(successor.ownerLifetimeID) == nil)
     #expect(graph.nodeForEntityIdentity(successorEntity) == nil)
   }
 

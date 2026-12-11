@@ -14,12 +14,12 @@ struct DeclaredChildRecompositionTests {
     var evaluations = 0
     graph.setEvaluator(for: identity) { evaluations += 1 }
     graph.beginFrame()
-    graph.requestDeclaredChildRecomposition(owner: owner.ownerLifetimeID)
-    graph.requestDeclaredChildRecomposition(owner: owner.ownerLifetimeID)
+    graph.requestDeclaredChildRecomposition(owner: owner.viewNodeID)
+    graph.requestDeclaredChildRecomposition(owner: owner.viewNodeID)
     let requests = graph.takeDeclaredChildRecompositionRequests()
-    #expect(requests == [owner.ownerLifetimeID])
+    #expect(requests == [owner.viewNodeID])
     #expect(graph.takeDeclaredChildRecompositionRequests().isEmpty)
-    graph.scheduleEvaluation(ofOwners: requests)
+    graph.scheduleEvaluation(ofNodes: requests)
     let plan = try #require(graph.selectiveDirtyEvaluationPlan())
     #expect(plan.frontierNodeIDs == [owner.viewNodeID])
     #expect(graph.evaluateDirtyNodes(using: plan))
@@ -35,12 +35,12 @@ struct DeclaredChildRecompositionTests {
     let populated = ResolvedNode(identity: rootIdentity, kind: .root, children: [child])
     _ = graph.runFrame(applying: populated)
     let retiredNode = try #require(graph.node(at: childIdentity))
-    let retired = retiredNode.ownerLifetimeID
+    let retired = retiredNode.viewNodeID
     graph.requestDeclaredChildRecomposition(owner: retired)
     // Keep the request pending within this frame. runFrame(applying:) would call
     // beginFrame and clear it before retirement, hiding a missing drain filter.
     graph.removeSubtree(rootedAt: retiredNode)
-    let replacement = graph.findOrCreateNode(for: childIdentity).ownerLifetimeID
+    let replacement = graph.findOrCreateNode(for: childIdentity).viewNodeID
     #expect(replacement != retired)
     #expect(graph.takeDeclaredChildRecompositionRequests().isEmpty)
     graph.requestDeclaredChildRecomposition(owner: retired)
@@ -57,17 +57,17 @@ struct DeclaredChildRecompositionTests {
     _ = graph.runFrame(applying: resolved)
     let owner = try #require(graph.node(at: identity))
     let checkpoint = graph.makeCheckpoint()
-    graph.requestDeclaredChildRecomposition(owner: owner.ownerLifetimeID)
+    graph.requestDeclaredChildRecomposition(owner: owner.viewNodeID)
     _ = graph.restoreCheckpoint(checkpoint)
     graph.beginFrame()
     #expect(graph.takeDeclaredChildRecompositionRequests().isEmpty)
     let evaluating = graph.beginEvaluation(identity: identity, invalidator: nil)
-    graph.requestDeclaredChildRecomposition(owner: evaluating.ownerLifetimeID)
+    graph.requestDeclaredChildRecomposition(owner: evaluating.viewNodeID)
     #expect(graph.takeDeclaredChildRecompositionRequests().isEmpty)
     _ = graph.finishEvaluation(evaluating, resolved: resolved, accessedStateSlots: 0)
     // Having evaluated earlier in this frame does not prove a later shape
     // change was consumed. Only an evaluation still on the stack can do that.
-    graph.requestDeclaredChildRecomposition(owner: evaluating.ownerLifetimeID)
-    #expect(graph.takeDeclaredChildRecompositionRequests() == [evaluating.ownerLifetimeID])
+    graph.requestDeclaredChildRecomposition(owner: evaluating.viewNodeID)
+    #expect(graph.takeDeclaredChildRecompositionRequests() == [evaluating.viewNodeID])
   }
 }

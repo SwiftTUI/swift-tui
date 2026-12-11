@@ -249,7 +249,7 @@ private final class StateBox<Value> {
 
   /// Releases graph-location closures for owner lifetimes the live registry can
   /// no longer resolve. This scans only this box's previously bound handles;
-  /// it never searches a graph or substitutes identity/raw node addressing.
+  /// it never searches a graph or substitutes an authored identity.
   /// A separately retained `Binding` owns its location closure directly, and
   /// `retainedValuesByOwner` intentionally remains available to that stale
   /// binding after retirement.
@@ -951,7 +951,7 @@ extension State: DynamicProperty {
         return nil
       }
       return GraphStateSlotKey(
-        owner: owner.ownerLifetime,
+        owner: owner.ownerNodeID,
         slot: .init(ordinal: box.currentOrdinal, path: capture?.path ?? path))
     }
   }
@@ -969,7 +969,7 @@ extension State: DynamicProperty {
           == AnyID(
             StateBindingSource(
               owner: StateOwnerHandle(
-                graphScope: .init(rawValue: scope.graph), ownerLifetime: key.owner),
+                graphScope: .init(rawValue: scope.graph), ownerNodeID: key.owner),
               slot: key.slot))
       }
     }

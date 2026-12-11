@@ -1819,7 +1819,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       bindingKey: FocusBindingKey(
         owner: StateOwnerHandle(
           graphScope: StateGraphScopeID(rawValue: 1),
-          ownerLifetime: NodeOwnerLifetimeID(rawValue: 1)
+          ownerNodeID: ViewNodeID(rawValue: 1)
         ),
         suffix: .stateSlot(ordinal: 0)
       ),
@@ -1832,7 +1832,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       bindingKey: FocusBindingKey(
         owner: StateOwnerHandle(
           graphScope: StateGraphScopeID(rawValue: 1),
-          ownerLifetime: NodeOwnerLifetimeID(rawValue: 2)
+          ownerNodeID: ViewNodeID(rawValue: 2)
         ),
         suffix: .stateSlot(ordinal: 0)
       ),

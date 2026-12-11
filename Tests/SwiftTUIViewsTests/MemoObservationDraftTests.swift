@@ -26,12 +26,12 @@ struct MemoObservationDraftTests {
     draft.discard()
     #expect(!reader.hasCurrentMemoReadCertificates)
     #if DEBUG
-      #expect(graph.debugBodyChanges.storage.pending[reader.ownerLifetimeID] == nil)
+      #expect(graph.debugBodyChanges.storage.pending[reader.viewNodeID] == nil)
       model.value += 1
       bridge.drainPendingChanges()
       #expect(!reader.hasCurrentMemoReadCertificates)
       #expect(
-        graph.debugBodyChanges.storage.pending[reader.ownerLifetimeID] == nil,
+        graph.debugBodyChanges.storage.pending[reader.viewNodeID] == nil,
         "a fire from a discarded pass cannot become a body-change cause")
     #endif
   }

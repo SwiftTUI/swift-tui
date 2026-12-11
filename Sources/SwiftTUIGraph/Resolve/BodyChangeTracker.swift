@@ -18,7 +18,7 @@
     }
 
     package struct Key: Hashable {
-      package var owner: NodeOwnerLifetimeID
+      package var owner: ViewNodeID
       package var type: ObjectIdentifier
       package var kind: BodyChangeRecord.Kind
       package var ordinal: Int
@@ -81,8 +81,8 @@
     /// The tracker's live records, in one struct so that a graph checkpoint
     /// can copy them and put them back.
     package struct Storage {
-      package var pending: [NodeOwnerLifetimeID: Pending] = [:]
-      package var entries: [NodeOwnerLifetimeID: Entry] = [:]
+      package var pending: [ViewNodeID: Pending] = [:]
+      package var entries: [ViewNodeID: Entry] = [:]
       package var histories: [Key: History] = [:]
       package var overflow = false
     }
@@ -93,11 +93,11 @@
     /// The label last written for each node. Output currency, like `attempt`:
     /// it is not checkpointed, because a discarded frame does not take a
     /// written line back.
-    private var reportedNodeBodies: [NodeOwnerLifetimeID: NodeBodies] = [:]
+    private var reportedNodeBodies: [ViewNodeID: NodeBodies] = [:]
 
     package init() {}
 
-    package func note(_ reason: Reason, owner: NodeOwnerLifetimeID) {
+    package func note(_ reason: Reason, owner: ViewNodeID) {
       sequence &+= 1
       guard storage.pending[owner] != nil || storage.pending.count < Self.maximumOwners else {
         storage.overflow = true
@@ -113,7 +113,7 @@
       storage.pending[owner] = pending
     }
 
-    package func beginOwner(_ owner: NodeOwnerLifetimeID, initial: Bool) {
+    package func beginOwner(_ owner: ViewNodeID, initial: Bool) {
       guard storage.entries[owner] != nil || storage.entries.count < Self.maximumOwners else {
         storage.overflow = true
         return
@@ -124,7 +124,7 @@
 
     /// Ends the evaluation of `owner` and returns the body types it evaluated.
     @discardableResult
-    package func finishOwner(_ owner: NodeOwnerLifetimeID) -> NodeBodies? {
+    package func finishOwner(_ owner: ViewNodeID) -> NodeBodies? {
       guard let entry = storage.entries.removeValue(forKey: owner) else { return nil }
       guard var pending = storage.pending[owner] else { return entry.bodies }
       pending.reasons = pending.reasons.filter { $0.value > entry.sequence }
@@ -144,7 +144,7 @@
     ///
     /// A full table is cleared instead of kept as an unbounded cache, so a
     /// node can be listed again after that.
-    package func noteReported(_ bodies: NodeBodies, owner: NodeOwnerLifetimeID) -> Bool {
+    package func noteReported(_ bodies: NodeBodies, owner: ViewNodeID) -> Bool {
       if let reported = reportedNodeBodies[owner] {
         guard !reported.isSameLabel(as: bodies) else { return false }
       } else if reportedNodeBodies.count >= Self.maximumOwners {
@@ -154,11 +154,11 @@
       return true
     }
 
-    package func reused(_ owner: NodeOwnerLifetimeID) {
+    package func reused(_ owner: ViewNodeID) {
       storage.pending.removeValue(forKey: owner)
     }
 
-    package func remove(_ owner: NodeOwnerLifetimeID) {
+    package func remove(_ owner: ViewNodeID) {
       storage.pending.removeValue(forKey: owner)
       storage.entries.removeValue(forKey: owner)
       storage.histories = storage.histories.filter { $0.key.owner != owner }
@@ -168,7 +168,7 @@
     package func makeScope(type: Any.Type, kind: BodyChangeRecord.Kind, node: ViewNode)
       -> BodyChangeScope
     {
-      let owner = node.ownerLifetimeID
+      let owner = node.viewNodeID
       let entry = storage.entries[owner]
       let ordinal = entry?.ordinal ?? 0
       if entry != nil {
@@ -320,9 +320,9 @@
   ///
   ///     [NODE-BODIES] graph=1 owner=4 node=4 bodies=[App.CounterView] path=Root/ScopedBuilder
   ///
-  /// `owner` is the `owner` of a body record in `changes.log`. `path` is the
-  /// identity path that `inval.log`, `reuse.log` and `soundness.log` print. A
-  /// node that evaluates no body gets no line.
+  /// `owner` is the `owner` of a body record in `changes.log`, and `node` is the
+  /// same ID. `path` is the identity path that `inval.log`, `reuse.log` and
+  /// `soundness.log` print. A node that evaluates no body gets no line.
   ///
   /// The lines go to `node-bodies.log` in the debug bundle. Without a bundle
   /// nothing is written. The trace exists in `DEBUG` builds only, as does the
@@ -348,7 +348,7 @@
       guard !bodies.isEmpty else { return }
       let sink = Self.sink
       guard sink != nil || DebugLogRouter.activeDebugDirectory() != nil else { return }
-      guard tracker.noteReported(bodies, owner: node.ownerLifetimeID) else { return }
+      guard tracker.noteReported(bodies, owner: node.viewNodeID) else { return }
       let label = Self.line(bodies, on: node, graph: graph)
       if let sink {
         sink(label)
@@ -368,7 +368,7 @@
       _ bodies: BodyChangeTracker.NodeBodies, on node: ViewNode, graph: UInt64
     ) -> String {
       let names = bodies.types.map { singleLine(BodyChangeRecord.name(of: $0)) }
-      return "[NODE-BODIES] graph=\(graph) owner=\(node.ownerLifetimeID.rawValue)"
+      return "[NODE-BODIES] graph=\(graph) owner=\(node.viewNodeID.rawValue)"
         + " node=\(node.viewNodeID.rawValue) bodies=[\(names.joined(separator: ", "))]"
         + (bodies.isTruncated ? " truncated=true" : "")
         + " path=\(singleLine(node.identity.path))\n"

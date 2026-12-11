@@ -35,10 +35,6 @@ package struct NodeCheckpointImageStore {
   /// variant was measured 2.5× worse on checkpoint create for identical
   /// whole-frame CPU).
   private var capturedGenerations: [ViewNodeID: UInt64] = [:]
-  /// The owner lifetime of the node behind each image. Generation equality is
-  /// consulted only when this token also matches, so an image never stands for
-  /// another node.
-  private var capturedOwnerLifetimeIDs: [ViewNodeID: NodeOwnerLifetimeID] = [:]
 
   package init() {}
 
@@ -60,19 +56,15 @@ package struct NodeCheckpointImageStore {
     of nodesByNodeID: [ViewNodeID: ViewNode]
   ) -> [ViewNodeID: ViewNode.CheckpointImage] {
     for (viewNodeID, node) in nodesByNodeID
-    where capturedOwnerLifetimeIDs[viewNodeID] != node.ownerLifetimeID
-      || capturedGenerations[viewNodeID] != node.currentCheckpointMutationGeneration
-    {
+    where capturedGenerations[viewNodeID] != node.currentCheckpointMutationGeneration {
       images[viewNodeID] = node.makeCheckpointImage()
       capturedGenerations[viewNodeID] = node.currentCheckpointMutationGeneration
-      capturedOwnerLifetimeIDs[viewNodeID] = node.ownerLifetimeID
     }
     if images.count != nodesByNodeID.count {
       let departedNodeIDs = images.keys.filter { nodesByNodeID[$0] == nil }
       for viewNodeID in departedNodeIDs {
         images.removeValue(forKey: viewNodeID)
         capturedGenerations.removeValue(forKey: viewNodeID)
-        capturedOwnerLifetimeIDs.removeValue(forKey: viewNodeID)
       }
     }
     return images
@@ -99,14 +91,13 @@ package struct NodeCheckpointImageStore {
     )
     precondition(
       images.allSatisfy { viewNodeID, image in
-        nodesByNodeID[viewNodeID]?.ownerLifetimeID == image.ownerLifetimeID
+        nodesByNodeID[viewNodeID]?.viewNodeID == image.viewNodeID
       },
-      "NodeCheckpointImageStore.adopt: raw node ID reused by a different owner lifetime"
+      "NodeCheckpointImageStore.adopt: image belongs to a different node"
     )
     self.images = images
     capturedGenerations = nodesByNodeID.mapValues { node in
       node.currentCheckpointMutationGeneration
     }
-    capturedOwnerLifetimeIDs = nodesByNodeID.mapValues(\.ownerLifetimeID)
   }
 }

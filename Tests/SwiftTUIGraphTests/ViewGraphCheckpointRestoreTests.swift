@@ -140,18 +140,15 @@ struct ViewGraphCheckpointRestoreTests {
     #expect(nodeA.isDirty == true && nodeB.isDirty == true)
   }
 
-  @Test("checkpoint image cache rejects raw-ID plus generation ABA")
-  func checkpointImageCacheUsesOwnerLifetimeCurrency() {
-    let rawID = ViewNodeID(rawValue: 1)
+  @Test("checkpoint image cache gives a replacement node its own image")
+  func checkpointImageCacheDoesNotLendImagesToReplacements() {
     let first = ViewNode(
-      viewNodeID: rawID,
-      identity: testIdentity("ImageABA", "First"),
-      ownerLifetimeID: NodeOwnerLifetimeID(rawValue: 10)
+      viewNodeID: ViewNodeID(rawValue: 10),
+      identity: testIdentity("ImageReplacement", "First")
     )
     let replacement = ViewNode(
-      viewNodeID: rawID,
-      identity: testIdentity("ImageABA", "Replacement"),
-      ownerLifetimeID: NodeOwnerLifetimeID(rawValue: 11)
+      viewNodeID: ViewNodeID(rawValue: 11),
+      identity: testIdentity("ImageReplacement", "Second")
     )
     #expect(
       first.currentCheckpointMutationGeneration
@@ -159,15 +156,16 @@ struct ViewGraphCheckpointRestoreTests {
     )
 
     var store = NodeCheckpointImageStore()
-    let firstImages = store.currentImages(of: [rawID: first])
-    #expect(firstImages[rawID]?.ownerLifetimeID == first.ownerLifetimeID)
+    let firstImages = store.currentImages(of: [first.viewNodeID: first])
+    #expect(firstImages[first.viewNodeID]?.viewNodeID == first.viewNodeID)
 
-    // Raw ID and mutation generation are equal. Only owner currency can force
-    // this cache entry to refresh instead of lending the first node's image to
-    // an unrelated replacement.
-    let replacementImages = store.currentImages(of: [rawID: replacement])
-    #expect(replacementImages[rawID]?.ownerLifetimeID == replacement.ownerLifetimeID)
-    #expect(replacementImages[rawID]?.checkpoint.committed.identity == replacement.identity)
+    // The mutation generations are equal. Only the node ID keeps the first
+    // node's image from standing for the replacement.
+    let replacementImages = store.currentImages(of: [replacement.viewNodeID: replacement])
+    #expect(Array(replacementImages.keys) == [replacement.viewNodeID])
+    #expect(
+      replacementImages[replacement.viewNodeID]?.checkpoint.committed.identity
+        == replacement.identity)
   }
 
   @Test("gen-gated restore round-trips baseline and prepared state")

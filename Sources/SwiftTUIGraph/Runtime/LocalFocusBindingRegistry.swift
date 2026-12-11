@@ -28,8 +28,8 @@ package enum FocusBindingKeySuffix: Hashable, Sendable, CustomStringConvertible 
 }
 
 /// Stable focus-storage registration identity. Focus bindings use the same
-/// graph + owner-lifetime address as State storage. Local/navigator bindings
-/// stay owner-less and carry their identity entirely in the suffix.
+/// graph + owner-node address as State storage. Local/navigator bindings stay
+/// owner-less and carry their identity entirely in the suffix.
 package struct FocusBindingKey: Hashable, Sendable, CustomStringConvertible {
   package var owner: StateOwnerHandle?
   package var suffix: FocusBindingKeySuffix
@@ -45,7 +45,7 @@ package struct FocusBindingKey: Hashable, Sendable, CustomStringConvertible {
   package var description: String {
     let ownerDescription =
       owner.map { owner in
-        "graph:\(owner.graphScope.rawValue)/owner:\(owner.ownerLifetime.rawValue)"
+        "graph:\(owner.graphScope.rawValue)/owner:\(owner.ownerNodeID.rawValue)"
       } ?? "unowned"
     return "\(ownerDescription)#\(suffix)"
   }

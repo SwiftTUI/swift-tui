@@ -916,7 +916,7 @@ struct ViewGraphTests {
 
     graph.beginFrame()
     let node = graph.beginEvaluation(identity: rootIdentity, invalidator: nil)
-    let stateKey = GraphStateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
+    let stateKey = GraphStateSlotKey(owner: node.viewNodeID, ordinal: 0)
     _ = node.stateSlot(ordinal: 0, seed: 0)
     node.recordEnvironmentRead(environmentKeyA)
     node.recordObservableRead(observableID)
@@ -1018,7 +1018,6 @@ struct ViewGraphTests {
     graph.restoreCheckpoint(baseline)
     let current = captureReader(of: 1)
     #expect(current.viewNodeID != discarded.viewNodeID)
-    #expect(current.ownerLifetimeID != discarded.ownerLifetimeID)
 
     owner.setStateSlot(ordinal: 0, value: 2)
     #expect(!current.isDirty)
@@ -1034,7 +1033,7 @@ struct ViewGraphTests {
     let departing = testIdentity("Root", "Departing")
     let stable = testIdentity("Root", "Stable")
     let owner = graph.prepareDynamicPropertyUpdate(identity: root)
-    let slot = GraphStateSlotKey(owner: owner.ownerLifetimeID, ordinal: 0)
+    let slot = GraphStateSlotKey(owner: owner.viewNodeID, ordinal: 0)
     let readKey = ObjectIdentifier(DependencyKeyA.self)
     let writtenKey = ObjectIdentifier(DependencyKeyB.self)
     let model = DependencyObservableBox()
@@ -1056,7 +1055,6 @@ struct ViewGraphTests {
     let kept = try #require(graph.nodeIfExists(for: stable))
     let readers = [changed, removed, kept]
     let nodeIDs = Set(readers.map(\.viewNodeID))
-    let readerLifetimes = Set(readers.map(\.ownerLifetimeID))
 
     graph.beginFrame()
     let parent = graph.beginEvaluation(identity: root, invalidator: nil)
@@ -1072,7 +1070,7 @@ struct ViewGraphTests {
 
     let draft = graph.makeCheckpoint().dependencyIndex
     #expect(graph.nodeIfExists(for: departing) == nil)
-    #expect(draft.stateSlotDependents == [slot: [kept.ownerLifetimeID]])
+    #expect(draft.stateSlotDependents == [slot: [kept.viewNodeID]])
     #expect(
       draft.environmentDependents == [readKey: [kept.viewNodeID], writtenKey: [changed.viewNodeID]])
     #expect(draft.observableDependents == [token: [kept.viewNodeID]])
@@ -1080,7 +1078,7 @@ struct ViewGraphTests {
 
     graph.restoreCheckpoint(baseline)
     for index in [baseline.dependencyIndex, graph.makeCheckpoint().dependencyIndex] {
-      #expect(index.stateSlotDependents == [slot: readerLifetimes])
+      #expect(index.stateSlotDependents == [slot: nodeIDs])
       #expect(index.environmentDependents == [readKey: nodeIDs])
       #expect(index.observableDependents == [token: nodeIDs])
       #expect(index.environmentKeyWriters == [writtenKey: nodeIDs, readKey: [removed.viewNodeID]])

@@ -10,7 +10,6 @@ extension ViewGraph {
     package var hotReloadTypeAliases: [String: String]
     package var root: Identity?
     package var nodesByNodeID: [ViewNodeID: ViewNode.DebugTotalStateSnapshot]
-    package var nodesByOwnerLifetimeID: [NodeOwnerLifetimeID: ViewNodeID]
     package var nodeIDByIdentity: [Identity: ViewNodeID]
     package var identityByNodeID: [ViewNodeID: ResolvedIdentity]
     package var nodeIDsByStructuralPath: [StructuralPath: Set<ViewNodeID>]
@@ -34,15 +33,15 @@ extension ViewGraph {
     package var dirtyLedger: DirtyLedger
     package var latestLifecycleEvents: [LifecycleCommitEntry]
     package var stateMutationKeys: Set<GraphStateSlotKey>
-    package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
+    package var stateMutationOwnersByKey: [GraphStateSlotKey: Set<ViewNodeID>]
     package var lifecycleEvaluationOwnersByNodeID: [ViewNodeID: ViewNodeID]
     package var lifecycleEvaluationTargetsByOwner: [ViewNodeID: Set<ViewNodeID>]
     package var lifecycleEvaluationTargetsRecordedByOwner: [ViewNodeID: Set<ViewNodeID>]
     package var taskDescriptorNodeSlots: [String: String]
     package var nextTaskDescriptorIdentityToken: UInt64
-    /// Debug-facing projection of lifetime-keyed dependency readers onto the
-    /// raw node IDs in this same snapshot. The production index remains
-    /// lifetime-keyed; this shape keeps diagnostics readable and comparable.
+    /// The readers of each state slot that are live nodes in this same
+    /// snapshot. The production index can also name a reader that has left the
+    /// graph.
     package var stateSlotDependents: [GraphStateSlotKey: Set<ViewNodeID>]
     package var environmentDependents: [ObjectDependencySnapshot]
     package var observableDependents: [ObjectDependencySnapshot]

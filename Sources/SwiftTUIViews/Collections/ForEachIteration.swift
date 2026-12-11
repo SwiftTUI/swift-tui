@@ -108,7 +108,7 @@ package struct ForEachIteration<Element> {
       // relationships and cannot recover this consumption boundary later.
       boundary = ViewNodeContext.current.map {
         DeclaredChildReplayBoundary(
-          ownerLifetimeID: $0.ownerLifetimeID,
+          ownerNodeID: $0.viewNodeID,
           resolvedUnder: context.identity
         )
       }

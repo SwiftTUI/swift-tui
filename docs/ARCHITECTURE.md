@@ -193,7 +193,7 @@ the owning module remains unchanged.
   It builds without the graph, render, view, or runtime targets.
 - **`SwiftTUIGraph`** — the reconciliation engine (the AttributeGraph analog).
   Debug builds also maintain `Resolve/BodyChangeTracker.swift`: bounded,
-  owner-lifetime-scoped body provenance with independent checkpoint history.
+  node-scoped body provenance with independent checkpoint history.
   It observes state/environment/observation invalidations without changing
   production dependencies. Synchronous getter scopes cannot escape into tasks;
   diagnostic attempt IDs never rewind when a frame is discarded. The inert

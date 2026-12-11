@@ -1,9 +1,9 @@
 @MainActor
 enum ViewGraphInvalidationPlanner {
-  static func stateChangeDirtyOwnerLifetimeIDs(
+  static func stateChangeDirtyNodeIDs(
     for key: GraphStateSlotKey,
-    stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
-  ) -> Set<NodeOwnerLifetimeID> {
+    stateSlotDependents: [GraphStateSlotKey: Set<ViewNodeID>]
+  ) -> Set<ViewNodeID> {
     // Reader-attributed: dirty only the genuine readers — a projection-only owner
     // is recorded as no reader and is therefore spared, which is what takes
     // sheet/palette open from O(background) to O(overlay). The write side

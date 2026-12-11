@@ -78,17 +78,17 @@ struct StateSlotTests {
     SoundnessProbeConfiguration.isTraceEnabled = false
 
     let liveKey = StateMutationSlotKey(
-      key: GraphStateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
+      key: GraphStateSlotKey(owner: node.viewNodeID, ordinal: 0)
     )
     let vanishedKey = StateMutationSlotKey(
-      key: GraphStateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 999_999), ordinal: 0)
+      key: GraphStateSlotKey(owner: ViewNodeID(rawValue: 999_999), ordinal: 0)
     )
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
         stateSlots: [liveKey: AnyStateSlot(7), vanishedKey: AnyStateSlot(9)],
-        dirtyOwners: [],
+        dirtyNodeIDs: [],
         stateMutationKeys: [],
-        stateMutationOwnerLifetimeIDsByKey: [:]
+        stateMutationOwnersByKey: [:]
       )
     )
 
@@ -131,26 +131,26 @@ struct StateSlotTests {
     _ = draftNode.stateSlot(ordinal: 0, seed: draftSeed)
     baselineNode.restoreStateSlot(ordinal: 0, slot: AnyStateSlot(42))
     graph.scheduleEvaluationForStateChange(
-      GraphStateSlotKey(owner: baselineNode.ownerLifetimeID, ordinal: 0)
+      GraphStateSlotKey(owner: baselineNode.viewNodeID, ordinal: 0)
     )
     draftNode.restoreStateSlot(ordinal: 0, slot: AnyStateSlot(99))
     graph.scheduleEvaluationForStateChange(
-      GraphStateSlotKey(owner: draftNode.ownerLifetimeID, ordinal: 0)
+      GraphStateSlotKey(owner: draftNode.viewNodeID, ordinal: 0)
     )
 
     let overlay = graph.stateMutationOverlay(restorableInto: checkpoint)
     let baselineKey = StateMutationSlotKey(
-      key: GraphStateSlotKey(owner: baselineNode.ownerLifetimeID, ordinal: 0)
+      key: GraphStateSlotKey(owner: baselineNode.viewNodeID, ordinal: 0)
     )
     let draftKey = StateMutationSlotKey(
-      key: GraphStateSlotKey(owner: draftNode.ownerLifetimeID, ordinal: 0)
+      key: GraphStateSlotKey(owner: draftNode.viewNodeID, ordinal: 0)
     )
     #expect(overlay.stateSlots[baselineKey] != nil)
     #expect(
       overlay.stateSlots.keys.allSatisfy {
-        $0.key.owner == baselineNode.ownerLifetimeID
+        $0.key.owner == baselineNode.viewNodeID
       },
-      "the overlay must preserve exact owner currency, not raw node IDs"
+      "the overlay must name the owner that the checkpoint has"
     )
     #expect(
       overlay.stateSlots[draftKey] == nil,
@@ -167,8 +167,8 @@ struct StateSlotTests {
     }
     _ = graph.restoreCheckpoint(checkpoint)
     #expect(
-      graph.nodeForOwnerLifetimeID(baselineNode.ownerLifetimeID) === baselineNode,
-      "checkpoint restore must reinstall the same owner lifetime route"
+      graph.nodeForViewNodeID(baselineNode.viewNodeID) === baselineNode,
+      "checkpoint restore must reinstall the same owner route"
     )
     graph.applyStateMutationOverlay(overlay)
 
@@ -200,21 +200,21 @@ struct StateSlotTests {
     graph.beginFrame()
     let identity = testIdentity("Root", "Owner")
     let node = graph.beginEvaluation(identity: identity, invalidator: nil)
-    let key = GraphStateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
+    let key = GraphStateSlotKey(owner: node.viewNodeID, ordinal: 0)
 
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
         stateSlots: [:],
-        dirtyOwners: [node.ownerLifetimeID],
+        dirtyNodeIDs: [node.viewNodeID],
         stateMutationKeys: [key],
-        stateMutationOwnerLifetimeIDsByKey: [key: [node.ownerLifetimeID]]
+        stateMutationOwnersByKey: [key: [node.viewNodeID]]
       )
     )
 
     #expect(graph.dirtyLedger.contains(node.viewNodeID))
     #expect(graph.stateMutationKeys.contains(key))
     #expect(
-      graph.stateMutationOwnerLifetimeIDsByKey[key]?.contains(node.ownerLifetimeID) == true
+      graph.stateMutationOwnersByKey[key]?.contains(node.viewNodeID) == true
     )
   }
 }

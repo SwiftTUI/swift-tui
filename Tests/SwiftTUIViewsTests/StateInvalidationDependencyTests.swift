@@ -161,7 +161,7 @@ struct StateInvalidationDependencyTests {
 
     let owner = try #require(graph.node(at: ownerIdentity))
     let unreadKey = GraphStateSlotKey(
-      owner: owner.ownerLifetimeID,
+      owner: owner.viewNodeID,
       ordinal: ConditionalStateReaderProbe.valueOrdinal
     )
     #expect(graph.stateDependentIdentities(for: unreadKey).isEmpty)
@@ -207,7 +207,7 @@ struct StateInvalidationDependencyTests {
     // Exactly one `@State` slot exists (the probe's `flag`). The key carries the
     // owner node and ordinal.
     guard let key = graph.debugTotalStateSnapshot().stateSlotDependents.keys.first,
-      let owner = graph.nodeForOwnerLifetimeID(key.owner)
+      let owner = graph.nodeForViewNodeID(key.owner)
     else {
       return nil
     }
@@ -254,7 +254,7 @@ struct StateInvalidationDependencyTests {
       value: false,
       invalidationIdentity: ownerIdentity
     )
-    let unreadKey = GraphStateSlotKey(owner: owner.ownerLifetimeID, ordinal: 0)
+    let unreadKey = GraphStateSlotKey(owner: owner.viewNodeID, ordinal: 0)
     #expect(graph.stateDependentIdentities(for: unreadKey).isEmpty)
 
     let spy = StateWriteRecordingInvalidator()

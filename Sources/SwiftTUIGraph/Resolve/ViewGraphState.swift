@@ -115,14 +115,14 @@ extension ViewGraph {
 
   package struct StateMutationOverlay {
     package var stateSlots: [StateMutationSlotKey: AnyStateSlot]
-    /// The dirty ledger's nodes, by the lifetime of each.
-    package var dirtyOwners: Set<NodeOwnerLifetimeID>
+    /// The nodes in the dirty ledger that the restore target has too.
+    package var dirtyNodeIDs: Set<ViewNodeID>
     package var stateMutationKeys: Set<GraphStateSlotKey>
-    package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
+    package var stateMutationOwnersByKey: [GraphStateSlotKey: Set<ViewNodeID>]
 
     package var isEmpty: Bool {
-      stateSlots.isEmpty && dirtyOwners.isEmpty && stateMutationKeys.isEmpty
-        && stateMutationOwnerLifetimeIDsByKey.isEmpty
+      stateSlots.isEmpty && dirtyNodeIDs.isEmpty && stateMutationKeys.isEmpty
+        && stateMutationOwnersByKey.isEmpty
     }
   }
 }

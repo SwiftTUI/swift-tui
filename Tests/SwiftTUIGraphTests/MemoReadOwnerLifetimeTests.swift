@@ -18,7 +18,6 @@ struct MemoReadOwnerLifetimeTests {
     graph.restoreCheckpoint(checkpoint)
     let replacement = graph.prepareDynamicPropertyUpdate(identity: identity)
     #expect(replacement.viewNodeID != owner.viewNodeID)
-    #expect(replacement.ownerLifetimeID != owner.ownerLifetimeID)
     _ = replacement.stateSlot(ordinal: 0, seed: 7)
     #expect(!reader.hasCurrentMemoReadCertificates)
   }
