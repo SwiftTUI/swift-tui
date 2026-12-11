@@ -126,7 +126,7 @@ extension ResolvedNode {
         !lhs.layoutMetadata.hasExplicitAlignmentGuides,
         lhs.layoutRealizedContent?.equivalenceSignature
           == rhs.layoutRealizedContent?.equivalenceSignature,
-        lhs.drawPayload == rhs.drawPayload,
+        lhs.drawPayload.isEquivalentForPlacement(to: rhs.drawPayload),
         lhs.intrinsicSize == rhs.intrinsicSize,
         lhs.indexedChildSource?.measurementSignature
           == rhs.indexedChildSource?.measurementSignature,
@@ -205,7 +205,7 @@ extension ResolvedNode {
         !lhs[i].layoutMetadata.hasExplicitAlignmentGuides,
         lhs[i].layoutRealizedContent?.equivalenceSignature
           == rhs[i].layoutRealizedContent?.equivalenceSignature,
-        lhs[i].drawPayload == rhs[i].drawPayload,
+        lhs[i].drawPayload.isEquivalentForPlacement(to: rhs[i].drawPayload),
         lhs[i].intrinsicSize == rhs[i].intrinsicSize,
         lhs[i].indexedChildSource?.measurementSignature
           == rhs[i].indexedChildSource?.measurementSignature,

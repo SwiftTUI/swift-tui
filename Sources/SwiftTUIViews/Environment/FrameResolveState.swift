@@ -147,17 +147,6 @@ package struct RuntimeRootEnvironmentSignature: Equatable, Sendable {
   }
 }
 
-/// Attribution for a pending `forceRootEvaluation()` request. Root-forced
-/// frames surface as `frame_state_force_root` in selective-evaluation
-/// diagnostics; the source set says who asked, so dirty-frontier narrowing
-/// decisions can attribute the remaining root-forced frames instead of
-/// guessing.
-package enum ForceRootEvaluationSource: String, Sendable, CaseIterable {
-  case focusSyncRerender = "focus_sync_rerender"
-  case terminalHandoff = "terminal_handoff"
-  case unattributed = "unattributed"
-}
-
 /// Value-owned inputs for one resolve pass.
 ///
 /// Stored evaluator closures can outlive the frame where they were first
@@ -178,9 +167,11 @@ package struct FrameResolveInputs {
   package var usesSelectiveEvaluation: Bool
   package var environmentRequiresRootEvaluation: Bool
   package var selectiveEvaluationDisabledReasons: [SelectiveEvaluationDisabledReason]
-  /// Attribution for this frame's `frame_state_force_root` disabled reason,
-  /// sorted for deterministic diagnostics. Empty when nothing forced root.
-  package var forceRootEvaluationSources: [ForceRootEvaluationSource]
+  /// The reasons that callers requested root evaluation of this frame for,
+  /// taken from the frame resolve state and sorted for deterministic
+  /// diagnostics. They attribute this frame's `frame_state_force_root`
+  /// disabled reason. Empty when no caller requested root evaluation.
+  package var requestedRootEvaluationReasons: [RootEvaluationReason]
   /// Retained-reuse suppression for reuse-unsafe identities this frame.
   ///
   /// The run loop sets this on frames where some reached nodes must recompute
@@ -201,7 +192,7 @@ package struct FrameResolveInputs {
     usesSelectiveEvaluation: Bool,
     environmentRequiresRootEvaluation: Bool,
     selectiveEvaluationDisabledReasons: [SelectiveEvaluationDisabledReason] = [],
-    forceRootEvaluationSources: [ForceRootEvaluationSource] = [],
+    requestedRootEvaluationReasons: [RootEvaluationReason] = [],
     retainedReuseSuppressionScope: RetainedReuseSuppressionScope = .none
   ) {
     self.invalidatedIdentities = invalidatedIdentities
@@ -216,7 +207,7 @@ package struct FrameResolveInputs {
     self.usesSelectiveEvaluation = usesSelectiveEvaluation
     self.environmentRequiresRootEvaluation = environmentRequiresRootEvaluation
     self.selectiveEvaluationDisabledReasons = selectiveEvaluationDisabledReasons
-    self.forceRootEvaluationSources = forceRootEvaluationSources
+    self.requestedRootEvaluationReasons = requestedRootEvaluationReasons
     self.retainedReuseSuppressionScope = retainedReuseSuppressionScope
   }
 
@@ -260,12 +251,12 @@ package struct FrameResolveInputs {
   /// Consumers matching on the plain reason substring keep matching.
   package var diagnosticSelectiveEvaluationDisabledReasonNames: [String] {
     selectiveEvaluationDisabledReasons.map { reason in
-      guard reason == .frameStateForceRoot, !forceRootEvaluationSources.isEmpty
+      guard reason == .frameStateForceRoot, !requestedRootEvaluationReasons.isEmpty
       else {
         return reason.diagnosticName
       }
-      let sources = forceRootEvaluationSources.map(\.rawValue).joined(separator: "+")
-      return "\(reason.diagnosticName)(\(sources))"
+      let requested = requestedRootEvaluationReasons.map(\.rawValue).joined(separator: "+")
+      return "\(reason.diagnosticName)(\(requested))"
     }
   }
 
@@ -339,7 +330,7 @@ extension FrameResolveInputBox {
       package var usesSelectiveEvaluation: Bool
       package var environmentRequiresRootEvaluation: Bool
       package var selectiveEvaluationDisabledReasons: [SelectiveEvaluationDisabledReason]
-      package var forceRootEvaluationSources: [ForceRootEvaluationSource]
+      package var requestedRootEvaluationReasons: [RootEvaluationReason]
       package var retainedReuseSuppressionScope: RetainedReuseSuppressionScope
     }
 
@@ -367,7 +358,7 @@ extension FrameResolveInputBox {
           usesSelectiveEvaluation: $0.usesSelectiveEvaluation,
           environmentRequiresRootEvaluation: $0.environmentRequiresRootEvaluation,
           selectiveEvaluationDisabledReasons: $0.selectiveEvaluationDisabledReasons,
-          forceRootEvaluationSources: $0.forceRootEvaluationSources,
+          requestedRootEvaluationReasons: $0.requestedRootEvaluationReasons,
           retainedReuseSuppressionScope: $0.retainedReuseSuppressionScope
         )
       }
@@ -386,15 +377,15 @@ package final class FrameResolveState {
   /// its natural extent.
   package var boundsRasterSurfaceToProposal = false
 
-  /// When true, the next call to ``prepareInputs(from:proposal:)`` will force
-  /// root evaluation regardless of whether environment values changed. The
-  /// Focus synchronization and terminal handoff can request this flag. State
-  /// mutations that require a root pass use `ScheduledFrame.forceRootEvaluation`.
-  package var forceRootEvaluation: Bool = false
-
-  /// Attribution for the pending ``forceRootEvaluation`` request, cleared with
-  /// it by ``prepareInputs(from:proposal:)``.
-  package var forceRootEvaluationSources: Set<ForceRootEvaluationSource> = []
+  /// The reasons that callers requested root evaluation of the next frame for.
+  /// While the set is not empty, the next call to
+  /// ``prepareInputs(from:proposal:)`` forces root evaluation regardless of
+  /// whether environment values changed, and takes the reasons. Focus
+  /// synchronization, terminal handoff and hot reload request it through the
+  /// renderer. A change of the state that the run loop renders does not come
+  /// here: the run loop gives that frame's `ScheduledFrame` a
+  /// `rootEvaluationReason`.
+  package var requestedRootEvaluationReasons: Set<RootEvaluationReason> = []
 
   /// One-shot retained-reuse suppression consumed by
   /// ``prepareInputs(from:proposal:)``.
@@ -439,8 +430,11 @@ package final class FrameResolveState {
   ) -> FrameResolveInputs {
     let newFocused = context.environmentValues.focusedIdentity
     let newPressed = context.environmentValues.pressedIdentity
-    let frameStateForceRoot = forceRootEvaluation
-    let contextForceRoot = context.forceRootEvaluation
+    let requestedReasons =
+      requestedRootEvaluationReasons
+      .sorted { $0.rawValue < $1.rawValue }
+    let frameStateForceRoot = !requestedReasons.isEmpty
+    let contextForceRoot = context.rootEvaluationReason != nil
     let focusChanged = newFocused != previousFocusedIdentity
     let pressedChanged = newPressed != previousPressedIdentity
     let proposalChanged = proposal != previousProposal
@@ -463,15 +457,11 @@ package final class FrameResolveState {
       || pressedChangeRequiresRoot
       || proposalChanged
       || runtimeEnvironmentChanged
-    let frameStateForceRootSources =
-      forceRootEvaluationSources
-      .sorted { $0.rawValue < $1.rawValue }
     previousFocusedIdentity = newFocused
     previousPressedIdentity = newPressed
     previousProposal = proposal
     previousRuntimeRootEnvironment = runtimeRootEnvironment
-    forceRootEvaluation = false
-    forceRootEvaluationSources.removeAll()
+    requestedRootEvaluationReasons.removeAll()
     retainedReuseSuppressionScope = .none
 
     let usesSelectiveEvaluation = Self.selectiveEvaluationDecision(
@@ -519,7 +509,7 @@ package final class FrameResolveState {
       usesSelectiveEvaluation: usesSelectiveEvaluation,
       environmentRequiresRootEvaluation: environmentRequiresRootEvaluation,
       selectiveEvaluationDisabledReasons: usesSelectiveEvaluation ? [] : disabledReasons,
-      forceRootEvaluationSources: frameStateForceRoot ? frameStateForceRootSources : [],
+      requestedRootEvaluationReasons: requestedReasons,
       retainedReuseSuppressionScope: suppressionScope
     )
   }
@@ -527,8 +517,7 @@ package final class FrameResolveState {
 
 extension FrameResolveState {
   package struct Checkpoint {
-    package var forceRootEvaluation: Bool
-    package var forceRootEvaluationSources: Set<ForceRootEvaluationSource>
+    package var requestedRootEvaluationReasons: Set<RootEvaluationReason>
     package var retainedReuseSuppressionScope: RetainedReuseSuppressionScope
     package var previousFocusedIdentity: Identity?
     package var previousPressedIdentity: Identity?
@@ -538,8 +527,7 @@ extension FrameResolveState {
 
   package func makeCheckpoint() -> Checkpoint {
     Checkpoint(
-      forceRootEvaluation: forceRootEvaluation,
-      forceRootEvaluationSources: forceRootEvaluationSources,
+      requestedRootEvaluationReasons: requestedRootEvaluationReasons,
       retainedReuseSuppressionScope: retainedReuseSuppressionScope,
       previousFocusedIdentity: previousFocusedIdentity,
       previousPressedIdentity: previousPressedIdentity,
@@ -549,8 +537,7 @@ extension FrameResolveState {
   }
 
   package func restoreCheckpoint(_ checkpoint: Checkpoint) {
-    forceRootEvaluation = checkpoint.forceRootEvaluation
-    forceRootEvaluationSources = checkpoint.forceRootEvaluationSources
+    requestedRootEvaluationReasons = checkpoint.requestedRootEvaluationReasons
     retainedReuseSuppressionScope = checkpoint.retainedReuseSuppressionScope
     previousFocusedIdentity = checkpoint.previousFocusedIdentity
     previousPressedIdentity = checkpoint.previousPressedIdentity
@@ -559,8 +546,7 @@ extension FrameResolveState {
   }
 
   package struct DebugStateSnapshot: Equatable {
-    package var forceRootEvaluation: Bool
-    package var forceRootEvaluationSources: Set<ForceRootEvaluationSource>
+    package var requestedRootEvaluationReasons: Set<RootEvaluationReason>
     package var retainedReuseSuppressionScope: RetainedReuseSuppressionScope
     package var previousFocusedIdentity: Identity?
     package var previousPressedIdentity: Identity?
@@ -571,8 +557,7 @@ extension FrameResolveState {
   package func debugStateSnapshot() -> DebugStateSnapshot {
     let checkpoint = makeCheckpoint()
     return DebugStateSnapshot(
-      forceRootEvaluation: checkpoint.forceRootEvaluation,
-      forceRootEvaluationSources: checkpoint.forceRootEvaluationSources,
+      requestedRootEvaluationReasons: checkpoint.requestedRootEvaluationReasons,
       retainedReuseSuppressionScope: checkpoint.retainedReuseSuppressionScope,
       previousFocusedIdentity: checkpoint.previousFocusedIdentity,
       previousPressedIdentity: checkpoint.previousPressedIdentity,

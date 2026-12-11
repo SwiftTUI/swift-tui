@@ -97,6 +97,23 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **Foreign-parented child** — A node still lists this child, but another parent
   owns the live child. Upward walks cannot reach the original node through this
   child. Thus, the committed snapshot of the original node can become stale.
+- **Resolved identity** — A view node has two names. `ViewNode.identity` is the
+  `Identity` that the node was minted at. `ViewNode.resolvedIdentity` is the
+  identity of the node's committed `ResolvedNode`, as a `ResolvedIdentity`. The
+  two differ after an explicit `.id(_:)` re-root, a one-child flattening, a
+  custom resolvable view's rewrite or an entity route's move. The index
+  `identityByNodeID` answers with the resolved name. `ResolvedIdentity` is a
+  distinct type so that a comparison of the two kinds of name does not
+  compile; code that needs the resolved name as a plain `Identity` reads
+  `rawValue`.
+- **Equality relations of a payload** — `DrawPayload` and `LayoutBehavior` each
+  have three relations with the same names. `==` is full equality.
+  `isEquivalentForMeasurement(to:)` is true when the two values cannot measure
+  differently, and the measurement cache uses it.
+  `isEquivalentForPlacement(to:)` is true when a retained placed node can stand
+  for the new one, and the retained placement cache uses it. For `DrawPayload`
+  the placement relation is `==`. `ResolvedNode` has the two equivalences under
+  the same names and calls these.
 
 ## The frame
 
@@ -112,6 +129,16 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   the committed frame, with the frame's transaction and semantic snapshot.
   `CommitEffectsBuilder` builds it. It is not a diff, and it does not reach a
   host.
+- **Root evaluation reason** — A `RootEvaluationReason` says why a frame must
+  evaluate the view graph from its root instead of from its dirty nodes. A
+  reason reaches a frame on one of two carriers. A `ScheduledFrame` carries the
+  reason of that one frame request in `rootEvaluationReason`, and the run loop
+  copies it to the root `ResolveContext`. `FrameResolveState` collects, in
+  `requestedRootEvaluationReasons`, the reasons that callers give to
+  `DefaultRenderer.forceRootEvaluation(reason:)`, and the next prepared frame
+  takes them. Frame diagnostics name the carrier: `context_force_root` for the
+  first, and `frame_state_force_root` with the requested reasons for the
+  second.
 
 ## Lifetimes & teardown
 

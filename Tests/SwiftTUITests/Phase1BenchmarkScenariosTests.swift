@@ -435,7 +435,7 @@ private final class BenchmarkHarness {
   }
 
   func forceRootEvaluation() {
-    renderer.forceRootEvaluation()
+    renderer.forceRootEvaluation(reason: .unattributed)
   }
 
   func suppressRetainedReuseForNextFrame(at identity: Identity) {

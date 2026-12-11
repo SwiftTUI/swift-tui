@@ -156,7 +156,7 @@ extension RunLoop {
     var reconciled = scheduledFrame
     reconciled.causes.insert(.invalidation)
     reconciled.invalidatedIdentities.insert(rootIdentity)
-    reconciled.forceRootEvaluation = true
+    reconciled.rootEvaluationReason = .externalStateChanged
     return reconciled
   }
 

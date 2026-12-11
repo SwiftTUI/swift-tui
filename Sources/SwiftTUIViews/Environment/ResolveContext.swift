@@ -60,7 +60,9 @@ public struct ResolveContext: Equatable, Sendable {
   /// never constructs a summary only to overwrite it (STUI-1232).
   private var storedInvalidatedIdentities: Set<Identity>
   package var invalidationSummary: InvalidationSummary
-  package var forceRootEvaluation: Bool
+  /// Why the frame of this context must evaluate from the root, copied from
+  /// the scheduled frame. `nil` when the frame gave no reason.
+  package var rootEvaluationReason: RootEvaluationReason?
   /// True exactly while a non-transparent host (an `AnyView` payload, a
   /// captured-subview/scoped-content boundary) resolves foreign content through
   /// its own node. Such a host must never be entity-collapsed with the content
@@ -401,7 +403,7 @@ public struct ResolveContext: Equatable, Sendable {
       transaction: transaction,
       invalidatedIdentities: invalidatedIdentities,
       invalidationSummary: invalidationSummary,
-      forceRootEvaluation: forceRootEvaluation,
+      rootEvaluationReason: rootEvaluationReason,
       applyEnvironmentValues: false
     )
     childContext.propagated = propagated
@@ -427,7 +429,7 @@ public struct ResolveContext: Equatable, Sendable {
       transaction: transaction,
       invalidatedIdentities: invalidatedIdentities,
       invalidationSummary: invalidationSummary,
-      forceRootEvaluation: forceRootEvaluation,
+      rootEvaluationReason: rootEvaluationReason,
       applyEnvironmentValues: false
     )
     replacedContext.propagated = propagated
@@ -1035,7 +1037,7 @@ extension ResolveContext {
     transaction: TransactionSnapshot = .init(),
     invalidatedIdentities: Set<Identity> = [],
     invalidationSummary: InvalidationSummary? = nil,
-    forceRootEvaluation: Bool = false,
+    rootEvaluationReason: RootEvaluationReason? = nil,
     localActionRegistry: LocalActionRegistry? = nil,
     localFocusedValuesRegistry: LocalFocusedValuesRegistry? = nil,
     localKeyHandlerRegistry: LocalKeyHandlerRegistry? = nil,
@@ -1051,7 +1053,7 @@ extension ResolveContext {
       transaction: transaction,
       invalidatedIdentities: invalidatedIdentities,
       invalidationSummary: invalidationSummary,
-      forceRootEvaluation: forceRootEvaluation,
+      rootEvaluationReason: rootEvaluationReason,
       localActionRegistry: localActionRegistry,
       localFocusedValuesRegistry: localFocusedValuesRegistry,
       localKeyHandlerRegistry: localKeyHandlerRegistry,
@@ -1069,7 +1071,7 @@ extension ResolveContext {
     transaction: TransactionSnapshot = .init(),
     invalidatedIdentities: Set<Identity> = [],
     invalidationSummary: InvalidationSummary? = nil,
-    forceRootEvaluation: Bool = false,
+    rootEvaluationReason: RootEvaluationReason? = nil,
     localActionRegistry: LocalActionRegistry? = nil,
     localFocusedValuesRegistry: LocalFocusedValuesRegistry? = nil,
     localKeyHandlerRegistry: LocalKeyHandlerRegistry? = nil,
@@ -1094,7 +1096,7 @@ extension ResolveContext {
     self.invalidationSummary =
       invalidationSummary
       ?? .init(invalidatedIdentities: invalidatedIdentities)
-    self.forceRootEvaluation = forceRootEvaluation
+    self.rootEvaluationReason = rootEvaluationReason
     self.propagated = PropagatedRegistries(
       resolveWorkTracker: .init(),
       localActionRegistry: localActionRegistry,
@@ -1117,7 +1119,7 @@ extension ResolveContext {
       && lhs.environmentValues == rhs.environmentValues
       && lhs.transaction == rhs.transaction
       && lhs.invalidatedIdentities == rhs.invalidatedIdentities
-      && lhs.forceRootEvaluation == rhs.forceRootEvaluation
+      && lhs.rootEvaluationReason == rhs.rootEvaluationReason
       && lhs.localActionRegistry == rhs.localActionRegistry
       && lhs.localDefaultFocusRegistry == rhs.localDefaultFocusRegistry
       && lhs.localFocusBindingRegistry == rhs.localFocusBindingRegistry

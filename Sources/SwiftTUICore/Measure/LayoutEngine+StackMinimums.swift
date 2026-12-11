@@ -86,7 +86,7 @@ extension LayoutEngine {
           // every axis, so they will expand to any finite cross the
           // reconciliation hands them.
           return true
-        default:
+        case .none, .text, .textFigure, .richText, .image, .list, .table:
           break
         }
       case .flexibleFrame(let minW, _, let maxW, let minH, _, let maxH, _):

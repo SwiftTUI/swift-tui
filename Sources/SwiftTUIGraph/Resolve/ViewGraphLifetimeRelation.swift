@@ -23,7 +23,7 @@ extension ViewGraph {
         routeOwnsNode: true,
         occurrence: entity.occurrence,
         resolvedIdentityIndexOwnsNode:
-          nodeIDByIdentity[node.resolvedIdentity] == nodeID,
+          nodeIDByIdentity[node.resolvedIdentity.rawValue] == nodeID,
         flattenedForEachElement: entity.isForEachScoped
           && isFlattenedIntoAbsorber(node)
       )
@@ -45,14 +45,14 @@ extension ViewGraph {
   /// The element is then parentless and index-shadowed by design, yet fully
   /// live: the container re-resolves it every frame.
   private func isFlattenedIntoAbsorber(_ node: ViewNode) -> Bool {
-    guard node.resolvedIdentity == node.identity,
+    guard node.resolvedIdentity.rawValue == node.identity,
       let ownerID = nodeIDByIdentity[node.identity],
       ownerID != node.viewNodeID,
       let owner = nodeIfExists(for: ownerID)
     else {
       return false
     }
-    return owner.resolvedIdentity == node.identity
+    return owner.resolvedIdentity.rawValue == node.identity
   }
 
   package func replaceParentTargets(

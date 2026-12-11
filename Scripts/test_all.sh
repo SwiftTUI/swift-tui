@@ -955,6 +955,12 @@ if lane_runs_core; then
     Scripts/check_transition_overloads.sh
 
   run_step \
+    "Check the resolved identity is a distinct type (negative compile)" \
+    "$repo_root" \
+    "Scripts/check_resolved_identity_type.sh" \
+    Scripts/check_resolved_identity_type.sh
+
+  run_step \
     "Build and test the external transition consumer" \
     "$repo_root" \
     "bash Scripts/check_transition_consumer.sh" \

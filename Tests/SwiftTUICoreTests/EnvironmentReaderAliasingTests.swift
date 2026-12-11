@@ -26,7 +26,7 @@ struct EnvironmentReaderAliasingTests {
     let nodeA = ViewNodeID(rawValue: 1)
     let nodeB = ViewNodeID(rawValue: 2)
     // Two distinct live nodes sharing one identity — the aliasing case.
-    let aliased = testIdentity("Root", "Reader")
+    let aliased = ResolvedIdentity(rawValue: testIdentity("Root", "Reader"))
 
     let dirtied = ViewGraphDependencyIndex.environmentDependents(
       within: [testIdentity("Root")],
@@ -50,8 +50,8 @@ struct EnvironmentReaderAliasingTests {
       changedKeys: [changedKey],
       environmentDependents: [changedKey: [inScope, outOfScope]],
       identityByNodeID: [
-        inScope: testIdentity("Root", "A"),
-        outOfScope: testIdentity("Other", "B"),
+        inScope: ResolvedIdentity(rawValue: testIdentity("Root", "A")),
+        outOfScope: ResolvedIdentity(rawValue: testIdentity("Other", "B")),
       ]
     )
 
@@ -67,7 +67,7 @@ struct EnvironmentReaderAliasingTests {
       within: [testIdentity("Root")],
       changedKeys: [changedKey],
       environmentDependents: [changedKey: [mapped, unmapped]],
-      identityByNodeID: [mapped: testIdentity("Root", "A")]
+      identityByNodeID: [mapped: ResolvedIdentity(rawValue: testIdentity("Root", "A"))]
     )
 
     #expect(dirtied == [mapped])

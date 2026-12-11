@@ -56,7 +56,7 @@ package enum GraphNodeIndexQuery {
     for viewNodeIDs: Set<ViewNodeID>,
     in index: ViewGraph.GraphIndex
   ) -> Set<Identity> {
-    Set(viewNodeIDs.compactMap { index.identityByNodeID[$0] })
+    Set(viewNodeIDs.compactMap { index.identityByNodeID[$0]?.rawValue })
   }
 
   /// The view-node IDs currently mapped from `identities`.

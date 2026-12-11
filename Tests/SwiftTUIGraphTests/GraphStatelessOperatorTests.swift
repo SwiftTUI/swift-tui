@@ -32,7 +32,10 @@ struct GraphNodeIndexQueryTests {
     var index = ViewGraph.GraphIndex()
     index.nodesByNodeID = [idA: nodeA, idB: nodeB]
     index.nodeIDByIdentity = [identityA: idA, identityB: idB]
-    index.identityByNodeID = [idA: identityA, idB: identityB]
+    index.identityByNodeID = [
+      idA: ResolvedIdentity(rawValue: identityA),
+      idB: ResolvedIdentity(rawValue: identityB),
+    ]
 
     return Fixture(
       index: index,

@@ -189,7 +189,7 @@ struct ReaderScopedEnvironmentReuseTests {
     _ = frame("dark", dirty: [rootIdentity])
     #expect(toleratedBoundary(in: renderer))
     let branch = try #require(
-      renderer.viewGraph.debugTotalStateSnapshot().identityByNodeID.values
+      renderer.viewGraph.debugTotalStateSnapshot().identityByNodeID.values.map(\.rawValue)
         .first { $0.components.last == "false" })
     renderer.enableSelectiveEvaluation()
     probe.showWriter = true
@@ -1233,7 +1233,7 @@ struct ReaderScopedEnvironmentReuseTests {
     // The `false` arm of `ConditionalReader`'s builder condition — the node
     // whose re-run flips the branch and performs the first read.
     let readerIdentity = try #require(
-      renderer.viewGraph.debugTotalStateSnapshot().identityByNodeID.values
+      renderer.viewGraph.debugTotalStateSnapshot().identityByNodeID.values.map(\.rawValue)
         .first { $0.components.last == "false" },
       "could not locate the conditional reader's branch node"
     )

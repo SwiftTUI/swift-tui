@@ -225,7 +225,7 @@ extension ViewGraph {
   /// boundary's read-free siblings are still tolerated, so aggregate counts
   /// cannot distinguish the two).
   package var environmentDriftBoundaryIdentities: Set<Identity> {
-    Set(environmentDriftByBoundary.keys.compactMap { identityByNodeID[$0] })
+    Set(environmentDriftByBoundary.keys.compactMap { identityByNodeID[$0]?.rawValue })
   }
 
   /// The drift a body or handler must fold into its captured environment:

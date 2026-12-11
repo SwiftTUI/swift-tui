@@ -121,7 +121,7 @@ extension LayoutEngine {
       return payload.style.viewportBackedListContentBounds(for: payload, in: bounds)
     case .table(let payload):
       return DrawExtractor().viewportBackedTableContentBounds(for: payload, in: bounds)
-    default:
+    case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:
       return nil
     }
   }
@@ -260,9 +260,7 @@ extension LayoutEngine {
         childContentBounds,
         CellRect(origin: bounds.origin, size: idealSize)
       )
-    case .none:
-      break
-    default:
+    case .none, .text, .textFigure, .richText, .shape, .rule, .canvas, .foreignSurface:
       break
     }
 

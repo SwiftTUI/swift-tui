@@ -271,7 +271,7 @@ struct ResolveReuseAncestorInvalidationTests {
     )
 
     renderer.enableSelectiveEvaluation()
-    renderer.forceRootEvaluation()
+    renderer.forceRootEvaluation(reason: .unattributed)
     renderer.suppressRetainedReuseForNextFrame(
       .init(identities: [bID])
     )

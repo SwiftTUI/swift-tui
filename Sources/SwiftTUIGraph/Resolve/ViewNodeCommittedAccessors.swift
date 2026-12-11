@@ -17,7 +17,9 @@
 // There are no setters: all writes must go through
 // `apply(resolved:children:)`.
 extension ViewNode {
-  package var resolvedIdentity: Identity { committed.identity }
+  package var resolvedIdentity: ResolvedIdentity {
+    ResolvedIdentity(rawValue: committed.identity)
+  }
   package var kind: NodeKind { committed.kind }
   package var lifecycleMetadata: LifecycleMetadata { committed.lifecycleMetadata }
 }

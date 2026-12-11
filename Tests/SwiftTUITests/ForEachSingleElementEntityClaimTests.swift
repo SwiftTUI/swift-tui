@@ -369,14 +369,15 @@ private func expectSelectiveElementFrame<V: View>(
 ) throws {
   let graph = harness.runLoop.renderer.debugRuntimeSubsystemSnapshot().viewGraph
   let evaluated = graph.evaluatedNodeIDsThisFrame
-  let evaluatedPaths = evaluated.compactMap { graph.identityByNodeID[$0]?.path }.sorted()
+  let evaluatedPaths = evaluated.compactMap { graph.identityByNodeID[$0]?.rawValue.path }
+    .sorted()
   let rootNodeID = try #require(graph.nodeIDByIdentity[rootIdentity])
   #expect(
     !evaluated.contains(rootNodeID),
     "the state write's frame evaluated the content root: \(evaluatedPaths)"
   )
   for nodeID in evaluated {
-    let identity = try #require(graph.identityByNodeID[nodeID])
+    let identity = try #require(graph.identityByNodeID[nodeID]?.rawValue)
     #expect(
       identity.path.hasPrefix(rootIdentity.path + "/"),
       "the state write's frame evaluated above the content root: \(evaluatedPaths)"
@@ -387,7 +388,8 @@ private func expectSelectiveElementFrame<V: View>(
   // the container's `ForEach` pass) commits without its entity stamp and
   // holds no route until the next container pass re-binds it.
   let evaluatedAnElement = evaluated.contains { nodeID in
-    graph.identityByNodeID[nodeID]?.path.split(separator: "/").last?.hasPrefix("ID[") == true
+    graph.identityByNodeID[nodeID]?.rawValue.path.split(separator: "/").last?.hasPrefix("ID[")
+      == true
   }
   #expect(
     evaluatedAnElement,
@@ -404,7 +406,7 @@ private func elementNode<V: View>(
 ) throws -> String {
   let graph = harness.runLoop.renderer.debugRuntimeSubsystemSnapshot().viewGraph
   let matches = graph.nodesByNodeID.filter { nodeID, _ in
-    graph.identityByNodeID[nodeID]?.path.hasSuffix("/" + elementSuffix) == true
+    graph.identityByNodeID[nodeID]?.rawValue.path.hasSuffix("/" + elementSuffix) == true
   }
   let (nodeID, node) = try #require(matches.first, "no node for \(elementSuffix)")
   #expect(
@@ -422,7 +424,7 @@ private func expectNoElementRoutesToTheContainer<V: View>(
 ) throws {
   let graph = harness.runLoop.renderer.debugRuntimeSubsystemSnapshot().viewGraph
   for (entity, nodeID) in graph.entityRoutingTable.nodeIDByEntity {
-    let identity = try #require(graph.identityByNodeID[nodeID])
+    let identity = try #require(graph.identityByNodeID[nodeID]?.rawValue)
     #expect(
       !identity.path.hasSuffix("/background"),
       "entity \(entity) is routed to the container node \(nodeID.rawValue)@\(identity.path)"
@@ -440,7 +442,7 @@ private func expectNoSelfChildCycles<V: View>(
 ) throws {
   let graph = harness.runLoop.renderer.debugRuntimeSubsystemSnapshot().viewGraph
   for (nodeID, node) in graph.nodesByNodeID {
-    let identity = try #require(graph.identityByNodeID[nodeID])
+    let identity = try #require(graph.identityByNodeID[nodeID]?.rawValue)
     #expect(
       !node.children.contains(identity),
       "node \(nodeID.rawValue)@\(identity.path) lists itself as a child: \(node.children.map(\.path))"

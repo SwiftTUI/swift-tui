@@ -47,7 +47,7 @@ struct FrameResolveStateTests {
   func forcedRootEvaluationDisablesSelectiveEvaluation() {
     let rootIdentity = testIdentity("Root")
     let state = warmedSelectiveState(rootIdentity: rootIdentity)
-    state.forceRootEvaluation = true
+    state.requestedRootEvaluationReasons = [.unattributed]
 
     let inputs = state.prepareInputs(
       from: resolveContext(
@@ -62,6 +62,48 @@ struct FrameResolveStateTests {
     #expect(inputs.selectiveEvaluationDisabledReasons == [.frameStateForceRoot])
   }
 
+  @Test(
+    "runtime gate: each requested reason forces root evaluation without a separate flag",
+    arguments: RootEvaluationReason.allCases
+  )
+  func requestedReasonForcesRootEvaluation(reason: RootEvaluationReason) {
+    let rootIdentity = testIdentity("Root")
+    let state = warmedSelectiveState(rootIdentity: rootIdentity)
+    state.requestedRootEvaluationReasons.insert(reason)
+
+    let inputs = state.prepareInputs(
+      from: resolveContext(rootIdentity: rootIdentity),
+      proposal: baselineProposal
+    )
+
+    #expect(!inputs.usesSelectiveEvaluation)
+    #expect(inputs.selectiveEvaluationDisabledReasons == [.frameStateForceRoot])
+    #expect(inputs.requestedRootEvaluationReasons == [reason])
+    #expect(
+      inputs.diagnosticSelectiveEvaluationDisabledReasonNames
+        == ["frame_state_force_root(\(reason.rawValue))"]
+    )
+  }
+
+  @Test(
+    "runtime gate: each scheduled-frame reason forces root evaluation as context_force_root",
+    arguments: RootEvaluationReason.allCases
+  )
+  func contextReasonForcesRootEvaluation(reason: RootEvaluationReason) {
+    let rootIdentity = testIdentity("Root")
+    let state = warmedSelectiveState(rootIdentity: rootIdentity)
+
+    let inputs = state.prepareInputs(
+      from: resolveContext(rootIdentity: rootIdentity, rootEvaluationReason: reason),
+      proposal: baselineProposal
+    )
+
+    #expect(!inputs.usesSelectiveEvaluation)
+    #expect(inputs.selectiveEvaluationDisabledReasons == [.contextForceRoot])
+    #expect(inputs.requestedRootEvaluationReasons.isEmpty)
+    #expect(inputs.diagnosticSelectiveEvaluationDisabledReasonNames == ["context_force_root"])
+  }
+
   @Test("runtime gate: context root evaluation request disables selective evaluation")
   func contextRootEvaluationRequestDisablesSelectiveEvaluation() {
     let rootIdentity = testIdentity("Root")
@@ -71,7 +113,7 @@ struct FrameResolveStateTests {
       from: resolveContext(
         rootIdentity: rootIdentity,
         invalidatedIdentities: [testIdentity("Root", "Child")],
-        forceRootEvaluation: true
+        rootEvaluationReason: .externalStateChanged
       ),
       proposal: baselineProposal
     )
@@ -206,14 +248,14 @@ struct FrameResolveStateTests {
   func disabledReasonsPreserveMultipleBlockers() {
     let rootIdentity = testIdentity("Root")
     let state = warmedSelectiveState(rootIdentity: rootIdentity)
-    state.forceRootEvaluation = true
+    state.requestedRootEvaluationReasons = [.unattributed]
 
     let inputs = state.prepareInputs(
       from: resolveContext(
         rootIdentity: rootIdentity,
         invalidatedIdentities: [rootIdentity],
         pressedIdentity: testIdentity("Root", "Pressed"),
-        forceRootEvaluation: true
+        rootEvaluationReason: .externalStateChanged
       ),
       proposal: ProposedSize(width: 120, height: 30)
     )
@@ -231,12 +273,11 @@ struct FrameResolveStateTests {
     )
   }
 
-  @Test("runtime gate: force-root sources surface once and clear")
-  func forceRootSourcesSurfaceOnceAndClear() {
+  @Test("runtime gate: requested root evaluation reasons surface once and clear")
+  func requestedRootEvaluationReasonsSurfaceOnceAndClear() {
     let rootIdentity = testIdentity("Root")
     let state = warmedSelectiveState(rootIdentity: rootIdentity)
-    state.forceRootEvaluation = true
-    state.forceRootEvaluationSources = [.focusSyncRerender, .unattributed]
+    state.requestedRootEvaluationReasons = [.focusSyncRerender, .unattributed]
 
     let inputs = state.prepareInputs(
       from: resolveContext(rootIdentity: rootIdentity),
@@ -244,7 +285,7 @@ struct FrameResolveStateTests {
     )
 
     #expect(
-      inputs.forceRootEvaluationSources == [
+      inputs.requestedRootEvaluationReasons == [
         .focusSyncRerender, .unattributed,
       ]
     )
@@ -254,16 +295,15 @@ struct FrameResolveStateTests {
       from: resolveContext(rootIdentity: rootIdentity),
       proposal: baselineProposal
     )
-    #expect(second.forceRootEvaluationSources.isEmpty)
+    #expect(second.requestedRootEvaluationReasons.isEmpty)
     #expect(!second.selectiveEvaluationDisabledReasons.contains(.frameStateForceRoot))
   }
 
-  @Test("diagnostic names enrich frame_state_force_root with sources")
-  func diagnosticNamesEnrichFrameStateForceRootWithSources() {
+  @Test("diagnostic names enrich frame_state_force_root with the requested reasons")
+  func diagnosticNamesEnrichFrameStateForceRootWithRequestedReasons() {
     let rootIdentity = testIdentity("Root")
     let state = warmedSelectiveState(rootIdentity: rootIdentity)
-    state.forceRootEvaluation = true
-    state.forceRootEvaluationSources = [.focusSyncRerender]
+    state.requestedRootEvaluationReasons = [.focusSyncRerender]
 
     let inputs = state.prepareInputs(
       from: resolveContext(rootIdentity: rootIdentity),
@@ -298,7 +338,7 @@ private func resolveContext(
   invalidatedIdentities: Set<Identity> = [],
   focusedIdentity: Identity? = nil,
   pressedIdentity: Identity? = nil,
-  forceRootEvaluation: Bool = false
+  rootEvaluationReason: RootEvaluationReason? = nil
 ) -> ResolveContext {
   var environmentValues = EnvironmentValues()
   environmentValues.focusedIdentity = focusedIdentity
@@ -307,7 +347,7 @@ private func resolveContext(
     identity: rootIdentity,
     environmentValues: environmentValues,
     invalidatedIdentities: invalidatedIdentities,
-    forceRootEvaluation: forceRootEvaluation,
+    rootEvaluationReason: rootEvaluationReason,
     applyEnvironmentValues: true
   )
 }

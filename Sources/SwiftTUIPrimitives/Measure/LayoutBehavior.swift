@@ -1,4 +1,19 @@
 /// The layout strategy applied to a resolved node.
+///
+/// A behavior has three equality relations. `DrawPayload` has the same three
+/// under the same names.
+///
+/// - `==` is full equality.
+/// - `isEquivalentForMeasurement(to:)` is true when the two behaviors cannot
+///   measure differently.
+/// - `isEquivalentForPlacement(to:)` is true when the two behaviors cannot
+///   place differently.
+///
+/// The two equivalences are wider than `==` in the same two cases. Two borders
+/// are equivalent when they differ only in what the rasterizer reads: the
+/// foreground, the background, the blend and the blend phase. Two custom
+/// layouts are equivalent when their reuse signatures for that phase are
+/// present and equal.
 package enum LayoutBehavior: Sendable {
   case intrinsic
   case stack(
@@ -76,63 +91,73 @@ package enum LayoutBehavior: Sendable {
 }
 
 extension LayoutBehavior: Equatable {
+  // The switch has no `default`: a new case does not compile until it has an
+  // arm here. With a `default`, a new case would compile and a value of it
+  // would be unequal to itself.
   package static func == (lhs: Self, rhs: Self) -> Bool {
-    switch (lhs, rhs) {
-    case (.intrinsic, .intrinsic):
+    switch lhs {
+    case .intrinsic:
+      guard case .intrinsic = rhs else { return false }
       return true
-    case (.overlay(let lhsAlignment), .overlay(let rhsAlignment)):
+    case .overlay(let lhsAlignment):
+      guard case .overlay(let rhsAlignment) = rhs else { return false }
       return lhsAlignment == rhsAlignment
-    case (
-      .stack(let lhsAxis, let lhsSpacing, let lhsHorizontalAlignment, let lhsVerticalAlignment),
-      .stack(let rhsAxis, let rhsSpacing, let rhsHorizontalAlignment, let rhsVerticalAlignment)
-    ):
+    case .stack(let lhsAxis, let lhsSpacing, let lhsHorizontalAlignment, let lhsVerticalAlignment):
+      guard
+        case .stack(
+          let rhsAxis, let rhsSpacing, let rhsHorizontalAlignment, let rhsVerticalAlignment
+        ) = rhs
+      else { return false }
       return lhsAxis == rhsAxis
         && lhsSpacing == rhsSpacing
         && lhsHorizontalAlignment == rhsHorizontalAlignment
         && lhsVerticalAlignment == rhsVerticalAlignment
-    case (
-      .lazyStack(let lhsAxis, let lhsSpacing, let lhsHorizontalAlignment, let lhsVerticalAlignment),
-      .lazyStack(let rhsAxis, let rhsSpacing, let rhsHorizontalAlignment, let rhsVerticalAlignment)
+    case .lazyStack(
+      let lhsAxis, let lhsSpacing, let lhsHorizontalAlignment, let lhsVerticalAlignment
     ):
+      guard
+        case .lazyStack(
+          let rhsAxis, let rhsSpacing, let rhsHorizontalAlignment, let rhsVerticalAlignment
+        ) = rhs
+      else { return false }
       return lhsAxis == rhsAxis
         && lhsSpacing == rhsSpacing
         && lhsHorizontalAlignment == rhsHorizontalAlignment
         && lhsVerticalAlignment == rhsVerticalAlignment
-    case (.padding(let lhsInsets), .padding(let rhsInsets)):
+    case .padding(let lhsInsets):
+      guard case .padding(let rhsInsets) = rhs else { return false }
       return lhsInsets == rhsInsets
-    case (
-      .safeAreaIgnoring(let lhsInsets, let lhsFills),
-      .safeAreaIgnoring(let rhsInsets, let rhsFills)
-    ):
+    case .safeAreaIgnoring(let lhsInsets, let lhsFills):
+      guard case .safeAreaIgnoring(let rhsInsets, let rhsFills) = rhs else { return false }
       return lhsInsets == rhsInsets && lhsFills == rhsFills
-    case (
-      .safeAreaInset(
-        edge: let lhsEdge,
-        alignment: let lhsAlignment,
-        spacing: let lhsSpacing,
-        safeArea: let lhsSafeArea
-      ),
-      .safeAreaInset(
-        edge: let rhsEdge,
-        alignment: let rhsAlignment,
-        spacing: let rhsSpacing,
-        safeArea: let rhsSafeArea
-      )
+    case .safeAreaInset(
+      edge: let lhsEdge,
+      alignment: let lhsAlignment,
+      spacing: let lhsSpacing,
+      safeArea: let lhsSafeArea
     ):
+      guard
+        case .safeAreaInset(
+          edge: let rhsEdge,
+          alignment: let rhsAlignment,
+          spacing: let rhsSpacing,
+          safeArea: let rhsSafeArea
+        ) = rhs
+      else { return false }
       return lhsEdge == rhsEdge
         && lhsAlignment == rhsAlignment
         && lhsSpacing == rhsSpacing
         && lhsSafeArea == rhsSafeArea
-    case (
-      .border(
-        let lhsSet, let lhsPlacement, let lhsFg, let lhsBg,
-        let lhsBlend, let lhsPhase, let lhsSides
-      ),
-      .border(
-        let rhsSet, let rhsPlacement, let rhsFg, let rhsBg,
-        let rhsBlend, let rhsPhase, let rhsSides
-      )
+    case .border(
+      let lhsSet, let lhsPlacement, let lhsFg, let lhsBg,
+      let lhsBlend, let lhsPhase, let lhsSides
     ):
+      guard
+        case .border(
+          let rhsSet, let rhsPlacement, let rhsFg, let rhsBg,
+          let rhsBlend, let rhsPhase, let rhsSides
+        ) = rhs
+      else { return false }
       return lhsSet == rhsSet
         && lhsPlacement == rhsPlacement
         && lhsFg == rhsFg
@@ -140,44 +165,42 @@ extension LayoutBehavior: Equatable {
         && lhsBlend == rhsBlend
         && lhsPhase == rhsPhase
         && lhsSides == rhsSides
-    case (
-      .frame(let lhsWidth, let lhsHeight, let lhsAlignment),
-      .frame(let rhsWidth, let rhsHeight, let rhsAlignment)
-    ):
+    case .frame(let lhsWidth, let lhsHeight, let lhsAlignment):
+      guard case .frame(let rhsWidth, let rhsHeight, let rhsAlignment) = rhs else { return false }
       return lhsWidth == rhsWidth
         && lhsHeight == rhsHeight
         && lhsAlignment == rhsAlignment
-    case (.offset(let lhsX, let lhsY), .offset(let rhsX, let rhsY)):
+    case .offset(let lhsX, let lhsY):
+      guard case .offset(let rhsX, let rhsY) = rhs else { return false }
       return lhsX == rhsX && lhsY == rhsY
-    case (.position(let lhsX, let lhsY), .position(let rhsX, let rhsY)):
+    case .position(let lhsX, let lhsY):
+      guard case .position(let rhsX, let rhsY) = rhs else { return false }
       return lhsX == rhsX && lhsY == rhsY
-    case (
-      .flexibleFrame(
-        let lhsMinW, let lhsIdealW, let lhsMaxW,
-        let lhsMinH, let lhsIdealH, let lhsMaxH,
-        let lhsAlignment
-      ),
-      .flexibleFrame(
-        let rhsMinW, let rhsIdealW, let rhsMaxW,
-        let rhsMinH, let rhsIdealH, let rhsMaxH,
-        let rhsAlignment
-      )
+    case .flexibleFrame(
+      let lhsMinW, let lhsIdealW, let lhsMaxW,
+      let lhsMinH, let lhsIdealH, let lhsMaxH,
+      let lhsAlignment
     ):
+      guard
+        case .flexibleFrame(
+          let rhsMinW, let rhsIdealW, let rhsMaxW,
+          let rhsMinH, let rhsIdealH, let rhsMaxH,
+          let rhsAlignment
+        ) = rhs
+      else { return false }
       return lhsMinW == rhsMinW && lhsIdealW == rhsIdealW && lhsMaxW == rhsMaxW
         && lhsMinH == rhsMinH && lhsIdealH == rhsIdealH && lhsMaxH == rhsMaxH
         && lhsAlignment == rhsAlignment
-    case (
-      .decoration(let lhsPrimaryIndex, let lhsAlignment),
-      .decoration(let rhsPrimaryIndex, let rhsAlignment)
-    ):
+    case .decoration(let lhsPrimaryIndex, let lhsAlignment):
+      guard case .decoration(let rhsPrimaryIndex, let rhsAlignment) = rhs else { return false }
       return lhsPrimaryIndex == rhsPrimaryIndex
         && lhsAlignment == rhsAlignment
-    case (.viewThatFits(let lhsAxes), .viewThatFits(let rhsAxes)):
+    case .viewThatFits(let lhsAxes):
+      guard case .viewThatFits(let rhsAxes) = rhs else { return false }
       return lhsAxes == rhsAxes
-    case (.custom(let lhsHandle), .custom(let rhsHandle)):
+    case .custom(let lhsHandle):
+      guard case .custom(let rhsHandle) = rhs else { return false }
       return lhsHandle === rhsHandle
-    default:
-      return false
     }
   }
 }

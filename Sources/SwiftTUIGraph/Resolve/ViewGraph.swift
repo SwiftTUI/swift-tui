@@ -270,7 +270,7 @@ package final class ViewGraph {
   var nodeIDByIdentity: [Identity: ViewNodeID] {
     index.nodeIDByIdentity
   }
-  var identityByNodeID: [ViewNodeID: Identity] {
+  var identityByNodeID: [ViewNodeID: ResolvedIdentity] {
     get { index.identityByNodeID }
     set { index.identityByNodeID = newValue }
     _modify { yield &index.identityByNodeID }
@@ -743,13 +743,13 @@ package final class ViewGraph {
 
   private func reindexIdentity(
     for node: ViewNode,
-    previousResolvedIdentity: Identity
+    previousResolvedIdentity: ResolvedIdentity
   ) {
-    if previousResolvedIdentity != node.identity,
+    if previousResolvedIdentity.rawValue != node.identity,
       previousResolvedIdentity != node.resolvedIdentity,
-      nodeIDByIdentity[previousResolvedIdentity] == node.viewNodeID
+      nodeIDByIdentity[previousResolvedIdentity.rawValue] == node.viewNodeID
     {
-      setIndexedNode(nil, for: previousResolvedIdentity)
+      setIndexedNode(nil, for: previousResolvedIdentity.rawValue)
     }
     setIndexedNode(node.viewNodeID, for: node.identity)
     // A re-rooted resolved identity that overwrites another node's index entry
@@ -757,8 +757,8 @@ package final class ViewGraph {
     // frame's walk, nothing can ever reach it again (a chain collapse absorbed
     // its output — see `pruneAbsorbedShadowedNodes`). Record the candidate;
     // the finalize barrier decides.
-    if node.resolvedIdentity != node.identity,
-      let shadowedNodeID = nodeIDByIdentity[node.resolvedIdentity],
+    if node.resolvedIdentity.rawValue != node.identity,
+      let shadowedNodeID = nodeIDByIdentity[node.resolvedIdentity.rawValue],
       shadowedNodeID != node.viewNodeID
     {
       enqueueTeardownWork(.absorbedShadow, for: shadowedNodeID)
@@ -795,13 +795,13 @@ package final class ViewGraph {
       // to the authored evaluator, not merely its flattened output. Retaining
       // that owner preserves subscription currency, re-arming, and teardown.
       if let shadowed = nodesByNodeID[shadowedNodeID],
-        shadowed.identity == node.resolvedIdentity,
+        shadowed.identity == node.resolvedIdentity.rawValue,
         shadowed.hostsAuthoredStateSlots || shadowed.hasAuthoredDependencies
       {
-        flattenedAuthoredOwnerNodeIDByIdentity[node.resolvedIdentity] = shadowedNodeID
+        flattenedAuthoredOwnerNodeIDByIdentity[node.resolvedIdentity.rawValue] = shadowedNodeID
       }
     }
-    setIndexedNode(node.viewNodeID, for: node.resolvedIdentity)
+    setIndexedNode(node.viewNodeID, for: node.resolvedIdentity.rawValue)
     identityByNodeID[node.viewNodeID] = node.resolvedIdentity
   }
 
@@ -1190,14 +1190,15 @@ package final class ViewGraph {
     while let current = node, path.count < limit,
       visitedNodes.insert(current.viewNodeID).inserted
     {
-      if visited.insert(current.resolvedIdentity).inserted {
-        path.append(current.resolvedIdentity)
+      if visited.insert(current.resolvedIdentity.rawValue).inserted {
+        path.append(current.resolvedIdentity.rawValue)
       }
       if visited.insert(current.identity).inserted {
         path.append(current.identity)
       }
       if let boundaryIdentity,
-        current.identity == boundaryIdentity || current.resolvedIdentity == boundaryIdentity
+        current.identity == boundaryIdentity
+          || current.resolvedIdentity.rawValue == boundaryIdentity
           || current.committed.semanticMetadata.focusScopeIdentity == boundaryIdentity
       {
         break
@@ -1425,7 +1426,8 @@ package final class ViewGraph {
     focusPresentationMembers: Set<Identity> = []
   ) {
     let viewNodeIDs = Set(
-      identityByNodeID.compactMap { viewNodeID, identity -> ViewNodeID? in
+      identityByNodeID.compactMap { viewNodeID, resolvedIdentity -> ViewNodeID? in
+        let identity = resolvedIdentity.rawValue
         if identities.contains(where: { target in
           identity == target || identity.isDescendant(of: target)
         }) {
@@ -1843,7 +1845,7 @@ package final class ViewGraph {
     if authoredOwnerNodeID != targetNodeID,
       let authoredOwner = nodesByNodeID[authoredOwnerNodeID],
       !authoredOwner.isEvaluating,
-      authoredOwner.resolvedIdentity == targetIdentity
+      authoredOwner.resolvedIdentity.rawValue == targetIdentity
     {
       ownerNodeID = targetNodeID
     } else {
@@ -2416,7 +2418,7 @@ package final class ViewGraph {
       for: node
     )
     pruneDetachedResolvedRootIfNeeded(
-      previousResolvedIdentity: previousResolvedIdentity,
+      previousResolvedIdentity: previousResolvedIdentity.rawValue,
       replacedBy: resolved.identity,
       for: node
     )
@@ -2474,7 +2476,7 @@ package final class ViewGraph {
       if emitsOwnLifecycleEvents {
         for task in node.lifecycleMetadata.tasks {
           appendTaskStartEvent(
-            identity: node.resolvedIdentity,
+            identity: node.resolvedIdentity.rawValue,
             task: task
           )
         }
@@ -2930,7 +2932,7 @@ package final class ViewGraph {
       if emitsOwnLifecycleEvents {
         for task in node.lifecycleMetadata.tasks {
           appendTaskStartEvent(
-            identity: node.resolvedIdentity,
+            identity: node.resolvedIdentity.rawValue,
             task: task
           )
         }
@@ -2955,7 +2957,7 @@ package final class ViewGraph {
   /// inline.
   private func appendStableTaskLifecycleEvents(
     for node: ViewNode,
-    previousResolvedIdentity: Identity,
+    previousResolvedIdentity: ResolvedIdentity,
     didChangeResolvedIdentity: Bool
   ) {
     let diff = TaskLifecycleDiff.between(
@@ -2966,15 +2968,15 @@ package final class ViewGraph {
     for task in diff.cancels {
       appendTaskCancelEvent(
         viewNodeID: node.viewNodeID,
-        identity: diff.cancelsKeyToCurrentIdentity
-          ? node.resolvedIdentity : previousResolvedIdentity,
+        identity: (diff.cancelsKeyToCurrentIdentity
+          ? node.resolvedIdentity : previousResolvedIdentity).rawValue,
         task: task,
         isStructural: false
       )
     }
     for task in diff.starts {
       appendTaskStartEvent(
-        identity: node.resolvedIdentity,
+        identity: node.resolvedIdentity.rawValue,
         task: task
       )
     }
@@ -3069,7 +3071,7 @@ package final class ViewGraph {
       invalidationSummary
       ?? wideInvalidationAncestry(for: invalidatedIdentities)?.summary
       ?? InvalidationSummary(invalidatedIdentities: invalidatedIdentities)
-    let resolvedIdentity = node.resolvedIdentity
+    let resolvedIdentity = node.resolvedIdentity.rawValue
     func intersects(_ summary: InvalidationSummary) -> Bool {
       summary.intersectsSubtree(at: identity)
         || (resolvedIdentity != identity && summary.intersectsSubtree(at: resolvedIdentity))
@@ -3977,7 +3979,7 @@ package final class ViewGraph {
   /// the node is indexed at, which a flattening commit re-keys to the node's
   /// output (a body-root conditional's branch).
   package func stateReaderIdentity(of node: ViewNode) -> Identity {
-    identityByNodeID[node.viewNodeID] ?? node.resolvedIdentity
+    (identityByNodeID[node.viewNodeID] ?? node.resolvedIdentity).rawValue
   }
 
   package func environmentDependentIdentities(
@@ -4138,7 +4140,7 @@ package final class ViewGraph {
       return true
     }
     return roots.contains { changedRoot in
-      changedRoot == root.identity || changedRoot == root.resolvedIdentity
+      changedRoot == root.identity || changedRoot == root.resolvedIdentity.rawValue
     }
   }
 
@@ -4224,7 +4226,7 @@ package final class ViewGraph {
       // registrations by identity prefix, so missing such a sibling here would
       // drop its stacked handler until the next full publication.
       let identity = node.identity
-      let resolvedIdentity = node.resolvedIdentity
+      let resolvedIdentity = node.resolvedIdentity.rawValue
       if roots.contains(where: { root in
         identity == root || identity.isDescendant(of: root)
           || resolvedIdentity == root || resolvedIdentity.isDescendant(of: root)
@@ -4285,7 +4287,7 @@ package final class ViewGraph {
         guard let node = nodesByNodeID[nodeID] else {
           continue
         }
-        for identity in [node.identity, node.resolvedIdentity]
+        for identity in [node.identity, node.resolvedIdentity.rawValue]
         where !resetRoots.contains(where: { identity == $0 || identity.isDescendant(of: $0) }) {
           resetRoots.append(identity)
         }
@@ -4549,7 +4551,7 @@ package final class ViewGraph {
   package func memoSubtreeHasInvalidation(
     _ node: ViewNode, identity: Identity, invalidatedIdentities: Set<Identity>
   ) -> Bool {
-    let resolvedIdentity = node.resolvedIdentity
+    let resolvedIdentity = node.resolvedIdentity.rawValue
     if let ancestry = wideInvalidationAncestry(for: invalidatedIdentities) {
       return ancestry.summary.isDirectlyInvalidated(identity)
         || ancestry.summary.containsInvalidatedDescendant(of: identity)

@@ -81,3 +81,6 @@ retained measurement	measurement reuse	prose	doc	manual	R2
 retained placement	placement reuse	prose	doc	manual	R2
 isSampledFrame	frameSampling	member	internal	all	R8
 shouldObserve	observes	member	internal	manual	R8
+ForceRootEvaluationSource	RootEvaluationReason	type	internal	all	G7
+forceRootEvaluationSources	requestedRootEvaluationReasons	member	internal	all	G7
+forceRootEvaluation	rootEvaluationReason	member	internal	manual	G7
