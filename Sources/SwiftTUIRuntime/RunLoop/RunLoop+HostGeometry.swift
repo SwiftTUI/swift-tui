@@ -76,7 +76,7 @@ extension RunLoop {
       // One stable issue per scene keeps high-rate stale motion diagnostics bounded.
       reportRuntimeIssue(
         .init(
-          severity: .warning, code: .Host.geometryStalepointer,
+          severity: .warning, code: .Host.geometryStalePointer,
           message: "Pointer input from an obsolete host geometry was rejected.",
           source: "HostGeometry"
         ))

@@ -869,7 +869,7 @@ SwiftTUIGraph.RuntimeIssue.Code.Companion.clientOutdated
 SwiftTUIGraph.RuntimeIssue.Code.ForEach
 SwiftTUIGraph.RuntimeIssue.Code.ForEach.staleElementBindingWrite
 SwiftTUIGraph.RuntimeIssue.Code.Host
-SwiftTUIGraph.RuntimeIssue.Code.Host.geometryStalepointer
+SwiftTUIGraph.RuntimeIssue.Code.Host.geometryStalePointer
 SwiftTUIGraph.RuntimeIssue.Code.Identity
 SwiftTUIGraph.RuntimeIssue.Code.Identity.duplicateEntity
 SwiftTUIGraph.RuntimeIssue.Code.Image

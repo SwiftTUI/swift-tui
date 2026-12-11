@@ -44,7 +44,7 @@ extension RuntimeIssue {
     }
 
     public enum Host {
-      public static let geometryStalepointer = Code(rawValue: "host.geometry.stalePointer")
+      public static let geometryStalePointer = Code(rawValue: "host.geometry.stalePointer")
     }
 
     public enum Identity {
