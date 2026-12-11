@@ -26,7 +26,7 @@ enum TabSelectionState {
     selectedIndex: Int?,
     orderedTags: [SelectionTag],
     delta: Int,
-    presentation: TabViewStylePresentation,
+    resolvedStyle: ResolvedTabViewStyle,
     invalidationIdentity: Identity? = nil
   ) {
     let optionCount = orderedTags.count
@@ -47,19 +47,19 @@ enum TabSelectionState {
       invalidationIdentity.map { controlIdentity in
         stripFocusInvalidationIdentities(
           controlIdentity: controlIdentity,
-          presentation: presentation,
+          resolvedStyle: resolvedStyle,
           flippedIndices: [currentIndex, nextIndex]
         )
       }
     }
 
-    if let overflow = presentation.overflowMenu, !overflow.isExpanded {
+    if let overflow = resolvedStyle.overflowMenu, !overflow.isExpanded {
       let overflowIndices = Set(overflow.overflowIndices)
       if overflowIndices.contains(currentIndex) {
         let nextIndex =
-          if direction < 0, let lastVisible = presentation.visibleOptionIndices.last {
+          if direction < 0, let lastVisible = resolvedStyle.visibleOptionIndices.last {
             lastVisible
-          } else if direction > 0, let firstVisible = presentation.visibleOptionIndices.first {
+          } else if direction > 0, let firstVisible = resolvedStyle.visibleOptionIndices.first {
             firstVisible
           } else {
             currentIndex
@@ -112,10 +112,10 @@ enum TabSelectionState {
     ownerNode: SwiftTUICore.ViewNode?,
     selectedIndex: Int?,
     orderedTags: [SelectionTag],
-    presentation: TabViewStylePresentation,
+    resolvedStyle: ResolvedTabViewStyle,
     invalidationIdentity: Identity? = nil
   ) -> Bool {
-    guard let overflow = presentation.overflowMenu, !overflow.isExpanded else {
+    guard let overflow = resolvedStyle.overflowMenu, !overflow.isExpanded else {
       return false
     }
     guard
@@ -148,11 +148,11 @@ enum TabSelectionState {
     selectedIndex: Int?,
     orderedTags: [SelectionTag],
     delta: Int,
-    presentation: TabViewStylePresentation,
+    resolvedStyle: ResolvedTabViewStyle,
     invalidationIdentity: Identity? = nil
   ) -> Bool {
     guard let direction = delta == 0 ? nil : delta.signum(),
-      let overflow = presentation.overflowMenu,
+      let overflow = resolvedStyle.overflowMenu,
       overflow.isExpanded,
       !overflow.overflowIndices.isEmpty
     else {
@@ -183,7 +183,7 @@ enum TabSelectionState {
       certifiedInvalidationIdentities: invalidationIdentity.map { controlIdentity in
         stripFocusInvalidationIdentities(
           controlIdentity: controlIdentity,
-          presentation: presentation,
+          resolvedStyle: resolvedStyle,
           flippedIndices: [currentIndex, nextIndex]
         )
       }
@@ -196,7 +196,7 @@ enum TabSelectionState {
     focusedIndexOwnerNode: SwiftTUICore.ViewNode?,
     orderedTags: [SelectionTag],
     selectedIndex: Int?,
-    presentation: TabViewStylePresentation,
+    resolvedStyle: ResolvedTabViewStyle,
     invalidationIdentity: Identity? = nil
   ) -> Bool {
     guard
@@ -220,7 +220,7 @@ enum TabSelectionState {
       certifiedInvalidationIdentities: invalidationIdentity.map { controlIdentity in
         stripFocusInvalidationIdentities(
           controlIdentity: controlIdentity,
-          presentation: presentation,
+          resolvedStyle: resolvedStyle,
           flippedIndices: [index]
         )
       }
@@ -295,16 +295,16 @@ enum TabSelectionState {
   /// Styles without these live route identities retain broad invalidation.
   static func stripFocusInvalidationIdentities(
     controlIdentity: Identity,
-    presentation: TabViewStylePresentation,
+    resolvedStyle: ResolvedTabViewStyle,
     flippedIndices: [Int?]
   ) -> Set<Identity> {
     var identities: Set<Identity> = []
-    let visibleIndices = Set(presentation.visibleOptionIndices)
+    let visibleIndices = Set(resolvedStyle.visibleOptionIndices)
     for case let index? in flippedIndices {
       if visibleIndices.contains(index) {
         identities.insert(tabItemIdentity(for: controlIdentity, index: index))
       }
-      if let overflow = presentation.overflowMenu,
+      if let overflow = resolvedStyle.overflowMenu,
         overflow.isExpanded,
         overflow.overflowIndices.contains(index)
       {
@@ -313,7 +313,7 @@ enum TabSelectionState {
         )
       }
     }
-    if presentation.overflowMenu != nil {
+    if resolvedStyle.overflowMenu != nil {
       identities.insert(tabOverflowTriggerIdentity(for: controlIdentity))
     }
     return identities

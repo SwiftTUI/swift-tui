@@ -440,7 +440,7 @@ private struct SetACollection: View {
 
 private struct SetAListStyle: ListStyle, Equatable {
   @MainActor
-  func resolvePresentation(for configuration: ListStyleConfiguration) -> ListStylePresentation {
+  func resolveStyle(for configuration: ListStyleConfiguration) -> ResolvedListStyle {
     .init(
       contentInsets: .init(top: 0, leading: 0, bottom: 0, trailing: 0),
       showsRowSeparators: false, showsSectionSeparators: false)

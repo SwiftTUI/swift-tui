@@ -534,8 +534,8 @@ private struct SetAScrollInsetsStyle: ScrollViewStyle {
   var insets: EdgeInsets = .zero
   var reserves = true
   var snapshotLabel: String { "SetAScrollInsets" }
-  func resolvePresentation(for configuration: ScrollViewStyleConfiguration)
-    -> ScrollViewStylePresentation
+  func resolveStyle(for configuration: ScrollViewStyleConfiguration)
+    -> ResolvedScrollViewStyle
   {
     .init(snapshotLabel: snapshotLabel, contentInsets: insets, reservesIndicatorSpace: reserves)
   }

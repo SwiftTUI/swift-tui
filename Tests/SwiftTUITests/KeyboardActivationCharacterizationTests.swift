@@ -753,9 +753,9 @@ private struct KeyboardRecordingToggleStyle: ToggleStyle {
 private struct KeyboardRecordingLinkStyle: LinkStyle {
   let log: KeyboardActivationLog
 
-  func resolvePresentation(for configuration: LinkStyleConfiguration) -> LinkStylePresentation {
+  func resolveStyle(for configuration: LinkStyleConfiguration) -> ResolvedLinkStyle {
     log.recordStyle(isPressed: configuration.isPressed)
-    return LinkStylePresentation()
+    return ResolvedLinkStyle()
   }
 }
 
@@ -764,7 +764,7 @@ private struct KeyboardRecordingMenuStyle: MenuStyle {
 
   func makeBody(configuration: MenuStyleConfiguration) -> some View {
     log.recordStyle(isPressed: configuration.isPressed)
-    return configuration.portal(presentation: .init()) {
+    return configuration.portal(resolvedStyle: .init()) {
       configuration.trigger {
         HStack(spacing: 1) {
           Text("pressed=\(configuration.isPressed ? 1 : 0)")

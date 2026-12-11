@@ -3,36 +3,36 @@ import Testing
 
 @MainActor
 struct PortalStyleFixtureTests {
-  @Test("automatic presentation styles preserve arbitrary modifier baselines")
+  @Test("automatic portal styles preserve arbitrary modifier baselines")
   func automaticBaselines() {
-    let prompt = PromptSurfaceStylePresentation(
+    let prompt = ResolvedPromptSurfaceStyle(
       backdropOpacity: 0.4, headerTone: .accent, minimumWidth: 18, maximumWidth: 42,
       scrollMinimumHeight: 1, scrollIdealHeight: 3, scrollMaximumHeight: 7,
       contentInsets: .init(horizontal: 3, vertical: 2), backgroundStyle: AnyShapeStyle(.red),
       borderStroke: .single, borderStyle: AnyShapeStyle(.green))
     let promptConfiguration = PromptStyleConfiguration(
-      hasMessage: true, hasActions: false, defaultPresentation: prompt,
+      hasMessage: true, hasActions: false, defaultResolvedStyle: prompt,
       terminalSize: .init(width: 100, height: 30), controlProminence: .standard,
       styleEnvironment: .init())
-    #expect(AutomaticPromptStyle().resolvePresentation(for: promptConfiguration) == prompt)
+    #expect(AutomaticPromptStyle().resolveStyle(for: promptConfiguration) == prompt)
     #expect(promptConfiguration.hasMessage)
     #expect(!promptConfiguration.hasActions)
 
-    let cover = FullScreenSurfaceStylePresentation(
+    let cover = ResolvedFullScreenSurfaceStyle(
       contentInsets: .init(horizontal: 4, vertical: 3), backgroundStyle: AnyShapeStyle(.red))
     let coverConfiguration = FullScreenCoverStyleConfiguration(
-      defaultPresentation: cover, terminalSize: .init(width: 100, height: 30),
+      defaultResolvedStyle: cover, terminalSize: .init(width: 100, height: 30),
       controlProminence: .standard, styleEnvironment: .init())
-    #expect(AutomaticFullScreenCoverStyle().resolvePresentation(for: coverConfiguration) == cover)
+    #expect(AutomaticFullScreenCoverStyle().resolveStyle(for: coverConfiguration) == cover)
 
-    let popover = AnchoredSurfaceStylePresentation(
+    let popover = ResolvedAnchoredSurfaceStyle(
       contentInsets: .init(horizontal: 3, vertical: 2), minimumWidth: 10, maximumWidth: 40,
       maximumHeight: 7, backgroundStyle: AnyShapeStyle(.red), borderStroke: .single,
       borderStyle: AnyShapeStyle(.green))
     let popoverConfiguration = PopoverStyleConfiguration(
-      defaultPresentation: popover, terminalSize: .init(width: 100, height: 30),
+      defaultResolvedStyle: popover, terminalSize: .init(width: 100, height: 30),
       controlProminence: .standard, styleEnvironment: .init())
-    #expect(AutomaticPopoverStyle().resolvePresentation(for: popoverConfiguration) == popover)
+    #expect(AutomaticPopoverStyle().resolveStyle(for: popoverConfiguration) == popover)
 
     _ = Text("fixture").promptStyle(.automatic)
       .fullScreenCoverStyle(.automatic).popoverStyle(.automatic)

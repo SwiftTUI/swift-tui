@@ -56,12 +56,12 @@ private struct PortalSurfaceContents: PrimitiveView, IterativeResolvableView {
 /// Alert and confirmation-dialog message/action structure.
 struct PromptActionPortalSurface: View {
   let item: PromptPresentationItem
-  let presentation: PromptSurfaceStylePresentation
+  let resolvedStyle: ResolvedPromptSurfaceStyle
 
   var body: some View {
     BorderedPortalSurface(
       content: VStack(alignment: .leading, spacing: 0) {
-        PortalHeader(title: item.title, dismiss: item.dismiss, tone: presentation.headerTone)
+        PortalHeader(title: item.title, dismiss: item.dismiss, tone: resolvedStyle.headerTone)
         ScrollView(.vertical) {
           VStack(alignment: .leading, spacing: 0) {
             if !item.messagePayloads.isEmpty {
@@ -75,9 +75,9 @@ struct PromptActionPortalSurface: View {
         }
         .frame(
           maxWidth: .infinity,
-          minHeight: .finite(presentation.scrollMinimumHeight),
-          idealHeight: .finite(presentation.scrollIdealHeight),
-          maxHeight: .finite(presentation.scrollMaximumHeight),
+          minHeight: .finite(resolvedStyle.scrollMinimumHeight),
+          idealHeight: .finite(resolvedStyle.scrollIdealHeight),
+          maxHeight: .finite(resolvedStyle.scrollMaximumHeight),
           alignment: .topLeading)
         HStack(spacing: 1) {
           // Every action dismisses its prompt after it runs, as in SwiftUI.
@@ -87,12 +87,12 @@ struct PromptActionPortalSurface: View {
         }
         .fixedSize()
         .padding(.init(horizontal: 1, vertical: 0))
-      }.padding(presentation.contentInsets),
-      backgroundStyle: presentation.backgroundStyle,
-      borderStroke: presentation.borderStroke,
-      borderStyle: presentation.borderStyle,
-      minimumWidth: presentation.minimumWidth,
-      maximumWidth: presentation.maximumWidth
+      }.padding(resolvedStyle.contentInsets),
+      backgroundStyle: resolvedStyle.backgroundStyle,
+      borderStroke: resolvedStyle.borderStroke,
+      borderStyle: resolvedStyle.borderStyle,
+      minimumWidth: resolvedStyle.minimumWidth,
+      maximumWidth: resolvedStyle.maximumWidth
     )
     .semanticMetadata(item.semanticMetadata)
   }
@@ -101,24 +101,24 @@ struct PromptActionPortalSurface: View {
 /// A standard sheet owns its header and scrolling content structure.
 struct StandardContentPortalSurface: View {
   let item: PromptPresentationItem
-  let presentation: SheetSurfaceStylePresentation
+  let resolvedStyle: ResolvedSheetSurfaceStyle
 
   var body: some View {
     BorderedPortalSurface(
       content: VStack(alignment: .leading, spacing: 0) {
-        PortalHeader(title: item.title, dismiss: item.dismiss, tone: presentation.headerTone)
+        PortalHeader(title: item.title, dismiss: item.dismiss, tone: resolvedStyle.headerTone)
         PortalScrollingContent(
           payloads: item.contentPayloads,
-          minimumHeight: presentation.scrollMinimumHeight,
-          idealHeight: presentation.scrollIdealHeight,
-          maximumHeight: presentation.scrollMaximumHeight,
+          minimumHeight: resolvedStyle.scrollMinimumHeight,
+          idealHeight: resolvedStyle.scrollIdealHeight,
+          maximumHeight: resolvedStyle.scrollMaximumHeight,
           contentInsets: .init(horizontal: 1, vertical: 1))
-      }.padding(presentation.contentInsets),
-      backgroundStyle: presentation.backgroundStyle,
-      borderStroke: presentation.borderStroke,
-      borderStyle: presentation.borderStyle,
-      minimumWidth: presentation.minimumWidth,
-      maximumWidth: presentation.maximumWidth
+      }.padding(resolvedStyle.contentInsets),
+      backgroundStyle: resolvedStyle.backgroundStyle,
+      borderStroke: resolvedStyle.borderStroke,
+      borderStyle: resolvedStyle.borderStyle,
+      minimumWidth: resolvedStyle.minimumWidth,
+      maximumWidth: resolvedStyle.maximumWidth
     )
     .semanticMetadata(item.semanticMetadata)
   }
@@ -127,23 +127,23 @@ struct StandardContentPortalSurface: View {
 /// The full-width dropdown shared by sheets and the command palette.
 struct DropdownContentPortalSurface: View {
   let item: PromptPresentationItem
-  let presentation: SheetSurfaceStylePresentation
+  let resolvedStyle: ResolvedSheetSurfaceStyle
 
   var body: some View {
     PortalScrollingContent(
       payloads: item.contentPayloads,
-      minimumHeight: presentation.scrollMinimumHeight,
-      idealHeight: presentation.scrollIdealHeight,
-      maximumHeight: presentation.scrollMaximumHeight,
-      contentInsets: presentation.contentInsets
+      minimumHeight: resolvedStyle.scrollMinimumHeight,
+      idealHeight: resolvedStyle.scrollIdealHeight,
+      maximumHeight: resolvedStyle.scrollMaximumHeight,
+      contentInsets: resolvedStyle.contentInsets
     )
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .background {
-      Rectangle().fill(presentation.backgroundStyle ?? AnyShapeStyle(.terminalSurfaceBackground))
+      Rectangle().fill(resolvedStyle.backgroundStyle ?? AnyShapeStyle(.terminalSurfaceBackground))
     }
     .overlay(alignment: .bottom) {
       Divider()
-        .foregroundStyle(presentation.borderStyle ?? AnyShapeStyle(.separator))
+        .foregroundStyle(resolvedStyle.borderStyle ?? AnyShapeStyle(.separator))
         .drawMetadata(.init(opacity: 0.6))
         .frame(maxWidth: .infinity, alignment: .bottom)
     }
@@ -154,13 +154,13 @@ struct DropdownContentPortalSurface: View {
 /// A cover always fills the host and has no framework header or border.
 struct FullScreenContentPortalSurface: View {
   let item: PromptPresentationItem
-  let presentation: FullScreenSurfaceStylePresentation
+  let resolvedStyle: ResolvedFullScreenSurfaceStyle
 
   var body: some View {
     PortalAttachmentGroupView(kindName: .presentationContent, payloads: item.contentPayloads)
-      .padding(presentation.contentInsets)
+      .padding(resolvedStyle.contentInsets)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .background { Rectangle().fill(presentation.backgroundStyle) }
+      .background { Rectangle().fill(resolvedStyle.backgroundStyle) }
       .semanticMetadata(item.semanticMetadata)
   }
 }
@@ -232,41 +232,42 @@ private struct BorderedPortalSurface<Content: View>: View {
   }
 }
 
-/// The anchored surface shared by menu and popover presentation values.
+/// The anchored surface that the resolved menu and popover styles share.
 struct AnchoredContentPortalSurface<Content: View>: View {
   let content: Content
-  let presentation: AnchoredSurfaceStylePresentation
+  let resolvedStyle: ResolvedAnchoredSurfaceStyle
   let semanticMetadata: SemanticMetadata
 
   var body: some View {
     sizedContent
       .background {
-        Rectangle().fill(presentation.backgroundStyle)
+        Rectangle().fill(resolvedStyle.backgroundStyle)
       }
       .overlay {
         Rectangle().strokeBorder(
-          presentation.borderStyle ?? AnyShapeStyle(.terminalBorder(.accent)),
-          style: presentation.borderStroke
+          resolvedStyle.borderStyle ?? AnyShapeStyle(.terminalBorder(.accent)),
+          style: resolvedStyle.borderStroke
         )
       }
       .semanticMetadata(semanticMetadata)
   }
 
   @ViewBuilder private var sizedContent: some View {
-    if presentation.minimumWidth > 0 || presentation.maximumWidth != nil {
-      AnchoredWidthLayout(minimum: presentation.minimumWidth, maximum: presentation.maximumWidth) {
-        viewport.padding(presentation.contentInsets)
+    if resolvedStyle.minimumWidth > 0 || resolvedStyle.maximumWidth != nil {
+      AnchoredWidthLayout(minimum: resolvedStyle.minimumWidth, maximum: resolvedStyle.maximumWidth)
+      {
+        viewport.padding(resolvedStyle.contentInsets)
       }
     } else {
-      viewport.padding(presentation.contentInsets)
+      viewport.padding(resolvedStyle.contentInsets)
     }
   }
 
   @ViewBuilder private var viewport: some View {
-    if presentation.maximumHeight == .max {
+    if resolvedStyle.maximumHeight == .max {
       content
     } else {
-      AnchoredViewportLayout(maximumHeight: presentation.maximumHeight) {
+      AnchoredViewportLayout(maximumHeight: resolvedStyle.maximumHeight) {
         ScrollView(.vertical) { content }.focusable(false)
       }
     }

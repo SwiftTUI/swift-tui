@@ -1,21 +1,21 @@
 import SwiftTUICore
 
 @MainActor
-func validatedScrollPresentation(
-  _ proposed: ScrollViewStylePresentation,
+func validatedResolvedScrollViewStyle(
+  _ proposed: ResolvedScrollViewStyle,
   configuration: ScrollViewStyleConfiguration,
   styleLabel: String,
   identity: Identity
-) -> ScrollViewStylePresentation {
+) -> ResolvedScrollViewStyle {
   var result = proposed
   var problems: [String] = []
-  // Each invalid field falls back on its own; the automatic presentation is
+  // Each invalid field falls back on its own; the automatic style is
   // resolved only once a field needs it.
-  var automaticPresentation: ScrollViewStylePresentation?
-  var automatic: ScrollViewStylePresentation {
-    if let automaticPresentation { return automaticPresentation }
-    let resolved = AutomaticScrollViewStyle().resolvePresentation(for: configuration)
-    automaticPresentation = resolved
+  var automaticResolvedStyle: ResolvedScrollViewStyle?
+  var automatic: ResolvedScrollViewStyle {
+    if let automaticResolvedStyle { return automaticResolvedStyle }
+    let resolved = AutomaticScrollViewStyle().resolveStyle(for: configuration)
+    automaticResolvedStyle = resolved
     return resolved
   }
   func isCell(_ glyph: String) -> Bool {
@@ -46,9 +46,9 @@ func validatedScrollPresentation(
   }
   if !problems.isEmpty {
     ImperativeRuntimeIssueQueue.record(
-      StyleMisuse.partiallyInvalidPresentationIssue(
+      StyleMisuse.partiallyInvalidResolutionIssue(
         family: "ScrollViewStyle",
-        styleLabel: "\(styleLabel) (presentation: \(proposed.snapshotLabel))", problems: problems,
+        styleLabel: "\(styleLabel) (resolved style: \(proposed.snapshotLabel))", problems: problems,
         identity: identity))
   }
   return result

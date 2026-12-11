@@ -78,7 +78,7 @@ public struct ListPayload: Equatable, Sendable {
     return selectedRowIndices != nil && selectedRowIndex == index ? "> " : "  "
   }
 
-  public var style: ListStylePresentation
+  public var style: ResolvedListStyle
   public var foregroundStyle: AnyShapeStyle?
   public var backgroundStyle: AnyShapeStyle?
   public var borderStyle: AnyShapeStyle?
@@ -117,7 +117,7 @@ public struct ListPayload: Equatable, Sendable {
   public init(
     items: [ListItemPayload],
     selectedRowIndex: Int?,
-    style: ListStylePresentation,
+    style: ResolvedListStyle,
     foregroundStyle: AnyShapeStyle? = nil,
     backgroundStyle: AnyShapeStyle? = nil,
     borderStyle: AnyShapeStyle? = nil,

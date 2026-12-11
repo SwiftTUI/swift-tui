@@ -2,14 +2,14 @@ public import SwiftTUICore
 
 /// An extensible spinner style.
 ///
-/// A spinner style resolves a ``SpinnerStylePresentation`` — glyph frames,
+/// A spinner style resolves a ``ResolvedSpinnerStyle`` — glyph frames,
 /// cadence, and paint — from the spinner's render state. The `Spinner`
 /// primitive owns its animation task, iteration state, cancellation
 /// identity, stage semantics, and reduced-motion behavior; a style cannot
 /// change them.
 ///
-/// This is a presentation-value family: a conformance implements
-/// ``resolvePresentation(for:)`` and returns data, and the framework keeps the
+/// This is a value-style family: a conformance implements
+/// ``resolveStyle(for:)`` and returns data, and the framework keeps the
 /// composition because the cadence is the primitive's invariant. Apply a style
 /// with `spinnerStyle(_:)`, which stores it in the environment for its
 /// subtree; the nearest modifier wins, and a ``Spinner`` composed by another
@@ -18,11 +18,11 @@ public import SwiftTUICore
 /// The built-ins are ``GlyphSpinnerStyle`` values: `.automatic`, the braille
 /// loop, and 37 further glyph presets. A custom sequence usually needs no
 /// conformance at all, just a ``GlyphSpinnerStyle`` with your frames; conform
-/// when the presentation depends on the configuration.
+/// when the resolved style depends on the configuration.
 ///
-/// An invalid presentation, meaning empty active frames, a non-positive
+/// An invalid resolved style, meaning empty active frames, a non-positive
 /// interval, or active frames of mixed cell width, reports
-/// `style.invalidPresentation` and renders the automatic presentation instead.
+/// `style.invalidResolution` and renders the automatic style instead.
 /// The spinner reports once per invalid style value per spinner, not once per
 /// animated frame, and reports again when the style value changes.
 ///
@@ -30,10 +30,10 @@ public import SwiftTUICore
 ///
 /// ```swift
 /// struct DotsSpinnerStyle: SpinnerStyle {
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: SpinnerStyleConfiguration
-///   ) -> SpinnerStylePresentation {
-///     SpinnerStylePresentation(
+///   ) -> ResolvedSpinnerStyle {
+///     ResolvedSpinnerStyle(
 ///       activeFrames: ["•  ", " • ", "  •"],
 ///       interval: .milliseconds(120)
 ///     )
@@ -58,13 +58,13 @@ public protocol SpinnerStyle: Sendable {
   ///
   /// - Parameter configuration: The spinner's stage, the reduced-motion
   ///   policy, and the style environment.
-  /// - Returns: The presentation to render. An invalid one reports
-  ///   `style.invalidPresentation` and the automatic presentation renders in
+  /// - Returns: The resolved style to render. An invalid one reports
+  ///   `style.invalidResolution` and the automatic style renders in
   ///   its place.
   @MainActor
-  func resolvePresentation(
+  func resolveStyle(
     for configuration: SpinnerStyleConfiguration
-  ) -> SpinnerStylePresentation
+  ) -> ResolvedSpinnerStyle
 }
 
 extension SpinnerStyle {
@@ -85,7 +85,7 @@ public struct SpinnerStyleConfiguration: Sendable {
   /// `finished`.
   ///
   /// It comes from the `Spinner(stage:)` declaration and decides which frame
-  /// of the resolved presentation renders.
+  /// of the resolved style renders.
   public var stage: Spinner.Stage
   /// Whether motion is reduced for this resolve.
   ///
@@ -100,7 +100,7 @@ public struct SpinnerStyleConfiguration: Sendable {
   /// appearance, the active theme, the ambient foreground and tint paints,
   /// the enabled state, and the cell metrics.
   ///
-  /// Use it to derive ``SpinnerStylePresentation/foregroundStyle`` from the
+  /// Use it to derive ``ResolvedSpinnerStyle/foregroundStyle`` from the
   /// theme instead of hard-coding a color.
   public var styleEnvironment: StyleEnvironmentSnapshot
 
@@ -124,11 +124,11 @@ public struct SpinnerStyleConfiguration: Sendable {
 /// All frames of one `activeFrames` sequence must share a single
 /// terminal-cell width so the animation cannot change layout between ticks;
 /// the inactive and finished frames may differ from that width, because a
-/// stage change is an ordinary re-layout. An invalid presentation — empty
+/// stage change is an ordinary re-layout. An invalid resolved style — empty
 /// frames, a non-positive interval, mixed active-frame widths — emits a
-/// `style.invalidPresentation` runtime issue and the automatic presentation
+/// `style.invalidResolution` runtime issue and the automatic style
 /// renders for that resolve.
-public struct SpinnerStylePresentation: Sendable, Equatable {
+public struct ResolvedSpinnerStyle: Sendable, Equatable {
   /// The frames cycled while the spinner is active, one per tick, in order.
   ///
   /// Every frame must occupy the same number of terminal cells, and the list
@@ -154,7 +154,7 @@ public struct SpinnerStylePresentation: Sendable, Equatable {
   /// Glyph paint. `nil` inherits the ambient foreground style.
   public var foregroundStyle: AnyShapeStyle?
 
-  /// Creates a spinner presentation.
+  /// Creates a resolved spinner style.
   ///
   /// - Parameters:
   ///   - activeFrames: The frames cycled while the spinner is active. They
@@ -213,7 +213,7 @@ public struct GlyphSpinnerStyle: SpinnerStyle, Equatable, Sendable {
   /// - Parameters:
   ///   - activeFrames: The frames cycled while the spinner is active. They
   ///     must be non-empty and of one cell width, or the spinner reports
-  ///     `style.invalidPresentation` and renders the automatic preset.
+  ///     `style.invalidResolution` and renders the automatic preset.
   ///   - inactiveFrame: The frame for the `inactive` stage; a space by
   ///     default.
   ///   - finishedFrame: The frame for the `finished` stage; a space by
@@ -249,12 +249,12 @@ public struct GlyphSpinnerStyle: SpinnerStyle, Equatable, Sendable {
   /// the stage and the motion policy to it.
   ///
   /// - Parameter configuration: The spinner's render state, unused here.
-  /// - Returns: A presentation built from this style's stored properties.
+  /// - Returns: A resolved style built from this style's stored properties.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: SpinnerStyleConfiguration
-  ) -> SpinnerStylePresentation {
-    SpinnerStylePresentation(
+  ) -> ResolvedSpinnerStyle {
+    ResolvedSpinnerStyle(
       activeFrames: activeFrames,
       inactiveFrame: inactiveFrame,
       finishedFrame: finishedFrame,
@@ -268,7 +268,7 @@ private protocol AnySpinnerStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
 
   @MainActor
-  func presentation(for configuration: SpinnerStyleConfiguration) -> SpinnerStylePresentation
+  func resolveStyle(for configuration: SpinnerStyleConfiguration) -> ResolvedSpinnerStyle
 }
 
 extension ConcreteStyleBox: AnySpinnerStyleBox where S: SpinnerStyle {
@@ -278,8 +278,8 @@ extension ConcreteStyleBox: AnySpinnerStyleBox where S: SpinnerStyle {
   }
 
   @MainActor
-  func presentation(for configuration: SpinnerStyleConfiguration) -> SpinnerStylePresentation {
-    style.resolvePresentation(for: configuration)
+  func resolveStyle(for configuration: SpinnerStyleConfiguration) -> ResolvedSpinnerStyle {
+    style.resolveStyle(for: configuration)
   }
 
 }
@@ -311,10 +311,10 @@ public struct AnySpinnerStyle: Sendable, CustomStringConvertible, CustomDebugStr
   }
 
   @MainActor
-  package func presentation(
+  package func resolveStyle(
     for configuration: SpinnerStyleConfiguration
-  ) -> SpinnerStylePresentation {
-    box.presentation(for: configuration)
+  ) -> ResolvedSpinnerStyle {
+    box.resolveStyle(for: configuration)
   }
 }
 

@@ -162,7 +162,7 @@ private struct HiddenChangingList: View {
 }
 
 private struct HiddenListStyle: ListStyle {
-  func resolvePresentation(for configuration: ListStyleConfiguration) -> ListStylePresentation {
-    ListStylePresentation(showsRowSeparators: false, showsSectionSeparators: false)
+  func resolveStyle(for configuration: ListStyleConfiguration) -> ResolvedListStyle {
+    ResolvedListStyle(showsRowSeparators: false, showsSectionSeparators: false)
   }
 }

@@ -59,10 +59,10 @@ public struct AnyToastStyle: Sendable, CustomStringConvertible, CustomDebugStrin
   }
 
   @MainActor
-  package func presentation(
+  package func resolveStyle(
     for configuration: ToastStyleConfiguration
-  ) -> ToastStylePresentation {
-    box.presentation(for: configuration)
+  ) -> ResolvedToastStyle {
+    box.resolveStyle(for: configuration)
   }
 }
 
@@ -76,38 +76,38 @@ extension AnyToastStyle: TypedReuseEqualityProviding {
 }
 
 extension AnyToastStyle {
-  /// The style's presentation for `configuration`, checked against the
+  /// What the style resolves to for `configuration`, checked against the
   /// shared misuse rule (see `StyleMisuse`): an invalid value reports one
-  /// `style.invalidPresentation` issue naming this style, and the info
-  /// presentation renders for this resolve. Nothing traps on a style value.
+  /// `style.invalidResolution` issue naming this style, and the info
+  /// style renders for this resolve. Nothing traps on a style value.
   @MainActor
-  package func validatedPresentation(
+  package func validatedResolvedStyle(
     for configuration: ToastStyleConfiguration
-  ) -> ToastStylePresentation {
-    let resolved = presentation(for: configuration)
-    return StyleMisuse.validatedPresentation(
+  ) -> ResolvedToastStyle {
+    let resolved = resolveStyle(for: configuration)
+    return StyleMisuse.validatedResolvedStyle(
       resolved,
       problems: resolved.validationProblems(fitting: configuration.terminalSize),
       family: "ToastStyle",
       styleLabel: description,
       identity: nil,
       report: ImperativeRuntimeIssueQueue.record,
-      fallback: { Self.info.presentation(for: configuration) }
+      fallback: { Self.info.resolveStyle(for: configuration) }
     )
   }
 }
 
 /// Defines the chrome used for transient toast notifications.
 ///
-/// A toast style is a presentation-value style:
-/// ``ToastStyle/resolvePresentation(for:)`` returns a
-/// ``ToastStylePresentation`` rather than a view body. Toasts are deliberately
+/// A toast style is a value style:
+/// ``ToastStyle/resolveStyle(for:)`` returns a
+/// ``ResolvedToastStyle`` rather than a view body. Toasts are deliberately
 /// declaration-scoped: a toast's tone is per-toast semantics, so
 /// `.toast(..., style:)` stays the only styling path and no toast environment
 /// key or `toastStyle(_:)` modifier exists.
 ///
 /// Unlike the portal families the configuration hands the style no baseline to
-/// transform, so a style builds a whole ``ToastStylePresentation`` and the
+/// transform, so a style builds a whole ``ResolvedToastStyle`` and the
 /// initializer's defaults stand in for the fields it does not set. What it is
 /// handed instead is the shape of the visible stack:
 /// ``ToastStyleConfiguration/stackIndex`` and
@@ -120,7 +120,7 @@ extension AnyToastStyle {
 /// the message belongs to the declaration. A style resolves chrome only.
 ///
 /// The resolved value is validated: an invalid one reports one
-/// `style.invalidPresentation` runtime issue naming this style, and the
+/// `style.invalidResolution` runtime issue naming this style, and the
 /// ``AnyToastStyle/info`` chrome renders for that resolve. Nothing traps on a
 /// style value.
 ///
@@ -132,10 +132,10 @@ extension AnyToastStyle {
 /// struct CountedToastStyle: ToastStyle {
 ///   var snapshotLabel: String { "CountedToastStyle" }
 ///
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: ToastStyleConfiguration
-///   ) -> ToastStylePresentation {
-///     ToastStylePresentation(
+///   ) -> ResolvedToastStyle {
+///     ResolvedToastStyle(
 ///       icon: String(configuration.stackIndex + 1),
 ///       borderStyle: AnyShapeStyle(.terminalBorder(.info)))
 ///   }
@@ -152,7 +152,7 @@ public protocol ToastStyle: Sendable {
   ///
   /// Called on the main actor while the toast is visible, each time the
   /// composed stack resolves, with this row's position in that stack. There is
-  /// no baseline to start from: return a ``ToastStylePresentation``, whose
+  /// no baseline to start from: return a ``ResolvedToastStyle``, whose
   /// initializer defaults supply the framework's neutral bar.
   ///
   /// - Parameter configuration: This row's place in the visible stack and the
@@ -160,9 +160,9 @@ public protocol ToastStyle: Sendable {
   /// - Returns: The chrome for this resolve; an invalid value falls back to the
   ///   ``AnyToastStyle/info`` chrome after reporting.
   @MainActor
-  func resolvePresentation(
+  func resolveStyle(
     for configuration: ToastStyleConfiguration
-  ) -> ToastStylePresentation
+  ) -> ResolvedToastStyle
 }
 
 extension ToastStyle {
@@ -177,8 +177,8 @@ extension ToastStyle {
 /// `stackIndex` and `stackCount` are only known once the coordinator has
 /// composed the active stack, which is why a toast's style resolves at
 /// composition time rather than where it is declared. There is deliberately no
-/// `defaultPresentation` and no control prominence here: a toast style builds a
-/// whole ``ToastStylePresentation`` rather than transforming a baseline.
+/// `defaultResolvedStyle` and no control prominence here: a toast style builds a
+/// whole ``ResolvedToastStyle`` rather than transforming a baseline.
 /// Nothing here is a binding or an authored view; the toast's message stays
 /// with the declaration.
 public struct ToastStyleConfiguration: Sendable {
@@ -216,7 +216,7 @@ public struct ToastStyleConfiguration: Sendable {
 /// notification bar renders.
 ///
 /// A ``ToastStyle`` returns this value from
-/// ``ToastStyle/resolvePresentation(for:)``. Unlike the portal families a toast
+/// ``ToastStyle/resolveStyle(for:)``. Unlike the portal families a toast
 /// style is handed no baseline, so it builds a whole value and the
 /// initializer's defaults stand in for the rest. The field names are the toast
 /// family's own rather than the shared portal chrome vocabulary, and the border
@@ -227,11 +227,11 @@ public struct ToastStyleConfiguration: Sendable {
 /// padding, padding that leaves no cell of the terminal for content,
 /// non-positive, misordered, or unrepresentable width or height bounds, or an
 /// icon that is empty or carries a glyph no terminal cell can hold reports one
-/// `style.invalidPresentation` runtime issue naming the style, and the
+/// `style.invalidResolution` runtime issue naming the style, and the
 /// ``AnyToastStyle/info`` chrome renders for that resolve. A count larger than
 /// any terminal is still valid: the size bound is representability. Nothing
 /// traps on a style value.
-public struct ToastStylePresentation: Sendable {
+public struct ResolvedToastStyle: Sendable {
   /// A short glyph run drawn before the content in `iconStyle`. `nil` (the
   /// default) omits it. When set it must be non-empty, and every grapheme must
   /// occupy one or two terminal cells and must not be a control, line, or
@@ -310,14 +310,14 @@ public struct ToastStylePresentation: Sendable {
   }
 }
 
-extension ToastStylePresentation {
+extension ResolvedToastStyle {
   /// Why this value cannot render as resolved, independent of the terminal:
   /// negative or unrepresentable padding; non-positive, misordered, or
   /// unrepresentable width and height bounds; or an icon that is empty or
   /// carries a glyph no terminal cell can hold. Empty when the value is valid.
   package var validationProblems: [String] {
     var problems: [String] = []
-    let representable = AnchoredSurfaceStylePresentation.representableCellCount
+    let representable = ResolvedAnchoredSurfaceStyle.representableCellCount
     if paddingInsets.contains(where: { $0 < 0 }) {
       problems.append("contentPadding must not be negative")
     }
@@ -346,7 +346,7 @@ extension ToastStylePresentation {
   /// the terminal-independent problems.
   package func validationProblems(fitting terminalSize: CellSize) -> [String] {
     var problems = validationProblems
-    let representable = AnchoredSurfaceStylePresentation.representableCellCount
+    let representable = ResolvedAnchoredSurfaceStyle.representableCellCount
     // The sums are only safe to form once every inset is within the
     // representable range.
     guard paddingInsets.allSatisfy({ (0...representable).contains($0) }) else {
@@ -392,12 +392,12 @@ public struct InfoToastStyle: ToastStyle {
 
   /// Returns the neutral toast chrome with the `ℹ` icon and the info accent
   /// painting the icon and the border. Padding and the size bounds are the
-  /// defaults of ``ToastStylePresentation``, and the row's place in the stack
+  /// defaults of ``ResolvedToastStyle``, and the row's place in the stack
   /// is not consulted.
-  public func resolvePresentation(
+  public func resolveStyle(
     for _: ToastStyleConfiguration
-  ) -> ToastStylePresentation {
-    semanticToastStylePresentation(
+  ) -> ResolvedToastStyle {
+    semanticResolvedToastStyle(
       tone: .info,
       icon: "ℹ"
     )
@@ -417,12 +417,12 @@ public struct SuccessToastStyle: ToastStyle {
 
   /// Returns the neutral toast chrome with the `✓` icon and the success accent
   /// painting the icon and the border. Padding and the size bounds are the
-  /// defaults of ``ToastStylePresentation``, and the row's place in the stack
+  /// defaults of ``ResolvedToastStyle``, and the row's place in the stack
   /// is not consulted.
-  public func resolvePresentation(
+  public func resolveStyle(
     for _: ToastStyleConfiguration
-  ) -> ToastStylePresentation {
-    semanticToastStylePresentation(
+  ) -> ResolvedToastStyle {
+    semanticResolvedToastStyle(
       tone: .success,
       icon: "✓"
     )
@@ -442,12 +442,12 @@ public struct WarningToastStyle: ToastStyle {
 
   /// Returns the neutral toast chrome with the `⚠` icon and the warning accent
   /// painting the icon and the border. Padding and the size bounds are the
-  /// defaults of ``ToastStylePresentation``, and the row's place in the stack
+  /// defaults of ``ResolvedToastStyle``, and the row's place in the stack
   /// is not consulted.
-  public func resolvePresentation(
+  public func resolveStyle(
     for _: ToastStyleConfiguration
-  ) -> ToastStylePresentation {
-    semanticToastStylePresentation(
+  ) -> ResolvedToastStyle {
+    semanticResolvedToastStyle(
       tone: .warning,
       icon: "⚠"
     )
@@ -467,12 +467,12 @@ public struct DangerToastStyle: ToastStyle {
 
   /// Returns the neutral toast chrome with the `✗` icon and the danger accent
   /// painting the icon and the border. Padding and the size bounds are the
-  /// defaults of ``ToastStylePresentation``, and the row's place in the stack
+  /// defaults of ``ResolvedToastStyle``, and the row's place in the stack
   /// is not consulted.
-  public func resolvePresentation(
+  public func resolveStyle(
     for _: ToastStyleConfiguration
-  ) -> ToastStylePresentation {
-    semanticToastStylePresentation(
+  ) -> ResolvedToastStyle {
+    semanticResolvedToastStyle(
       tone: .danger,
       icon: "✗"
     )
@@ -486,27 +486,27 @@ extension DangerToastStyle: ReuseTransparentStyle {}
 
 private protocol AnyToastStyleBox: AnyStyleBox {
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: ToastStyleConfiguration
-  ) -> ToastStylePresentation
+  ) -> ResolvedToastStyle
 }
 
 extension ConcreteStyleBox: AnyToastStyleBox where S: ToastStyle {
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: ToastStyleConfiguration
-  ) -> ToastStylePresentation {
-    style.resolvePresentation(for: configuration)
+  ) -> ResolvedToastStyle {
+    style.resolveStyle(for: configuration)
   }
 
 }
 
-private func semanticToastStylePresentation(
+private func semanticResolvedToastStyle(
   tone: TerminalTone,
   icon: String
-) -> ToastStylePresentation {
-  ToastStylePresentation(
+) -> ResolvedToastStyle {
+  ResolvedToastStyle(
     icon: icon,
     iconStyle: AnyShapeStyle(.terminalAccent(tone)),
     backgroundStyle: AnyShapeStyle(.terminalSurfaceBackground),
@@ -792,8 +792,8 @@ private struct ToastPresentationView: View {
     // property (an in-task read would see defaults).
     let handle = coordinatorHandle
     // Validated here, the one seam where the composition-time configuration
-    // exists: an invalid value reports once and the info presentation renders.
-    let presentation = item.style.validatedPresentation(
+    // exists: an invalid value reports once and the info style renders.
+    let resolvedStyle = item.style.validatedResolvedStyle(
       for: ToastStyleConfiguration(
         stackIndex: stackIndex,
         stackCount: stackCount,
@@ -802,9 +802,9 @@ private struct ToastPresentationView: View {
       )
     )
     let toastBody = HStack(alignment: .center, spacing: 1) {
-      if let icon = presentation.icon {
+      if let icon = resolvedStyle.icon {
         Text(icon).accessibilityHidden()
-          .foregroundStyle(presentation.iconStyle)
+          .foregroundStyle(resolvedStyle.iconStyle)
       }
       VStack {
         PortalAttachmentGroupView(
@@ -813,22 +813,22 @@ private struct ToastPresentationView: View {
         )
       }
     }
-    .padding(presentation.contentPadding)
+    .padding(resolvedStyle.contentPadding)
     .background {
-      Rectangle().fill(presentation.backgroundStyle)
+      Rectangle().fill(resolvedStyle.backgroundStyle)
     }
     .overlay {
       Rectangle().strokeBorder(
-        presentation.borderStyle,
+        resolvedStyle.borderStyle,
         style: .rounded
       )
     }
     .frame(
-      minWidth: .finite(presentation.minWidth),
-      maxWidth: .finite(presentation.maxWidth),
-      minHeight: .finite(presentation.minHeight),
-      idealHeight: .finite(presentation.idealHeight),
-      maxHeight: .finite(presentation.maxHeight),
+      minWidth: .finite(resolvedStyle.minWidth),
+      maxWidth: .finite(resolvedStyle.maxWidth),
+      minHeight: .finite(resolvedStyle.minHeight),
+      idealHeight: .finite(resolvedStyle.idealHeight),
+      maxHeight: .finite(resolvedStyle.maxHeight),
       alignment: .leading
     )
     .accessibilityElement(children: .combine)

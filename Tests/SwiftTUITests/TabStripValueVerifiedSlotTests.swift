@@ -303,9 +303,9 @@ private struct ProbeTabViewStyle: TabViewStyle, Equatable {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -336,7 +336,7 @@ private struct ProbeTabStyleBody: View {
         }
         Spacer(minLength: 0)
       }
-      .frame(height: configuration.presentation.stripHeight, alignment: .leading)
+      .frame(height: configuration.resolvedStyle.stripHeight, alignment: .leading)
 
       configuration.content
     }
@@ -375,9 +375,9 @@ private struct BakeReaderTabViewStyle: TabViewStyle, Equatable {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -408,7 +408,7 @@ private struct BakeReaderTabStyleBody: View {
         }
         Spacer(minLength: 0)
       }
-      .frame(height: configuration.presentation.stripHeight, alignment: .leading)
+      .frame(height: configuration.resolvedStyle.stripHeight, alignment: .leading)
 
       configuration.content
     }

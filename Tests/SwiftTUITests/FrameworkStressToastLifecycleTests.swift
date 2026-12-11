@@ -194,8 +194,8 @@ private struct ToastLifecycle004Style: ToastStyle {
 
   var snapshotLabel: String { "ToastLifecycle004Style" }
 
-  func resolvePresentation(for _: ToastStyleConfiguration) -> ToastStylePresentation {
-    ToastStylePresentation(
+  func resolveStyle(for _: ToastStyleConfiguration) -> ResolvedToastStyle {
+    ResolvedToastStyle(
       icon: generation.isMultiple(of: 2) ? "E" : "O",
       contentPadding: .init(all: 1),
       minWidth: 18,

@@ -34,7 +34,7 @@ public enum ToolbarPlacement: Hashable, Sendable {
 /// A toolbar host reads the nearest `toolbarStyle(_:)` value from the
 /// environment; the style is not passed at the declaration.
 ///
-/// This family has no configuration type and no presentation type. A toolbar
+/// This family has no configuration type and no resolved style type. A toolbar
 /// style is a `Layout` plus a placement, so there is nothing to resolve against
 /// render state: it does not see focus, enablement, or the theme, and it never
 /// builds a body. The item views, their identities, focus stops, key handling,
@@ -52,7 +52,7 @@ public enum ToolbarPlacement: Hashable, Sendable {
 /// A conforming type must be a value type and `Sendable`, because the
 /// environment carries it across resolves.
 ///
-/// There is no additional style-presentation validator: placement is a closed
+/// There is no additional validator of a resolved style: placement is a closed
 /// enum and item geometry follows the same measurement and placement contract
 /// as any public `Layout`. Custom layouts must return valid sizes and place
 /// their children consistently. Layout diagnostics apply without synthesizing

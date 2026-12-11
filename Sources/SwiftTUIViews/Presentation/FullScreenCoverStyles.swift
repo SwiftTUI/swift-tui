@@ -2,7 +2,7 @@ public import SwiftTUICore
 
 /// The state a full-screen cover style resolves against.
 ///
-/// `defaultPresentation` is the declaring modifier's own baseline, so a style
+/// `defaultResolvedStyle` is the declaring modifier's own baseline, so a style
 /// transforms the declaration's constants rather than restating them, and
 /// `.automatic` returns it unchanged. The remaining members are read-only
 /// render state captured from the declaring modifier's environment; nothing
@@ -10,10 +10,10 @@ public import SwiftTUICore
 /// with the declaration.
 public struct FullScreenCoverStyleConfiguration: Sendable {
   /// The chrome the `fullScreenCover(...)` declaration renders without a
-  /// style: the defaults of ``FullScreenSurfaceStylePresentation``, which are
+  /// style: the defaults of ``ResolvedFullScreenSurfaceStyle``, which are
   /// no insets and the theme's surface background. Return it unchanged to keep
   /// the framework look, or copy and adjust it.
-  public var defaultPresentation: FullScreenSurfaceStylePresentation
+  public var defaultResolvedStyle: ResolvedFullScreenSurfaceStyle
   /// The terminal's size in cells when the surface resolved, which for a cover
   /// is also the surface's own size before insets.
   public var terminalSize: CellSize
@@ -29,12 +29,12 @@ public struct FullScreenCoverStyleConfiguration: Sendable {
   /// live render.
   @_spi(StyleFixtures)
   public init(
-    defaultPresentation: FullScreenSurfaceStylePresentation,
+    defaultResolvedStyle: ResolvedFullScreenSurfaceStyle,
     terminalSize: CellSize,
     controlProminence: ControlProminence,
     styleEnvironment: StyleEnvironmentSnapshot
   ) {
-    self.defaultPresentation = defaultPresentation
+    self.defaultResolvedStyle = defaultResolvedStyle
     self.terminalSize = terminalSize
     self.controlProminence = controlProminence
     self.styleEnvironment = styleEnvironment
@@ -43,9 +43,9 @@ public struct FullScreenCoverStyleConfiguration: Sendable {
 
 /// Defines the chrome a full-screen cover renders.
 ///
-/// A cover style is a presentation-value style:
-/// ``FullScreenCoverStyle/resolvePresentation(for:)`` returns a
-/// ``FullScreenSurfaceStylePresentation`` rather than a view body. A cover
+/// A cover style is a value style:
+/// ``FullScreenCoverStyle/resolveStyle(for:)`` returns a
+/// ``ResolvedFullScreenSurfaceStyle`` rather than a view body. A cover
 /// always fills the terminal and draws no framework header, close button, or
 /// border, so the value it resolves carries only content insets and a
 /// background paint: there is no other chrome for a style to change.
@@ -57,7 +57,7 @@ public struct FullScreenCoverStyleConfiguration: Sendable {
 /// The declaring modifier reads the style from the environment while the cover
 /// is closed, so a change made then applies on the next opening, but it calls
 /// and validates the style only when the surface presents. A negative or
-/// unrepresentable inset reports one `style.invalidPresentation` runtime issue
+/// unrepresentable inset reports one `style.invalidResolution` runtime issue
 /// and the baseline renders for that resolve; a closed declaration reports
 /// nothing.
 ///
@@ -67,12 +67,12 @@ public struct FullScreenCoverStyleConfiguration: Sendable {
 ///
 /// ```swift
 /// struct FramedCoverStyle: FullScreenCoverStyle {
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: FullScreenCoverStyleConfiguration
-///   ) -> FullScreenSurfaceStylePresentation {
-///     var presentation = configuration.defaultPresentation
-///     presentation.contentInsets = .init(all: 2)
-///     return presentation
+///   ) -> ResolvedFullScreenSurfaceStyle {
+///     var resolvedStyle = configuration.defaultResolvedStyle
+///     resolvedStyle.contentInsets = .init(all: 2)
+///     return resolvedStyle
 ///   }
 /// }
 /// ```
@@ -86,16 +86,16 @@ public protocol FullScreenCoverStyle: Sendable {
   ///
   /// Called on the main actor each time the presenting declaration resolves
   /// while the cover is presented, never while it is closed. Start from
-  /// ``FullScreenCoverStyleConfiguration/defaultPresentation`` so fields the
+  /// ``FullScreenCoverStyleConfiguration/defaultResolvedStyle`` so fields the
   /// style does not touch keep the declaration's constants.
   ///
   /// - Parameter configuration: The declaration's baseline and render state.
   /// - Returns: The chrome for this resolve; an invalid value falls back to the
   ///   baseline after reporting.
   @MainActor
-  func resolvePresentation(
+  func resolveStyle(
     for configuration: FullScreenCoverStyleConfiguration
-  ) -> FullScreenSurfaceStylePresentation
+  ) -> ResolvedFullScreenSurfaceStyle
 }
 
 extension FullScreenCoverStyle {
@@ -106,18 +106,18 @@ extension FullScreenCoverStyle {
 private protocol AnyFullScreenCoverStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
   @MainActor
-  func presentation(for configuration: FullScreenCoverStyleConfiguration)
-    -> FullScreenSurfaceStylePresentation
+  func resolveStyle(for configuration: FullScreenCoverStyleConfiguration)
+    -> ResolvedFullScreenSurfaceStyle
 }
 
 extension ConcreteStyleBox: AnyFullScreenCoverStyleBox where S: FullScreenCoverStyle {
   var snapshotLabel: String { style.snapshotLabel }
 
   @MainActor
-  func presentation(for configuration: FullScreenCoverStyleConfiguration)
-    -> FullScreenSurfaceStylePresentation
+  func resolveStyle(for configuration: FullScreenCoverStyleConfiguration)
+    -> ResolvedFullScreenSurfaceStyle
   {
-    style.resolvePresentation(for: configuration)
+    style.resolveStyle(for: configuration)
   }
 
 }
@@ -151,10 +151,10 @@ public struct AnyFullScreenCoverStyle: Sendable, CustomStringConvertible,
   public var debugDescription: String { description }
 
   @MainActor
-  package func presentation(for configuration: FullScreenCoverStyleConfiguration)
-    -> FullScreenSurfaceStylePresentation
+  package func resolveStyle(for configuration: FullScreenCoverStyleConfiguration)
+    -> ResolvedFullScreenSurfaceStyle
   {
-    box.presentation(for: configuration)
+    box.resolveStyle(for: configuration)
   }
 }
 
@@ -178,13 +178,13 @@ public struct AutomaticFullScreenCoverStyle: FullScreenCoverStyle {
   /// `"FullScreenCoverStyle.automatic"`.
   public var snapshotLabel: String { "FullScreenCoverStyle.automatic" }
 
-  /// Returns ``FullScreenCoverStyleConfiguration/defaultPresentation``
+  /// Returns ``FullScreenCoverStyleConfiguration/defaultResolvedStyle``
   /// unchanged.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: FullScreenCoverStyleConfiguration
-  ) -> FullScreenSurfaceStylePresentation {
-    configuration.defaultPresentation
+  ) -> ResolvedFullScreenSurfaceStyle {
+    configuration.defaultResolvedStyle
   }
 }
 

@@ -2,20 +2,20 @@ import SwiftTUIViews
 
 struct TaggedPortalStyle: PromptStyle, FullScreenCoverStyle, PopoverStyle, Equatable {
   let tag: String
-  func resolvePresentation(for configuration: PromptStyleConfiguration)
-    -> PromptSurfaceStylePresentation
+  func resolveStyle(for configuration: PromptStyleConfiguration)
+    -> ResolvedPromptSurfaceStyle
   {
-    configuration.defaultPresentation
+    configuration.defaultResolvedStyle
   }
-  func resolvePresentation(for configuration: FullScreenCoverStyleConfiguration)
-    -> FullScreenSurfaceStylePresentation
+  func resolveStyle(for configuration: FullScreenCoverStyleConfiguration)
+    -> ResolvedFullScreenSurfaceStyle
   {
-    configuration.defaultPresentation
+    configuration.defaultResolvedStyle
   }
-  func resolvePresentation(for configuration: PopoverStyleConfiguration)
-    -> AnchoredSurfaceStylePresentation
+  func resolveStyle(for configuration: PopoverStyleConfiguration)
+    -> ResolvedAnchoredSurfaceStyle
   {
-    configuration.defaultPresentation
+    configuration.defaultResolvedStyle
   }
   var snapshotLabel: String { tag }
 }

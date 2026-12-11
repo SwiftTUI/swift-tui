@@ -60,31 +60,31 @@ public struct AnyTabViewStyle: Sendable, CustomStringConvertible, CustomDebugStr
   }
 
   @MainActor
-  package func presentation(
+  package func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    box.presentation(for: configuration)
+  ) -> ResolvedTabViewStyle {
+    box.resolveStyle(for: configuration)
   }
 
-  /// The style's presentation for `configuration`, checked against the
+  /// What the style resolves to for `configuration`, checked against the
   /// shared misuse rule (see `StyleMisuse`): an invalid value reports one
-  /// `style.invalidPresentation` issue naming this style and the tab view at
-  /// `identity`, and the automatic presentation drives this resolve. The
-  /// style's body still renders; only the presentation value is replaced.
+  /// `style.invalidResolution` issue naming this style and the tab view at
+  /// `identity`, and the automatic style drives this resolve. The
+  /// style's body still renders; only the resolved style is replaced.
   @MainActor
-  package func validatedPresentation(
+  package func validatedResolvedStyle(
     for configuration: TabViewStyleConfiguration,
     identity: Identity
-  ) -> TabViewStylePresentation {
-    let resolved = presentation(for: configuration)
-    return StyleMisuse.validatedPresentation(
+  ) -> ResolvedTabViewStyle {
+    let resolved = resolveStyle(for: configuration)
+    return StyleMisuse.validatedResolvedStyle(
       resolved,
       problems: resolved.validationProblems(optionCount: configuration.options.count),
       family: "TabViewStyle",
       styleLabel: description,
       identity: identity,
       report: ImperativeRuntimeIssueQueue.record,
-      fallback: { Self.automatic.presentation(for: configuration) }
+      fallback: { Self.automatic.resolveStyle(for: configuration) }
     )
   }
 
@@ -111,7 +111,7 @@ extension AnyTabViewStyle: TypedReuseEqualityProviding {
 
 /// The default tab-view style: a fixed alias of ``UnderlineTabViewStyle``.
 ///
-/// It resolves the same two-row presentation with every option visible and no
+/// It returns the same two-row resolved style with every option visible and no
 /// overflow menu, and it renders the same underline body. It reads nothing from
 /// the environment.
 public struct AutomaticTabViewStyle: Sendable {
@@ -161,8 +161,8 @@ public struct PowerlineTabViewStyle: Sendable {
 /// Defines tab strip, overflow, and active tab rendering.
 ///
 /// A tab-view style has both halves of the style system: it resolves a value
-/// from ``TabViewStyle/presentation(for:)`` and then builds a body from
-/// ``TabViewStyle/makeBody(configuration:)``. The presentation decides how tall
+/// from ``TabViewStyle/resolveStyle(for:)`` and then builds a body from
+/// ``TabViewStyle/makeBody(configuration:)``. The resolved style decides how tall
 /// the strip is, which options appear in it, and whether the remainder collapses
 /// into an overflow menu; the body draws that strip and places the active tab's
 /// content.
@@ -173,10 +173,10 @@ public struct PowerlineTabViewStyle: Sendable {
 /// ``TabViewStyleItemConfiguration/route(content:)`` still changes tabs from the
 /// keyboard; a route only adds the pointer target.
 ///
-/// The presentation is validated before the body runs, under the rules on
-/// ``TabViewStylePresentation``. An invalid value reports one
-/// `style.invalidPresentation` issue naming this style and the tab view, and
-/// ``AnyTabViewStyle/automatic``'s presentation drives that resolve instead,
+/// The resolved style is validated before the body runs, under the rules on
+/// ``ResolvedTabViewStyle``. An invalid value reports one
+/// `style.invalidResolution` issue naming this style and the tab view, and
+/// the result of ``AnyTabViewStyle/automatic`` drives that resolve instead,
 /// while this style's ``makeBody(configuration:)`` still renders.
 ///
 /// Apply a style with `tabViewStyle(_:)`. The value is stored in the
@@ -193,9 +193,9 @@ public struct PowerlineTabViewStyle: Sendable {
 /// struct PillTabViewStyle: TabViewStyle {
 ///   var snapshotLabel: String { "PillTabViewStyle" }
 ///
-///   func presentation(
+///   func resolveStyle(
 ///     for configuration: TabViewStyleConfiguration
-///   ) -> TabViewStylePresentation {
+///   ) -> ResolvedTabViewStyle {
 ///     .init(
 ///       stripHeight: 1,
 ///       visibleOptionIndices: Array(configuration.options.indices),
@@ -213,7 +213,7 @@ public struct PowerlineTabViewStyle: Sendable {
 ///           }
 ///         }
 ///       }
-///       .frame(height: configuration.presentation.stripHeight)
+///       .frame(height: configuration.resolvedStyle.stripHeight)
 ///
 ///       configuration.content
 ///     }
@@ -228,7 +228,7 @@ public protocol TabViewStyle: Sendable {
   /// The label reported in snapshots and diagnostics.
   ///
   /// Diagnostic text, not identity: do not branch on it. It names the style in a
-  /// `style.invalidPresentation` report and is what ``AnyTabViewStyle`` reports
+  /// `style.invalidResolution` report and is what ``AnyTabViewStyle`` reports
   /// as both its description and its debug description. The default
   /// implementation returns the reflected type name.
   var snapshotLabel: String { get }
@@ -244,19 +244,19 @@ public protocol TabViewStyle: Sendable {
   /// - Returns: The strip height, the option indices to draw in the strip, and
   ///   the overflow menu, if any.
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation
+  ) -> ResolvedTabViewStyle
 
   /// Builds the tab view's body: the strip, any overflow surface, and the active
   /// tab's content.
   ///
-  /// Called on the main actor with the validated presentation already applied
+  /// Called on the main actor with the validated resolved style already applied
   /// and the per-item configurations already split into visible and overflow
   /// groups. Place ``TabViewStyleBodyConfiguration/content`` somewhere in the
   /// returned body, or the selected tab renders nothing.
   ///
-  /// - Parameter configuration: The items, presentation, overflow trigger, and
+  /// - Parameter configuration: The items, resolved style, overflow trigger, and
   ///   active-tab content slot for this resolve.
   /// - Returns: The rendered tab view.
   @ViewBuilder @MainActor
@@ -321,14 +321,14 @@ public struct TabViewStyleOption: Sendable {
 /// ``TabViewStyleBodyConfiguration/items`` and splits them into
 /// ``TabViewStyleBodyConfiguration/visibleItems`` and
 /// ``TabViewStyleBodyConfiguration/overflowItems`` according to the resolved
-/// presentation. Every stored member is read-only render state; there is no
+/// style. Every stored member is read-only render state; there is no
 /// binding here, because changing the selection is the tab view's own job. The
 /// two route wrappers are what add pointer targets.
 public struct TabViewStyleItemConfiguration: Sendable {
   /// The tab's position in ``TabViewStyleConfiguration/options``.
   ///
   /// This is the tab's identity across the strip, the overflow menu, and the
-  /// presentation's index lists. It is not the item's position within
+  /// resolved style's index lists. It is not the item's position within
   /// ``TabViewStyleBodyConfiguration/visibleItems``, which can be shorter.
   public var index: Int
 
@@ -434,12 +434,12 @@ extension TabViewStyleItemConfiguration: Equatable {}
 ///
 /// The tab view supplies one of these as
 /// ``TabViewStyleBodyConfiguration/overflowTrigger`` exactly when the resolved
-/// presentation carries an overflow menu, mirroring that menu's fields. Every
+/// style carries an overflow menu, mirroring that menu's fields. Every
 /// stored member is read-only render state; ``route(content:)`` is what adds the
 /// pointer target that toggles the menu.
 public struct TabViewOverflowTriggerConfiguration: Sendable {
   /// The text to draw for the trigger, copied from
-  /// ``TabViewOverflowMenuPresentation/triggerLabel``.
+  /// ``ResolvedTabViewOverflowMenu/triggerLabel``.
   public var label: String
 
   /// Whether the selected tab is one of the overflowed ones, so the trigger
@@ -526,25 +526,25 @@ public struct TabViewOverflowTriggerConfiguration: Sendable {
 /// `Equatable` for the same memo-boundary reason as
 /// ``TabViewStyleItemConfiguration``.
 extension TabViewOverflowTriggerConfiguration: Equatable {}
-/// `Equatable` so a style test can compare two resolved presentations with
+/// `Equatable` so a style test can compare two resolved styles with
 /// `==` instead of field by field.
-extension TabViewOverflowMenuPresentation: Equatable {}
-extension TabViewStylePresentation: Equatable {}
+extension ResolvedTabViewOverflowMenu: Equatable {}
+extension ResolvedTabViewStyle: Equatable {}
 
-/// The overflow surface a tab-view presentation asks for.
+/// The overflow surface that a resolved tab view style asks for.
 ///
-/// A style returns one of these in ``TabViewStylePresentation/overflowMenu``
+/// A style returns one of these in ``ResolvedTabViewStyle/overflowMenu``
 /// when some options do not fit the strip. Its indices are validated with the
-/// rest of the presentation: they must index the options, must not repeat, and
+/// rest of the resolved style: they must index the options, must not repeat, and
 /// must not also be visible.
-public struct TabViewOverflowMenuPresentation: Sendable {
+public struct ResolvedTabViewOverflowMenu: Sendable {
   /// The width in cells the visible tabs occupy before the trigger, so a style
   /// can align an expanded menu under it.
   public var triggerLeadingWidth: Int
 
   /// The option indices held behind the trigger, in strip order. They must index
   /// ``TabViewStyleConfiguration/options``, must not repeat, and must be
-  /// disjoint from ``TabViewStylePresentation/visibleOptionIndices``.
+  /// disjoint from ``ResolvedTabViewStyle/visibleOptionIndices``.
   public var overflowIndices: [Int]
 
   /// Whether the menu is open. The tab view owns this flag and clears it when
@@ -610,7 +610,7 @@ public struct TabViewOverflowMenuPresentation: Sendable {
     focusedOverflowIndex ?? selectedOverflowIndex ?? overflowIndices.first
   }
 
-  /// Creates an overflow-menu presentation.
+  /// Creates a resolved overflow menu.
   ///
   /// The appearance parameters all default to an unpainted, unpadded,
   /// square-cornered menu, so a style that only needs the index split can omit
@@ -649,10 +649,10 @@ public struct TabViewOverflowMenuPresentation: Sendable {
 /// visible indices must index the options and must not repeat; and an overflow
 /// menu's indices must index the options, must not repeat, and must not also be
 /// visible. A value that breaks any of those rules reports one
-/// `style.invalidPresentation` issue and is replaced wholesale with
-/// ``AnyTabViewStyle/automatic``'s presentation, while the style's own
+/// `style.invalidResolution` issue and is replaced wholesale with
+/// the result of ``AnyTabViewStyle/automatic``, while the style's own
 /// ``TabViewStyle/makeBody(configuration:)`` still renders.
-public struct TabViewStylePresentation: Sendable {
+public struct ResolvedTabViewStyle: Sendable {
   /// The rows the tab strip occupies, in cells. The built-ins use `1`
   /// (powerline), `2` (underline and automatic), and `3` (literal tabs).
   public var stripHeight: Int
@@ -662,9 +662,9 @@ public struct TabViewStylePresentation: Sendable {
 
   /// The overflow surface for the options that did not fit, or `nil` when every
   /// option is in the strip.
-  public var overflowMenu: TabViewOverflowMenuPresentation?
+  public var overflowMenu: ResolvedTabViewOverflowMenu?
 
-  /// Creates a tab-view presentation.
+  /// Creates a resolved tab view style.
   ///
   /// - Parameters:
   ///   - stripHeight: The rows the strip occupies, in cells.
@@ -673,7 +673,7 @@ public struct TabViewStylePresentation: Sendable {
   public init(
     stripHeight: Int,
     visibleOptionIndices: [Int],
-    overflowMenu: TabViewOverflowMenuPresentation?
+    overflowMenu: ResolvedTabViewOverflowMenu?
   ) {
     self.stripHeight = stripHeight
     self.visibleOptionIndices = visibleOptionIndices
@@ -681,14 +681,14 @@ public struct TabViewStylePresentation: Sendable {
   }
 }
 
-extension TabViewStylePresentation {
+extension ResolvedTabViewStyle {
   /// Why this value cannot drive a tab view with `optionCount` options: a
   /// negative or unrepresentable strip height, a visible index outside the
   /// options or repeated, or an overflow index outside the options, repeated,
   /// or also visible. Empty when the value is valid.
   package func validationProblems(optionCount: Int) -> [String] {
     var problems: [String] = []
-    if stripHeight < 0 || stripHeight > AnchoredSurfaceStylePresentation.representableCellCount {
+    if stripHeight < 0 || stripHeight > ResolvedAnchoredSurfaceStyle.representableCellCount {
       problems.append("stripHeight must be a nonnegative representable cell count")
     }
     let options = 0..<max(optionCount, 0)
@@ -703,7 +703,7 @@ extension TabViewStylePresentation {
       return problems
     }
     if overflowMenu.borderInset < 0
-      || overflowMenu.borderInset > AnchoredSurfaceStylePresentation.representableCellCount
+      || overflowMenu.borderInset > ResolvedAnchoredSurfaceStyle.representableCellCount
     {
       problems.append("overflowMenu.borderInset must be a nonnegative representable cell count")
     }
@@ -721,16 +721,16 @@ extension TabViewStylePresentation {
   }
 }
 
-/// The tab state a style resolves its presentation from.
+/// The tab state that a style resolves from.
 ///
 /// Every member is read-only render state: there is no authored view slot and no
 /// binding here, because changing the selection is the tab view's own job. This
-/// is the input to ``TabViewStyle/presentation(for:)``; the richer
+/// is the input to ``TabViewStyle/resolveStyle(for:)``; the richer
 /// ``TabViewStyleBodyConfiguration`` is the input to
 /// ``TabViewStyle/makeBody(configuration:)``.
 public struct TabViewStyleConfiguration: Sendable {
   /// The authored tabs in declaration order. Their positions are the indices the
-  /// presentation's index lists refer to.
+  /// resolved style's index lists refer to.
   public var options: [TabViewStyleOption]
 
   /// The selected option's index. It is `nil` only when there are no options: a
@@ -789,14 +789,14 @@ public struct TabViewStyleConfiguration: Sendable {
 /// Everything a tab-view style's body is built from.
 ///
 /// It pairs the strip state of ``TabViewStyleConfiguration`` with the validated
-/// ``presentation``, the per-item configurations, the overflow trigger, and the
+/// ``resolvedStyle``, the per-item configurations, the overflow trigger, and the
 /// ``content`` slot holding the active tab's authored body. Its members fall
 /// into two groups: ``content`` is a captured authored slot, and everything else
 /// is read-only render state.
 ///
 /// The item lists are derived rather than authored. ``items`` has one entry per
 /// option; ``visibleItems`` and ``overflowItems`` are the subsets the
-/// presentation named, in the presentation's order, with any index that does not
+/// resolved style named, in the resolved style's order, with any index that does not
 /// address an item dropped.
 public struct TabViewStyleBodyConfiguration: Sendable {
   /// The active tab's authored content, as a view a style places in its body.
@@ -975,13 +975,13 @@ public struct TabViewStyleBodyConfiguration: Sendable {
   /// position matches the option at that position.
   public var items: [TabViewStyleItemConfiguration]
 
-  /// The items the presentation put in the strip, in
-  /// ``TabViewStylePresentation/visibleOptionIndices`` order. An index that does
+  /// The items the resolved style put in the strip, in
+  /// ``ResolvedTabViewStyle/visibleOptionIndices`` order. An index that does
   /// not address an item is dropped.
   public var visibleItems: [TabViewStyleItemConfiguration]
 
-  /// The items the presentation put behind the overflow trigger, in
-  /// ``TabViewOverflowMenuPresentation/overflowIndices`` order. Empty when there
+  /// The items the resolved style put behind the overflow trigger, in
+  /// ``ResolvedTabViewOverflowMenu/overflowIndices`` order. Empty when there
   /// is no overflow menu.
   public var overflowItems: [TabViewStyleItemConfiguration]
 
@@ -1009,12 +1009,12 @@ public struct TabViewStyleBodyConfiguration: Sendable {
   /// Whether the tab view's overflow menu is currently open.
   public var isOverflowMenuExpanded: Bool
 
-  /// The validated presentation this body is built against. Its
-  /// ``TabViewStylePresentation/stripHeight`` is the height the strip should
+  /// The validated resolved style this body is built against. Its
+  /// ``ResolvedTabViewStyle/stripHeight`` is the height the strip should
   /// take.
-  public var presentation: TabViewStylePresentation
+  public var resolvedStyle: ResolvedTabViewStyle
 
-  /// The overflow trigger's render state, present exactly when ``presentation``
+  /// The overflow trigger's render state, present exactly when ``resolvedStyle``
   /// carries an overflow menu.
   public var overflowTrigger: TabViewOverflowTriggerConfiguration?
 
@@ -1029,31 +1029,31 @@ public struct TabViewStyleBodyConfiguration: Sendable {
   /// It does not mirror the stored properties. ``options`` and the seven strip
   /// fields are copied out of `styleConfiguration`, and ``visibleItems`` and
   /// ``overflowItems`` are derived by looking `items` up through
-  /// `presentation`'s index lists, dropping any index that does not address an
-  /// item. Pass the same `presentation` the style resolved, or the derived lists
+  /// `resolvedStyle`'s index lists, dropping any index that does not address an
+  /// item. Pass the same `resolvedStyle` the style resolved, or the derived lists
   /// will not match the body it renders.
   ///
   /// - Parameters:
-  ///   - styleConfiguration: The strip state the presentation was resolved from.
-  ///   - presentation: The presentation that splits the items.
+  ///   - styleConfiguration: The strip state that the style resolved from.
+  ///   - resolvedStyle: The resolved style that splits the items.
   ///   - items: One item configuration per option, in declaration order.
   ///   - overflowTrigger: The trigger's state, or `nil` for no overflow.
   ///   - content: The active tab's content slot.
   @_spi(StyleFixtures)
   public init(
     styleConfiguration: TabViewStyleConfiguration,
-    presentation: TabViewStylePresentation,
+    resolvedStyle: ResolvedTabViewStyle,
     items: [TabViewStyleItemConfiguration],
     overflowTrigger: TabViewOverflowTriggerConfiguration?,
     content: Content
   ) {
     options = styleConfiguration.options
     self.items = items
-    visibleItems = presentation.visibleOptionIndices.compactMap { index in
+    visibleItems = resolvedStyle.visibleOptionIndices.compactMap { index in
       items.indices.contains(index) ? items[index] : nil
     }
     overflowItems =
-      presentation.overflowMenu?.overflowIndices.compactMap { index in
+      resolvedStyle.overflowMenu?.overflowIndices.compactMap { index in
         items.indices.contains(index) ? items[index] : nil
       } ?? []
     selectedIndex = styleConfiguration.selectedIndex
@@ -1063,7 +1063,7 @@ public struct TabViewStyleBodyConfiguration: Sendable {
     styleEnvironment = styleConfiguration.styleEnvironment
     availableWidth = styleConfiguration.availableWidth
     isOverflowMenuExpanded = styleConfiguration.isOverflowMenuExpanded
-    self.presentation = presentation
+    self.resolvedStyle = resolvedStyle
     self.overflowTrigger = overflowTrigger
     self.content = content
   }

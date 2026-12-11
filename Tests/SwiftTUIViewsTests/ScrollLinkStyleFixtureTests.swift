@@ -9,8 +9,8 @@ struct ScrollLinkStyleFixtureTests {
       axes: [.horizontal, .vertical], visibleIndicatorAxes: .vertical,
       focusedIndicatorAxes: [], allowsDirectManipulation: false, isEnabled: true,
       styleEnvironment: .init())
-    let automatic = AutomaticScrollViewStyle().resolvePresentation(for: configuration)
-    let minimal = MinimalScrollViewStyle().resolvePresentation(for: configuration)
+    let automatic = AutomaticScrollViewStyle().resolveStyle(for: configuration)
+    let minimal = MinimalScrollViewStyle().resolveStyle(for: configuration)
     #expect(automatic.contentInsets == .zero)
     #expect(automatic.verticalIndicatorGlyph == "▐")
     #expect(automatic.horizontalIndicatorGlyph == "▂")
@@ -26,9 +26,9 @@ struct ScrollLinkStyleFixtureTests {
     let configuration = LinkStyleConfiguration(
       isInline: true, isEnabled: true, isFocused: true, showsFocusEffect: true,
       isPressed: false, styleEnvironment: .init())
-    let automatic = AutomaticLinkStyle().resolvePresentation(for: configuration)
-    let underlined = UnderlinedLinkStyle().resolvePresentation(for: configuration)
-    let plain = PlainLinkStyle().resolvePresentation(for: configuration)
+    let automatic = AutomaticLinkStyle().resolveStyle(for: configuration)
+    let underlined = UnderlinedLinkStyle().resolveStyle(for: configuration)
+    let plain = PlainLinkStyle().resolveStyle(for: configuration)
     #expect(configuration.focusActive)
     #expect(automatic.underline == .visible(.init(pattern: .solid)))
     #expect(underlined.foregroundStyle == .semantic(.link))
@@ -44,8 +44,8 @@ struct ScrollLinkStyleFixtureTests {
     let configuration = LinkStyleConfiguration(
       isInline: false, isEnabled: false, isFocused: false, showsFocusEffect: true,
       isPressed: false, styleEnvironment: .init())
-    let automatic = AutomaticLinkStyle().resolvePresentation(for: configuration)
-    let plain = PlainLinkStyle().resolvePresentation(for: configuration)
+    let automatic = AutomaticLinkStyle().resolveStyle(for: configuration)
+    let plain = PlainLinkStyle().resolveStyle(for: configuration)
     #expect(automatic.opacity != nil)
     #expect(automatic.opacity.map { $0 < 1 } == true)
     #expect(plain.opacity == automatic.opacity)

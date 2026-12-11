@@ -38,7 +38,7 @@ struct ScrollLinkStyleTests {
     #expect(frame.rasterSurface.cells[0][column].style?.strikethroughStyle == nil)
   }
 
-  @Test("link presentation merges before its label without splitting the rich payload")
+  @Test("the resolved link style merges before its label without splitting the rich payload")
   func richMergeOrder() throws {
     let link = Link(
       Text("Docs").foregroundStyle(.yellow).underline(false),
@@ -90,7 +90,7 @@ struct ScrollLinkStyleTests {
       context: .init(identity: testIdentity("InvalidGlyphs")), proposal: .init(width: 10, height: 4)
     )
     let issues = frame.diagnostics.runtime.issues.filter {
-      $0.typedCode == .Style.invalidPresentation
+      $0.typedCode == .Style.invalidResolution
     }
     #expect(issues.count == 1)
     // The report rides the shared misuse channel and names the offender.
@@ -123,21 +123,21 @@ struct ScrollLinkStyleTests {
     let configuration = ScrollViewStyleConfiguration(
       axes: .vertical, visibleIndicatorAxes: .vertical, focusedIndicatorAxes: [],
       allowsDirectManipulation: false, isEnabled: true, styleEnvironment: .init())
-    let presentation = validatedScrollPresentation(
+    let resolvedStyle = validatedResolvedScrollViewStyle(
       .init(
         snapshotLabel: "invalid", contentInsets: .init(all: Int.max),
         verticalIndicatorGlyph: "|", horizontalIndicatorGlyph: "=",
         indicatorStyle: .color(.red), opacity: .nan, reservesIndicatorSpace: false),
       configuration: configuration, styleLabel: "invalid", identity: testIdentity("InvalidFields"))
     let issues = ImperativeRuntimeIssueQueue.drain()
-    #expect(issues.filter { $0.typedCode == .Style.invalidPresentation }.count == 1)
-    #expect(issues.first?.message.contains("presentation: invalid") == true)
-    #expect(presentation.contentInsets == .zero)
-    #expect(presentation.opacity == 1)
-    #expect(presentation.verticalIndicatorGlyph == "|")
-    #expect(presentation.horizontalIndicatorGlyph == "=")
-    #expect(presentation.indicatorStyle == .color(.red))
-    #expect(!presentation.reservesIndicatorSpace)
+    #expect(issues.filter { $0.typedCode == .Style.invalidResolution }.count == 1)
+    #expect(issues.first?.message.contains("resolved style: invalid") == true)
+    #expect(resolvedStyle.contentInsets == .zero)
+    #expect(resolvedStyle.opacity == 1)
+    #expect(resolvedStyle.verticalIndicatorGlyph == "|")
+    #expect(resolvedStyle.horizontalIndicatorGlyph == "=")
+    #expect(resolvedStyle.indicatorStyle == .color(.red))
+    #expect(!resolvedStyle.reservesIndicatorSpace)
   }
 
   @Test("overlay indicators use the entire content viewport when calculating scroll range")
@@ -413,7 +413,7 @@ struct ScrollLinkStyleTests {
     let run = try #require(allLinkRuns(in: invalid.resolvedTree).first)
     #expect(run.style.opacity == 1)
     let issues = invalid.diagnostics.runtime.issues.filter {
-      $0.typedCode == .Style.invalidPresentation
+      $0.typedCode == .Style.invalidResolution
     }
     #expect(issues.count == 1)
     #expect(issues.first?.source == "LinkStyle")
@@ -424,7 +424,7 @@ struct ScrollLinkStyleTests {
       context: context)
     #expect(try #require(allLinkRuns(in: valid.resolvedTree).first).style.opacity == 0.5)
     #expect(
-      valid.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidPresentation }.isEmpty
+      valid.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidResolution }.isEmpty
     )
   }
 
@@ -446,7 +446,7 @@ struct ScrollLinkStyleTests {
       #expect(custom.style.opacity < 1)
       #expect(custom.style.foregroundStyle == .color(.green))
       let issues = artifacts.diagnostics.runtime.issues.filter {
-        $0.typedCode == .Style.invalidPresentation
+        $0.typedCode == .Style.invalidResolution
       }
       #expect(issues.count == 1)
       #expect(issues.first?.message.contains("automatic values") == true)

@@ -114,7 +114,7 @@ struct MenuCompositionStyleTests {
       ) {
         Menu("Commands") {
           ForEach(0..<count, id: \.self) { Text("Row \($0)") }
-        }.menuStyle(SizedMenuStyle(presentation: .init(maximumHeight: 3)))
+        }.menuStyle(SizedMenuStyle(resolvedStyle: .init(maximumHeight: 3)))
       }
       defer { harness.shutdown() }
       _ = try harness.clickText("Commands")
@@ -138,13 +138,13 @@ struct MenuCompositionStyleTests {
   @Test("anchored width constraints bound the floating surface")
   func widthBounds() throws {
     let intrinsic = renderMenu(
-      .init(SizedMenuStyle(presentation: .init())),
+      .init(SizedMenuStyle(resolvedStyle: .init())),
       enabled: true, focused: false, expanded: true)
     let smallMinimum = renderMenu(
-      .init(SizedMenuStyle(presentation: .init(minimumWidth: 2))),
+      .init(SizedMenuStyle(resolvedStyle: .init(minimumWidth: 2))),
       enabled: true, focused: false, expanded: true)
     let largeMaximum = renderMenu(
-      .init(SizedMenuStyle(presentation: .init(maximumWidth: 30))),
+      .init(SizedMenuStyle(resolvedStyle: .init(maximumWidth: 30))),
       enabled: true, focused: false, expanded: true)
     let minimumMatches = smallMinimum.rasterSurface == intrinsic.rasterSurface
     let maximumMatches = largeMaximum.rasterSurface == intrinsic.rasterSurface
@@ -153,10 +153,10 @@ struct MenuCompositionStyleTests {
     #expect(
       maximumMatches, "large maximum changed intrinsic output: \(largeMaximum.rasterSurface.lines)")
     let narrow = renderMenu(
-      .init(SizedMenuStyle(presentation: .init(maximumWidth: 10))),
+      .init(SizedMenuStyle(resolvedStyle: .init(maximumWidth: 10))),
       enabled: true, focused: false, expanded: true)
     let wide = renderMenu(
-      .init(SizedMenuStyle(presentation: .init(minimumWidth: 24))),
+      .init(SizedMenuStyle(resolvedStyle: .init(minimumWidth: 24))),
       enabled: true, focused: false, expanded: true)
     #expect(narrow.rasterSurface.lines.contains { $0.contains("▖") })
     let narrowBorder = narrow.rasterSurface.lines.first { $0.contains("▖") } ?? ""
@@ -196,16 +196,16 @@ struct MenuCompositionStyleTests {
 }
 
 private struct SizedMenuStyle: MenuStyle {
-  let presentation: AnchoredSurfaceStylePresentation
+  let resolvedStyle: ResolvedAnchoredSurfaceStyle
   func makeBody(configuration: MenuStyleConfiguration) -> some View {
-    SizedMenuBody(configuration: configuration, presentation: presentation)
+    SizedMenuBody(configuration: configuration, resolvedStyle: resolvedStyle)
   }
 }
 private struct SizedMenuBody: View {
   let configuration: MenuStyleConfiguration
-  let presentation: AnchoredSurfaceStylePresentation
+  let resolvedStyle: ResolvedAnchoredSurfaceStyle
   var body: some View {
-    configuration.portal(presentation: presentation) {
+    configuration.portal(resolvedStyle: resolvedStyle) {
       configuration.trigger { configuration.label }
     }
   }

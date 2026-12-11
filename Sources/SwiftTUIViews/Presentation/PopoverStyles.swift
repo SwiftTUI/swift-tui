@@ -2,17 +2,17 @@ public import SwiftTUICore
 
 /// The state a popover style resolves against.
 ///
-/// `defaultPresentation` is the popover family's baseline, so a style
+/// `defaultResolvedStyle` is the popover family's baseline, so a style
 /// transforms it rather than restating it, and `.automatic` returns it
 /// unchanged. The remaining members are read-only render state captured from
 /// the declaring modifier's environment; nothing here is a binding or an
 /// authored view, because the popover's content stays with the declaration.
 public struct PopoverStyleConfiguration: Sendable {
   /// The chrome a popover declaration renders without a style: the defaults of
-  /// ``AnchoredSurfaceStylePresentation`` with the rounded border stroke the
+  /// ``ResolvedAnchoredSurfaceStyle`` with the rounded border stroke the
   /// popover family uses instead of the menu's half-block frame. Return it
   /// unchanged to keep the framework look, or copy and adjust it.
-  public var defaultPresentation: AnchoredSurfaceStylePresentation
+  public var defaultResolvedStyle: ResolvedAnchoredSurfaceStyle
   /// The terminal's size in cells when the surface resolved, for capping the
   /// popover relative to the terminal rather than to a fixed width.
   public var terminalSize: CellSize
@@ -28,12 +28,12 @@ public struct PopoverStyleConfiguration: Sendable {
   /// live render.
   @_spi(StyleFixtures)
   public init(
-    defaultPresentation: AnchoredSurfaceStylePresentation,
+    defaultResolvedStyle: ResolvedAnchoredSurfaceStyle,
     terminalSize: CellSize,
     controlProminence: ControlProminence,
     styleEnvironment: StyleEnvironmentSnapshot
   ) {
-    self.defaultPresentation = defaultPresentation
+    self.defaultResolvedStyle = defaultResolvedStyle
     self.terminalSize = terminalSize
     self.controlProminence = controlProminence
     self.styleEnvironment = styleEnvironment
@@ -42,13 +42,13 @@ public struct PopoverStyleConfiguration: Sendable {
 
 /// Defines the chrome an anchored popover renders.
 ///
-/// A popover style is a presentation-value style:
-/// ``PopoverStyle/resolvePresentation(for:)`` returns an
-/// ``AnchoredSurfaceStylePresentation``, the same value type a menu's popup
+/// A popover style is a value style:
+/// ``PopoverStyle/resolveStyle(for:)`` returns an
+/// ``ResolvedAnchoredSurfaceStyle``, the same value type a menu's popup
 /// resolves. The popover baseline differs from that type's own defaults in one
 /// field: it keeps the rounded border stroke where the type defaults to the
 /// menu's outset half-block frame. Transform
-/// ``PopoverStyleConfiguration/defaultPresentation`` rather than building a
+/// ``PopoverStyleConfiguration/defaultResolvedStyle`` rather than building a
 /// value from scratch, or the popover picks up menu chrome.
 ///
 /// The portal coordinator keeps the anchor and its placement search, stacking,
@@ -59,7 +59,7 @@ public struct PopoverStyleConfiguration: Sendable {
 /// The declaring modifier reads the style from the environment while the
 /// popover is closed, so a change made then applies on the next opening, but it
 /// calls and validates the style only when the surface presents. An invalid
-/// value reports one `style.invalidPresentation` runtime issue and the baseline
+/// value reports one `style.invalidResolution` runtime issue and the baseline
 /// renders for that resolve; a closed declaration reports nothing.
 ///
 /// The only built-in, ``AnyPopoverStyle/automatic``, returns the baseline
@@ -69,13 +69,13 @@ public struct PopoverStyleConfiguration: Sendable {
 ///
 /// ```swift
 /// struct CappedPopoverStyle: PopoverStyle {
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: PopoverStyleConfiguration
-///   ) -> AnchoredSurfaceStylePresentation {
-///     var presentation = configuration.defaultPresentation
-///     presentation.maximumWidth = 40
-///     presentation.maximumHeight = 6
-///     return presentation
+///   ) -> ResolvedAnchoredSurfaceStyle {
+///     var resolvedStyle = configuration.defaultResolvedStyle
+///     resolvedStyle.maximumWidth = 40
+///     resolvedStyle.maximumHeight = 6
+///     return resolvedStyle
 ///   }
 /// }
 /// ```
@@ -89,16 +89,16 @@ public protocol PopoverStyle: Sendable {
   ///
   /// Called on the main actor each time the presenting declaration resolves
   /// while the popover is presented, never while it is closed. Start from
-  /// ``PopoverStyleConfiguration/defaultPresentation`` so fields the style does
+  /// ``PopoverStyleConfiguration/defaultResolvedStyle`` so fields the style does
   /// not touch keep the popover baseline, the rounded border included.
   ///
   /// - Parameter configuration: The popover baseline and render state.
   /// - Returns: The chrome for this resolve; an invalid value falls back to the
   ///   baseline after reporting.
   @MainActor
-  func resolvePresentation(
+  func resolveStyle(
     for configuration: PopoverStyleConfiguration
-  ) -> AnchoredSurfaceStylePresentation
+  ) -> ResolvedAnchoredSurfaceStyle
 }
 
 extension PopoverStyle {
@@ -109,18 +109,18 @@ extension PopoverStyle {
 private protocol AnyPopoverStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
   @MainActor
-  func presentation(for configuration: PopoverStyleConfiguration)
-    -> AnchoredSurfaceStylePresentation
+  func resolveStyle(for configuration: PopoverStyleConfiguration)
+    -> ResolvedAnchoredSurfaceStyle
 }
 
 extension ConcreteStyleBox: AnyPopoverStyleBox where S: PopoverStyle {
   var snapshotLabel: String { style.snapshotLabel }
 
   @MainActor
-  func presentation(for configuration: PopoverStyleConfiguration)
-    -> AnchoredSurfaceStylePresentation
+  func resolveStyle(for configuration: PopoverStyleConfiguration)
+    -> ResolvedAnchoredSurfaceStyle
   {
-    style.resolvePresentation(for: configuration)
+    style.resolveStyle(for: configuration)
   }
 
 }
@@ -151,10 +151,10 @@ public struct AnyPopoverStyle: Sendable, CustomStringConvertible, CustomDebugStr
   public var debugDescription: String { description }
 
   @MainActor
-  package func presentation(for configuration: PopoverStyleConfiguration)
-    -> AnchoredSurfaceStylePresentation
+  package func resolveStyle(for configuration: PopoverStyleConfiguration)
+    -> ResolvedAnchoredSurfaceStyle
   {
-    box.presentation(for: configuration)
+    box.resolveStyle(for: configuration)
   }
 }
 
@@ -177,12 +177,12 @@ public struct AutomaticPopoverStyle: PopoverStyle {
   /// The label reported in snapshots and diagnostics, `"PopoverStyle.automatic"`.
   public var snapshotLabel: String { "PopoverStyle.automatic" }
 
-  /// Returns ``PopoverStyleConfiguration/defaultPresentation`` unchanged.
+  /// Returns ``PopoverStyleConfiguration/defaultResolvedStyle`` unchanged.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: PopoverStyleConfiguration
-  ) -> AnchoredSurfaceStylePresentation {
-    configuration.defaultPresentation
+  ) -> ResolvedAnchoredSurfaceStyle {
+    configuration.defaultResolvedStyle
   }
 }
 

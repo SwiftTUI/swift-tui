@@ -93,8 +93,8 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
         axes: axes, visibleIndicatorAxes: indicatorAxes, focusedIndicatorAxes: focusedIndicatorAxes,
         allowsDirectManipulation: allowsPanning, isEnabled: context.environmentValues.isEnabled,
         showsFocusEffect: showsFocusEffect, styleEnvironment: styleEnvironment)
-      let presentation = validatedScrollPresentation(
-        style.presentation(for: configuration), configuration: configuration,
+      let resolvedStyle = validatedResolvedScrollViewStyle(
+        style.resolveStyle(for: configuration), configuration: configuration,
         styleLabel: style.description, identity: context.identity)
       let binding = position
       let intake = HandlerDescriptorIntake(
@@ -229,17 +229,17 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
         content.resolveWork(in: context.child(component: .named("ScrollContent")))
       }.map { child in
         var drawMetadata = DrawMetadata(
-          backgroundStyle: presentation.backgroundStyle,
+          backgroundStyle: resolvedStyle.backgroundStyle,
           scrollIndicatorAxes: indicatorAxes.isEmpty ? nil : indicatorAxes,
           focusedScrollIndicatorAxes: focusedIndicatorAxes.isEmpty ? nil : focusedIndicatorAxes,
-          opacity: presentation.opacity, clipsToBounds: true)
+          opacity: resolvedStyle.opacity, clipsToBounds: true)
         drawMetadata.scrollIndicatorAppearance = .init(
-          contentInsets: presentation.contentInsets,
-          verticalGlyph: presentation.verticalIndicatorGlyph,
-          horizontalGlyph: presentation.horizontalIndicatorGlyph,
-          foregroundStyle: presentation.indicatorStyle,
-          focusedForegroundStyle: presentation.focusedIndicatorStyle,
-          reservesSpace: presentation.reservesIndicatorSpace)
+          contentInsets: resolvedStyle.contentInsets,
+          verticalGlyph: resolvedStyle.verticalIndicatorGlyph,
+          horizontalGlyph: resolvedStyle.horizontalIndicatorGlyph,
+          foregroundStyle: resolvedStyle.indicatorStyle,
+          focusedForegroundStyle: resolvedStyle.focusedIndicatorStyle,
+          reservesSpace: resolvedStyle.reservesIndicatorSpace)
 
         var semantics = scrollViewMetadata(
           accessibilityRole: indicatorAxes.isEmpty ? .scrollView : .scrollViewWithIndicators,
@@ -263,8 +263,8 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
                 axes: axes,
                 position: position.wrappedValue,
                 indicatorAxes: indicatorAxes,
-                contentInsets: presentation.contentInsets,
-                reservesIndicatorSpace: presentation.reservesIndicatorSpace,
+                contentInsets: resolvedStyle.contentInsets,
+                reservesIndicatorSpace: resolvedStyle.reservesIndicatorSpace,
                 fitsContent: fitsContent
               )
             ).resolvedBehavior,

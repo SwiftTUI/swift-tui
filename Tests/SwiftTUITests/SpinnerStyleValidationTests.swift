@@ -4,7 +4,7 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// An invalid spinner presentation is reported once per spinner node and
+/// An invalid resolved spinner style is reported once per spinner node and
 /// issue text, not once per animated frame: the automatic fallback keeps
 /// ticking, and every tick re-validates the same invalid style.
 @MainActor
@@ -27,12 +27,12 @@ struct SpinnerStyleValidationTests {
     )
   }
 
-  private func invalidPresentationIssues(
+  private func invalidResolutionIssues(
     in artifacts: RenderSnapshot,
     label: String
   ) -> [RuntimeIssue] {
     artifacts.diagnostics.runtime.issues.filter {
-      $0.typedCode == .Style.invalidPresentation && $0.message.contains(label)
+      $0.typedCode == .Style.invalidResolution && $0.message.contains(label)
     }
   }
 
@@ -51,25 +51,25 @@ struct SpinnerStyleValidationTests {
       let artifacts = render(
         renderer, style: emptyFrames, identity: identity, invalidated: frame > 0)
       #expect(artifacts.rasterSurface.lines.joined().contains("⠋"))
-      reports += invalidPresentationIssues(in: artifacts, label: emptyLabel).count
+      reports += invalidResolutionIssues(in: artifacts, label: emptyLabel).count
     }
     #expect(reports == 1)
 
     // A different invalid style is a new report; holding it is not.
     let mixedWidths = GlyphSpinnerStyle(activeFrames: ["|", "🌕"], snapshotLabel: mixedLabel)
     let replaced = render(renderer, style: mixedWidths, identity: identity, invalidated: true)
-    #expect(invalidPresentationIssues(in: replaced, label: mixedLabel).count == 1)
-    #expect(invalidPresentationIssues(in: replaced, label: emptyLabel).isEmpty)
+    #expect(invalidResolutionIssues(in: replaced, label: mixedLabel).count == 1)
+    #expect(invalidResolutionIssues(in: replaced, label: emptyLabel).isEmpty)
     let held = render(renderer, style: mixedWidths, identity: identity, invalidated: true)
-    #expect(invalidPresentationIssues(in: held, label: mixedLabel).isEmpty)
+    #expect(invalidResolutionIssues(in: held, label: mixedLabel).isEmpty)
 
     // Recovering to a valid style and regressing to the same invalid one is
     // a style change on both edges, so the regression reports again.
     let valid = render(
       renderer, style: GlyphSpinnerStyle(activeFrames: ["▚", "▞"]), identity: identity,
       invalidated: true)
-    #expect(invalidPresentationIssues(in: valid, label: mixedLabel).isEmpty)
+    #expect(invalidResolutionIssues(in: valid, label: mixedLabel).isEmpty)
     let regressed = render(renderer, style: mixedWidths, identity: identity, invalidated: true)
-    #expect(invalidPresentationIssues(in: regressed, label: mixedLabel).count == 1)
+    #expect(invalidResolutionIssues(in: regressed, label: mixedLabel).count == 1)
   }
 }

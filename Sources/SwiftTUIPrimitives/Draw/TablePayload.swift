@@ -93,7 +93,7 @@ public struct TablePayload: Equatable, Sendable {
     selectedRowIndices?.contains(index) ?? (selectedRowIndex == index)
   }
 
-  public var style: TableStylePresentation
+  public var style: ResolvedTableStyle
   public var foregroundStyle: AnyShapeStyle?
   public var backgroundStyle: AnyShapeStyle?
   public var borderStyle: AnyShapeStyle?
@@ -115,7 +115,7 @@ public struct TablePayload: Equatable, Sendable {
     columns: [TableColumnPayload],
     rows: [TableRowPayload],
     selectedRowIndex: Int?,
-    style: TableStylePresentation,
+    style: ResolvedTableStyle,
     foregroundStyle: AnyShapeStyle? = nil,
     backgroundStyle: AnyShapeStyle? = nil,
     borderStyle: AnyShapeStyle? = nil,

@@ -102,7 +102,7 @@ extension Table {
     var showsIndicators: Bool
     var showsHeaders: Bool
     var columns: [TableColumnPayload]
-    var tableStyle: TableStylePresentation
+    var tableStyle: ResolvedTableStyle
 
     /// Whether container focus is drawn: focus decorates the border and the
     /// selected row only while focus effects are enabled.
@@ -131,7 +131,7 @@ extension Table {
     let showsHeaders =
       context.environmentValues.tableHeaderVisibility != .hidden
     let resolvedColumns = columns.map(\.resolvedTableColumnPayload)
-    let tableStyle = context.environmentValues.tableStyle.presentation(
+    let tableStyle = context.environmentValues.tableStyle.resolveStyle(
       for: TableStyleConfiguration(
         columnCount: resolvedColumns.count,
         showsHeaders: showsHeaders,
@@ -564,7 +564,7 @@ extension Table {
     from source: any IndexedChildSource,
     in context: ResolveContext,
     columns: [TableColumnPayload],
-    tableStyle: TableStylePresentation
+    tableStyle: ResolvedTableStyle
   ) -> ResolvedRows {
     var result = ResolvedRows()
     result.selections = selectionPolicy.rowSelections(in: source)
@@ -577,7 +577,7 @@ extension Table {
       (ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity))?.viewNodeID
     result.indexedSource = HostedCollectionIndexedChildSource(base: source) { rawNode, index in
       var node = rawNode
-      mergeCellRowPresentation(into: &node)
+      mergeCellRowStyle(into: &node)
       let isEnabled = tableRowIsEnabled(node, columnCount: columns.count)
       node.semanticMetadata.accessibilityRole = .tableRow
       let properties = AccessibilityProperties(rowIndex: index + 2)
@@ -641,7 +641,7 @@ extension Table {
     return cells.isEmpty || cells.contains { $0.environmentSnapshot.style.isEnabled }
   }
 
-  private func mergeCellRowPresentation(into node: inout ResolvedNode) {
+  private func mergeCellRowStyle(into node: inout ResolvedNode) {
     for child in node.children {
       if let style = child.drawMetadata.listStyle {
         node.drawMetadata.listStyle = node.drawMetadata.listStyle?.merging(style) ?? style
@@ -656,7 +656,7 @@ extension Table {
     var work = Array(nodes.reversed())
     while var node = work.popLast() {
       if node.semanticMetadata.accessibilityRole == .tableRow {
-        mergeCellRowPresentation(into: &node)
+        mergeCellRowStyle(into: &node)
         let isEnabled = tableRowIsEnabled(node, columnCount: columns.count)
         let rowIndex = result.payloads.count
         let properties = AccessibilityProperties(rowIndex: rowIndex + 2)

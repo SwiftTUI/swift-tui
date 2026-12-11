@@ -537,6 +537,14 @@ The graph's frame ID is a different number again; see **Frame ID**.
   highlight behind them. Lists, menus, pickers, and tab strips call it.
   `ControlStyleRow` is a different thing. It is a view that composes a row
   from public style values for the bodies of the built-in control styles.
+- **Value style, body style, resolved style** — A style protocol has one or
+  both of two requirements. A value style implements `resolveStyle(for:)`. It
+  returns a `Resolved…Style`, such as `ResolvedListStyle`, and the primitive
+  draws that value. A body style implements `makeBody(configuration:)` and
+  builds a view. `TabViewStyle` is both. The resolved style is plain data: it
+  holds no view and no binding. The framework validates it. An invalid one
+  reports `style.invalidResolution`, and the fallback of the family is used for
+  that resolve.
 
 ## Support types
 

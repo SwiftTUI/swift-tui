@@ -67,11 +67,11 @@ public struct ScrollViewStyleConfiguration: Sendable {
 /// Each field is validated independently when a scroll view resolves it. An
 /// invalid field is replaced with ``AutomaticScrollViewStyle``'s value for that
 /// field alone, the valid fields around it are kept, and one
-/// `style.invalidPresentation` issue naming the style and this value's
+/// `style.invalidResolution` issue naming the style and this value's
 /// ``snapshotLabel`` is recorded. There is deliberately no panning field: a
 /// style cannot enable direct manipulation the host does not support.
-public struct ScrollViewStylePresentation: Sendable, Equatable {
-  /// Identifies the chosen presentation variant in invalid-field diagnostics,
+public struct ResolvedScrollViewStyle: Sendable, Equatable {
+  /// Identifies the chosen variant in invalid-field diagnostics,
   /// alongside the concrete style's label.
   ///
   /// Unlike the collection families, the scroll eraser passes this label through
@@ -116,7 +116,7 @@ public struct ScrollViewStylePresentation: Sendable, Equatable {
   /// or row.
   public var reservesIndicatorSpace: Bool
 
-  /// Creates a scroll presentation.
+  /// Creates a resolved scroll view style.
   ///
   /// Every parameter but `snapshotLabel` has a default that reproduces the
   /// automatic appearance, so a custom style can name itself and override only
@@ -161,9 +161,9 @@ public struct ScrollViewStylePresentation: Sendable, Equatable {
 
 /// Supplies appearance while the scroll view owns its layout and input behavior.
 ///
-/// A scroll style is a presentation-value style: it implements
-/// ``ScrollViewStyle/resolvePresentation(for:)`` and returns a
-/// ``ScrollViewStylePresentation``. It never builds a body, so the scroll view
+/// A scroll style is a value style: it implements
+/// ``ScrollViewStyle/resolveStyle(for:)`` and returns a
+/// ``ResolvedScrollViewStyle``. It never builds a body, so the scroll view
 /// keeps its offset, clamping, clipping, wheel and key handling, indicator
 /// dragging, focus, and pointer capture whatever the style resolves. Indicator
 /// *visibility* stays with `scrollIndicators(_:axes:)`, and panning stays with
@@ -176,16 +176,16 @@ public struct ScrollViewStylePresentation: Sendable, Equatable {
 /// accessors ``ScrollViewStyle/automatic`` and ``ScrollViewStyle/minimal``.
 ///
 /// A conforming type must be a value type and `Sendable`, because the
-/// environment carries it across resolves. The presentation it returns is
-/// validated field by field: see ``ScrollViewStylePresentation``.
+/// environment carries it across resolves. The resolved style it returns is
+/// validated field by field: see ``ResolvedScrollViewStyle``.
 ///
 /// ```swift
 /// struct DotScrollViewStyle: ScrollViewStyle {
 ///   var snapshotLabel: String { "DotScrollViewStyle" }
 ///
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: ScrollViewStyleConfiguration
-///   ) -> ScrollViewStylePresentation {
+///   ) -> ResolvedScrollViewStyle {
 ///     .init(
 ///       snapshotLabel: "dots",
 ///       verticalIndicatorGlyph: "●",
@@ -198,7 +198,7 @@ public protocol ScrollViewStyle: Sendable {
   /// The label reported in snapshots and diagnostics.
   ///
   /// Diagnostic text, not identity: do not branch on it. It is reported beside
-  /// the resolved presentation's own label when a field fails validation.
+  /// the resolved style's own label when a field fails validation.
   var snapshotLabel: String { get }
   /// Resolves the indicator and container appearance for the given scroll state.
   ///
@@ -210,8 +210,8 @@ public protocol ScrollViewStyle: Sendable {
   /// - Returns: The glyphs, paints, insets, opacity, and track policy to draw
   ///   with.
   @MainActor
-  func resolvePresentation(for configuration: ScrollViewStyleConfiguration)
-    -> ScrollViewStylePresentation
+  func resolveStyle(for configuration: ScrollViewStyleConfiguration)
+    -> ResolvedScrollViewStyle
 }
 
 extension ScrollViewStyle {
@@ -222,23 +222,22 @@ extension ScrollViewStyle {
 private protocol AnyScrollViewStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
   @MainActor
-  func presentation(for configuration: ScrollViewStyleConfiguration) -> ScrollViewStylePresentation
+  func resolveStyle(for configuration: ScrollViewStyleConfiguration) -> ResolvedScrollViewStyle
 }
 
 extension ConcreteStyleBox: AnyScrollViewStyleBox where S: ScrollViewStyle {
   var snapshotLabel: String { style.snapshotLabel }
   @MainActor
-  func presentation(for configuration: ScrollViewStyleConfiguration) -> ScrollViewStylePresentation
-  {
-    style.resolvePresentation(for: configuration)
+  func resolveStyle(for configuration: ScrollViewStyleConfiguration) -> ResolvedScrollViewStyle {
+    style.resolveStyle(for: configuration)
   }
 }
 
 /// Type-erased scroll styling with comparison of its concrete style value.
 ///
 /// This is the value the environment carries. Unlike the collection erasers, it
-/// passes the resolved presentation through untouched, so the presentation keeps
-/// the ``ScrollViewStylePresentation/snapshotLabel`` the style gave it and a
+/// passes the resolved style through untouched, so the resolved style keeps
+/// the ``ResolvedScrollViewStyle/snapshotLabel`` the style gave it and a
 /// diagnostic can report both labels.
 public struct AnyScrollViewStyle: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
   private let box: any AnyScrollViewStyleBox
@@ -260,10 +259,10 @@ public struct AnyScrollViewStyle: Sendable, CustomStringConvertible, CustomDebug
   public static var minimal: Self { Self(MinimalScrollViewStyle()) }
 
   @MainActor
-  package func presentation(for configuration: ScrollViewStyleConfiguration)
-    -> ScrollViewStylePresentation
+  package func resolveStyle(for configuration: ScrollViewStyleConfiguration)
+    -> ResolvedScrollViewStyle
   {
-    box.presentation(for: configuration)
+    box.resolveStyle(for: configuration)
   }
 }
 
@@ -292,10 +291,10 @@ public struct AutomaticScrollViewStyle: ScrollViewStyle {
   ///
   /// - Parameter configuration: The scroll view's render state; its enablement,
   ///   focus-effect flag, and style environment are read.
-  /// - Returns: The default presentation with a reserved indicator track.
+  /// - Returns: The default style with a reserved indicator track.
   @MainActor
-  public func resolvePresentation(for configuration: ScrollViewStyleConfiguration)
-    -> ScrollViewStylePresentation
+  public func resolveStyle(for configuration: ScrollViewStyleConfiguration)
+    -> ResolvedScrollViewStyle
   {
     let environment = configuration.styleEnvironment
     return .init(
@@ -310,8 +309,8 @@ public struct AutomaticScrollViewStyle: ScrollViewStyle {
 
 /// Draws a muted thumb over the content without reserving an indicator track.
 ///
-/// It resolves ``AutomaticScrollViewStyle``'s presentation, relabels it, and
-/// clears ``ScrollViewStylePresentation/reservesIndicatorSpace``, so the content
+/// It resolves ``AutomaticScrollViewStyle``, relabels the result, and
+/// clears ``ResolvedScrollViewStyle/reservesIndicatorSpace``, so the content
 /// keeps the full viewport width and the indicator overlays its last column or
 /// row.
 public struct MinimalScrollViewStyle: ScrollViewStyle {
@@ -324,15 +323,15 @@ public struct MinimalScrollViewStyle: ScrollViewStyle {
   ///
   /// - Parameter configuration: The scroll view's render state, forwarded to
   ///   ``AutomaticScrollViewStyle``.
-  /// - Returns: The automatic presentation with `reservesIndicatorSpace` off.
+  /// - Returns: The automatic style with `reservesIndicatorSpace` off.
   @MainActor
-  public func resolvePresentation(for configuration: ScrollViewStyleConfiguration)
-    -> ScrollViewStylePresentation
+  public func resolveStyle(for configuration: ScrollViewStyleConfiguration)
+    -> ResolvedScrollViewStyle
   {
-    var presentation = AutomaticScrollViewStyle().resolvePresentation(for: configuration)
-    presentation.snapshotLabel = snapshotLabel
-    presentation.reservesIndicatorSpace = false
-    return presentation
+    var resolvedStyle = AutomaticScrollViewStyle().resolveStyle(for: configuration)
+    resolvedStyle.snapshotLabel = snapshotLabel
+    resolvedStyle.reservesIndicatorSpace = false
+    return resolvedStyle
   }
 }
 

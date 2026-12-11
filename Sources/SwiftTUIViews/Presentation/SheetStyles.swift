@@ -1,6 +1,6 @@
 public import SwiftTUICore
 
-/// Which portal primitive a sheet's resolved presentation composes.
+/// Which portal primitive a sheet's resolved style composes.
 ///
 /// This is a within-family composition choice, not a surface-kind
 /// discriminator: both cases belong to the sheet family and select between
@@ -10,10 +10,10 @@ public enum SheetSurfaceContainer: Equatable, Sendable {
   ///
   /// The surface sits at the center of the terminal inside a one-cell host
   /// inset. It draws a header row holding the title and a close button on the
-  /// presentation's `headerTone`, a vertically scrolling content viewport
-  /// bounded by the scroll heights, and a border in the presentation's stroke
+  /// resolved style's `headerTone`, a vertically scrolling content viewport
+  /// bounded by the scroll heights, and a border in the resolved style's stroke
   /// and paint, clamped to the width bounds. It honors every field of
-  /// ``SheetSurfaceStylePresentation``.
+  /// ``ResolvedSheetSurfaceStyle``.
   case standard
   /// A flat, edge-to-edge strip flush against the window's top edge, with a
   /// soft divider beneath it instead of a border.
@@ -30,8 +30,8 @@ public enum SheetSurfaceContainer: Equatable, Sendable {
 /// insets, and paint a sheet surface renders.
 ///
 /// A ``SheetStyle`` returns this value from
-/// ``SheetStyle/resolvePresentation(for:)``, usually by transforming the
-/// ``SheetStyleConfiguration/defaultPresentation`` it is handed. The field set
+/// ``SheetStyle/resolveStyle(for:)``, usually by transforming the
+/// ``SheetStyleConfiguration/defaultResolvedStyle`` it is handed. The field set
 /// here is the shared portal chrome vocabulary the remaining presentation
 /// families reuse additively; `container` is the sheet family's own
 /// composition choice. All dimensions are terminal cells.
@@ -45,10 +45,10 @@ public enum SheetSurfaceContainer: Equatable, Sendable {
 /// inset, or scroll height, a `maximumWidth` that is not positive or is below
 /// `minimumWidth`, misordered scroll heights, a `backdropOpacity` outside
 /// `0...1`, or a cell count too large to add to a terminal extent reports one
-/// `style.invalidPresentation` runtime issue, and the declaration's baseline
+/// `style.invalidResolution` runtime issue, and the declaration's baseline
 /// renders for that resolve. A count larger than any terminal is still valid.
 /// Nothing traps on a style value.
-public struct SheetSurfaceStylePresentation: Sendable, Equatable {
+public struct ResolvedSheetSurfaceStyle: Sendable, Equatable {
   /// Which portal primitive renders the sheet. Defaults to `.standard`.
   public var container: SheetSurfaceContainer
   /// The opacity of the dim painted over the base content behind the
@@ -182,7 +182,7 @@ public struct SheetSurfaceStylePresentation: Sendable, Equatable {
 
 /// The state a sheet style resolves against.
 ///
-/// `defaultPresentation` is the declaring modifier's own baseline, so a
+/// `defaultResolvedStyle` is the declaring modifier's own baseline, so a
 /// style transforms the declaration's constants rather than restating them,
 /// the same pattern as `ButtonStyle.resolvedProminence(base:)`. `.automatic`
 /// returns it unchanged, which is what makes the automatic style reproduce
@@ -192,10 +192,10 @@ public struct SheetSurfaceStylePresentation: Sendable, Equatable {
 /// with the declaration.
 public struct SheetStyleConfiguration: Sendable {
   /// The chrome the `sheet(...)` declaration renders without a style: the
-  /// defaults of ``SheetSurfaceStylePresentation`` with the container and
+  /// defaults of ``ResolvedSheetSurfaceStyle`` with the container and
   /// backdrop the declaration selects. Return it unchanged to keep the
   /// framework look, or copy and adjust it.
-  public var defaultPresentation: SheetSurfaceStylePresentation
+  public var defaultResolvedStyle: ResolvedSheetSurfaceStyle
   /// The terminal's size in cells when the surface resolved, for sizing
   /// relative to the terminal rather than to a fixed width.
   public var terminalSize: CellSize
@@ -211,12 +211,12 @@ public struct SheetStyleConfiguration: Sendable {
   /// live render.
   @_spi(StyleFixtures)
   public init(
-    defaultPresentation: SheetSurfaceStylePresentation,
+    defaultResolvedStyle: ResolvedSheetSurfaceStyle,
     terminalSize: CellSize,
     controlProminence: ControlProminence,
     styleEnvironment: StyleEnvironmentSnapshot
   ) {
-    self.defaultPresentation = defaultPresentation
+    self.defaultResolvedStyle = defaultResolvedStyle
     self.terminalSize = terminalSize
     self.controlProminence = controlProminence
     self.styleEnvironment = styleEnvironment
@@ -225,11 +225,11 @@ public struct SheetStyleConfiguration: Sendable {
 
 /// Defines the chrome a sheet presentation renders.
 ///
-/// A sheet style is a presentation-value style:
-/// ``SheetStyle/resolvePresentation(for:)`` returns a
-/// ``SheetSurfaceStylePresentation`` rather than a view body. The
+/// A sheet style is a value style:
+/// ``SheetStyle/resolveStyle(for:)`` returns a
+/// ``ResolvedSheetSurfaceStyle`` rather than a view body. The
 /// ``SheetStyleConfiguration`` hands it the declaration's own baseline as
-/// ``SheetStyleConfiguration/defaultPresentation`` plus the terminal size,
+/// ``SheetStyleConfiguration/defaultResolvedStyle`` plus the terminal size,
 /// control prominence, and style environment; a style transforms the baseline
 /// rather than restating it.
 ///
@@ -241,7 +241,7 @@ public struct SheetStyleConfiguration: Sendable {
 /// The declaring modifier reads the style from the environment while the
 /// sheet is closed, so a change made then applies on the next opening, but it
 /// calls and validates the style only when the surface presents. An invalid
-/// value reports one `style.invalidPresentation` runtime issue and the
+/// value reports one `style.invalidResolution` runtime issue and the
 /// baseline renders for that resolve; a closed declaration reports nothing.
 ///
 /// Built-ins: ``AnySheetStyle/surface`` returns the baseline unchanged,
@@ -253,13 +253,13 @@ public struct SheetStyleConfiguration: Sendable {
 ///
 /// ```swift
 /// struct WideSheetStyle: SheetStyle {
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: SheetStyleConfiguration
-///   ) -> SheetSurfaceStylePresentation {
-///     var presentation = configuration.defaultPresentation
-///     presentation.minimumWidth = max(
-///       presentation.minimumWidth, configuration.terminalSize.width * 3 / 4)
-///     return presentation
+///   ) -> ResolvedSheetSurfaceStyle {
+///     var resolvedStyle = configuration.defaultResolvedStyle
+///     resolvedStyle.minimumWidth = max(
+///       resolvedStyle.minimumWidth, configuration.terminalSize.width * 3 / 4)
+///     return resolvedStyle
 ///   }
 /// }
 /// ```
@@ -273,16 +273,16 @@ public protocol SheetStyle: Sendable {
   ///
   /// Called on the main actor each time the presenting declaration resolves
   /// while the sheet is presented, never while it is closed. Start from
-  /// ``SheetStyleConfiguration/defaultPresentation`` so fields the style does
+  /// ``SheetStyleConfiguration/defaultResolvedStyle`` so fields the style does
   /// not touch keep the declaration's constants.
   ///
   /// - Parameter configuration: The declaration's baseline and render state.
   /// - Returns: The chrome for this resolve; an invalid value falls back to
   ///   the baseline after reporting.
   @MainActor
-  func resolvePresentation(
+  func resolveStyle(
     for configuration: SheetStyleConfiguration
-  ) -> SheetSurfaceStylePresentation
+  ) -> ResolvedSheetSurfaceStyle
 }
 
 extension SheetStyle {
@@ -296,9 +296,9 @@ private protocol AnySheetStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: SheetStyleConfiguration
-  ) -> SheetSurfaceStylePresentation
+  ) -> ResolvedSheetSurfaceStyle
 }
 
 extension ConcreteStyleBox: AnySheetStyleBox where S: SheetStyle {
@@ -308,10 +308,10 @@ extension ConcreteStyleBox: AnySheetStyleBox where S: SheetStyle {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: SheetStyleConfiguration
-  ) -> SheetSurfaceStylePresentation {
-    style.resolvePresentation(for: configuration)
+  ) -> ResolvedSheetSurfaceStyle {
+    style.resolveStyle(for: configuration)
   }
 
 }
@@ -365,10 +365,10 @@ public struct AnySheetStyle: Sendable, CustomStringConvertible, CustomDebugStrin
   }
 
   @MainActor
-  package func presentation(
+  package func resolveStyle(
     for configuration: SheetStyleConfiguration
-  ) -> SheetSurfaceStylePresentation {
-    box.presentation(for: configuration)
+  ) -> ResolvedSheetSurfaceStyle {
+    box.resolveStyle(for: configuration)
   }
 }
 
@@ -396,12 +396,12 @@ public struct SurfaceSheetStyle: SheetStyle, Sendable {
   /// The label reported in snapshots and diagnostics, `"SheetStyle.surface"`.
   public var snapshotLabel: String { "SheetStyle.surface" }
 
-  /// Returns ``SheetStyleConfiguration/defaultPresentation`` unchanged.
+  /// Returns ``SheetStyleConfiguration/defaultResolvedStyle`` unchanged.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: SheetStyleConfiguration
-  ) -> SheetSurfaceStylePresentation {
-    configuration.defaultPresentation
+  ) -> ResolvedSheetSurfaceStyle {
+    configuration.defaultResolvedStyle
   }
 }
 
@@ -423,13 +423,13 @@ public struct DropdownSheetStyle: SheetStyle, Sendable {
   /// Returns the baseline with the dropdown container and a zero minimum
   /// width; every other field is preserved.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: SheetStyleConfiguration
-  ) -> SheetSurfaceStylePresentation {
-    var presentation = configuration.defaultPresentation
-    presentation.container = .dropdown
-    presentation.minimumWidth = 0
-    return presentation
+  ) -> ResolvedSheetSurfaceStyle {
+    var resolvedStyle = configuration.defaultResolvedStyle
+    resolvedStyle.container = .dropdown
+    resolvedStyle.minimumWidth = 0
+    return resolvedStyle
   }
 }
 
@@ -451,10 +451,10 @@ extension DropdownSheetStyle: ReuseTransparentStyle {}
 extension ResolveContext {
   /// The eager form, for callers that need the value at resolve time.
   @MainActor
-  package func resolvedSheetPresentation(
-    baseline: SheetSurfaceStylePresentation
-  ) -> SheetSurfaceStylePresentation {
-    PortalStyleResolveInputs(self).resolvedSheetPresentation(
+  package func resolvedSheetStyle(
+    baseline: ResolvedSheetSurfaceStyle
+  ) -> ResolvedSheetSurfaceStyle {
+    PortalStyleResolveInputs(self).resolvedSheetStyle(
       style: environmentValues.sheetStyle, baseline: baseline)
   }
 }

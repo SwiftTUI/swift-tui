@@ -72,10 +72,10 @@ struct ControlStyleAPIRemovalTests {
     // baselines; this fixture pins that the declaration path compiles with
     // a built-in and with a custom style.
     struct PlainToastStyle: ToastStyle {
-      func resolvePresentation(
+      func resolveStyle(
         for configuration: ToastStyleConfiguration
-      ) -> ToastStylePresentation {
-        ToastStylePresentation(icon: configuration.stackIndex == 0 ? "*" : "-")
+      ) -> ResolvedToastStyle {
+        ResolvedToastStyle(icon: configuration.stackIndex == 0 ? "*" : "-")
       }
     }
     _ = Text("x").toast("m", isPresented: .constant(true), style: .success)
@@ -83,8 +83,8 @@ struct ControlStyleAPIRemovalTests {
   }
 
   @Test("outline styles resolve through the configuration entry point")
-  func outlineStylesUseResolvePresentation() {
-    let resolved = AnyOutlineStyle.rounded.presentation(
+  func outlineStylesUseResolveStyle() {
+    let resolved = AnyOutlineStyle.rounded.resolveStyle(
       for: OutlineStyleConfiguration(styleEnvironment: StyleEnvironmentSnapshot())
     )
     #expect(resolved.leafConnector == "╰─ ")

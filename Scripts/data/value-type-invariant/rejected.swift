@@ -116,10 +116,10 @@ final class RejectedTextFieldStyle: TextFieldStyle, @unchecked Sendable {
 }
 
 final class RejectedTabViewStyle: TabViewStyle, @unchecked Sendable {
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    TabViewStylePresentation(
+  ) -> ResolvedTabViewStyle {
+    ResolvedTabViewStyle(
       stripHeight: 1,
       visibleOptionIndices: [],
       overflowMenu: nil

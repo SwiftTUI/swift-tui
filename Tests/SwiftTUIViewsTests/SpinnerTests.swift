@@ -5,11 +5,11 @@ import Testing
 @MainActor
 @Suite("Spinner styles")
 struct SpinnerTests {
-  private func presentation(
+  private func resolvedStyle(
     of style: AnySpinnerStyle,
     stage: Spinner.Stage = .active
-  ) -> SpinnerStylePresentation {
-    style.presentation(
+  ) -> ResolvedSpinnerStyle {
+    style.resolveStyle(
       for: SpinnerStyleConfiguration(
         stage: stage,
         accessibilityReduceMotion: false,
@@ -20,7 +20,7 @@ struct SpinnerTests {
 
   @Test("the automatic style preserves the braille loop at 64 ms")
   func automaticPreservesBrailleLoopCadence() {
-    let resolved = presentation(of: .automatic)
+    let resolved = resolvedStyle(of: .automatic)
     #expect(resolved.activeFrames == ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"])
     #expect(resolved.interval == .milliseconds(64))
     #expect(resolved.foregroundStyle == nil)
@@ -28,7 +28,7 @@ struct SpinnerTests {
 
   @Test("the asterisk cycle keeps its glyphs and the gallery's 240 ms cadence")
   func asteriskCycleGlyphsAndCadence() {
-    let resolved = presentation(of: .asteriskCycle)
+    let resolved = resolvedStyle(of: .asteriskCycle)
     #expect(resolved.activeFrames == ["*", "·", "+", "÷"])
     #expect(resolved.interval == .milliseconds(240))
   }
@@ -41,7 +41,7 @@ struct SpinnerTests {
       finishedFrame: "●",
       interval: .milliseconds(120)
     )
-    let resolved = presentation(of: AnySpinnerStyle(custom))
+    let resolved = resolvedStyle(of: AnySpinnerStyle(custom))
     #expect(resolved.activeFrames == ["◡", "◟", "◜", "◠"])
     #expect(resolved.inactiveFrame == "○")
     #expect(resolved.finishedFrame == "●")
@@ -90,7 +90,7 @@ struct SpinnerTests {
       .heavyArrowCompass, .lineCompass, .asteriskCycle, .oghamPulse,
     ]
     for builtin in builtins {
-      let frames = presentation(of: builtin).activeFrames
+      let frames = resolvedStyle(of: builtin).activeFrames
       let widths = Set(
         frames.map { frame in
           frame.reduce(0) { $0 + cellWidth(of: $1) }

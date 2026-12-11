@@ -288,14 +288,14 @@ package struct MenuStylePresentationModifier<MenuContent: View>: IterativePrimit
   var menuContent: MenuContent
   var menuContentStateOwnerScope: StateOwnerScope?
   var dismissStateOwnerScope: StateOwnerScope?
-  var presentation: AnchoredSurfaceStylePresentation
+  var resolvedStyle: ResolvedAnchoredSurfaceStyle
 
   package func makeResolveWork<Base: View>(
     content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let dismissInvalidator = context.invalidationProxy?.invalidator
-    let spec = menuPromptPresentationSpec(presentation: presentation)
+    let spec = menuPromptPresentationSpec(resolvedStyle: resolvedStyle)
     let surface = spec.prepareSurface(context)
     return resolvePresentationModifier(
       content: content,

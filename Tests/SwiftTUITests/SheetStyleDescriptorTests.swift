@@ -10,20 +10,20 @@ import Testing
 struct SheetStyleDescriptorTests {
   private func resolved(
     _ style: AnySheetStyle,
-    baseline: SheetSurfaceStylePresentation
-  ) -> SheetSurfaceStylePresentation {
+    baseline: ResolvedSheetSurfaceStyle
+  ) -> ResolvedSheetSurfaceStyle {
     var environment = EnvironmentValues()
     environment.sheetStyle = style
     let context = ResolveContext(
       identity: testIdentity("SheetStyleDescriptor"),
       environmentValues: environment
     )
-    return context.resolvedSheetPresentation(baseline: baseline)
+    return context.resolvedSheetStyle(baseline: baseline)
   }
 
   @Test("the automatic style returns the declaration's baseline unchanged")
   func automaticReproducesBaseline() {
-    let baseline = SheetSurfaceStylePresentation()
+    let baseline = ResolvedSheetSurfaceStyle()
     #expect(resolved(.automatic, baseline: baseline) == baseline)
     // `.automatic` is a documented fixed alias of `.surface`.
     #expect(resolved(.surface, baseline: baseline) == baseline)
@@ -32,8 +32,8 @@ struct SheetStyleDescriptorTests {
   @Test("the dropdown style reproduces the former dropdown chrome descriptor")
   func dropdownReproducesFormerChromeDescriptor() {
     // Container selection changes the primitive; the shared chrome fields stay intact.
-    let former = SheetSurfaceStylePresentation(container: .dropdown, minimumWidth: 0)
-    let styled = resolved(.dropdown, baseline: SheetSurfaceStylePresentation())
+    let former = ResolvedSheetSurfaceStyle(container: .dropdown, minimumWidth: 0)
+    let styled = resolved(.dropdown, baseline: ResolvedSheetSurfaceStyle())
     #expect(styled.container == former.container)
     #expect(styled.minimumWidth == former.minimumWidth)
     #expect(styled == former)
@@ -42,15 +42,15 @@ struct SheetStyleDescriptorTests {
   @Test("a custom style transforms the baseline it is handed")
   func customStyleTransformsBaseline() {
     struct WideSheetStyle: SheetStyle {
-      func resolvePresentation(
+      func resolveStyle(
         for configuration: SheetStyleConfiguration
-      ) -> SheetSurfaceStylePresentation {
-        var presentation = configuration.defaultPresentation
-        presentation.minimumWidth = 44
-        return presentation
+      ) -> ResolvedSheetSurfaceStyle {
+        var resolvedStyle = configuration.defaultResolvedStyle
+        resolvedStyle.minimumWidth = 44
+        return resolvedStyle
       }
     }
-    let baseline = SheetSurfaceStylePresentation()
+    let baseline = ResolvedSheetSurfaceStyle()
     let styled = resolved(AnySheetStyle(WideSheetStyle()), baseline: baseline)
     #expect(styled.minimumWidth == 44)
     // Everything the style did not touch is preserved.

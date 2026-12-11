@@ -84,7 +84,7 @@ package struct ListLineWindow: Equatable, Sendable {
   }
 }
 
-extension ListStylePresentation {
+extension ResolvedListStyle {
   /// Display lines one row of a viewport-backed list occupies.
   package var listRowDisplaySpan: Int {
     showsRowSeparators ? 2 : 1

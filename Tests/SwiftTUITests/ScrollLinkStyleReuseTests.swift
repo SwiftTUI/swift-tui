@@ -30,8 +30,8 @@ struct ScrollLinkStyleReuseTests {
 
 private struct OpaqueScrollStyle: ScrollViewStyle {
   let callback: @Sendable () -> Void = {}
-  func resolvePresentation(for configuration: ScrollViewStyleConfiguration)
-    -> ScrollViewStylePresentation
+  func resolveStyle(for configuration: ScrollViewStyleConfiguration)
+    -> ResolvedScrollViewStyle
   {
     .init(snapshotLabel: "opaque")
   }
@@ -39,7 +39,7 @@ private struct OpaqueScrollStyle: ScrollViewStyle {
 
 private struct OpaqueLinkStyle: LinkStyle {
   let callback: @Sendable () -> Void = {}
-  func resolvePresentation(for configuration: LinkStyleConfiguration) -> LinkStylePresentation {
+  func resolveStyle(for configuration: LinkStyleConfiguration) -> ResolvedLinkStyle {
     .init()
   }
 }

@@ -4,10 +4,10 @@ import Testing
 
 @Suite("Style misuse channel")
 struct StyleMisuseTests {
-  @Test("A valid presentation passes through without reporting an issue")
-  func validPresentationPassesThrough() {
+  @Test("A valid resolved style passes through without reporting an issue")
+  func validResolvedStylePassesThrough() {
     var reported: [RuntimeIssue] = []
-    let resolved = StyleMisuse.validatedPresentation(
+    let resolved = StyleMisuse.validatedResolvedStyle(
       "resolved",
       problems: [],
       family: "SpinnerStyle",
@@ -20,10 +20,10 @@ struct StyleMisuseTests {
     #expect(reported.isEmpty)
   }
 
-  @Test("An invalid presentation falls back to automatic and reports one issue")
-  func invalidPresentationFallsBackAndReports() throws {
+  @Test("An invalid resolved style falls back to automatic and reports one issue")
+  func invalidResolvedStyleFallsBackAndReports() throws {
     var reported: [RuntimeIssue] = []
-    let resolved = StyleMisuse.validatedPresentation(
+    let resolved = StyleMisuse.validatedResolvedStyle(
       "resolved",
       problems: ["active frames are empty", "interval is not positive"],
       family: "SpinnerStyle",
@@ -35,7 +35,7 @@ struct StyleMisuseTests {
     #expect(resolved == "fallback")
     let issue = try #require(reported.first)
     #expect(reported.count == 1)
-    #expect(issue.typedCode == .Style.invalidPresentation)
+    #expect(issue.typedCode == .Style.invalidResolution)
     #expect(issue.severity == .warning)
     #expect(issue.source == "SpinnerStyle")
     // The message names the offender, every problem, and the fix, so a
@@ -43,8 +43,8 @@ struct StyleMisuseTests {
     #expect(issue.message.contains("MyApp.PulseSpinnerStyle"))
     #expect(issue.message.contains("active frames are empty"))
     #expect(issue.message.contains("interval is not positive"))
-    #expect(issue.message.contains("automatic presentation"))
-    #expect(issue.message.contains("valid presentation values"))
+    #expect(issue.message.contains("automatic style"))
+    #expect(issue.message.contains("valid values from the style"))
   }
 
   @Test("A missing required route names the family, the role, and the style")
@@ -66,15 +66,15 @@ struct StyleMisuseTests {
     #expect(issue.message.contains("automatic style body"))
   }
 
-  @Test("A partially invalid presentation keeps the shared code and says which fields fell back")
-  func partiallyInvalidPresentationIssue() {
-    let issue = StyleMisuse.partiallyInvalidPresentationIssue(
+  @Test("A partially invalid resolved style keeps the shared code and says which fields fell back")
+  func partiallyInvalidResolutionIssue() {
+    let issue = StyleMisuse.partiallyInvalidResolutionIssue(
       family: "ScrollViewStyle",
       styleLabel: "MyApp.ThinScrollStyle",
       problems: ["opacity must be finite"],
       identity: nil
     )
-    #expect(issue.code == StyleMisuse.invalidPresentationCode)
+    #expect(issue.code == StyleMisuse.invalidResolutionCode)
     #expect(issue.severity == .warning)
     #expect(issue.source == "ScrollViewStyle")
     #expect(issue.message.contains("MyApp.ThinScrollStyle"))
@@ -85,13 +85,13 @@ struct StyleMisuseTests {
   @Test("The issue carries the resolving surface's identity")
   func issueCarriesIdentity() {
     let identity = testIdentity("gallery", "spinner")
-    let issue = StyleMisuse.invalidPresentationIssue(
+    let issue = StyleMisuse.invalidResolutionIssue(
       family: "SheetStyle",
       styleLabel: "SheetStyle.dropdown",
       problems: ["minimum width is negative"],
       identity: identity
     )
     #expect(issue.identity == identity)
-    #expect(issue.code == StyleMisuse.invalidPresentationCode)
+    #expect(issue.code == StyleMisuse.invalidResolutionCode)
   }
 }

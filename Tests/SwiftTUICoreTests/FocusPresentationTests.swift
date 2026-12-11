@@ -51,10 +51,10 @@ struct FocusPresentationTests {
     #expect(editPresentation.semantics == .edit)
     #expect(editPresentation.prefersTextInput)
 
-    let automaticPresentation = snapshot.focusPresentation(for: automaticIdentity)
-    #expect(automaticPresentation.focusedIdentity == automaticIdentity)
-    #expect(automaticPresentation.semantics == .automatic)
-    #expect(automaticPresentation.prefersTextInput == false)
+    let automaticResolvedStyle = snapshot.focusPresentation(for: automaticIdentity)
+    #expect(automaticResolvedStyle.focusedIdentity == automaticIdentity)
+    #expect(automaticResolvedStyle.semantics == .automatic)
+    #expect(automaticResolvedStyle.prefersTextInput == false)
   }
 
   @Test("semantic snapshot reports no focus presentation when the focused identity is absent")

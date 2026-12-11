@@ -249,8 +249,8 @@ private struct ViewportRecoveryGrowingList: View {
 
 private struct ViewportRecoveryListStyle: ListStyle {
   @MainActor
-  func resolvePresentation(for configuration: ListStyleConfiguration) -> ListStylePresentation {
-    ListStylePresentation(
+  func resolveStyle(for configuration: ListStyleConfiguration) -> ResolvedListStyle {
+    ResolvedListStyle(
       contentInsets: .init(top: 0, leading: 0, bottom: 0, trailing: 0),
       showsRowSeparators: false, showsSectionSeparators: false)
   }

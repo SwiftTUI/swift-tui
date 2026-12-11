@@ -1,11 +1,11 @@
-/// Resolved container chrome for grouped collection presentations.
+/// Resolved container chrome of a grouped collection style.
 ///
 /// It is the geometry half of a list's container: the shape to draw, how far it
 /// is inset, whether the fill covers the whole shape or only its interior, and
 /// how the outline is stroked. It carries no paint. The fill and outline colors
 /// come from the authored chrome on the list, falling back to the theme's fill
 /// and separator colors.
-public struct CollectionContainerChromePresentation: Equatable, Sendable {
+public struct ResolvedCollectionContainerChrome: Equatable, Sendable {
   /// The shape the chrome is drawn as, such as a rectangle or a rounded
   /// rectangle of a given corner radius.
   public var geometry: ShapeGeometry
@@ -31,7 +31,7 @@ public struct CollectionContainerChromePresentation: Equatable, Sendable {
   /// `true`.
   public var strokeBorder: Bool
 
-  /// Creates a container chrome presentation.
+  /// Creates resolved container chrome.
   ///
   /// - Parameters:
   ///   - geometry: The shape to draw.
@@ -56,7 +56,7 @@ public struct CollectionContainerChromePresentation: Equatable, Sendable {
 
   /// A rounded rectangle of corner radius one, filled inside a one-cell stroke
   /// and outlined with the rounded border set. It is the chrome
-  /// `ListStylePresentation.insetGrouped` paints around each section.
+  /// `ResolvedListStyle.insetGrouped` paints around each section.
   public static var insetGrouped: Self {
     .init(
       geometry: .roundedRectangle(cornerRadius: 1),
@@ -68,7 +68,7 @@ public struct CollectionContainerChromePresentation: Equatable, Sendable {
 
 /// Controls where list container chrome is painted.
 ///
-/// It has an effect only while `ListStylePresentation.container` is non-`nil`.
+/// It has an effect only while `ResolvedListStyle.container` is non-`nil`.
 public enum ListChromeScope: Equatable, Sendable {
   /// One run of chrome is painted around the list as a whole.
   case wholeList
@@ -204,25 +204,25 @@ public struct TableBorderGlyphs: Equatable, Sendable {
 /// An outline row's prefix is one indenter per ancestor level, then one
 /// connector for the row itself. This is the value an `OutlineStyle` resolves.
 /// The strings may be empty or span multiple terminal cells, but must contain
-/// only printable single-line text. Invalid text reports `style.invalidPresentation`
-/// and uses the automatic presentation for that resolve. Matching the widths
+/// only printable single-line text. Invalid text reports `style.invalidResolution`
+/// and uses the automatic style for that resolve. Matching the widths
 /// within each pair of indenters and connectors keeps levels aligned; the
 /// indenter pair need not match the connector pair. Widths are author choices.
-/// The presentation resolves per outline level; an invalid style reports once
+/// The style resolves once for each outline level; an invalid style reports once
 /// for each level that resolves it.
-public struct OutlineStylePresentation:
+public struct ResolvedOutlineStyle:
   Equatable,
   Sendable,
   CustomStringConvertible,
   CustomDebugStringConvertible
 {
-  /// Identifies the presentation variant in snapshots and diagnostics.
+  /// Identifies the variant in snapshots and diagnostics.
   ///
   /// Defaults to the empty string, in which case `description` reports the type
   /// name instead. The built-in variants label themselves
-  /// `"OutlineStylePresentation.rounded"` and `"OutlineStylePresentation.plain"`,
+  /// `"ResolvedOutlineStyle.rounded"` and `"ResolvedOutlineStyle.plain"`,
   /// but `AnyOutlineStyle` overwrites this field with the style's own label, so
-  /// a variant label survives only when a style's `resolvePresentation(for:)` is
+  /// a variant label survives only when a style's `resolveStyle(for:)` is
   /// called directly.
   public var snapshotLabel: String
 
@@ -240,7 +240,7 @@ public struct OutlineStylePresentation:
   /// The connector drawn for the last row of a level.
   public var leafConnector: String
 
-  /// Creates an outline presentation.
+  /// Creates a resolved outline style.
   ///
   /// Only `snapshotLabel` has a default: the four strings are all required,
   /// because a partial set would mix connector families within one outline.
@@ -258,9 +258,9 @@ public struct OutlineStylePresentation:
     self.leafConnector = leafConnector
   }
 
-  /// The `snapshotLabel`, or `"OutlineStylePresentation"` when that is empty.
+  /// The `snapshotLabel`, or `"ResolvedOutlineStyle"` when that is empty.
   public var description: String {
-    snapshotLabel.isEmpty ? "OutlineStylePresentation" : snapshotLabel
+    snapshotLabel.isEmpty ? "ResolvedOutlineStyle" : snapshotLabel
   }
 
   /// The same text as `description`.
@@ -270,10 +270,10 @@ public struct OutlineStylePresentation:
 
   /// Box-drawing connectors with a curved last-child corner: `"│ "` and `"  "`
   /// indenters, `"├─ "` for a row with siblings after it, and `"╰─ "` for the
-  /// last row of a level. Labeled `"OutlineStylePresentation.rounded"`.
+  /// last row of a level. Labeled `"ResolvedOutlineStyle.rounded"`.
   public static var rounded: Self {
     .init(
-      snapshotLabel: "OutlineStylePresentation.rounded",
+      snapshotLabel: "ResolvedOutlineStyle.rounded",
       continuingIndenter: "│ ",
       emptyIndenter: "  ",
       branchConnector: "├─ ",
@@ -282,10 +282,10 @@ public struct OutlineStylePresentation:
   }
 
   /// The same set as `rounded` with a square last-child corner, `"└─ "` in place
-  /// of `"╰─ "`. Labeled `"OutlineStylePresentation.plain"`.
+  /// of `"╰─ "`. Labeled `"ResolvedOutlineStyle.plain"`.
   public static var plain: Self {
     .init(
-      snapshotLabel: "OutlineStylePresentation.plain",
+      snapshotLabel: "ResolvedOutlineStyle.plain",
       continuingIndenter: "│ ",
       emptyIndenter: "  ",
       branchConnector: "├─ ",

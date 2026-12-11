@@ -15,8 +15,8 @@ import Testing
 struct TableLayoutProductTests {
   private struct InsetStyle: TableStyle {
     var snapshotLabel: String { "test-insets" }
-    func resolvePresentation(for configuration: TableStyleConfiguration) -> TableStylePresentation {
-      var result = TableStylePresentation.bordered
+    func resolveStyle(for configuration: TableStyleConfiguration) -> ResolvedTableStyle {
+      var result = ResolvedTableStyle.bordered
       result.contentInsets = .init(top: 1, leading: 2, bottom: 2, trailing: 3)
       return result
     }

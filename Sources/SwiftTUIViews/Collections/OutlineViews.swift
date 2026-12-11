@@ -92,7 +92,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
     return ForEach(entries, id: \.path) { entry in
       EnvironmentReader(\.outlineStyle) { style in
         EnvironmentReader(\.styleEnvironmentSnapshot) { environment in
-          let presentation = style.presentation(for: .init(styleEnvironment: environment))
+          let resolvedStyle = style.resolveStyle(for: .init(styleEnvironment: environment))
           // Direct List initializers retain their public tagged RowContent type.
           // Only that known adapter tag replaces the outline's automatic tag;
           // authored tags remain subject to the ordinary ambiguity checks.
@@ -101,7 +101,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
             ? nil : SelectionTag(value: entry.identifier, includeOptional: true)
           OutlineRow(
             prefix: outlinePrefix(
-              ancestry: entry.ancestry, isLast: entry.isLast, style: presentation),
+              ancestry: entry.ancestry, isLast: entry.isLast, style: resolvedStyle),
             content: withStateOwnerScope(authoringScope) { rowContent(entry.element) },
             authoringScope: authoringScope,
             expanded: entry.hasChildren
@@ -551,7 +551,7 @@ private struct ScopedOutlineRowContent<Content: View>: PrimitiveView, IterativeR
 private func outlinePrefix(
   ancestry: [Bool],
   isLast: Bool,
-  style: OutlineStylePresentation
+  style: ResolvedOutlineStyle
 ) -> String {
   guard !ancestry.isEmpty else {
     return ""
@@ -569,14 +569,14 @@ private func outlinePrefix(
 
 private func outlineConnector(
   isLast: Bool,
-  style: OutlineStylePresentation
+  style: ResolvedOutlineStyle
 ) -> String {
   isLast ? style.leafConnector : style.branchConnector
 }
 
 private func outlineIndenter(
   showsContinuation: Bool,
-  style: OutlineStylePresentation
+  style: ResolvedOutlineStyle
 ) -> String {
   showsContinuation ? style.continuingIndenter : style.emptyIndenter
 }

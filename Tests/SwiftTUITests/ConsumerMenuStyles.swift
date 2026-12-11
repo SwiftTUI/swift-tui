@@ -3,7 +3,7 @@ import SwiftTUIViews
 struct TaggedMenuStyle: MenuStyle, Equatable {
   let tag: String
   func makeBody(configuration: MenuStyleConfiguration) -> some View {
-    configuration.portal(presentation: .init()) {
+    configuration.portal(resolvedStyle: .init()) {
       configuration.trigger { Text(tag) }
     }
   }
@@ -29,7 +29,7 @@ struct ConsumerAutomaticMenuStyle: MenuStyle {
 private struct ConsumerAutomaticMenuBody: View {
   let configuration: MenuStyleConfiguration
   var body: some View {
-    configuration.portal(presentation: .init()) {
+    configuration.portal(resolvedStyle: .init()) {
       configuration.trigger {
         let chrome = configuration.styleEnvironment.controlChrome(
           isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
