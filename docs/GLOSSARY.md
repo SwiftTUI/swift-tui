@@ -98,6 +98,12 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   virtual control, a hosted collection item or a disabled control. It is never
   a keyboard stop. Both carry the owner and the modal scope that an action
   request is checked against.
+- **Route key and route ID** — A `RouteKey` is the logical address of a route:
+  the control's identity and the route's kind. A `RouteID` adds the view node
+  that minted the route, and its equality includes that node. When a control's
+  chrome is minted again, the `RouteID` changes and the `key` does not. Handler
+  tables use the `RouteID`. Code that asks whether two routes address the same
+  control compares keys.
 - **Clearing the gesture registries** — A full restore of the runtime
   registrations clears each registry, and a gesture can be in progress at that
   moment. `removeInactiveRecognizers()` on the recognizer registry keeps every

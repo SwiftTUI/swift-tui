@@ -637,15 +637,15 @@ package final class ViewGraphFrameDraft {
     if let pointerRegistry = liveRegistrations.pointerHandlerRegistry {
       for routeID in pointerRegistry.snapshot().keys
       where activeIdentities.contains(routeID.identity) {
-        keys.insert(.init(family: .pointer, subject: .route(routeID.pairingKey)))
+        keys.insert(.init(family: .pointer, subject: .route(routeID.key)))
       }
       for routeID in pointerRegistry.snapshotHover().keys
       where activeIdentities.contains(routeID.identity) {
-        keys.insert(.init(family: .hover, subject: .route(routeID.pairingKey)))
+        keys.insert(.init(family: .hover, subject: .route(routeID.key)))
       }
       for routeID in pointerRegistry.snapshotWheel().keys
       where activeIdentities.contains(routeID.identity) {
-        keys.insert(.init(family: .wheel, subject: .route(routeID.pairingKey)))
+        keys.insert(.init(family: .wheel, subject: .route(routeID.key)))
       }
     }
     return keys

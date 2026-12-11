@@ -83,17 +83,17 @@ struct LayoutAndRenderingPipelineTests {
     #expect(artifacts.placedTree.children[1].identity == testIdentity("Root", "VStack[1]"))
     #expect(artifacts.semanticSnapshot.focusRegions.count == 1)
     #expect(artifacts.semanticSnapshot.interactionRegions.count == 1)
-    // Pairing (not exact) matches: pipeline-minted routes carry the producing
+    // Key (not exact) matches: pipeline-minted routes carry the producing
     // node's `ownerNodeID`; the test addresses them by identity + kind.
     #expect(
-      artifacts.semanticSnapshot.interactionRegions[0].routeID
-        .pairsIgnoringOwner(with: testRoute("Root", "VStack[1]")))
+      artifacts.semanticSnapshot.interactionRegions[0].routeID.key
+        == testRoute("Root", "VStack[1]").key)
     #expect(artifacts.drawTree.children.count == 2)
     #expect(artifacts.rasterSurface.lines == ["Hello", "", "Tap"])
     #expect(artifacts.commitEffects.handlerInstallations.count == 1)
     #expect(
-      artifacts.commitEffects.handlerInstallations.first?.handlerID
-        .pairsIgnoringOwner(with: testRoute("Root", "VStack[1]")) == true)
+      artifacts.commitEffects.handlerInstallations.first?.handlerID.key
+        == testRoute("Root", "VStack[1]").key)
   }
 
   @Test("overlay layout places children at the same origin and raster keeps last draw visible")

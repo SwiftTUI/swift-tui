@@ -250,7 +250,7 @@ extension RunLoop {
     // still be over the armed control, but a mid-press re-mint changes only the
     // hit region's `ownerNodeID`, not its identity, so compare owner-agnostically.
     guard let upRouteID = hitTarget?.region.routeID,
-      upRouteID.pairsIgnoringOwner(with: armedRouteID)
+      upRouteID.key == armedRouteID.key
     else {
       return
     }
@@ -555,8 +555,7 @@ extension RunLoop {
       var candidateEvent = event
       if !(includesPreferredScrollBody && candidate == preferredRouteID),
         let scrollBody = routingSemanticSnapshot.scrollRoutes.first(where: { route in
-          primaryRouteID(for: route.identity, ownerNodeID: route.viewNodeID)
-            .pairsIgnoringOwner(with: candidate)
+          primaryRouteID(for: route.identity, ownerNodeID: route.viewNodeID).key == candidate.key
         })
       {
         // First refusal excludes every scroll body. After the preferred

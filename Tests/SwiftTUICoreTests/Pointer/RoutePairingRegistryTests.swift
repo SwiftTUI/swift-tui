@@ -53,8 +53,8 @@ struct RoutePairingRegistryTests {
 
   // MARK: - RouteID equality vs pairing
 
-  @Test("RouteID equality is strict across owners; pairing ignores them")
-  func routeIDEqualityIsStrictAndPairingIgnoresOwners() {
+  @Test("RouteID equality is strict across owners; route keys ignore them")
+  func routeIDEqualityIsStrictAndRouteKeysIgnoreOwners() {
     let identity = testIdentity("PairingRoot", "control")
     let unowned = RouteID(identity: identity)
     let ownedByFive = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
@@ -65,9 +65,9 @@ struct RoutePairingRegistryTests {
     #expect(ownedByFive != ownedByNine)
     #expect(ownedByFive == RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5)))
 
-    #expect(unowned.pairsIgnoringOwner(with: ownedByFive))
-    #expect(ownedByFive.pairsIgnoringOwner(with: ownedByNine))
-    #expect(!otherIdentity.pairsIgnoringOwner(with: ownedByFive))
+    #expect(unowned.key == ownedByFive.key)
+    #expect(ownedByFive.key == ownedByNine.key)
+    #expect(otherIdentity.key != ownedByFive.key)
   }
 
   // MARK: - Pointer handler pairing

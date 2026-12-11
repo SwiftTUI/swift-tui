@@ -132,7 +132,7 @@ extension RunLoop {
       return exact
     }
     return routingSemanticSnapshot.interactionRegions
-      .filter { $0.routeID.pairsIgnoringOwner(with: routeID) }
+      .filter { $0.routeID.key == routeID.key }
       .max { $0.hitTestOrder < $1.hitTestOrder }
   }
 
@@ -243,7 +243,7 @@ extension RunLoop {
       // identity is the preferred route minus its owner, and dispatch resolves
       // both to the same handler — including it would probe that handler a
       // second time with the same event.
-      if !candidateRouteID.pairsIgnoringOwner(with: routeID) {
+      if candidateRouteID.key != routeID.key {
         candidates.append(candidateRouteID)
       }
       nextIdentity = current.parent
