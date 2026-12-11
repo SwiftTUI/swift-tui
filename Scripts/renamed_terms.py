@@ -143,6 +143,8 @@ class Row:
         """Text that every match of this row holds, ignoring case."""
         if self.kind == "prose":
             return max(re.split(r"[\s-]+", self.old.strip()), key=len)
+        if self.kind == "option":
+            return self.old.lstrip("-")
         return self.old
 
     def pattern(self) -> str:
@@ -155,8 +157,13 @@ class Row:
         before = rf"(?<![{WORD}])" if re.match(rf"[{WORD}]", self.old) else ""
         after = rf"(?![{WORD}])" if re.search(rf"[{WORD}]$", self.old) else ""
         if self.kind == "option":
-            # `--flag` is not the head of `--flag-suffix`.
+            # `--flag` is not the head of `--flag-suffix`. An argument parser
+            # declares the long name without its dashes, as the whole of a
+            # string literal: `.customLong("flag")`.
             after = rf"(?![{WORD}-])"
+            bare = re.escape(self.old.lstrip("-"))
+            if bare != body:
+                return rf"(?<![{WORD}-]){body}{after}|(?<=\"){bare}(?=\")"
         if self.kind in PATH_KINDS:
             # A path may follow a slash, as in `../Sources/…` or
             # `swift-tui/Sources/…`. It is not matched as the tail of a longer
@@ -413,6 +420,8 @@ class Matcher:
 
 
 def replacement(row: Row, matched: str) -> str:
+    if row.kind == "option" and not matched.startswith("-"):
+        return row.new.lstrip("-")
     if row.kind != "prose":
         return row.new
     # Keep the separators of the matched phrase, so that a phrase which spans
@@ -591,7 +600,8 @@ def self_test() -> None:
             "struct OldWidget {}\n"
             "struct MyOldWidgetValue {}\n"
             "let a: KeyThing = OldHost()\n"
-            "func store() {}\n",
+            "func store() {}\n"
+            "let flag = Name.customLong(\"old-flag\")\n",
             encoding="utf-8",
         )
         (root / "host/Host.kt").write_text("val event: KeyThing = make()\n", encoding="utf-8")
@@ -628,6 +638,7 @@ def self_test() -> None:
             "repo/Sources/Old/Gone.swift:1: retired name `OldWidget`; use `NewWidget` (F1)",
             "repo/Sources/Old/Gone.swift:3: retired name `KeyThing`; use `Key` (V21)",
             "repo/Sources/Old/Gone.swift:3: retired name `OldHost`; use `OldWidget2` (F2)",
+            "repo/Sources/Old/Gone.swift:5: retired name `--old-flag`; use `--new-flag` (T7)",
             "repo/docs/guide.md:1: retired name `stale old phrase`; use `fresh words` (F16)",
             "repo/docs/guide.md:2: retired name `Sources/Old/Gone.swift`; "
             "use `Sources/New/Here.swift` (S1)",
@@ -670,14 +681,15 @@ def self_test() -> None:
         )
 
         changed, count, _ = rewrite_trees(rows, [tree], (), dry_run=True, move_files=True)
-        expect((changed, count) == (2, 8), f"dry run counted {changed} files, {count} replacements")
+        expect((changed, count) == (2, 9), f"dry run counted {changed} files, {count} replacements")
         expect((root / "Sources/Old/Gone.swift").exists(), "a dry run moved a file")
 
         rewrite_trees(rows, [tree], (), dry_run=False, move_files=True)
         source = (root / "Sources/New/Here.swift").read_text(encoding="utf-8")
         expect(
             source == "struct NewWidget {}\nstruct MyOldWidgetValue {}\n"
-            "let a: Key = OldWidget2()\nfunc store() {}\n",
+            "let a: Key = OldWidget2()\nfunc store() {}\n"
+            "let flag = Name.customLong(\"new-flag\")\n",
             f"rewrite produced\n{source}",
         )
         guide = (root / "docs/guide.md").read_text(encoding="utf-8")
