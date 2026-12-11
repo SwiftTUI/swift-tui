@@ -92,6 +92,13 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   of the last frame that a host was given. Only the presented snapshot
   resolves an accessibility action token.
 
+- **Clearing the gesture registries** — A full restore of the runtime
+  registrations clears each registry, and a gesture can be in progress at that
+  moment. `removeInactiveRecognizers()` on the recognizer registry keeps every
+  active recognizer. `clearBindings()` on the gesture-state registry drops the
+  bindings and leaves each `@GestureState` value as it is. Only
+  `resetAll(for:)` and the removal of the subtree return a value to its seed.
+
 ## Lifetimes & teardown
 
 - **Lifetime anchor** — `LifetimeAnchorIndex` records why a stored node can stay

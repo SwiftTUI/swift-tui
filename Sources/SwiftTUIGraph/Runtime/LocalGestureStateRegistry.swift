@@ -84,7 +84,11 @@ package final class LocalGestureStateRegistry: Equatable {
     }
   }
 
-  package func reset() {
+  /// Removes every binding and owner record. It does not reset a
+  /// `@GestureState` value to its seed: ``resetAll(for:)`` and subtree removal
+  /// do that. It is this registry's answer to
+  /// `RuntimeRegistry.reset(context:)`.
+  package func clearBindings() {
     // Full-frame rebuilds call this; do NOT fire `resetToSeed` on
     // registered bindings — a gesture in progress would have its
     // `@GestureState` value silently wiped between frames. Subtree

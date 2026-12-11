@@ -203,7 +203,7 @@ extension LocalGestureRegistry: RuntimeRegistry {
   }
 
   package func reset(context: RuntimeRegistrationLifetimeContext) {
-    reset()
+    removeInactiveRecognizers()
   }
 
   package func removeSubtrees(
@@ -241,7 +241,7 @@ extension LocalGestureStateRegistry: RuntimeRegistry {
   }
 
   package func reset(context: RuntimeRegistrationLifetimeContext) {
-    reset()
+    clearBindings()
   }
 
   package func removeSubtrees(

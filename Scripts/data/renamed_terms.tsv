@@ -32,3 +32,5 @@ handle(_:arrival:)	handle(_:)	member	internal	all	I4
 renderPendingFrames	renderPendingFramesSync	member	internal	all	I4
 schedulerIdle	drainPassEnded	case	spi	all	I5
 scheduler_idle	drain_pass_ended	token	spi	all	I5
+reset	removeInactiveRecognizers	member	internal	manual	I16
+reset	clearBindings	member	internal	manual	I16

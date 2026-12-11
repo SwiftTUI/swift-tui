@@ -271,7 +271,7 @@ struct CommittedHandlerResolutionOracleTests {
           == before.gestureRouteResolutionViolationCount
       )
 
-      registrations.gestureRegistry?.reset()
+      registrations.gestureRegistry?.removeInactiveRecognizers()
       inspectSampled(root, registrations: registrations)
 
       let after = SoundnessCounterSnapshot.current()
