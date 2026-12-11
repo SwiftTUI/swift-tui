@@ -32,7 +32,7 @@ classifications:
   canonical:
     - SwiftTUIAndroidHost.AndroidMainExecutorPump
     - SwiftTUIPrimitives.AccessibilityPreferences
-    - SwiftTUIPrimitives.AccessibilityColorProfile
+    - SwiftTUIPrimitives.AccessibilityPalette
     - SwiftTUIViews.AccessibilityFocusState
     - SwiftTUICore.AccessibilityFocusPresentation
     - SwiftTUIViews.AccessibilityTraits

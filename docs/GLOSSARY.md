@@ -570,6 +570,11 @@ The graph's frame ID is a different number again; see **Frame ID**.
 
 ## Support types
 
+- **Accessibility palette and RGB color profile** — `AccessibilityPalette` is the
+  user's choice of a palette, such as one for reduced red sensitivity. The
+  option `--accessibility-palette`, `SWIFTTUI_ACCESSIBILITY_PALETTE` and the key
+  `accessibilityPalette` of a host's render style carry it. `RGBColorProfile`
+  belongs to one color: it says what the numbers of its channels mean.
 - **PlatformLock** — This package class is a lock around one state value. It
   wraps the standard library `Mutex`, so the same code builds on Apple
   platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's

@@ -172,7 +172,7 @@ struct AdversarialSetGWireCodecTests {
           warning: setGColor(n[26]), danger: setGColor(n[27]), info: setGColor(n[28]),
           muted: setGColor(n[29]))
       func flag(_ raw: Int) -> Bool? { [nil, true, false][raw % 3] }
-      let profiles = AccessibilityColorProfile.allCases
+      let palettes = AccessibilityPalette.allCases
       let style = TerminalRenderStyle(
         appearance: appearance, theme: theme,
         accessibilityPreferences: AccessibilityPreferences(
@@ -180,7 +180,8 @@ struct AdversarialSetGWireCodecTests {
           contrast: [nil, .standard, .increased][n[15] / 6 % 3],
           differentiateWithoutColor: flag(n[15] / 18),
           reduceTransparency: flag(n[15] / 54),
-          colorProfile: n[15] / 162 % 2 == 0 ? nil : profiles[n[15] / 324 % profiles.count]))
+          accessibilityPalette: n[15] / 162 % 2 == 0 ? nil : palettes[n[15] / 324 % palettes.count])
+      )
       guard let encoded = TerminalRenderStyleCodec.encodeBase64(style) else {
         return "style did not encode"
       }
@@ -217,7 +218,8 @@ struct AdversarialSetGWireCodecTests {
       if n[9] % 3 == 1 { fields.append("\"theme\":null") }
       if n[9] % 3 == 2 { fields.append("\"theme\":\"none\"") }
       fields.append("\"reduceMotion\":\(["\"true\"", "\"false\"", "\"maybe\"", "null"][n[10] % 4])")
-      fields.append("\"colorProfile\":\(["\"monochrome\"", "\"sepia\"", "null"][n[11] % 3])")
+      fields.append(
+        "\"accessibilityPalette\":\(["\"monochrome\"", "\"sepia\"", "null"][n[11] % 3])")
       let json = "{\(fields.joined(separator: ","))}"
       let encoded = StyleTransportBase64.encode(Array(json.utf8))
       guard let decoded = TerminalRenderStyleCodec.decodeBase64(encoded) else { return nil }

@@ -219,11 +219,11 @@ extension TerminalRenderStyleCodecTests {
   @Test("all preference choices round-trip without losing explicit false")
   func accessibilityPreferencesRoundTrip() throws {
     for enabled in [false, true] {
-      for profile in AccessibilityColorProfile.allCases {
+      for palette in AccessibilityPalette.allCases {
         let preferences = AccessibilityPreferences(
           reduceMotion: enabled, contrast: enabled ? .increased : .standard,
           differentiateWithoutColor: enabled, reduceTransparency: enabled,
-          colorProfile: profile)
+          accessibilityPalette: palette)
         let style = TerminalRenderStyle(
           appearance: .fallback, accessibilityPreferences: preferences)
         let encoded = try #require(TerminalRenderStyleCodec.encodeBase64(style))

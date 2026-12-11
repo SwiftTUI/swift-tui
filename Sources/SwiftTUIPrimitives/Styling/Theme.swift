@@ -161,10 +161,10 @@ extension Theme {
   /// Resolves the closed semantic palette for the selected user preferences.
   /// Explicit author paints are handled after compositing by the raster policy.
   package func applyingAccessibilityPreferences(_ preferences: AccessibilityPreferences) -> Theme {
-    let profile = preferences.colorProfile ?? .standard
-    guard profile != .standard || preferences.contrast == .increased else { return self }
+    let palette = preferences.accessibilityPalette ?? .standard
+    guard palette != .standard || preferences.contrast == .increased else { return self }
     var result = self
-    switch profile {
+    switch palette {
     case .standard:
       break
     case .monochrome:
@@ -224,20 +224,20 @@ extension Theme {
 }
 
 extension Color {
-  package func accessibilityMapped(_ profile: AccessibilityColorProfile) -> Color {
-    guard profile != .standard else { return self }
-    if profile == .monochrome { return accessibilityMonochrome }
+  package func accessibilityMapped(_ palette: AccessibilityPalette) -> Color {
+    guard palette != .standard else { return self }
+    if palette == .monochrome { return accessibilityMonochrome }
     let rgb = converted(to: .sRGB, gamutMapping: .clip)
     // Neutral colors retain their lightness rather than acquiring a tint.
     guard max(rgb.red, rgb.green, rgb.blue) - min(rgb.red, rgb.green, rgb.blue) > 0.08
     else { return rgb }
-    let palette: [UInt32] =
-      profile == .tritanopia
+    let entries: [UInt32] =
+      palette == .tritanopia
       ? [0x009E73, 0x56B4E9, 0xCC79A7, 0xD55E00]
       : [0xE69F00, 0x56B4E9, 0x009E73, 0xF0E442, 0x0072B2, 0xD55E00, 0xCC79A7]
     var best = rgb
     var distance = Double.infinity
-    for hex in palette {
+    for hex in entries {
       let candidate = Color(hexRGB: hex, alpha: alpha)
       let dr = candidate.red - rgb.red
       let dg = candidate.green - rgb.green
@@ -311,8 +311,8 @@ public struct TerminalRenderStyle: Equatable, Sendable, Codable {
   public var differentiateWithoutColor: Bool? = nil
   /// Request opaque presentation surfaces.
   public var reduceTransparency: Bool? = nil
-  /// Host palette profile preference.
-  public var colorProfile: AccessibilityColorProfile? = nil
+  /// Host preference for a palette. Absence inherits the runtime policy.
+  public var accessibilityPalette: AccessibilityPalette? = nil
 
   /// The complete set of host accessibility choices.
   public var accessibilityPreferences: AccessibilityPreferences {
@@ -320,14 +320,14 @@ public struct TerminalRenderStyle: Equatable, Sendable, Codable {
       .init(
         reduceMotion: reduceMotion, contrast: contrast,
         differentiateWithoutColor: differentiateWithoutColor,
-        reduceTransparency: reduceTransparency, colorProfile: colorProfile)
+        reduceTransparency: reduceTransparency, accessibilityPalette: accessibilityPalette)
     }
     set {
       reduceMotion = newValue.reduceMotion
       contrast = newValue.contrast
       differentiateWithoutColor = newValue.differentiateWithoutColor
       reduceTransparency = newValue.reduceTransparency
-      colorProfile = newValue.colorProfile
+      accessibilityPalette = newValue.accessibilityPalette
     }
   }
 

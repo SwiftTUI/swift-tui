@@ -1,14 +1,17 @@
-/// A user-selected palette profile, independent of color enablement.
-public enum AccessibilityColorProfile: String, CaseIterable, Codable, Sendable {
+/// The palette that a user asks for, independent of color enablement.
+///
+/// `RGBColorProfile` is a different thing: it says what the numbers of a color
+/// mean.
+public enum AccessibilityPalette: String, CaseIterable, Codable, Sendable {
   /// Preserve the host palette.
   case standard
   /// Request luminance-only differentiation.
   case monochrome
-  /// Request a profile for reduced red sensitivity.
+  /// Request a palette for reduced red sensitivity.
   case protanopia
-  /// Request a profile for reduced green sensitivity.
+  /// Request a palette for reduced green sensitivity.
   case deuteranopia
-  /// Request a profile for reduced blue sensitivity.
+  /// Request a palette for reduced blue sensitivity.
   case tritanopia
 }
 
@@ -23,8 +26,8 @@ public struct AccessibilityPreferences: Equatable, Codable, Sendable {
   public var differentiateWithoutColor: Bool?
   /// Prefer opaque surfaces.
   public var reduceTransparency: Bool?
-  /// Requested palette profile, or nil to inherit.
-  public var colorProfile: AccessibilityColorProfile?
+  /// Requested palette, or nil to inherit.
+  public var accessibilityPalette: AccessibilityPalette?
 
   /// Creates overrides; unspecified fields inherit from the host.
   public init(
@@ -32,13 +35,13 @@ public struct AccessibilityPreferences: Equatable, Codable, Sendable {
     contrast: ColorSchemeContrast? = nil,
     differentiateWithoutColor: Bool? = nil,
     reduceTransparency: Bool? = nil,
-    colorProfile: AccessibilityColorProfile? = nil
+    accessibilityPalette: AccessibilityPalette? = nil
   ) {
     self.reduceMotion = reduceMotion
     self.contrast = contrast
     self.differentiateWithoutColor = differentiateWithoutColor
     self.reduceTransparency = reduceTransparency
-    self.colorProfile = colorProfile
+    self.accessibilityPalette = accessibilityPalette
   }
 
   /// Fill unspecified choices from a lower-priority source.
@@ -48,6 +51,6 @@ public struct AccessibilityPreferences: Equatable, Codable, Sendable {
       contrast: contrast ?? fallback.contrast,
       differentiateWithoutColor: differentiateWithoutColor ?? fallback.differentiateWithoutColor,
       reduceTransparency: reduceTransparency ?? fallback.reduceTransparency,
-      colorProfile: colorProfile ?? fallback.colorProfile)
+      accessibilityPalette: accessibilityPalette ?? fallback.accessibilityPalette)
   }
 }

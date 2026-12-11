@@ -538,7 +538,7 @@ extension HostGeometryRuntimeTests {
       VStack {
         EnvironmentReader(\.accessibilityPreferences) { preferences in
           Text("Motion \(preferences.reduceMotion == true ? "reduced" : "normal")")
-          Text("Profile \(preferences.colorProfile?.rawValue ?? "auto")")
+          Text("Profile \(preferences.accessibilityPalette?.rawValue ?? "auto")")
         }
         Button("Probe") {}.buttonStyle(AccessibilityPreferenceStyleProbe())
       }
@@ -548,7 +548,7 @@ extension HostGeometryRuntimeTests {
       host.preferences = .init(
         reduceMotion: false, contrast: enabled ? .increased : .standard,
         differentiateWithoutColor: enabled, reduceTransparency: enabled,
-        colorProfile: enabled ? .monochrome : .standard)
+        accessibilityPalette: enabled ? .monochrome : .standard)
       loop.scheduler.requestSignal(named: "SIGWINCH")
       try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       let painted = try #require(host.frames.last).raster.lines.joined(separator: "\n")

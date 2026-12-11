@@ -726,7 +726,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ### Canonical surface (196)
 
-- `AccessibilityColorProfile` — enum — 6 members
+- `AccessibilityPalette` — enum — 6 members
 - `AccessibilityPreferences` — struct — 8 members
 - `adapt(_:to:method:)` — func
 - `Alignment` — struct — 16 members

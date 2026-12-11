@@ -80,12 +80,12 @@
       contrast = parsed
     default: return nil
     }
-    let colorProfile: AccessibilityColorProfile?
-    switch object["colorProfile"] {
-    case nil, .some(.null): colorProfile = nil
+    let accessibilityPalette: AccessibilityPalette?
+    switch object["accessibilityPalette"] {
+    case nil, .some(.null): accessibilityPalette = nil
     case .some(.string(let raw)):
-      guard let parsed = AccessibilityColorProfile(rawValue: raw) else { return nil }
-      colorProfile = parsed
+      guard let parsed = AccessibilityPalette(rawValue: raw) else { return nil }
+      accessibilityPalette = parsed
     default: return nil
     }
     return .init(
@@ -93,7 +93,7 @@
       accessibilityPreferences: .init(
         reduceMotion: reduceMotion, contrast: contrast,
         differentiateWithoutColor: differentiateWithoutColor,
-        reduceTransparency: reduceTransparency, colorProfile: colorProfile))
+        reduceTransparency: reduceTransparency, accessibilityPalette: accessibilityPalette))
   }
 
   private static func decodeAppearance(
@@ -255,7 +255,7 @@
       ("contrast", style.contrast?.rawValue),
       ("differentiateWithoutColor", style.differentiateWithoutColor.map { $0 ? "true" : "false" }),
       ("reduceTransparency", style.reduceTransparency.map { $0 ? "true" : "false" }),
-      ("colorProfile", style.colorProfile?.rawValue),
+      ("accessibilityPalette", style.accessibilityPalette?.rawValue),
     ]
     for (key, value) in preferences {
       if let value {

@@ -18,7 +18,7 @@ struct TerminalCapabilityProfileApplyingTests {
     }
     #expect(TerminalCapabilityProfile.trueColor.applying(configuration).colorLevel == .trueColor)
     configuration.accessibilityPreferences.contrast = .standard
-    configuration.accessibilityPreferences.colorProfile = .monochrome
+    configuration.accessibilityPreferences.accessibilityPalette = .monochrome
     #expect(TerminalCapabilityProfile.ansi16.applying(configuration).colorLevel == .none)
   }
 

@@ -332,3 +332,10 @@ hoveredPointerRouteID	hoveredPointerRoute	member	internal	all	I15
 pointerHoverRouteID	pointerHoverRoute	member	internal	all	I15
 preferredRouteID	preferredRoute	member	internal	all	I15
 fallbackPrimaryRouteIDs	fallbackPrimaryRoutes	member	internal	all	I15
+AccessibilityColorProfile	AccessibilityPalette	type	public	all	V23
+accessibilityColorProfile	accessibilityPalette	member	public	all	V23
+colorProfile	accessibilityPalette	member	public	all	V23
+applyingColorProfile	applyingAccessibilityPalette	member	internal	all	V23
+WebHostAccessibilityColorProfile	WebHostAccessibilityPalette	type	public	all	V23
+SWIFTTUI_COLOR_PROFILE	SWIFTTUI_ACCESSIBILITY_PALETTE	environment-variable	public	all	V23
+--color-profile	--accessibility-palette	option	public	all	V23

@@ -36,7 +36,7 @@
       "packages/build/src/build/copyDomFontAssets.ts": "bb1da3990eb96c7e0eea96ab94bda3c28a81302bf80f9cd0b1fa8dcf9e984f6c",
       "packages/build/src/build/runCommand.ts": "b3426209208b439a65a91bfcda00e8a8c49ced0e4da3e39280539fc11d6b4de9",
       "packages/web/cli.ts": "bb8bec8be4868f9fd5050947cb86b05e9db7b332784df6cb63e68e445b33991c",
-      "packages/web/contract-profile.json": "1d67bb98f1f6707dc3d636f81536cb2368b1ad0a90c025edcebd29202f0cb672",
+      "packages/web/contract-profile.json": "011cdf18afc3625ce8d82d57e3faea3923a96051a25af03616995b4153f28c61",
       "packages/web/package.json": "13db723b02ca3450e0000c4278ac7dc28a3dc98fd27a081592a15b2c795e1c45"
     },
     "profiles": [
@@ -45,15 +45,15 @@
       "swifttui.companion/1"
     ]
   },
-  "builtAt": "2026-11-29T00:34:56.643508+00:00",
+  "builtAt": "2026-12-11T20:07:33.439702+00:00",
   "formatVersion": 2,
   "resources": {
-    "browser-9fp6nqpg.js": "4f08bf7d8282ae26a26e9494b3d1b4d2fb2f3924f46232a953d9394f399529f3",
-    "index.html": "33678463a16d445a744cf3b0f8f2d832b996d43cff57c3f7bddd57f41a6140f9"
+    "browser-r45psjyp.js": "ab5082c57ea12c8172a965005fbe23102407f35962dd6d030110a93f089d7631",
+    "index.html": "b6507c37c5f487ef9bd59106f719ee03effd37603fbbe7e30a095840f2a84af7"
   },
-  "selection": "release",
-  "webDescribe": "0.22.2",
-  "webRevision": "1d63f0e79a3faab50cd861a10e67c489fa8dcc13",
-  "webTag": "0.22.2",
-  "webTree": "de5c8b428cc855048064b0894266ad363802e129"
+  "selection": "candidate",
+  "webDescribe": "0.22.2-2-g00be54f",
+  "webRevision": "00be54fbbe79832ba3477b0cc1088779dfd95b8e",
+  "webTag": null,
+  "webTree": "e6877238986785399bb7d0196cd27840bdcefd01"
 }

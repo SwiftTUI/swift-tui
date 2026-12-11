@@ -69,7 +69,7 @@ function normalizeWebHostTerminalStyle(style = {}) {
     ...style.contrast === void 0 ? {} : { contrast: style.contrast },
     ...style.differentiateWithoutColor === void 0 ? {} : { differentiateWithoutColor: style.differentiateWithoutColor },
     ...style.reduceTransparency === void 0 ? {} : { reduceTransparency: style.reduceTransparency },
-    ...style.colorProfile === void 0 ? {} : { colorProfile: style.colorProfile },
+    ...style.accessibilityPalette === void 0 ? {} : { accessibilityPalette: style.accessibilityPalette },
     palette,
     theme
   };
@@ -93,7 +93,7 @@ function resolveWebHostAccessibilityPreferences(style) {
     contrast: style.contrast ?? contrast,
     differentiateWithoutColor: style.differentiateWithoutColor ?? (forced ? !0 : void 0),
     reduceTransparency: style.reduceTransparency ?? media("(prefers-reduced-transparency: reduce)"),
-    colorProfile: style.colorProfile
+    accessibilityPalette: style.accessibilityPalette
   };
 }
 function resolveWebHostTerminalRenderStyle(style) {
@@ -103,7 +103,7 @@ function resolveWebHostTerminalRenderStyle(style) {
     ...preferences.contrast === void 0 ? {} : { contrast: preferences.contrast },
     ...preferences.differentiateWithoutColor === void 0 ? {} : { differentiateWithoutColor: preferences.differentiateWithoutColor ? "true" : "false" },
     ...preferences.reduceTransparency === void 0 ? {} : { reduceTransparency: preferences.reduceTransparency ? "true" : "false" },
-    ...preferences.colorProfile === void 0 ? {} : { colorProfile: preferences.colorProfile },
+    ...preferences.accessibilityPalette === void 0 ? {} : { accessibilityPalette: preferences.accessibilityPalette },
     appearance: {
       foregroundColor: normalized.theme.foreground,
       backgroundColor: normalized.theme.background,
@@ -282,7 +282,7 @@ function encodeBase64(value) {
 }
 
 // dist/src/WebHostAccessibilitySettings.js
-var profiles = [
+var palettes = [
   "standard",
   "monochrome",
   "protanopia",
@@ -307,9 +307,9 @@ function readWebHostAccessibilityPreferences() {
     let contrast = value.contrast;
     if (contrast === "standard" || contrast === "increased")
       result.contrast = contrast;
-    let profile = value.colorProfile;
-    if (profiles.some((candidate) => candidate === profile))
-      result.colorProfile = profile;
+    let palette = value.accessibilityPalette;
+    if (palettes.some((candidate) => candidate === palette))
+      result.accessibilityPalette = palette;
     return result;
   } catch {
     return {};
@@ -372,9 +372,9 @@ function createWebHostAccessibilitySettings(document2, initial, changed) {
       ]
     ],
     [
-      "colorProfile",
-      "Color profile",
-      ["auto", ...profiles]
+      "accessibilityPalette",
+      "Palette",
+      ["auto", ...palettes]
     ]
   ], read = () => {
     let result = {};
@@ -384,8 +384,8 @@ function createWebHostAccessibilitySettings(document2, initial, changed) {
     }
     let contrast = selectors.get("contrast")?.value ?? "auto";
     result.contrast = contrast === "auto" ? void 0 : contrast;
-    let profile = selectors.get("colorProfile")?.value ?? "auto";
-    return result.colorProfile = profile === "auto" ? void 0 : profile, result;
+    let palette = selectors.get("accessibilityPalette")?.value ?? "auto";
+    return result.accessibilityPalette = palette === "auto" ? void 0 : palette, result;
   }, commit = () => {
     let preferences = read();
     try {
@@ -1306,6 +1306,7 @@ var WebHostOutputDecoder = class {
       accessibilityFocusRequest: frame.accessibilityFocusRequest,
       accessibilityAnnouncements: frame.accessibilityAnnouncements,
       scrollRegions: frame.scrollRegions,
+      dragRegions: frame.dragRegions,
       paragraphs: frame.paragraphs,
       links: frame.links,
       linkTargets: frame.linkTargets,
@@ -1451,7 +1452,7 @@ function isSurfaceGridDimension(value) {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2147483647;
 }
 function hasValidAdditiveFrameFields(frame) {
-  return (frame.accessibilityFocusRequest === void 0 || isAccessibilityFocusPresentation(frame.accessibilityFocusRequest)) && isOptionalSafeInteger(frame.epoch) && isOptionalSafeInteger(frame.gen) && (frame.geometryRevision === void 0 || isGeometryRevision(frame.geometryRevision, !0)) && (frame.viewportRevision === void 0 || isGeometryRevision(frame.viewportRevision) && frame.geometryRevision !== void 0) && (frame.links === void 0 || isWebHostSurfaceLinks(frame.links)) && (frame.linkTargets === void 0 || isWebHostSurfaceLinkTargets(frame.linkTargets)) && (frame.focusPresentation === void 0 || isWebHostFocusPresentation(frame.focusPresentation)) && (frame.preferredGridWidth === void 0 || Number.isSafeInteger(frame.preferredGridWidth) && frame.preferredGridWidth >= 0) && (frame.preferredGridHeight === void 0 || Number.isSafeInteger(frame.preferredGridHeight) && frame.preferredGridHeight >= 0);
+  return (frame.accessibilityFocusRequest === void 0 || isAccessibilityFocusPresentation(frame.accessibilityFocusRequest)) && isOptionalSafeInteger(frame.epoch) && isOptionalSafeInteger(frame.gen) && (frame.geometryRevision === void 0 || isGeometryRevision(frame.geometryRevision, !0)) && (frame.viewportRevision === void 0 || isGeometryRevision(frame.viewportRevision) && frame.geometryRevision !== void 0) && (frame.dragRegions === void 0 || Array.isArray(frame.dragRegions) && frame.dragRegions.length <= HOST_WIRE_MAX_METADATA_ENTRIES && frame.dragRegions.every((rect) => isWebHostSurfaceRect(rect) && rect.every(Number.isSafeInteger) && rect[0] >= 0 && rect[1] >= 0 && rect[2] > 0 && rect[3] > 0 && rect[0] + rect[2] <= (frame.width ?? 0) && rect[1] + rect[3] <= (frame.height ?? 0))) && (frame.links === void 0 || isWebHostSurfaceLinks(frame.links)) && (frame.linkTargets === void 0 || isWebHostSurfaceLinkTargets(frame.linkTargets)) && (frame.focusPresentation === void 0 || isWebHostFocusPresentation(frame.focusPresentation)) && (frame.preferredGridWidth === void 0 || Number.isSafeInteger(frame.preferredGridWidth) && frame.preferredGridWidth >= 0) && (frame.preferredGridHeight === void 0 || Number.isSafeInteger(frame.preferredGridHeight) && frame.preferredGridHeight >= 0);
 }
 function isAccessibilityFocusPresentation(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -4895,6 +4896,15 @@ function wheelTargetCanScroll(regions, location, deltaX, deltaY) {
   }
   return !1;
 }
+function touchPanDirections(frame, location) {
+  let drag = frame?.dragRegions?.some(([x, y, w, h]) => location.x >= x && location.x < x + w && location.y >= y && location.y < y + h), canPan = (dx, dy) => drag || wheelTargetCanScroll(frame?.scrollRegions, location, -dx, -dy), directions = {
+    left: canPan(-1, 0),
+    right: canPan(1, 0),
+    up: canPan(0, -1),
+    down: canPan(0, 1)
+  };
+  return directions.left || directions.right || directions.up || directions.down ? directions : void 0;
+}
 function regionCanScrollInDirection(region, deltaX, deltaY) {
   let [, , viewportWidth, viewportHeight] = region.rect, [offsetX, offsetY] = region.offset, [contentWidth, contentHeight] = region.content, maxX = Math.max(0, contentWidth - viewportWidth), maxY = Math.max(0, contentHeight - viewportHeight), clampedX = Math.min(Math.max(0, offsetX), maxX), clampedY = Math.min(Math.max(0, offsetY), maxY);
   if (deltaY > 0 && clampedY < maxY)
@@ -5194,6 +5204,7 @@ var WebHostSceneRuntime = class {
   geometryRefreshHandle;
   geometryDiagnostic;
   geometryMeasurable = !1;
+  touchPan;
   capturedPointerId;
   canceledPointerId;
   capturedPointerLocation;
@@ -5224,6 +5235,7 @@ var WebHostSceneRuntime = class {
   detachMetricObservers;
   nativePointerGesture = !1;
   detachInputHandlers;
+  syncTouchMoveListener;
   currentFrame;
   columns = 80;
   rows = 24;
@@ -5576,11 +5588,14 @@ var WebHostSceneRuntime = class {
     }, handlePointerDown = (event) => {
       if (event.pointerType === "touch" || event.pointerType === "mouse")
         this.sendPointerCapabilitiesIfChanged(event.pointerType === "touch");
-      if (this.allowsNativeTextSelection(event) || this.isNativeLink(event)) {
-        this.nativePointerGesture = !0;
-        let location2 = this.cellLocation(event);
-        if (this.textInputPress = location2 && this.domPainter?.isTextInput(location2.x, location2.y) ? {
-          location: location2,
+      if (event.pointerType === "touch" && event.isPrimary === !1) {
+        this.cancelGeometryPointer();
+        return;
+      }
+      let location = this.cellLocation(event), directions = event.pointerType === "touch" && location ? touchPanDirections(this.currentFrame, location) : void 0;
+      if (!directions && this.allowsNativeTextSelection(event) || this.isNativeLink(event)) {
+        if (this.nativePointerGesture = !0, this.textInputPress = location && this.domPainter?.isTextInput(location.x, location.y) ? {
+          location,
           event,
           moved: !1,
           revision: this.pointerRevision,
@@ -5590,16 +5605,36 @@ var WebHostSceneRuntime = class {
         this.domFocus?.refresh();
         return;
       }
-      let location = this.cellLocation(event);
       if (!location)
         return;
-      if (this.nativePointerGesture = !1, this.textInputPress = void 0, this.hasSurfaceSelection())
+      if (this.touchPan = directions ? {
+        clientX: event.clientX,
+        clientY: event.clientY,
+        directions
+      } : void 0, this.nativePointerGesture = !1, this.textInputPress = void 0, this.hasSurfaceSelection())
         document.getSelection()?.removeAllRanges();
       this.canceledPointerId = void 0;
       let button = this.inputEncoder.pointerButton(event.button);
       this.activePointerButton = button, this.hasCapturedPointer = !0, this.capturedPointerId = event.pointerId, this.capturedPointerLocation = location, this.capturedPointerRevision = this.pointerRevision, this.capturedViewportRevision = this.pointerViewportRevision, this.pointerDownLinkTarget = button === "primary" ? this.linkTarget(location) : void 0, this.terminalMount.focus?.({ preventScroll: !0 }), this.terminalMount.setPointerCapture?.(event.pointerId), this.onInput(this.inputEncoder.encodePointerDown(location, button, event, this.pointerRevision, this.pointerViewportRevision)), event.preventDefault();
+    }, handleTouchMove = (event) => {
+      let pan = this.touchPan;
+      if (!pan || event.touches.length !== 1 || !event.cancelable)
+        return;
+      let touch = event.touches[0];
+      if (!touch)
+        return;
+      if (pan.claimed === void 0) {
+        let dx = touch.clientX - pan.clientX, dy = touch.clientY - pan.clientY;
+        if (dx === 0 && dy === 0)
+          return;
+        pan.claimed = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? pan.directions.left : pan.directions.right : dy < 0 ? pan.directions.up : pan.directions.down;
+      }
+      if (pan.claimed)
+        event.preventDefault();
     }, handlePointerUp = (event) => {
-      if (event.pointerId === this.canceledPointerId) {
+      if (event.pointerType === "touch" && event.isPrimary === !1)
+        return;
+      if (this.touchPan = void 0, event.pointerId === this.canceledPointerId) {
         this.canceledPointerId = void 0;
         return;
       }
@@ -5623,6 +5658,8 @@ var WebHostSceneRuntime = class {
         this.openHyperlink(downLinkTarget);
       event.preventDefault();
     }, handlePointerMove = (event) => {
+      if (event.pointerType === "touch" && event.isPrimary === !1)
+        return;
       if (event.pointerId === this.canceledPointerId) {
         if (event.buttons)
           return;
@@ -5662,8 +5699,18 @@ var WebHostSceneRuntime = class {
     }, endNativeDrag = () => {
       this.nativePointerGesture = !1, this.textInputPress = void 0, this.domFocus?.refresh();
     }, selectionChanged = () => this.domFocus?.refresh();
-    document.addEventListener?.("selectionchange", selectionChanged), document.addEventListener?.("pointerup", endNativeDrag), document.addEventListener?.("pointercancel", endNativeDrag), globalThis.window?.addEventListener?.("blur", blurPointer), this.terminalMount.addEventListener("pointercancel", cancelPointer), this.terminalMount.addEventListener("lostpointercapture", cancelPointer), this.terminalMount.addEventListener("keydown", handleKeyDown), this.terminalMount.addEventListener("paste", handlePaste), this.terminalMount.addEventListener("pointerdown", handlePointerDown), this.terminalMount.addEventListener("pointerup", handlePointerUp), this.terminalMount.addEventListener("pointermove", handlePointerMove), this.terminalMount.addEventListener("wheel", handleWheel, { passive: !1 }), this.detachInputHandlers = () => {
-      document.removeEventListener?.("selectionchange", selectionChanged), document.removeEventListener?.("pointerup", endNativeDrag), document.removeEventListener?.("pointercancel", endNativeDrag), globalThis.window?.removeEventListener?.("blur", blurPointer), this.terminalMount.removeEventListener("pointercancel", cancelPointer), this.terminalMount.removeEventListener("lostpointercapture", cancelPointer), this.terminalMount.removeEventListener("keydown", handleKeyDown), this.terminalMount.removeEventListener("paste", handlePaste), this.terminalMount.removeEventListener("pointerdown", handlePointerDown), this.terminalMount.removeEventListener("pointerup", handlePointerUp), this.terminalMount.removeEventListener("pointermove", handlePointerMove), this.terminalMount.removeEventListener("wheel", handleWheel);
+    document.addEventListener?.("selectionchange", selectionChanged), document.addEventListener?.("pointerup", endNativeDrag), document.addEventListener?.("pointercancel", endNativeDrag), globalThis.window?.addEventListener?.("blur", blurPointer), this.terminalMount.addEventListener("pointercancel", cancelPointer), this.terminalMount.addEventListener("lostpointercapture", cancelPointer), this.terminalMount.addEventListener("keydown", handleKeyDown), this.terminalMount.addEventListener("paste", handlePaste), this.terminalMount.addEventListener("pointerdown", handlePointerDown), this.terminalMount.addEventListener("pointerup", handlePointerUp), this.terminalMount.addEventListener("pointermove", handlePointerMove);
+    let listeningForPans = !1;
+    this.syncTouchMoveListener = (frame) => {
+      let needed = !!this.touchPan || !!frame?.dragRegions?.length || !!frame?.scrollRegions?.some(({ rect, content }) => content[0] > rect[2] || content[1] > rect[3]);
+      if (needed === listeningForPans)
+        return;
+      if (listeningForPans = needed, needed)
+        this.terminalMount.addEventListener("touchmove", handleTouchMove, { passive: !1 });
+      else
+        this.terminalMount.removeEventListener("touchmove", handleTouchMove);
+    }, this.terminalMount.addEventListener("wheel", handleWheel, { passive: !1 }), this.detachInputHandlers = () => {
+      document.removeEventListener?.("selectionchange", selectionChanged), document.removeEventListener?.("pointerup", endNativeDrag), document.removeEventListener?.("pointercancel", endNativeDrag), globalThis.window?.removeEventListener?.("blur", blurPointer), this.terminalMount.removeEventListener("pointercancel", cancelPointer), this.terminalMount.removeEventListener("lostpointercapture", cancelPointer), this.terminalMount.removeEventListener("keydown", handleKeyDown), this.terminalMount.removeEventListener("paste", handlePaste), this.terminalMount.removeEventListener("pointerdown", handlePointerDown), this.terminalMount.removeEventListener("pointerup", handlePointerUp), this.terminalMount.removeEventListener("pointermove", handlePointerMove), this.syncTouchMoveListener = void 0, this.terminalMount.removeEventListener("touchmove", handleTouchMove), this.terminalMount.removeEventListener("wheel", handleWheel);
     };
   }
   resizeToMount() {
@@ -5736,7 +5783,7 @@ var WebHostSceneRuntime = class {
     this.lastSentResize = current, this.bridge?.resize(current.columns, current.rows, current.cellWidth, current.cellHeight);
   }
   cancelGeometryPointer() {
-    this.textInputPress = void 0;
+    this.touchPan = void 0, this.textInputPress = void 0;
     let id = this.capturedPointerId, location = this.capturedPointerLocation, revision = this.capturedPointerRevision, viewportRevision = this.capturedViewportRevision;
     if (this.capturedPointerId = void 0, this.capturedPointerLocation = void 0, this.capturedPointerRevision = void 0, this.capturedViewportRevision = void 0, this.hasCapturedPointer = !1, this.pointerDownLinkTarget = void 0, id !== void 0) {
       if (this.canceledPointerId = id, location)
@@ -5823,7 +5870,7 @@ var WebHostSceneRuntime = class {
     let resized = this.resizeSurface();
     if (this.painter.paint(this.surfaceMetrics(), request.frame, resized ? void 0 : request.damage, request.recoveredImagePayloadIds), request.frame?.paragraphs?.length && this.domGeometry?.enableParagraphs())
       this.refreshGeometry();
-    if (this.onSurfacePainted?.({
+    if (this.syncTouchMoveListener?.(request.frame), this.onSurfacePainted?.({
       frame: request.frame,
       paintedAt: performance.now(),
       coalescedFrameCount: request.coalescedFrameCount

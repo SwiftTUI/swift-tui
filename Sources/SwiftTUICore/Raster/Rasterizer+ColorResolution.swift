@@ -292,7 +292,7 @@ extension Rasterizer {
     var emphasis = style.emphasis
     if environment.renderingReduceMotion { emphasis.remove(.blink) }
     let preferences = environment.accessibilityPreferences
-    let profile = preferences.colorProfile ?? .standard
+    let palette = preferences.accessibilityPalette ?? .standard
     // Semantic ink is readable by default even when it is used over a
     // selected row or a tinted control surface. Preserve authored paints,
     // fades and disabled treatments unless the user requests an override.
@@ -310,15 +310,15 @@ extension Rasterizer {
       && (foregroundColor?.alpha ?? 1) == 1
       && (foregroundColor ?? environment.theme.foreground).accessibilityDisplayColor
         .contrastRatio(to: defaultBackground.accessibilityDisplayColor) < 4.5
-    if preferences.contrast == .increased || profile != .standard || defaultContrast, opacity > 0 {
+    if preferences.contrast == .increased || palette != .standard || defaultContrast, opacity > 0 {
       // The user-selected policy applies to explicit paints and gradients too.
       // Inspect the composed pair, not the unblended authored color token.
       let under = (currentCellBackground ?? environment.theme.background)
         .composited(over: environment.theme.background)
       var background = (backgroundColor ?? under).composited(over: under)
-        .accessibilityMapped(profile).accessibilityDisplayColor
+        .accessibilityMapped(palette).accessibilityDisplayColor
       var foreground = (foregroundColor ?? environment.theme.foreground)
-        .composited(over: background).accessibilityMapped(profile)
+        .composited(over: background).accessibilityMapped(palette)
       if environment.isEnabled {
         let target = preferences.contrast == .increased ? 7.0 : 4.5
         if max(Color.black.contrastRatio(to: background), Color.white.contrastRatio(to: background))
@@ -335,7 +335,7 @@ extension Rasterizer {
         emphasis.remove(.faint)
       }
       foregroundColor = foreground.converted(to: .sRGB, gamutMapping: .clip)
-      if preferences.contrast == .increased || profile != .standard {
+      if preferences.contrast == .increased || palette != .standard {
         backgroundColor = background.converted(to: .sRGB, gamutMapping: .clip)
       }
     }
@@ -345,10 +345,10 @@ extension Rasterizer {
         line.color = line.color.map(removingTransparency)
       }
       guard let color = line.color,
-        preferences.contrast == .increased || profile != .standard, opacity > 0
+        preferences.contrast == .increased || palette != .standard, opacity > 0
       else { return line }
       let background = backgroundColor ?? environment.theme.background
-      let mapped = color.composited(over: background).accessibilityMapped(profile)
+      let mapped = color.composited(over: background).accessibilityMapped(palette)
       line.color =
         environment.isEnabled
         ? mapped.accessibilityContrasting(with: background, target: 3)
@@ -397,11 +397,11 @@ extension Rasterizer {
     var authored = resolvedAuthoredColorMode(
       from: style, environment: environment, bounds: bounds, depth: depth)
     guard depth == 0 else { return authored }
-    let profile = environment.accessibilityPreferences.colorProfile ?? .standard
+    let palette = environment.accessibilityPreferences.accessibilityPalette ?? .standard
     if environment.accessibilityPreferences.reduceTransparency == true && environment.isEnabled {
       authored = applyingReducedTransparency(to: authored)
     }
-    return profile == .standard ? authored : applyingColorProfile(profile, to: authored)
+    return palette == .standard ? authored : applyingAccessibilityPalette(palette, to: authored)
   }
 
   /// Depth counts only semantic/chrome alias resolution, where cycles can
@@ -517,9 +517,9 @@ extension Rasterizer {
     case .opaque(let inner):
       return resolveColor(from: inner, bounds: bounds, sampleX: sampleX, sampleY: sampleY)
         .map(removingTransparency)
-    case .accessibility(let inner, let profile):
+    case .accessibility(let inner, let palette):
       return resolveColor(from: inner, bounds: bounds, sampleX: sampleX, sampleY: sampleY)?
-        .accessibilityMapped(profile)
+        .accessibilityMapped(palette)
     case .constant(let color):
       return color
     case .sampled(let gradient):
@@ -628,8 +628,8 @@ extension Rasterizer {
     switch mode {
     case .opaque(let inner):
       return .opaque(applyingOpacity(amount, to: inner))
-    case .accessibility(let inner, let profile):
-      return .accessibility(applyingOpacity(amount, to: inner), profile)
+    case .accessibility(let inner, let palette):
+      return .accessibility(applyingOpacity(amount, to: inner), palette)
     case .constant(let color):
       return .constant(color?.opacity(amount))
     case .sampled(let gradient):
@@ -681,22 +681,22 @@ extension Rasterizer {
     }
   }
 
-  private func applyingColorProfile(
-    _ profile: AccessibilityColorProfile, to mode: ResolvedShapeColorMode
+  private func applyingAccessibilityPalette(
+    _ palette: AccessibilityPalette, to mode: ResolvedShapeColorMode
   ) -> ResolvedShapeColorMode {
     switch mode {
     case .constant(let color):
-      return .constant(color?.accessibilityMapped(profile))
+      return .constant(color?.accessibilityMapped(palette))
     case .tile(let tile):
       // Keep the tile at the outer level so its redundant glyph pattern is
       // preserved by the shape painter, including nested/gradient paints.
       return .tile(
         .init(
-          pattern: tile.pattern.mapColors { $0.accessibilityMapped(profile) },
-          foreground: applyingColorProfile(profile, to: tile.foreground),
-          background: tile.background.map { applyingColorProfile(profile, to: $0) }))
+          pattern: tile.pattern.mapColors { $0.accessibilityMapped(palette) },
+          foreground: applyingAccessibilityPalette(palette, to: tile.foreground),
+          background: tile.background.map { applyingAccessibilityPalette(palette, to: $0) }))
     case .sampled, .sampledRadial, .sampledAngular, .sampledMesh, .accessibility, .opaque:
-      return .accessibility(mode, profile)
+      return .accessibility(mode, palette)
     }
   }
 
@@ -734,16 +734,16 @@ extension Rasterizer {
       style.backgroundColor = style.backgroundColor.map(removingTransparency)
     }
     let preferences = environment.accessibilityPreferences
-    let profile = preferences.colorProfile ?? .standard
-    guard preferences.contrast == .increased || profile != .standard,
+    let palette = preferences.accessibilityPalette ?? .standard
+    guard preferences.contrast == .increased || palette != .standard,
       (style.foregroundColor?.alpha ?? 1) > 0
     else { return style }
     let under = (currentBackground ?? environment.theme.background)
       .composited(over: environment.theme.background)
     var background = (style.backgroundColor ?? under).composited(over: under)
-      .accessibilityMapped(profile).accessibilityDisplayColor
+      .accessibilityMapped(palette).accessibilityDisplayColor
     var foreground = (style.foregroundColor ?? environment.theme.foreground)
-      .composited(over: background).accessibilityMapped(profile)
+      .composited(over: background).accessibilityMapped(palette)
     if environment.isEnabled {
       if max(Color.black.contrastRatio(to: background), Color.white.contrastRatio(to: background))
         < target

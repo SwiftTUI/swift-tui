@@ -1102,7 +1102,7 @@ separate placements of the same content slot. No layout wrapper is inserted,
 and authored text and control roles remain intact.
 
 Accessibility preferences use the inert `AccessibilityPreferences` and
-`AccessibilityColorProfile` vocabulary in `SwiftTUIPrimitives/Styling`.
+`AccessibilityPalette` vocabulary in `SwiftTUIPrimitives/Styling`.
 The members of `EnvironmentValues` in `HostPreferenceEnvironmentKeys.swift`
 expose effective choices to views and style snapshots; the runtime captures host choices with geometry and applies explicit session
 overrides before resolution. `RuntimeRootEnvironmentSignature` includes all

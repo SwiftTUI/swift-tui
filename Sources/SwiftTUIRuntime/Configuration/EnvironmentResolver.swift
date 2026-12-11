@@ -111,8 +111,8 @@ extension RuntimeConfiguration {
       contrast: preference(.increaseContrast).map { $0 ? .increased : .standard },
       differentiateWithoutColor: preference(.differentiateWithoutColor),
       reduceTransparency: preference(.reduceTransparency),
-      colorProfile: environment[.colorProfile].flatMap(
-        AccessibilityColorProfile.init(rawValue:)))
+      accessibilityPalette: environment[.accessibilityPalette].flatMap(
+        AccessibilityPalette.init(rawValue:)))
     configuration.companion =
       environment[.companion].flatMap(CompanionMode.init(rawValue:)) ?? .auto
     configuration.companionPort = port(.companionPort)

@@ -322,7 +322,7 @@ extension TerminalCapabilityProfile {
   ///   - `.always`: forces `colorLevel` to at least `.ansi16` even when
   ///     the detected profile disables color, such as for a non-TTY output.
   ///   - `.auto`: preserves the detected level, except explicit accessibility
-  ///     contrast/color-profile requests on ANSI palettes use terminal-default
+  ///     contrast and palette requests on ANSI palettes use terminal-default
   ///     text colors while retaining emphasis. `.always` opts into approximation.
   /// - `RuntimeConfiguration.glyphs`:
   ///   - `.ascii`: forces `glyphLevel = .ascii`.
@@ -348,7 +348,7 @@ extension TerminalCapabilityProfile {
       let preferences = configuration.accessibilityPreferences
       if result.colorLevel == .ansi16 || result.colorLevel == .ansi256,
         preferences.contrast == .increased
-          || (preferences.colorProfile ?? .standard) != .standard
+          || (preferences.accessibilityPalette ?? .standard) != .standard
       {
         // An ANSI palette may be user-redefined; quantization cannot promise
         // the requested numerical pairs. Use the terminal's own text colors,
