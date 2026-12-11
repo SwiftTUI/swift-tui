@@ -87,8 +87,8 @@ struct ImperativeAuthoringContextPreservationTests {
   /// The deliberate seed-fallback shapes below fire the gate-on
   /// `state-seed-fallback` soundness oracle by design: suppress its trace
   /// AND restore its counter afterward, per the oracle-reduction convention —
-  /// a parallel stress test's `SoundnessGuard` window must not observe this
-  /// suite's deliberate growth.
+  /// a parallel stress test's `FailOnSoundnessViolationGrowth` window must not
+  /// observe this suite's deliberate growth.
   private func withSeedFallbackTraceSuppressed<Result>(
     _ body: () throws -> Result
   ) rethrows -> Result {

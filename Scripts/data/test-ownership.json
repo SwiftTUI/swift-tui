@@ -2698,7 +2698,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/SoundnessGuardConcurrencyTests.swift": {
+    "Tests/SwiftTUITests/FailOnSoundnessViolationGrowthConcurrencyTests.swift": {
       "category": "test-support",
       "reason": "Tests shared synchronization, soundness or clock support used by runtime tests."
     },

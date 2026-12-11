@@ -24,3 +24,8 @@ Sources/SwiftTUICore/Commit/CommitPlanner.swift	Sources/SwiftTUICore/Commit/Comm
 Tests/SwiftTUICoreTests/Phase2CommitPlannerTests.swift	Tests/SwiftTUICoreTests/Phase2CommitEffectsBuilderTests.swift	file	internal	all	F6
 Layer A	retained reuse	prose	doc	manual	R1
 Layer B	memo reuse	prose	doc	manual	R1
+Sources/SwiftTUITestSupport/SoundnessGuard.swift	Sources/SwiftTUITestSupport/FailOnSoundnessViolationGrowth.swift	file	internal	all	R6
+Tests/SwiftTUITests/SoundnessGuardConcurrencyTests.swift	Tests/SwiftTUITests/FailOnSoundnessViolationGrowthConcurrencyTests.swift	file	internal	all	R6
+SoundnessGuardConcurrencyTests	FailOnSoundnessViolationGrowthConcurrencyTests	type	internal	all	R6
+SoundnessGuardNestedSuiteTests	FailOnSoundnessViolationGrowthNestedSuiteTests	type	internal	all	R6
+SoundnessGuard	FailOnSoundnessViolationGrowth	prose	doc	all	R6
