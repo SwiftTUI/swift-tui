@@ -10,7 +10,6 @@ import SwiftTUIViews
 // production call sites; keeping them out of `DefaultRenderer.swift` keeps the
 // production rendering surface easier to read.
 extension DefaultRenderer {
-  @MainActor
   package func prepareFrameHeadForCancellationTesting<V: View>(
     _ root: V,
     context: ResolveContext = .init(),
@@ -25,7 +24,6 @@ extension DefaultRenderer {
     )
   }
 
-  @MainActor
   package func abortPreparedFrameHeadForCancellationTesting(
     _ draft: FrameHeadDraft
   ) {
@@ -35,7 +33,6 @@ extension DefaultRenderer {
   /// Abandons a prepared head whose frame reports nothing (cancelled before
   /// its tail): the dispatch-time issues it drained return to the queue for
   /// the next frame.
-  @MainActor
   package func abortPreparedFrameHead(
     _ draft: FrameHeadDraft
   ) {
@@ -43,14 +40,12 @@ extension DefaultRenderer {
     draft.frameTailInput.imperativeRuntimeIssues.requeue()
   }
 
-  @MainActor
   package func renderPreparedFrameTailForCancellationTesting(
     _ draft: FrameHeadDraft
   ) async {
     _ = await frameTailCoordinator.renderFrameTailDraft(draft)
   }
 
-  @MainActor
   package func discardPreparedFrameTailForReconciliationTesting(
     _ draft: FrameHeadDraft,
     decision: CompletedFrameDropDecision
@@ -76,7 +71,6 @@ extension DefaultRenderer {
   /// Runs the production completed-frame resolution for `draft` and reports
   /// whether the stale-baseline guard skipped it (a sibling frame committed
   /// after the head's baseline was captured).
-  @MainActor
   package func resolveCompletedFrameCandidateForTesting(
     _ draft: FrameHeadDraft
   ) async -> Bool {
@@ -94,7 +88,6 @@ extension DefaultRenderer {
     }
   }
 
-  @MainActor
   package func previewCompletedFrameCandidateForTesting(
     _ draft: FrameHeadDraft
   ) async -> CompletedFrameDropDecision {
@@ -108,7 +101,6 @@ extension DefaultRenderer {
     return candidate.dropDecision
   }
 
-  @MainActor
   package func commitCompletedFrameCandidateForTesting(
     _ draft: FrameHeadDraft
   ) async -> CompletedFrameCandidateCommitEffectsComparison {
@@ -127,7 +119,6 @@ extension DefaultRenderer {
     )
   }
 
-  @MainActor
   package func runFrameTailLayoutWorkerJobForCancellationTesting(
     _ operation: @escaping @Sendable () -> Void
   ) async {

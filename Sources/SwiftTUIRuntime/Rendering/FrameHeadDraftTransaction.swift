@@ -41,8 +41,8 @@ package final class FrameCommitSequence {
 }
 
 /// Run of consecutive completed frames dropped visual-only. One instance per
-/// renderer (a reference box shared by every copy of the renderer struct);
-/// feeds the forward-progress guard in ``CompletedFramePolicy/decide``.
+/// renderer; feeds the forward-progress guard in
+/// ``CompletedFramePolicy/decide``.
 @MainActor
 final class VisualOnlyDropRunCounter {
   private(set) var count = 0

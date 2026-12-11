@@ -2,7 +2,6 @@ import SwiftTUICore
 import SwiftTUIViews
 
 extension DefaultRenderer {
-  @MainActor
   func makeCompletedFrameCandidate(
     draft: FrameHeadDraft,
     tailOutput: AsyncFrameTailDraftOutput,
@@ -66,7 +65,6 @@ extension DefaultRenderer {
     )
   }
 
-  @MainActor
   func resolveCompletedFrameCandidate(
     draft: FrameHeadDraft,
     tailOutput: AsyncFrameTailDraftOutput,
@@ -115,7 +113,6 @@ extension DefaultRenderer {
     return .committed(artifacts, candidate.dropDecision)
   }
 
-  @MainActor
   func commitCompletedFrameCandidate(
     _ candidate: CompletedFrameCandidate
   ) -> FrameArtifacts {
@@ -165,7 +162,6 @@ extension DefaultRenderer {
   /// `finalizeFrame` DEBUG-asserts the previewed lifecycle plan against a
   /// recompute (F61). The one-shot/sync path passes no preview and plans
   /// here as before.
-  @MainActor
   func commitFrameEffects(
     draft: FrameHeadDraft,
     canonicalResolved: ResolvedNode,
@@ -223,7 +219,6 @@ extension DefaultRenderer {
     )
   }
 
-  @MainActor
   func publishCommittedFrame(
     _ artifacts: FrameArtifacts,
     draft: FrameHeadDraft,
@@ -248,7 +243,6 @@ extension DefaultRenderer {
     storeCommittedPresentationPortalState()
   }
 
-  @MainActor
   func commitFrameHeadDraftEffects(
     _ draft: FrameHeadDraft
   ) -> RuntimeRegistrationDiagnostics {
@@ -267,7 +261,6 @@ extension DefaultRenderer {
   /// commit. After this returns the caller must NOT run the frame tail or
   /// present — ``FrameHeadTransaction/commitElided()`` has already advanced
   /// live state.
-  @MainActor
   func commitElidedFrame(draft: FrameHeadDraft) {
     draft.transaction.measureElidedCommit {
       draft.transaction.materializePreparedState()
@@ -279,7 +272,6 @@ extension DefaultRenderer {
     draft.frameTailInput.imperativeRuntimeIssues.requeue()
   }
 
-  @MainActor
   func previewCompletedFrameCommit(
     draft: FrameHeadDraft,
     tailOutput: AsyncFrameTailDraftOutput,
@@ -309,7 +301,6 @@ extension DefaultRenderer {
     return (commit: planned.commit, lifecyclePlan: planned.lifecyclePlan, duration: duration)
   }
 
-  @MainActor
   func discardCompletedFrameCandidate(
     _ candidate: CompletedFrameCandidate,
     reconciliation: SkippedFrameReconciliation
@@ -320,7 +311,6 @@ extension DefaultRenderer {
     candidate.draft.transaction.discard()
   }
 
-  @MainActor
   func applyWorkerCustomLayoutCacheUpdates(
     _ updates: [WorkerCustomLayoutCacheUpdate]
   ) {
@@ -329,7 +319,6 @@ extension DefaultRenderer {
     }
   }
 
-  @MainActor
   func measurePhase<Value>(
     clock: ContinuousClock?,
     _ operation: () -> Value

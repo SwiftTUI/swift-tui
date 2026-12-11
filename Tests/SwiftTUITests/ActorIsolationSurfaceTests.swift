@@ -88,6 +88,17 @@ struct ActorIsolationSurfaceTests {
     #expect(!artifacts.commitEffects.lifecycle.isEmpty)
   }
 
+  /// The renderer's isolation comes from its type, which also makes it
+  /// `Sendable`: code off the main actor can hold one and call it with `await`.
+  @Test("a renderer can be held off the main actor and renders on it")
+  func rendererIsHeldOffTheMainActor() async {
+    let renderer = DefaultRenderer()
+    let lines = await Task.detached {
+      await renderer.render(Text("Held")).rasterSurface.lines
+    }.value
+    #expect(lines == ["Held"])
+  }
+
   @Test("App and Scene authoring compile on the main actor")
   func appAndSceneAuthoringCompileOnMainActor() throws {
     struct SurfaceApp: App {

@@ -147,7 +147,14 @@ if rg -U -n -P --quiet -- '@MainActor\s+public func resolve<' \
   fail "Resolver.resolve must not be public; render phase IR stays package-only."
 fi
 
-if ! rg -U -n -P --quiet -- '@MainActor\s+public func render<' \
+# The type gives `render` and `renderAsync` their isolation. A member opts out
+# of it with `nonisolated` or `@concurrent`.
+if ! rg -U -n -P --quiet -- '@MainActor\s+public final class DefaultRenderer\s*\{' \
+  Sources/SwiftTUIRuntime/DefaultRenderer.swift; then
+  fail "DefaultRenderer must stay a @MainActor final class."
+fi
+
+if rg -U -n -P --quiet -- '(nonisolated(\(nonsending\))?|@concurrent)(\s+(public|package|nonisolated))*\s+func render' \
   Sources/SwiftTUIRuntime/DefaultRenderer.swift; then
   fail "DefaultRenderer.render must stay @MainActor."
 fi

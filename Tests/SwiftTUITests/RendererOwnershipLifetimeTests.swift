@@ -70,6 +70,7 @@ struct RendererOwnershipLifetimeTests {
   func rendererHoldersShareFrameState() {
     let first = DefaultRenderer()
     let second = first
+    #expect(first === second)
     let context = ResolveContext(identity: testIdentity("SharedRenderer"))
     let proposal = ProposedSize(width: 20, height: 2)
 
@@ -96,6 +97,7 @@ struct RendererOwnershipLifetimeTests {
   func rendererIsReleasedAfterEachPath(path: RendererOwnershipPath) async {
     let probe = RendererOwnershipProbe()
     await renderOneFrame(path, probe)
+    #expect(probe.renderer == nil)
     #expect(probe.frameTail == nil)
     #expect(probe.animationController == nil)
     #expect(probe.graph == nil)
@@ -116,6 +118,7 @@ struct RendererOwnershipLifetimeTests {
       probe, root: root, surface: surface, scheduler: scheduler, state: state,
       focusTracker: focusTracker)
     #expect(exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
+    #expect(probe.renderer == nil)
     #expect(probe.frameTail == nil)
     #expect(probe.animationController == nil)
     #expect(probe.graph == nil)
@@ -244,12 +247,14 @@ enum RendererOwnershipPath: CaseIterable {
 
 @MainActor
 private final class RendererOwnershipProbe {
+  weak var renderer: DefaultRenderer?
   weak var graph: ViewGraph?
   weak var frameTail: FrameTailRenderer?
   weak var animationController: AnimationController?
   weak var owner: SwiftTUICore.ViewNode?
 
   func record(_ renderer: DefaultRenderer) {
+    self.renderer = renderer
     graph = renderer.viewGraph
     frameTail = renderer.frameTailRenderer
     animationController = renderer.internalAnimationController

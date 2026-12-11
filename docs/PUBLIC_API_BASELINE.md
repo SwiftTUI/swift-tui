@@ -54,7 +54,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `AppLaunchError` — enum — 3 members
 - `ClipboardWritingPresentationSurface` — protocol — 1 member
 - `ConditionalScene` — struct — 5 members
-- `DefaultRenderer` — struct — 3 members
+- `DefaultRenderer` — class — 3 members
 - `EmptyScene` — struct — 3 members
 - `ExitKeyBindings` — struct — 5 members
 - `FrameDiagnosticRecord` — struct — 87 members
