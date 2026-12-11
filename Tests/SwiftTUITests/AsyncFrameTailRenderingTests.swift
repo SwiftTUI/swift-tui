@@ -1588,7 +1588,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(result.finalState == 3)
-    #expect((3...4).contains(result.renderedFrames))
+    #expect((3...4).contains(result.acquiredFrames))
     let value1Index = terminal.frames.firstIndex { $0.contains("value 1") }
     let value2Index = terminal.frames.firstIndex { $0.contains("value 2") }
     let value3Index = terminal.frames.firstIndex { $0.contains("value 3") }
@@ -1704,7 +1704,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(result.finalState == 2)
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(terminal.frames.contains { $0.contains("value 1") } == false)
     #expect(terminal.frames.last?.contains("value 2") == true)
 
@@ -1868,7 +1868,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(result.finalState == 2)
-    #expect(result.renderedFrames == 3)
+    #expect(result.acquiredFrames == 3)
     #expect(runLoop.cancelledRenderCount == 0)
     let value1Index = terminal.frames.firstIndex { $0.contains("value 1") }
     let value2Index = terminal.frames.firstIndex { $0.contains("value 2") }

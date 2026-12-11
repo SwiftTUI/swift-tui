@@ -291,7 +291,7 @@ final class SceneRuntime {
 
     return RunLoopResult(
       finalState: sceneStateStore.state,
-      renderedFrames: 0,
+      acquiredFrames: 0,
       exitReason: .inputEnded
     )
   }

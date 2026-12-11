@@ -1130,7 +1130,7 @@ private final class KeyboardActivationSession {
           pointer: runLoop.pointerPressedIdentity,
           pressed: runLoop.pressedIdentity)
       })
-    session.runTask = Task { try await runLoop.run().renderedFrames }
+    session.runTask = Task { try await runLoop.run().acquiredFrames }
     try await session.settle("the first frame", after: 0)
     return session
   }

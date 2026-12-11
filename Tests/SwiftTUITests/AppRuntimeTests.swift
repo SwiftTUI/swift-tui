@@ -257,7 +257,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames >= 2)
+    #expect(result.acquiredFrames >= 2)
 
     let firstFrame = try #require(terminal.frames.first)
     let lastFrame = try #require(terminal.frames.last)
@@ -285,7 +285,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames >= 2)
+    #expect(result.acquiredFrames >= 2)
 
     let firstFrame = try #require(terminal.frames.first)
     let lastFrame = try #require(terminal.frames.last)
@@ -1090,7 +1090,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames >= 3)
+    #expect(result.acquiredFrames >= 3)
 
     let firstFrame = try #require(terminal.frames.first)
     let sheetFrame = try #require(
@@ -1121,7 +1121,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
 
     let firstFrame = try #require(terminal.frames.first)
     let secondFrame = try #require(terminal.frames.last)
@@ -1150,7 +1150,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames >= 2)
+    #expect(result.acquiredFrames >= 2)
 
     let lastFrame = try #require(terminal.frames.last)
     #expect(lastFrame.contains("Focus: FirstFocus"))
@@ -1175,7 +1175,7 @@ struct AppRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
 
     let lastFrame = try #require(terminal.frames.last)
     #expect(lastFrame.contains("Focus: Geometry/TopRight"))

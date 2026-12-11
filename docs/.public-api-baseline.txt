@@ -3124,10 +3124,10 @@ SwiftTUIRuntime.RunLoopExitReason.signal(_:)
 SwiftTUIRuntime.RunLoopExitReason.signal(_:)
 SwiftTUIRuntime.RunLoopExitReason.userExit(_:)
 SwiftTUIRuntime.RunLoopResult
+SwiftTUIRuntime.RunLoopResult.acquiredFrames
 SwiftTUIRuntime.RunLoopResult.exitReason
 SwiftTUIRuntime.RunLoopResult.finalState
-SwiftTUIRuntime.RunLoopResult.init(finalState:renderedFrames:exitReason:)
-SwiftTUIRuntime.RunLoopResult.renderedFrames
+SwiftTUIRuntime.RunLoopResult.init(finalState:acquiredFrames:exitReason:)
 SwiftTUIRuntime.RuntimeConfiguration
 SwiftTUIRuntime.RuntimeConfiguration.Builder
 SwiftTUIRuntime.RuntimeConfiguration.Builder.accessibilityPreferences(_:)

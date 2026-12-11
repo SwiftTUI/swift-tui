@@ -218,7 +218,7 @@ struct AdversarialSetBDiagnosticsTests {
       inputReader: SetBScriptedTerminalInput(events: [.key(exitKey)]),
       frameSink: runnerSink)
     #expect(result.exitReason == .userExit(exitKey), "\(result.exitReason)")
-    #expect(result.renderedFrames >= 1)
+    #expect(result.acquiredFrames >= 1)
     #expect(profilingSink.committedFrames >= 1)
     do {
       #expect(runnerSink.committedFrames >= 1)

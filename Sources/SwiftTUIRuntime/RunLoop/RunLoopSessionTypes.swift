@@ -43,16 +43,20 @@ public enum RunLoopExitReason: Equatable, Sendable {
 /// Final summary data produced by a completed ``RunLoop`` session.
 public struct RunLoopResult<State: Equatable & Sendable>: Equatable, Sendable {
   public var finalState: State
-  public var renderedFrames: Int
+  /// The frames that the session acquired and finished.
+  ///
+  /// An elided frame is in the count, although it presents nothing. An
+  /// acquisition that was skipped is not.
+  public var acquiredFrames: Int
   public var exitReason: RunLoopExitReason
 
   public init(
     finalState: State,
-    renderedFrames: Int,
+    acquiredFrames: Int,
     exitReason: RunLoopExitReason
   ) {
     self.finalState = finalState
-    self.renderedFrames = renderedFrames
+    self.acquiredFrames = acquiredFrames
     self.exitReason = exitReason
   }
 }

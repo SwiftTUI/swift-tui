@@ -146,7 +146,7 @@ struct PerTickPresentCadenceTests {
     #expect(acquired == committed)
     #expect(committed >= distinctTickValues(in: harness.terminal.frames).count)
     #expect(harness.runLoop.cancelledRenderCount == 0)
-    #expect(result.renderedFrames == committed)
+    #expect(result.acquiredFrames == committed)
   }
 
   @MainActor

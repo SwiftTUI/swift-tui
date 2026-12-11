@@ -51,7 +51,7 @@ struct AdversarialSetBExitTests {
     #expect(recorder.requests == [.userExit(exitKey)])
     #expect(recorder.quitTaps == 0)
     #expect(!recorder.quitAccepted)
-    #expect(result.renderedFrames == 1)
+    #expect(result.acquiredFrames == 1)
     #expect(surface.frames.count == 1)
     #expect(!runLoop.hasPendingProgrammaticTermination)
     #expect(!runLoop.isSessionActive)
@@ -93,7 +93,7 @@ struct AdversarialSetBExitTests {
     #expect(recorder.quitAccepted)
     #expect(recorder.requests == [.userExit(exitKey), .programmatic])
     #expect(result.exitReason == .programmatic)
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(surface.frames.count == 2)
     #expect(!runLoop.hasPendingProgrammaticTermination)
   }
@@ -165,10 +165,10 @@ struct AdversarialSetBExitTests {
     let bound = type(of: runLoop).maxFramesPerDrainPass
     #expect(result.exitReason == .userExit(exitKey))
     #expect(result.finalState == 1)
-    #expect(result.renderedFrames >= 3)
-    #expect(result.renderedFrames <= 1 + bound)
+    #expect(result.acquiredFrames >= 3)
+    #expect(result.acquiredFrames <= 1 + bound)
     #expect(recorder.chainWrites <= bound)
-    #expect(surface.frames.count == result.renderedFrames)
+    #expect(surface.frames.count == result.acquiredFrames)
     #expect(surface.frames.last?.contains("value 1") == true)
     #expect(!runLoop.isSessionActive)
   }
@@ -322,7 +322,7 @@ struct AdversarialSetBExitTests {
     #expect(result.exitReason == .inputEnded)
     #expect(recorder.requests == [.inputEnded])
     #expect(result.finalState == 9)
-    #expect(result.renderedFrames == surface.frames.count)
+    #expect(result.acquiredFrames == surface.frames.count)
     #expect(surface.rawModeEvents == ["enable", "disable"])
     #expect(!runLoop.isSessionActive)
     #expect(runLoop.lifecycleCoordinator.activeTaskCount == 0)
@@ -361,15 +361,15 @@ struct AdversarialSetBExitTests {
         // single-acquisition flush.
         #expect(result.exitReason == .signal("SIGINT"))
         #expect(recorder.requests == [.signal("SIGTERM"), .signal("SIGINT")])
-        #expect(result.renderedFrames == 2)
+        #expect(result.acquiredFrames == 2)
       } else {
         // The first accepted signal exits; the queued second signal is never
         // dispatched.
         #expect(result.exitReason == .signal("SIGTERM"))
         #expect(recorder.requests == [.signal("SIGTERM")])
-        #expect(result.renderedFrames == 1)
+        #expect(result.acquiredFrames == 1)
       }
-      #expect(surface.frames.count == result.renderedFrames, "cancelFirst=\(cancelFirst)")
+      #expect(surface.frames.count == result.acquiredFrames, "cancelFirst=\(cancelFirst)")
       #expect(!runLoop.isSessionActive, "cancelFirst=\(cancelFirst)")
     }
   }
@@ -408,7 +408,7 @@ struct AdversarialSetBExitTests {
     // lands during that presentation is unrelated late work and stays undrained.
     #expect(result.exitReason == .userExit(exitKey))
     #expect(sink.fired)
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(surface.frames.count == 2)
     #expect(surface.frameSizes == [SetBTerminalHost.initialSize, SetBTerminalHost.initialSize])
     #expect(surface.frames.last?.contains("value 1") == true)

@@ -16,7 +16,7 @@ extension RunLoop {
     /// acquisition was skipped is not counted: its tail was cancelled or
     /// dropped, and its work goes to a later frame.
     ///
-    /// `RunLoopResult.renderedFrames` reports this count.
+    /// `RunLoopResult.acquiredFrames` reports this count.
     var acquiredFrames = 0
     #if os(Android)
       let directPumpState: AndroidDirectRunLoopPumpState<EventPump>
@@ -43,7 +43,7 @@ extension RunLoop {
   ) -> RunLoopResult<State> {
     RunLoopResult(
       finalState: sceneStateStore.state,
-      renderedFrames: session.acquiredFrames,
+      acquiredFrames: session.acquiredFrames,
       exitReason: exitReason
     )
   }
@@ -86,7 +86,7 @@ extension RunLoop {
       drainPolicy: FrameDrainPolicy(exitReason: exitReason))
     return RunLoopResult(
       finalState: sceneStateStore.state,
-      renderedFrames: session.acquiredFrames,
+      acquiredFrames: session.acquiredFrames,
       exitReason: consumeProgrammaticTerminationRequest() ?? exitReason
     )
   }
@@ -130,7 +130,7 @@ extension RunLoop {
       if let exitReason = session.directPumpState.exitReason {
         return RunLoopResult(
           finalState: sceneStateStore.state,
-          renderedFrames: session.directPumpState.acquiredFrames,
+          acquiredFrames: session.directPumpState.acquiredFrames,
           exitReason: exitReason
         )
       }
@@ -218,7 +218,7 @@ extension RunLoop {
       }
       return RunLoopResult(
         finalState: sceneStateStore.state,
-        renderedFrames: session.acquiredFrames,
+        acquiredFrames: session.acquiredFrames,
         exitReason: consumeProgrammaticTerminationRequest() ?? effectiveExit
       )
     }

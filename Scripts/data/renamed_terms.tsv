@@ -182,7 +182,7 @@ reset	clearBindings	member	internal	manual	I16
 PairingKey	RouteKey	type	internal	all	I15
 pairingKey	key	member	internal	all	I15
 pairsIgnoringOwner	key	member	internal	all	I15
-renderedFrames	acquiredFrames	member	internal	manual	I6
+renderedFrames	acquiredFrames	member	public	path:swift-tui/Sources/**,swift-tui/Platforms/**,swift-tui/Tests/SwiftTUIAnimatedImageTests/**,swift-tui/docs/**,swift-tui/Contracts/**,swift-tui-examples/**,org/docs/**,org/audio-course/**	I6
 LocalActionRegistry	ActionRegistry	type	internal	all	I2
 LocalKeyHandlerRegistry	KeyHandlerRegistry	type	internal	all	I2
 LocalLifecycleRegistry	LifecycleRegistry	type	internal	all	I2

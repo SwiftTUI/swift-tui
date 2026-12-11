@@ -625,10 +625,10 @@ struct AnimationRepeatForeverGrowthTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(
-      result.renderedFrames >= 3,
+      result.acquiredFrames >= 3,
       """
       repeatForever animation should keep producing frames even when \
-      presentation overruns the 33 ms frame interval; renderedFrames=\(result.renderedFrames)
+      presentation overruns the 33 ms frame interval; acquiredFrames=\(result.acquiredFrames)
       """
     )
   }

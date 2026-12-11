@@ -35,7 +35,7 @@
           invocations += 1
           changed.notify()
           await AsyncEvent().wait()
-          return .init(finalState: SceneSessionState(), renderedFrames: 1, exitReason: .inputEnded)
+          return .init(finalState: SceneSessionState(), acquiredFrames: 1, exitReason: .inputEnded)
         })
       let endpoint = runtime.enableCompanion()
       let task = Task {
@@ -141,7 +141,7 @@
 
           return RunLoopResult(
             finalState: SceneSessionState(),
-            renderedFrames: 1,
+            acquiredFrames: 1,
             exitReason: .inputEnded
           )
         }

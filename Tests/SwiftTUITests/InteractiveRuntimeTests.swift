@@ -1500,7 +1500,7 @@ struct InteractiveRuntimeTests {
     )
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(terminal.presentedSurfaceSizes == [initialSize, resizedSize])
   }
 
@@ -1550,7 +1550,7 @@ struct InteractiveRuntimeTests {
     let secondFrame = try #require(terminal.frames.last)
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(terminal.presentedSurfaceSizes == [initialSize, resizedSize])
     #expect(firstFrame.contains("▾") == false)
     #expect(secondFrame.contains("▾"))
@@ -1615,7 +1615,7 @@ struct InteractiveRuntimeTests {
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
     #expect(dismissalFrame.kind == .frameCommitted)
-    #expect(result.renderedFrames >= 2)
+    #expect(result.acquiredFrames >= 2)
     #expect(firstFrame.contains("Action performed"))
     #expect(!lastFrame.contains("Action performed"))
   }
@@ -1717,7 +1717,7 @@ struct InteractiveRuntimeTests {
     let lastFrame = try #require(terminal.frames.last)
 
     #expect(result.exitReason == .signal("SIGTERM"))
-    #expect(result.renderedFrames == 2)
+    #expect(result.acquiredFrames == 2)
     #expect(!firstFrame.contains("Imperative alert"))
     #expect(lastFrame.contains("Imperative alert"))
   }
@@ -4540,7 +4540,7 @@ struct InteractiveRuntimeTests {
       viewBuilder: { view }
     )
 
-    #expect(result.renderedFrames == 1)
+    #expect(result.acquiredFrames == 1)
     #expect(box.buttonTaps == 0)
   }
 
@@ -4610,7 +4610,7 @@ struct InteractiveRuntimeTests {
     )
 
     #expect(result.exitReason == .inputEnded)
-    #expect(result.renderedFrames <= 6)
+    #expect(result.acquiredFrames <= 6)
     #expect(box.position.y == 20)
   }
 
@@ -4680,7 +4680,7 @@ struct InteractiveRuntimeTests {
     )
 
     #expect(result.exitReason == .inputEnded)
-    #expect(result.renderedFrames <= 6)
+    #expect(result.acquiredFrames <= 6)
     #expect(box.position.y == 20)
   }
 

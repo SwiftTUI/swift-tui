@@ -77,7 +77,7 @@
           armedWhenSessionRan.withLock { $0 = reader.isArmed }
           return RunLoopResult(
             finalState: SceneSessionState(),
-            renderedFrames: 0,
+            acquiredFrames: 0,
             exitReason: .inputEnded
           )
         }
@@ -112,7 +112,7 @@
           sessionRan.withLock { $0 = true }
           return RunLoopResult(
             finalState: SceneSessionState(),
-            renderedFrames: 0,
+            acquiredFrames: 0,
             exitReason: .inputEnded
           )
         }

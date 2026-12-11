@@ -326,7 +326,7 @@ The graph's frame ID is a different number again; see **Frame ID**.
 - **Acquired frames** — `acquiredFrames` counts the frames that a session
   acquired and finished. An elided frame is in the count, although it presents
   nothing. A skipped acquisition is not. Frame diagnostics use the count as the
-  frame number, and `RunLoopResult.renderedFrames` reports it to the caller of
+  frame number, and `RunLoopResult.acquiredFrames` reports it to the caller of
   `run()`.
 - **Scene state store** — `SceneStateStore` holds the one state value that a
   scene's run loop passes to its content builder and its key handler. A change
