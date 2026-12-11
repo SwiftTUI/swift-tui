@@ -19,11 +19,11 @@ struct RuntimeRegistryLifecycleParameterizedTests {
     let replaced = RouteID(identity: original.identity, ownerNodeID: .init(rawValue: 2))
     let nested = RouteID(identity: testIdentity("a", "b"))
     #expect(original != replaced)
-    #expect(original.pairsIgnoringOwner(with: replaced))
+    #expect(original.key == replaced.key)
     var builder = RuntimeRegistrationFingerprintBuilder()
-    for route in [original, replaced, nested] { builder.add(.pointer, .route(route.pairingKey)) }
+    for route in [original, replaced, nested] { builder.add(.pointer, .route(route.key)) }
     #expect(builder.fingerprint.count == 2)
-    #expect(builder.fingerprint[.init(family: .pointer, subject: .route(original.pairingKey))] == 2)
+    #expect(builder.fingerprint[.init(family: .pointer, subject: .route(original.key))] == 2)
   }
 
   private func populatedSet(

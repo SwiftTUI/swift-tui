@@ -124,7 +124,7 @@ struct AdversarialSetDScrollEdgeModeTests {
     let (h, offset) = try appendLog("134", start: 20, at: 14)
     defer { h.shutdown() }
     let scroll = try #require(
-      h.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity, "no scroll route")
+      h.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity, "no scroll route")
     try h.focus(scroll)
     try h.keys([.character("a"), .end])
     #expect(h.frame.contains("l20"), "\(h.frame)")
@@ -182,7 +182,7 @@ struct AdversarialSetDScrollEdgeModeTests {
       SetDVariableLazy(offset: offset)
     }
     defer { h.shutdown() }
-    let scroll = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let scroll = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try h.focus(scroll)
     try h.keys([.end, .home])
     #expect(offset.value.y == 0, "\(offset.value)")
@@ -198,7 +198,7 @@ struct AdversarialSetDScrollEdgeModeTests {
     defer { h.shutdown() }
     offset.value = .init(x: 0, y: 30)
     try h.renderRoot()
-    let scroll = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let scroll = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try h.focus(scroll)
     try h.keys([.home, .end])
     #expect(h.frame.contains("a119"), "\(h.frame)")
@@ -218,7 +218,7 @@ struct AdversarialSetDScrollEdgeModeTests {
       .fullScreenCover(isPresented: cover.binding) { Button("cover action") {} }
     }
     defer { h.shutdown() }
-    let scroll = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let scroll = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try h.focus(scroll)
     cover.presented = true
     try h.renderRoot()
@@ -253,7 +253,7 @@ struct AdversarialSetDScrollEdgeModeTests {
       .scrollIndicators(.hidden)
     }
     defer { h.shutdown() }
-    let routes = h.runLoop.latestSemanticSnapshot.scrollRoutes
+    let routes = h.runLoop.routingSemanticSnapshot.scrollRoutes
     try #require(routes.count == 2, "\(routes.map(\.identity))")
     let innerRoute = try #require(
       routes.min { $0.viewportRect.size.height < $1.viewportRect.size.height })

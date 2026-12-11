@@ -20,9 +20,9 @@ import Testing
     var frames = 0
     func render() async throws {
       if asyncDriver {
-        try await loop.renderPendingFramesAsync(renderedFrames: &frames)
+        try await loop.renderPendingFramesAsync(acquiredFrames: &frames)
       } else {
-        try loop.renderPendingFrames(renderedFrames: &frames)
+        try loop.renderPendingFramesSync(acquiredFrames: &frames)
       }
     }
     loop.scheduler.requestSignal(named: "SIGWINCH")
@@ -34,7 +34,7 @@ import Testing
     loop.scheduler.requestSignal(named: "SIGWINCH")
     try await render()
     let previousSave = try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Save" })
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
     // Browser text-spacing overrides can arrive after the grid resize.
     // This same-grid change must reflow before a subsequent focus request.
     host.paragraphSpacing = 2
@@ -42,13 +42,13 @@ import Testing
     loop.scheduler.requestSignal(named: "SIGWINCH")
     try await render()
     let node = try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Save" })
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
     #expect(node.rect.origin.y == previousSave.rect.origin.y + 2)
     let target = try #require(node.actionTarget)
     #expect(loop.handleAccessibilityAction(.init(target: target, action: .focus)) == .accepted)
     try await render()
     let focused = try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Save" })
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
     let frame = try #require(host.frames.last).raster.lines.joined(separator: "\n")
     #expect(focused.rect.origin.y >= 0)
     #expect(focused.rect.origin.y + focused.rect.size.height <= 16)
@@ -75,7 +75,7 @@ import Testing
       host.paragraphSpacing = spacing
       host.revision += 1
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       let frame = try #require(host.frames.last)
       #expect(frame.hostGeometryStamp?.revision.rawValue == host.revision)
       let paragraphs = frame.semantics.paragraphs
@@ -101,8 +101,8 @@ import Testing
     }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try loop.renderPendingFrames(renderedFrames: &rendered)
-    let regions = loop.latestSemanticSnapshot.focusRegions
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
+    let regions = loop.routingSemanticSnapshot.focusRegions
     try #require(regions.count == 3)
     _ = loop.handle(.input(.key(KeyPress(.tab, modifiers: []))))
     #expect(loop.pendingFocusTraversal?.landedIdentity == regions[1].identity)
@@ -111,7 +111,7 @@ import Testing
     cancel.hostGeometryStamp = .init(session: 7, revision: 1)
     _ = loop.handle(.input(.mouse(cancel)))
     #expect(loop.pendingFocusTraversal?.landedIdentity == regions[1].identity)
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     #expect(loop.focusTracker.currentFocusIdentity == regions[2].identity)
   }
 
@@ -131,9 +131,9 @@ import Testing
     }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     let region = try #require(
-      loop.latestSemanticSnapshot.interactionRegions.max { $0.hitTestOrder < $1.hitTestOrder })
+      loop.routingSemanticSnapshot.interactionRegions.max { $0.hitTestOrder < $1.hitTestOrder })
     let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
     func send(_ kind: MouseEvent.Kind) {
       var event = MouseEvent(kind: kind, location: point)
@@ -150,7 +150,7 @@ import Testing
     send(.up(.primary))
     #expect(activations == 0)
     #expect(dragEnds == 0)
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     send(.down(.primary))
     send(.up(.primary))
     #expect(activations == 1)
@@ -170,7 +170,7 @@ import Testing
     for preference in [false, true, false] {
       host.reduceMotion = preference
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       #expect(
         host.frames.last?.raster.lines.joined().contains(preference ? "Reduced" : "Normal") == true)
       let style = TerminalRenderStyle(appearance: .fallback, reduceMotion: preference)
@@ -201,9 +201,9 @@ import Testing
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
     if asynchronous {
-      try await loop.renderPendingFramesAsync(renderedFrames: &rendered)
+      try await loop.renderPendingFramesAsync(acquiredFrames: &rendered)
     } else {
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
     let first = try #require(host.frames.first)
     #expect(first.hostGeometryStamp == .init(session: 7, revision: 1))
@@ -214,9 +214,9 @@ import Testing
     host.size = .init(width: 24, height: 6)
     loop.scheduler.requestSignal(named: "SIGWINCH")
     if asynchronous {
-      try await loop.renderPendingFramesAsync(renderedFrames: &rendered)
+      try await loop.renderPendingFramesAsync(acquiredFrames: &rendered)
     } else {
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
     let last = try #require(host.frames.last)
     #expect(last.hostGeometryStamp == .init(session: 7, revision: 2))
@@ -234,11 +234,11 @@ import Testing
     ) { _, _ in Text("Unchanged") }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try await loop.renderPendingFramesAsync(renderedFrames: &rendered)
+    try await loop.renderPendingFramesAsync(acquiredFrames: &rendered)
     host.revision = 2
     host.pitch = .init(width: 12, height: 24)
     loop.scheduler.requestSignal(named: "SIGWINCH")
-    try await loop.renderPendingFramesAsync(renderedFrames: &rendered)
+    try await loop.renderPendingFramesAsync(acquiredFrames: &rendered)
     #expect(host.frames.count == 2)
     let last = try #require(host.frames.last)
     #expect(last.hostGeometryStamp?.revision == 2)
@@ -258,8 +258,8 @@ import Testing
     ) { _, _ in Button("Activate") { activations += 1 } }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try loop.renderPendingFrames(renderedFrames: &rendered)
-    let region = try #require(loop.latestSemanticSnapshot.interactionRegions.first)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
+    let region = try #require(loop.routingSemanticSnapshot.interactionRegions.first)
     let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
     func mouse(_ kind: MouseEvent.Kind, _ revision: UInt64, session: UInt64 = 7) -> MouseEvent {
       var event = MouseEvent(kind: kind, location: point)
@@ -273,7 +273,7 @@ import Testing
     #expect(!loop.pointerInteraction.isRouting)
     #expect(!loop.acceptsHostPointer(mouse(.down(.primary), 2)))
     loop.scheduler.requestSignal(named: "SIGWINCH")
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     _ = loop.handle(.input(.mouse(mouse(.up(.primary), 2))))
     #expect(activations == 0)
     #expect(!loop.acceptsHostPointer(mouse(.down(.primary), 2, session: 6)))
@@ -296,17 +296,17 @@ import Testing
     ) { _, _ in Button("Activate") {} }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     func request(_ requestID: UInt64) throws {
       _ = loop.handle(
         .input(.accessibility(.init(target: "missing", action: .activate, requestID: requestID))))
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
     func present(revision: UInt64, session: UInt64 = 7) throws -> SemanticHostFrame {
       host.session = session
       host.revision = revision
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       let frame = try #require(host.frames.last)
       #expect(
         frame.hostGeometryStamp
@@ -346,9 +346,9 @@ import Testing
     }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     let target = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first {
+      loop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Name"
       }?.actionTarget)
     func send(_ value: String, session: UInt64, requestID: UInt64) throws {
@@ -356,7 +356,7 @@ import Testing
         target: target, action: .setValue(.text(value)), requestID: requestID)
       request.hostSession = session
       _ = loop.handle(.input(.accessibility(request)))
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
     // Both pages can issue ID 1; an ID-only browser filter cannot disambiguate them.
     host.session = 8
@@ -463,15 +463,15 @@ extension HostGeometryRuntimeTests {
     var rendered = 0
     func render() throws {
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
     func click(origin: InputOrigin, stamp: HostGeometryStamp? = nil) throws {
-      let region = try #require(loop.latestSemanticSnapshot.interactionRegions.first)
+      let region = try #require(loop.routingSemanticSnapshot.interactionRegions.first)
       let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
       for kind in [MouseEvent.Kind.down(.primary), .up(.primary)] {
         var event = MouseEvent(kind: kind, location: point)
         event.hostGeometryStamp = stamp
-        _ = loop.handle(.scopedInput(.init(.mouse(event), origin: origin)))
+        _ = loop.handle(.input(.mouse(event), origin: origin))
       }
     }
     try render()
@@ -515,7 +515,7 @@ extension HostGeometryRuntimeTests {
     for reduced in [false, true, false] {
       host.preferences.reduceTransparency = reduced
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       let frame = try #require(host.frames.last)
       let cell = try #require(frame.raster.cells.flatMap { $0 }.first { $0.character == "X" })
       colors.append(try #require(cell.style?.foregroundColor))
@@ -550,7 +550,7 @@ extension HostGeometryRuntimeTests {
         differentiateWithoutColor: enabled, reduceTransparency: enabled,
         colorProfile: enabled ? .monochrome : .standard)
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       let painted = try #require(host.frames.last).raster.lines.joined(separator: "\n")
       #expect(painted.contains("Motion normal"))
       #expect(painted.contains(enabled ? "Profile monochrome" : "Profile standard"))
@@ -585,7 +585,7 @@ extension HostGeometryRuntimeTests {
     for opaque in [true, false] {
       host.preferences.reduceTransparency = opaque
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
       let text = try #require(host.frames.last).raster.lines.joined(separator: "\n")
       #expect(text.contains("Motion normal") && text.contains("Contrast standard"))
       #expect(text.contains(opaque ? "Style opaque" : "Style clear"))
@@ -639,9 +639,9 @@ extension HostGeometryRuntimeTests {
     }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     let target = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first {
+      loop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Name"
       }?.actionTarget)
     _ = loop.handle(.input(.accessibility(.init(target: target, action: .focus))))
@@ -652,22 +652,22 @@ extension HostGeometryRuntimeTests {
     ]
     let pump = EventPumpBuffer()
     for event in queued {
-      _ = pump.enqueue(.scopedInput(.init(event, origin: .browser, lease: oldLease)))
+      _ = pump.enqueue(.input(event, origin: .browser, lease: oldLease))
     }
     oldLease.retire()
     while pump.hasPendingEvents() {
-      for event in pump.drain() { _ = loop.handle(event.event, arrival: event.arrival) }
+      for event in pump.drain() { _ = loop.handle(event) }
     }
     #expect(text.isEmpty && writes == 0)
     #expect(loop.latestAccessibilityActionResponse == nil)
-    _ = loop.handle(.scopedInput(.init(.key(.init(.character("T"))), origin: .terminal)))
+    _ = loop.handle(.input(.key(.init(.character("T"))), origin: .terminal))
     #expect(text == "T" && writes == 1)
     let lease = InputConnectionLease()
     _ = loop.handle(
-      .scopedInput(
-        .init(
-          .accessibility(.init(target: target, action: .setValue(.text("shared")), requestID: 1)),
-          origin: .browser, lease: lease)))
+      .input(
+
+        .accessibility(.init(target: target, action: .setValue(.text("shared")), requestID: 1)),
+        origin: .browser, lease: lease))
     #expect(text == "shared" && writes == 2)
     #expect(loop.latestAccessibilityActionResponse?.requestID == 1)
     #expect(loop.currentInputOrigin == nil)
@@ -685,13 +685,13 @@ extension HostGeometryRuntimeTests {
     ) { _, _ in Button("Activate") { activations += 1 } }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try loop.renderPendingFrames(renderedFrames: &rendered)
-    let region = try #require(loop.latestSemanticSnapshot.interactionRegions.first)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
+    let region = try #require(loop.routingSemanticSnapshot.interactionRegions.first)
     let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
     func send(_ kind: MouseEvent.Kind, origin: InputOrigin) {
       var event = MouseEvent(kind: kind, location: point)
       if origin == .browser { event.hostGeometryStamp = .init(session: 7, revision: 1) }
-      _ = loop.handle(.scopedInput(.init(.mouse(event), origin: origin)))
+      _ = loop.handle(.input(.mouse(event), origin: origin))
     }
     send(.down(.primary), origin: .browser)
     send(.up(.primary), origin: .terminal)
@@ -723,7 +723,7 @@ extension HostGeometryRuntimeTests {
     var rendered = 0
     func render() throws {
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
     try render()
     let first = try #require(browser.frames.last)
@@ -734,7 +734,7 @@ extension HostGeometryRuntimeTests {
     func browserEvent(_ kind: MouseEvent.Kind, stamp: HostGeometryStamp?) {
       var event = MouseEvent(kind: kind, location: point)
       event.hostGeometryStamp = stamp
-      _ = loop.handle(.scopedInput(.init(.mouse(event), origin: .browser)))
+      _ = loop.handle(.input(.mouse(event), origin: .browser))
     }
     browserEvent(.down(.primary), stamp: first.hostGeometryStamp)
     terminal.size = .init(width: 16, height: 5)

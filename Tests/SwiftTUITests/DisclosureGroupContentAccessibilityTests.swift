@@ -33,7 +33,7 @@ struct DisclosureGroupContentAccessibilityTests {
       }.disclosureGroupStyle(CombiningContentDisclosureStyle())
     }
     defer { harness.shutdown() }
-    let nodes = harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+    let nodes = harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     let combined = try #require(
       nodes.first {
         $0.control?.customActions.contains("Child action") == true
@@ -48,7 +48,7 @@ struct DisclosureGroupContentAccessibilityTests {
         == .accepted)
     #expect(activations == 1)
     var frames = 0
-    try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(activations == 1)
   }
 

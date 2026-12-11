@@ -1642,7 +1642,7 @@ extension FrameworkStressInputRoutingTests {
 
     _ = try harness.focusText("Keyboard row 0")
     let route = try #require(
-      harness.runLoop.latestSemanticSnapshot.scrollRoutes.first {
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first {
         $0.identity == StressInput028Fixture.scrollIdentity
       }
     )

@@ -66,7 +66,7 @@ struct PublicStyleContractTests {
       }
       defer { harness.shutdown() }
       let region = try #require(
-        harness.runLoop.latestSemanticSnapshot.interactionRegions.first {
+        harness.runLoop.routingSemanticSnapshot.interactionRegions.first {
           $0.identity.description.contains("SliderTrack")
         })
       #expect(region.rect.size.width == width)

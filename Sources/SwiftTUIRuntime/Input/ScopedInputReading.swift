@@ -23,28 +23,10 @@ package final class InputAdmission: Sendable {
   deinit { release() }
 }
 
-package struct ScopedInputEvent: Sendable {
-  package var event: InputEvent
-  package let origin: InputOrigin
-  package let lease: InputConnectionLease?
-  package let admission: InputAdmission?
-
-  package init(
-    _ event: InputEvent, origin: InputOrigin, lease: InputConnectionLease? = nil,
-    admission: InputAdmission? = nil
-  ) {
-    self.event = event
-    self.origin = origin
-    self.lease = lease
-    self.admission = admission
-  }
-
-  package var isCurrent: Bool { lease?.isCurrent ?? true }
-}
-
 /// Internal ingress keeps provenance without changing public input payloads.
+/// Each event of the stream is an input with its origin set.
 package protocol ScopedInputReading: TerminalInputReading {
-  func scopedInputEvents() -> AsyncStream<ScopedInputEvent>
+  func scopedInputEvents() -> AsyncStream<RuntimeEvent>
 }
 
 package enum InputDispatchContext {

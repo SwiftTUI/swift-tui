@@ -47,11 +47,11 @@ struct PipelineDriverParityTests {
     #expect(cancellable.rasterSurface == sync.rasterSurface)
   }
 
-  /// Drives one frame through the synchronous `renderPendingFrames` entry
+  /// Drives one frame through the synchronous `renderPendingFramesSync` entry
   /// point and one through the asynchronous `renderPendingFramesAsync` entry
   /// point over equivalent `RunLoop`s. Both entry points delegate to the same
   /// shared per-frame body (ADR-0021); this pins that their observable
-  /// committed result — the frame count and `latestSemanticSnapshot` — stays
+  /// committed result — the frame count and `routingSemanticSnapshot` — stays
   /// identical.
   @Test("Sync and async frame-driver entry points commit equivalent frames")
   func frameDriverEntryPointParity() async throws {
@@ -75,7 +75,7 @@ struct PipelineDriverParityTests {
       syncRunLoop.focusTracker.invalidator = syncRunLoop.scheduler
       syncRunLoop.scheduler.requestInvalidation(of: [syncRoot])
       var syncFrames = 0
-      try syncRunLoop.renderPendingFrames(renderedFrames: &syncFrames)
+      try syncRunLoop.renderPendingFramesSync(acquiredFrames: &syncFrames)
 
       // Asynchronous entry point.
       let asyncRoot = syncRoot
@@ -93,13 +93,13 @@ struct PipelineDriverParityTests {
       asyncRunLoop.focusTracker.invalidator = asyncRunLoop.scheduler
       asyncRunLoop.scheduler.requestInvalidation(of: [asyncRoot])
       var asyncFrames = 0
-      try await asyncRunLoop.renderPendingFramesAsync(renderedFrames: &asyncFrames)
+      try await asyncRunLoop.renderPendingFramesAsync(acquiredFrames: &asyncFrames)
 
       #expect(
         syncFrames == asyncFrames,
         "\(entry.name): sync and async entry points must commit the same frame count")
       #expect(
-        syncRunLoop.latestSemanticSnapshot == asyncRunLoop.latestSemanticSnapshot,
+        syncRunLoop.routingSemanticSnapshot == asyncRunLoop.routingSemanticSnapshot,
         "\(entry.name): sync and async entry points must commit the same semantic snapshot")
     }
   }

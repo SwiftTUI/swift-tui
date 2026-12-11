@@ -55,7 +55,7 @@ final class SetDLiveHarness<Content: View> {
   }
 
   func render() throws {
-    try runLoop.renderPendingFrames(renderedFrames: &rendered)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &rendered)
   }
 
   /// One explicit root frame, for fixture models the graph cannot observe.
@@ -145,7 +145,7 @@ final class SetDLiveHarness<Content: View> {
   }
 
   func accessibilityNode(label: String) -> AccessibilityNode? {
-    runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label }
+    runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label }
   }
 
   func activate(label: String) throws -> AccessibilityActionResult? {

@@ -255,10 +255,10 @@ struct PipelineContractTests {
 
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     #expect(surface.rasterOnlyPresentations == 0)
     #expect(surface.rasterDamagePresentations == 0)
@@ -299,18 +299,18 @@ struct PipelineContractTests {
     stateContainer.invalidator = runLoop.scheduler
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     #expect(focusTracker.currentFocusIdentity == testIdentity("PipelineContractFocus", "Second"))
     #expect(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity)
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity)
         .contains(testIdentity("PipelineContractFocus", "Second")))
 
     stateContainer.replace(with: PipelineContractFocusState(showsSecond: false))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
-    let focusRegionIDs = runLoop.latestSemanticSnapshot.focusRegions.map(\.identity)
+    let focusRegionIDs = runLoop.routingSemanticSnapshot.focusRegions.map(\.identity)
     #expect(focusRegionIDs.contains(testIdentity("PipelineContractFocus", "First")))
     #expect(!focusRegionIDs.contains(testIdentity("PipelineContractFocus", "Second")))
     #expect(focusTracker.currentFocusIdentity == testIdentity("PipelineContractFocus", "First"))

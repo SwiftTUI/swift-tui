@@ -14,7 +14,7 @@ struct NestedScrollExtentTests {
       rootIdentity: testIdentity("NestedScrollExtent"), size: .init(width: 60, height: 40)
     ) { NestedScrollExtentFixture() }
     defer { harness.shutdown() }
-    func routes() -> [ScrollRoute] { harness.runLoop.latestSemanticSnapshot.scrollRoutes }
+    func routes() -> [ScrollRoute] { harness.runLoop.routingSemanticSnapshot.scrollRoutes }
     let outer = try #require(
       routes().max { $0.viewportRect.size.height < $1.viewportRect.size.height })
     let inner = try #require(routes().first { $0.identity != outer.identity })
@@ -75,7 +75,7 @@ struct NestedScrollExtentTests {
       }.frame(width: 30)
     }
     defer { harness.shutdown() }
-    let routes = harness.runLoop.latestSemanticSnapshot.scrollRoutes
+    let routes = harness.runLoop.routingSemanticSnapshot.scrollRoutes
     let outer = try #require(routes.max { $0.viewportRect.size.width < $1.viewportRect.size.width })
     let inner = try #require(routes.first { $0.identity != outer.identity })
     #expect(outer.contentBounds.size.width == 80)
@@ -84,11 +84,12 @@ struct NestedScrollExtentTests {
     for _ in 0..<40 {
       _ = try harness.scrollPointer(at: point, deltaX: 1, deltaY: 0)
       let current = try #require(
-        harness.runLoop.latestSemanticSnapshot.scrollRoutes.first { $0.identity == outer.identity })
+        harness.runLoop.routingSemanticSnapshot.scrollRoutes.first { $0.identity == outer.identity }
+      )
       #expect(current.contentBounds == outer.contentBounds)
     }
     let bottom = try #require(
-      harness.runLoop.latestSemanticSnapshot.scrollRoutes.first { $0.identity == inner.identity })
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first { $0.identity == inner.identity })
     #expect(
       bottom.contentBounds.origin.x + bottom.contentBounds.size.width == bottom.viewportRect.origin
         .x + bottom.viewportRect.size.width)

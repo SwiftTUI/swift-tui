@@ -293,11 +293,11 @@ struct KeyCommandDispatchTests {
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
-    #expect(renderedFrames > 0)
+    #expect(acquiredFrames > 0)
     #expect(surfaceText.contains("picker"))
     #expect(!surfaceText.contains("detail"))
   }
@@ -310,7 +310,7 @@ struct KeyCommandDispatchTests {
     try renderInitial(runLoop)
 
     let rowIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity).first {
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity).first {
         $0.description.contains("ListRow[0]")
       })
     // Focus the row before activating. Hosting-region Panels are no longer focus
@@ -320,13 +320,13 @@ struct KeyCommandDispatchTests {
     #expect(runLoop.focusTracker.currentFocusIdentity == rowIdentity)
 
     _ = runLoop.handle(.input(.key(.return)))
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -341,7 +341,7 @@ struct KeyCommandDispatchTests {
     try renderInitial(runLoop)
 
     let rowIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity).first {
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity).first {
         $0.description.contains("ListRow[0]")
       })
     // Focus the row before activating. Hosting-region Panels are no longer focus
@@ -351,19 +351,19 @@ struct KeyCommandDispatchTests {
     #expect(runLoop.focusTracker.currentFocusIdentity == rowIdentity)
 
     _ = runLoop.handle(.input(.key(.return)))
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
     // Phase 2: a bare command-host Panel is no longer a focus target, so focus
     // clears after the route change (no focusable leaf in the detail subtree).
     // The Ctrl+B command must still fire — via the active/visible-context scope
     // chain, not the focus chain.
     #expect(runLoop.currentFocusScopePath().isEmpty)
-    #expect(!runLoop.latestSemanticSnapshot.activeCommandScopePath.isEmpty)
+    #expect(!runLoop.routingSemanticSnapshot.activeCommandScopePath.isEmpty)
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -378,27 +378,27 @@ struct KeyCommandDispatchTests {
     try renderInitial(runLoop)
 
     let rowIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity).first {
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity).first {
         $0.description.contains("ListRow[0]")
       })
     let rowRegion = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { $0.identity == rowIdentity })
+      runLoop.routingSemanticSnapshot.interactionRegions.first { $0.identity == rowIdentity })
     let rowCenter = CellPoint(
       x: rowRegion.rect.origin.x + rowRegion.rect.size.width / 2,
       y: rowRegion.rect.origin.y + rowRegion.rect.size.height / 2
     )
 
     _ = runLoop.handle(.input(.mouse(.init(kind: .down(.primary), location: Point(rowCenter)))))
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: Point(rowCenter)))))
-    renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -413,11 +413,11 @@ struct KeyCommandDispatchTests {
     try renderInitial(runLoop)
 
     let rowIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity).first {
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity).first {
         $0.description.contains("ListRow[0]")
       })
     let rowRegion = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { $0.identity == rowIdentity })
+      runLoop.routingSemanticSnapshot.interactionRegions.first { $0.identity == rowIdentity })
     let rowCenter = CellPoint(
       x: rowRegion.rect.origin.x + rowRegion.rect.size.width / 2,
       y: rowRegion.rect.origin.y + rowRegion.rect.size.height / 2
@@ -425,8 +425,8 @@ struct KeyCommandDispatchTests {
 
     _ = runLoop.handle(.input(.mouse(.init(kind: .down(.primary), location: Point(rowCenter)))))
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: Point(rowCenter)))))
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
     #expect(!runLoop.currentFocusScopePath().isEmpty)
     let backBinding = KeyBinding(key: .character("b"), modifiers: .ctrl)
@@ -437,8 +437,8 @@ struct KeyCommandDispatchTests {
     )
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -488,8 +488,8 @@ private func latestSurfaceText<State, V: View>(
 @MainActor
 private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-  var renderedFrames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   runLoop.renderer.enableSelectiveEvaluation()
 }
 

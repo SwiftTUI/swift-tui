@@ -40,11 +40,11 @@ struct AdversarialSetFPumpBarrierTests {
     #expect(pump.pendingBatchCount() == 1)
     let batch = pump.drain()
     try #require(batch.count == 1)
-    #expect(batch[0].arrival.id == 0)
-    #expect(batch[0].arrival.count == 3)
-    #expect(batch[0].arrival.first == instant)
-    #expect(batch[0].arrival.last == instant)
-    guard case .input(.mouse(let mouse)) = batch[0].event else {
+    #expect(batch[0].arrival?.id == 0)
+    #expect(batch[0].arrival?.count == 3)
+    #expect(batch[0].arrival?.first == instant)
+    #expect(batch[0].arrival?.last == instant)
+    guard case .input(.mouse(let mouse)) = batch[0].payload else {
       Issue.record("expected a fused mouse event")
       return
     }
@@ -59,8 +59,8 @@ struct AdversarialSetFPumpBarrierTests {
     #expect(pump.pendingBatchCount() == 1)
     let batch = pump.drain()
     try #require(batch.count == 2)
-    #expect(batch.map(\.arrival.id) == [0, 1])
-    #expect(batch.map(\.arrival.count) == [1, 1])
+    #expect(batch.map(\.arrival?.id) == [0, 1])
+    #expect(batch.map(\.arrival?.count) == [1, 1])
   }
 
   @Test("setF027 two scrolls at the same cell merge with summed deltas")
@@ -70,8 +70,8 @@ struct AdversarialSetFPumpBarrierTests {
     #expect(!pump.enqueue(scrolled(3, 4)))
     let batch = pump.drain()
     try #require(batch.count == 1)
-    #expect(batch[0].arrival.count == 2)
-    guard case .input(.mouse(let mouse)) = batch[0].event,
+    #expect(batch[0].arrival?.count == 2)
+    guard case .input(.mouse(let mouse)) = batch[0].payload,
       case .scrolled(let deltaX, let deltaY) = mouse.kind
     else {
       Issue.record("expected a merged scroll event")
@@ -88,7 +88,7 @@ struct AdversarialSetFPumpBarrierTests {
     #expect(!pump.enqueue(scrolled(1, 1, x: 5)))
     let batch = pump.drain()
     try #require(batch.count == 2)
-    #expect(batch.map(\.arrival.count) == [1, 1])
+    #expect(batch.map(\.arrival?.count) == [1, 1])
   }
 
   @Test("setF029 a non-coalescible down opens a batch a following move cannot join")
@@ -127,7 +127,7 @@ struct AdversarialSetFPumpBarrierTests {
     let second = pump.drain()
     try #require(first.count == 1)
     try #require(second.count == 1)
-    guard case .signal(let a) = first[0].event, case .signal(let b) = second[0].event else {
+    guard case .signal(let a) = first[0].payload, case .signal(let b) = second[0].payload else {
       Issue.record("expected two queued signals")
       return
     }
@@ -150,7 +150,7 @@ struct AdversarialSetFPumpBarrierTests {
     #expect(!pump.enqueue(scrolled(0, 1)))
     let batch = pump.drain()
     try #require(batch.count == 2)
-    #expect(batch.map(\.arrival.id) == [0, 1])
+    #expect(batch.map(\.arrival?.id) == [0, 1])
   }
 
   @Test("setF035 drags merge only for the same button")
@@ -191,8 +191,8 @@ struct AdversarialSetFPumpBarrierTests {
     #expect(pump.pendingBatchCount() == 1)
     let batch = pump.drain()
     try #require(batch.count == 3)
-    #expect(batch.map(\.arrival.id) == [0, 1, 2])
-    #expect(batch.reduce(0) { $0 + $1.arrival.count } == 3)
+    #expect(batch.map(\.arrival?.id) == [0, 1, 2])
+    #expect(batch.reduce(0) { $0 + ($1.arrival?.count ?? 0) } == 3)
   }
 
   @Test("setF038 oldest pending arrival tracks the head batch across drains")
@@ -228,10 +228,10 @@ struct AdversarialSetFPumpBarrierTests {
     #expect(!pump.enqueue(moved(2)))
     let batch = pump.drain()
     try #require(batch.count == 1)
-    #expect(batch[0].arrival.id == 0)
-    #expect(batch[0].arrival.count == 2)
-    #expect(batch[0].arrival.first == first)
-    #expect(batch[0].arrival.last == last)
+    #expect(batch[0].arrival?.id == 0)
+    #expect(batch[0].arrival?.count == 2)
+    #expect(batch[0].arrival?.first == first)
+    #expect(batch[0].arrival?.last == last)
   }
 
   @Test("setF040 non-coalescible events drain in FIFO order and then empty")
@@ -245,7 +245,7 @@ struct AdversarialSetFPumpBarrierTests {
     while pump.hasPendingEvents() {
       let batch = pump.drain()
       try #require(batch.count == 1)
-      guard case .input(.key(let press)) = batch[0].event,
+      guard case .input(.key(let press)) = batch[0].payload,
         case .character(let character) = press.key
       else {
         Issue.record("expected a queued key")

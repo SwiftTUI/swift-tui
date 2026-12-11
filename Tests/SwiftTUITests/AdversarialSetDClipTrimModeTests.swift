@@ -340,12 +340,12 @@ private enum SetDMask {
     return try await withAnimationSinks(loop.renderer.internalAnimationController) {
       var rendered = 0
       scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       loop.renderer.enableSelectiveEvaluation()
       let binding = try #require(log.fraction)
       let started = clock.now
       write(binding)
-      _ = try await loop.renderPendingFramesAsync(renderedFrames: &rendered, eventPump: nil)
+      _ = try await loop.renderPendingFramesAsync(acquiredFrames: &rendered, eventPump: nil)
       let debug = loop.renderer.internalAnimationController.debugStateSnapshot()
       let slots = Set(
         debug.activeAnimationKeys
@@ -362,13 +362,13 @@ private enum SetDMask {
         while let wake = scheduler.nextWakeInstant(after: clock.now), wake < target, turns < 256 {
           clock.now = wake
           if rootFrames { scheduler.requestInvalidation(of: [root]) }
-          _ = try await loop.renderPendingFramesAsync(renderedFrames: &rendered, eventPump: nil)
+          _ = try await loop.renderPendingFramesAsync(acquiredFrames: &rendered, eventPump: nil)
           turns += 1
         }
         clock.now = target
         scheduler.requestDeadline(clock.now)
         if rootFrames { scheduler.requestInvalidation(of: [root]) }
-        _ = try await loop.renderPendingFramesAsync(renderedFrames: &rendered, eventPump: nil)
+        _ = try await loop.renderPendingFramesAsync(acquiredFrames: &rendered, eventPump: nil)
       }
       try await advance(to: started.advanced(by: sample))
       let mid = surface.raster
@@ -488,7 +488,7 @@ struct AdversarialSetDClipTrimModeTests {
         .clipShape(SetDMaskShape(fraction: 0.3))
     }
     defer { h.shutdown() }
-    let region = try #require(h.runLoop.latestSemanticSnapshot.interactionRegions.first)
+    let region = try #require(h.runLoop.routingSemanticSnapshot.interactionRegions.first)
     let far = CellPoint(
       x: region.rect.origin.x + region.rect.size.width - 2, y: region.rect.origin.y)
     try #require(h.raster?.cells[far.y][far.x].character == " ", "the far cell is clipped away")

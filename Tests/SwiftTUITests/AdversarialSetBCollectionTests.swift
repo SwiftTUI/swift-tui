@@ -206,7 +206,7 @@ struct AdversarialSetBCollectionTests {
     try #require(h.frame.contains("sel=2"), "\(h.frame)")
     // B has no interactive row target. Its frame focuses the explicitly
     // focusable list, whose selected value is still B after an external write.
-    let listIdentity = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let listIdentity = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try h.focus(listIdentity)
     #expect(h.frame.contains("sel=2"), "focus preserves disabled selection: \(h.frame)")
     _ = try h.pressKey(KeyPress(.return))
@@ -315,7 +315,7 @@ struct AdversarialSetBCollectionTests {
     }
     defer { h.shutdown() }
     let node = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Go" })
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Go" })
     #expect(!node.isEnabled)
     _ = try h.clickText("Go")
     #expect(h.frame.contains("n=0"), "\(h.frame)")

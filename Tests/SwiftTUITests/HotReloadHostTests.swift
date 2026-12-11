@@ -119,10 +119,10 @@ struct HotReloadHostTests {
     loop.installHotReloadSession(session)
     var frames = 0
     loop.scheduler.requestInvalidation(of: [identity])
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(events.values == ["appear one 0"])
     _ = loop.handle(.input(.key(KeyPress(.return))))
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(surface.frames.last?.contains("one count=1") == true)
     let originalRoot = session.generationRoot
     try session.replace(
@@ -133,7 +133,7 @@ struct HotReloadHostTests {
     session.finishCommittedReplay()
     #expect(session.awaitingCommit)
     #expect(session.lastReport.isEmpty)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     session.finishCommittedReplay()
     #expect(session.generationRoot != originalRoot)
     #expect(surface.frames.last?.contains("two count=1") == true)

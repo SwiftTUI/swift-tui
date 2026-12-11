@@ -758,7 +758,7 @@ private struct TipDismissDemoTip: PopoverTip {
 private final class CoexistenceHarness<Content: View> {
   private let terminal: CoexistenceRecordingHost
   let runLoop: SwiftTUIRuntime.RunLoop<Int, Content>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private var didShutdown = false
 
   init(
@@ -802,7 +802,7 @@ private final class CoexistenceHarness<Content: View> {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     return try #require(terminal.frames.last)
   }
 

@@ -384,8 +384,8 @@ private func makeHoverRunLoop<V: View>(
 @MainActor
 private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-  var renderedFrames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   runLoop.renderer.enableSelectiveEvaluation()
 }
 

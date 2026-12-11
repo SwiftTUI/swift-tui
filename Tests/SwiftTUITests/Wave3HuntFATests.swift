@@ -678,7 +678,7 @@ struct Wave3HuntFALazyInvalidationTests {
     ) { W3FATwoStacks(firstCount: 4, log: log) }
     defer { h.shutdown() }
     func node(_ label: String) -> AccessibilityNode? {
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label }
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label }
     }
     #expect(node("second 1") == nil)
     try #require(try W3FALazy.wheel(h, until: { $0.contains("second 2") }), "\(h.frame)")
@@ -895,7 +895,7 @@ struct Wave3HuntFADepartureTests {
     let renderTask = Task { @MainActor in
       var frames = 0
       _ = try await h.runLoop.renderPendingFramesAsync(
-        renderedFrames: &frames, eventPump: w3faEmptyPump(W3FATaskIDFixture.self))
+        acquiredFrames: &frames, eventPump: w3faEmptyPump(W3FATaskIDFixture.self))
       finished.fire()
     }
     let blocked = await firstFrameTailSignal(blocked: gate, orFinished: finished)
@@ -950,7 +950,7 @@ struct Wave3HuntFADepartureTests {
     let renderTask = Task { @MainActor in
       var frames = 0
       _ = try await h.runLoop.renderPendingFramesAsync(
-        renderedFrames: &frames, eventPump: w3faEmptyPump(W3FADepartingTaskFixture.self))
+        acquiredFrames: &frames, eventPump: w3faEmptyPump(W3FADepartingTaskFixture.self))
       finished.fire()
     }
     let blocked = await firstFrameTailSignal(blocked: gate, orFinished: finished)
@@ -1797,7 +1797,7 @@ final class W3FAResizeHarness<Content: View> {
 
   var frame: String { surface.surface?.lines.joined(separator: "\n") ?? "" }
 
-  func render() throws { try loop.renderPendingFrames(renderedFrames: &rendered) }
+  func render() throws { try loop.renderPendingFramesSync(acquiredFrames: &rendered) }
 
   func shutdown() { loop.lifecycleCoordinator.shutdown() }
 
@@ -2250,7 +2250,7 @@ func w3faOpenAndDismissDuringFocusRerender<Content: View>(
   let renderTask = Task { @MainActor in
     var frames = 0
     _ = try await harness.runLoop.renderPendingFramesAsync(
-      renderedFrames: &frames, eventPump: w3faEmptyPump(Content.self))
+      acquiredFrames: &frames, eventPump: w3faEmptyPump(Content.self))
     finished.fire()
   }
   let blocked = await firstFrameTailSignal(blocked: gate, orFinished: finished)

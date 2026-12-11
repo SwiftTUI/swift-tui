@@ -353,7 +353,7 @@ struct AdversarialSetCTableTests {
     try #require(visible.first == "r000" && visible.count >= 8, "\(h.frame)")
     func review() throws -> AccessibilityNode {
       try #require(
-        h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == "Review items"
         })
     }

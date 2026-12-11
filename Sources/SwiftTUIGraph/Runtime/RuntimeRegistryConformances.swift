@@ -184,13 +184,13 @@ extension LocalPointerHandlerRegistry: RuntimeRegistry {
 
   package func fingerprint(into builder: inout RuntimeRegistrationFingerprintBuilder) {
     for routeID in snapshot().keys {
-      builder.add(.pointer, .route(routeID.pairingKey))
+      builder.add(.pointer, .route(routeID.key))
     }
     for routeID in snapshotHover().keys {
-      builder.add(.hover, .route(routeID.pairingKey))
+      builder.add(.hover, .route(routeID.key))
     }
     for routeID in snapshotWheel().keys {
-      builder.add(.wheel, .route(routeID.pairingKey))
+      builder.add(.wheel, .route(routeID.key))
     }
   }
 }
@@ -203,7 +203,7 @@ extension LocalGestureRegistry: RuntimeRegistry {
   }
 
   package func reset(context: RuntimeRegistrationLifetimeContext) {
-    reset()
+    removeInactiveRecognizers()
   }
 
   package func removeSubtrees(
@@ -241,7 +241,7 @@ extension LocalGestureStateRegistry: RuntimeRegistry {
   }
 
   package func reset(context: RuntimeRegistrationLifetimeContext) {
-    reset()
+    clearBindings()
   }
 
   package func removeSubtrees(

@@ -227,7 +227,12 @@ package final class LocalGestureRegistry: Equatable {
       && authored.firstNode?.gestureRegistration(for: identity) != nil
   }
 
-  package func reset() {
+  /// Tears down and removes every recognizer that is not active, with the
+  /// pending replacements and the records of the authoring pass. An active
+  /// recognizer and its owner stay, so this does not reset the state of a
+  /// gesture in progress. It is this registry's answer to
+  /// `RuntimeRegistry.reset(context:)`.
+  package func removeInactiveRecognizers() {
     // `RuntimeRegistrationSet.resetAll()` fires on every full-resolve
     // frame and when restoring registrations. Without an in-flight guard, a
     // `.down` event that lands between two full-resolve frames would
@@ -235,7 +240,7 @@ package final class LocalGestureRegistry: Equatable {
     // silently torn down — the next `.dragged` arrives at a fresh
     // recognizer with no `startLocation` and is ignored forever.
     //
-    // Preserve active recognizers across reset; tear down the rest.
+    // Preserve active recognizers across the frame reset; tear down the rest.
     // Subtree teardown (`removeSubtrees`) remains aggressive: if the
     // owning view genuinely disappears, its recognizer should die.
     // A full resolve re-authors every record, so a held record is superseded

@@ -540,7 +540,7 @@ private final class ScrollRegionEmissionHarness {
   var presentedMetrics: [TerminalPresentationMetrics] { metricsLog.metrics }
   private let metricsLog = PresentedMetricsLog()
   private(set) var runLoop: RunLoop<Int, AnyView>!
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init() throws {
     var environmentValues = EnvironmentValues()
@@ -585,7 +585,7 @@ private final class ScrollRegionEmissionHarness {
       }
     )
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -601,7 +601,7 @@ private final class ScrollRegionEmissionHarness {
   }
 
   func render() throws {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 }
 

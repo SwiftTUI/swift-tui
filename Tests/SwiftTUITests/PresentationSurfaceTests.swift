@@ -68,13 +68,13 @@ struct PresentationSurfaceTests {
     #expect(harness.frame.contains("Switch to counter"))
     #expect(!harness.frame.contains("Images"))
     let renderedPoint = try #require(harness.point(forText: "Counter"))
-    let commands = harness.runLoop.latestSemanticSnapshot.accessibilityNodes.filter {
+    let commands = harness.runLoop.routingSemanticSnapshot.accessibilityNodes.filter {
       $0.role == .button && $0.rect.contains(renderedPoint.containingCell)
     }
     let command = try #require(commands.count == 1 ? commands[0] : nil)
     #expect(command.label == "Counter")
     #expect(
-      !harness.runLoop.latestSemanticSnapshot.accessibilityNodes.contains {
+      !harness.runLoop.routingSemanticSnapshot.accessibilityNodes.contains {
         $0.label?.contains("Switch to counter") == true
       }
     )
@@ -112,7 +112,7 @@ struct PresentationSurfaceTests {
     defer { harness.shutdown() }
 
     let initial = try #require(
-      harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.role == .status
       }
     )
@@ -121,7 +121,7 @@ struct PresentationSurfaceTests {
     let copiedFrame = try harness.clickText("Copy journey token")
     #expect(copiedFrame.contains("Clipboard: copied"))
     let copied = try #require(
-      harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.role == .status
       }
     )
@@ -712,7 +712,7 @@ struct PresentationSurfaceTests {
     let renderTask = Task { @MainActor in
       var frames = 0
       _ = try await harness.runLoop.renderPendingFramesAsync(
-        renderedFrames: &frames, eventPump: pump)
+        acquiredFrames: &frames, eventPump: pump)
       finished.fire()
     }
     let blocked = await firstFrameTailSignal(blocked: gate, orFinished: finished)

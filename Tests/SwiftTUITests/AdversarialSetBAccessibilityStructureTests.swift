@@ -185,22 +185,22 @@ struct AdversarialSetBAccessibilityStructureTests {
     defer { h.shutdown() }
     _ = try h.clickText("Focus A")
     _ = try h.render()
-    let focusedA = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+    let focusedA = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
       $0.label == "A"
     }
     try #require(
       focusedA?.isAccessibilityFocused == true,
-      "\(h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.map { ($0.label, $0.isAccessibilityFocused) })"
+      "\(h.runLoop.presentedSemanticSnapshot.accessibilityNodes.map { ($0.label, $0.isAccessibilityFocused) })"
     )
     _ = try h.clickText("Ghost")
     _ = try h.render()
-    let afterGhost = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+    let afterGhost = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
       $0.label == "A"
     }
     do {
       #expect(
         afterGhost?.isAccessibilityFocused == true,
-        "\(h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.map { ($0.label, $0.isAccessibilityFocused) })"
+        "\(h.runLoop.presentedSemanticSnapshot.accessibilityNodes.map { ($0.label, $0.isAccessibilityFocused) })"
       )
     }
   }
@@ -232,7 +232,7 @@ struct AdversarialSetBAccessibilityStructureTests {
     }
     defer { h.shutdown() }
     let node = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Hide me" })
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Hide me" })
     let target = try #require(node.actionTarget)
     #expect(
       h.runLoop.handleAccessibilityAction(.init(target: target, action: .accessibilityFocus))
@@ -245,7 +245,7 @@ struct AdversarialSetBAccessibilityStructureTests {
       h.runLoop.focusTracker.focusRegions.count == 2,
       "\(h.runLoop.focusTracker.focusRegions.map(\.identity))")
     #expect(
-      !h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !h.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Hide me"
       })
     #expect(

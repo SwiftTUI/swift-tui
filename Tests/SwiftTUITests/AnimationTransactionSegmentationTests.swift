@@ -297,8 +297,8 @@ struct AnimationTransactionSegmentationTests {
 
     try withAnimationSinks(controller) {
       scheduler.requestInvalidation(of: [rootIdentity])
-      var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      var acquiredFrames = 0
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     }
 
     let boxes = Set(controller.debugStateSnapshot().activeAnimationBoxesByKey.values)

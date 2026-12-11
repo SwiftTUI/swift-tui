@@ -62,7 +62,7 @@ struct AnimationCompletionLifecycleOrderTests {
 
     // `RunLoop.run()` installs the renderer's controller as the task-local
     // animation sinks for its entire task tree; the harness drives
-    // `renderPendingFrames` directly, so the fixture's `onAppear`-scoped
+    // `renderPendingFramesSync` directly, so the fixture's `onAppear`-scoped
     // `withAnimation` needs the same installation or its registration
     // silently drops (F116: task-local sinks exclusively).
     let controller = harness.runLoop.renderer.internalAnimationController

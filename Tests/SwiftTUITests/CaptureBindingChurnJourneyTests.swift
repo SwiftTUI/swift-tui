@@ -230,13 +230,13 @@ struct CaptureBindingChurnJourneyTests {
 
     @MainActor
     func render() throws {
-      try runLoop.renderPendingFrames(renderedFrames: &renderCounter.renderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &renderCounter.acquiredFrames)
     }
   }
 
   @MainActor
   private final class RenderCounter {
-    var renderedFrames = 0
+    var acquiredFrames = 0
   }
 
   private func makeJourneyHarness<Root: View>(

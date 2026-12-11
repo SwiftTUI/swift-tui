@@ -69,20 +69,20 @@ struct SubmitClosureLiveStateTests {
     )
     focusTracker.invalidator = runLoop.scheduler
 
-    var renderedFrames = 0
+    var acquiredFrames = 0
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     _ = runLoop.focusTracker.setFocus(to: IDs.field)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     for character in "07" {
       #expect(runLoop.handleKeyPress(KeyPress(.character(character))) == nil)
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     }
     #expect(runLoop.handleKeyPress(KeyPress(.return)) == nil)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     // The closure must see the interactively typed value; the pre-fix
     // behavior observed the authored seed ("").

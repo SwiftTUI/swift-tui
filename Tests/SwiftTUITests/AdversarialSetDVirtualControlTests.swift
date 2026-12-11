@@ -33,7 +33,7 @@ struct AdversarialSetDVirtualControlTests {
     try #require(realized > 0 && realized < rows.count)
     func subjectRegion() throws -> FocusRegion {
       let editorIDs = Set(
-        h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter {
+        h.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter {
           $0.role == .textField || $0.role == .secureField || $0.role == .textEditor
         }.map(\.identity))
       let region = try #require(

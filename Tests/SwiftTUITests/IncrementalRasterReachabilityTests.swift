@@ -39,9 +39,9 @@ struct IncrementalRasterReachabilityTests {
     )
     runLoop.frameSink = sink
 
-    var renderedFrames = 0
+    var acquiredFrames = 0
     scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(terminal.frames.last?.contains("count 0") == true)
 
     // Click the button: one leaf's text changes, the rest of the surface is
@@ -57,13 +57,13 @@ struct IncrementalRasterReachabilityTests {
         RuntimeEvent.input(InputEvent.mouse(.init(kind: .down(.primary), location: point)))
       ) == nil
     )
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(
       runLoop.handle(
         RuntimeEvent.input(InputEvent.mouse(.init(kind: .up(.primary), location: point)))
       ) == nil
     )
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     #expect(terminal.frames.last?.contains("count 1") == true)
 
@@ -105,9 +105,9 @@ struct IncrementalRasterReachabilityTests {
     )
     runLoop.frameSink = sink
 
-    var renderedFrames = 0
+    var acquiredFrames = 0
     scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(terminal.frames.last?.contains("row 0") == true)
 
     let point = try #require(
@@ -121,7 +121,7 @@ struct IncrementalRasterReachabilityTests {
         )
       ) == nil
     )
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     // The notch must actually have scrolled: the top row leaves the viewport.
     #expect(terminal.frames.last?.contains("row 0") == false)
@@ -175,9 +175,9 @@ struct IncrementalRasterReachabilityTests {
     )
     runLoop.frameSink = sink
 
-    var renderedFrames = 0
+    var acquiredFrames = 0
     scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(terminal.frames.last?.contains("row 0") == true)
 
     let point = try #require(
@@ -203,7 +203,7 @@ struct IncrementalRasterReachabilityTests {
     )
     #expect(!pending.contains(rootIdentity))
 
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     // The notch must actually have scrolled the nested viewport.
     #expect(terminal.frames.last?.contains("row 0") == false)

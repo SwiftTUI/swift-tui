@@ -79,7 +79,7 @@ private final class ClickDispatchHarness {
   private let terminal: RecordingPresentationSurface
   private let runLoop: RunLoop<Int, GalleryLikeClickRoot>
   private let scheduler: FrameScheduler
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init(movesFocus: Bool = false) throws {
     let terminalSize = CellSize(width: 72, height: 22)
@@ -108,7 +108,7 @@ private final class ClickDispatchHarness {
     self.scheduler = scheduler
 
     scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -125,7 +125,7 @@ private final class ClickDispatchHarness {
     drainBetweenPressAndRelease: Bool = false
   ) async throws {
     let region = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { region in
+      runLoop.routingSemanticSnapshot.interactionRegions.first { region in
         region.identity == identity || region.identity.isDescendant(of: identity)
       },
       "no interaction region for \(identity)"
@@ -145,11 +145,11 @@ private final class ClickDispatchHarness {
   }
 
   private func drain() async throws {
-    var localRenderedFrames = renderedFrames
-    defer { renderedFrames = localRenderedFrames }
+    var localAcquiredFrames = acquiredFrames
+    defer { acquiredFrames = localAcquiredFrames }
     var iterations = 0
     while scheduler.hasPendingFrame(at: .now()) && iterations < 12 {
-      _ = try await runLoop.renderPendingFramesAsync(renderedFrames: &localRenderedFrames)
+      _ = try await runLoop.renderPendingFramesAsync(acquiredFrames: &localAcquiredFrames)
       iterations += 1
     }
   }

@@ -196,7 +196,7 @@ struct AdversarialSetAScrollLayoutBoundaryTests {
     try h.renderAfterExternalMutation()
     #expect(!retired.scrollTo(y: 12))
     #expect(s.writes.isEmpty)
-    #expect(h.runLoop.latestSemanticSnapshot.scrollRoutes.isEmpty)
+    #expect(h.runLoop.routingSemanticSnapshot.scrollRoutes.isEmpty)
   }
 
   @Test func setA637ChangingScrollAxesClearsTheRetiredVisualTranslation() throws {
@@ -495,7 +495,7 @@ struct AdversarialSetAScrollLayoutBoundaryTests {
     "R" + String(repeating: "0", count: max(0, 3 - String(index).count)) + String(index)
   }
   private func route<V: View>(in h: StressRuntimeHarness<V>) throws -> ScrollRoute {
-    try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first)
   }
   private func offset<V: View>(in h: StressRuntimeHarness<V>) throws -> ScrollCellOffset {
     let r = try route(in: h)

@@ -97,7 +97,7 @@ private final class TabOverflowLeakHarness {
   let runLoop: SwiftTUIRuntime.RunLoop<Int, TabOverflowLeakFixture>
   private let scheduler: FrameScheduler
   private let rootIdentity = testIdentity("TabOverflowLeakRoot")
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private var didShutdown = false
 
   init() throws {
@@ -143,7 +143,7 @@ private final class TabOverflowLeakHarness {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     return terminal.frames.last ?? ""
   }
 

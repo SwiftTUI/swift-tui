@@ -38,15 +38,15 @@ struct SurfaceDamageContractTests {
     focusTracker.invalidator = runLoop.scheduler
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     stateContainer.replace(with: .init(isPresented: true, count: 1))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     stateContainer.replace(with: .init(isPresented: false, count: 1))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     guard surface.records.count == 3 else {
       Issue.record("expected initial, open, and dismiss frames")

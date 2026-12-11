@@ -257,7 +257,7 @@ struct TextInputCompositionRuntimeTests {
     defer { harness.shutdown() }
     func send(_ label: String, _ text: String) throws -> AccessibilityActionResult {
       let target = try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == label && $0.control != nil
         }?.actionTarget)
       return harness.runLoop.handleAccessibilityAction(
@@ -380,7 +380,7 @@ private struct Scene {
 
   func render() throws {
     var frames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
   }
 
   func renderAfterExternalMutation() throws {
@@ -390,7 +390,7 @@ private struct Scene {
 
   func node() throws -> AccessibilityNode {
     try #require(
-      runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Editor" && $0.control != nil
       })
   }

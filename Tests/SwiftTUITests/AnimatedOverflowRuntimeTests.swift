@@ -17,10 +17,10 @@ struct AnimatedOverflowRuntimeTests {
     ) { OverflowTickRoot(probe: probe) }
     defer { harness.shutdown() }
     harness.runLoop.renderMode = async ? .async : .sync
-    var renderedFrames = 0
+    var acquiredFrames = 0
     func render() async throws {
       if async {
-        try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+        try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
       } else {
         _ = try harness.render()
       }

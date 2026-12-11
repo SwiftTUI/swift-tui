@@ -40,7 +40,7 @@ struct ControlWheelInvalidationTests {
       ? sliderTrackIdentity(for: controlIdentity)
       : stepperIncrementIdentity(for: controlIdentity)
     let region = try #require(
-      harness.runLoop.latestSemanticSnapshot.interactionRegions.first {
+      harness.runLoop.routingSemanticSnapshot.interactionRegions.first {
         $0.identity == affordanceIdentity
       }
     )

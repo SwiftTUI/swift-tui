@@ -14,7 +14,7 @@ import Testing
 /// Going through a scheduled-frame render (rather than the full
 /// `runTestSceneSession` async scene loop) lets us assert behavior
 /// synchronously without racing the scheduler, and lets us inspect
-/// `focusTracker` / `latestSemanticSnapshot` directly when a test
+/// `focusTracker` / `routingSemanticSnapshot` directly when a test
 /// needs to pin down a precondition.
 @MainActor
 @Suite
@@ -256,7 +256,7 @@ private func focusLeafmostFocusable<State, V: View>(
   in runLoop: RunLoop<State, V>
 ) {
   guard
-    let leafmost = runLoop.latestSemanticSnapshot.focusRegions
+    let leafmost = runLoop.routingSemanticSnapshot.focusRegions
       .max(by: { $0.scopePath.count < $1.scopePath.count })
   else { return }
   _ = runLoop.focusTracker.setFocus(to: leafmost.identity)
@@ -298,8 +298,8 @@ private func makeDropRunLoop<V: View>(
 @MainActor
 private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-  var renderedFrames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   runLoop.renderer.enableSelectiveEvaluation()
 }
 

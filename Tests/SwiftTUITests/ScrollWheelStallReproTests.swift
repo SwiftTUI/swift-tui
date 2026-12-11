@@ -57,22 +57,22 @@ struct ScrollWheelStallReproTests {
 
     // Mount.
     scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     var guardN = 0
     while scheduler.hasPendingFrame(at: .now()) && guardN < 50 {
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       guardN += 1
     }
 
     func committedY() -> Int {
       runLoop.localScrollPositionRegistry
-        .routesWithCurrentOffsets(runLoop.latestSemanticSnapshot.scrollRoutes)
+        .routesWithCurrentOffsets(runLoop.routingSemanticSnapshot.scrollRoutes)
         .first?.contentOffset.y ?? -1
     }
     func route() -> ScrollRoute? {
-      runLoop.latestSemanticSnapshot.scrollRoutes.first
+      runLoop.routingSemanticSnapshot.scrollRoutes.first
     }
     let trueMaxY = max(
       0, (route()?.contentBounds.size.height ?? 0) - (route()?.viewportRect.size.height ?? 0))
@@ -81,7 +81,7 @@ struct ScrollWheelStallReproTests {
     func drain() async throws {
       var i = 0
       while scheduler.hasPendingFrame(at: .now()) && i < 12 {
-        _ = try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+        _ = try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
         i += 1
       }
     }
@@ -100,7 +100,7 @@ struct ScrollWheelStallReproTests {
     // Click the button to focus it (exactly what a user does when they click a
     // control mid-scroll). Its on-screen interaction region is now visible.
     guard
-      let btnRect = runLoop.latestSemanticSnapshot.interactionRegions
+      let btnRect = runLoop.routingSemanticSnapshot.interactionRegions
         .first(where: { $0.identity.description.contains("FOCUSBTN") })?.rect
     else {
       Issue.record("FOCUSME button not on-screen after scrolling it into view")

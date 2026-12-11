@@ -143,7 +143,7 @@ func setEGatedRender<Content: View>(
   let finished = AsyncEvent()
   let renderTask = Task { @MainActor in
     var frames = 0
-    _ = try await h.runLoop.renderPendingFramesAsync(renderedFrames: &frames, eventPump: pump)
+    _ = try await h.runLoop.renderPendingFramesAsync(acquiredFrames: &frames, eventPump: pump)
     finished.fire()
     return frames
   }

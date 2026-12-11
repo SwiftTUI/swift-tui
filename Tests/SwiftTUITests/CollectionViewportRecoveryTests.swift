@@ -15,7 +15,8 @@ struct CollectionViewportRecoveryTests {
       ViewportRecoveryTable(heights: [1, 1, 1, 1], height: 5, separators: false, multiple: true)
     }
     defer { harness.shutdown() }
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(identity)
     for _ in 0..<2 { _ = try harness.pressKey(KeyPress(.arrowDown)) }
     #expect(harness.frame.contains("ROW2:0"), "\(harness.frame)")
@@ -30,7 +31,8 @@ struct CollectionViewportRecoveryTests {
       rootIdentity: testIdentity("PendingTableReveal"), size: CellSize(width: 36, height: 12)
     ) { ViewportRecoveryTable(heights: [1, 1, 1, 1], height: 5, separators: false) }
     defer { harness.shutdown() }
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(identity)
     for key in [KeyEvent.arrowDown, .arrowDown, .home] {
       #expect(harness.runLoop.handleKeyPress(KeyPress(key)) == nil)
@@ -47,7 +49,8 @@ struct CollectionViewportRecoveryTests {
       rootIdentity: testIdentity("TableGrowthScrollPriority"), size: CellSize(width: 36, height: 16)
     ) { ViewportRecoveryGrowingTable() }
     defer { harness.shutdown() }
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(identity)
     for _ in 1...7 { _ = try harness.pressKey(KeyPress(.arrowDown)) }
     try #require(harness.frame.contains("ROW7:0"))
@@ -88,7 +91,8 @@ struct CollectionViewportRecoveryTests {
       size: CellSize(width: 36, height: 16)
     ) { ViewportRecoveryGrowingTable(multiple: multiple) }
     defer { harness.shutdown() }
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(identity)
     for _ in 1...7 { _ = try harness.pressKey(KeyPress(.arrowDown)) }
     try #require(
@@ -115,7 +119,7 @@ struct CollectionViewportRecoveryTests {
       ) { ViewportRecoveryTable(heights: heights, height: height, separators: separators) }
       defer { harness.shutdown() }
       let identity = try #require(
-        harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+        harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
       _ = try harness.focus(identity)
       for row in Array(1..<4) + Array((0..<3).reversed()) {
         let delta = harness.frame.contains("selected=\(row + 1)") ? KeyEvent.arrowUp : .arrowDown

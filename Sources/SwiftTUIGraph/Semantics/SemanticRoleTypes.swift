@@ -194,6 +194,24 @@ public enum RouteKind: Hashable, Sendable, CustomStringConvertible {
   }
 }
 
+/// The logical address of a route: which control, and which of its routes.
+///
+/// A control whose chrome re-mints (for example under owner `.id` churn) keeps
+/// its key, so an event stream that started before the re-mint and the route
+/// that replaced it have equal keys. Compare keys to ask whether two routes
+/// address the same control.
+package struct RouteKey: Hashable, Sendable, CustomStringConvertible {
+  package let identity: Identity
+  package let kind: RouteKind
+
+  package var description: String { "\(identity.path)#\(kind)" }
+}
+
+/// A route that one view node minted: its address, and the node that owns it.
+///
+/// Equality and hashing include the owner, so two mints of one control are two
+/// different values. Inside the package, `key` is the address without the
+/// owner: compare keys to ask whether two routes address the same control.
 public struct RouteID: Hashable, Sendable, CustomStringConvertible {
   public var identity: Identity
   public var kind: RouteKind
@@ -218,26 +236,8 @@ public struct RouteID: Hashable, Sendable, CustomStringConvertible {
     self.ownerNodeID = ownerNodeID
   }
 
-  /// A route's identity across owner-node replacements during an interaction.
-  package struct PairingKey: Hashable, Sendable, CustomStringConvertible {
-    package let identity: Identity
-    package let kind: RouteKind
+  /// The route's logical address, without the node that minted it.
+  package var key: RouteKey { RouteKey(identity: identity, kind: kind) }
 
-    package var description: String { "\(identity.path)#\(kind)" }
-  }
-
-  package var pairingKey: PairingKey { PairingKey(identity: identity, kind: kind) }
-
-  public var description: String { pairingKey.description }
-
-  /// Whether `other` addresses the same logical route regardless of which
-  /// node minted it. A control whose chrome re-mints (e.g. under owner `.id`
-  /// churn) keeps its identity and kind but gets a fresh `ownerNodeID`, so an
-  /// event stream that started before the re-mint must pair by identity + kind
-  /// alone. Unlike a wildcard `==`, this is a transitive equivalence, so it is
-  /// safe to use as an explicit query while `==` stays strict for dictionary
-  /// keys.
-  package func pairsIgnoringOwner(with other: RouteID) -> Bool {
-    pairingKey == other.pairingKey
-  }
+  public var description: String { key.description }
 }

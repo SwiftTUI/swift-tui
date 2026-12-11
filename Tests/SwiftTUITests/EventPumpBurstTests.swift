@@ -18,13 +18,13 @@ struct EventPumpBurstTests {
       let batch = buffer.drain()
       #expect(batch.count == 1)
       let event = try #require(batch.first)
-      guard case .signal(let name) = event.event else {
+      guard case .signal(let name) = event.payload else {
         Issue.record("expected a queued signal")
         return
       }
       #expect(name == .other("signal-\(index)"))
-      #expect(event.arrival.id == UInt64(index))
-      #expect(event.arrival.count == 1)
+      #expect(event.arrival?.id == UInt64(index))
+      #expect(event.arrival?.count == 1)
     }
     #expect(!buffer.hasPendingEvents())
     #expect(buffer.drain().isEmpty)
@@ -42,8 +42,8 @@ struct EventPumpBurstTests {
     }
     let batch = buffer.drain()
     #expect(batch.count == 2_000)
-    #expect(batch.map(\.arrival.id) == (0..<2_000).map(UInt64.init))
-    #expect(batch.reduce(0) { $0 + $1.arrival.count } == 2_000)
+    #expect(batch.compactMap(\.arrival?.id) == (0..<2_000).map(UInt64.init))
+    #expect(batch.reduce(0) { $0 + ($1.arrival?.count ?? 0) } == 2_000)
     #expect(!buffer.hasPendingEvents())
   }
 
@@ -103,7 +103,7 @@ struct EventPumpBurstTests {
     #expect(pump.hasPendingEvents())
     let events = pump.drainEvents()
     #expect(events.count == 1)
-    if case .inputEnded? = events.first?.event {
+    if case .inputEnded? = events.first?.payload {
     } else {
       Issue.record("input termination was lost while coalescing wakes")
     }

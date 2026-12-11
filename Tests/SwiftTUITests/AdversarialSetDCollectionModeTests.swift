@@ -831,7 +831,7 @@ struct Wave4FJListFocusTests {
       List(rows, selection: box.binding) { _ in Rectangle().frame(width: 4, height: 1) }
     }
     defer { h.shutdown() }
-    let nodes = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+    let nodes = h.runLoop.presentedSemanticSnapshot.accessibilityNodes
     #expect(nodes.filter { $0.role == .custom("listitem") }.count == 4, "\(nodes.map(\.role))")
     #expect(try h.activate(label: "Select row 2") == .accepted)
     #expect(box.value == "r001")
@@ -839,7 +839,7 @@ struct Wave4FJListFocusTests {
       List(rows) { _ in Rectangle().frame(width: 4, height: 1) }
     }
     defer { plain.shutdown() }
-    let plainNodes = plain.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+    let plainNodes = plain.runLoop.presentedSemanticSnapshot.accessibilityNodes
     #expect(!plainNodes.contains { $0.role == .custom("listitem") }, "\(plainNodes.map(\.role))")
   }
 }

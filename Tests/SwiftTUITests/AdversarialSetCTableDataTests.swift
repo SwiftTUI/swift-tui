@@ -148,7 +148,7 @@ struct AdversarialSetCTableDataTests {
     defer { h.shutdown() }
     func selector(_ label: String) throws -> AccessibilityNode {
       try #require(
-        h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label })
+        h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label })
     }
     try #require(try selector("Select row 2").isEnabled == false)
     model.disabled = []

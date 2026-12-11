@@ -103,7 +103,7 @@ struct ListRowFocusRebuildTests {
   private func rowFocusRegionIdentities<Content: View>(
     _ harness: StressRuntimeHarness<Content>
   ) -> [String] {
-    harness.runLoop.latestSemanticSnapshot.focusRegions
+    harness.runLoop.routingSemanticSnapshot.focusRegions
       .map(\.identity.description)
       .filter { $0.contains("ListRow[") }
       .map { String($0.split(separator: "/").last ?? "") }
@@ -132,7 +132,7 @@ struct ListRowFocusRebuildTests {
     // Only row 3's label re-resolves; the list node is never re-evaluated.
     model.labels[2] = "Row 3 (updated)"
     var rendered = 0
-    try harness.runLoop.renderPendingFrames(renderedFrames: &rendered)
+    try harness.runLoop.renderPendingFramesSync(acquiredFrames: &rendered)
 
     #expect(
       rowFocusRegionIdentities(harness) == ["ListRow[0]", "ListRow[1]", "ListRow[2]"],
@@ -168,7 +168,7 @@ struct ListRowFocusRebuildTests {
     func press(_ key: KeyEvent) async throws {
       #expect(harness.runLoop.handle(.input(.key(KeyPress(key)))) == nil)
       var rendered = 0
-      try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &rendered)
+      try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &rendered)
     }
 
     try await press(.arrowDown)

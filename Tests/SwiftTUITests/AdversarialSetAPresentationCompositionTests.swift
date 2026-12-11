@@ -473,7 +473,7 @@ struct AdversarialSetAPresentationCompositionTests {
     try h.renderAfterExternalMutation()
     try #require(h.frame.contains("Migrating action"), "\(h.frame)")
     #expect(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter {
         $0.label == "Migrating action" && $0.role == .menuItem
       }.count == 1)
     try h.clickText("Migrating action")
@@ -566,7 +566,7 @@ struct AdversarialSetAPresentationCompositionTests {
     _ label: String, role: AccessibilityRole, in h: StressRuntimeHarness<V>
   ) throws -> AccessibilityNode {
     try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == label && $0.role == role
       },
       "Missing \(role) named \(label); frame:\n\(h.frame)")

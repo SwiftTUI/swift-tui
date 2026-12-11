@@ -36,14 +36,14 @@ struct BrowserEditingAccessibilityTests {
     var frames = 0
     func render() async throws {
       if asyncDriver {
-        try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+        try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
       } else {
-        try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+        try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
       }
     }
     func node() throws -> AccessibilityNode {
       try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == "Editor" && $0.control != nil
         })
     }
@@ -109,7 +109,7 @@ struct BrowserEditingAccessibilityTests {
     }
     defer { harness.shutdown() }
     let target = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Editor"
       }?.actionTarget)
     #expect(

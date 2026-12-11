@@ -83,10 +83,14 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var nextTerminalHandoffSessionGeneration: UInt64 = 0
   package var activeTerminalHandoffSessionGeneration: UInt64?
 
-  package var latestSemanticSnapshot = SemanticSnapshot()
-  /// The last published action tokens. Focus-convergence candidates may replace
-  /// `latestSemanticSnapshot` while awaiting a rerender, but cannot issue tokens.
-  package var publishedAccessibilitySnapshot = SemanticSnapshot()
+  /// The snapshot that input routes against. It is the snapshot of the frame
+  /// being applied, or a focus-convergence candidate that awaits a rerender, so
+  /// it can be ahead of what a host was given.
+  package var routingSemanticSnapshot = SemanticSnapshot()
+  /// The snapshot of the last frame that was presented to a host, and the
+  /// authority for accessibility action tokens. A focus-convergence candidate
+  /// may replace `routingSemanticSnapshot`, but it cannot issue tokens.
+  package var presentedSemanticSnapshot = SemanticSnapshot()
   package var accessibilityTargetLifetimes = AccessibilityTargetLifetimes()
   package let accessibilityFocusCoordinator = AccessibilityFocusCoordinator()
   /// The most recent keyboard focus traversal, kept until the next input
@@ -157,7 +161,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// `nextRenderIntentGeneration` as it was when the run loop last asked the
   /// event pump for a wake at once. The ordinal moves on with each frame
   /// the frame driver acquires, so an equal value means that none was
-  /// acquired since. See `requestNextWake(using:)`.
+  /// acquired since. See `requestNextWake(using:acquiredFrames:)`.
   package var renderIntentGenerationAtLastImmediateWake: RenderIntentOrdinal?
   /// Puts a wake into the event pump of the session that is running, so the
   /// run loop looks at the scheduler again. `nil` outside `run()`.
@@ -197,9 +201,9 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// A composition belongs to keyboard focus: once focus is elsewhere,
   /// `finishTextCompositionIfFocusMoved()` commits it.
   package var textCompositionIdentity: Identity?
-  /// Arrival envelopes of inputs dispatched since the last frame acquisition
+  /// Arrivals of the inputs dispatched since the last frame acquisition
   /// whose dispatch asked the scheduler for work (see
-  /// ``handle(_:arrival:)``). Transferred into the frame at acquisition and
+  /// ``handle(_:)``). Transferred into the frame at acquisition and
   /// reported as this frame's `answered_inputs` / `input_to_commit_*`
   /// columns. Carried back when a frame is skipped or elided: nothing was
   /// presented, so those inputs are still unanswered and belong to whichever
@@ -251,7 +255,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   ///
   /// So are the *between-frames* readiness probes — `run()`'s
   /// `hasPendingFrame(at:)` checks, its wake request
-  /// (`requestNextWake(using:)`) and the event pump's
+  /// (`requestNextWake(using:acquiredFrames:)`) and the event pump's
   /// `hadReadyFrameBeforeEvent` — which ask "is there work at all" with no
   /// frame in hand, and predate this seam. They are consistent in production
   /// (where this closure *is* the wall clock) but not under a pinned one: a
@@ -571,7 +575,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     // This avoids full root re-evaluation when only small subtrees change.
     renderer.enableSelectiveEvaluation()
 
-    requestNextWake(using: eventPump)
+    requestNextWake(using: eventPump, acquiredFrames: session.acquiredFrames)
 
     if let exitReason = consumeProgrammaticTerminationRequest() {
       return try await finishProgrammaticTermination(exitReason, in: &session)

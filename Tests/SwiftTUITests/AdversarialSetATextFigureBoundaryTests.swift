@@ -188,12 +188,12 @@ struct AdversarialSetATextFigureBoundaryTests {
       }.frame(width: 7, alignment: .topLeading)
     }
     defer { h.shutdown() }
-    let initial = try #require(h.runLoop.latestSemanticSnapshot.paragraphs.first)
+    let initial = try #require(h.runLoop.routingSemanticSnapshot.paragraphs.first)
     #expect(initial.rect.size.height == 2)
     let before = try #require(h.point(forText: "END"))
     limit = 1
     try h.renderAfterExternalMutation()
-    let changed = try #require(h.runLoop.latestSemanticSnapshot.paragraphs.first)
+    let changed = try #require(h.runLoop.routingSemanticSnapshot.paragraphs.first)
     #expect(changed.rect.size.height == 1)
     let after = try #require(h.point(forText: "END"))
     #expect(before.y - after.y == 1)

@@ -26,7 +26,7 @@ extension RunLoop {
     _ renderOutcome: CancellableRenderOutcome,
     scheduledFrame: ScheduledFrame,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
-    renderedFrames: Int,
+    acquiredFrames: Int,
     convergence: FocusSyncConvergenceState,
     geometry: HostGeometryStamp?
   ) -> FrameAcquisitionOutcome {
@@ -55,7 +55,7 @@ extension RunLoop {
         ending: .cancelledBeforeStart,
         scheduledFrame: scheduledFrame,
         renderIntentDiagnostics: renderIntentDiagnostics,
-        renderedFrames: renderedFrames,
+        acquiredFrames: acquiredFrames,
         convergence: convergence
       )
       return .skipped
@@ -68,7 +68,7 @@ extension RunLoop {
         ending: .skippedStaleBaseline,
         scheduledFrame: scheduledFrame,
         renderIntentDiagnostics: renderIntentDiagnostics,
-        renderedFrames: renderedFrames,
+        acquiredFrames: acquiredFrames,
         convergence: convergence
       )
       return .skipped
@@ -81,7 +81,7 @@ extension RunLoop {
       deferCarriedLifecycle(convergence.lifecycleCarryForward)
       replayCancelledFrameIntent(scheduledFrame)
       emitDroppedCompletedFrame(
-        renderedFrames: renderedFrames,
+        acquiredFrames: acquiredFrames,
         scheduledFrame: scheduledFrame,
         renderIntentDiagnostics: renderIntentDiagnostics,
         renderGeneration: frame.renderGeneration,
@@ -94,7 +94,7 @@ extension RunLoop {
           .internalAnimationController.lastTickResult.hasPendingWork
       )
       recordSkippedFrameProgress(
-        renderedFrames: renderedFrames,
+        acquiredFrames: acquiredFrames,
         renderIntentDiagnostics: renderIntentDiagnostics,
         renderGeneration: frame.renderGeneration,
         ending: .droppedCompleted
@@ -112,7 +112,7 @@ extension RunLoop {
     ending: FrameEnding,
     scheduledFrame: ScheduledFrame,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
-    renderedFrames: Int,
+    acquiredFrames: Int,
     convergence: FocusSyncConvergenceState
   ) {
     defer { reportNewSoundnessProbeViolations() }
@@ -121,7 +121,7 @@ extension RunLoop {
     cancelledRenderCount += 1
     replayCancelledFrameIntent(scheduledFrame)
     emitCancelledFrameTail(
-      renderedFrames: renderedFrames,
+      acquiredFrames: acquiredFrames,
       scheduledFrame: scheduledFrame,
       renderIntentDiagnostics: renderIntentDiagnostics,
       renderGeneration: frame.renderGeneration,
@@ -134,7 +134,7 @@ extension RunLoop {
         .internalAnimationController.lastTickResult.hasPendingWork
     )
     recordSkippedFrameProgress(
-      renderedFrames: renderedFrames,
+      acquiredFrames: acquiredFrames,
       renderIntentDiagnostics: renderIntentDiagnostics,
       renderGeneration: frame.renderGeneration,
       ending: ending
@@ -157,12 +157,12 @@ extension RunLoop {
     if scheduledFrame.hasExplicitAnimationTransactions {
       blockers.insert(.animationTransaction)
     }
-    if artifacts.semanticSnapshot.focusRegions != latestSemanticSnapshot.focusRegions {
+    if artifacts.semanticSnapshot.focusRegions != routingSemanticSnapshot.focusRegions {
       blockers.insert(.focusGraph)
     }
-    if artifacts.semanticSnapshot.scrollRoutes != latestSemanticSnapshot.scrollRoutes
-      || artifacts.semanticSnapshot.scrollTargets != latestSemanticSnapshot.scrollTargets
-      || artifacts.semanticSnapshot.selectionRoutes != latestSemanticSnapshot.selectionRoutes
+    if artifacts.semanticSnapshot.scrollRoutes != routingSemanticSnapshot.scrollRoutes
+      || artifacts.semanticSnapshot.scrollTargets != routingSemanticSnapshot.scrollTargets
+      || artifacts.semanticSnapshot.selectionRoutes != routingSemanticSnapshot.selectionRoutes
     {
       blockers.insert(.scrollSync)
     }
@@ -173,25 +173,25 @@ extension RunLoop {
     artifacts: FrameArtifacts
   ) -> Bool {
     let snapshot = artifacts.semanticSnapshot
-    return snapshot.interactionRegions == latestSemanticSnapshot.interactionRegions
-      && snapshot.focusRegions == latestSemanticSnapshot.focusRegions
-      && snapshot.accessibilityActionRegions == latestSemanticSnapshot.accessibilityActionRegions
-      && snapshot.navigationRoutes == latestSemanticSnapshot.navigationRoutes
-      && snapshot.scrollRoutes == latestSemanticSnapshot.scrollRoutes
-      && snapshot.scrollTargets == latestSemanticSnapshot.scrollTargets
-      && snapshot.selectionRoutes == latestSemanticSnapshot.selectionRoutes
-      && snapshot.namedCoordinateSpaces == latestSemanticSnapshot.namedCoordinateSpaces
+    return snapshot.interactionRegions == routingSemanticSnapshot.interactionRegions
+      && snapshot.focusRegions == routingSemanticSnapshot.focusRegions
+      && snapshot.accessibilityActionRegions == routingSemanticSnapshot.accessibilityActionRegions
+      && snapshot.navigationRoutes == routingSemanticSnapshot.navigationRoutes
+      && snapshot.scrollRoutes == routingSemanticSnapshot.scrollRoutes
+      && snapshot.scrollTargets == routingSemanticSnapshot.scrollTargets
+      && snapshot.selectionRoutes == routingSemanticSnapshot.selectionRoutes
+      && snapshot.namedCoordinateSpaces == routingSemanticSnapshot.namedCoordinateSpaces
   }
 
   private func recordSkippedFrameProgress(
-    renderedFrames: Int,
+    acquiredFrames: Int,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
     renderGeneration: RenderGeneration,
     ending: FrameEnding
   ) {
     progressProbe?.record(
       .frameSkipped,
-      frameNumber: renderedFrames + 1,
+      frameNumber: acquiredFrames + 1,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
       renderGeneration: renderGeneration,
       ending: ending

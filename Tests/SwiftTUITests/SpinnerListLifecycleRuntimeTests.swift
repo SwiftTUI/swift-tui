@@ -40,7 +40,7 @@ struct SpinnerListLifecycleRuntimeTests {
     var frames = 0
     try SpinnerTaskClock.withSleep(.init { _ in try await sleeper.suspendTick() }) {
       loop.scheduler.requestInvalidation(of: [identity])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     for _ in 0..<40 { _ = await entries.next() }
     #expect(loop.lifecycleCoordinator.activeTaskCount == 40)
@@ -51,11 +51,11 @@ struct SpinnerListLifecycleRuntimeTests {
     for _ in 0..<4 {
       sleeper.releaseFirst()
       _ = await entries.next()
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
       #expect(loop.lifecycleCoordinator.activeTaskCount == 40)
     }
     #expect(loop.handleKeyPress(KeyPress(.character(command))) == nil)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(loop.lifecycleCoordinator.activeTaskCount == 0)
     #expect(loop.lifecycleCoordinator.taskStartSkipCount == 0)
   }

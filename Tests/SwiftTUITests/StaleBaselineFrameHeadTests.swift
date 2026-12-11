@@ -190,8 +190,8 @@ private struct StaleBaselineScaffold<Content: View> {
 
   func render() throws {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   func prepareHead() -> FrameHeadDraft {

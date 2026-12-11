@@ -223,7 +223,7 @@ struct AdversarialSetBSceneTests {
     let stream = endpoint.input.scopedInputEvents()
     let consumer = Task {
       for await scoped in stream {
-        received.record(scoped.event)
+        if let input = scoped.input { received.record(input) }
       }
     }
     defer {

@@ -103,8 +103,10 @@ struct AdversarialSetBScrollViewTests {
     _ = try h.renderAfterExternalMutation()
     #expect(h.frame.contains("row 15") && h.frame.contains("row 19"), "\(h.frame)")
     let registry = h.runLoop.localScrollPositionRegistry
-    let published = registry.routesWithCurrentOffsets(h.runLoop.latestSemanticSnapshot.scrollRoutes)
-      .first?.contentOffset.y
+    let published = registry.routesWithCurrentOffsets(
+      h.runLoop.routingSemanticSnapshot.scrollRoutes
+    )
+    .first?.contentOffset.y
     _ = try h.focus(scrollID)
     _ = try h.pressKey(KeyPress(.arrowUp))
     let afterFirstUp = h.frame

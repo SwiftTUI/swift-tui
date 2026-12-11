@@ -115,6 +115,7 @@ SwiftTUIRuntime.RetainedValidationCounterSnapshot.validationPlacementNodes
 SwiftTUIRuntime.RetainedValidationCounterSnapshot.validationViewportNodes
 SwiftTUIRuntime.RunLoopProgressEvent
 SwiftTUIRuntime.RunLoopProgressEvent.Kind
+SwiftTUIRuntime.RunLoopProgressEvent.Kind.drainPassEnded
 SwiftTUIRuntime.RunLoopProgressEvent.Kind.eventDrain
 SwiftTUIRuntime.RunLoopProgressEvent.Kind.frameAcquired
 SwiftTUIRuntime.RunLoopProgressEvent.Kind.frameCommitted
@@ -122,7 +123,7 @@ SwiftTUIRuntime.RunLoopProgressEvent.Kind.frameIntent
 SwiftTUIRuntime.RunLoopProgressEvent.Kind.frameSkipped
 SwiftTUIRuntime.RunLoopProgressEvent.Kind.init(rawValue:)
 SwiftTUIRuntime.RunLoopProgressEvent.Kind.preStartCancelBoundHeld
-SwiftTUIRuntime.RunLoopProgressEvent.Kind.schedulerIdle
+SwiftTUIRuntime.RunLoopProgressEvent.Kind.runLoopIdle
 SwiftTUIRuntime.RunLoopProgressEvent.coalescedEventBatches
 SwiftTUIRuntime.RunLoopProgressEvent.desiredGeneration
 SwiftTUIRuntime.RunLoopProgressEvent.eventCount

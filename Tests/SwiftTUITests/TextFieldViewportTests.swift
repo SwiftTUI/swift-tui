@@ -27,7 +27,7 @@ struct TextFieldViewportTests {
     _ = try harness.pressKey(.init(.end))
     #expect(harness.frame.contains("ghij_|"), "\(harness.frame)")
     let node = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.role == .textField
       })
     #expect(node.cursorAnchor?.x == 4)

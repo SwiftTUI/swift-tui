@@ -36,7 +36,7 @@ struct FocusRequestConsumptionTests {
     #expect(h.frame.contains("Review target"))
     #expect(h.frame.contains("review: false"))
     #expect(
-      !h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !h.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.isAccessibilityFocused
       })
   }

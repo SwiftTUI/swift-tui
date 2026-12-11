@@ -81,7 +81,7 @@ extension RunLoop {
         location: dragStartLocation,
         targetRect: scrollRoute.viewportRect,
         scrollContext: scrollContext,
-        namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+        namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
         timestamp: timestamp
       )
     )
@@ -93,7 +93,7 @@ extension RunLoop {
         location: location,
         targetRect: scrollRoute.viewportRect,
         scrollContext: scrollContext,
-        namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+        namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
         timestamp: timestamp
       )
     )

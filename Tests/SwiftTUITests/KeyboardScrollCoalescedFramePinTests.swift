@@ -112,7 +112,7 @@ private final class KeyboardScrollPinHarness {
   private let runLoop: RunLoop<Int, KeyboardScrollPinRoot>
   private let scheduler: FrameScheduler
   private let diagnosticsRecorder: KeyboardScrollResolveWorkRecorder
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private let previousTraceEnabled: Bool
 
   let scrollIdentity = testIdentity("ImplicitKeyboardScrollFixture", "Scroll")
@@ -154,7 +154,7 @@ private final class KeyboardScrollPinHarness {
     ReuseDenialTrace.isEnabled = true
 
     scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -193,15 +193,15 @@ private final class KeyboardScrollPinHarness {
   }
 
   private func drain() async throws {
-    var localRenderedFrames = renderedFrames
-    defer { renderedFrames = localRenderedFrames }
+    var localAcquiredFrames = acquiredFrames
+    defer { acquiredFrames = localAcquiredFrames }
     var iterations = 0
     while scheduler.hasPendingFrame(at: .now()) && iterations < 12 {
       // Synchronous drain on purpose: the reuse trace's counters are
       // process-global (F119), and the async tail's chunked resolve suspends
       // mid-pass — a concurrently running test's `beginFrame` would dump and
       // reset a partially accumulated histogram.
-      try runLoop.renderPendingFrames(renderedFrames: &localRenderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &localAcquiredFrames)
       iterations += 1
     }
   }

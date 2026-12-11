@@ -39,7 +39,7 @@ extension RunLoop {
     // reporting `.moved` — an exact comparison would fabricate an exit/enter
     // flicker on every mid-hover re-mint.
     if let currentRouteID = hoveredPointerRouteID,
-      currentRouteID.pairsIgnoringOwner(with: hoveredRouteID)
+      currentRouteID.key == hoveredRouteID.key
     {
       hoveredPointerRouteID = hoveredRouteID
       hoveredPointerHandlers = localPointerHandlerRegistry.hoverCallbacks(
@@ -83,7 +83,7 @@ extension RunLoop {
           preferredRouteID: hitTarget.region.routeID
         )
       }
-    if let freshRouteID, freshRouteID.pairsIgnoringOwner(with: currentRouteID) {
+    if let freshRouteID, freshRouteID.key == currentRouteID.key {
       hoveredPointerRouteID = freshRouteID
       hoveredPointerHandlers = localPointerHandlerRegistry.hoverCallbacks(pairingWith: freshRouteID)
       return
@@ -154,7 +154,7 @@ extension RunLoop {
     // of the armed control's chrome, exactly like the release pairing.
     let currentRouteID = hitTarget(at: location)?.region.routeID
     if let currentRouteID,
-      currentRouteID.pairsIgnoringOwner(with: armedRouteID),
+      currentRouteID.key == armedRouteID.key,
       let region = pairedInteractionRegion(for: armedRouteID)
     {
       if region.routeID != armedRouteID {

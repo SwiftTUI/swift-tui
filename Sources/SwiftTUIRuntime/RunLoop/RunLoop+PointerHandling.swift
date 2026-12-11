@@ -96,7 +96,7 @@ extension RunLoop {
       location: location,
       targetRect: hitTarget.region.rect,
       scrollContext: scrollContext(for: hitTarget.region.identity),
-      namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+      namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
       timestamp: timestamp
     )
 
@@ -176,7 +176,7 @@ extension RunLoop {
             location: location,
             targetRect: region.rect,
             scrollContext: scrollContext(for: region.identity),
-            namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+            namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
             timestamp: timestamp
           )
         )
@@ -237,7 +237,7 @@ extension RunLoop {
           location: location,
           targetRect: region.rect,
           scrollContext: scrollContext(for: region.identity),
-          namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+          namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
           timestamp: timestamp
         )
       )
@@ -250,7 +250,7 @@ extension RunLoop {
     // still be over the armed control, but a mid-press re-mint changes only the
     // hit region's `ownerNodeID`, not its identity, so compare owner-agnostically.
     guard let upRouteID = hitTarget?.region.routeID,
-      upRouteID.pairsIgnoringOwner(with: armedRouteID)
+      upRouteID.key == armedRouteID.key
     else {
       return
     }
@@ -376,7 +376,7 @@ extension RunLoop {
           location: location,
           targetRect: region.rect,
           scrollContext: scrollContext(for: region.identity),
-          namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+          namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
           timestamp: timestamp
         )
       )
@@ -424,7 +424,7 @@ extension RunLoop {
           location: location,
           targetRect: region.rect,
           scrollContext: scrollContext(for: region.identity),
-          namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+          namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
           timestamp: timestamp
         )
       )
@@ -456,7 +456,7 @@ extension RunLoop {
         location: location,
         targetRect: hitTarget.region.rect,
         scrollContext: scrollContext(for: hitTarget.region.identity),
-        namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+        namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
         timestamp: timestamp
       )
       // Without a scrollable route, retain ordinary identity bubbling. A
@@ -507,7 +507,7 @@ extension RunLoop {
               viewportRect: scrollRoute.viewportRect,
               contentBounds: scrollRoute.contentBounds
             ),
-            namedCoordinateSpaces: latestSemanticSnapshot.namedCoordinateSpaces,
+            namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
             timestamp: timestamp
           ),
           includesPreferredScrollBody: true,
@@ -554,9 +554,8 @@ extension RunLoop {
     for candidate in candidates {
       var candidateEvent = event
       if !(includesPreferredScrollBody && candidate == preferredRouteID),
-        let scrollBody = latestSemanticSnapshot.scrollRoutes.first(where: { route in
-          primaryRouteID(for: route.identity, ownerNodeID: route.viewNodeID)
-            .pairsIgnoringOwner(with: candidate)
+        let scrollBody = routingSemanticSnapshot.scrollRoutes.first(where: { route in
+          primaryRouteID(for: route.identity, ownerNodeID: route.viewNodeID).key == candidate.key
         })
       {
         // First refusal excludes every scroll body. After the preferred

@@ -98,7 +98,7 @@ struct FirstFrameFocusAdoptionTests {
 // MARK: - Cases
 
 enum FirstFrameDriver: String, CaseIterable, Sendable {
-  /// `renderPendingFrames`, the driver most runtime tests use.
+  /// `renderPendingFramesSync`, the driver most runtime tests use.
   case synchronous
   /// `run()`, the asynchronous session that a host starts.
   case session
@@ -311,7 +311,7 @@ final class FirstFrameHarness {
     surfaceSize: FirstFrameHarness.surfaceSize, capabilityProfile: .trueColor)
   let runLoop: RunLoop<Int, FirstFrameRoot>
   private let sink = FirstFrameSink()
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   /// - Parameter knownFocus: The focus regions and the focused identity that
   ///   the tracker holds before the first pass. A real session cannot have
@@ -380,15 +380,15 @@ final class FirstFrameHarness {
 
   func renderFirstFrameSynchronously() throws {
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   /// Renders until no further frame commits.
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
-      let before = renderedFrames
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
-      if renderedFrames == before {
+      let before = acquiredFrames
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
+      if acquiredFrames == before {
         return
       }
     }
@@ -415,7 +415,7 @@ final class FirstFrameHarness {
     guard let focused = runLoop.focusTracker.currentFocusIdentity else {
       return false
     }
-    return runLoop.latestSemanticSnapshot.focusRegions.first?.identity == focused
+    return runLoop.routingSemanticSnapshot.focusRegions.first?.identity == focused
   }
 
   func focusLanded(on expected: FirstFrameFocus) -> Bool {
@@ -427,7 +427,7 @@ final class FirstFrameHarness {
       return focused == identity
     case .insideModalScope(let excluded):
       guard let focused, focused != excluded,
-        let scope = runLoop.latestSemanticSnapshot.activeModalScopePath?.last
+        let scope = runLoop.routingSemanticSnapshot.activeModalScopePath?.last
       else { return false }
       return focused == scope || focused.isDescendant(of: scope)
     }

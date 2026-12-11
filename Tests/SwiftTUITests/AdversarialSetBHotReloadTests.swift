@@ -425,7 +425,7 @@ private final class SetBReloadHarness {
   var frame: String { surface.frames.last ?? "" }
 
   func drain() throws {
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
   }
 
   func reload<Content: View>(@ViewBuilder content: @escaping @MainActor () -> Content) throws {

@@ -12,7 +12,7 @@ import Testing
 /// inherits them — including registrations made inside a `.task` body, because
 /// an unstructured `Task` copies the creating task's locals.
 ///
-/// ``RunLoop/processPendingEventsSynchronously(from:renderedFrames:)`` is the
+/// ``RunLoop/processPendingEventsSynchronously(from:acquiredFrames:)`` is the
 /// one re-entry point that runs OUTSIDE that task: the Android host reaches it
 /// from the JNI `send_input` call on the Android main thread, with no enclosing
 /// `Task` to inherit from. Every sink then read `nil`, and because
@@ -66,9 +66,9 @@ struct SynchronousReentryRegistrationScopeTests {
     runLoop.frameClock = { clock.now }
 
     // Boot frame: the probe is not mounted yet.
-    var renderedFrames = 0
+    var acquiredFrames = 0
     scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let eventPump = runLoop.makeEventPump()
     defer { eventPump.cancel() }
@@ -80,7 +80,7 @@ struct SynchronousReentryRegistrationScopeTests {
     scheduler.requestInvalidation(of: [rootIdentity])
     _ = try runLoop.processPendingEventsSynchronously(
       from: eventPump,
-      renderedFrames: &renderedFrames
+      acquiredFrames: &acquiredFrames
     )
 
     // The `.task` body runs on its own turn and signals when it has registered.
@@ -110,7 +110,7 @@ struct SynchronousReentryRegistrationScopeTests {
       scheduler.requestDeadline(clock.now)
       _ = try runLoop.processPendingEventsSynchronously(
         from: eventPump,
-        renderedFrames: &renderedFrames
+        acquiredFrames: &acquiredFrames
       )
     }
 

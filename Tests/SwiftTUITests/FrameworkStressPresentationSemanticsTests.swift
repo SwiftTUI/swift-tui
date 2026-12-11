@@ -61,7 +61,7 @@ private func stressPresentationEntryCount<Content: View>(
 private func stressAccessibilityNodes<Content: View>(
   in harness: StressRuntimeHarness<Content>
 ) -> [AccessibilityNode] {
-  harness.runLoop.latestSemanticSnapshot.accessibilityNodes
+  harness.runLoop.routingSemanticSnapshot.accessibilityNodes
 }
 
 // MARK: - Attempt 001: retained overlay host one-to-two transition

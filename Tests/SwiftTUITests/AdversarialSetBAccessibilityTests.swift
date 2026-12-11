@@ -78,7 +78,7 @@ struct AdversarialSetBAccessibilityTests {
     defer { harness.shutdown() }
     func node(_ label: String) throws -> AccessibilityNode {
       try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.role == .stepper && $0.label == label
         })
     }
@@ -138,7 +138,7 @@ struct AdversarialSetBAccessibilityTests {
     defer { harness.shutdown() }
     func node() throws -> AccessibilityNode {
       try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.role == .toggle
         })
     }
@@ -154,13 +154,13 @@ struct AdversarialSetBAccessibilityTests {
     let initial = try node()
     #expect(initial.control?.value == .boolean(false))
     var frames = 0
-    try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     let settled = frames
     let target = try #require(initial.actionTarget)
     #expect(
       harness.runLoop.handleAccessibilityAction(
         .init(target: target, action: .setValue(.boolean(false)))) == .accepted)
-    try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(frames == settled)
     #expect(enabled.writes.isEmpty, "\(enabled.writes)")
 
@@ -191,7 +191,7 @@ struct AdversarialSetBAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func picker() throws -> AccessibilityNode {
       try #require(nodes().first { $0.role == .picker })
@@ -252,7 +252,7 @@ struct AdversarialSetBAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func send(_ node: AccessibilityNode, _ action: AccessibilityAction) throws
       -> AccessibilityActionResult
@@ -294,7 +294,7 @@ struct AdversarialSetBAccessibilityTests {
     defer { harness.shutdown() }
     func node() throws -> AccessibilityNode {
       try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.role == .textEditor && $0.label == "Editor"
         })
     }
@@ -375,7 +375,7 @@ struct AdversarialSetBAccessibilityTests {
         SetBMultiSelectTableFixture(ids: run.ids, members: run.seed)
       }
       defer { harness.shutdown() }
-      let table = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+      let table = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
       _ = try harness.focus(table)
       _ = try harness.pressKey(KeyPress(.space))
       let afterFirst = [run.ids[1], run.ids[2]].sorted()
@@ -401,7 +401,7 @@ struct AdversarialSetBAccessibilityTests {
       defer { harness.shutdown() }
       func selector(_ row: Int) throws -> AccessibilityNode {
         try #require(
-          harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+          harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
             $0.label == "Select row \(row)"
           })
       }
@@ -437,7 +437,7 @@ struct AdversarialSetBAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func dispatch(_ target: String, _ action: AccessibilityAction) throws
       -> AccessibilityActionResult
@@ -488,7 +488,7 @@ struct AdversarialSetBAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func activate(_ node: AccessibilityNode) throws -> AccessibilityActionResult {
       let target = try #require(node.actionTarget, "\(node.label ?? "?") has no target")

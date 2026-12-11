@@ -264,7 +264,7 @@ struct AdversarialSetAFocusOwnershipTests {
     try command("h", in: h)
     #expect(h.frame.contains("review=false"), "\(h.frame)")
     #expect(
-      !h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !h.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.isAccessibilityFocused
       })
   }
@@ -287,10 +287,10 @@ struct AdversarialSetAFocusOwnershipTests {
     let h = try make("421") { SetAAssistiveFocusOwner() }
     defer { h.shutdown() }
     try command("f", in: h)
-    let first = try #require(h.runLoop.publishedAccessibilitySnapshot.accessibilityFocusRequest)
+    let first = try #require(h.runLoop.presentedSemanticSnapshot.accessibilityFocusRequest)
     try #require(first.target != nil)
     try command("f", in: h)
-    let second = try #require(h.runLoop.publishedAccessibilitySnapshot.accessibilityFocusRequest)
+    let second = try #require(h.runLoop.presentedSemanticSnapshot.accessibilityFocusRequest)
     #expect(second.generation > first.generation)
     #expect(second.target == (try node("Review alpha", in: h)).actionTarget)
   }
@@ -319,7 +319,7 @@ struct AdversarialSetAFocusOwnershipTests {
     try second.render()
     #expect(second.frame.contains("review=false"), "\(second.frame)")
     #expect(
-      !second.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !second.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.isAccessibilityFocused
       })
     try command("f", in: second)
@@ -372,7 +372,7 @@ struct AdversarialSetAFocusOwnershipTests {
     -> AccessibilityNode
   {
     try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label })
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label })
   }
 
   private func send<V: View>(

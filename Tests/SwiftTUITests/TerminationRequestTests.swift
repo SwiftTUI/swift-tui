@@ -40,7 +40,7 @@ struct TerminationRequestTests {
     signals.send(.terminate)
     try #require(enqueued.wait())
     let first = try #require(pump.drainEvents().first)
-    guard case .signal(.terminate) = first.event else {
+    guard case .signal(.terminate) = first.payload else {
       Issue.record("Expected the queued SIGTERM")
       return
     }
@@ -85,7 +85,7 @@ struct TerminationRequestTests {
       }
       var frames = 0
       scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
       let buffer = EventPumpBuffer()
       _ = buffer.enqueue(.input(.key(.return)))
       _ = buffer.enqueue(.input(.key(exitKey)))
@@ -94,7 +94,7 @@ struct TerminationRequestTests {
           stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
           hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {},
           scheduleDeadlineWake: { _ in }),
-        renderedFrames: &frames)
+        acquiredFrames: &frames)
     } else {
       exit = try await loop.run().exitReason
     }
@@ -127,11 +127,11 @@ struct TerminationRequestTests {
     var frames = 0
     scheduler.requestInvalidation(of: [root])
     _ = try await loop.renderPendingFramesAsync(
-      renderedFrames: &frames, eventPump: nil, drainPolicy: .initialPresentation)
+      acquiredFrames: &frames, eventPump: nil, drainPolicy: .initialPresentation)
     _ = loop.handle(.input(.key(.return)))
     loop.frameClockDidAcquire = { _ in scheduler.requestInvalidation(of: [root]) }
     _ = try await loop.renderPendingFramesAsync(
-      renderedFrames: &frames, eventPump: pump, drainPolicy: .signalExit)
+      acquiredFrames: &frames, eventPump: pump, drainPolicy: .signalExit)
     #expect(frames == 2)
     #expect(surface.frames.last?.contains("value 1") == true)
   }
@@ -175,7 +175,7 @@ struct TerminationRequestTests {
       from: .init(
         stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
         hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {}, scheduleDeadlineWake: { _ in }),
-      renderedFrames: &frames)
+      acquiredFrames: &frames)
     #expect(exit == .signal("SIGTERM"))
     #expect(frames == 1)
   }
@@ -234,7 +234,7 @@ struct TerminationRequestTests {
       }
       var frames = 0
       runLoop.scheduler.requestInvalidation(of: [root])
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
       let buffer = EventPumpBuffer()
       _ = buffer.enqueue(.input(.key(KeyPress(.space))))
       _ = buffer.enqueue(.input(.key(exitKey)))
@@ -243,7 +243,7 @@ struct TerminationRequestTests {
           stream: AsyncStream { $0.finish() },
           drainEvents: { buffer.drain() }, hasPendingEvents: { buffer.hasPendingEvents() },
           cancel: {}, scheduleDeadlineWake: { _ in }),
-        renderedFrames: &frames)
+        acquiredFrames: &frames)
     } else {
       exitReason = try await runLoop.run().exitReason
     }
@@ -306,7 +306,7 @@ struct TerminationRequestTests {
       }
       var frames = 0
       scheduler.requestInvalidation(of: [root])
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
       let buffer = EventPumpBuffer()
       _ = buffer.enqueue(.input(.key(.init(.return))))
       _ = buffer.enqueue(.input(.key(exitKey)))
@@ -316,7 +316,7 @@ struct TerminationRequestTests {
           from: .init(
             stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
             hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {},
-            scheduleDeadlineWake: { _ in }), renderedFrames: &frames) == nil)
+            scheduleDeadlineWake: { _ in }), acquiredFrames: &frames) == nil)
       #expect(surface.frames.last?.contains("value 1") == true)
       #expect(runLoop.lifecycleCoordinator.activeTaskCount == 1)
       _ = buffer.enqueue(.input(.key(.init(.return))))
@@ -326,7 +326,7 @@ struct TerminationRequestTests {
           from: .init(
             stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
             hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {},
-            scheduleDeadlineWake: { _ in }), renderedFrames: &frames) == .userExit(exitKey))
+            scheduleDeadlineWake: { _ in }), acquiredFrames: &frames) == .userExit(exitKey))
     } else {
       #expect(try await runLoop.run().exitReason == .userExit(exitKey))
     }
@@ -449,16 +449,16 @@ struct TerminationRequestTests {
     defer { runLoop.isSessionActive = false }
     let eventPump = runLoop.makeEventPump()
     defer { eventPump.cancel() }
-    var renderedFrames = 0
+    var acquiredFrames = 0
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames, eventPump: eventPump)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames, eventPump: eventPump)
     #expect(surface.frames.last?.contains("value 0") == true)
 
     #expect(runLoop.runtimeRequestTerminationAction()())
     #expect(
       try runLoop.processPendingEventsSynchronously(
         from: eventPump,
-        renderedFrames: &renderedFrames
+        acquiredFrames: &acquiredFrames
       ) == .programmatic
     )
     #expect(state.state == 42)

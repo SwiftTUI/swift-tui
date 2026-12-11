@@ -521,7 +521,7 @@ struct AdversarialSetAFrameBoundaryTests {
     }
     var rendered = 0
     scheduler.requestInvalidation(of: [root])
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     try #require(host.frames.last?.raster.lines.joined().contains("No task") == true)
     let before = host.frames.count
     let buffer = EventPumpBuffer()
@@ -532,7 +532,7 @@ struct AdversarialSetAFrameBoundaryTests {
         stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
         hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {},
         scheduleDeadlineWake: { _ in }),
-      renderedFrames: &rendered)
+      acquiredFrames: &rendered)
     #expect(exit == .programmatic && state.state == 1)
     #expect(host.frames.count > before)
     #expect(host.frames.last?.raster.lines.joined().contains("Task owner") == true)
@@ -645,7 +645,7 @@ private final class FrameBoundaryHarness<Content: View> {
   var text: String { host.frames.last?.raster.lines.joined(separator: "\n") ?? "" }
   func setState(_ value: Int) { runLoop.stateContainer.mutate { $0 = value } }
   func invalidate() { runLoop.scheduler.requestInvalidation(of: [root]) }
-  func render() throws { try runLoop.renderPendingFrames(renderedFrames: &rendered) }
+  func render() throws { try runLoop.renderPendingFramesSync(acquiredFrames: &rendered) }
   func shutdown() { runLoop.lifecycleCoordinator.shutdown() }
 
   func prepare(phase: Int? = nil) -> FrameHeadDraft {

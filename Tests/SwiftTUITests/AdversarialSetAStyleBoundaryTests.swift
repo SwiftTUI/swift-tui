@@ -146,7 +146,7 @@ struct AdversarialSetAStyleBoundaryTests {
     #expect(h.frame.contains("Shared count 1"))
     #expect(h.frame.contains("Shared count 0"))
     try h.clickText("Shared count 0")
-    let counters = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.compactMap(\.label)
+    let counters = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.compactMap(\.label)
       .filter { $0.hasPrefix("Shared count ") }.sorted()
     #expect(counters == ["Shared count 1", "Shared count 1"])
     #expect(
@@ -183,7 +183,7 @@ struct AdversarialSetAStyleBoundaryTests {
     defer { h.shutdown() }
     #expect(h.frame.contains("short"))
     #expect(!h.frame.contains("long candidate"))
-    let routes = h.runLoop.latestSemanticSnapshot.interactionRegions.filter {
+    let routes = h.runLoop.routingSemanticSnapshot.interactionRegions.filter {
       $0.identity.description.contains("SliderTrack")
     }
     #expect(routes.count == 1)
@@ -345,7 +345,7 @@ struct AdversarialSetAStyleBoundaryTests {
     try h.renderAfterExternalMutation()
     #expect(h.frame.contains("Omitted"))
     #expect(
-      !h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !h.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Child 1"
       })
     #expect(try send(.activate, to: old, in: h) != .accepted)
@@ -442,7 +442,7 @@ struct AdversarialSetAStyleBoundaryTests {
     -> AccessibilityNode
   {
     try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label })
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label })
   }
 
   private func send<V: View>(

@@ -19,11 +19,11 @@ struct CollectionAccessibilityTransportRegressionTests {
     var frames = 0
     func render() async throws {
       if asyncDriver {
-        try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+        try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
       } else {
-        try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+        try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
       }
-      let nodes = harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      let nodes = harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
       #expect(Set(nodes.map(\.identity)).count == nodes.count)
       for node in nodes {
         #expect(node.parentIdentity != node.identity)
@@ -31,7 +31,7 @@ struct CollectionAccessibilityTransportRegressionTests {
     }
     func press(_ label: String) async throws {
       let node = try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == label
         })
       let target = try #require(node.actionTarget)
@@ -44,7 +44,7 @@ struct CollectionAccessibilityTransportRegressionTests {
           harness.runLoop.handleAccessibilityAction(.init(target: target, action: .focus))
             == .accepted)
         try await render()
-        let next = harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        let next = harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == label
         }?.actionTarget
         #expect(next == target)
@@ -72,7 +72,7 @@ struct CollectionAccessibilityTransportRegressionTests {
       if style < 2 { try await press("Change collection style") }
     }
     #expect(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Collection writes 6; inspections 6; style 2; eager"
       })
   }

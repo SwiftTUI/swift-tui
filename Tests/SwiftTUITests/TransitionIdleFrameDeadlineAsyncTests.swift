@@ -274,7 +274,7 @@ private final class AsyncIdleScript: TerminalInputReading {
 
 /// Tells when the run loop has come to rest.
 ///
-/// The frame driver records a `schedulerIdle` event when a pass ends: no
+/// The frame driver records a `drainPassEnded` event when a pass ends: no
 /// frame is ready, and every frame of the pass has already asked for the
 /// frame after it. Whether the run loop then sleeps for good is what the
 /// scheduler says at that moment. So the question is asked there, inside the
@@ -330,7 +330,7 @@ private final class AsyncIdleRestWatch {
   func finishObserving() {
     isStopped = true
     if isObserving, !didEndObserving {
-      probe.record(.schedulerIdle, frameNumber: 0)
+      probe.record(.drainPassEnded, frameNumber: 0)
     }
   }
 
@@ -353,7 +353,7 @@ private final class AsyncIdleRestWatch {
     // The run loop made a step: the writer of a noisy scene may write again.
     pacer?.noteStep()
     guard !isStopped else { return true }
-    guard event.kind == .schedulerIdle, event.sequence >= armedFromSequence,
+    guard event.kind == .drainPassEnded, event.sequence >= armedFromSequence,
       let endState, endState()
     else { return false }
     let now = MonotonicInstant.now()

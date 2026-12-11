@@ -7,8 +7,8 @@ package final class SharedSceneInputReader: @preconcurrency ScopedInputReading,
   private let terminal: any TerminalInputReading
   private nonisolated let handoff: (any TerminalInputHandoffSuspending)?
   private let terminalEndsSession: Bool
-  private let stream: AsyncStream<ScopedInputEvent>
-  private let continuation: AsyncStream<ScopedInputEvent>.Continuation
+  private let stream: AsyncStream<RuntimeEvent>
+  private let continuation: AsyncStream<RuntimeEvent>.Continuation
   private var terminalTask: Task<Void, Never>?
   private var browserTask: Task<Void, Never>?
   private var terminalLease: InputConnectionLease?
@@ -35,14 +35,14 @@ package final class SharedSceneInputReader: @preconcurrency ScopedInputReading,
   /// A reader on the primary terminal can operate a dormant scene's existing graph.
   package func sendReaderEvent(_ event: InputEvent) {
     guard !finished else { return }
-    continuation.yield(.init(event, origin: .terminal))
+    continuation.yield(.input(event, origin: .terminal))
   }
 
   package func connectTerminalReader(to hub: TerminalReaderSceneHub) {
     (terminal as? TerminalReaderInput)?.sceneHub = hub
   }
 
-  package func scopedInputEvents() -> AsyncStream<ScopedInputEvent> {
+  package func scopedInputEvents() -> AsyncStream<RuntimeEvent> {
     if !started {
       started = true
       if terminalWanted { startTerminalInput() }
@@ -58,7 +58,9 @@ package final class SharedSceneInputReader: @preconcurrency ScopedInputReading,
     let events = scopedInputEvents()
     return AsyncStream { continuation in
       let task = Task { @MainActor in
-        for await event in events { continuation.yield(event.event) }
+        for await event in events {
+          if let input = event.input { continuation.yield(input) }
+        }
         continuation.finish()
       }
       continuation.onTermination = { _ in task.cancel() }
@@ -85,7 +87,7 @@ package final class SharedSceneInputReader: @preconcurrency ScopedInputReading,
     terminalTask = Task { @MainActor [weak self] in
       for await event in events {
         guard !Task.isCancelled, let self else { return }
-        continuation.yield(.init(event, origin: .terminal, lease: lease))
+        continuation.yield(.input(event, origin: .terminal, lease: lease))
       }
       guard !Task.isCancelled, let self, terminalLease === lease else { return }
       terminalTask = nil

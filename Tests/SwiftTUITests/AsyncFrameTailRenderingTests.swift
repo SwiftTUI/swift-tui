@@ -58,7 +58,7 @@ struct AsyncFrameTailRenderingTests {
     func frame(selecting index: Int) async throws -> String {
       state.replace(with: index)
       loop.scheduler.requestInvalidation(of: [identity])
-      try await loop.renderPendingFramesAsync(renderedFrames: &rendered)
+      try await loop.renderPendingFramesAsync(acquiredFrames: &rendered)
       return try #require(terminal.frames.last)
     }
     func tailOffset(_ frame: String) throws -> Int {
@@ -234,7 +234,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await renderUntilQuiescent(runLoop, eventPump: eventPump, renderedFrames: &initialFrames)
+    try await renderUntilQuiescent(runLoop, eventPump: eventPump, acquiredFrames: &initialFrames)
     // Hold the mutation's tail, after initial focus/layout convergence. One
     // presented baseline frame may legitimately perform multiple raster passes.
     renderer.setFrameTailRenderHooks(
@@ -252,12 +252,12 @@ struct AsyncFrameTailRenderingTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
+      var acquiredFrames = 0
       _ = try await runLoop.renderPendingFramesAsync(
-        renderedFrames: &renderedFrames,
+        acquiredFrames: &acquiredFrames,
         eventPump: eventPump
       )
-      return renderedFrames
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -278,7 +278,7 @@ struct AsyncFrameTailRenderingTests {
     // The write's own frame follows the released pass (see
     // `renderUntilQuiescent`).
     var followUpFrames = 0
-    try await renderUntilQuiescent(runLoop, eventPump: eventPump, renderedFrames: &followUpFrames)
+    try await renderUntilQuiescent(runLoop, eventPump: eventPump, acquiredFrames: &followUpFrames)
 
     let mutationIndex = try #require(trigger.events.firstIndex(of: "mutation acknowledged"))
     let releaseIndex = try #require(trigger.events.firstIndex(of: "worker release"))
@@ -346,7 +346,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await renderUntilQuiescent(runLoop, eventPump: eventPump, renderedFrames: &initialFrames)
+    try await renderUntilQuiescent(runLoop, eventPump: eventPump, acquiredFrames: &initialFrames)
     #expect(terminal.frames.last?.contains("phase 0 field first") == true)
 
     renderer.setFrameTailRenderHooks(
@@ -360,12 +360,12 @@ struct AsyncFrameTailRenderingTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
+      var acquiredFrames = 0
       _ = try await runLoop.renderPendingFramesAsync(
-        renderedFrames: &renderedFrames,
+        acquiredFrames: &acquiredFrames,
         eventPump: eventPump
       )
-      return renderedFrames
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -383,7 +383,7 @@ struct AsyncFrameTailRenderingTests {
     // is consumed by a re-resolve's registration snapshot, not by the
     // resumed frame itself).
     var followUpFrames = 0
-    try await renderUntilQuiescent(runLoop, eventPump: eventPump, renderedFrames: &followUpFrames)
+    try await renderUntilQuiescent(runLoop, eventPump: eventPump, acquiredFrames: &followUpFrames)
 
     // The authored request lands on the live shared storage while the
     // phase-1 frame's tail is suspended; the resumed frame's focus-sync
@@ -633,10 +633,10 @@ struct AsyncFrameTailRenderingTests {
         AsyncFrameTailCounterView(value: valueBox.value)
       }
     )
-    var renderedFrames = 0
+    var acquiredFrames = 0
 
     scheduler.requestInvalidation(of: [rootIdentity])
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     #expect(terminal.frames.contains { $0.contains("value 0") })
 
@@ -653,7 +653,7 @@ struct AsyncFrameTailRenderingTests {
     )
 
     _ = try await runLoop.renderPendingFramesAsync(
-      renderedFrames: &renderedFrames,
+      acquiredFrames: &acquiredFrames,
       eventPump: queuedInputPump
     )
 
@@ -1395,15 +1395,15 @@ struct AsyncFrameTailRenderingTests {
     )
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
     #expect(terminal.frames.last?.contains("column 0") == true)
 
     stateContainer.replace(with: 2)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
 
-    #expect(renderedFrames == 2)
+    #expect(acquiredFrames == 2)
     #expect(terminal.frames.last?.contains("column 1") == true)
   }
 
@@ -1757,8 +1757,8 @@ struct AsyncFrameTailRenderingTests {
     #expect(runLoop.frameSink != nil)
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
 
     #expect(terminal.frames.contains { $0.contains("value 0") })
 
@@ -1771,11 +1771,11 @@ struct AsyncFrameTailRenderingTests {
 
     stateContainer.replace(with: 1)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
     workerGate.release()
     await workerBlockTask.value
 
-    #expect(renderedFrames == 2)
+    #expect(acquiredFrames == 2)
     #expect(runLoop.cancelledRenderCount == 0)
     #expect(terminal.frames.last?.contains("value 1") == true)
 
@@ -1928,7 +1928,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     // Hold the mutation's tail, after initial focus/layout convergence. One
     // presented baseline frame may legitimately perform multiple raster passes.
     renderer.setFrameTailRenderHooks(
@@ -1958,12 +1958,12 @@ struct AsyncFrameTailRenderingTests {
       scheduleDeadlineWake: { _ in }
     )
     let renderTask = Task { @MainActor in
-      var renderedFrames = initialFrames
+      var acquiredFrames = initialFrames
       _ = try await runLoop.renderPendingFramesAsync(
-        renderedFrames: &renderedFrames,
+        acquiredFrames: &acquiredFrames,
         eventPump: eventPump
       )
-      return renderedFrames
+      return acquiredFrames
     }
     try await valueWithTimeout {
       await gate.waitUntilBlocked()
@@ -1981,11 +1981,11 @@ struct AsyncFrameTailRenderingTests {
       runLoop.scheduler.hasPendingFrame(at: .now())
     }
     gate.release()
-    let renderedFrames = try await valueWithTimeout {
+    let acquiredFrames = try await valueWithTimeout {
       try await renderTask.value
     }
 
-    #expect(renderedFrames == 2)
+    #expect(acquiredFrames == 2)
     let diagnostics = try String(contentsOf: diagnosticsURL, encoding: .utf8)
     let rows = diagnosticRows(diagnostics)
     if disjointReaders {
@@ -2065,7 +2065,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     // Hold the mutation's tail, after initial focus/layout convergence. One
     // presented baseline frame may legitimately perform multiple raster passes.
     renderer.setFrameTailRenderHooks(
@@ -2088,12 +2088,12 @@ struct AsyncFrameTailRenderingTests {
       scheduleDeadlineWake: { _ in }
     )
     let renderTask = Task { @MainActor in
-      var renderedFrames = initialFrames
+      var acquiredFrames = initialFrames
       _ = try await runLoop.renderPendingFramesAsync(
-        renderedFrames: &renderedFrames,
+        acquiredFrames: &acquiredFrames,
         eventPump: eventPump
       )
-      return renderedFrames
+      return acquiredFrames
     }
     try await valueWithTimeout {
       await gate.waitUntilBlocked()
@@ -2106,11 +2106,11 @@ struct AsyncFrameTailRenderingTests {
       runLoop.scheduler.hasPendingFrame(at: .now())
     }
     gate.release()
-    let renderedFrames = try await valueWithTimeout {
+    let acquiredFrames = try await valueWithTimeout {
       try await renderTask.value
     }
 
-    #expect(renderedFrames == 2)
+    #expect(acquiredFrames == 2)
     #expect(stateContainer.state == 2)
     #expect(terminal.frames.contains { $0.contains("visual 1") } == false)
     #expect(terminal.frames.last?.contains("visual 2") == true)
@@ -2167,7 +2167,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     // Hold the mutation's tail, after initial focus/layout convergence. One
     // presented baseline frame may legitimately perform multiple raster passes.
     renderer.setFrameTailRenderHooks(
@@ -2190,12 +2190,12 @@ struct AsyncFrameTailRenderingTests {
       scheduleDeadlineWake: { _ in }
     )
     let renderTask = Task { @MainActor in
-      var renderedFrames = initialFrames
+      var acquiredFrames = initialFrames
       _ = try await runLoop.renderPendingFramesAsync(
-        renderedFrames: &renderedFrames,
+        acquiredFrames: &acquiredFrames,
         eventPump: eventPump
       )
-      return renderedFrames
+      return acquiredFrames
     }
     try await valueWithTimeout {
       await gate.waitUntilBlocked()
@@ -2208,11 +2208,11 @@ struct AsyncFrameTailRenderingTests {
       runLoop.scheduler.hasPendingFrame(at: .now())
     }
     gate.release()
-    let renderedFrames = try await valueWithTimeout {
+    let acquiredFrames = try await valueWithTimeout {
       try await renderTask.value
     }
 
-    #expect(renderedFrames == 3)
+    #expect(acquiredFrames == 3)
     #expect(stateContainer.state == 2)
     let value1Index = terminal.frames.firstIndex { $0.contains("visual 1") }
     let value2Index = terminal.frames.firstIndex { $0.contains("visual 2") }
@@ -2495,7 +2495,7 @@ struct AsyncFrameTailRenderingTests {
 
       #expect(recorder.events.contains("preference:pref-0"))
       #expect(runLoop.focusTracker.currentFocusIdentity != nil)
-      #expect(!runLoop.latestSemanticSnapshot.scrollRoutes.isEmpty)
+      #expect(!runLoop.routingSemanticSnapshot.scrollRoutes.isEmpty)
 
       focusLeafmostAsyncFrameHeadAbortScaffoldRegion(in: runLoop)
       _ = runLoop.handleKeyPress(KeyPress(.space, modifiers: []))
@@ -2606,7 +2606,7 @@ struct AsyncFrameTailRenderingTests {
     try await withAsyncFrameHeadAbortAnimationSinks(runLoop.renderer) {
       runLoop.scheduler.requestInvalidation(of: [rootIdentity])
       var initialFrames = 0
-      try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+      try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
       focusLeafmostAsyncFrameHeadAbortScaffoldRegion(in: runLoop)
 
       let gate = AsyncFrameTailBlockingGate()
@@ -2623,9 +2623,9 @@ struct AsyncFrameTailRenderingTests {
       recorder.reset()
       _ = runLoop.handleKeyPress(KeyPress(.space, modifiers: []))
       let renderTask = Task { @MainActor in
-        var renderedFrames = 0
-        try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
-        return renderedFrames
+        var acquiredFrames = 0
+        try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
+        return acquiredFrames
       }
 
       await gate.waitUntilBlocked()
@@ -2671,7 +2671,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     #expect(terminal.frames.contains { $0.contains("value 0") })
     #expect(runLoop.focusTracker.currentFocusIdentity != nil)
     let initialBinding = KeyBinding(key: .character("i"), modifiers: .ctrl)
@@ -2699,9 +2699,9 @@ struct AsyncFrameTailRenderingTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
-      try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
-      return renderedFrames
+      var acquiredFrames = 0
+      try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -2749,7 +2749,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     renderer.enableSelectiveEvaluation()
 
     let siblingABinding = KeyBinding(key: .character("a"), modifiers: .ctrl)
@@ -2780,9 +2780,9 @@ struct AsyncFrameTailRenderingTests {
     #expect(recorder.events.contains("toggle"))
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
-      try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
-      return renderedFrames
+      var acquiredFrames = 0
+      try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -2845,7 +2845,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     #expect(runLoop.focusTracker.currentFocusIdentity != nil)
 
     let gate = AsyncFrameTailBlockingGate()
@@ -2865,9 +2865,9 @@ struct AsyncFrameTailRenderingTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
-      try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
-      return renderedFrames
+      var acquiredFrames = 0
+      try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -2914,9 +2914,9 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     let scrollRoute = try #require(
-      runLoop.latestSemanticSnapshot.scrollRoutes.first { route in
+      runLoop.routingSemanticSnapshot.scrollRoutes.first { route in
         route.identity == scrollIdentity
       }
     )
@@ -2940,9 +2940,9 @@ struct AsyncFrameTailRenderingTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
-      try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
-      return renderedFrames
+      var acquiredFrames = 0
+      try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -3002,12 +3002,12 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     let buttonRect = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { region in
+      runLoop.routingSemanticSnapshot.interactionRegions.first { region in
         // Pairing (not exact) match: the snapshot's region carries the minting
         // node's `ownerNodeID`; the test addresses it by identity + kind.
-        region.routeID.pairsIgnoringOwner(with: primaryRouteID(for: buttonIdentity))
+        region.routeID.key == primaryRouteID(for: buttonIdentity).key
       }?.rect
     )
     let clickLocation = asyncFrameHeadCenterPoint(of: buttonRect)
@@ -3030,9 +3030,9 @@ struct AsyncFrameTailRenderingTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
-      try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
-      return renderedFrames
+      var acquiredFrames = 0
+      try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -3083,12 +3083,12 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     let dragRect = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { region in
+      runLoop.routingSemanticSnapshot.interactionRegions.first { region in
         region.identity == dragIdentity
       }?.rect
-        ?? runLoop.latestSemanticSnapshot.interactionRegions.first?.rect
+        ?? runLoop.routingSemanticSnapshot.interactionRegions.first?.rect
     )
     let startLocation = asyncFrameHeadCenterPoint(of: dragRect)
     let dragLocation = Point(
@@ -3116,9 +3116,9 @@ struct AsyncFrameTailRenderingTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
-      try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
-      return renderedFrames
+      var acquiredFrames = 0
+      try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -3171,7 +3171,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &initialFrames)
     #expect(terminal.frames.last?.contains("Draft Sheet") == false)
 
     let gate = AsyncFrameTailBlockingGate()
@@ -3192,9 +3192,9 @@ struct AsyncFrameTailRenderingTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     let renderTask = Task { @MainActor in
-      var renderedFrames = 0
-      try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
-      return renderedFrames
+      var acquiredFrames = 0
+      try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
+      return acquiredFrames
     }
 
     await gate.waitUntilBlocked()
@@ -3243,7 +3243,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &initialFrames)
     #expect(terminal.frames.last?.contains("value 0") == true)
     #expect(runLoop.focusTracker.currentFocusIdentity != nil)
 
@@ -3278,7 +3278,7 @@ struct AsyncFrameTailRenderingTests {
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var restoredFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &restoredFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &restoredFrames)
     #expect(terminal.frames.last?.contains("value 0") == true)
     #expect(!recorder.events.contains("appear:revealed"))
     #expect(!recorder.events.contains("task:revealed"))
@@ -3289,7 +3289,7 @@ struct AsyncFrameTailRenderingTests {
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var committedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &committedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &committedFrames)
     _ = runLoop.handleKeyPress(KeyPress(.character("d"), modifiers: .ctrl))
     runLoop.handlePaste(PasteEvent(content: "/tmp/committed-draft-drop.txt"))
 
@@ -3326,7 +3326,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &initialFrames)
     renderer.enableSelectiveEvaluation()
 
     let siblingABinding = KeyBinding(key: .character("a"), modifiers: .ctrl)
@@ -3384,7 +3384,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [])
     var committedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &committedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &committedFrames)
 
     #expect(
       runLoop.commandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
@@ -3430,7 +3430,7 @@ struct AsyncFrameTailRenderingTests {
     try await withAsyncFrameHeadAbortAnimationSinks(renderer) {
       runLoop.scheduler.requestInvalidation(of: [rootIdentity])
       var initialFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &initialFrames)
       focusLeafmostAsyncFrameHeadAbortScaffoldRegion(in: runLoop)
 
       recorder.reset()
@@ -3448,7 +3448,7 @@ struct AsyncFrameTailRenderingTests {
       #expect(!recorder.events.contains("animation-completion"))
       runLoop.scheduler.requestInvalidation(of: [])
       var committedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &committedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &committedFrames)
       #expect(!recorder.events.contains("animation-completion"))
     }
   }
@@ -3726,7 +3726,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &initialFrames)
     let initialTerminalFrameCount = terminal.frames.count
     let initialLiveIdentities = renderer.visitedIdentitySnapshot()
 
@@ -5018,8 +5018,8 @@ private func renderAsyncFrameHeadAbortScaffoldFrame<State, V: View>(
   _ runLoop: SwiftTUIRuntime.RunLoop<State, V>
 ) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-  var renderedFrames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 }
 
 @MainActor
@@ -5027,7 +5027,7 @@ private func focusLeafmostAsyncFrameHeadAbortScaffoldRegion<State, V: View>(
   in runLoop: SwiftTUIRuntime.RunLoop<State, V>
 ) {
   guard
-    let leafmost = runLoop.latestSemanticSnapshot.focusRegions.filter({
+    let leafmost = runLoop.routingSemanticSnapshot.focusRegions.filter({
       runLoop.localActionRegistry.hasHandler(identity: $0.identity)
     }).max(
       by: { $0.scopePath.count < $1.scopePath.count }
@@ -5209,8 +5209,8 @@ struct DeepHostedRowFrameTailCanaryTests {
     )
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
     #expect(terminal.frames.last?.contains("row 0") == true)
 
     // Generation 2 changes only an accessibility label deep inside each row —
@@ -5218,9 +5218,9 @@ struct DeepHostedRowFrameTailCanaryTests {
     // the whole authored subtree.
     stateContainer.replace(with: 2)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
 
-    #expect(renderedFrames == 2)
+    #expect(acquiredFrames == 2)
     #expect(terminal.frames.last?.contains("row 0") == true)
   }
 }
@@ -5275,12 +5275,12 @@ private struct DeepHostedRowNesting<Content: View>: View {
 private func renderUntilQuiescent<State, Content>(
   _ runLoop: SwiftTUIRuntime.RunLoop<State, Content>,
   eventPump: SwiftTUIRuntime.RunLoop<State, Content>.EventPump,
-  renderedFrames: inout Int
+  acquiredFrames: inout Int
 ) async throws {
   var passes = 0
   repeat {
     _ = try await runLoop.renderPendingFramesAsync(
-      renderedFrames: &renderedFrames,
+      acquiredFrames: &acquiredFrames,
       eventPump: eventPump
     )
     passes += 1

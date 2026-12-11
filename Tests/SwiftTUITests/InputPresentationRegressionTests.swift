@@ -7,7 +7,8 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct InputPresentationRegressionTests {
-  @Test("modal suppression survives an inner gate disabling and enabling", arguments: [false, true])
+  @Test(
+    "modal suppression survives an inner gate disabling and enabling", arguments: [false, true])
   func modalGateCurrency(selective: Bool) throws {
     let probe = ModalGateProbe()
     let harness = try StressRuntimeHarness(
@@ -20,9 +21,10 @@ struct InputPresentationRegressionTests {
     for disabled in [true, false, true, false] {
       probe.setDisabled?(disabled)
       _ = try harness.render()
-      #expect(!harness.runLoop.latestSemanticSnapshot.focusRegions.contains {
-        $0.identity == testIdentity("GatedBaseAction")
-      })
+      #expect(
+        !harness.runLoop.routingSemanticSnapshot.focusRegions.contains {
+          $0.identity == testIdentity("GatedBaseAction")
+        })
       _ = try harness.click(point)
       #expect(probe.actions == 0)
       #expect(harness.frame.contains("Close modal"))
@@ -37,7 +39,8 @@ struct InputPresentationRegressionTests {
     let base = SemanticMetadata(interactionAvailability: .disabled(reason: .authorRequested))
     let modal = SemanticMetadata(interactionAvailability: .disabled(reason: .modalOverlay))
     #expect(base.merging(modal).interactionAvailability == .disabled(reason: .modalOverlay))
-    #expect(modal.merging(SemanticMetadata()).interactionAvailability == .disabled(reason: .modalOverlay))
+    #expect(
+      modal.merging(SemanticMetadata()).interactionAvailability == .disabled(reason: .modalOverlay))
   }
 }
 

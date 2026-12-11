@@ -48,14 +48,14 @@ struct OffscreenAccessibilityTests {
     var frames = 0
     func render() async throws {
       if asyncDriver {
-        try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+        try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
       } else {
-        try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+        try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
       }
     }
     func send(_ label: String, _ action: AccessibilityAction) throws {
       let target = try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == label
         }?.actionTarget)
       #expect(
@@ -69,7 +69,7 @@ struct OffscreenAccessibilityTests {
     try send("Review items in Records", .custom("Read item"))
     try await render()
     let reviewed = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.isAccessibilityFocused
       }?.actionTarget)
     #expect(
@@ -80,7 +80,7 @@ struct OffscreenAccessibilityTests {
     try send("Inspect 999", .activate)
     try await render()
     #expect(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Inspections 1"
       })
   }
@@ -105,7 +105,7 @@ struct OffscreenAccessibilityTests {
     }
     defer { harness.shutdown() }
     let target = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Review items"
       }?.actionTarget)
     #expect(
@@ -113,7 +113,7 @@ struct OffscreenAccessibilityTests {
         == .accepted)
     _ = try harness.render()
     let row = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Record 999"
       })
     #expect(!row.isEnabled)
@@ -142,7 +142,7 @@ struct OffscreenAccessibilityTests {
     let initialDuration = initial.duration(to: clock.now)
     let initialRealized = realized
     let target = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Review items"
       }?.actionTarget)
     let reveal = clock.now
@@ -153,7 +153,7 @@ struct OffscreenAccessibilityTests {
     let revealDuration = reveal.duration(to: clock.now)
     let nodes = harness.runLoop.renderer.viewGraph.runtimeRegistrationVisitedNodeCount
     #expect(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Record \(count - 1)"
       })
     #expect(realized < 150 && nodes < 250 && harness.actionRegistrationCount < 150)
@@ -177,7 +177,7 @@ struct OffscreenAccessibilityTests {
     defer { harness.shutdown() }
     func send(_ command: String) throws {
       let target = try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == "Horizontal records"
         }?.actionTarget)
       #expect(
@@ -188,7 +188,7 @@ struct OffscreenAccessibilityTests {
     let keyboard = harness.runLoop.focusTracker.currentFocusIdentity
     try send("Scroll to right edge")
     #expect(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "H999"
       })
     let end = offset.x
@@ -209,7 +209,7 @@ struct OffscreenAccessibilityTests {
     defer { harness.shutdown() }
     func send(_ label: String, _ action: AccessibilityAction) throws {
       let target = try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == label
         }?.actionTarget)
       #expect(
@@ -222,7 +222,7 @@ struct OffscreenAccessibilityTests {
     try send("Reorder and read heading", .activate)
     _ = try harness.renderAfterExternalMutation()
     #expect(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Requested heading" && $0.isAccessibilityFocused
       })
   }
@@ -262,7 +262,7 @@ struct OffscreenAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func send(_ label: String, _ action: AccessibilityAction) throws {
       let target = try #require(nodes().first { $0.label == label }?.actionTarget)
@@ -320,7 +320,7 @@ struct OffscreenAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func send(_ action: AccessibilityAction) throws {
       let target = try #require(nodes().first { $0.label == "Review items" }?.actionTarget)
@@ -374,7 +374,7 @@ struct OffscreenAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func send(_ label: String, _ action: AccessibilityAction) throws {
       let target = try #require(nodes().first { $0.label == label }?.actionTarget)
@@ -432,7 +432,7 @@ struct OffscreenAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func target(_ label: String) throws -> String {
       try #require(nodes().first { $0.label == label }?.actionTarget)
@@ -487,7 +487,7 @@ struct OffscreenAccessibilityTests {
     }
     defer { harness.shutdown() }
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func navigator() throws -> AccessibilityNode {
       try #require(nodes().first { $0.label == "Review items" })

@@ -156,7 +156,7 @@ private final class PaletteClosePinHarness {
   private let runLoop: RunLoop<Int, PaletteClosePinRoot>
   private let scheduler: FrameScheduler
   private let diagnosticsRecorder: ResolveWorkRecorder
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private var conflictCountsByFrame: [UInt64: Int] = [:]
   private let previousTraceEnabled: Bool
 
@@ -200,7 +200,7 @@ private final class PaletteClosePinHarness {
     }
 
     scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -279,14 +279,14 @@ private final class PaletteClosePinHarness {
   private func click(
     region predicate: (InteractionRegion) -> Bool
   ) async throws {
-    let matched = runLoop.latestSemanticSnapshot.interactionRegions.first(
+    let matched = runLoop.routingSemanticSnapshot.interactionRegions.first(
       where: predicate
     )
     let region = try #require(
       matched,
       """
       no matching interaction region; regions: \
-      \(runLoop.latestSemanticSnapshot.interactionRegions.map {
+      \(runLoop.routingSemanticSnapshot.interactionRegions.map {
         "\($0.identity.path)@\($0.rect)"
       }.joined(separator: ", "))
       """
@@ -303,8 +303,8 @@ private final class PaletteClosePinHarness {
   }
 
   private func drain() async throws {
-    var localRenderedFrames = renderedFrames
-    defer { renderedFrames = localRenderedFrames }
+    var localAcquiredFrames = acquiredFrames
+    defer { acquiredFrames = localAcquiredFrames }
     var iterations = 0
     while scheduler.hasPendingFrame(at: .now()) && iterations < 12 {
       // Synchronous drain on purpose: the reuse trace's counters are
@@ -312,7 +312,7 @@ private final class PaletteClosePinHarness {
       // mid-pass -- a concurrently running test's `beginFrame` would dump and
       // reset a partially accumulated conflict count. The sync path resolves
       // without suspension, so each frame's histogram stays whole.
-      try runLoop.renderPendingFrames(renderedFrames: &localRenderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &localAcquiredFrames)
       iterations += 1
     }
   }

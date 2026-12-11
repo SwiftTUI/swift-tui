@@ -24,15 +24,15 @@ struct AdversarialSetDResizeControlTests {
     defer { loop.lifecycleCoordinator.shutdown() }
     var rendered = 0
     scheduler.requestInvalidation(of: [root])
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     loop.renderer.enableSelectiveEvaluation()
     let identity = try #require(focus.focusRegions.first?.identity)
     let moved = focus.setFocus(to: identity)
     #expect(moved || focus.currentFocusIdentity == identity)
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     func key(_ key: KeyEvent) throws {
       #expect(loop.withRuntimeRegistrationScope { loop.handleKeyPress(.init(key)) } == nil)
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
     for size in [CellSize(width: 30, height: 6), CellSize(width: 40, height: 8)] {
       switch kind {
@@ -47,7 +47,7 @@ struct AdversarialSetDResizeControlTests {
       let before = model.snapshot
       surface.surfaceSize = size
       #expect(loop.withRuntimeRegistrationScope { loop.handle(.signal(.windowChange)) } == nil)
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       #expect(surface.raster?.size == size)
       #expect(focus.currentFocusIdentity == identity)
       #expect(model.snapshot == before)

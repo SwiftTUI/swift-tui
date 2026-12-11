@@ -7,11 +7,17 @@ import SwiftTUIViews
 
 extension RunLoop {
   /// What a session's event-loop steps share: the pump they read events from
-  /// and the count of frames the session has committed.
+  /// and the count of frames the session has acquired and finished.
   @MainActor
   struct EventLoopSession {
     let eventPump: EventPump
-    var renderedFrames = 0
+    /// Frames the session acquired and finished. Each one was presented, or it
+    /// was elided because nothing that changed was on the screen. A frame whose
+    /// acquisition was skipped is not counted: its tail was cancelled or
+    /// dropped, and its work goes to a later frame.
+    ///
+    /// `RunLoopResult.renderedFrames` reports this count.
+    var acquiredFrames = 0
     #if os(Android)
       let directPumpState: AndroidDirectRunLoopPumpState<EventPump>
     #endif
@@ -26,7 +32,7 @@ extension RunLoop {
     /// are lost.
     mutating func syncDirectPumpFrames() {
       #if os(Android)
-        directPumpState.sync(loopFrames: &renderedFrames)
+        directPumpState.sync(loopFrames: &acquiredFrames)
       #endif
     }
   }
@@ -37,14 +43,16 @@ extension RunLoop {
   ) -> RunLoopResult<State> {
     RunLoopResult(
       finalState: stateContainer.state,
-      renderedFrames: session.renderedFrames,
+      renderedFrames: session.acquiredFrames,
       exitReason: exitReason
     )
   }
 
   /// Presents the pending frames under `drainPolicy`, whatever exit reason
-  /// the drain reports. Android's synchronous render mode presents on the
-  /// caller's turn; every other configuration takes the asynchronous driver.
+  /// the drain reports. This is the entry that picks a frame driver: Android's
+  /// synchronous render mode presents on the caller's turn with
+  /// `renderPendingFramesSync`; every other configuration takes
+  /// `renderPendingFramesAsync`.
   func presentFrames(
     in session: inout EventLoopSession,
     eventPump: EventPump?,
@@ -52,14 +60,14 @@ extension RunLoop {
   ) async throws {
     #if os(Android)
       if renderMode == .sync {
-        try renderPendingFrames(
-          renderedFrames: &session.renderedFrames, eventPump: eventPump,
+        try renderPendingFramesSync(
+          acquiredFrames: &session.acquiredFrames, eventPump: eventPump,
           drainPolicy: drainPolicy)
         return
       }
     #endif
     _ = try await renderPendingFramesAsync(
-      renderedFrames: &session.renderedFrames, eventPump: eventPump, drainPolicy: drainPolicy)
+      acquiredFrames: &session.acquiredFrames, eventPump: eventPump, drainPolicy: drainPolicy)
   }
 
   /// Ends the session for a programmatic termination request.
@@ -78,7 +86,7 @@ extension RunLoop {
       drainPolicy: FrameDrainPolicy(exitReason: exitReason))
     return RunLoopResult(
       finalState: stateContainer.state,
-      renderedFrames: session.renderedFrames,
+      renderedFrames: session.acquiredFrames,
       exitReason: consumeProgrammaticTerminationRequest() ?? exitReason
     )
   }
@@ -96,12 +104,12 @@ extension RunLoop {
       return nil
     }
     if let exitReason = try await renderPendingFramesAsync(
-      renderedFrames: &session.renderedFrames,
+      acquiredFrames: &session.acquiredFrames,
       eventPump: eventPump
     ) {
       return sessionResult(of: session, exitReason: exitReason)
     }
-    requestNextWake(using: eventPump)
+    requestNextWake(using: eventPump, acquiredFrames: session.acquiredFrames)
     return nil
   }
 
@@ -122,7 +130,7 @@ extension RunLoop {
       if let exitReason = session.directPumpState.exitReason {
         return RunLoopResult(
           finalState: stateContainer.state,
-          renderedFrames: session.directPumpState.renderedFrames,
+          renderedFrames: session.directPumpState.acquiredFrames,
           exitReason: exitReason
         )
       }
@@ -132,14 +140,14 @@ extension RunLoop {
     guard !pendingEvents.isEmpty else {
       if scheduler.hasPendingFrame(at: .now()) {
         if let exitReason = try await renderPendingFramesAsync(
-          renderedFrames: &session.renderedFrames,
+          acquiredFrames: &session.acquiredFrames,
           eventPump: eventPump
         ) {
           return sessionResult(of: session, exitReason: exitReason)
         }
       }
       session.syncDirectPumpFrames()
-      requestNextWake(using: eventPump)
+      requestNextWake(using: eventPump, acquiredFrames: session.acquiredFrames)
       return nil
     }
     let renderEventDrain = drainPendingRenderEvents(
@@ -148,7 +156,7 @@ extension RunLoop {
     )
     progressProbe?.record(
       .eventDrain,
-      frameNumber: session.renderedFrames + 1,
+      frameNumber: session.acquiredFrames + 1,
       eventCount: renderEventDrain.events.count,
       coalescedEventBatches: renderEventDrain.coalescedEventBatches
     )
@@ -158,13 +166,13 @@ extension RunLoop {
       return result
     }
     if let exitReason = try await renderPendingFramesAsync(
-      renderedFrames: &session.renderedFrames,
+      acquiredFrames: &session.acquiredFrames,
       eventPump: eventPump
     ) {
       return sessionResult(of: session, exitReason: exitReason)
     }
     session.syncDirectPumpFrames()
-    requestNextWake(using: eventPump)
+    requestNextWake(using: eventPump, acquiredFrames: session.acquiredFrames)
     return nil
   }
 
@@ -172,15 +180,15 @@ extension RunLoop {
   /// result when an event ended the session, after presenting what that exit
   /// still owes.
   private func handleEvents(
-    _ events: [PumpedEvent],
+    _ events: [RuntimeEvent],
     in session: inout EventLoopSession
   ) async throws -> RunLoopResult<State>? {
     let eventPump = session.eventPump
     var handledNonExitEvent = false
-    for pumpedEvent in events {
+    for event in events {
       let owedPresentation = handledNonExitEvent || hasUnpresentedInput
       let hadReadyFrameBeforeEvent = scheduler.hasPendingFrame(at: .now())
-      guard let exitReason = handle(pumpedEvent.event, arrival: pumpedEvent.arrival) else {
+      guard let exitReason = handle(event) else {
         handledNonExitEvent = true
         continue
       }
@@ -201,7 +209,7 @@ extension RunLoop {
         // Skipped acquisitions still retry within the normal count cap.
         // Signals retain the stricter single-acquisition flush.
         if let flushedExitReason = try await renderPendingFramesAsync(
-          renderedFrames: &session.renderedFrames,
+          acquiredFrames: &session.acquiredFrames,
           eventPump: eventPump,
           drainPolicy: FrameDrainPolicy(exitReason: effectiveExit)
         ) {
@@ -210,7 +218,7 @@ extension RunLoop {
       }
       return RunLoopResult(
         finalState: stateContainer.state,
-        renderedFrames: session.renderedFrames,
+        renderedFrames: session.acquiredFrames,
         exitReason: consumeProgrammaticTerminationRequest() ?? effectiveExit
       )
     }
@@ -252,7 +260,7 @@ extension RunLoop {
           do {
             directPumpState.exitReason = try self.processPendingEventsSynchronously(
               from: eventPump,
-              renderedFrames: &directPumpState.renderedFrames
+              acquiredFrames: &directPumpState.acquiredFrames
             )
           } catch {
             directPumpState.error = error
@@ -272,7 +280,7 @@ extension RunLoop {
   final class AndroidDirectRunLoopPumpState<Pump> {
     var eventPump: Pump?
     /// Frames committed this session, by `directWake` and by the run loop.
-    var renderedFrames = 0
+    var acquiredFrames = 0
     var isProcessing = false
     var exitReason: RunLoopExitReason?
     var error: (any Error)?
@@ -280,12 +288,12 @@ extension RunLoop {
     private var syncedLoopFrames = 0
 
     /// Adds the frames the run loop committed since its last sync to
-    /// `renderedFrames`, then sets the loop's count to that total, which
+    /// `acquiredFrames`, then sets the loop's count to that total, which
     /// includes the frames `directWake` committed in the meantime.
     /// Overwriting the total with the loop's count instead would drop them.
     func sync(loopFrames: inout Int) {
-      renderedFrames += loopFrames - syncedLoopFrames
-      loopFrames = renderedFrames
+      acquiredFrames += loopFrames - syncedLoopFrames
+      loopFrames = acquiredFrames
       syncedLoopFrames = loopFrames
     }
   }

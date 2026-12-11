@@ -178,7 +178,7 @@ package final class LocalPointerHandlerRegistry: Equatable {
     recency: UInt64
   ) -> Bool {
     for existing in handlers.keys
-    where existing != routeID && existing.pairsIgnoringOwner(with: routeID) {
+    where existing != routeID && existing.key == routeID.key {
       if (gestureRouteRecencies[existing] ?? 0) > recency {
         return false
       }
@@ -239,7 +239,7 @@ package final class LocalPointerHandlerRegistry: Equatable {
     recency: UInt64
   ) -> Bool {
     let collidingRoutes = hoverHandlers.keys.filter { existing in
-      existing.pairsIgnoringOwner(with: routeID) && existing != routeID
+      existing.key == routeID.key && existing != routeID
     }
     for existing in collidingRoutes {
       let existingRecency = hoverHandlerRecencies[existing] ?? 0
@@ -302,7 +302,7 @@ package final class LocalPointerHandlerRegistry: Equatable {
     recency: UInt64
   ) -> Bool {
     let collidingRoutes = wheelHandlers.keys.filter { existing in
-      existing.pairsIgnoringOwner(with: routeID) && existing != routeID
+      existing.key == routeID.key && existing != routeID
     }
     for existing in collidingRoutes {
       let existingRecency = wheelHandlerRecencies[existing] ?? 0
@@ -355,7 +355,7 @@ package final class LocalPointerHandlerRegistry: Equatable {
       return routeID
     }
     return handlers.keys
-      .filter { $0.pairsIgnoringOwner(with: routeID) }
+      .filter { $0.key == routeID.key }
       .max { lhs, rhs in
         let lhsRecency = handlerRecencies[lhs] ?? 0
         let rhsRecency = handlerRecencies[rhs] ?? 0
@@ -376,7 +376,7 @@ package final class LocalPointerHandlerRegistry: Equatable {
       return routeID
     }
     return hoverHandlers.keys
-      .filter { $0.pairsIgnoringOwner(with: routeID) }
+      .filter { $0.key == routeID.key }
       .max { lhs, rhs in
         let lhsRecency = hoverHandlerRecencies[lhs] ?? 0
         let rhsRecency = hoverHandlerRecencies[rhs] ?? 0
@@ -394,7 +394,7 @@ package final class LocalPointerHandlerRegistry: Equatable {
       return routeID
     }
     return wheelHandlers.keys
-      .filter { $0.pairsIgnoringOwner(with: routeID) }
+      .filter { $0.key == routeID.key }
       .max { lhs, rhs in
         let lhsRecency = wheelHandlerRecencies[lhs] ?? 0
         let rhsRecency = wheelHandlerRecencies[rhs] ?? 0

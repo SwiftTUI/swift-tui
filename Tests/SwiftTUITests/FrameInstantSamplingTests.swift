@@ -37,7 +37,7 @@ struct FrameInstantSamplingTests {
         .init(
           runtimeIssues: [], renderGeneration: RenderGeneration(9),
           newestDesiredGeneration: RenderGeneration(10))),
-      scheduledFrame: scheduled, renderIntentDiagnostics: intent, renderedFrames: 1,
+      scheduledFrame: scheduled, renderIntentDiagnostics: intent, acquiredFrames: 1,
       convergence: .init(), geometry: nil)
     #expect(sink.sample?.newestDesiredAtTailResult == 10)
     #expect(sink.sample?.ending == .skippedStaleBaseline)
@@ -299,7 +299,7 @@ private final class SampledClockHarness {
   let sink: CommittedSampleSink
   let runLoop: SwiftTUIRuntime.RunLoop<Int, AnyView>
   private let ledger = BarrierLedger()
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init(fixture: Fixture = .linear) throws {
     let ledger = self.ledger
@@ -334,14 +334,14 @@ private final class SampledClockHarness {
   var barrierOrder: [String] { ledger.order }
 
   func render() throws {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   func renderAsync() async throws {
-    var frames = renderedFrames
-    defer { renderedFrames = frames }
+    var frames = acquiredFrames
+    defer { acquiredFrames = frames }
     _ = try await runLoop.renderPendingFramesAsync(
-      renderedFrames: &frames,
+      acquiredFrames: &frames,
       eventPump: nil
     )
   }

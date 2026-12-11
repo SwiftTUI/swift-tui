@@ -328,7 +328,7 @@ struct TextInputRuntimeIntegrationTests {
       let prefix = String(surface.lines[row][..<column])
       let expected = CellPoint(x: prefix.reduce(0) { $0 + cellWidth(of: $1) } + 1, y: row)
       let node = try #require(
-        runtime.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+        runtime.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
           $0.identity == identity
         })
       #expect(node.cursorAnchor == expected)
@@ -607,15 +607,15 @@ private func makeTextInputRunLoop<V: View>(
 @MainActor
 private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-  var renderedFrames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   runLoop.renderer.enableSelectiveEvaluation()
 }
 
 @MainActor
 private func renderPending<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
-  var renderedFrames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 }
 
 @MainActor

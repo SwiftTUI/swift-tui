@@ -278,11 +278,11 @@ struct AnimationRepeatForeverGrowthTests {
 
       scheduler.requestInvalidation(of: [rootIdentity])
 
-      var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      var acquiredFrames = 0
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       if scheduler.hasPendingFrame(at: .now()) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       }
 
       let controller = runLoop.renderer.internalAnimationController
@@ -422,11 +422,11 @@ struct AnimationRepeatForeverGrowthTests {
 
       scheduler.requestInvalidation(of: [rootIdentity])
 
-      var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      var acquiredFrames = 0
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       if scheduler.hasPendingFrame(at: .now()) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       }
 
       let controller = runLoop.renderer.internalAnimationController
@@ -567,11 +567,11 @@ struct AnimationRepeatForeverGrowthTests {
 
       scheduler.requestInvalidation(of: [rootIdentity])
 
-      var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      var acquiredFrames = 0
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
       #expect(
-        renderedFrames >= 2,
+        acquiredFrames >= 2,
         "expected initial mount plus the onAppear-triggered follow-up frame"
       )
       #expect(

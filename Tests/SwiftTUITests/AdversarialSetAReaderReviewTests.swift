@@ -408,7 +408,7 @@ struct AdversarialSetAReaderReviewTests {
   {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 40, height: 8), lines: []),
-      semantics: h.runLoop.publishedAccessibilitySnapshot,
+      semantics: h.runLoop.presentedSemanticSnapshot,
       focusedIdentity: h.runLoop.focusTracker.currentFocusIdentity)
   }
 }
@@ -417,7 +417,7 @@ struct AdversarialSetAReaderReviewTests {
 private final class SetAAnnouncementHarness {
   let surface = SetAAnnouncementSurface()
   let runLoop: SwiftTUIRuntime.RunLoop<Int, SetAAnnouncementFixture>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init() throws {
     let root = testIdentity("SetAAnnouncementHarness")
@@ -432,13 +432,13 @@ private final class SetAAnnouncementHarness {
       viewBuilder: { _, _ in SetAAnnouncementFixture() })
     focus.invalidator = scheduler
     scheduler.requestInvalidation(of: [root])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
   func activate(_ title: String) throws {
     let node = try #require(
-      runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.role == .button && $0.label == title
       })
     let focus = try #require(
@@ -446,12 +446,12 @@ private final class SetAAnnouncementHarness {
         $0.identity == node.identity
       })
     _ = runLoop.focusTracker.setFocus(to: focus.identity)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(
       runLoop.withRuntimeRegistrationScope {
         runLoop.handle(.input(.key(.init(.return))))
       } == nil)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   func shutdown() { runLoop.lifecycleCoordinator.shutdown() }

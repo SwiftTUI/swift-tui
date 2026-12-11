@@ -42,8 +42,8 @@ struct AnimationScopedReuseRuntimeTests {
 
     try await withAnimationSinks(runLoop.renderer.internalAnimationController) {
       scheduler.requestInvalidation(of: [rootIdentity])
-      var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      var acquiredFrames = 0
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       let controller = runLoop.renderer.internalAnimationController
       runLoop.renderer.enableSelectiveEvaluation()
 
@@ -53,7 +53,7 @@ struct AnimationScopedReuseRuntimeTests {
 
       for _ in 0..<5 {
         scheduler.requestDeadline(.now())
-        _ = try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+        _ = try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
       }
 
       #expect(
@@ -104,8 +104,8 @@ struct AnimationScopedReuseRuntimeTests {
       // removal transition. The synchronous driver keeps the removal start
       // deterministic (see OffscreenFrameElisionRuntimeTests for the rationale).
       scheduler.requestInvalidation(of: [rootIdentity])
-      var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      var acquiredFrames = 0
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       let controller = runLoop.renderer.internalAnimationController
       runLoop.renderer.enableSelectiveEvaluation()
 
@@ -125,7 +125,7 @@ struct AnimationScopedReuseRuntimeTests {
       while !controller.debugStateSnapshot().removingIdentities.isEmpty && ticks < maxTicks {
         scheduler.requestDeadline(.now())
         _ = try await runLoop.renderPendingFramesAsync(
-          renderedFrames: &renderedFrames
+          acquiredFrames: &acquiredFrames
         )
         ticks += 1
       }
@@ -193,8 +193,8 @@ extension AnimationScopedReuseRuntimeTests {
       // frame's focus-sync pass discovers the loss, adopts the surviving
       // button, and eagerly rerenders.
       scheduler.requestInvalidation(of: [rootIdentity])
-      var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      var acquiredFrames = 0
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
       // Frame timeline: [0] mount, [1] removal starts (panel-gone onAppear
       // requests survivor focus post-commit), [2] the request resolves and

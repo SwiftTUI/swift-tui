@@ -30,17 +30,17 @@ struct DirtyTrackingCoherenceTests {
     runLoop.focusTracker.invalidator = scheduler
 
     scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
-    #expect(renderedFrames == 1)
+    #expect(acquiredFrames == 1)
     #expect(!scheduler.hasPendingFrame(at: .now()))
     #expect(runLoop.previousRenderedState == stateContainer.state)
     #expect(!runLoop.hasGraphDirtyWork)
 
     let incrementButtonIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.first?.identity)
+      runLoop.routingSemanticSnapshot.focusRegions.first?.identity)
     #expect(runLoop.localActionRegistry.dispatch(identity: incrementButtonIdentity))
 
     #expect(scheduler.hasPendingFrame(at: .now()))
@@ -50,9 +50,9 @@ struct DirtyTrackingCoherenceTests {
       "local @State dirties the graph, not the external RunLoop state signal"
     )
 
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
-    #expect(renderedFrames == 2)
+    #expect(acquiredFrames == 2)
     #expect(!scheduler.hasPendingFrame(at: .now()))
     #expect(!runLoop.hasGraphDirtyWork)
     #expect(runLoop.previousRenderedState == stateContainer.state)

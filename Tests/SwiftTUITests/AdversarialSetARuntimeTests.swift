@@ -125,7 +125,7 @@ struct AdversarialSetARuntimeTests {
     for _ in 0..<2 {
       try key("w", in: h)
       for label in ["leaf-A", "leaf-B", "leaf-C", "nested-leaf", "Child action"] {
-        #expect(h.runLoop.latestSemanticSnapshot.accessibilityNodes.contains { $0.label == label })
+        #expect(h.runLoop.routingSemanticSnapshot.accessibilityNodes.contains { $0.label == label })
       }
       try h.clickText("Child action")
     }
@@ -157,7 +157,7 @@ struct AdversarialSetARuntimeTests {
     try key("d", in: h)
     try h.pressKey(.init(.arrowDown))
     let focus = try #require(h.runLoop.focusTracker.currentFocusIdentity)
-    #expect(h.runLoop.latestSemanticSnapshot.focusRegions.contains { $0.identity == focus })
+    #expect(h.runLoop.routingSemanticSnapshot.focusRegions.contains { $0.identity == focus })
     try h.pressKey(.init(.return))
     #expect(!h.frame.contains("activated=1 "))
     #expect(h.frame.contains("calls=1"))

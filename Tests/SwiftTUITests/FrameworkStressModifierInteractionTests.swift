@@ -912,7 +912,7 @@ extension FrameworkStressModifierInteractionTests {
       if !generation.isMultiple(of: 2) {
         #expect(probe.events == ["appear-\(generation)"])
         #expect(
-          !harness.runLoop.latestSemanticSnapshot.accessibilityNodes.contains {
+          !harness.runLoop.routingSemanticSnapshot.accessibilityNodes.contains {
             $0.label == "target-021"
           }
         )

@@ -37,7 +37,8 @@ struct AdversarialSetBScrollTests {
     }
     defer { harness.shutdown() }
     let registry = harness.runLoop.localScrollPositionRegistry
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try harness.focusText("«0»:0")
 
     try harness.pressKey(KeyPress(.end))
@@ -103,7 +104,8 @@ struct AdversarialSetBScrollTests {
     }
     defer { harness.shutdown() }
     let registry = harness.runLoop.localScrollPositionRegistry
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try harness.focusText("«0»:0")
 
     try harness.pressKey(KeyPress(.end))
@@ -136,7 +138,8 @@ struct AdversarialSetBScrollTests {
     }
     defer { harness.shutdown() }
     let registry = harness.runLoop.localScrollPositionRegistry
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try harness.focusText("«0»")
     try harness.pressKey(KeyPress(.end))
     try #require(harness.frame.contains("«29»"), "\(harness.frame)")
@@ -171,7 +174,7 @@ struct AdversarialSetBScrollTests {
       }
       defer { harness.shutdown() }
       try harness.clickText("Jump")
-      let viewport = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+      let viewport = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
       let top = viewport.viewportRect.origin.y
       let lines = harness.frame.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
       try #require(lines.count > top + 2, "anchor=\(anchor.y)\n\(harness.frame)")
@@ -252,7 +255,8 @@ struct AdversarialSetBScrollTests {
     }
     defer { harness.shutdown() }
     let registry = harness.runLoop.localScrollPositionRegistry
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try harness.focusText("«0»")
     for _ in 0..<7 {
       try harness.pressKey(KeyPress(.arrowDown))
@@ -343,7 +347,7 @@ struct AdversarialSetBScrollTests {
 
     func route() throws -> ScrollRoute {
       try #require(
-        registry.routesWithCurrentOffsets(harness.runLoop.latestSemanticSnapshot.scrollRoutes)
+        registry.routesWithCurrentOffsets(harness.runLoop.routingSemanticSnapshot.scrollRoutes)
           .first)
     }
     for _ in 0..<60 {
@@ -397,7 +401,7 @@ private func setBSeedFling<Content: View>(
   _ harness: StressRuntimeHarness<Content>,
   velocity: Double
 ) throws -> (identity: Identity, clock: SetBClock) {
-  let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+  let identity = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
   let clock = SetBClock(.now())
   harness.runLoop.frameClock = { [clock] in clock.now }
   let started = harness.runLoop.scrollMomentum.begin(

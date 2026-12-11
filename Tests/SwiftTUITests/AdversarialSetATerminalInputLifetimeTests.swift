@@ -380,10 +380,10 @@
       let buffer = EventPumpBuffer()
       let releases = Mutex(0)
       buffer.enqueue(
-        .scopedInput(
-          .init(
-            .key(.character("a")), origin: .terminal,
-            admission: InputAdmission { releases.withLock { $0 += 1 } })))
+        .input(
+
+          .key(.character("a")), origin: .terminal,
+          admission: InputAdmission { releases.withLock { $0 += 1 } }))
       var drained = buffer.drain()
       var retained = drained
       drained.removeAll()
@@ -402,15 +402,15 @@
       let lease = InputConnectionLease()
       for index in 0..<2 {
         buffer.enqueue(
-          .scopedInput(
-            .init(
-              terminalLifetimeMove(index), origin: .terminal, lease: lease,
-              admission: InputAdmission { releases.withLock { $0.append(index) } })))
+          .input(
+
+            terminalLifetimeMove(index), origin: .terminal, lease: lease,
+            admission: InputAdmission { releases.withLock { $0.append(index) } }))
       }
       #expect(releases.withLock { $0 } == [1])
       var drained = buffer.drain()
       try #require(drained.count == 1)
-      #expect(drained[0].arrival.count == 2)
+      #expect(drained[0].arrival?.count == 2)
       #expect(releases.withLock { $0 } == [1])
       drained.removeAll()
       #expect(releases.withLock { $0 } == [1, 0])
@@ -422,19 +422,15 @@
       let buffer = EventPumpBuffer()
       let old = InputConnectionLease()
       let current = InputConnectionLease()
-      buffer.enqueue(.scopedInput(.init(terminalLifetimeMove(1), origin: .terminal, lease: old)))
+      buffer.enqueue(.input(terminalLifetimeMove(1), origin: .terminal, lease: old))
       buffer.enqueue(
-        .scopedInput(.init(terminalLifetimeMove(9), origin: .terminal, lease: current)))
+        .input(terminalLifetimeMove(9), origin: .terminal, lease: current))
       old.retire()
       let batch = buffer.drain()
       try #require(batch.count == 2)
-      let scoped = batch.compactMap { item -> ScopedInputEvent? in
-        guard case .scopedInput(let event) = item.event else { return nil }
-        return event
-      }
-      #expect(scoped.map(\.isCurrent) == [false, true])
-      #expect(scoped.map(\.event) == [terminalLifetimeMove(1), terminalLifetimeMove(9)])
-      #expect(batch.map(\.arrival.count) == [1, 1])
+      #expect(batch.map(\.isCurrent) == [false, true])
+      #expect(batch.map(\.input) == [terminalLifetimeMove(1), terminalLifetimeMove(9)])
+      #expect(batch.map(\.arrival?.count) == [1, 1])
     }
 
     @Test func setA1023ConcurrentTerminalProducersRetainEveryPerProducerKeyOrder() async throws {
@@ -457,7 +453,7 @@
         let batch = buffer.drain()
         try #require(batch.count == 1)
         let item = batch[0]
-        guard case .input(.key(let key)) = item.event,
+        guard case .input(.key(let key)) = item.payload,
           case .character(let character) = key.key,
           let scalar = character.unicodeScalars.first
         else {
@@ -465,7 +461,7 @@
           continue
         }
         decoded.append(Int(scalar.value) - 0xE000)
-        arrivalIDs.append(item.arrival.id)
+        arrivalIDs.append(try #require(item.arrival).id)
       }
       #expect(decoded.count == 320)
       let allArrivalIDsPreserved = arrivalIDs == (0..<320).map(UInt64.init)
@@ -488,12 +484,8 @@
       buffer.enqueue(.input(.mouse(next)))
       let batch = buffer.drain()
       try #require(batch.count == 2)
-      let events = batch.compactMap { item -> InputEvent? in
-        guard case .input(let event) = item.event else { return nil }
-        return event
-      }
-      #expect(events == [.mouse(first), .mouse(next)])
-      #expect(batch.map(\.arrival.count) == [1, 1])
+      #expect(batch.map(\.input) == [.mouse(first), .mouse(next)])
+      #expect(batch.map(\.arrival?.count) == [1, 1])
       #expect(!buffer.hasPendingEvents())
     }
 
@@ -525,23 +517,23 @@
       }
       var frames = 0
       scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
       try #require(host.frames.last?.contains("Count 0") == true)
       let buffer = EventPumpBuffer()
       let old = InputConnectionLease()
       let current = InputConnectionLease()
-      buffer.enqueue(.scopedInput(.init(.key(.character("a")), origin: .terminal, lease: old)))
-      buffer.enqueue(.scopedInput(.init(.key(.character("a")), origin: .terminal, lease: current)))
+      buffer.enqueue(.input(.key(.character("a")), origin: .terminal, lease: old))
+      buffer.enqueue(.input(.key(.character("a")), origin: .terminal, lease: current))
       let staleBatch = buffer.drain()
       let freshBatch = buffer.drain()
       let stale = try #require(staleBatch.first)
       let fresh = try #require(freshBatch.first)
       old.retire()
-      _ = loop.handle(stale.event, arrival: stale.arrival)
+      _ = loop.handle(stale)
       #expect(state.state == 0)
-      _ = loop.handle(fresh.event, arrival: fresh.arrival)
+      _ = loop.handle(fresh)
       #expect(state.state == 1)
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
       #expect(host.frames.last?.contains("Count 1") == true)
       #expect(loop.currentInputOrigin == nil)
     }

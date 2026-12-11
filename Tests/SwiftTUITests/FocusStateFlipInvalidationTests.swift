@@ -151,7 +151,7 @@ private final class FocusFlipHarness<Root: View> {
   let contentCounter = EvaluationCounter()
   private let terminal: RecordingPresentationSurface
   private let runLoop: RunLoop<Int, Root>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init(
     rootLabel: String,
@@ -183,7 +183,7 @@ private final class FocusFlipHarness<Root: View> {
     self.runLoop = runLoop
 
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-ups (including the adoption's own runtime
     // flip), then render once more from the root so the steady-state frame
@@ -201,9 +201,9 @@ private final class FocusFlipHarness<Root: View> {
 
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
-      let before = renderedFrames
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
-      if renderedFrames == before {
+      let before = acquiredFrames
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
+      if acquiredFrames == before {
         return
       }
     }

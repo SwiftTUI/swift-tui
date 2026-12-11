@@ -2,9 +2,10 @@ import SwiftTUICore
 
 /// Arrival bookkeeping for one event enqueued on the run loop's event pump.
 ///
-/// Minted at the reader→pump seam so *every* runtime event kind carries a
-/// read-time instant without adding a field to a public payload type
-/// (``InputEvent`` and its cases stay untouched). ``MouseEvent/timestamp`` is
+/// Minted at the reader→pump seam and kept in ``RuntimeEvent/arrival``, so
+/// *every* runtime event kind carries a read-time instant without adding a
+/// field to a public payload type (``InputEvent`` and its cases stay
+/// untouched). ``MouseEvent/timestamp`` is
 /// parse-time and feeds momentum velocity; it is deliberately not reused as
 /// the latency origin, because keys, paste, drop, and signals would stay
 /// unmeasured.
@@ -20,7 +21,7 @@ package struct InputArrival: Sendable, Equatable {
   /// Identifier of the earliest raw arrival in this span, from a per-session
   /// monotonic counter. Ordering key only; never reused within a session.
   package var id: UInt64
-  /// How many raw arrivals this envelope represents — `1` unless fused.
+  /// How many raw arrivals this span represents — `1` unless fused.
   package var count: Int
   /// Enqueue instant of the earliest arrival in the span.
   package var first: MonotonicInstant
@@ -55,18 +56,6 @@ package struct InputArrival: Sendable, Equatable {
       first: Swift.min(first, next.first),
       last: Swift.max(last, next.last)
     )
-  }
-}
-
-/// One event drained from the pump together with the arrival envelope minted
-/// for it at enqueue.
-package struct PumpedEvent: Sendable {
-  package var event: RuntimeEvent
-  package var arrival: InputArrival
-
-  package init(event: RuntimeEvent, arrival: InputArrival) {
-    self.event = event
-    self.arrival = arrival
   }
 }
 

@@ -1,6 +1,6 @@
 extension RunLoop {
   /// Ends the lifecycle work of a run loop that a caller drives frame by
-  /// frame with `renderPendingFrames(renderedFrames:eventPump:drainPolicy:)`
+  /// frame with `renderPendingFramesSync(acquiredFrames:eventPump:drainPolicy:)`
   /// and that never enters `run()`.
   ///
   /// `run()` shuts the lifecycle coordinator down when it returns: the tasks

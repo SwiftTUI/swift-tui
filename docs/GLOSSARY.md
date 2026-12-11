@@ -286,6 +286,60 @@ with another or to assign one to another. The frame sequence is a public
 
 The graph's frame ID is a different number again; see **Frame ID**.
 
+## Run loop, input and focus
+
+- **Runtime event** — `RuntimeEvent` is the one envelope of an event on its
+  way to the run loop. Its payload is an input (`InputEvent`, the public
+  payload type), the end of input, or a signal. The other fields are optional,
+  and each stage fills in what it knows: a reader that keeps provenance sets
+  `origin`, `lease` and `admission`, and the event pump sets `arrival` when it
+  queues the event. `RunLoop.handle(_:)` is the one entry that dispatches an
+  event.
+- **Drain pass and run-loop idle** — A drain pass is one call of a frame driver.
+  The progress probe records `drain_pass_ended` at the end of every pass,
+  including a pass that stops at its acquisition limit, for pending input or at
+  its work budget, with a frame still ready. It records `run_loop_idle` when a
+  session is about to wait with nothing to do: no event is queued, no
+  termination request is pending, no frame is ready and no wake is armed.
+  `RunLoopProgressProbe.idle()` waits for `run_loop_idle`.
+- **Acquired frames** — `acquiredFrames` counts the frames that a session
+  acquired and finished. An elided frame is in the count, although it presents
+  nothing. A skipped acquisition is not. Frame diagnostics use the count as the
+  frame number, and `RunLoopResult.renderedFrames` reports it to the caller of
+  `run()`.
+- **Frame drivers** — A frame driver runs one drain pass: it acquires the
+  frames that are ready, up to the limit of its drain policy, and applies and
+  presents each. There are two. `renderPendingFramesAsync` is the one a
+  session runs, and it can suspend in a frame's tail. `renderPendingFramesSync`
+  runs the pass on the caller's turn, for Android's synchronous render mode,
+  direct event-pump re-entry and test helpers. `presentFrames` is the entry
+  that picks one of the two by render mode.
+- **Routing and presented semantic snapshots** — The run loop keeps two
+  `SemanticSnapshot` values. `routingSemanticSnapshot` is what input routes
+  against: the snapshot of the frame being applied, or a focus-convergence
+  candidate that awaits a rerender. `presentedSemanticSnapshot` is the snapshot
+  of the last frame that a host was given. Only the presented snapshot
+  resolves an accessibility action token.
+
+- **Focus region and accessibility action region** — A `FocusRegion` is a
+  keyboard stop: focus traversal visits it. An `AccessibilityActionRegion` is a
+  place where an assistive action can land without keyboard focus, such as a
+  virtual control, a hosted collection item or a disabled control. It is never
+  a keyboard stop. Both carry the owner and the modal scope that an action
+  request is checked against.
+- **Route key and route ID** — A `RouteKey` is the logical address of a route:
+  the control's identity and the route's kind. A `RouteID` adds the view node
+  that minted the route, and its equality includes that node. When a control's
+  chrome is minted again, the `RouteID` changes and the `key` does not. Handler
+  tables use the `RouteID`. Code that asks whether two routes address the same
+  control compares keys.
+- **Clearing the gesture registries** — A full restore of the runtime
+  registrations clears each registry, and a gesture can be in progress at that
+  moment. `removeInactiveRecognizers()` on the recognizer registry keeps every
+  active recognizer. `clearBindings()` on the gesture-state registry drops the
+  bindings and leaves each `@GestureState` value as it is. Only
+  `resetAll(for:)` and the removal of the subtree return a value to its seed.
+
 ## Lifetimes & teardown
 
 - **Lifetime anchor** — `LifetimeAnchorIndex` records why a stored node can stay

@@ -10,7 +10,7 @@ extension RunLoop {
     _ request: AccessibilityActionRequest
   ) -> AccessibilityActionResult {
     guard
-      let node = publishedAccessibilitySnapshot.accessibilityNodes.first(where: {
+      let node = presentedSemanticSnapshot.accessibilityNodes.first(where: {
         $0.typedActionTarget == request.actionTarget
       }), let control = node.control
     else {
@@ -18,7 +18,7 @@ extension RunLoop {
     }
     if request.action == .accessibilityFocus || request.action == .accessibilityBlur {
       guard control.actions.contains(request.action.kind) else { return .unsupported }
-      guard accessibilityFocusCoordinator.accepts(node, in: publishedAccessibilitySnapshot) else {
+      guard accessibilityFocusCoordinator.accepts(node, in: presentedSemanticSnapshot) else {
         return .outOfScope
       }
       if accessibilityFocusCoordinator.receive(node, focused: request.action == .accessibilityFocus)
@@ -39,7 +39,8 @@ extension RunLoop {
     if let combined, !combined.enabled { return .disabled }
     if combined?.readOnly == true { return .unsupported }
     let actionRegions =
-      focusTracker.focusRegions + publishedAccessibilitySnapshot.accessibilityActionRegions
+      focusTracker.focusRegions
+      + presentedSemanticSnapshot.accessibilityActionRegions.map(\.route)
     guard !node.hidden,
       actionRegions.contains(where: {
         $0.identity == identity && $0.ownerNodeID == owner
@@ -83,7 +84,7 @@ extension RunLoop {
     // Authored operations win. Default scroll commands use the existing scroll
     // registration instead of adding an ordinary activation handler.
     if outcome == .unsupported, combined == nil,
-      publishedAccessibilitySnapshot.scrollRoutes.contains(where: { $0.identity == identity }),
+      presentedSemanticSnapshot.scrollRoutes.contains(where: { $0.identity == identity }),
       case .custom(let name) = request.action,
       let command = ScrollAccessibilityCommand(rawValue: name)
     {
