@@ -959,7 +959,7 @@ struct TerminalPresentationTests {
       trueColor.render(surface) == "go" + String(repeating: " ", count: 8) + open + "  " + close)
 
     let controller = PresentationMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1607,7 +1607,7 @@ struct TerminalPresentationTests {
   @Test("terminal host presents styled surfaces through the capability-aware renderer")
   func terminalHostPresentsStyledSurfaces() throws {
     let controller = PresentationMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1648,7 +1648,7 @@ struct TerminalPresentationTests {
   @Test("terminal host writes OSC 52 clipboard requests")
   func terminalHostWritesOSC52ClipboardRequests() throws {
     let controller = PresentationMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1664,7 +1664,7 @@ struct TerminalPresentationTests {
   @Test("terminal host full repaint uses explicit row addressing after full-width rows")
   func terminalHostFullRepaintUsesExplicitRowAddressingForSubsequentRows() throws {
     let controller = PresentationMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1690,7 +1690,7 @@ struct TerminalPresentationTests {
   @Test("terminal host uses incremental row diffs after the first presentation")
   func terminalHostUsesIncrementalRowDiffsAfterFirstPresentation() throws {
     let controller = PresentationMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1727,7 +1727,7 @@ struct TerminalPresentationTests {
   @Test("multi-row incremental presentations are wrapped in synchronized output")
   func multiRowIncrementalPresentationsAreWrappedInSynchronizedOutput() throws {
     let controller = PresentationMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1762,7 +1762,7 @@ struct TerminalPresentationTests {
   @Test("a single-batch incremental presentation is not wrapped in synchronized output")
   func singleBatchIncrementalPresentationIsNotWrapped() throws {
     let controller = PresentationMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1794,7 +1794,7 @@ struct TerminalPresentationTests {
   @Test("incremental synchronized-output wrapping requires the capability")
   func incrementalSynchronizedOutputWrappingRequiresCapability() throws {
     let controller = PresentationMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),

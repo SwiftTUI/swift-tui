@@ -17,7 +17,7 @@
   // Campaign two F3 pass 2 (setE129–setE135): raw-mode entry failure. The run
   // loop's session cleanup is installed before raw-mode entry, and a surface
   // whose entry failed rolled itself back (STUI-1182, STUI-1121). These cases
-  // drive the real TerminalHost under RunLoop with a recording controller, and
+  // drive the real POSIXTerminalHost under RunLoop with a recording controller, and
   // the real POSIX controller on a PTY inside disposable exit-test children.
 
   @MainActor
@@ -27,7 +27,7 @@
     func rawEntryFailure(id: Int) async throws {
       let sink = try FileHandle(forUpdating: URL(fileURLWithPath: "/dev/null"))
       let controller = SetERawController()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: sink.fileDescriptor, outputFileDescriptor: sink.fileDescriptor,
         fallbackSize: .init(width: 20, height: 4), controller: controller,
         capabilityProfile: .trueColor, environment: [:])
@@ -101,7 +101,7 @@
           defer { for fd in [master, slave] { _ = close(fd) } }
           var saved = termios()
           try #require(unsafe tcgetattr(slave, &saved) == 0)
-          let host = TerminalHost(
+          let host = POSIXTerminalHost(
             inputFileDescriptor: slave, outputFileDescriptor: slave,
             fallbackSize: .init(width: 20, height: 4), capabilityProfile: .trueColor,
             environment: ["SWIFTTUI_KITTY_KEYBOARD": "0"])
@@ -143,7 +143,7 @@
           defer { for fd in input + output { _ = close(fd) } }
           let flags = fcntl(output[0], F_GETFL)
           try #require(fcntl(output[0], F_SETFL, flags | O_NONBLOCK) == 0)
-          let host = TerminalHost(
+          let host = POSIXTerminalHost(
             inputFileDescriptor: input[0], outputFileDescriptor: output[1],
             fallbackSize: .init(width: 20, height: 4), capabilityProfile: .trueColor,
             environment: ["SWIFTTUI_KITTY_KEYBOARD": "0"])
@@ -169,7 +169,7 @@
       let readFlags = fcntl(output[0], F_GETFL)
       try #require(fcntl(output[0], F_SETFL, readFlags | O_NONBLOCK) == 0)
       let controller = SetERawController()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: sink.fileDescriptor, outputFileDescriptor: output[1],
         fallbackSize: .init(width: 20, height: 4), controller: controller,
         capabilityProfile: .trueColor, environment: [:])
@@ -196,7 +196,7 @@
     @Test func setE131RetryAfterFailedRestoreKeepsTheOriginalSnapshot() throws {
       let sink = try FileHandle(forUpdating: URL(fileURLWithPath: "/dev/null"))
       let controller = SetERawController()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: sink.fileDescriptor, outputFileDescriptor: sink.fileDescriptor,
         fallbackSize: .init(width: 20, height: 4), controller: controller,
         capabilityProfile: .trueColor, environment: [:])
@@ -252,7 +252,7 @@
     var acceptsTerminationAfter: Bool
     var tasksStarted: Int
 
-    static func run(host: TerminalHost, id: Int) async throws -> SetERawSession {
+    static func run(host: POSIXTerminalHost, id: Int) async throws -> SetERawSession {
       let probe = SetERawProbe()
       let input = InjectedTerminalInputReader(mouseFlushScheduling: .manual)
       let signals = InProcessSignalReader()

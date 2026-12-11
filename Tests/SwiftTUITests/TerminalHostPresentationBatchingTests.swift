@@ -18,7 +18,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host batches a full repaint into one write")
   func fullRepaintBatchesWrites() throws {
     let controller = PresentationWriteCountingController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -41,7 +41,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host wraps full repaints in synchronized output when supported")
   func fullRepaintUsesSynchronizedOutputWhenSupported() throws {
     let controller = PresentationWriteCountingController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -72,7 +72,7 @@ struct TerminalHostPresentationBatchingTests {
     let controller = PresentationWriteCountingController(isTTY: true)
     var profile = TerminalCapabilityProfile.previewUnicode
     profile.supportsSynchronizedOutput = synchronized
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 20, height: 6),
       controller: controller, capabilityProfile: profile)
     let reader = TerminalReaderSurface(terminal: host, enabled: false)
@@ -135,7 +135,7 @@ struct TerminalHostPresentationBatchingTests {
     let controller = BlockingPresentationWriteController(isTTY: true)
     var profile = TerminalCapabilityProfile.previewUnicode
     profile.supportsSynchronizedOutput = true
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 20, height: 6),
       controller: controller, capabilityProfile: profile)
     let size = CellSize(width: 1, height: 1)
@@ -158,7 +158,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host batches incremental spans into one write")
   func incrementalUpdatesBatchedIntoOneWrite() throws {
     let controller = PresentationWriteCountingController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -191,7 +191,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host batches multi-span row updates behind one row anchor")
   func multiSpanRowUpdatesBatchBehindOneAnchor() throws {
     let controller = PresentationWriteCountingController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -224,7 +224,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host queues accessibility cursor focus behind pending presentation")
   func accessibilityCursorFocusQueuesBehindPendingPresentation() async throws {
     let controller = BlockingPresentationWriteController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -256,7 +256,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host damage-aware presentation batches only hinted rows")
   func damageAwareUpdatesBatchOnlyHintedRows() throws {
     let controller = PresentationWriteCountingController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -290,7 +290,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host lowers trailing tail clears into erase-to-end-of-line when enabled")
   func trailingTailClearsLowerIntoEraseToEndOfLineWhenEnabled() throws {
     let controller = PresentationWriteCountingController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -322,7 +322,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host keeps literal tail clears when edit-op lowering is disabled")
   func trailingTailClearsStayLiteralWhenEditOpLoweringIsDisabled() throws {
     let controller = PresentationWriteCountingController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -361,7 +361,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("terminal host drops stale pending frames and recovers with an incremental diff")
   func droppedPendingFramesRecoverWithAnIncrementalDiff() async throws {
     let controller = BlockingPresentationWriteController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -427,7 +427,7 @@ struct TerminalHostPresentationBatchingTests {
       isTTY: true,
       blocksFirstWrite: false
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -490,7 +490,7 @@ struct TerminalHostPresentationBatchingTests {
   @Test("drop recovery diffs stay incremental under synchronized-output terminals")
   func dropRecoveryDiffsStayIncrementalUnderSynchronizedOutputTerminals() async throws {
     let controller = BlockingPresentationWriteController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -547,7 +547,7 @@ struct TerminalHostPresentationBatchingTests {
       isTTY: true,
       blocksFirstWrite: false
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -610,7 +610,7 @@ struct TerminalHostPresentationBatchingTests {
       isTTY: true,
       blocksFirstWrite: false
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -670,7 +670,7 @@ struct TerminalHostPresentationBatchingTests {
       isTTY: true,
       blocksFirstWrite: false
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -714,7 +714,7 @@ struct TerminalHostPresentationBatchingTests {
       isTTY: true,
       blocksFirstWrite: false
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),

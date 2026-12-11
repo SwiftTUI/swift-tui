@@ -26,7 +26,7 @@ import Foundation
 
 /// Manages the runtime for a single scene within a multi-scene app.
 ///
-/// Each SceneRuntime owns its own TerminalHost, RunLoop, and state partitions.
+/// Each SceneRuntime owns its own POSIXTerminalHost, RunLoop, and state partitions.
 /// The primary scene uses inherited stdio; secondary scenes use pty-backed hosts.
 @MainActor
 final class SceneRuntime {
@@ -90,7 +90,7 @@ final class SceneRuntime {
         isTTY: isTTY
       )
       .applying(configuration)
-      let terminalHost = TerminalHost(capabilityProfile: capabilityProfile)
+      let terminalHost = POSIXTerminalHost(capabilityProfile: capabilityProfile)
       #if os(Windows)
         terminalHost.crashResetChanged = { bytes in
           bytes.withUnsafeBufferPointer { unsafe stui_crash_update_reset($0.baseAddress, $0.count) }
@@ -142,7 +142,7 @@ final class SceneRuntime {
           isTTY: isTTY
         )
         .applying(configuration)
-        let terminalHost = TerminalHost(
+        let terminalHost = POSIXTerminalHost(
           inputFileDescriptor: pty.masterFD,
           outputFileDescriptor: pty.masterFD,
           capabilityProfile: capabilityProfile

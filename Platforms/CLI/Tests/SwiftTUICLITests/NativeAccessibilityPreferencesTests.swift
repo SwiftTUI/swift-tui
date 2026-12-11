@@ -34,8 +34,8 @@
       withExtendedLifetime(scene) {}
     }
 
-    private func host(environment: [String: String] = [:], tty: Bool = true) -> TerminalHost {
-      TerminalHost(
+    private func host(environment: [String: String] = [:], tty: Bool = true) -> POSIXTerminalHost {
+      POSIXTerminalHost(
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 80, height: 24),
         controller: PreferenceTestController(tty: tty), usesNativeAccessibilityPreferences: true,

@@ -11,7 +11,7 @@ import SwiftTUICore
     var cachedKittyKeyboardSupport = false
   }
 
-  extension TerminalHost {
+  extension POSIXTerminalHost {
     func resolvedGraphicsCapabilities(
       probingProtocols: Bool
     ) -> TerminalGraphicsCapabilities {

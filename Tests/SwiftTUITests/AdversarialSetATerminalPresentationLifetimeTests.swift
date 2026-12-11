@@ -198,7 +198,7 @@
       let gate = BlockingWriteGate()
       defer { gate.release() }
       controller?.enqueue(.init(gate: gate))
-      var terminal: TerminalHost? = host(try #require(controller))
+      var terminal: POSIXTerminalHost? = host(try #require(controller))
       _ = try terminal?.present(surface("owned"))
       try await waitForBlockedWrite(gate)
       terminal = nil
@@ -216,7 +216,7 @@
       var controller: SetAPresentationController? = SetAPresentationController()
       weak let weakController = controller
       controller?.enqueue(.init(failure: .terminal(EIO)))
-      var terminal: TerminalHost? = host(try #require(controller))
+      var terminal: POSIXTerminalHost? = host(try #require(controller))
       _ = try terminal?.present(surface("failed"))
       #expect(throws: TerminalHostError.self) { try terminal?.drainPendingPresentation() }
       terminal = nil
@@ -265,7 +265,7 @@
       // or its input descriptor instead of the supplied output descriptor.
       let input = try SetAPresentationPipe()
       let output = try SetAPresentationPipe()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: input.readFD, outputFileDescriptor: output.writeFD,
         fallbackSize: .init(width: 4, height: 1), capabilityProfile: .previewUnicode,
         environment: [:], usesTerminalEditOperations: false)
@@ -536,14 +536,14 @@
     private func host(
       _ controller: SetAPresentationController,
       profile: TerminalCapabilityProfile = .previewUnicode
-    ) -> TerminalHost {
-      TerminalHost(
+    ) -> POSIXTerminalHost {
+      POSIXTerminalHost(
         inputFileDescriptor: 100, outputFileDescriptor: 101,
         fallbackSize: .init(width: 20, height: 8), controller: controller,
         capabilityProfile: profile, environment: [:], usesTerminalEditOperations: false)
     }
 
-    private func kittyHost(_ controller: SetAPresentationController) -> TerminalHost {
+    private func kittyHost(_ controller: SetAPresentationController) -> POSIXTerminalHost {
       let terminal = host(controller, profile: .trueColor)
       terminal.capabilityProbe.cachedGraphicsCapabilities = .init(
         supportedProtocols: [.kitty], preferredProtocol: .kitty,
@@ -566,7 +566,7 @@
       .init(size: .init(width: text.count, height: 1), lines: [text])
     }
 
-    private func presentAndDrain(_ surface: RasterSurface, _ host: TerminalHost) throws {
+    private func presentAndDrain(_ surface: RasterSurface, _ host: POSIXTerminalHost) throws {
       _ = try host.present(surface)
       try host.drainPendingPresentation()
     }
@@ -580,13 +580,13 @@
       try Task.checkCancellation()
     }
 
-    private func drainWriterKeepingError(_ host: TerminalHost) throws {
+    private func drainWriterKeepingError(_ host: POSIXTerminalHost) throws {
       // Public drain reconciles and consumes the pending error, defeating 1027.
       // Inspect only the host-owned writer so its actual serial queue provides
       // the completion barrier without changing the state under investigation.
       let session = try #require(
         Mirror(reflecting: host).descendant("presentationSession") as? TerminalPresentationSession,
-        "TerminalHost's private presentationSession fixture lookup changed")
+        "POSIXTerminalHost's private presentationSession fixture lookup changed")
       let writer = try #require(session.writer, "The initial presentation must create a writer")
       writer.drain()
     }

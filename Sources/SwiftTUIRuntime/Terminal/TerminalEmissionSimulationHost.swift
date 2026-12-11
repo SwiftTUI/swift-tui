@@ -65,7 +65,7 @@ import SwiftTUICore
 
     private var presentationSession = TerminalPresentationSession()
     private let imageRenderer = TerminalImageRenderer(repository: sharedImageAssetRepository)
-    /// Same kill-switch latch as `TerminalHost` (`SWIFTTUI_SCROLL_REGION=0`)
+    /// Same kill-switch latch as `POSIXTerminalHost` (`SWIFTTUI_SCROLL_REGION=0`)
     /// so a lane run can A/B the emission off without a rebuild.
     private let scrollRegionEmissionEnabled =
       FeatureGate.scrollRegionEmission.initialIsEnabled()
@@ -107,7 +107,7 @@ import SwiftTUICore
         graphicsCapabilities: graphicsCapabilities,
         fallbackBackground: appearance.backgroundColor
       )
-      // Mirrors TerminalHost.present exactly: the candidate resolves through
+      // Mirrors POSIXTerminalHost.present exactly: the candidate resolves through
       // the trust latch BEFORE the latch re-arms. The synchronous sink means
       // the latch never actually trips here, but the lane must keep the real
       // consumer's ordering or its bytes stop being representative.

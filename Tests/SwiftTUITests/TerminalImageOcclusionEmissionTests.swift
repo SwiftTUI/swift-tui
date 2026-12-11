@@ -28,7 +28,7 @@ struct TerminalImageOcclusionEmissionTests {
         [],
       ]
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 5),
@@ -181,8 +181,6 @@ private final class OcclusionEmissionMockTerminalController: TerminalControlling
   func cellPixelSize(of _: Int32) throws -> PixelSize? {
     .init(width: 8, height: 16)
   }
-
-
 
   func write(_ output: String, to _: Int32) throws {
     writesStorage.withLock { $0.append(output) }

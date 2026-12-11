@@ -45,7 +45,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
 
 #if !canImport(WASILibc)
   /// Default terminal-backed host that owns raw mode and screen presentation.
-  public final class TerminalHost: PresentationSurface, DamageAwarePresentationSurface,
+  public final class POSIXTerminalHost: PresentationSurface, DamageAwarePresentationSurface,
     HostGeometryPresentationSurface,
     ClipboardWritingPresentationSurface, ClipboardReadingPresentationSurface,
     TerminalInputCapabilityProviding,

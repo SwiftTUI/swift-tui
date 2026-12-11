@@ -361,7 +361,7 @@
       let transport = try BorrowedOutputTransport(kind: .pty)
       defer { transport.close() }
       try transport.setPolicy(initialPolicy)
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: transport.output, outputFileDescriptor: transport.output,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
         capabilityProfile: .previewUnicode, environment: [:])

@@ -177,7 +177,7 @@ struct Phase1PresentationIntegrationTests {
   @Test("resize still triggers a safe full repaint fallback")
   func resizeTriggersSafeFullRepaintFallback() throws {
     let controller = PresentationController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -219,7 +219,7 @@ private func presentScenario(
   current: RasterSurface
 ) throws -> PresentationScenarioResult {
   let controller = PresentationController()
-  let host = TerminalHost(
+  let host = POSIXTerminalHost(
     inputFileDescriptor: 0,
     outputFileDescriptor: 1,
     fallbackSize: .init(width: 80, height: 24),
@@ -265,8 +265,6 @@ private final class PresentationController: TerminalControlling {
   func windowSize(of _: Int32) throws -> CellSize {
     .init(width: 80, height: 24)
   }
-
-
 
   func write(_ output: String, to _: Int32) throws {
     writesStorage.withLock { $0.append(output) }

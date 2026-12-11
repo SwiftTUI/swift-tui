@@ -13,7 +13,7 @@
     func terminalLifetime(id: Int) throws {
       let sink = try FileHandle(forUpdating: URL(fileURLWithPath: "/dev/null"))
       let controller = SetETerminalController()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: sink.fileDescriptor, outputFileDescriptor: sink.fileDescriptor,
         fallbackSize: .init(width: 20, height: 4), controller: controller,
         capabilityProfile: .trueColor, environment: [:])

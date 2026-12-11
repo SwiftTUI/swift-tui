@@ -39,7 +39,7 @@ struct CellPixelMetricsRefreshTests {
   @Test("pixel mouse coordinates refresh after terminal font changes")
   func mouseMetricsRefresh() throws {
     let controller = MutableController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 80, height: 24),
       controller: controller, environment: ["TERM": "xterm-256color"],
       mouseInputResolution: .automatic(.assumeWhenCellMetricsKnown))
@@ -70,7 +70,7 @@ struct CellPixelMetricsRefreshTests {
   @MainActor
   func frameRefreshesInputReader() throws {
     let controller = MutableController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       environment: ["TERM": "xterm-256color"],
@@ -105,7 +105,7 @@ struct CellPixelMetricsRefreshTests {
   @Test("baselineGraphicsCapabilities reflects the latest ioctl read on each access")
   func baselineRefreshes() {
     let controller = MutableController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: CellSize(width: 80, height: 24),
@@ -122,7 +122,7 @@ struct CellPixelMetricsRefreshTests {
   @Test("baselineGraphicsCapabilities preserves cached value on transient ioctl failure")
   func baselinePreservesCachedOnFailure() {
     let controller = MutableController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: CellSize(width: 80, height: 24),

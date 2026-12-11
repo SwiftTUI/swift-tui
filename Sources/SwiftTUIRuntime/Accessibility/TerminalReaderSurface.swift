@@ -26,7 +26,7 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
     self.terminal = terminal
     isReading = enabled
     #if !canImport(WASILibc)
-      (terminal as? TerminalHost)?.readerMode = enabled
+      (terminal as? POSIXTerminalHost)?.readerMode = enabled
     #endif
   }
 
@@ -88,7 +88,7 @@ package final class TerminalReaderSurface: HostGeometryPresentationSurface,
     commands.editor = nil
     commandIsBeingTyped = false
     #if !canImport(WASILibc)
-      if let host = terminal as? TerminalHost {
+      if let host = terminal as? POSIXTerminalHost {
         try host.setReaderMode(enabled)
       } else {
         try output?.disableRawMode()

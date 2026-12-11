@@ -574,7 +574,7 @@ struct InteractiveRuntimeTests {
   @Test("terminal host enables raw mode and restores saved attributes")
   func terminalHostEnablesAndRestoresRawMode() throws {
     let controller = MockTerminalController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -621,7 +621,7 @@ struct InteractiveRuntimeTests {
   @Test("terminal host enables and disables mouse reporting for capable terminals")
   func terminalHostTogglesMouseReportingInRawMode() throws {
     let controller = MockTerminalController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -639,7 +639,7 @@ struct InteractiveRuntimeTests {
   @Test("terminal host resets retained presentation state across raw-mode sessions")
   func terminalHostResetsRetainedPresentationStateAcrossSessions() throws {
     let controller = MockTerminalController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),

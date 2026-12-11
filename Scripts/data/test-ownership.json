@@ -3668,7 +3668,7 @@
     },
     "Tests/SwiftTUITests/AdversarialSetERawEntryTests.swift": {
       "category": "runtime-integration",
-      "reason": "Campaign two F3 pass 2: raw-mode entry failure through RunLoop and TerminalHost, and real-PTY termios round trips in exit-test children (STUI-1182 neighbors)."
+      "reason": "Campaign two F3 pass 2: raw-mode entry failure through RunLoop and POSIXTerminalHost, and real-PTY termios round trips in exit-test children (STUI-1182 neighbors)."
     },
     "Tests/SwiftTUITests/AdversarialSetERetiredStateTests.swift": {
       "category": "runtime-integration",

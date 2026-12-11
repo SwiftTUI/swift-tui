@@ -232,7 +232,7 @@ struct AdversarialSetBDiagnosticsTests {
     ProfilingRegistry.shared.presentationWriteSink = sink
     defer { ProfilingRegistry.shared.presentationWriteSink = nil }
     let controller = SetBBlockingWriteController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 80, height: 24),
       controller: controller, capabilityProfile: .previewUnicode, environment: [:])
     func surface(_ line: String) -> RasterSurface {

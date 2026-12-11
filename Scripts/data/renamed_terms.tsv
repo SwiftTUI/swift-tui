@@ -284,3 +284,5 @@ stateMutationOwnerLifetimeIDsByKey	stateMutationOwnersByKey	member	internal	all	
 stateChangeDirtyOwnerLifetimeIDs	stateChangeDirtyNodeIDs	member	internal	all	G6
 issueNodeOwnerLifetimeID	issueViewNodeID	member	internal	all	G6
 nextNodeOwnerLifetimeRawValue	nextViewNodeIDRawValue	member	internal	all	G6
+TerminalHost	POSIXTerminalHost	type	public	manual	H6
+Sources/SwiftTUIRuntime/Terminal/TerminalHost.swift	Sources/SwiftTUIRuntime/Terminal/POSIXTerminalHost.swift	file	internal	all	H6

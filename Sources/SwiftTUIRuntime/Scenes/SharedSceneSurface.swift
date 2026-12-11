@@ -1,7 +1,7 @@
 import SwiftTUICore
 
 /// One layout and semantic graph, presented to the terminal and its browser companion.
-/// Owned by the scene's main-actor runtime, like TerminalHost itself.
+/// Owned by the scene's main-actor runtime, like POSIXTerminalHost itself.
 package final class SharedSceneSurface: HostGeometryPresentationSurface,
   SemanticHostFramePresentationSurface, TerminalCommandPresentationSurface,
   TerminalCursorFocusPresentationSurface, TerminalInputCapabilityProviding,

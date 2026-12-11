@@ -203,7 +203,7 @@ classifications:
     - SwiftTUIRuntime.TerminalCommandPresentationSurface
     - SwiftTUIRuntime.TerminalControlMessage
     - SwiftTUIRuntime.TerminalGraphicsCapabilities
-    - SwiftTUIRuntime.TerminalHost
+    - SwiftTUIRuntime.POSIXTerminalHost
     - SwiftTUIRuntime.TerminalHostError
     - SwiftTUIRuntime.WebTerminalHost
     - SwiftTUIRuntime.TerminalInputParser

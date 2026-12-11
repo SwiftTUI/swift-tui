@@ -22,8 +22,8 @@ struct AdversarialSetBTerminalOutputTests {
   private func makeHost(
     _ controller: SetBRecordingController, profile: TerminalCapabilityProfile = .previewUnicode,
     fallback: CellSize = .init(width: 80, height: 24)
-  ) -> TerminalHost {
-    TerminalHost(
+  ) -> POSIXTerminalHost {
+    POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: fallback,
       controller: controller, capabilityProfile: profile, environment: [:])
   }

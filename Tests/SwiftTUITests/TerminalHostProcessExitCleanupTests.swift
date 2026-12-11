@@ -1,5 +1,5 @@
 // Excluded from Windows builds (Windows plan, Stage 6 item 3): drives
-// TerminalHost cleanup through POSIX pipe descriptors and child-process
+// POSIXTerminalHost cleanup through POSIX pipe descriptors and child-process
 // signal semantics with no Windows analogue in this shape.
 #if !os(Windows)
 
@@ -29,7 +29,7 @@
         closePipe(&outputPipe)
       }
       let controller = ProcessExitCleanupController(failOnPaste: true, failCleanup: failCleanup)
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd, outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24), controller: controller,
         capabilityProfile: .trueColor)
@@ -66,7 +66,7 @@
         closePipe(&outputPipe)
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd, fallbackSize: .init(width: 80, height: 24),
         controller: ProcessExitCleanupController(), capabilityProfile: .trueColor)
@@ -87,7 +87,7 @@
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
 
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24),
@@ -124,7 +124,7 @@
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
 
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24),
@@ -162,7 +162,7 @@
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
 
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24),
@@ -200,7 +200,7 @@
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
 
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24),

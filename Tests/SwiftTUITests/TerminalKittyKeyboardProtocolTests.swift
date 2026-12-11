@@ -154,8 +154,8 @@ struct TerminalKittyKeyboardProtocolTests {
   private func makeHost(
     controller: KittyKeyboardMockTerminalController,
     environment: [String: String] = ["TERM": "xterm-kitty"]
-  ) -> TerminalHost {
-    let host = TerminalHost(
+  ) -> POSIXTerminalHost {
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),

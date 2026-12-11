@@ -405,8 +405,8 @@ import Testing
 
     private func host(
       _ controller: TerminalOutputController, profile: TerminalCapabilityProfile = .previewUnicode
-    ) -> TerminalHost {
-      TerminalHost(
+    ) -> POSIXTerminalHost {
+      POSIXTerminalHost(
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 20, height: 8), controller: controller,
         capabilityProfile: profile, environment: [:], usesTerminalEditOperations: true)

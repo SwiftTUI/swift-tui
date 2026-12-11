@@ -25,7 +25,7 @@ struct TerminalGraphicsProtocolTests {
         Array("\u{1B}[?1;\(status);0S".utf8),
         Array("\u{1B}[?2;\(status);0;0S".utf8),
       ], cellPixelSize: .init(width: 8, height: 16))
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       capabilityProfile: .trueColor, environment: ["TERM": "unknown"])
@@ -80,7 +80,7 @@ struct TerminalGraphicsProtocolTests {
     let controller = GraphicsProtocolMockTerminalController(
       isTTY: true,
       readResponses: [Array("a\u{1B}]10;rgb:f/f/f\u{7}b".utf8), Array("c".utf8), []])
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       capabilityProfile: .trueColor, environment: ["TERM": "unknown"])
@@ -110,7 +110,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true, cellPixelSize: .init(width: 10, height: 20))
     let reads = LockedBox<[Bool]>([])
     controller.onRead = { reads.withLock { $0.append(gate.isSuspended) } }
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       capabilityProfile: .trueColor, environment: ["TERM": "xterm-kitty"])
@@ -158,7 +158,7 @@ struct TerminalGraphicsProtocolTests {
         readsSuspended.withLock { $0 += 1 }
       }
     }
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -186,7 +186,7 @@ struct TerminalGraphicsProtocolTests {
       readResponses: [Array("\u{001B}[?1016;2$y".utf8)],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -219,7 +219,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -249,7 +249,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -276,7 +276,7 @@ struct TerminalGraphicsProtocolTests {
       readResponses: [Array("\u{001B}[?1016;0$y".utf8)],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -298,7 +298,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -325,7 +325,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: nil
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -353,7 +353,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -381,7 +381,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -403,7 +403,7 @@ struct TerminalGraphicsProtocolTests {
   @Test("terminal host enables all-motion mode only when hover is active")
   func terminalHostEnablesAllMotionOnlyForHover() throws {
     let controller = GraphicsProtocolMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -416,7 +416,7 @@ struct TerminalGraphicsProtocolTests {
     #expect(!controller.writes.joined().contains("1003"))
 
     let hoverController = GraphicsProtocolMockTerminalController(isTTY: true)
-    let hoverHost = TerminalHost(
+    let hoverHost = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -435,7 +435,7 @@ struct TerminalGraphicsProtocolTests {
   @Test("terminal host restores button-event reporting after hover turns off")
   func terminalHostRestoresButtonEventReportingAfterHoverTurnsOff() throws {
     let controller = GraphicsProtocolMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -459,7 +459,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -490,7 +490,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 5),
@@ -828,7 +828,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 12),
@@ -932,7 +932,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 5),
@@ -1005,7 +1005,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1094,7 +1094,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 5),
@@ -1138,7 +1138,7 @@ struct TerminalGraphicsProtocolTests {
   )
   func ansiFallbackCompositorUsesHalfBlocks() throws {
     let controller = GraphicsProtocolMockTerminalController(isTTY: false)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1186,7 +1186,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1262,7 +1262,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1332,7 +1332,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1400,7 +1400,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 1, height: 1)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 1),
@@ -1599,7 +1599,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1656,7 +1656,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1708,7 +1708,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 3),
@@ -1800,7 +1800,7 @@ struct TerminalGraphicsProtocolTests {
     // logical bounds, which let a clipped image overflow into
     // adjacent siblings (e.g. the toolbar reserved by safeAreaInset).
     let controller = GraphicsProtocolMockTerminalController(isTTY: false)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 4),
@@ -1843,7 +1843,7 @@ struct TerminalGraphicsProtocolTests {
   )
   func fallbackDitheredOverlayClipsHorizontallyToVisibleBounds() throws {
     let controller = GraphicsProtocolMockTerminalController(isTTY: false)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 2),
@@ -1902,7 +1902,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 2),
@@ -1957,7 +1957,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 2),

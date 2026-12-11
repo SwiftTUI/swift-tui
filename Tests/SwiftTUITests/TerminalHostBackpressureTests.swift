@@ -32,7 +32,7 @@
       var original = termios()
       #expect(unsafe tcgetattr(slave, &original) == 0)
       let flags = fcntl(slave, F_GETFL)
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: slave, outputFileDescriptor: slave,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
         capabilityProfile: .previewUnicode, environment: [:])
@@ -77,7 +77,7 @@
         _ = close(master)
         _ = close(slave)
       }
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: slave, outputFileDescriptor: slave,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
         capabilityProfile: .trueColor, environment: [:],
@@ -128,7 +128,7 @@
       try #require(unsafe read(master, &marker, 1) == 1)
       let originalFlags = fcntl(slave, F_GETFL)
       try #require(originalFlags >= 0 && originalFlags & O_NONBLOCK == 0)
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: slave, outputFileDescriptor: output,
         fallbackSize: .init(width: 80, height: 24), controller: POSIXTerminalController(),
         capabilityProfile: .previewUnicode, environment: [:])
@@ -196,11 +196,11 @@
     func failedActivationOwnership() throws {
       let goodController = RestoreFailureController()
       let badController = RestoreFailureController()
-      let good = TerminalHost(
+      let good = POSIXTerminalHost(
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 80, height: 24), controller: goodController,
         capabilityProfile: .previewUnicode, environment: [:])
-      let bad = TerminalHost(
+      let bad = POSIXTerminalHost(
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 80, height: 24), controller: badController,
         capabilityProfile: .previewUnicode, environment: [:])
@@ -216,7 +216,7 @@
     @Test("write failure restores modes; failed restoration can be retried")
     func failedOutputAndRestore() throws {
       let controller = RestoreFailureController()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 80, height: 24), controller: controller,
         capabilityProfile: .previewUnicode, environment: [:])

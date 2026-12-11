@@ -410,7 +410,7 @@ private final class BenchmarkHarness {
   private let renderer = DefaultRenderer(
     layoutEngine: .init(cache: MeasurementCache())
   )
-  private let host = TerminalHost(
+  private let host = POSIXTerminalHost(
     inputFileDescriptor: 0,
     outputFileDescriptor: 1,
     fallbackSize: .init(width: 80, height: 24),

@@ -485,8 +485,8 @@ private func makeSetBHost(
   gate: SetBSpyInputSuspensionGate? = nil,
   environment: [String: String],
   capabilityProfile: TerminalCapabilityProfile? = .trueColor
-) -> TerminalHost {
-  let host = TerminalHost(
+) -> POSIXTerminalHost {
+  let host = POSIXTerminalHost(
     inputFileDescriptor: 0,
     outputFileDescriptor: 1,
     fallbackSize: .init(width: 80, height: 24),

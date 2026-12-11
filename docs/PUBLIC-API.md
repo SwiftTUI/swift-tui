@@ -464,7 +464,7 @@ inherits host detection, while explicit false and standard remain choices.
 `RuntimeConfiguration.accessibilityPreferences` and its builder method set
 session overrides. The macOS terminal runner observes the local desktop's display
 preferences for interactive terminals. Hosts that construct a standalone
-`SwiftTUIRuntime.TerminalHost` can supply preferences through the runtime
+`SwiftTUIRuntime.POSIXTerminalHost` can supply preferences through the runtime
 configuration. The environment exposes the aggregate and individual
 motion, color-differentiation, transparency and palette choices. Custom styles
 receive the aggregate through `StyleEnvironmentSnapshot.accessibilityPreferences`.

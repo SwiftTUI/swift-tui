@@ -76,6 +76,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `MouseEvent` — struct — 15 members
 - `Never` — extension — 2 members
 - `PasteEvent` — struct — 2 members
+- `POSIXTerminalHost` — class — 16 members
 - `PresentationMetrics` — typealias
 - `PresentationSurface` — protocol — 6 members
 - `PresentationSurfaceMetricsProvider` — protocol — 11 members
@@ -99,7 +100,6 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `TerminalCommandPresentationSurface` — protocol — 7 members
 - `TerminalControlMessage` — enum — 2 members
 - `TerminalGraphicsCapabilities` — struct — 13 members
-- `TerminalHost` — class — 16 members
 - `TerminalHostError` — enum — 8 members
 - `TerminalInputParser` — struct — 3 members
 - `TerminalInputReading` — protocol — 1 member

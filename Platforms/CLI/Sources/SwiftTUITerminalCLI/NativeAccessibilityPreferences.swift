@@ -6,7 +6,7 @@
   @MainActor
   final class NativeAccessibilityPreferenceObserver {
     private let center: NotificationCenter
-    private let terminal: TerminalHost
+    private let terminal: POSIXTerminalHost
     private let scheduler: any FrameScheduling
     private var token: (any NSObjectProtocol)?
 
@@ -33,11 +33,13 @@
     }
 
     private static func localTerminal(_ surface: any PresentationSurfaceMetricsProvider)
-      -> TerminalHost?
+      -> POSIXTerminalHost?
     {
       if let shared = surface as? SharedSceneSurface { return localTerminal(shared.terminal) }
       if let reader = surface as? TerminalReaderSurface { return localTerminal(reader.terminal) }
-      guard let host = surface as? TerminalHost, host.acceptsDesktopPreferences else { return nil }
+      guard let host = surface as? POSIXTerminalHost, host.acceptsDesktopPreferences else {
+        return nil
+      }
       return host
     }
 

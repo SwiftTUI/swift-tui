@@ -385,7 +385,7 @@ struct Wave2HuntFBRuntimeTests {
     #expect(lost.canLowerToEraseToEndOfLine(surfaceWidth: 12))
 
     let controller = W2FBMockTerminalController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 80, height: 24),
       controller: controller, capabilityProfile: .trueColor, usesTerminalEditOperations: true)
     _ = try host.present(plain)

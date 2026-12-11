@@ -91,7 +91,7 @@ import Synchronization
   /// `pending`: a dequeued frame is guaranteed to reach the terminal before
   /// anything submitted later, while a still-pending frame can be discarded
   /// with certainty it never will. `reconcileBeforePlanning()` gives
-  /// `TerminalHost` that dichotomy so recovery after a dropped frame can diff
+  /// `POSIXTerminalHost` that dichotomy so recovery after a dropped frame can diff
   /// against the last surface actually written instead of full repainting.
   final class TerminalPresentationWriter: Sendable {
     private struct State: Sendable {
