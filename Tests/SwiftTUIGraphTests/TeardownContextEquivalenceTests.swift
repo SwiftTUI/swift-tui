@@ -117,8 +117,8 @@ struct TeardownContextEquivalenceTests {
   @Test("one removal cascade builds at most one reachability context")
   func oneContextPerCascade() {
     let graph = ViewGraph()
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: testIdentity("TeardownContextEquivalence", "Root"),
         kind: .root
       )
@@ -163,17 +163,17 @@ struct TeardownContextEquivalenceTests {
       )
     }
     let rootIdentity = testIdentity("TeardownContextEquivalence", "ParentedRoot")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [subtree]
       )
     )
-    let subtreeRoot = graph.nodeForIdentity(for: identities[0])
+    let subtreeRoot = graph.findOrCreateNode(for: identities[0])
     for index in 0..<(identities.count - 1) {
-      let source = graph.nodeForIdentity(for: identities[index])
-      let target = graph.nodeForIdentity(for: identities[index + 1])
+      let source = graph.findOrCreateNode(for: identities[index])
+      let target = graph.findOrCreateNode(for: identities[index + 1])
       graph.lifetimeAnchors.remove(
         anchor: .parent(source.viewNodeID),
         for: target.viewNodeID

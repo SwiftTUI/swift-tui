@@ -177,8 +177,8 @@ struct CommittedHandlerInventoryTests {
     let root = testIdentity("Root")
     let child = testIdentity("Root", "Child")
     let action = testIdentity("Root", "Child", "Action")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: root,
         kind: .root,
         children: [
@@ -193,13 +193,13 @@ struct CommittedHandlerInventoryTests {
       handler: { false },
       followUpInvalidationIdentity: nil
     )
-    let inventoried = graph.snapshot(rootIdentity: root)
+    let inventoried = graph.resolvedTree(rootIdentity: root)
     #expect(inventoried.children[0].handlerInventory.actionIdentities == [action])
 
     // The accepted frame's order joins the committed live set during finalize.
     // Canonicalization must run after that union or it would erase a newly
     // accepted handler before the oracle can inspect it.
-    graph.liveNodeIDs = []
+    graph.visitedNodeIDs = []
     _ = graph.finalizeFrame(
       rootIdentity: root,
       resolved: inventoried,

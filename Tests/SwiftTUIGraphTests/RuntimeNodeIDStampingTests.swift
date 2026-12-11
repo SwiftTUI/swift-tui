@@ -121,9 +121,9 @@ struct RuntimeNodeIDStampingTests {
   @Test("applying a fresh snapshot stamps every committed node")
   func applyStampsEveryCommittedNode() {
     let graph = ViewGraph()
-    _ = graph.applySnapshot(threeLevelSnapshot())
+    _ = graph.runFrame(applying: threeLevelSnapshot())
 
-    let committed = graph.snapshot()
+    let committed = graph.resolvedTree()
 
     expectFullyStamped(committed)
   }
@@ -131,12 +131,12 @@ struct RuntimeNodeIDStampingTests {
   @Test("re-applying an already-stamped snapshot keeps stamps identical")
   func reapplyKeepsStampsIdentical() {
     let graph = ViewGraph()
-    _ = graph.applySnapshot(threeLevelSnapshot())
-    let first = graph.snapshot()
+    _ = graph.runFrame(applying: threeLevelSnapshot())
+    let first = graph.resolvedTree()
     expectFullyStamped(first)
 
-    _ = graph.applySnapshot(first)
-    let second = graph.snapshot()
+    _ = graph.runFrame(applying: first)
+    let second = graph.resolvedTree()
 
     expectStampsEqual(first, second)
   }
@@ -153,8 +153,8 @@ struct RuntimeNodeIDStampingTests {
     // tab-switch stamp-coherence crash), so the walk must refuse the flag
     // and leave the subtree to the slow restamping path.
     let graph = ViewGraph()
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: testIdentity("Root"),
         kind: .root,
         children: [
@@ -165,7 +165,7 @@ struct RuntimeNodeIDStampingTests {
         ]
       )
     )
-    let committed = graph.snapshot()
+    let committed = graph.resolvedTree()
     let rootStamp = try #require(committed.viewNodeID)
     let branchStamp = try #require(committed.children[0].viewNodeID)
     let rootNodeUnwrapped = try #require(graph.nodeForViewNodeID(rootStamp))

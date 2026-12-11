@@ -105,7 +105,7 @@ struct StateCaptureBindingTests {
     identity: Identity
   ) throws -> StateOwnerHandle {
     _ = Resolver().resolve(Text("owner"), in: makeContext(graph, identity: identity))
-    let node = try #require(graph.nodeForIdentity(identity))
+    let node = try #require(graph.node(at: identity))
     return try #require(node.stateOwnerHandle)
   }
 

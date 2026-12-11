@@ -52,7 +52,7 @@ struct LifetimeRelationConsumerTests {
   func relationOnlyChildIsRemoved() throws {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("RelationConsumer", "Root")
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
 
     graph.beginFrame()
     let source = evaluateStoredNode(
@@ -80,7 +80,7 @@ struct LifetimeRelationConsumerTests {
   func outsideAnchorSparesRelationOnlyChild() throws {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("RelationConsumerOutside", "Root")
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
 
     graph.beginFrame()
     let source = evaluateStoredNode(

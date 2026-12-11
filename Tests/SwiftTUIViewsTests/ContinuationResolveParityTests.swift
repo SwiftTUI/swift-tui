@@ -70,7 +70,7 @@ struct ContinuationResolveParityTests {
   ) -> ResolvedNode {
     graph.beginFrame()
     _ = Resolver().resolve(view, in: makeContext(graph, identity: rootIdentity))
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(
       rootIdentity: rootIdentity,
       resolved: resolved,

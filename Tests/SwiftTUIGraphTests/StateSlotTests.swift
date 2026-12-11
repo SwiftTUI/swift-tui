@@ -78,10 +78,10 @@ struct StateSlotTests {
     SoundnessProbeConfiguration.isTraceEnabled = false
 
     let liveKey = StateMutationSlotKey(
-      key: StateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
+      key: GraphStateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
     )
     let vanishedKey = StateMutationSlotKey(
-      key: StateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 999_999), ordinal: 0)
+      key: GraphStateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 999_999), ordinal: 0)
     )
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
@@ -132,19 +132,19 @@ struct StateSlotTests {
     _ = draftNode.stateSlot(ordinal: 0, seed: draftSeed)
     baselineNode.restoreStateSlot(ordinal: 0, slot: AnyStateSlot(42))
     graph.queueDirtyForStateChange(
-      StateSlotKey(owner: baselineNode.ownerLifetimeID, ordinal: 0)
+      GraphStateSlotKey(owner: baselineNode.ownerLifetimeID, ordinal: 0)
     )
     draftNode.restoreStateSlot(ordinal: 0, slot: AnyStateSlot(99))
     graph.queueDirtyForStateChange(
-      StateSlotKey(owner: draftNode.ownerLifetimeID, ordinal: 0)
+      GraphStateSlotKey(owner: draftNode.ownerLifetimeID, ordinal: 0)
     )
 
     let overlay = graph.stateMutationOverlay(restorableInto: checkpoint)
     let baselineKey = StateMutationSlotKey(
-      key: StateSlotKey(owner: baselineNode.ownerLifetimeID, ordinal: 0)
+      key: GraphStateSlotKey(owner: baselineNode.ownerLifetimeID, ordinal: 0)
     )
     let draftKey = StateMutationSlotKey(
-      key: StateSlotKey(owner: draftNode.ownerLifetimeID, ordinal: 0)
+      key: GraphStateSlotKey(owner: draftNode.ownerLifetimeID, ordinal: 0)
     )
     #expect(overlay.stateSlots[baselineKey] != nil)
     #expect(
@@ -201,7 +201,7 @@ struct StateSlotTests {
     graph.beginFrame()
     let identity = testIdentity("Root", "Owner")
     let node = graph.beginEvaluation(identity: identity, invalidator: nil)
-    let key = StateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
+    let key = GraphStateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
 
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(

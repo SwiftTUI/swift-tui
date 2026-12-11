@@ -8,7 +8,7 @@
     package static let maximumOwners = 4_096
 
     package enum Reason: Hashable {
-      case state(StateSlotKey)
+      case state(GraphStateSlotKey)
       case environment(ObjectIdentifier)
       case observation
       case explicit
@@ -25,7 +25,7 @@
     }
 
     package struct History {
-      package var states: Set<StateSlotKey> = []
+      package var states: Set<GraphStateSlotKey> = []
       package var environment: Set<ObjectIdentifier> = []
       package var complete = true
     }
@@ -78,14 +78,16 @@
       package var bodies = NodeBodies()
     }
 
-    package struct Snapshot {
+    /// The tracker's live records, in one struct so that a graph checkpoint
+    /// can copy them and put them back.
+    package struct Storage {
       package var pending: [NodeOwnerLifetimeID: Pending] = [:]
       package var entries: [NodeOwnerLifetimeID: Entry] = [:]
       package var histories: [Key: History] = [:]
       package var overflow = false
     }
 
-    package var snapshot = Snapshot()
+    package var storage = Storage()
     private var sequence: UInt64 = 0
     private var attempt: UInt64 = 0
     /// The label last written for each node. Output currency, like `attempt`:
@@ -97,42 +99,42 @@
 
     package func note(_ reason: Reason, owner: NodeOwnerLifetimeID) {
       sequence &+= 1
-      guard snapshot.pending[owner] != nil || snapshot.pending.count < Self.maximumOwners else {
-        snapshot.overflow = true
+      guard storage.pending[owner] != nil || storage.pending.count < Self.maximumOwners else {
+        storage.overflow = true
         return
       }
-      var pending = snapshot.pending[owner] ?? Pending()
+      var pending = storage.pending[owner] ?? Pending()
       if pending.reasons[reason] != nil || pending.reasons.count < Self.maximumCauses {
         pending.reasons[reason] = sequence
       } else {
         pending.omitted = min(Int.max - 1, pending.omitted) + 1
         pending.lastOverflow = sequence
       }
-      snapshot.pending[owner] = pending
+      storage.pending[owner] = pending
     }
 
     package func beginOwner(_ owner: NodeOwnerLifetimeID, initial: Bool) {
-      guard snapshot.entries[owner] != nil || snapshot.entries.count < Self.maximumOwners else {
-        snapshot.overflow = true
+      guard storage.entries[owner] != nil || storage.entries.count < Self.maximumOwners else {
+        storage.overflow = true
         return
       }
-      snapshot.entries[owner] = Entry(
-        pending: snapshot.pending[owner] ?? Pending(), sequence: sequence, initial: initial)
+      storage.entries[owner] = Entry(
+        pending: storage.pending[owner] ?? Pending(), sequence: sequence, initial: initial)
     }
 
     /// Ends the evaluation of `owner` and returns the body types it evaluated.
     @discardableResult
     package func finishOwner(_ owner: NodeOwnerLifetimeID) -> NodeBodies? {
-      guard let entry = snapshot.entries.removeValue(forKey: owner) else { return nil }
-      guard var pending = snapshot.pending[owner] else { return entry.bodies }
+      guard let entry = storage.entries.removeValue(forKey: owner) else { return nil }
+      guard var pending = storage.pending[owner] else { return entry.bodies }
       pending.reasons = pending.reasons.filter { $0.value > entry.sequence }
       // An overflow cannot be attributed to an individual write. Keep the
       // uncertainty if any write arrived after the entry snapshot.
       if pending.lastOverflow <= entry.sequence { pending.omitted = 0 }
       if pending.reasons.isEmpty && pending.omitted == 0 {
-        snapshot.pending.removeValue(forKey: owner)
+        storage.pending.removeValue(forKey: owner)
       } else {
-        snapshot.pending[owner] = pending
+        storage.pending[owner] = pending
       }
       return entry.bodies
     }
@@ -153,13 +155,13 @@
     }
 
     package func reused(_ owner: NodeOwnerLifetimeID) {
-      snapshot.pending.removeValue(forKey: owner)
+      storage.pending.removeValue(forKey: owner)
     }
 
     package func remove(_ owner: NodeOwnerLifetimeID) {
-      snapshot.pending.removeValue(forKey: owner)
-      snapshot.entries.removeValue(forKey: owner)
-      snapshot.histories = snapshot.histories.filter { $0.key.owner != owner }
+      storage.pending.removeValue(forKey: owner)
+      storage.entries.removeValue(forKey: owner)
+      storage.histories = storage.histories.filter { $0.key.owner != owner }
       reportedNodeBodies.removeValue(forKey: owner)
     }
 
@@ -167,29 +169,29 @@
       -> BodyChangeScope
     {
       let owner = node.ownerLifetimeID
-      let entry = snapshot.entries[owner]
+      let entry = storage.entries[owner]
       let ordinal = entry?.ordinal ?? 0
       if entry != nil {
-        snapshot.entries[owner]?.ordinal += 1
-        snapshot.entries[owner]?.bodies.note(type)
+        storage.entries[owner]?.ordinal += 1
+        storage.entries[owner]?.bodies.note(type)
       }
       attempt &+= 1
       let key = Key(owner: owner, type: ObjectIdentifier(type), kind: kind, ordinal: ordinal)
       return BodyChangeScope(
         tracker: self, key: key, type: type,
         graph: node.ownerGraph?.stateGraphScopeID.rawValue ?? 0,
-        attempt: attempt, entry: entry, prior: snapshot.histories[key], overflow: snapshot.overflow)
+        attempt: attempt, entry: entry, prior: storage.histories[key], overflow: storage.overflow)
     }
 
     package func finish(_ scope: BodyChangeScope) {
       guard scope.enrolled else { return }
-      if snapshot.histories[scope.key] == nil, snapshot.histories.count >= Self.maximumBodies {
+      if storage.histories[scope.key] == nil, storage.histories.count >= Self.maximumBodies {
         // Drop all optional history rather than build an unbounded LRU. A new
         // registration explicitly reports missing provenance until warmed up.
-        snapshot.histories.removeAll(keepingCapacity: true)
-        snapshot.overflow = true
+        storage.histories.removeAll(keepingCapacity: true)
+        storage.overflow = true
       }
-      snapshot.histories[scope.key] = scope.reads
+      storage.histories[scope.key] = scope.reads
     }
   }
 
@@ -209,8 +211,8 @@
     package var enrolled: Bool
     package var reads: BodyChangeTracker.History
     private var readBeforeEnrollment = false
-    package var names: (() -> [StateSlotKey: String])?
-    private var cachedNames: [StateSlotKey: String]?
+    package var names: (() -> [GraphStateSlotKey: String])?
+    private var cachedNames: [GraphStateSlotKey: String]?
 
     package init(
       tracker: BodyChangeTracker, key: BodyChangeTracker.Key, type: Any.Type,
@@ -239,7 +241,7 @@
       return try apply()
     }
 
-    package func stateRead(_ key: StateSlotKey) {
+    package func stateRead(_ key: GraphStateSlotKey) {
       guard enrolled else {
         readBeforeEnrollment = true
         return

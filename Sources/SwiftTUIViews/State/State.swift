@@ -1,27 +1,5 @@
 public import SwiftTUICore
 
-@MainActor
-package final class AuthoringOrdinalTracker {
-  private(set) var nextOrdinal = 0
-  private var frozen = false
-
-  package init() {}
-
-  /// Prevents new ordinal claims.  Existing cached ordinals on `StateBox`
-  /// instances are unaffected — only first-time claims are blocked.
-  package func freeze() {
-    frozen = true
-  }
-
-  package func claimOrdinal() -> Int? {
-    guard !frozen else { return nil }
-    defer {
-      nextOrdinal += 1
-    }
-    return nextOrdinal
-  }
-}
-
 package enum StateSlotOrdinals {
   private static let authoredColumnBits = 16
   private static let changeModifierBase = -1_000_000
@@ -624,7 +602,7 @@ public struct State<Value> {
       return location(for: binding.owner, path: binding.path)
     }
     if let liveGraph = LiveViewGraphRegistry.graph(for: binding.graphScope),
-      let occupant = liveGraph.nodeForIdentity(binding.identity),
+      let occupant = liveGraph.node(at: binding.identity),
       let refreshedOwner = occupant.stateOwnerHandle
     {
       StateCaptureCensus.record(.captureRefreshedOwner)
@@ -968,18 +946,18 @@ extension State: DynamicProperty {
 
 #if DEBUG
   extension State: BodyDebugStateDeclaring {
-    package func bodyDebugStateSlot(path: StateSlotPath) -> StateSlotKey? {
+    package func bodyDebugStateSlot(path: StateSlotPath) -> GraphStateSlotKey? {
       guard let owner = capture?.owner ?? currentStateOwnerScope()?.stateOwnerHandle else {
         return nil
       }
-      return StateSlotKey(
+      return GraphStateSlotKey(
         owner: owner.ownerLifetime,
         slot: .init(ordinal: box.currentOrdinal, path: capture?.path ?? path))
     }
   }
 
   extension Binding: BodyDebugStateDeclaring {
-    package func bodyDebugStateSlot(path: StateSlotPath) -> StateSlotKey? {
+    package func bodyDebugStateSlot(path: StateSlotPath) -> GraphStateSlotKey? {
       // A member projection (`$model.count`) boxes its base's source, once per
       // member; the state slot is named by the root (STUI-1131).
       guard let source = bindingSourceID?.derivationRoot, let scope = BodyChangeScope.current

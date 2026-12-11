@@ -48,7 +48,7 @@ struct SparedVisitedDescentBarrierTests {
       resolved: ResolvedNode(identity: rootIdentity, kind: .root, children: [resolvedWrapper]),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
   }
 
@@ -88,7 +88,7 @@ struct SparedVisitedDescentBarrierTests {
       "the visited-spare must enqueue the node for the barrier verdict"
     )
 
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     #expect(
@@ -136,7 +136,7 @@ struct SparedVisitedDescentBarrierTests {
       accessedStateSlots: 0
     )
 
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     #expect(

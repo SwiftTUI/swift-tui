@@ -37,7 +37,7 @@ struct EntityRoutedOwnerPreparationTests {
     #expect(preparedA.ownerLifetimeID != preparedB.ownerLifetimeID)
     #expect(preparedA.identity == sharedIdentity)
     #expect(preparedB.identity == sharedIdentity)
-    #expect(graph.nodeForIdentity(sharedIdentity) === preparedA)
+    #expect(graph.node(at: sharedIdentity) === preparedA)
     #expect(graph.nodeForEntityIdentity(entityA) === preparedA)
     #expect(graph.nodeForEntityIdentity(entityB) === preparedB)
 
@@ -105,8 +105,8 @@ struct EntityRoutedOwnerPreparationTests {
   func unadoptedOwnerIsReclaimed() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("UnadoptedRestore")
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
-    let committedRoot = graph.snapshot(rootIdentity: rootIdentity)
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
+    let committedRoot = graph.resolvedTree(rootIdentity: rootIdentity)
 
     graph.beginFrame()
     let staged = graph.prepareEntityRoutedOwnerPreservingCoResidentIdentity(
@@ -124,7 +124,7 @@ struct EntityRoutedOwnerPreparationTests {
   func checkpointRestoreIsABASafe() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("CoResidentCheckpoint")
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
     let baseline = graph.makeCheckpoint()
     let sharedIdentity = testIdentity("CoResidentCheckpoint", "Shared")
     let firstEntity = EntityIdentity("first")

@@ -13,7 +13,7 @@ import Testing
 /// generation departs the test rejects and the control is projected NO
 /// committed-value edge at all — even though the accepted tree does carry it.
 ///
-/// The control then ends the frame stored, visited, present in `liveNodeIDs`,
+/// The control then ends the frame stored, visited, present in `visitedNodeIDs`,
 /// owning both identity-index entries and its entity route, and reachable in
 /// the committed VALUE tree — yet holding no lifetime anchor but its entity
 /// home, which the F91 reachability census deliberately refuses to seed. It and

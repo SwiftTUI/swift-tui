@@ -69,8 +69,8 @@ struct ViewNodeSnapshotRebuildTests {
     )
     _ = graph.finalizeFrame(rootIdentity: rootIdentity)
 
-    let placeholderNode = try #require(graph.nodeForIdentity(placeholderIdentity))
-    #expect(placeholderNode.children.isEmpty)
+    let placeholderNode = try #require(graph.node(at: placeholderIdentity))
+    #expect(placeholderNode.liveChildren.isEmpty)
 
     // Frame 2: a sibling under the host re-evaluates AFTER the host's
     // apply — its apply invalidates the spine's cached snapshots without
@@ -90,7 +90,7 @@ struct ViewNodeSnapshotRebuildTests {
 
     // The rebuild must keep the parent's committed slice for the
     // never-applied placeholder instead of serving its hollow init value.
-    let served = graph.snapshot()
+    let served = graph.resolvedTree()
 
     let servedHost = try #require(served.children.first)
     let servedPlaceholder = try #require(servedHost.children.first)
@@ -134,7 +134,7 @@ struct ViewNodeSnapshotRebuildTests {
     )
     _ = graph.finalizeFrame(rootIdentity: rootIdentity)
 
-    let placeholderNode = try #require(graph.nodeForIdentity(placeholderIdentity))
+    let placeholderNode = try #require(graph.node(at: placeholderIdentity))
     #expect(!placeholderNode.hasCachedSnapshot)
     _ = placeholderNode.snapshot()
     // Pre-fix the rebuild set `isCommittedSnapshotFresh = true` on the

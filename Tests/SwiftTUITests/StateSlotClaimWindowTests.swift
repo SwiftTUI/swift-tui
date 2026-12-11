@@ -5,9 +5,9 @@ import Testing
 @testable import SwiftTUIViews
 
 /// The duplicate-slot-claim diagnostic's window must open at the dynamic-
-/// property update pass, not at `beginEvaluation`: the update pass records a
+/// property update pass, not at `pushEvaluationDepth`: the update pass records a
 /// container's claims BEFORE the reuse door, and a reuse-served resolve never
-/// reaches `beginEvaluation`'s reset. A child whose update pass claimed and
+/// reaches `pushEvaluationDepth`'s reset. A child whose update pass claimed and
 /// was then served by memo reuse left that claim behind; the next
 /// evaluation's (legitimately new) box collided with it and reported phantom
 /// sharing on ScrollView / TimelineView / popover-tip state in the gallery.

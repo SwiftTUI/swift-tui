@@ -6,7 +6,7 @@ package struct CommitEffectsBuilder {
   package func build(
     semantics: SemanticSnapshot,
     transaction: TransactionSnapshot = .init(),
-    lifecycleEvents: [LifecycleEvent] = []
+    lifecycleEvents: [LifecycleCommitEntry] = []
   ) -> CommitEffects {
     let lifecycle = lifecycleEvents.map(lifecycleCommitEntry)
     let handlerInstallations = semantics.interactionRegions.map {
@@ -21,7 +21,7 @@ package struct CommitEffectsBuilder {
   }
 
   private func lifecycleCommitEntry(
-    from event: LifecycleEvent
+    from event: LifecycleCommitEntry
   ) -> LifecycleCommitEntry {
     let operation: LifecycleCommitOperation =
       switch event.operation {

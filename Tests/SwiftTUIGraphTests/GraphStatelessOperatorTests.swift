@@ -49,7 +49,7 @@ struct GraphNodeIndexQueryTests {
   }
 
   @Test("node(for:identity) resolves a present identity and nils an absent one")
-  func nodeForIdentity() {
+  func nodeByIdentity() {
     let fixture = makeFixture()
     #expect(GraphNodeIndexQuery.node(for: fixture.identityA, in: fixture.index) === fixture.nodeA)
     #expect(

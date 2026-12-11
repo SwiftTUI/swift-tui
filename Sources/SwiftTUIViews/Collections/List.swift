@@ -168,7 +168,7 @@ extension List {
     let activeRowIndex = focusedRowIndex ?? selectedIndex
 
     let ownerNode =
-      ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
+      ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity)
     markRowSelection(
       on: &resolvedContent.children, rows: rows, ownerNode: ownerNode, in: context)
     let scrollCurrency = makeScrollCurrency(
@@ -405,7 +405,7 @@ extension List {
     // realized row. Multiple selection tests only the realized viewport.
     let selectedIndex = policy.isMultiple ? nil : policy.selectedIndex(in: source)
     let selectionOwner =
-      (ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity))?.viewNodeID
+      (ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity))?.viewNodeID
     result.indexedSource = HostedCollectionIndexedChildSource(base: source) { rawNode, index in
       var node = rawNode
       let row = resolvedHostedListRow(from: node)

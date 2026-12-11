@@ -50,8 +50,8 @@ struct Phase2CommitEffectsBuilderTests {
       ]
     )
     let graph = ViewGraph()
-    _ = graph.applySnapshot(tree)
-    let lifecycleEvents = graph.applySnapshot(tree)
+    _ = graph.runFrame(applying: tree)
+    let lifecycleEvents = graph.runFrame(applying: tree)
     let plan = CommitEffectsBuilder().build(
       semantics: .init(),
       lifecycleEvents: lifecycleEvents
@@ -283,8 +283,8 @@ struct Phase2CommitEffectsBuilderTests {
     )
 
     let graph = ViewGraph()
-    let lifecycleEvents = graph.applySnapshot(
-      resolved,
+    let lifecycleEvents = graph.runFrame(
+      applying: resolved,
       placed: placed.viewportVisibilitySummary
     )
     let plan = CommitEffectsBuilder().build(
@@ -323,9 +323,9 @@ struct Phase2CommitEffectsBuilderTests {
     placed: PlacedNode? = nil
   ) -> CommitEffects {
     let graph = ViewGraph()
-    _ = graph.applySnapshot(previous)
-    let lifecycleEvents = graph.applySnapshot(
-      next,
+    _ = graph.runFrame(applying: previous)
+    let lifecycleEvents = graph.runFrame(
+      applying: next,
       placed: placed?.viewportVisibilitySummary
     )
     return CommitEffectsBuilder().build(

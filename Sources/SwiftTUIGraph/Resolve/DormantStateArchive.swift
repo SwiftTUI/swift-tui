@@ -43,11 +43,11 @@ extension ViewGraph {
   /// Captures persistent slot values reachable below `rootIdentity` through
   /// both the live parent/child graph and stamped committed-value islands.
   /// The latter is needed for capture-hosted content whose evaluation seam is
-  /// not represented by a normal `ViewNode.children` edge.
+  /// not represented by a normal `ViewNode.liveChildren` edge.
   package func captureDormantStateArchive(
     rootedAt rootIdentity: Identity
   ) -> DormantStateArchive {
-    captureDormantStateArchive(root: nodeForIdentity(rootIdentity))
+    captureDormantStateArchive(root: node(at: rootIdentity))
   }
 
   /// Records the stamped node IDs of a freshly resolved lazy payload. Keeping
@@ -81,7 +81,7 @@ extension ViewGraph {
       guard nodeIDs.insert(node.viewNodeID).inserted else {
         continue
       }
-      pending.append(contentsOf: node.children)
+      pending.append(contentsOf: node.liveChildren)
       pending.append(contentsOf: nodesByEvaluationHost[node.viewNodeID] ?? [])
       enqueueStampedNodes(in: node.snapshot())
     }
@@ -124,7 +124,7 @@ extension ViewGraph {
       guard let edge = candidate.committed.declarationOwnerEdge else { continue }
       switch edge.token {
       case .family(.sheet), .family(.fullScreenCover), .item(.sheet, _), .item(.fullScreenCover, _):
-        if let source = nodeForIdentity(edge.sourceIdentity) {
+        if let source = node(at: edge.sourceIdentity) {
           presentations[source.viewNodeID, default: []].append(candidate)
         }
       default: break
@@ -181,7 +181,7 @@ extension ViewGraph {
       }
 
       pending.append(contentsOf: presentations[node.viewNodeID] ?? [])
-      pending.append(contentsOf: node.children)
+      pending.append(contentsOf: node.liveChildren)
       pending.append(contentsOf: nodesByEvaluationHost[node.viewNodeID] ?? [])
       enqueueStampedNodes(in: node.snapshot())
     }

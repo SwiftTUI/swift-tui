@@ -264,7 +264,7 @@ private func forEachIterationStateOwnerScope(
       ownerNodeID: scope.ownerNodeID,
       stateOwnerHandle: scope.stateOwnerHandle,
       stateGraphScope: scope.stateGraphScope,
-      ordinalTracker: scope.ordinalTracker,
+      defaultFocusOrdinalTracker: scope.defaultFocusOrdinalTracker,
       rebasedFromOwnerNodeID: scope.rebasedFromOwnerNodeID
     )
   }

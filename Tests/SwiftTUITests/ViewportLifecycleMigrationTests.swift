@@ -67,11 +67,11 @@ struct ViewportLifecycleMigrationTests {
     #expect(probe.appears == 1)
     let identity = try #require(harness.runLoop.localTaskRegistry.snapshot().keys.first)
     var nodeID = try #require(
-      harness.runLoop.renderer.viewGraph.nodeForIdentity(identity)?.viewNodeID)
+      harness.runLoop.renderer.viewGraph.node(at: identity)?.viewNodeID)
     for count in 0..<6 {
       try harness.clickText("Toggle row \(count)")
       let currentID = try #require(
-        harness.runLoop.renderer.viewGraph.nodeForIdentity(identity)?.viewNodeID)
+        harness.runLoop.renderer.viewGraph.node(at: identity)?.viewNodeID)
       #expect(currentID != nodeID)
       nodeID = currentID
       let starts = changesTaskID ? (count + 1) / 2 + 1 : 1

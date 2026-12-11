@@ -162,7 +162,7 @@ package final class LifecycleCoordinator {
     ) {
       var missingOwners: [LifecycleHandlerID] = []
       for (id, registration) in retained where published[id] == nil {
-        guard graph.nodeForIdentity(registration.identity) != nil else {
+        guard graph.node(at: registration.identity) != nil else {
           retained.removeValue(forKey: id)
           continue
         }
@@ -197,7 +197,7 @@ package final class LifecycleCoordinator {
         return nil
       })
     for identity in retainedTaskRegistrations.keys
-    where graph.nodeForIdentity(identity) == nil
+    where graph.node(at: identity) == nil
       && tasks.registration(for: identity) == nil && !pending.contains(identity)
     {
       retainedTaskRegistrations.removeValue(forKey: identity)

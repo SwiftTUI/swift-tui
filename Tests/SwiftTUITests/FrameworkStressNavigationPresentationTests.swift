@@ -436,7 +436,7 @@ extension FrameworkStressNavigationPresentationTests {
       // destination surface; the RC-3 finalize-barrier sweep of stale
       // detached-hosted roots (`sweepStaleDetachedHostedRoots`) then retires the
       // superseded source generation whose action registration otherwise
-      // lingered in `liveNodeIDs`, so the count is now deterministically <= 3.
+      // lingered in `visitedNodeIDs`, so the count is now deterministically <= 3.
       #expect(harness.actionRegistrationCount <= 4)  // Includes the live semantic Back/Dismiss operations.
     }
   }

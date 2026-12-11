@@ -36,7 +36,7 @@ extension ViewGraph {
       guard node.claimsOwnershipOfListedChildren else {
         continue
       }
-      for child in node.children where child !== node {
+      for child in node.liveChildren where child !== node {
         guard let childParent = child.parent, childParent !== node else {
           continue
         }

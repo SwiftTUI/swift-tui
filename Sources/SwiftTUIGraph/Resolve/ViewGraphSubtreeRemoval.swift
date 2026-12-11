@@ -430,7 +430,7 @@ extension ViewGraph {
     walk: SubtreeRemovalWalk
   ) {
     if snapshot.children.isEmpty {
-      for child in node.children {
+      for child in node.liveChildren {
         removeSubtree(
           rootedAt: child,
           policy: policy.forDescent,
@@ -453,7 +453,7 @@ extension ViewGraph {
     // value descent did not cover. A child the arriving tree re-adopted
     // was re-parented by its apply and is skipped; a child already reached
     // through the values is a no-op via the walk's entered-set.
-    for child in node.children where child.parent === node {
+    for child in node.liveChildren where child.parent === node {
       removeSubtree(
         rootedAt: child,
         policy: policy.forDescent,
@@ -616,7 +616,7 @@ extension ViewGraph {
     node.parent?.noteChildReseatedAway()
     node.parent = nil
     removeDependencyEdges(for: node)
-    liveNodeIDs.remove(node.viewNodeID)
+    visitedNodeIDs.remove(node.viewNodeID)
     invalidatedNodeIDs.remove(node.viewNodeID)
     graphLocalDirtyNodeIDs.remove(node.viewNodeID)
     removeLifecycleEvaluationLinks(of: node.viewNodeID)

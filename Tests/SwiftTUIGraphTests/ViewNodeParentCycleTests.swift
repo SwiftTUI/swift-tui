@@ -7,11 +7,11 @@ import Testing
   @Test(arguments: [false, true])
   func refusesAncestorAsNewOrReclaimedChild(reclaim: Bool) {
     let graph = ViewGraph()
-    let ancestor = graph.nodeForIdentity(for: testIdentity("ancestor"))
-    let middle = graph.nodeForIdentity(for: testIdentity("middle"))
-    let node = graph.nodeForIdentity(for: testIdentity("node"))
-    let sibling = graph.nodeForIdentity(for: testIdentity("sibling"))
-    let other = graph.nodeForIdentity(for: testIdentity("other"))
+    let ancestor = graph.findOrCreateNode(for: testIdentity("ancestor"))
+    let middle = graph.findOrCreateNode(for: testIdentity("middle"))
+    let node = graph.findOrCreateNode(for: testIdentity("node"))
+    let sibling = graph.findOrCreateNode(for: testIdentity("sibling"))
+    let other = graph.findOrCreateNode(for: testIdentity("other"))
 
     func apply(_ parent: ViewNode, children: [ViewNode]) {
       parent.apply(
@@ -33,7 +33,7 @@ import Testing
     #expect(node.parent === middle)
     #expect(middle.parent === ancestor)
     #expect(sibling.parent === node)
-    #expect(node.children.map(\.viewNodeID) == [sibling.viewNodeID])
+    #expect(node.liveChildren.map(\.viewNodeID) == [sibling.viewNodeID])
     #expect(node.committed.children.map(\.viewNodeID) == [sibling.viewNodeID])
     #expect(
       !graph.lifetimeAnchors.anchors(for: ancestor.viewNodeID).contains(.parent(node.viewNodeID)))
@@ -42,9 +42,9 @@ import Testing
 
   @Test func lifecycleReportsAnExistingParentCycle() {
     let graph = ViewGraph()
-    let node = graph.nodeForIdentity(for: testIdentity("node"))
-    let first = graph.nodeForIdentity(for: testIdentity("first"))
-    let second = graph.nodeForIdentity(for: testIdentity("second"))
+    let node = graph.findOrCreateNode(for: testIdentity("node"))
+    let first = graph.findOrCreateNode(for: testIdentity("first"))
+    let second = graph.findOrCreateNode(for: testIdentity("second"))
     node.parent = first
     first.parent = second
     second.parent = first

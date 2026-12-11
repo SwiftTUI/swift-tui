@@ -100,8 +100,8 @@ package func composeOverlayStackTreeWork(
   // entry identities unchanged while every entry's content is new.
   if forceEntryRefresh {
     overlayContext.withinChurnedSubtree = true
-  } else if let committedOverlayHost = context.viewGraph?.nodeForIdentity(overlayContext.identity),
-    committedOverlayHost.children.map(\.identity) != desiredEntryIdentities
+  } else if let committedOverlayHost = context.viewGraph?.node(at: overlayContext.identity),
+    committedOverlayHost.liveChildren.map(\.identity) != desiredEntryIdentities
   {
     overlayContext.withinChurnedSubtree = true
   }

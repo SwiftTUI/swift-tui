@@ -84,8 +84,8 @@ struct TeardownBarrierFixedPointTests {
   func reEnqueuingStageTripsNonConvergenceAlarm() throws {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
-    let root = graph.snapshot(rootIdentity: rootIdentity)
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
+    let root = graph.resolvedTree(rootIdentity: rootIdentity)
     graph.beginFrame()
     graph.recordReusedSubtree(root, invalidator: nil)
     let impossibleNodeID = ViewNodeID(rawValue: UInt64.max)
@@ -137,7 +137,7 @@ struct TeardownBarrierFixedPointTests {
     commitChildren([])
     if retained { commitChildren([orphan.committed]) }
     let result = graph.debugSettleTeardownBarrier(
-      resolved: graph.snapshot(rootIdentity: root.identity))
+      resolved: graph.resolvedTree(rootIdentity: root.identity))
 
     #expect(result.didConverge)
     #expect((graph.nodeForViewNodeID(orphan.viewNodeID) === orphan) == retained)
@@ -149,7 +149,7 @@ struct TeardownBarrierFixedPointTests {
   ) throws -> (ViewGraph, ResolvedNode, ViewNode) {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
 
     graph.beginFrame()
     let orphanIdentity = testIdentity("Orphan")
@@ -174,7 +174,7 @@ struct TeardownBarrierFixedPointTests {
       accessedStateSlots: 0
     )
 
-    let root = graph.snapshot(rootIdentity: rootIdentity)
+    let root = graph.resolvedTree(rootIdentity: rootIdentity)
     graph.beginFrame()
     graph.recordReusedSubtree(root, invalidator: nil)
     return (graph, root, orphan)

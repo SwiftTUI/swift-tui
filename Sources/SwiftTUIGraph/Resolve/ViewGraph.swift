@@ -14,7 +14,7 @@ extension ViewGraph {
       nodeCheckpoints: nodeCheckpointImageStore.currentImages(of: nodesByNodeID)
     )
     #if DEBUG
-      checkpoint.debugBodyChanges = debugBodyChanges.snapshot
+      checkpoint.debugBodyChanges = debugBodyChanges.storage
     #endif
     // Verify the store-built checkpoint on sampled frames when the soundness
     // probe is opted in. Off-sample captures keep the fast path: no restore,
@@ -132,7 +132,7 @@ extension ViewGraph {
 
   private func restoreCheckpointGraphFields(_ checkpoint: Checkpoint) {
     #if DEBUG
-      debugBodyChanges.snapshot = checkpoint.debugBodyChanges
+      debugBodyChanges.storage = checkpoint.debugBodyChanges
     #endif
     root = checkpoint.root
     index = checkpoint.index
@@ -346,27 +346,27 @@ package final class ViewGraph {
     set { eventBuffers.evaluatedNodeIDsThisFrame = newValue }
     _modify { yield &eventBuffers.evaluatedNodeIDsThisFrame }
   }
-  private var stableTaskCancelEvents: [LifecycleEvent] {
+  private var stableTaskCancelEvents: [LifecycleCommitEntry] {
     get { eventBuffers.stableTaskCancelEvents }
     set { eventBuffers.stableTaskCancelEvents = newValue }
     _modify { yield &eventBuffers.stableTaskCancelEvents }
   }
-  private var stableTaskStartEvents: [LifecycleEvent] {
+  private var stableTaskStartEvents: [LifecycleCommitEntry] {
     get { eventBuffers.stableTaskStartEvents }
     set { eventBuffers.stableTaskStartEvents = newValue }
     _modify { yield &eventBuffers.stableTaskStartEvents }
   }
-  private var structuralAppearEvents: [LifecycleEvent] {
+  private var structuralAppearEvents: [LifecycleCommitEntry] {
     get { eventBuffers.structuralAppearEvents }
     set { eventBuffers.structuralAppearEvents = newValue }
     _modify { yield &eventBuffers.structuralAppearEvents }
   }
-  private var structuralTaskCancelEvents: [LifecycleEvent] {
+  private var structuralTaskCancelEvents: [LifecycleCommitEntry] {
     get { eventBuffers.structuralTaskCancelEvents }
     set { eventBuffers.structuralTaskCancelEvents = newValue }
     _modify { yield &eventBuffers.structuralTaskCancelEvents }
   }
-  var structuralDisappearEvents: [LifecycleEvent] {
+  var structuralDisappearEvents: [LifecycleCommitEntry] {
     get { eventBuffers.structuralDisappearEvents }
     set { eventBuffers.structuralDisappearEvents = newValue }
     _modify { yield &eventBuffers.structuralDisappearEvents }
@@ -376,7 +376,7 @@ package final class ViewGraph {
     set { eventBuffers.teardownBarrierWork = newValue }
     _modify { yield &eventBuffers.teardownBarrierWork }
   }
-  private var latestLifecycleEvents: [LifecycleEvent] {
+  private var latestLifecycleEvents: [LifecycleCommitEntry] {
     get { eventBuffers.latestLifecycleEvents }
     set { eventBuffers.latestLifecycleEvents = newValue }
     _modify { yield &eventBuffers.latestLifecycleEvents }
@@ -391,12 +391,12 @@ package final class ViewGraph {
     set { dirtyState.graphLocalDirtyNodeIDs = newValue }
     _modify { yield &dirtyState.graphLocalDirtyNodeIDs }
   }
-  var stateMutationKeys: Set<StateSlotKey> {
+  var stateMutationKeys: Set<GraphStateSlotKey> {
     get { dirtyState.stateMutationKeys }
     set { dirtyState.stateMutationKeys = newValue }
     _modify { yield &dirtyState.stateMutationKeys }
   }
-  var stateMutationOwnerLifetimeIDsByKey: [StateSlotKey: Set<NodeOwnerLifetimeID>] {
+  var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] {
     get { dirtyState.stateMutationOwnerLifetimeIDsByKey }
     set { dirtyState.stateMutationOwnerLifetimeIDsByKey = newValue }
     _modify { yield &dirtyState.stateMutationOwnerLifetimeIDsByKey }
@@ -440,7 +440,7 @@ package final class ViewGraph {
     set { taskDescriptors.nextTaskDescriptorIdentityToken = newValue }
     _modify { yield &taskDescriptors.nextTaskDescriptorIdentityToken }
   }
-  private var stateSlotDependents: [StateSlotKey: Set<NodeOwnerLifetimeID>] {
+  private var stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] {
     get { dependencyIndex.stateSlotDependents }
     set { dependencyIndex.stateSlotDependents = newValue }
     _modify { yield &dependencyIndex.stateSlotDependents }
@@ -477,10 +477,10 @@ package final class ViewGraph {
   package var animationInputMutationToken: UInt64 {
     frameCommit.animationInputMutationToken
   }
-  var liveNodeIDs: Set<ViewNodeID> {
-    get { frameCommit.liveNodeIDs }
-    set { frameCommit.liveNodeIDs = newValue }
-    _modify { yield &frameCommit.liveNodeIDs }
+  var visitedNodeIDs: Set<ViewNodeID> {
+    get { frameCommit.visitedNodeIDs }
+    set { frameCommit.visitedNodeIDs = newValue }
+    _modify { yield &frameCommit.visitedNodeIDs }
   }
   var signatureCache: [SignatureCacheKey: SignatureCacheEntry] {
     get { frameCommit.signatureCache }
@@ -663,7 +663,7 @@ package final class ViewGraph {
     {
       return node
     }
-    return nodeForIdentity(for: resolved.identity)
+    return findOrCreateNode(for: resolved.identity)
   }
 
   func nodeIDsForResolvedNode(
@@ -691,7 +691,7 @@ package final class ViewGraph {
   ) {
     if animationProcessInputsDiffer(
       previous: node.committed,
-      previousChildren: node.children,
+      previousChildren: node.liveChildren,
       next: resolved,
       nextChildren: children
     ) {
@@ -857,7 +857,7 @@ package final class ViewGraph {
       name: "ViewGraph.nodesByIdentity",
       count: nodesByNodeID.count,
       detail: [
-        "liveNodeIDs": liveNodeIDs.count,
+        "liveNodeIDs": visitedNodeIDs.count,
         "invalidatedNodeIDs": invalidatedNodeIDs.count,
       ]
     )
@@ -940,7 +940,7 @@ package final class ViewGraph {
       environmentKeyWriters: debugObjectDependencySnapshot(environmentKeyWriters),
       currentFrameID: currentFrameID,
       animationInputMutationToken: animationInputMutationToken,
-      liveNodeIDs: liveNodeIDs,
+      visitedNodeIDs: visitedNodeIDs,
       signatureCache: signatureCache,
       changeObservationValues: changeObservationValues.mapValues {
         $0.current.storedTypeDescription
@@ -1127,12 +1127,13 @@ package final class ViewGraph {
     )
   }
 
-  /// Returns the graph node for the given identity, if any.
+  /// Returns the graph node for the given identity, if any. This is a lookup:
+  /// it never creates a node. `findOrCreateNode(for:entityIdentity:)` creates.
   ///
   /// Used by view modifiers such as ``ValueAnimationModifier`` that need
   /// to reach into per-node state slot storage without triggering
   /// invalidation.
-  package func nodeForIdentity(_ identity: Identity) -> ViewNode? {
+  package func node(at identity: Identity) -> ViewNode? {
     nodeIfExists(for: identity)
   }
 
@@ -1261,7 +1262,7 @@ package final class ViewGraph {
     guard let node = nodeIfExists(for: identity) else {
       return false
     }
-    return node.children.isEmpty && node.committed.kind == kind
+    return node.liveChildren.isEmpty && node.committed.kind == kind
   }
 
   package func translatePresentationPortalInvalidations(
@@ -1594,7 +1595,7 @@ package final class ViewGraph {
   }
 
   package func queueDirtyForStateChange(
-    _ key: StateSlotKey
+    _ key: GraphStateSlotKey
   ) {
     recordStateMutation(key)
     let dirtyNodeIDs = Set(
@@ -1624,7 +1625,7 @@ package final class ViewGraph {
   /// scheduling any reader. Runtime synchronization paths use this when their
   /// own value-level policy decides whether and where to invalidate.
   package func recordStateMutation(
-    _ key: StateSlotKey
+    _ key: GraphStateSlotKey
   ) {
     #if DEBUG
       for owner in (stateSlotDependents[key] ?? []).union([key.owner]) {
@@ -1676,7 +1677,7 @@ package final class ViewGraph {
       }.filter { baselineNodes[$0] != nil }
     )
     let mutationOwnersByKey = stateMutationOwnerLifetimeIDsByKey.reduce(
-      into: [StateSlotKey: Set<NodeOwnerLifetimeID>]()
+      into: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]()
     ) { result, entry in
       guard preservableMutationKeys.contains(entry.key) else {
         return
@@ -1798,7 +1799,7 @@ package final class ViewGraph {
     for identity: Identity,
     _ evaluate: @escaping @MainActor () -> Void
   ) {
-    nodeForIdentity(for: identity).setEvaluator(evaluate)
+    findOrCreateNode(for: identity).setEvaluator(evaluate)
   }
 
   package func recordLifecycleEvaluationOwner(
@@ -1849,7 +1850,7 @@ package final class ViewGraph {
     ordinal: Int,
     value: ID
   ) -> UInt64 {
-    let viewNodeID = nodeForIdentity(for: identity).viewNodeID
+    let viewNodeID = findOrCreateNode(for: identity).viewNodeID
     return taskDescriptorIdentityToken(
       for: viewNodeID,
       ordinal: ordinal,
@@ -1936,7 +1937,7 @@ package final class ViewGraph {
       )
     )
     guard planning.droppedTargetlessNodeCount == 0 else {
-      // A target-less frontier node means the plan cannot cover all queued
+      // A target-less dirty node means the plan cannot cover all queued
       // dirty work — escalate to a full root evaluation instead of losing
       // the dropped node's re-evaluation (F160; the planner recorded the
       // probe signal at the drop site).
@@ -2221,7 +2222,7 @@ package final class ViewGraph {
     invalidator: (any Invalidating)?,
     suppressesStructuralLifecycle: Bool = false
   ) -> ViewNode {
-    let node = nodeForIdentity(
+    let node = findOrCreateNode(
       for: identity,
       entityIdentity: entityIdentity
     )
@@ -2244,14 +2245,14 @@ package final class ViewGraph {
     #if DEBUG
       if !node.isEvaluating {
         if node.wasPresentAtFrameStart, node.parent?.isEvaluating == true,
-          debugBodyChanges.snapshot.pending[node.ownerLifetimeID] == nil
+          debugBodyChanges.storage.pending[node.ownerLifetimeID] == nil
         {
           debugBodyChanges.note(.ancestor, owner: node.ownerLifetimeID)
         }
         debugBodyChanges.beginOwner(node.ownerLifetimeID, initial: !node.wasPresentAtFrameStart)
       }
     #endif
-    node.beginEvaluation(
+    node.pushEvaluationDepth(
       frameID: currentFrameID,
       invalidator: invalidator,
       suppressesStructuralLifecycle: suppressesStructuralLifecycle
@@ -2270,7 +2271,7 @@ package final class ViewGraph {
     identity: Identity,
     entityIdentity: EntityIdentity? = nil
   ) -> ViewNode {
-    let node = nodeForIdentity(for: identity, entityIdentity: entityIdentity)
+    let node = findOrCreateNode(for: identity, entityIdentity: entityIdentity)
     node.prepareForFrame(currentFrameID)
     node.beginDynamicPropertyUpdate()
     return node
@@ -2387,7 +2388,7 @@ package final class ViewGraph {
   ) -> ResolvedNode? {
     let previousDependencies = node.dependencies
     let previousResolvedIdentity = node.resolvedIdentity
-    guard node.finishEvaluation(accessedStateSlots: accessedStateSlots) else {
+    guard node.sealDependencies(accessedStateSlots: accessedStateSlots) else {
       return nil
     }
 
@@ -2489,7 +2490,7 @@ package final class ViewGraph {
       return
     }
     structuralAppearEvents.append(
-      LifecycleEvent(identity: identity, operation: operation)
+      LifecycleCommitEntry(identity: identity, operation: operation)
     )
   }
 
@@ -2633,7 +2634,7 @@ package final class ViewGraph {
   /// resolution is that subtree's only lifetime anchor. When source-cardinality
   /// churn re-records a NEW detached-hosted root under a still-live host, the
   /// SUPERSEDED prior root is reachable through neither committed children nor
-  /// the arriving resolution, yet it lingers in `liveNodeIDs` (a union that
+  /// the arriving resolution, yet it lingers in `visitedNodeIDs` (a union that
   /// only shrinks through `removeSubtree`) and keeps republishing its runtime
   /// registrations every frame — the host never departs, so the relation's own
   /// host-departure teardown never fires. (Its identity-keyed registration is
@@ -2647,7 +2648,7 @@ package final class ViewGraph {
   ///   1. not (re-)recorded this frame — the host's resolution did not re-declare
   ///      it as detached content;
   ///   2. not visited this frame — neither re-evaluated NOR reused into a live
-  ///      position (`beginEvaluation`/`beginReuse` both stamp the visit), so it
+  ///      position (`pushEvaluationDepth`/`beginReuse` both stamp the visit), so it
   ///      is absent from the frame's live tree;
   ///   3. not an entity's routed home — an entity may re-home it elsewhere, which
   ///      the frame barrier's `prunePendingEntityRoutedRemovals` owns;
@@ -2801,13 +2802,13 @@ package final class ViewGraph {
   ) -> ResolvedNode {
     guard resolved.layoutRealizedContent != nil,
       resolved.children.isEmpty,
-      !node.children.isEmpty
+      !node.liveChildren.isEmpty
     else {
       return resolved
     }
 
     var preserved = resolved
-    preserved.children = node.children.map { $0.snapshot() }
+    preserved.children = node.liveChildren.map { $0.snapshot() }
     return preserved
   }
 
@@ -2843,7 +2844,7 @@ package final class ViewGraph {
     let node = nodeForResolvedNode(subtree)
     #if DEBUG
       // Only inspect pending diagnostic owners, never walk a retained subtree.
-      for owner in debugBodyChanges.snapshot.pending.keys {
+      for owner in debugBodyChanges.storage.pending.keys {
         if let pendingNode = nodesByOwnerLifetimeID[owner],
           pendingNode.identity == node.identity
             || pendingNode.identity.isDescendant(of: node.identity)
@@ -2879,7 +2880,7 @@ package final class ViewGraph {
     } else {
       // Non-retained recursion: production resolve never reaches this branch
       // (both `reusableSnapshot` returns pass `retained: true`); the only
-      // entry is `applySnapshot`, used by tests and snapshot hosting.  The
+      // entry is `runFrame(applying:)`, used by tests and snapshot hosting.  The
       // runtime-ID stamping fast path relies on that reachability fact: a
       // previously stamped tree re-applied here after descendant pruning
       // would keep its dead stamps past the `nodeForResolvedNode` identity
@@ -3248,12 +3249,15 @@ package final class ViewGraph {
     }
   #endif
 
+  /// Runs a whole frame that takes `resolved` as its result: it begins the
+  /// frame, records the tree as a reused subtree, and finalizes the frame.
+  /// Tests and snapshot hosting use it. Production resolve does not.
   @discardableResult
-  package func applySnapshot(
-    _ resolved: ResolvedNode,
+  package func runFrame(
+    applying resolved: ResolvedNode,
     placed: ViewportVisibilitySummary? = nil,
     invalidator: (any Invalidating)? = nil
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     beginFrame()
     recordReusedSubtree(
       resolved,
@@ -3267,7 +3271,7 @@ package final class ViewGraph {
 
   package func finalizeFrame(
     rootIdentity: Identity
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     guard let root else {
       self.root = nodeIfExists(for: rootIdentity)
       return []
@@ -3281,7 +3285,7 @@ package final class ViewGraph {
   package func finalizeFrame(
     resolved: ResolvedNode,
     placed: ViewportVisibilitySummary?
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     return finalizeFrame(
       rootIdentity: resolved.identity,
       resolved: resolved,
@@ -3625,7 +3629,7 @@ package final class ViewGraph {
     resolved: ResolvedNode,
     placed: ViewportVisibilitySummary?,
     previewedPlan: ViewGraphFrameLifecycleEventPlan? = nil
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     finalizeFrame(
       rootIdentity: rootIdentity,
       resolved: resolved,
@@ -3641,7 +3645,7 @@ package final class ViewGraph {
     placed: ViewportVisibilitySummary?,
     previewedPlan: ViewGraphFrameLifecycleEventPlan? = nil,
     debugTeardownTrace: TeardownBarrierTraceRecorder?
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     root = nodeIfExists(for: rootIdentity)
     guard let candidateRootID = root?.viewNodeID else {
       preconditionFailure("frame finalization requires a stored candidate root")
@@ -3703,9 +3707,9 @@ package final class ViewGraph {
 
     // A node visited this frame can be gone by commit (a mid-resolve
     // displacement eviction of an already-visited occupant, a reclaimed
-    // shadowed mint) — carrying its ID into `liveNodeIDs` would strand a dead
+    // shadowed mint) — carrying its ID into `visitedNodeIDs` would strand a dead
     // entry there forever.
-    liveNodeIDs.formUnion(frameOrder.filter { nodesByNodeID[$0] != nil })
+    visitedNodeIDs.formUnion(frameOrder.filter { nodesByNodeID[$0] != nil })
     if frameSampling.soundnessOracles {
       // Teardown can intentionally leave inert child value copies in an
       // ancestor's committed tree until that ancestor next applies. Refresh
@@ -3717,10 +3721,10 @@ package final class ViewGraph {
       // rewiring as a handler-loss defect.
       let canonicalRootNodeID = root?.viewNodeID
       let canonicalRootInventory = root?.committed.handlerInventory
-      let committedLiveNodeIDs = liveNodeIDs
+      let committedVisitedNodeIDs = visitedNodeIDs
       let committedNodesByNodeID = nodesByNodeID
       root?.reconcileCommittedHandlerInventory { viewNodeID in
-        guard committedLiveNodeIDs.contains(viewNodeID) else {
+        guard committedVisitedNodeIDs.contains(viewNodeID) else {
           return nil
         }
         if viewNodeID == canonicalRootNodeID {
@@ -3806,7 +3810,7 @@ package final class ViewGraph {
   /// content payloads, portal attachments, lazy tab bodies, lazy viewport
   /// entries) are deliberately reachable from their host only through body
   /// resolution, so automatic resolve scopes record durable lifetime-relation
-  /// edges instead of requiring a children slot. `liveNodeIDs` is deliberately not
+  /// edges instead of requiring a children slot. `visitedNodeIDs` is deliberately not
   /// consulted — it records frame-visitation for the registration
   /// fingerprint, not liveness (deferred hosts are stored and referenced
   /// without ever entering a finalized frame's order).
@@ -3916,7 +3920,10 @@ package final class ViewGraph {
     return parts.joined(separator: " ")
   }
 
-  package func snapshot() -> ResolvedNode {
+  /// The resolved tree of the root: the tree that the render engine consumes.
+  /// A fresh committed subtree is served as it is, and a stale ancestor is
+  /// rebuilt from its children.
+  package func resolvedTree() -> ResolvedNode {
     guard let root else {
       fatalError("View graph has no root snapshot.")
     }
@@ -3930,7 +3937,8 @@ package final class ViewGraph {
     root?.committed
   }
 
-  package func snapshot(
+  /// Makes the node at `rootIdentity` the root, then returns its resolved tree.
+  package func resolvedTree(
     rootIdentity: Identity
   ) -> ResolvedNode {
     guard let root = nodeIfExists(for: rootIdentity) else {
@@ -3947,7 +3955,7 @@ package final class ViewGraph {
   }
 
   package func stateDependentIdentities(
-    for key: StateSlotKey
+    for key: GraphStateSlotKey
   ) -> Set<Identity> {
     Set(
       (stateSlotDependents[key] ?? []).compactMap { ownerLifetimeID in
@@ -3978,12 +3986,12 @@ package final class ViewGraph {
     identities(for: observableDependents[key] ?? [])
   }
 
-  package func liveIdentitySnapshot() -> Set<Identity> {
-    identities(for: liveNodeIDs)
+  package func visitedIdentitySnapshot() -> Set<Identity> {
+    identities(for: visitedNodeIDs)
   }
 
-  package func liveNodeIDSnapshot() -> Set<ViewNodeID> {
-    liveNodeIDs
+  package func visitedNodeIDSnapshot() -> Set<ViewNodeID> {
+    visitedNodeIDs
   }
 
   package func restoreRuntimeRegistrations(
@@ -4018,7 +4026,7 @@ package final class ViewGraph {
     from registrations: RuntimeRegistrationSet
   ) {
     registrations.removeUnjustifiedRegistrations { viewNodeID in
-      guard liveNodeIDs.contains(viewNodeID) else {
+      guard visitedNodeIDs.contains(viewNodeID) else {
         return nil
       }
       return nodesByNodeID[viewNodeID]?.registeredHandlers
@@ -4029,14 +4037,14 @@ package final class ViewGraph {
     into registrations: RuntimeRegistrationSet
   ) {
     ViewGraphRuntimeRegistrationRestorer.restoreLiveIdentities(
-      liveNodeIDs,
+      visitedNodeIDs,
       into: registrations,
       nodesByNodeID: nodesByNodeID
     )
   }
 
-  package var runtimeRegistrationLiveNodeCount: Int {
-    liveNodeIDs.count
+  package var runtimeRegistrationVisitedNodeCount: Int {
+    visitedNodeIDs.count
   }
 
   package func runtimeRegistrationPublicationDeltaForCurrentFrame()
@@ -4063,7 +4071,7 @@ package final class ViewGraph {
 
   /// Records the committed fingerprint. The `.all` commit branch already builds
   /// the current fingerprint to compute its publication delta; pass it back here
-  /// to avoid rebuilding the full O(liveNodeIDs) fingerprint a second time on the
+  /// to avoid rebuilding the full O(visitedNodeIDs) fingerprint a second time on the
   /// same frame. The `.all` ops between delta and record mutate only the live
   /// registration set, never the fingerprint's node sources, so the precomputed
   /// value is byte-identical to a rebuild. Other branches pass `nil` and rebuild.
@@ -4076,7 +4084,7 @@ package final class ViewGraph {
   /// The `.unchanged`-publication commit record: nothing was re-evaluated
   /// this frame, so no node's registrations mutated and no node entered or
   /// left the live set — the previously committed fingerprint is still
-  /// byte-accurate. Keeping it skips the full O(liveNodeIDs) rebuild that
+  /// byte-accurate. Keeping it skips the full O(visitedNodeIDs) rebuild that
   /// `.unchanged` commits used to pay every frame (F63). The DEBUG recompute
   /// pins that premise; the first frame (no committed fingerprint yet) still
   /// rebuilds.
@@ -4133,7 +4141,7 @@ package final class ViewGraph {
   {
     RuntimeRegistrationGraphFingerprint(
       entriesByNodeID: Dictionary(
-        uniqueKeysWithValues: liveNodeIDs.compactMap { viewNodeID in
+        uniqueKeysWithValues: visitedNodeIDs.compactMap { viewNodeID in
           guard
             let entry = nodesByNodeID[viewNodeID]?
               .runtimeRegistrationFingerprintEntry()
@@ -4198,7 +4206,7 @@ package final class ViewGraph {
       }
       collectRuntimeRegistrationSubtreeNodeIDs(node, into: &nodeIDs)
     }
-    for nodeID in liveNodeIDs where !nodeIDs.contains(nodeID) {
+    for nodeID in visitedNodeIDs where !nodeIDs.contains(nodeID) {
       guard let node = nodesByNodeID[nodeID] else {
         continue
       }
@@ -4286,7 +4294,7 @@ package final class ViewGraph {
     guard nodeIDs.insert(node.viewNodeID).inserted else {
       return
     }
-    for child in node.children {
+    for child in node.liveChildren {
       collectRuntimeRegistrationSubtreeNodeIDs(child, into: &nodeIDs)
     }
   }
@@ -4347,7 +4355,7 @@ package final class ViewGraph {
     if remaining <= 0 {
       return true
     }
-    for child in node.children {
+    for child in node.liveChildren {
       if runtimeRegistrationSubtreeCoverConsumes(
         child,
         remaining: &remaining,
@@ -4382,7 +4390,7 @@ package final class ViewGraph {
     registrations.lifecycleRegistry?.reset()
     registrations.taskRegistry?.reset()
     registrations.preferenceObservationRegistry?.reset()
-    for nodeID in effectRegistrationOwnerNodeIDs where liveNodeIDs.contains(nodeID) {
+    for nodeID in effectRegistrationOwnerNodeIDs where visitedNodeIDs.contains(nodeID) {
       nodesByNodeID[nodeID]?.restoreOwnEffectRegistrations(into: registrations)
     }
   }
@@ -4404,7 +4412,7 @@ package final class ViewGraph {
       return 0
     }
     var count = 1
-    for child in node.children {
+    for child in node.liveChildren {
       count += runtimeRegistrationSubtreeNodeCount(child, traversedNodes: &traversedNodes)
     }
     return count
@@ -4589,7 +4597,7 @@ package final class ViewGraph {
     while let node = pending.popLast() {
       guard visited.insert(node.viewNodeID).inserted else { continue }
       guard node.hasCurrentMemoReadCertificates else { return false }
-      pending.append(contentsOf: node.children)
+      pending.append(contentsOf: node.liveChildren)
     }
     return true
   }
@@ -4804,7 +4812,7 @@ package final class ViewGraph {
     var retainedChildNodeIDs = Set(resolved.children.compactMap(\.viewNodeID))
     let plan = ViewGraphStructuralReconciler.removalPlan(
       oldChildDescriptors: previousSnapshot.children.map(ChildDescriptor.init),
-      currentChildCount: node.children.count,
+      currentChildCount: node.liveChildren.count,
       committedChildren: previousSnapshot.children,
       newChildren: resolved.children
     )
@@ -4821,11 +4829,11 @@ package final class ViewGraph {
       }
     }
     for removal in plan.removedChildren {
-      guard node.children.indices.contains(removal.oldIndex)
+      guard node.liveChildren.indices.contains(removal.oldIndex)
       else {
         continue
       }
-      let removedNode = node.children[removal.oldIndex]
+      let removedNode = node.liveChildren[removal.oldIndex]
       guard !retainedChildNodeIDs.contains(removedNode.viewNodeID) else {
         continue
       }

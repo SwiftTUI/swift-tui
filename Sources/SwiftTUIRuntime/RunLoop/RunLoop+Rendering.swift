@@ -491,7 +491,7 @@ extension RunLoop {
     let animationTick = renderer.internalAnimationController.lastTickResult
     requestNextAnimationFrameIfNeeded(animationTick, at: frameInstant)
     observationBridge.prune(
-      keeping: renderer.liveNodeIDSnapshot()
+      keeping: renderer.visitedNodeIDSnapshot()
     )
     renderedFrames += 1
     progressProbe?.record(

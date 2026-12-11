@@ -20,18 +20,18 @@ struct MemoObservationDraftTests {
     let reader = graph.beginEvaluation(identity: identity, invalidator: nil)
     let draft = bridge.makeDraft(attaching: graph)
     ViewNodeContext.withValue(reader) { _ = bridge.track(identity: identity) { model.value } }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     #expect(reader.hasCurrentMemoReadCertificates)
     draft.suspendRecording()
     draft.discard()
     #expect(!reader.hasCurrentMemoReadCertificates)
     #if DEBUG
-      #expect(graph.debugBodyChanges.snapshot.pending[reader.ownerLifetimeID] == nil)
+      #expect(graph.debugBodyChanges.storage.pending[reader.ownerLifetimeID] == nil)
       model.value += 1
       bridge.drainPendingChanges()
       #expect(!reader.hasCurrentMemoReadCertificates)
       #expect(
-        graph.debugBodyChanges.snapshot.pending[reader.ownerLifetimeID] == nil,
+        graph.debugBodyChanges.storage.pending[reader.ownerLifetimeID] == nil,
         "a fire from a discarded pass cannot become a body-change cause")
     #endif
   }

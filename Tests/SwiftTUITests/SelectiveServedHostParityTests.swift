@@ -254,7 +254,7 @@ struct SelectiveServedHostParityTests {
       // chain inside the owner's route binding). The exact entity is scoped
       // to the owner's entity, so it changes with every rebuild by design.
       let referenceEntity = try #require(
-        graph.nodeForIdentity(controlIdentity)?.committed.entityIdentity,
+        graph.node(at: controlIdentity)?.committed.entityIdentity,
         "generation \(generation): the owner's frame resolved no entity for the editor"
       )
       // The focus write invalidates the editor precisely; the frontier lifts
@@ -262,7 +262,7 @@ struct SelectiveServedHostParityTests {
       // the enclosing owner's resolve pass.
       var frame = try harness.focus(controlIdentity)
       #expect(harness.runLoop.focusTracker.currentFocusIdentity == controlIdentity)
-      let control = try #require(graph.nodeForIdentity(controlIdentity))
+      let control = try #require(graph.node(at: controlIdentity))
       #expect(
         control.committed.entityIdentity == referenceEntity,
         "generation \(generation): the selective focus frame re-homed the editor under a different entity"
@@ -338,8 +338,8 @@ extension ViewGraph {
   fileprivate func childCycleDescriptions() -> [String] {
     var cycles: [String] = []
     for (_, node) in nodesByNodeID {
-      for child in node.children where child !== node {
-        if child.children.contains(where: { $0 === node }) {
+      for child in node.liveChildren where child !== node {
+        if child.liveChildren.contains(where: { $0 === node }) {
           cycles.append("\(node.identity.path) <-> \(child.identity.path)")
         }
       }

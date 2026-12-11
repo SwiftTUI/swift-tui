@@ -3268,7 +3268,7 @@ struct AsyncFrameTailRenderingTests {
     #expect(!recorder.events.contains("appear:revealed"))
     #expect(!recorder.events.contains("task:revealed"))
     #expect(
-      !renderer.liveIdentitySnapshot().contains(
+      !renderer.visitedIdentitySnapshot().contains(
         testIdentity("AsyncFrameHeadAbortDraftRevealed")
       )
     )
@@ -3728,7 +3728,7 @@ struct AsyncFrameTailRenderingTests {
     var initialFrames = 0
     try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
     let initialTerminalFrameCount = terminal.frames.count
-    let initialLiveIdentities = renderer.liveIdentitySnapshot()
+    let initialLiveIdentities = renderer.visitedIdentitySnapshot()
 
     runLoop.stateContainer.mutate { value in
       value = 1
@@ -3751,7 +3751,7 @@ struct AsyncFrameTailRenderingTests {
 
     #expect(discarded)
     #expect(terminal.frames.count == initialTerminalFrameCount)
-    #expect(renderer.liveIdentitySnapshot() == initialLiveIdentities)
+    #expect(renderer.visitedIdentitySnapshot() == initialLiveIdentities)
     #expect(terminal.frames.last?.contains("visual 1") == false)
   }
 

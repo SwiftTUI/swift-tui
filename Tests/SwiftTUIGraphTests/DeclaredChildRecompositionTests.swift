@@ -9,8 +9,8 @@ struct DeclaredChildRecompositionTests {
   func requestsCoalesceAndQueueOwner() throws {
     let graph = ViewGraph()
     let identity = testIdentity("DeclaredConsumer")
-    _ = graph.applySnapshot(ResolvedNode(identity: identity, kind: .root))
-    let owner = try #require(graph.nodeForIdentity(identity))
+    _ = graph.runFrame(applying: ResolvedNode(identity: identity, kind: .root))
+    let owner = try #require(graph.node(at: identity))
     var evaluations = 0
     graph.setEvaluator(for: identity) { evaluations += 1 }
     graph.beginFrame()
@@ -33,14 +33,14 @@ struct DeclaredChildRecompositionTests {
     let childIdentity = testIdentity("Root", "Consumer")
     let child = ResolvedNode(identity: childIdentity, kind: .view(.init("Consumer")))
     let populated = ResolvedNode(identity: rootIdentity, kind: .root, children: [child])
-    _ = graph.applySnapshot(populated)
-    let retiredNode = try #require(graph.nodeForIdentity(childIdentity))
+    _ = graph.runFrame(applying: populated)
+    let retiredNode = try #require(graph.node(at: childIdentity))
     let retired = retiredNode.ownerLifetimeID
     graph.requestDeclaredChildRecomposition(owner: retired)
-    // Keep the request pending within this frame. applySnapshot would call
+    // Keep the request pending within this frame. runFrame(applying:) would call
     // beginFrame and clear it before retirement, hiding a missing drain filter.
     graph.removeSubtree(rootedAt: retiredNode)
-    let replacement = graph.nodeForIdentity(for: childIdentity).ownerLifetimeID
+    let replacement = graph.findOrCreateNode(for: childIdentity).ownerLifetimeID
     #expect(replacement != retired)
     #expect(graph.takeDeclaredChildRecompositionRequests().isEmpty)
     graph.requestDeclaredChildRecomposition(owner: retired)
@@ -54,8 +54,8 @@ struct DeclaredChildRecompositionTests {
     let graph = ViewGraph()
     let identity = testIdentity("Consumer")
     let resolved = ResolvedNode(identity: identity, kind: .root)
-    _ = graph.applySnapshot(resolved)
-    let owner = try #require(graph.nodeForIdentity(identity))
+    _ = graph.runFrame(applying: resolved)
+    let owner = try #require(graph.node(at: identity))
     let checkpoint = graph.makeCheckpoint()
     graph.requestDeclaredChildRecomposition(owner: owner.ownerLifetimeID)
     _ = graph.restoreCheckpoint(checkpoint)

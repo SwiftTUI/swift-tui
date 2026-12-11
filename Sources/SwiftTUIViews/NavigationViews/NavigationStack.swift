@@ -809,7 +809,7 @@ private func navigationDestinationModifierOrdinal(
   in context: ResolveContext
 ) -> Int {
   context.viewGraph?
-    .nodeForIdentity(sourceIdentity)?
+    .node(at: sourceIdentity)?
     .claimNavigationDestinationModifierOrdinal() ?? 0
 }
 
@@ -890,7 +890,7 @@ private func updateNavigationDestinationActivation(
   activeKey: NavigationDestinationActivationKey?,
   in context: ResolveContext
 ) -> Int? {
-  guard let ownerNode = context.viewGraph?.nodeForIdentity(sourceIdentity) else {
+  guard let ownerNode = context.viewGraph?.node(at: sourceIdentity) else {
     return activeKey == nil ? nil : 0
   }
 

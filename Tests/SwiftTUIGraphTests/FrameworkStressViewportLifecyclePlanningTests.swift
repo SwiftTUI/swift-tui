@@ -105,9 +105,9 @@ struct FrameworkStressViewportLifecyclePlanningTests {
   @Test("stress viewport lifecycle 001 duplicate stable cancel is emitted once")
   func viewportLifecycle001DuplicateStableCancelIsEmittedOnce() {
     let task = lifecycleTask("load")
-    var stableCancels: [LifecycleEvent] = []
-    var structuralCancels: [LifecycleEvent] = []
-    let starts: [LifecycleEvent] = []
+    var stableCancels: [LifecycleCommitEntry] = []
+    var structuralCancels: [LifecycleCommitEntry] = []
+    let starts: [LifecycleCommitEntry] = []
 
     appendLifecycleCancel(
       task,
@@ -133,9 +133,9 @@ struct FrameworkStressViewportLifecyclePlanningTests {
   @Test("stress viewport lifecycle 002 cancel deduplicates across stable and structural buffers")
   func viewportLifecycle002CancelDeduplicatesAcrossBuffers() {
     let task = lifecycleTask("load")
-    var stableCancels: [LifecycleEvent] = []
-    var structuralCancels: [LifecycleEvent] = []
-    let starts: [LifecycleEvent] = []
+    var stableCancels: [LifecycleCommitEntry] = []
+    var structuralCancels: [LifecycleCommitEntry] = []
+    let starts: [LifecycleCommitEntry] = []
 
     appendLifecycleCancel(
       task,
@@ -161,7 +161,7 @@ struct FrameworkStressViewportLifecyclePlanningTests {
   @Test("stress viewport lifecycle 003 duplicate task start is emitted once")
   func viewportLifecycle003DuplicateTaskStartIsEmittedOnce() {
     let task = lifecycleTask("load")
-    var starts: [LifecycleEvent] = []
+    var starts: [LifecycleCommitEntry] = []
 
     appendLifecycleStart(
       task,
@@ -180,9 +180,9 @@ struct FrameworkStressViewportLifecyclePlanningTests {
   @Test("stress viewport lifecycle 004 cancel and start for same task both survive")
   func viewportLifecycle004CancelAndStartForSameTaskBothSurvive() {
     let task = lifecycleTask("load")
-    var stableCancels: [LifecycleEvent] = []
-    var structuralCancels: [LifecycleEvent] = []
-    var starts: [LifecycleEvent] = []
+    var stableCancels: [LifecycleCommitEntry] = []
+    var structuralCancels: [LifecycleCommitEntry] = []
+    var starts: [LifecycleCommitEntry] = []
     let identity = testIdentity("Leaf")
 
     appendLifecycleCancel(
@@ -213,7 +213,7 @@ struct FrameworkStressViewportLifecyclePlanningTests {
   @Test("stress viewport lifecycle 026 cross-node duplicate start merges to latest node key")
   func viewportLifecycle026CrossNodeDuplicateStartMergesToLatestNodeKey() {
     let task = lifecycleTask("load")
-    var starts: [LifecycleEvent] = []
+    var starts: [LifecycleCommitEntry] = []
     let identity = testIdentity("Leaf")
 
     appendLifecycleStart(
@@ -243,9 +243,9 @@ struct FrameworkStressViewportLifecyclePlanningTests {
   @Test("stress viewport lifecycle 005 equal task operations keep distinct node owners")
   func viewportLifecycle005EqualTaskOperationsKeepDistinctNodeOwners() {
     let task = lifecycleTask("load")
-    var stableCancels: [LifecycleEvent] = []
-    var structuralCancels: [LifecycleEvent] = []
-    let starts: [LifecycleEvent] = []
+    var stableCancels: [LifecycleCommitEntry] = []
+    var structuralCancels: [LifecycleCommitEntry] = []
+    let starts: [LifecycleCommitEntry] = []
     let identity = testIdentity("Leaf")
 
     appendLifecycleCancel(
@@ -273,9 +273,9 @@ struct FrameworkStressViewportLifecyclePlanningTests {
   @Test("stress viewport lifecycle 006 equal task operations keep distinct identities")
   func viewportLifecycle006EqualTaskOperationsKeepDistinctIdentities() {
     let task = lifecycleTask("load")
-    var stableCancels: [LifecycleEvent] = []
-    var structuralCancels: [LifecycleEvent] = []
-    let starts: [LifecycleEvent] = []
+    var stableCancels: [LifecycleCommitEntry] = []
+    var structuralCancels: [LifecycleCommitEntry] = []
+    let starts: [LifecycleCommitEntry] = []
     let nodeID = ViewNodeID(rawValue: 1)
 
     appendLifecycleCancel(
@@ -690,9 +690,9 @@ private func appendLifecycleCancel(
   viewNodeID: ViewNodeID? = nil,
   identity: Identity,
   isStructural: Bool,
-  stableCancels: inout [LifecycleEvent],
-  structuralCancels: inout [LifecycleEvent],
-  starts: [LifecycleEvent]
+  stableCancels: inout [LifecycleCommitEntry],
+  structuralCancels: inout [LifecycleCommitEntry],
+  starts: [LifecycleCommitEntry]
 ) {
   var buffers = ViewGraph.LifecycleEventBuffers()
   buffers.stableTaskCancelEvents = stableCancels
@@ -714,7 +714,7 @@ private func appendLifecycleStart(
   _ task: TaskDescriptor,
   viewNodeID: ViewNodeID? = nil,
   identity: Identity,
-  starts: inout [LifecycleEvent]
+  starts: inout [LifecycleCommitEntry]
 ) {
   ViewGraphLifecycleEventCollector.appendTaskStartEvent(
     viewNodeID: viewNodeID,

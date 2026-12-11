@@ -61,7 +61,7 @@ public struct Menu<Label: View, Content: View>: PrimitiveView, IterativeResolvab
       // The open menu remains a keyboard dismissal target after disablement.
       // Its commands and pointer routes still obey the disabled environment.
       let expanded = menuIsExpanded(
-        in: context.viewGraph?.nodeForIdentity(context.identity.child(.named("MenuState"))))
+        in: context.viewGraph?.node(at: context.identity.child(.named("MenuState"))))
       metadata.allowsFocusWhenDisabled = expanded
       var structure = AccessibilityStructure()
       structure.expansion = .init(

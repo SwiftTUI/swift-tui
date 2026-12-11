@@ -259,7 +259,7 @@ extension ResolvedNode {
       // then releases its route at the frame barrier, and the child's committed
       // value is left holding an entity that routes to the row's own node (the
       // outermost same-frame claim keeps the route — see `bindEntityIdentity`).
-      // Next frame `nodeForIdentity` finds no route, reads that foreign
+      // Next frame `findOrCreateNode` finds no route, reads that foreign
       // occupant, evicts the subtree and mints a fresh node — an every-frame
       // identity churn. Its visible symptom is a wrapper-level shape flip:
       // `ExactIdentityModifier` reads `entityOccupant` to decide whether to mint

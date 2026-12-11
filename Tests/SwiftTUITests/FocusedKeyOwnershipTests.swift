@@ -14,7 +14,7 @@ struct FocusedKeyOwnershipTests {
     defer { harness.shutdown() }
     _ = try harness.focusText("Row zero")
     let focus = try #require(harness.runLoop.focusTracker.currentFocusIdentity)
-    #expect(harness.runLoop.renderer.viewGraph.nodeForIdentity(focus) == nil)
+    #expect(harness.runLoop.renderer.viewGraph.node(at: focus) == nil)
     #expect(harness.runLoop.focusTracker.currentFocusOwnerNodeID != nil)
 
     for label in ["Row zero", "Row one"] {

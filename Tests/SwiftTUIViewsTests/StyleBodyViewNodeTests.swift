@@ -32,7 +32,7 @@ struct StyleBodyViewNodeTests {
     let result = resolveWithGraph(
       Menu("Commands") { Text("Item") }.menuStyle(styles[index]), root: "MenuStyleNodeRoot")
     let menu = try #require(firstNode(ofKind: "Menu", in: result.resolved))
-    let body = try #require(result.graph.nodeForIdentity(menu.identity.child(.named("MenuBody"))))
+    let body = try #require(result.graph.node(at: menu.identity.child(.named("MenuBody"))))
     #expect(body.committed.viewNodeID == body.viewNodeID)
     #expect(!body.committed.children.isEmpty)
   }
@@ -192,8 +192,8 @@ struct StyleBodyViewNodeTests {
       sourceLocation: sourceLocation
     )
     let bodyNode = try #require(
-      result.graph.nodeForIdentity(
-        control.identity.child(.named(bodyComponent))
+      result.graph.node(
+        at: control.identity.child(.named(bodyComponent))
       ),
       "\(controlKind) has no stored node at its style-body identity",
       sourceLocation: sourceLocation

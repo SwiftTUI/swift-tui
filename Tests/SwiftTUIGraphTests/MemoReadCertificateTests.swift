@@ -11,7 +11,7 @@ struct MemoReadCertificateTests {
     let owner = graph.prepareDynamicPropertyUpdate(identity: testIdentity("Owner"))
     let reader = graph.beginEvaluation(identity: testIdentity("Reader"), invalidator: nil)
     ViewNodeContext.withValue(reader) { _ = owner.stateSlot(ordinal: 0, seed: 7) }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     #expect(reader.hasCurrentMemoReadCertificates)
     let checkpoint = owner.makeCheckpoint()
     owner.setStateSlotSilently(ordinal: 0, value: 8)
@@ -33,7 +33,7 @@ struct MemoReadCertificateTests {
       owner.setStateSlotSilently(ordinal: 0, value: 8)
       _ = owner.stateSlot(ordinal: 0, seed: 7)
     }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     #expect(!reader.hasCurrentMemoReadCertificates)
   }
 
@@ -44,11 +44,11 @@ struct MemoReadCertificateTests {
     let owner = graph.prepareDynamicPropertyUpdate(identity: testIdentity("Owner"))
     let reader = graph.beginEvaluation(identity: testIdentity("Reader"), invalidator: nil)
     ViewNodeContext.withValue(reader) { _ = owner.stateSlot(ordinal: 0, seed: 7) }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     graph.beginFrame()
-    reader.beginEvaluation(frameID: graph.currentFrameID, invalidator: nil)
+    reader.pushEvaluationDepth(frameID: graph.currentFrameID, invalidator: nil)
     ViewNodeContext.withValue(reader) { _ = owner.stateSlot(ordinal: 1, seed: 9) }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     owner.setStateSlotSilently(ordinal: 0, value: 8)
     #expect(reader.hasCurrentMemoReadCertificates)
     owner.setStateSlotSilently(ordinal: 1, value: 10)
@@ -63,7 +63,7 @@ struct MemoReadCertificateTests {
     graph.beginFrame()
     let owner = graph.beginEvaluation(identity: testIdentity("Owner"), invalidator: nil)
     ViewNodeContext.withValue(owner) { _ = owner.stateSlot(ordinal: 0, seed: String?.none) }
-    _ = owner.finishEvaluation(accessedStateSlots: 0)
+    _ = owner.sealDependencies(accessedStateSlots: 0)
     #expect(owner.hasCurrentMemoReadCertificates)
     owner.setStateSlotSilently(ordinal: 0, value: String?.some("changed"))
     #expect(!owner.hasCurrentMemoReadCertificates)
@@ -73,7 +73,7 @@ struct MemoReadCertificateTests {
     ViewNodeContext.withValue(reader) {
       _ = owner.stateSlot(ordinal: 1, seed: Optional(model))?.value
     }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     model.value += 1
     #expect(!reader.hasCurrentMemoReadCertificates)
   }
@@ -85,7 +85,7 @@ struct MemoReadCertificateTests {
     graph.beginFrame()
     let owner = graph.beginEvaluation(identity: testIdentity("Owner"), invalidator: nil)
     ViewNodeContext.withValue(owner) { _ = owner.stateSlot(ordinal: 0, seed: Model()).value }
-    _ = owner.finishEvaluation(accessedStateSlots: 0)
+    _ = owner.sealDependencies(accessedStateSlots: 0)
     #expect(!owner.hasCurrentMemoReadCertificates)
   }
 }

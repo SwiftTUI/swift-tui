@@ -16,7 +16,7 @@ struct ViewGraphDirtyEvaluationTargetPlan {
 @MainActor
 enum ViewGraphDirtyEvaluationPlanner {
   /// `plan` is `nil` when there is no plannable dirty work — or when any
-  /// frontier node was target-less (`droppedTargetlessNodeCount > 0`), in
+  /// highest dirty node was target-less (`droppedTargetlessNodeCount > 0`), in
   /// which case the caller must escalate to a full root evaluation: a plan
   /// covering less than the queued dirty work would strand the dropped
   /// node's re-evaluation, and `finalizeFrame` wipes the dirty rails
@@ -33,19 +33,19 @@ enum ViewGraphDirtyEvaluationPlanner {
     // Live invalidated nodes are unioned into `graphLocalDirtyNodeIDs` by
     // the caller before planning (inter-rail reconciliation, F10 slice 2),
     // so the dirty set is authoritative here.
-    let dirtyFrontier = dirtyFrontierNodes(
+    let highest = highestDirtyNodes(
       graphLocalDirtyNodeIDs: input.graphLocalDirtyNodeIDs,
       nodesByNodeID: input.nodesByNodeID
     )
 
-    guard !dirtyFrontier.isEmpty else {
+    guard !highest.isEmpty else {
       return (nil, 0)
     }
 
     var targetNodes: [ViewNode] = []
     var targetIdentities: Set<Identity> = []
     var droppedTargetlessNodeCount = 0
-    for node in dirtyFrontier {
+    for node in highest {
       let target = evaluatorTarget(
         for: node,
         nodesByNodeID: input.nodesByNodeID,
@@ -113,12 +113,14 @@ enum ViewGraphDirtyEvaluationPlanner {
     node.parent ?? node.evaluationHost
   }
 
-  private static func dirtyFrontierNodes(
+  /// The queued dirty nodes that have no queued dirty ancestor. These are not
+  /// yet the frontier: `targetPlan` lifts each one to its evaluator target.
+  private static func highestDirtyNodes(
     graphLocalDirtyNodeIDs: Set<ViewNodeID>,
     nodesByNodeID: [ViewNodeID: ViewNode]
   ) -> [ViewNode] {
-    var frontier: [ViewNode] = []
-    var frontierNodeIDs: Set<ViewNodeID> = []
+    var highest: [ViewNode] = []
+    var highestNodeIDs: Set<ViewNodeID> = []
 
     for viewNodeID in graphLocalDirtyNodeIDs {
       guard let node = nodesByNodeID[viewNodeID],
@@ -148,15 +150,15 @@ enum ViewGraphDirtyEvaluationPlanner {
       }
 
       guard !hasDirtyAncestor,
-        frontierNodeIDs.insert(node.viewNodeID).inserted
+        highestNodeIDs.insert(node.viewNodeID).inserted
       else {
         continue
       }
 
-      frontier.append(node)
+      highest.append(node)
     }
 
-    return frontier.sorted { lhs, rhs in
+    return highest.sorted { lhs, rhs in
       if lhs.identity.typedComponents.count == rhs.identity.typedComponents.count {
         return lhs.identity < rhs.identity
       }
@@ -235,7 +237,7 @@ enum ViewGraphDirtyEvaluationPlanner {
     guard let ancestor = evaluationAncestor(of: node) else {
       return true
     }
-    return ancestor.children.count != 1
+    return ancestor.liveChildren.count != 1
   }
 
   private static func lifecycleEvaluationOwnerAncestor(

@@ -18,7 +18,7 @@ package final class ViewNode {
     }
   }
   /// The node whose body resolution evaluated this node, captured at
-  /// outermost `beginEvaluation`. Bridges island seams in the upward
+  /// outermost `pushEvaluationDepth`. Bridges island seams in the upward
   /// invalidation walks: capture-hosted content (scoped content payloads, AnyView
   /// shells, `.id`-re-rooted subtrees) is reachable from its host only
   /// through body resolution, not `parent` links, so a dirty island could
@@ -89,7 +89,15 @@ package final class ViewNode {
     reuseState.freshness.isCommittedSnapshotFresh
   }
 
-  package private(set) var children: [ViewNode] {
+  /// The child nodes that the most recent `apply(resolved:children:)` gave to
+  /// this node.
+  ///
+  /// `committed.children` holds the child values of the committed
+  /// `ResolvedNode`. The two lists can differ in count: a `Group` splice, a
+  /// pass-through body and a capture host each give a value more or fewer
+  /// children than its node has. Compare the counts before you pair the two
+  /// lists by position.
+  package private(set) var liveChildren: [ViewNode] {
     didSet { recordCheckpointMutation() }
   }
 
@@ -186,8 +194,8 @@ package final class ViewNode {
     set { frameState.wasPresentAtFrameStart = newValue }
   }
 
-  /// Whether this node is currently inside a `beginEvaluation` /
-  /// `finishEvaluation` pair (its body resolution is on the stack).
+  /// Whether this node is currently inside a `pushEvaluationDepth` /
+  /// `sealDependencies` pair (its body resolution is on the stack).
   package var isEvaluating: Bool {
     evaluationDepth > 0
   }
@@ -247,9 +255,9 @@ package final class ViewNode {
     frameState.dynamicPropertyLeaseKeysSeenThisUpdate.removeAll(keepingCapacity: true)
     frameState.nextDynamicPropertyLeaseOccurrenceOrdinal = 0
     // The duplicate-slot-claim window opens HERE, not only at
-    // `beginEvaluation`: the update pass records this container's claims
+    // `pushEvaluationDepth`: the update pass records this container's claims
     // before the reuse door, and a reuse-served resolve never reaches
-    // `beginEvaluation`'s reset. Left in place, the claim a served update
+    // `pushEvaluationDepth`'s reset. Left in place, the claim a served update
     // pass made collides with the next evaluation's (legitimately new) box —
     // one container per evaluation, reported as two wrappers sharing a slot.
     stateSlotClaimantsThisEvaluation.removeAll(keepingCapacity: true)
@@ -349,7 +357,7 @@ package final class ViewNode {
       identity: identity,
       kind: .view(.emptyView)
     )
-    children = []
+    liveChildren = []
     // PersistentState() defaults stateSlots=[:], dependencies=.init(),
     // lifecycleState=.alive, registeredHandlers=.init(),
     // pendingChangeHandlerIDs=[]; ReuseState() defaults isDirty=true (freshness
@@ -363,7 +371,7 @@ package final class ViewNode {
   }
 
   /// Standalone-node fixture initializer. Nodes inserted into a `ViewGraph`
-  /// must use the graph-issued owner lifetime supplied by its minting door.
+  /// must use the graph-issued owner lifetime that `mintFreshNode` supplies.
   package convenience init(
     viewNodeID: ViewNodeID,
     identity: Identity
@@ -435,7 +443,7 @@ package final class ViewNode {
     _ = dependencyTracker.reset()
     wasPresentAtFrameStart = hasCommittedPresence
     wasVisitedThisFrame = false
-    previousChildrenIdentities = children.map(\.identity)
+    previousChildrenIdentities = liveChildren.map(\.identity)
     previousLifecycleMetadata = lifecycleMetadata
     currentBodyStateSlotCount = 0
     pendingChangeHandlerIDs.removeAll(keepingCapacity: true)
@@ -445,7 +453,12 @@ package final class ViewNode {
     preparedFrameID = frameID
   }
 
-  package func beginEvaluation(
+  /// Enters one level of this node's evaluation. The outermost entry also
+  /// marks the node visited, clears its dirty flag and resets the state that
+  /// one body evaluation owns. ``sealDependencies(accessedStateSlots:)`` leaves
+  /// the level. `ViewGraph.beginEvaluation` calls this after it finds or
+  /// creates the node.
+  package func pushEvaluationDepth(
     frameID: UInt64,
     invalidator: (any Invalidating)?,
     suppressesStructuralLifecycle: Bool = false
@@ -531,7 +544,7 @@ package final class ViewNode {
   ) {
     prepareForFrame(frameID)
     self.invalidator = invalidator
-    // Re-bind to the host evaluating this reuse, exactly as `beginEvaluation`
+    // Re-bind to the host evaluating this reuse, exactly as `pushEvaluationDepth`
     // does for a recompute. A subtree reused across a capture-host re-resolve
     // otherwise keeps a stale `evaluationHost` — possibly a retired node —
     // orphaning the island-invalidation walk that reaches capture-hosted
@@ -549,7 +562,12 @@ package final class ViewNode {
     reconcileDynamicPropertyLeases()
   }
 
-  package func finishEvaluation(
+  /// Leaves one level of this node's evaluation. At the outermost level it
+  /// reconciles the dynamic-property leases and replaces `dependencies` with
+  /// what the evaluation read, and returns `true`. At an inner level it
+  /// returns `false`. `ViewGraph.finishEvaluation` calls this before it applies
+  /// the resolved node.
+  package func sealDependencies(
     accessedStateSlots: Int
   ) -> Bool {
     bodyStateSlotCount = max(bodyStateSlotCount ?? 0, accessedStateSlots)
@@ -586,7 +604,7 @@ package final class ViewNode {
     _ identifier: StateSlotIdentifier,
     seed: @autoclosure () -> Value
   ) -> Value {
-    let readKey = StateSlotKey(owner: ownerLifetimeID, slot: identifier)
+    let readKey = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
     let value = primedStateSlot(identifier, seed: seed())
     let version = stateSlots[identifier]?.memoReadVersion
     if let reader = ViewNodeContext.current {
@@ -651,7 +669,7 @@ package final class ViewNode {
   /// node as a stranded chain interior and reclaimed it at the finalize
   /// barrier after the tail had already bound bindings and materialized the
   /// slot on it. Backed by the persistent `hostsAuthoredStateClaims` latch,
-  /// not the per-evaluation claim table: `beginEvaluation` clears that table
+  /// not the per-evaluation claim table: `pushEvaluationDepth` clears that table
   /// after the update pass, before the body, so it is empty by reindex time.
   package var hostsAuthoredStateSlots: Bool {
     !stateSlots.isEmpty || persistentState.hostsAuthoredStateClaims
@@ -766,7 +784,7 @@ package final class ViewNode {
   /// Records a state-read dependency on *this* node's tracker. The reader evaluating
   /// the body records the dependency even when another node owns the slot.
   package func recordStateReadDependency(
-    _ key: StateSlotKey, version: StateValueIdentity? = nil
+    _ key: GraphStateSlotKey, version: StateValueIdentity? = nil
   ) {
     recordDependencyTrackerMutation()
     dependencyTracker.recordStateRead(key, version: version)
@@ -806,7 +824,7 @@ package final class ViewNode {
     let didChange = slot.set(value)
     stateSlots[identifier] = slot
     if didChange {
-      let key = StateSlotKey(owner: ownerLifetimeID, slot: identifier)
+      let key = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
       ownerGraph?.queueDirtyForStateChange(key)
       let invalidationIdentities = stateChangeInvalidationIdentities(
         for: key,
@@ -852,7 +870,7 @@ package final class ViewNode {
     stateSlots[identifier] = slot
     if didChange {
       ownerGraph?.recordStateMutation(
-        StateSlotKey(owner: ownerLifetimeID, slot: identifier)
+        GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
       )
     }
     return didChange
@@ -882,7 +900,7 @@ package final class ViewNode {
   /// certified identities with no live subtree would deny no reuse while the
   /// queue boundary remapped them onto an ancestor.
   private func stateChangeInvalidationIdentities(
-    for key: StateSlotKey,
+    for key: GraphStateSlotKey,
     explicit: Identity?,
     certified: Set<Identity>? = nil
   ) -> Set<Identity> {
@@ -1094,7 +1112,7 @@ package final class ViewNode {
     _ identifier: StateSlotIdentifier,
     registrationScope: Identity?
   ) {
-    let key = StateSlotKey(owner: ownerLifetimeID, slot: identifier)
+    let key = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
     var invalidationIdentities =
       ownerGraph?.stateDependentIdentities(for: key) ?? []
     if let registrationScope {
@@ -1186,7 +1204,7 @@ package final class ViewNode {
     resolved.handlerInventory = registeredHandlers.committedHandlerInventory
     // Reuse fast path: an unchanged reused subtree hands back exactly the nodes
     // already attached, in the same order (recordReusedSubtree resolves each child
-    // via nodeForIdentity). The detach and re-parent loops below are then no-ops
+    // via findOrCreateNode). The detach and re-parent loops below are then no-ops
     // and the identity Set is pure O(children) overhead, so refresh the committed
     // snapshot and bail. Structural changes (reorder/add/remove) fail the check and
     // take the full reconciliation path.
@@ -1205,13 +1223,13 @@ package final class ViewNode {
     }
 
     let newChildrenByIdentity = Set(children.map(\.identity))
-    for child in self.children
+    for child in liveChildren
     where !newChildrenByIdentity.contains(child.identity) && child.parent === self {
       child.parent = nil
     }
 
     committed = resolved
-    self.children = children
+    liveChildren = children
     for child in children {
       guard child !== self else {
         continue
@@ -1331,10 +1349,10 @@ package final class ViewNode {
   private func childrenReferToSameNodes(
     as candidate: [ViewNode]
   ) -> Bool {
-    guard candidate.count == children.count else {
+    guard candidate.count == liveChildren.count else {
       return false
     }
-    for index in candidate.indices where candidate[index] !== children[index] {
+    for index in candidate.indices where candidate[index] !== liveChildren[index] {
       return false
     }
     return true
@@ -1393,7 +1411,7 @@ package final class ViewNode {
         }
         return childNode.resolvedWithRuntimeNodeIDs(
           childResolved,
-          children: childNode.children
+          children: childNode.liveChildren
         )
       }
       resolved.setChildrenPreservingDerivedState(stampedChildren)
@@ -1462,7 +1480,7 @@ package final class ViewNode {
       }
       if let violation = childNode.resolvedStampsCoherenceViolation(
         childResolved,
-        children: childNode.children
+        children: childNode.liveChildren
       ) {
         return violation
       }
@@ -2112,7 +2130,7 @@ package final class ViewNode {
       current.restoreOwnRuntimeRegistrations(
         into: registrations
       )
-      work.append(contentsOf: current.children.reversed())
+      work.append(contentsOf: current.liveChildren.reversed())
     }
   }
 
@@ -2231,7 +2249,7 @@ package final class ViewNode {
     // child ViewNode's current snapshot.  The `didSet` on
     // `ResolvedNode.children` then recomputes preferenceValues,
     // subtreeNodeCount, and supportsRetainedReuse from the new children.
-    // `apply` tolerates a node re-appearing inside its own `children`
+    // `apply` tolerates a node re-appearing inside its own `liveChildren`
     // (an entity-routed wrapper collapse leaves the slot node aliased into
     // its own resolved subtree; the parent pointer is never wired), so the
     // rebuild tracks entered nodes and hands back the committed value on
@@ -2252,7 +2270,7 @@ package final class ViewNode {
     // evaluator (`ViewGraph.notePreferenceOutputChanged`), so a rebuilt
     // ancestor's committed preferences are current by construction.
     let bodyAuthoredPreferences = committed.preferenceValues
-    if committed.children.count == children.count {
+    if committed.children.count == liveChildren.count {
       // Positional pairing (the same pairing `apply` wrote both sides from).
       // A never-applied placeholder child must keep the PARENT's committed
       // slice: recursing into it would serve its hollow init value and erase
@@ -2263,12 +2281,12 @@ package final class ViewNode {
       // itself — the only writer of its slice is the parent's apply — so the
       // parent's committed slice is always the freshest truth for it.
       rebuilt.replaceSnapshotChildren(
-        with: zip(committed.children, children).map { valueChild, nodeChild in
+        with: zip(committed.children, liveChildren).map { valueChild, nodeChild in
           nodeChild.hasEverApplied ? nodeChild.snapshotRebuilding(entered: &entered) : valueChild
         })
     } else {
       rebuilt.replaceSnapshotChildren(
-        with: children.map { $0.snapshotRebuilding(entered: &entered) })
+        with: liveChildren.map { $0.snapshotRebuilding(entered: &entered) })
     }
     rebuilt.preferenceValues = bodyAuthoredPreferences
     committed = rebuilt
@@ -2458,7 +2476,7 @@ extension ViewNode {
     package weak var evaluationHost: ViewNode?
     package var committed: ResolvedNode
     package var reuseState: ReuseState
-    package var children: [ViewNode]
+    package var liveChildren: [ViewNode]
     package var persistentState: PersistentState
     package var frameState: FrameState
     package var dependencyTracker: DependencyTracker.Checkpoint
@@ -2535,7 +2553,7 @@ extension ViewNode {
       evaluationHost: evaluationHost,
       committed: committed,
       reuseState: reuseState,
-      children: children,
+      liveChildren: liveChildren,
       persistentState: persistentState,
       frameState: frameState,
       dependencyTracker: dependencyTracker.makeCheckpoint(),
@@ -2564,7 +2582,7 @@ extension ViewNode {
     evaluationHost = checkpoint.evaluationHost
     committed = checkpoint.committed
     reuseState = checkpoint.reuseState
-    children = checkpoint.children
+    liveChildren = checkpoint.liveChildren
     persistentState = checkpoint.persistentState
     frameState = checkpoint.frameState
     dependencyTracker.restoreCheckpoint(checkpoint.dependencyTracker)
@@ -2592,7 +2610,7 @@ extension ViewNode {
       isCommittedSnapshotFresh: reuseState.freshness.isCommittedSnapshotFresh,
       hasStaleIslandDescendant: reuseState.freshness.hasStaleIslandDescendant,
       hasForeignParentedChild: reuseState.freshness.hasForeignParentedChild,
-      children: children.map(\.identity),
+      liveChildren: liveChildren.map(\.identity),
       hotReloadDeclarationNames: hotReloadDeclarationNames,
       stateSlots: stateSlots.map { identifier, slot in
         DebugTotalStateSnapshot.StateSlotSnapshot(

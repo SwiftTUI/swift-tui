@@ -81,28 +81,31 @@ extension ViewGraph {
     // this set so a re-evaluated node that dropped its `.transition()` modifier
     // is unregistered, while a reused node's registration is preserved.
     package var evaluatedNodeIDsThisFrame: Set<ViewNodeID> = []
-    package var stableTaskCancelEvents: [LifecycleEvent] = []
-    package var stableTaskStartEvents: [LifecycleEvent] = []
-    package var structuralAppearEvents: [LifecycleEvent] = []
-    package var structuralTaskCancelEvents: [LifecycleEvent] = []
-    package var structuralDisappearEvents: [LifecycleEvent] = []
+    package var stableTaskCancelEvents: [LifecycleCommitEntry] = []
+    package var stableTaskStartEvents: [LifecycleCommitEntry] = []
+    package var structuralAppearEvents: [LifecycleCommitEntry] = []
+    package var structuralTaskCancelEvents: [LifecycleCommitEntry] = []
+    package var structuralDisappearEvents: [LifecycleCommitEntry] = []
     // Nodes whose identity index entry was overwritten by another node's
     // re-rooted resolved identity this frame (a transparent chain collapse
     // absorbed their output). The finalize barrier reclaims the ones that end
     // the frame parentless and un-routed — nothing can reach them again. See
     // `pruneAbsorbedShadowedNodes`.
     package var teardownBarrierWork: TeardownBarrierWork = .init()
-    package var latestLifecycleEvents: [LifecycleEvent] = []
+    package var latestLifecycleEvents: [LifecycleCommitEntry] = []
   }
 
-  /// The dirty frontier: what must be re-evaluated, and the state-mutation keys
-  /// driving it. `finalizeFrame` clears these once the frame commits.
+  /// The dirty rails: what must be re-evaluated, and the state-mutation keys
+  /// driving it. `finalizeFrame` clears these once the frame commits. The
+  /// frontier is not here: it is the set of evaluator targets that the planner
+  /// lifts from these rails (`DirtyEvaluationPlan`).
   package struct DirtyState {
     package var invalidationAncestry: InvalidationAncestry?
     package var invalidatedNodeIDs: Set<ViewNodeID> = []
     package var graphLocalDirtyNodeIDs: Set<ViewNodeID> = []
-    package var stateMutationKeys: Set<StateSlotKey> = []
-    package var stateMutationOwnerLifetimeIDsByKey: [StateSlotKey: Set<NodeOwnerLifetimeID>] = [:]
+    package var stateMutationKeys: Set<GraphStateSlotKey> = []
+    package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] =
+      [:]
   }
 
   /// Lifecycle-evaluation ownership edges: which owner re-evaluates which
@@ -125,7 +128,7 @@ extension ViewGraph {
   /// edges for reader-attributed-only environment keys (authored
   /// `.environment` sites), consumed by the reader-scoped reuse toleration.
   package struct DependencyIndex {
-    package var stateSlotDependents: [StateSlotKey: Set<NodeOwnerLifetimeID>] = [:]
+    package var stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] = [:]
     package var environmentDependents: [ObjectIdentifier: Set<ViewNodeID>] = [:]
     package var observableDependents: [ObjectIdentifier: Set<ViewNodeID>] = [:]
     package var environmentKeyWriters: [ObjectIdentifier: Set<ViewNodeID>] = [:]
@@ -151,7 +154,11 @@ extension ViewGraph {
     /// controller. Checkpoint restore carries the token with the graph state;
     /// a separate monotonic sequencer on `ViewGraph` mints ABA-safe successors.
     package var animationInputMutationToken: UInt64 = 0
-    package var liveNodeIDs: Set<ViewNodeID> = []
+    /// The stored nodes that a finalized frame visited. Each finalized frame
+    /// adds its frame order, and only `removeSubtree` takes a node out. This
+    /// is a record of visitation, not of liveness: a deferred host is stored
+    /// and referenced and can stay out of every finalized frame's order.
+    package var visitedNodeIDs: Set<ViewNodeID> = []
     package var signatureCache: [SignatureCacheKey: SignatureCacheEntry] = [:]
     // `onChange` previous-value memory, keyed by resolved identity for ordinary
     // paths and by the enclosing-lifetime-scoped entity for package-internal

@@ -314,7 +314,7 @@ struct AdversarialSetAPreferenceLifecycleTests {
     defer { h.shutdown() }
     let prefix = kind == 0 ? [] : ["base"]
     #expect(log.values.last == prefix + ["observed0"])
-    let mountedNodeCount = h.runLoop.renderer.liveNodeIDSnapshot().count
+    let mountedNodeCount = h.runLoop.renderer.visitedNodeIDSnapshot().count
     for value in [7, 13] {
       model.value = value
       try h.render()
@@ -327,7 +327,7 @@ struct AdversarialSetAPreferenceLifecycleTests {
       model.isMounted = false
       try h.render()
       #expect(log.values.last == [])
-      let unmountedNodeCount = h.runLoop.renderer.liveNodeIDSnapshot().count
+      let unmountedNodeCount = h.runLoop.renderer.visitedNodeIDSnapshot().count
       #expect(unmountedNodeCount < mountedNodeCount)
       model.value = value
       try h.render()
@@ -335,7 +335,7 @@ struct AdversarialSetAPreferenceLifecycleTests {
       model.isMounted = true
       try h.render()
       #expect(log.values.last == prefix + ["observed\(value)"])
-      #expect(h.runLoop.renderer.liveNodeIDSnapshot().count == mountedNodeCount)
+      #expect(h.runLoop.renderer.visitedNodeIDSnapshot().count == mountedNodeCount)
     }
   }
 

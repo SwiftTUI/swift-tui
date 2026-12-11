@@ -106,7 +106,7 @@ package final class HotReloadSession {
 
   package func finishCommittedReplay() {
     guard let graph, awaitingCommit || graph.hotReloadReplay != nil, let generationRoot,
-      graph.liveIdentitySnapshot().contains(where: {
+      graph.visitedIdentitySnapshot().contains(where: {
         $0 == generationRoot || $0.isDescendant(of: generationRoot)
       })
     else { return }

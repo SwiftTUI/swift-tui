@@ -6,6 +6,93 @@ discussion needs it. Improve a definition when it is not clear. Example-app
 vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 `SwiftTUI/swift-tui-examples`.
 
+## The view graph
+
+- **Node lookup** — `ViewGraph.node(at:)` returns the node for an identity, or
+  `nil`. It never creates a node.
+- **Find or create** — `ViewGraph.findOrCreateNode(for:entityIdentity:)` returns
+  the node for an identity and creates the node when the graph has none. An
+  entity identity can route the call to the node that already serves the
+  entity. The order of the guards in this function is part of its contract.
+- **Door** — This word means the reuse door only. See "Reuse door" below. The
+  find-or-create function is not a door.
+- **Snapshot** — A snapshot is an immutable `Sendable` copy of state. A type or
+  a function has "snapshot" in its name only when it is such a copy or returns
+  one. Examples are `TransactionSnapshot`, `SemanticSnapshot` and the
+  `snapshot()` function of a runtime registry. A function that does work is not
+  a snapshot. A checkpoint is not a snapshot: the graph can restore a
+  checkpoint, and a snapshot can only be read.
+- **Resolved tree** — `ViewGraph.resolvedTree()` returns the `ResolvedNode` tree
+  of the root. The render engine consumes this tree. The function serves a
+  fresh committed subtree as it is and rebuilds a stale ancestor from its
+  children.
+- **runFrame(applying:)** — This `ViewGraph` function runs a whole frame that
+  takes a given resolved tree as its result. Tests and snapshot hosting use it.
+  Production resolve does not.
+- **Live children** — `ViewNode.liveChildren` holds the child nodes that the
+  most recent `apply(resolved:children:)` gave to the node.
+  `ViewNode.committed.children` holds the child values of the committed
+  `ResolvedNode`. The two lists can differ in count: a `Group` splice, a
+  pass-through body and a capture host each give a value more or fewer
+  children than its node has. Code that pairs the two lists by position must
+  compare the counts first.
+- **Visited node IDs** — `ViewGraph.visitedNodeIDs` holds the stored nodes that
+  a finalized frame visited. Each finalized frame adds its frame order, and
+  only subtree removal takes a node out. The registration fingerprint, the
+  restore of runtime registrations and the pruning of registries read this
+  set. The set records visitation and not liveness. A lifetime anchor decides
+  liveness (see "Lifetime anchor").
+- **Evaluation of a node** — Two pairs of functions bracket the evaluation of a
+  view body, and each pair has its own job. `ViewGraph.beginEvaluation` finds
+  or creates the node for an identity, adds the node to the frame order, and
+  enters the node's evaluation. `ViewGraph.finishEvaluation` applies the
+  resolved result to the graph. `ViewNode.pushEvaluationDepth` enters one level
+  of evaluation on the node. `ViewNode.sealDependencies` leaves the level. At
+  the outermost level it replaces the node's dependencies with the reads of
+  this evaluation.
+- **Lifecycle commit entry** — `LifecycleCommitEntry` is one lifecycle operation
+  that a frame emits for one identity: an appear, a disappear, a change, or a
+  task start, cancel or transfer. The graph plans the entries of a frame, and
+  `CommitEffects` carries them to the run loop. The type has one name. The
+  graph members that hold entries keep the word "events" in their names, such
+  as `latestLifecycleEvents`.
+- **Surface composition role** — `SurfaceCompositionRole` says how a node takes
+  part in the composition of the final surface. `ResolvedNode.structuralEdgeRole`
+  holds a value of this type. The type has one name.
+- **Rail** — A rail is one of the two ledgers of dirty work in
+  `ViewGraph.DirtyState`: `invalidatedNodeIDs` and `graphLocalDirtyNodeIDs`.
+  The graph reconciles the rails before it plans a selective frame.
+- **Frontier** — The frontier is the set of the highest stitchable evaluator
+  targets that cover all queued graph-local dirty work. `DirtyEvaluationPlan`
+  holds it as `frontierNodeIDs` and `frontierIdentities`. The word names these
+  lifted targets only. The rails are not the frontier, and the highest dirty
+  nodes before the lift are not the frontier.
+
+### State slot keys and binding IDs
+
+Three keys name a state slot or the node that owns it. Two IDs name the storage
+behind a `Binding`. Each of the five has its own scope.
+
+| Name | What it names | What it holds |
+| --- | --- | --- |
+| `StateSlotIdentifier` | One slot within the node that owns it. | An ordinal and a `StateSlotPath`. The ordinal of an authored `@State` comes from its source line and column. The path is not empty when a composed dynamic property holds the wrapper. |
+| `GraphStateSlotKey` | One slot in the whole graph. | The `NodeOwnerLifetimeID` of the owner and the `StateSlotIdentifier`. |
+| `StateOwnerHandle` | One owner node of one graph. It names no slot. | The `StateGraphScopeID` of the graph and the `NodeOwnerLifetimeID` of the owner. |
+| `Binding.bindingSourceID` | The storage behind a binding, on the owner that mounts it now. | For `@State`: the `StateOwnerHandle` and the `StateSlotIdentifier`. |
+| `Binding.bindingDeclarationID` | The authored declaration behind a binding, without the lifetime of its owner. | For `@State`: the `StateGraphScopeID`, the declaring file and the `StateSlotIdentifier`. |
+
+- The dependency set of a node and its state read certificates use
+  `GraphStateSlotKey`.
+- An authored callback keeps a `StateOwnerHandle` to find its owner again.
+  `ViewNode.stateOwnerHandle` returns `nil` for a node that its graph has
+  retired. `SwiftTUIViews` also names this type `StateStorageOwner`, through a
+  typealias.
+- The framework can mount one declaration on a new owner: tab dormancy restores
+  an owner as a new node. Then `bindingSourceID` changes and
+  `bindingDeclarationID` does not. A navigation destination keys its storage by
+  `bindingDeclarationID`, and uses `bindingSourceID` when the first is `nil`.
+- Both IDs are `nil` when the producer of a binding supplies none.
+
 ## Reconciliation & reuse
 
 - **Committed snapshot** — A `ViewNode` keeps its most recent committed
@@ -361,6 +448,11 @@ The graph's frame ID is a different number again; see **Frame ID**.
   that a resolve pass computes and the nodes that it reuses. Its snapshot is a
   `ResolveWorkMetrics` value, which frame diagnostics read. It has no relation
   to `ResolveWork`, the continuation that a resolve step returns.
+- **Default-focus ordinal tracker** — `DefaultFocusOrdinalTracker` numbers the
+  default-focus modifiers of one view body in the order in which the body
+  claims them. `StateOwnerScope` carries it as `defaultFocusOrdinalTracker`.
+  Default focus is its only user. A `@State` slot does not use it: that slot
+  takes its ordinal from its source location.
 - **ForEachIteration** — This model owns five coupled parts of collection
   iteration. They are entity scope, occurrence, explicit identity, authoring
   scope, and route attachment. These parts previously changed independently.

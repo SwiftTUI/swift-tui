@@ -56,8 +56,8 @@ struct GestureStateRemintTests {
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
 
     func applyOwner() {
-      _ = graph.applySnapshot(
-        ResolvedNode(
+      _ = graph.runFrame(
+        applying: ResolvedNode(
           identity: rootIdentity,
           kind: .root,
           children: [
@@ -78,15 +78,15 @@ struct GestureStateRemintTests {
     _ = Resolver().resolve(probe, in: context)
     let box = try #require(captured.box)
     let snapshot = try #require(captured.snapshot)
-    let registered = try #require(graph.nodeForIdentity(ownerIdentity))
+    let registered = try #require(graph.node(at: ownerIdentity))
 
     // Leave and return: teardown evicts the owner, the next visit mints a
     // fresh node at the same identity (the lazy-tab revisit shape).
-    _ = graph.applySnapshot(
-      ResolvedNode(identity: rootIdentity, kind: .root, children: [])
+    _ = graph.runFrame(
+      applying: ResolvedNode(identity: rootIdentity, kind: .root, children: [])
     )
     applyOwner()
-    let reminted = try #require(graph.nodeForIdentity(ownerIdentity))
+    let reminted = try #require(graph.node(at: ownerIdentity))
     #expect(reminted !== registered, "the re-mint premise did not hold")
 
     // The recognizer fires with its retired owner handle. Identity equality is

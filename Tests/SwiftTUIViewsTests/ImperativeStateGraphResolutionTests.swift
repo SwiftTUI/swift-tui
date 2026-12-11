@@ -100,7 +100,7 @@ struct ImperativeStateGraphResolutionTests {
     let value = withImperativeStateOwnerScope(snapshot) { probe.flagReader()() }
     #expect(value == false)
     // The read initialized the slot on the owner node itself, not a detached seed.
-    let node = try #require(graph.nodeForIdentity(ownerIdentity))
+    let node = try #require(graph.node(at: ownerIdentity))
     let storage = try #require(node.stateSlotStorage(ordinal: Self.flagOrdinal))
     #expect(storage.value(as: Bool.self) == false)
   }
@@ -115,7 +115,7 @@ struct ImperativeStateGraphResolutionTests {
 
     // The write must land on the owner's graph slot, observable to any later
     // resolve — not on a per-box seed the next view construction would discard.
-    let node = try #require(graph.nodeForIdentity(ownerIdentity))
+    let node = try #require(graph.node(at: ownerIdentity))
     let storage = try #require(node.stateSlotStorage(ordinal: Self.flagOrdinal))
     #expect(storage.value(as: Bool.self) == true)
 
@@ -148,14 +148,14 @@ struct ImperativeStateGraphResolutionTests {
     let probe = BodyNeverReadsFlagProbe(captured: captured)
     let (graph, ownerIdentity, ownerSnapshot) = try resolve(probe, captured: captured)
     let descendantIdentity = testIdentity("Root", "ForwardedButton")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: ownerIdentity,
         kind: .root,
         children: [ResolvedNode(identity: descendantIdentity, kind: .view(.button))]
       )
     )
-    let descendant = try #require(graph.nodeForIdentity(descendantIdentity))
+    let descendant = try #require(graph.node(at: descendantIdentity))
     let descendantSnapshot = try snapshot(for: descendant)
 
     // The deleted live-parent ancestor walk used to route this write to the
@@ -167,7 +167,7 @@ struct ImperativeStateGraphResolutionTests {
     withDeliberateSeedFallback {
       withImperativeStateOwnerScope(descendantSnapshot) { probe.flagWriter()(true) }
     }
-    let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+    let owner = try #require(graph.node(at: ownerIdentity))
     #expect(owner.stateSlot(ordinal: Self.flagOrdinal, seed: false) == false)
     #expect(descendant.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
     // The author's own snapshot still serves the live slot exactly.
@@ -182,7 +182,7 @@ struct ImperativeStateGraphResolutionTests {
     for index in 0..<8 {
       captured.snapshot = nil
       let mounted = try resolve(probe, captured: captured)
-      let owner = try #require(mounted.graph.nodeForIdentity(mounted.ownerIdentity))
+      let owner = try #require(mounted.graph.node(at: mounted.ownerIdentity))
       if index < 7 {
         mounted.graph.beginFrame()
         mounted.graph.removeSubtree(rootedAt: owner)
@@ -224,7 +224,7 @@ struct ImperativeStateGraphResolutionTests {
     withImperativeStateOwnerScope(snapshot) { probe2.flagWriter()(true) }
 
     #expect(withImperativeStateOwnerScope(snapshot) { readViaBox1() } == true)
-    let node = try #require(graph.nodeForIdentity(ownerIdentity))
+    let node = try #require(graph.node(at: ownerIdentity))
     let storage = try #require(node.stateSlotStorage(ordinal: Self.flagOrdinal))
     #expect(storage.value(as: Bool.self) == true)
   }
@@ -237,8 +237,8 @@ struct ImperativeStateGraphResolutionTests {
     let wrapperIdentity = testIdentity("Root", "Wrapper")
     let leafIdentity = testIdentity("Root", "Wrapper", "DeepButton")
     let siblingIdentity = testIdentity("Root", "Sibling")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: ownerIdentity,
         kind: .root,
         children: [
@@ -251,8 +251,8 @@ struct ImperativeStateGraphResolutionTests {
         ]
       )
     )
-    let leaf = try #require(graph.nodeForIdentity(leafIdentity))
-    let sibling = try #require(graph.nodeForIdentity(siblingIdentity))
+    let leaf = try #require(graph.node(at: leafIdentity))
+    let sibling = try #require(graph.node(at: siblingIdentity))
     let leafSnapshot = try snapshot(for: leaf)
 
     // The deleted live-parent walk used to find the author's binding from
@@ -263,7 +263,7 @@ struct ImperativeStateGraphResolutionTests {
     withDeliberateSeedFallback {
       withImperativeStateOwnerScope(leafSnapshot) { probe.flagWriter()(true) }
     }
-    let owner = try #require(graph.nodeForIdentity(ownerIdentity))
+    let owner = try #require(graph.node(at: ownerIdentity))
     #expect(owner.stateSlot(ordinal: Self.flagOrdinal, seed: false) == false)
     #expect(leaf.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
     #expect(sibling.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
@@ -276,8 +276,8 @@ struct ImperativeStateGraphResolutionTests {
     let rootIdentity = testIdentity("RetiredAncestorFallback")
     let ownerIdentity = testIdentity("RetiredAncestorFallback", "Owner")
     let leafIdentity = testIdentity("RetiredAncestorFallback", "Owner", "Button")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -289,14 +289,14 @@ struct ImperativeStateGraphResolutionTests {
         ]
       )
     )
-    let owner = try #require(graph.nodeForIdentity(ownerIdentity))
-    let leaf = try #require(graph.nodeForIdentity(leafIdentity))
+    let owner = try #require(graph.node(at: ownerIdentity))
+    let leaf = try #require(graph.node(at: leafIdentity))
     _ = withImperativeStateOwnerScope(try snapshot(for: owner)) { probe.flagReader()() }
     let retiredLeafSnapshot = try snapshot(for: leaf)
 
     graph.beginFrame()
     graph.removeSubtree(rootedAt: owner)
-    let replacement = graph.nodeForIdentity(for: ownerIdentity)
+    let replacement = graph.findOrCreateNode(for: ownerIdentity)
     withImperativeStateOwnerScope(retiredLeafSnapshot) { probe.flagWriter()(true) }
 
     #expect(replacement.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
@@ -314,10 +314,10 @@ struct ImperativeStateGraphResolutionTests {
     let successorIdentity = testIdentity("StateOwnerABARoot", "Successor")
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
 
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
     let baseline = graph.makeCheckpoint()
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [ResolvedNode(identity: ownerIdentity, kind: .view(.init("Candidate")))]
@@ -333,11 +333,11 @@ struct ImperativeStateGraphResolutionTests {
     _ = Resolver().resolve(probe, in: context)
     let snapshot = try #require(captured.snapshot)
     #expect(withImperativeStateOwnerScope(snapshot) { probe.flagReader()() } == false)
-    let candidateNodeID = try #require(graph.nodeForIdentity(ownerIdentity)).viewNodeID
+    let candidateNodeID = try #require(graph.node(at: ownerIdentity)).viewNodeID
 
     graph.restoreCheckpoint(baseline)
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -345,7 +345,7 @@ struct ImperativeStateGraphResolutionTests {
         ]
       )
     )
-    let successor = try #require(graph.nodeForIdentity(successorIdentity))
+    let successor = try #require(graph.node(at: successorIdentity))
     #expect(
       successor.viewNodeID == candidateNodeID,
       "checkpoint restore must reproduce the raw ViewNodeID ABA premise"
@@ -370,11 +370,11 @@ struct ImperativeStateGraphResolutionTests {
     let rootIdentity = testIdentity("StateSameIdentityABARoot")
     let ownerIdentity = testIdentity("StateSameIdentityABARoot", "Owner")
 
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
     let baseline = graph.makeCheckpoint()
     func applyOwner() {
-      _ = graph.applySnapshot(
-        ResolvedNode(
+      _ = graph.runFrame(
+        applying: ResolvedNode(
           identity: rootIdentity,
           kind: .root,
           children: [ResolvedNode(identity: ownerIdentity, kind: .view(.init("Owner")))]
@@ -393,11 +393,11 @@ struct ImperativeStateGraphResolutionTests {
     _ = Resolver().resolve(probe, in: context)
     let snapshot = try #require(captured.snapshot)
     #expect(withImperativeStateOwnerScope(snapshot) { probe.flagReader()() } == false)
-    let retiredID = try #require(graph.nodeForIdentity(ownerIdentity)).viewNodeID
+    let retiredID = try #require(graph.node(at: ownerIdentity)).viewNodeID
 
     graph.restoreCheckpoint(baseline)
     applyOwner()
-    let replacement = try #require(graph.nodeForIdentity(ownerIdentity))
+    let replacement = try #require(graph.node(at: ownerIdentity))
     #expect(replacement.viewNodeID == retiredID)
 
     withImperativeStateOwnerScope(snapshot) {
@@ -413,7 +413,7 @@ struct ImperativeStateGraphResolutionTests {
     let probe = BodyNeverReadsFlagProbe(captured: CapturedSnapshot())
     let graph = ViewGraph()
     let ownerIdentity = testIdentity("StateEntityReplacementRoot", "Owner")
-    var firstOwner: SwiftTUICore.ViewNode? = graph.nodeForIdentity(
+    var firstOwner: SwiftTUICore.ViewNode? = graph.findOrCreateNode(
       for: ownerIdentity,
       entityIdentity: EntityIdentity("first")
     )
@@ -439,7 +439,7 @@ struct ImperativeStateGraphResolutionTests {
     graph.beginFrame()
     graph.removeSubtree(rootedAt: try #require(firstOwner))
     firstOwner = nil
-    let replacement = graph.nodeForIdentity(
+    let replacement = graph.findOrCreateNode(
       for: ownerIdentity,
       entityIdentity: EntityIdentity("replacement")
     )
@@ -468,8 +468,8 @@ struct ImperativeStateGraphResolutionTests {
     let replacementIdentity = testIdentity("StateOwnerReplacementRoot", "Replacement")
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [ResolvedNode(identity: originalIdentity, kind: .view(.init("Original")))]
@@ -485,10 +485,10 @@ struct ImperativeStateGraphResolutionTests {
     _ = Resolver().resolve(probe, in: context)
     let snapshot = try #require(captured.snapshot)
     #expect(withImperativeStateOwnerScope(snapshot) { probe.flagReader()() } == false)
-    let retiredOwner = try #require(graph.nodeForIdentity(originalIdentity))
+    let retiredOwner = try #require(graph.node(at: originalIdentity))
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -496,7 +496,7 @@ struct ImperativeStateGraphResolutionTests {
         ]
       )
     )
-    let replacementOwner = try #require(graph.nodeForIdentity(replacementIdentity))
+    let replacementOwner = try #require(graph.node(at: replacementIdentity))
 
     withImperativeStateOwnerScope(snapshot) {
       probe.flagWriter()(true)
@@ -547,7 +547,7 @@ struct ImperativeStateGraphResolutionTests {
     let readBack = withImperativeStateOwnerScope(snapshot) { probe.flagReader()() }
     #expect(readBack == true)
     // And the unrelated live graph never received the write.
-    let otherSlot = otherGraph.nodeForIdentity(ownerIdentity)?.stateSlotStorage(
+    let otherSlot = otherGraph.node(at: ownerIdentity)?.stateSlotStorage(
       ordinal: Self.flagOrdinal
     )
     #expect(otherSlot == nil)

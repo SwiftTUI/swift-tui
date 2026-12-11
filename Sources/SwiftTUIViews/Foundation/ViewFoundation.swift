@@ -641,6 +641,6 @@ package func rebasedStateOwnerScope(
     ownerNodeID: stateOwnerScope.ownerNodeID,
     stateOwnerHandle: stateOwnerScope.stateOwnerHandle,
     stateGraphScope: stateOwnerScope.stateGraphScope,
-    ordinalTracker: stateOwnerScope.ordinalTracker
+    defaultFocusOrdinalTracker: stateOwnerScope.defaultFocusOrdinalTracker
   )
 }

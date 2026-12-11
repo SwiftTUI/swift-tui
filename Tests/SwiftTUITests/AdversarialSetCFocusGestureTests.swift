@@ -90,7 +90,7 @@ struct AdversarialSetCFocusGestureTests {
     let host = SetCDomainHost(first: shared, second: shared, log: log)
     resolve(host, graph: graph, id: id)
     let old = try #require(log.entries.last)
-    let owner = try #require(graph.nodeForIdentity(testIdentity("setC\(id)")))
+    let owner = try #require(graph.node(at: testIdentity("setC\(id)")))
     graph.beginFrame()
     graph.removeSubtree(rootedAt: owner)
     resolve(host, graph: graph, id: id)

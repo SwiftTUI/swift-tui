@@ -101,7 +101,7 @@ func resolveNodeWork<V: View>(
     // beginEvaluation resets dirty state and marks the occurrence visited.
     let memoObservation = beginMemoObservation(
       view,
-      graphNode: context.viewGraph?.nodeForIdentity(context.identity),
+      graphNode: context.viewGraph?.node(at: context.identity),
       context: context,
       dynamicPropertyUpdateResult: dynamicPropertyUpdateResult
     )
@@ -128,7 +128,7 @@ func resolveNodeWork<V: View>(
     let resolveFresh = { () -> ResolveWork<ResolvedNode> in
       context.recordResolvedComputation()
       let erased: Any = view
-      var ordinalTracker: AuthoringOrdinalTracker?
+      var defaultFocusOrdinalTracker: DefaultFocusOrdinalTracker?
       graphNode?.beginRegistrationCapture()
       let elementsWork = ViewUpdateGuard.withViewUpdate {
         EnvironmentValuesStorage.binding(context.environmentValues) {
@@ -173,7 +173,7 @@ func resolveNodeWork<V: View>(
                 viewNode: graphNode
               )
             return withStateOwnerScope(stateOwnerScope) {
-              ordinalTracker = stateOwnerScope.ordinalTracker
+              defaultFocusOrdinalTracker = stateOwnerScope.defaultFocusOrdinalTracker
               return resolveElementsWork(prepared, in: evaluationContext).map {
                 normalizeResolvedElements($0, in: context, loneForEachElementKeepsGroup: true)
               }
@@ -184,7 +184,7 @@ func resolveNodeWork<V: View>(
       return elementsWork.map { completed in
         graphNode?.endRegistrationCapture()
         var resolved = completed
-        let accessedStateSlots = ordinalTracker?.nextOrdinal ?? 0
+        let accessedStateSlots = defaultFocusOrdinalTracker?.nextOrdinal ?? 0
         assignEntityIdentityOccurrences(to: &resolved._storedChildren)
         if let rebuilding {
           // Commit the same entity metadata used by initial ForEach consumption.

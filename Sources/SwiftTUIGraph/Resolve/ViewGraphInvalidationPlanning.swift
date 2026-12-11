@@ -38,8 +38,8 @@ enum ViewGraphInvalidationPlanner {
   }
 
   static func stateChangeDirtyOwnerLifetimeIDs(
-    for key: StateSlotKey,
-    stateSlotDependents: [StateSlotKey: Set<NodeOwnerLifetimeID>]
+    for key: GraphStateSlotKey,
+    stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
   ) -> Set<NodeOwnerLifetimeID> {
     // Reader-attributed: dirty only the genuine readers — a projection-only owner
     // is recorded as no reader and is therefore spared, which is what takes

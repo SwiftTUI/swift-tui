@@ -16,7 +16,7 @@ import Testing
 /// through `.id(exact)`, which dropped the exact entity from the resolved tree
 /// (releasing its route at the frame barrier) and left the child's committed
 /// value holding the row entity — an occupant that routes to the row's own node.
-/// The next frame's `nodeForIdentity` then evicted the subtree and minted a fresh
+/// The next frame's `findOrCreateNode` then evicted the subtree and minted a fresh
 /// node, on every single frame.
 ///
 /// The visible symptom was a wrapper-level shape flip: `ExactIdentityModifier`

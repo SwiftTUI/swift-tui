@@ -39,7 +39,7 @@ struct KeyboardFocusParityTests {
     let state = KeyboardParityState()
     let h = try harness(state)
     defer { h.shutdown() }
-    let owner = try #require(h.runLoop.renderer.viewGraph.nodeForIdentity(testIdentity("Tabs")))
+    let owner = try #require(h.runLoop.renderer.viewGraph.node(at: testIdentity("Tabs")))
     let tags = (0..<3).map { SelectionTag(value: $0) }
     // Keep a hidden cursor so declined descendant keys cannot pass by only
     // preserving selection while still mutating tab state (STUI-1524).
@@ -62,7 +62,7 @@ struct KeyboardFocusParityTests {
     let h = try harness(state)
     defer { h.shutdown() }
     _ = try h.focus(testIdentity("Tabs"))
-    let owner = try #require(h.runLoop.renderer.viewGraph.nodeForIdentity(testIdentity("Tabs")))
+    let owner = try #require(h.runLoop.renderer.viewGraph.node(at: testIdentity("Tabs")))
     let tags = (0..<3).map { SelectionTag(value: $0) }
     let before = TabSelectionState.storedFocusedTabIndex(in: owner, tags: tags)
     #expect(h.runLoop.handleKeyPress(KeyPress(.tab)) == nil)
@@ -213,7 +213,7 @@ struct KeyboardFocusParityTests {
     }
     defer { h.shutdown() }
     let outer = try #require(
-      h.runLoop.renderer.viewGraph.nodeForIdentity(testIdentity("OuterTabs")))
+      h.runLoop.renderer.viewGraph.node(at: testIdentity("OuterTabs")))
     let tags = [SelectionTag(value: 0), SelectionTag(value: 1)]
     _ = try h.focus(testIdentity("Editor"))
     for key in [KeyPress(.arrowRight), KeyPress(.end), KeyPress(.arrowRight)] {
@@ -240,7 +240,7 @@ struct KeyboardFocusParityTests {
     let state = KeyboardParityState()
     let h = try harness(state, style: .literalTabs, width: 20)
     defer { h.shutdown() }
-    let owner = try #require(h.runLoop.renderer.viewGraph.nodeForIdentity(testIdentity("Tabs")))
+    let owner = try #require(h.runLoop.renderer.viewGraph.node(at: testIdentity("Tabs")))
     let tags = (0..<3).map { SelectionTag(value: $0) }
     _ = try h.focus(testIdentity("Tabs"))
     _ = try h.pressKey(KeyPress(.arrowLeft))

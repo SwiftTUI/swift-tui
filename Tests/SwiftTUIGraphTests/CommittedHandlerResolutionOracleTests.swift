@@ -17,8 +17,8 @@ struct CommittedHandlerResolutionOracleTests {
       let childIdentity = testIdentity("Root", "Child")
       let rootAction = testIdentity("Root", "Action")
       let childAction = testIdentity("Root", "Child", "Action")
-      _ = graph.applySnapshot(
-        ResolvedNode(
+      _ = graph.runFrame(
+        applying: ResolvedNode(
           identity: rootIdentity,
           kind: .root,
           children: [
@@ -39,7 +39,7 @@ struct CommittedHandlerResolutionOracleTests {
       )
       childNode.applyRetainedSnapshot(childCommitted)
 
-      var rootCommitted = graph.snapshot(rootIdentity: rootIdentity)
+      var rootCommitted = graph.resolvedTree(rootIdentity: rootIdentity)
       rootCommitted.handlerInventory = CommittedHandlerInventory(
         actionIdentities: [rootAction]
       )
@@ -47,7 +47,7 @@ struct CommittedHandlerResolutionOracleTests {
       #expect(rootNode.registeredHandlers.action.registrations.isEmpty)
       #expect(childNode.registeredHandlers.action.registrations.isEmpty)
 
-      let resolved = graph.snapshot(rootIdentity: rootIdentity)
+      let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
       _ = graph.finalizeFrame(
         rootIdentity: rootIdentity,
         resolved: resolved,

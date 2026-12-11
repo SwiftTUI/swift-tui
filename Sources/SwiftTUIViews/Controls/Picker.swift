@@ -116,7 +116,7 @@ extension Picker {
     let isEnabled = context.environmentValues.isEnabled
     let showsFocusEffect = context.environmentValues.isFocusEffectEnabled
     let wantsTrigger = pickerStyle.wantsTriggerPointerRoute
-    let ownerNode = ViewNodeContext.current ?? context.viewGraph?.nodeForIdentity(context.identity)
+    let ownerNode = ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity)
     let inputs = EnvironmentInputs(
       styleEnvironment: styleEnvironment,
       pickerStyle: pickerStyle,

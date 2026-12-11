@@ -33,7 +33,7 @@ extension ViewGraph {
           """
         break
       }
-      stack.append(contentsOf: node.children)
+      stack.append(contentsOf: node.liveChildren)
     }
 
     return LifetimeReachabilitySnapshot(

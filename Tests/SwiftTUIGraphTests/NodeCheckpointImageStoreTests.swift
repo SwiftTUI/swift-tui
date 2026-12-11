@@ -17,8 +17,8 @@ struct NodeCheckpointImageStoreTests {
     let rootIdentity = testIdentity("StoreRoot")
     let childIdentity = testIdentity("StoreRoot", "Child")
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -90,8 +90,8 @@ struct NodeCheckpointImageStoreTests {
     _ = graph.makeCheckpoint()
 
     let insertedIdentity = testIdentity("StoreRoot", "Inserted")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -105,8 +105,8 @@ struct NodeCheckpointImageStoreTests {
     let insertedID = try #require(grown.index.nodeIDByIdentity[insertedIdentity])
     #expect(grown.nodeCheckpoints[insertedID] != nil)
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -127,8 +127,8 @@ struct NodeCheckpointImageStoreTests {
     let baseline = graph.makeCheckpoint()
     let before = graph.debugTotalStateSnapshot()
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [

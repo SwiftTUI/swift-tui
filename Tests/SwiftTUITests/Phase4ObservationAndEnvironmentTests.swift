@@ -147,7 +147,7 @@ struct Phase4ObservationAndEnvironmentTests {
       ),
       context: committedContext
     )
-    bridge.prune(keeping: renderer.liveIdentitySnapshot())
+    bridge.prune(keeping: renderer.visitedIdentitySnapshot())
 
     var draftContext = ResolveContext(
       identity: testIdentity("ObservationAbortRoot"),
@@ -213,7 +213,7 @@ struct Phase4ObservationAndEnvironmentTests {
       ConditionalObservableRoot(showCounter: true, model: model),
       context: shownContext
     )
-    bridge.prune(keeping: renderer.liveIdentitySnapshot())
+    bridge.prune(keeping: renderer.visitedIdentitySnapshot())
 
     var hiddenContext = ResolveContext(identity: testIdentity("Root"))
     hiddenContext.observationBridge = bridge
@@ -221,7 +221,7 @@ struct Phase4ObservationAndEnvironmentTests {
       ConditionalObservableRoot(showCounter: false, model: model),
       context: hiddenContext
     )
-    bridge.prune(keeping: renderer.liveIdentitySnapshot())
+    bridge.prune(keeping: renderer.visitedIdentitySnapshot())
     invalidator.clear()
 
     model.count = 1
@@ -244,7 +244,7 @@ struct Phase4ObservationAndEnvironmentTests {
       ConditionalObservableRoot(showCounter: false, model: model),
       context: context
     )
-    bridge.prune(keeping: renderer.liveIdentitySnapshot())
+    bridge.prune(keeping: renderer.visitedIdentitySnapshot())
     invalidator.clear()
 
     var draftContext = ResolveContext(
@@ -269,7 +269,7 @@ struct Phase4ObservationAndEnvironmentTests {
       ConditionalObservableRoot(showCounter: true, model: model),
       context: draftContext
     )
-    bridge.prune(keeping: renderer.liveIdentitySnapshot())
+    bridge.prune(keeping: renderer.visitedIdentitySnapshot())
     invalidator.clear()
 
     model.count = 3

@@ -103,7 +103,7 @@ struct FocusPropertyCaptureBindingTests {
     #expect(read())
     #expect(projection().bindingKey == before.bindingKey)
 
-    let owner = try #require(graph.nodeForIdentity(testIdentity("focus-capture")))
+    let owner = try #require(graph.node(at: testIdentity("focus-capture")))
     graph.beginFrame()
     graph.removeSubtree(rootedAt: owner)
     resolve(host, graph: graph)
@@ -133,7 +133,7 @@ struct FocusPropertyCaptureBindingTests {
       let read = try #require(log.read)
       graph.beginFrame()
       graph.removeSubtree(
-        rootedAt: try #require(graph.nodeForIdentity(testIdentity("focus-capture"))))
+        rootedAt: try #require(graph.node(at: testIdentity("focus-capture"))))
       let retired = StateCaptureCensus.count(of: .focusRetired)
       _ = read()
       #expect(StateCaptureCensus.count(of: .focusRetired) > retired)
@@ -152,7 +152,7 @@ struct FocusPropertyCaptureBindingTests {
         retired.append(wrapper)
         graph.beginFrame()
         graph.removeSubtree(
-          rootedAt: try #require(graph.nodeForIdentity(testIdentity("focus-capture"))))
+          rootedAt: try #require(graph.node(at: testIdentity("focus-capture"))))
       }
       // Retained copies keep their own fallback, independently of cache pruning.
       retired[0].wrappedValue = true

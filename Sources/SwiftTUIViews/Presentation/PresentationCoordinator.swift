@@ -402,7 +402,7 @@ package func composePresentationPortalTreeWork(
     .child(component: .named("overlays"))
     .identity
   let seedOverlayDeclarations =
-    context.viewGraph?.nodeForIdentity(overlaysIdentity)?.committed.preferenceValues[
+    context.viewGraph?.node(at: overlaysIdentity)?.committed.preferenceValues[
       PresentationCoordinatorDeclarationPreferenceKey.self
     ].declarations ?? []
 

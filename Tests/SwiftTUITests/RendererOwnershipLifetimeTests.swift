@@ -87,7 +87,7 @@ struct RendererOwnershipLifetimeTests {
     context.viewGraph = graph
     graph.beginFrame()
     _ = Resolver().resolve(Text("Content"), in: context)
-    let resolved = graph.snapshot(rootIdentity: identity)
+    let resolved = graph.resolvedTree(rootIdentity: identity)
     _ = graph.finalizeFrame(resolved: resolved, placed: nil)
   }
 

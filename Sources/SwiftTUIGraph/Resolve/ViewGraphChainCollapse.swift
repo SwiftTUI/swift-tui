@@ -71,7 +71,7 @@ extension ViewGraph {
         continue
       }
       // An entity's live home is never reclaimed here: adoption and the
-      // outermost-claim rule move entity homes through `nodeForIdentity`, and
+      // outermost-claim rule move entity homes through `findOrCreateNode`, and
       // a routed node reached by shadowing (a re-rooted stable-`.id` control
       // is parent-detached by design) is still the entity's binding — its
       // lifetime belongs to the entity lifecycle (release/pending-removal).

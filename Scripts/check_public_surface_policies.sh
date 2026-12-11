@@ -179,7 +179,6 @@ public\s+struct\s+LayoutEngine\b
 public\s+struct\s+LazyStackAllocationSnapshot\b
 public\s+struct\s+LifecycleCommitEntry\b
 public\s+enum\s+LifecycleCommitOperation\b
-public\s+typealias\s+LifecycleEvent\b
 public\s+typealias\s+LifecycleOperation\b
 public\s+struct\s+MeasuredNode\b
 public\s+final\s+class\s+MeasurementCache\b

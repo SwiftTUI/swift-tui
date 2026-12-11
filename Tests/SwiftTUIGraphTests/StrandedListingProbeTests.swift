@@ -105,7 +105,7 @@ struct StrandedListingProbeTests {
     // is withdrawn, and withdrawing it is what denies value-blind service.
     claimant.noteChildReseatedAway()
 
-    #expect(claimant.children.contains { $0 === child })
+    #expect(claimant.liveChildren.contains { $0 === child })
     #expect(!claimant.claimsOwnershipOfListedChildren)
     #expect(graph.strandedFreshServableViolations() == [])
   }
@@ -132,7 +132,7 @@ struct StrandedListingProbeTests {
     let (graph, claimant, child, _) = try makeGraph()
     graph.removeSubtree(rootedAt: child, policy: .barrierAdjudicated)
     #expect(child.parent == nil)
-    #expect(claimant.children.contains { $0 === child })
+    #expect(claimant.liveChildren.contains { $0 === child })
     #expect(!claimant.claimsOwnershipOfListedChildren)
   }
 }

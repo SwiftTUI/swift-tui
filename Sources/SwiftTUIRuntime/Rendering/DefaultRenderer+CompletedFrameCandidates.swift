@@ -205,7 +205,7 @@ extension DefaultRenderer {
     }
     applyWorkerCustomLayoutCacheUpdates(workerCustomLayoutCacheUpdates)
     frameTailRenderer.pruneMeasurementCache(
-      keeping: viewGraph.liveNodeIDSnapshot()
+      keeping: viewGraph.visitedNodeIDSnapshot()
     )
     // The persistent author-cache store prunes alongside the measurement
     // cache (plan 2026-08-11-004 Stage 2). Identity-keyed, so it takes the
@@ -213,7 +213,7 @@ extension DefaultRenderer {
     // apps from paying for the snapshot at all.
     if let customLayoutCacheStore, !customLayoutCacheStore.isEmpty {
       customLayoutCacheStore.prune(
-        keeping: viewGraph.liveIdentitySnapshot()
+        keeping: viewGraph.visitedIdentitySnapshot()
       )
     }
     return CommittedFrameEffects(

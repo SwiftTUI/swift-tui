@@ -253,8 +253,8 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
   func graphPlanning017DependencyReindexReplacesEveryFamilyAtomically() {
     let nodeID = ViewNodeID(rawValue: 7)
     let ownerLifetimeID = NodeOwnerLifetimeID(rawValue: 7)
-    let stateA = StateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 1), ordinal: 0)
-    let stateB = StateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 2), ordinal: 1)
+    let stateA = GraphStateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 1), ordinal: 0)
+    let stateB = GraphStateSlotKey(owner: NodeOwnerLifetimeID(rawValue: 2), ordinal: 1)
     let environmentShared = ObjectIdentifier(GraphPlanningEnvironmentKeyA.self)
     let observableOld = ObjectIdentifier(GraphPlanningObservableA.self)
     let observableNew = ObjectIdentifier(GraphPlanningObservableB.self)
@@ -504,8 +504,8 @@ private func establishEvaluationHost(
   island: ViewNode
 ) {
   ViewNodeContext.withCurrentValue(host) {
-    island.beginEvaluation(frameID: 1, invalidator: nil)
-    _ = island.finishEvaluation(accessedStateSlots: 0)
+    island.pushEvaluationDepth(frameID: 1, invalidator: nil)
+    _ = island.sealDependencies(accessedStateSlots: 0)
   }
 }
 

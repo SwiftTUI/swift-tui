@@ -56,7 +56,7 @@ struct LeanRetainedReuseGateTests {
 
     graph.beginFrame()
     _ = Resolver().resolve(view, in: makeContext(graph, identity: rootIdentity))
-    let firstFrame = graph.snapshot(rootIdentity: rootIdentity)
+    let firstFrame = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(resolved: firstFrame, placed: nil)
     #expect(invalidatedCounter.count == 1)
     #expect(disjointCounter.count == 1)

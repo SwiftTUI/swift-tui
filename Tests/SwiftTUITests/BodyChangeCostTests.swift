@@ -58,10 +58,10 @@ struct BodyChangeCostTests {
           bodyCount = probe.bodies
         }
         #if DEBUG
-          let tracked = renderer.viewGraph.debugBodyChanges.snapshot.histories.count
+          let tracked = renderer.viewGraph.debugBodyChanges.storage.histories.count
           #expect(tracked <= BodyChangeTracker.maximumBodies)
           #expect(
-            renderer.viewGraph.debugBodyChanges.snapshot.pending.count
+            renderer.viewGraph.debugBodyChanges.storage.pending.count
               <= BodyChangeTracker.maximumOwners)
         #else
           let tracked = 0
