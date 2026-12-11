@@ -971,13 +971,11 @@ public struct DefaultRenderer {
   }
 
   /// Forces the next render to use root evaluation regardless of whether
-  /// selective evaluation would otherwise apply.
+  /// selective evaluation would otherwise apply. `reason` names the cause in
+  /// the frame's diagnostics.
   @MainActor
-  package func forceRootEvaluation(
-    source: ForceRootEvaluationSource = .unattributed
-  ) {
-    frameState.forceRootEvaluation = true
-    frameState.forceRootEvaluationSources.insert(source)
+  package func forceRootEvaluation(reason: RootEvaluationReason) {
+    frameState.requestedRootEvaluationReasons.insert(reason)
   }
 
   /// Suppresses retained reuse for a scoped set of identities on the next

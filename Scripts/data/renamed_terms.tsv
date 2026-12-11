@@ -22,3 +22,6 @@ CompletedFrameCandidateCommitPlanComparison	CompletedFrameCandidateCommitEffects
 Sources/SwiftTUICore/Commit/CommitPlan.swift	Sources/SwiftTUICore/Commit/CommitEffects.swift	file	internal	all	F6
 Sources/SwiftTUICore/Commit/CommitPlanner.swift	Sources/SwiftTUICore/Commit/CommitEffectsBuilder.swift	file	internal	all	F6
 Tests/SwiftTUICoreTests/Phase2CommitPlannerTests.swift	Tests/SwiftTUICoreTests/Phase2CommitEffectsBuilderTests.swift	file	internal	all	F6
+ForceRootEvaluationSource	RootEvaluationReason	type	internal	all	G7
+forceRootEvaluationSources	requestedRootEvaluationReasons	member	internal	all	G7
+forceRootEvaluation	rootEvaluationReason	member	internal	manual	G7

@@ -71,7 +71,7 @@ struct DirtyTrackingCoherenceTests {
     #expect(source.contains("scheduledFrameByReconcilingExternalState"))
     #expect(
       !source.contains(
-        "if previousRenderedState != currentState {\n        renderer.forceRootEvaluation()"
+        "if previousRenderedState != currentState {\n        renderer.forceRootEvaluation("
       )
     )
   }

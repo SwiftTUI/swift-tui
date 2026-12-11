@@ -19,7 +19,9 @@ public struct ScheduledFrame: Equatable, Sendable {
   public var externalReasons: [String]
   public var triggeredDeadline: MonotonicInstant?
   public var nextDeadline: MonotonicInstant?
-  package var forceRootEvaluation: Bool
+  /// Why this frame must evaluate from the root, or `nil` when it can
+  /// evaluate from its dirty nodes.
+  package var rootEvaluationReason: RootEvaluationReason?
   package var animationSegments: [AnimationInvalidationSegment]
   /// Batch IDs whose every identity the segmented latest-wins coalescing
   /// displaced before this frame drained; the runtime parks their completions
@@ -48,7 +50,7 @@ public struct ScheduledFrame: Equatable, Sendable {
     self.externalReasons = externalReasons
     self.triggeredDeadline = triggeredDeadline
     self.nextDeadline = nextDeadline
-    self.forceRootEvaluation = false
+    self.rootEvaluationReason = nil
     self.animationSegments = []
     self.supersededAnimationBatchIDs = []
     self.intentRequestCount = 0
@@ -61,7 +63,7 @@ public struct ScheduledFrame: Equatable, Sendable {
     externalReasons: [String],
     triggeredDeadline: MonotonicInstant?,
     nextDeadline: MonotonicInstant?,
-    forceRootEvaluation: Bool = false,
+    rootEvaluationReason: RootEvaluationReason? = nil,
     animationSegments: [AnimationInvalidationSegment] = [],
     supersededAnimationBatchIDs: [AnimationBatchID] = [],
     intentRequestCount: Int = 0
@@ -72,7 +74,7 @@ public struct ScheduledFrame: Equatable, Sendable {
     self.externalReasons = externalReasons
     self.triggeredDeadline = triggeredDeadline
     self.nextDeadline = nextDeadline
-    self.forceRootEvaluation = forceRootEvaluation
+    self.rootEvaluationReason = rootEvaluationReason
     self.animationSegments = AnimationInvalidationSegments.normalized(animationSegments)
     self.supersededAnimationBatchIDs = supersededAnimationBatchIDs
     self.intentRequestCount = intentRequestCount

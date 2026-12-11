@@ -109,7 +109,7 @@ extension RunLoop {
       applyEnvironmentValues: true
     )
     context.animationSegments = animationSegments
-    context.forceRootEvaluation = scheduledFrame.forceRootEvaluation
+    context.rootEvaluationReason = scheduledFrame.rootEvaluationReason
     context.localPointerHandlerRegistry = localPointerHandlerRegistry
     context.localTerminationRegistry = localTerminationRegistry
     context.localGestureRegistry = localGestureRegistry

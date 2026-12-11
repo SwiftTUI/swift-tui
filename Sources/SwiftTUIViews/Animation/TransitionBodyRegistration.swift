@@ -285,7 +285,7 @@ extension ResolveContext {
     detached.propagated = registries
     detached.transaction = TransactionSnapshot(debugSignature: transaction.debugSignature)
     detached.invalidatedIdentities = []
-    detached.forceRootEvaluation = false
+    detached.rootEvaluationReason = nil
     detached.entityHosting = false
     detached.valueAnimationOrdinalCursor = 0
     // `animatableSiteOrdinalCursor` stays as the host resolved with it: an

@@ -159,7 +159,7 @@ struct HotReloadHostTests {
     }
     #expect(session.generation == 0)
     try session.replace(with: generation, proposal: .init(width: 30, height: 5))
-    renderer.forceRootEvaluation()
+    renderer.forceRootEvaluation(reason: .unattributed)
     context.invalidatedIdentities = [identity]
     let second = renderer.render(
       HotReloadHost(session: session), context: context,

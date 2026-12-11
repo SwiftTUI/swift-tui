@@ -61,6 +61,16 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   the committed frame, with the frame's transaction and semantic snapshot.
   `CommitEffectsBuilder` builds it. It is not a diff, and it does not reach a
   host.
+- **Root evaluation reason** — A `RootEvaluationReason` says why a frame must
+  evaluate the view graph from its root instead of from its dirty nodes. A
+  reason reaches a frame on one of two carriers. A `ScheduledFrame` carries the
+  reason of that one frame request in `rootEvaluationReason`, and the run loop
+  copies it to the root `ResolveContext`. `FrameResolveState` collects, in
+  `requestedRootEvaluationReasons`, the reasons that callers give to
+  `DefaultRenderer.forceRootEvaluation(reason:)`, and the next prepared frame
+  takes them. Frame diagnostics name the carrier: `context_force_root` for the
+  first, and `frame_state_force_root` with the requested reasons for the
+  second.
 
 ## Lifetimes & teardown
 

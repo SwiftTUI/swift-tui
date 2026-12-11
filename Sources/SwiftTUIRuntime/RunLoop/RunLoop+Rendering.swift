@@ -875,7 +875,7 @@ extension RunLoop {
     var suppressionScope = retainedReuseSuppressionScopeForFrame()
     if convergence.rerenderedForFocusSync {
       if convergence.scrollPositionChanged {
-        renderer.forceRootEvaluation(source: .focusSyncRerender)
+        renderer.forceRootEvaluation(reason: .focusSyncRerender)
       } else if convergence.focusedValuesChanged {
         suppressionScope.formUnionFocusPresentationMembers(
           renderer.focusedValuesDependentIdentities()

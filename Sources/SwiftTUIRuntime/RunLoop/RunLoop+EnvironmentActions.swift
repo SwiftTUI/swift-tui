@@ -222,7 +222,7 @@ extension RunLoop {
     // every visible cell. Forget both presentation baselines and force the
     // next frame through root evaluation before requesting the wake.
     previousPresentedRasterSurface = nil
-    renderer.forceRootEvaluation(source: .terminalHandoff)
+    renderer.forceRootEvaluation(reason: .terminalHandoff)
     scheduler.requestInvalidation(of: [rootIdentity])
   }
 

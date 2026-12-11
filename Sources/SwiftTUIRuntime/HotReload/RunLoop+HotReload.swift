@@ -28,7 +28,7 @@ extension RunLoop {
     hotReloadSession = session
     session.requestFrame = { [weak self] in
       guard let self else { return }
-      renderer.forceRootEvaluation()
+      renderer.forceRootEvaluation(reason: .unattributed)
       scheduler.requestInvalidation(of: [rootIdentity])
     }
   }

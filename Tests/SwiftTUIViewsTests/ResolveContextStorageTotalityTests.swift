@@ -96,7 +96,7 @@ struct ResolveContextStorageTotalityTests {
       "setter-maintained projection of invalidatedIdentities (the frame-input "
         + "refresh adopts the frame's prebuilt pair); comparing the source set subsumes it"
     ),
-    "forceRootEvaluation": equated(),
+    "rootEvaluationReason": equated(),
     "entityHosting": notEquated(
       "one-shot host marker (see the field doc); dropped at every structural "
         + "derivation and must never gate reuse",
