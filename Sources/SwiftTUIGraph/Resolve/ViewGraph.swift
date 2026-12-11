@@ -1941,7 +1941,7 @@ package final class ViewGraph {
       )
     )
     guard planning.droppedTargetlessNodeCount == 0 else {
-      // A target-less frontier node means the plan cannot cover all queued
+      // A target-less dirty node means the plan cannot cover all queued
       // dirty work — escalate to a full root evaluation instead of losing
       // the dropped node's re-evaluation (F160; the planner recorded the
       // probe signal at the drop site).

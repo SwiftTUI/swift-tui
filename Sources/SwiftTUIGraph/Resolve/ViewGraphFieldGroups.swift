@@ -92,8 +92,10 @@ extension ViewGraph {
     package var latestLifecycleEvents: [LifecycleEvent] = []
   }
 
-  /// The dirty frontier: what must be re-evaluated, and the state-mutation keys
-  /// driving it. `finalizeFrame` clears these once the frame commits.
+  /// The dirty rails: what must be re-evaluated, and the state-mutation keys
+  /// driving it. `finalizeFrame` clears these once the frame commits. The
+  /// frontier is not here: it is the set of evaluator targets that the planner
+  /// lifts from these rails (`DirtyEvaluationPlan`).
   package struct DirtyState {
     package var invalidationAncestry: InvalidationAncestry?
     package var invalidatedNodeIDs: Set<ViewNodeID> = []

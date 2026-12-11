@@ -31,3 +31,4 @@ snapshot	resolvedTree	member	internal	manual	G3
 applySnapshot	runFrame	member	internal	all	G3
 BodyChangeTracker.Snapshot	BodyChangeTracker.Storage	type	internal	all	G3
 debugBodyChanges.snapshot	debugBodyChanges.storage	member	internal	all	G3
+dirtyFrontierNodes	highestDirtyNodes	member	internal	all	G5

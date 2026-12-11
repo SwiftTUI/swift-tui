@@ -29,6 +29,14 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **runFrame(applying:)** — This `ViewGraph` function runs a whole frame that
   takes a given resolved tree as its result. Tests and snapshot hosting use it.
   Production resolve does not.
+- **Rail** — A rail is one of the two ledgers of dirty work in
+  `ViewGraph.DirtyState`: `invalidatedNodeIDs` and `graphLocalDirtyNodeIDs`.
+  The graph reconciles the rails before it plans a selective frame.
+- **Frontier** — The frontier is the set of the highest stitchable evaluator
+  targets that cover all queued graph-local dirty work. `DirtyEvaluationPlan`
+  holds it as `frontierNodeIDs` and `frontierIdentities`. The word names these
+  lifted targets only. The rails are not the frontier, and the highest dirty
+  nodes before the lift are not the frontier.
 
 ## Reconciliation & reuse
 
