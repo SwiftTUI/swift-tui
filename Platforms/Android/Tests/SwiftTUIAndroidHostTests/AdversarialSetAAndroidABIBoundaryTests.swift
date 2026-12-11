@@ -49,7 +49,7 @@
       #expect(host.surfaceSize == .init(width: 23, height: 11))
       #expect(host.rasterHost.surfaceSize == host.surfaceSize)
       #expect(host.cellPixelSize == .init(width: 9, height: 18))
-      #expect(host.rasterHost.graphicsCapabilities.cellPixelSize == host.cellPixelSize)
+      #expect(host.rasterHost.cellPixelSize == host.cellPixelSize)
       #expect(host.rasterHost.pointerInputCapabilities == originalPointers)
     }
 

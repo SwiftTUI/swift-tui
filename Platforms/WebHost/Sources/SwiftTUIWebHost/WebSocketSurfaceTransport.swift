@@ -48,7 +48,7 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
     var geometrySessionToken: UInt64 = 0
     var surfaceSize: CellSize
     var renderStyle: TerminalRenderStyle
-    var graphicsCapabilities: TerminalGraphicsCapabilities
+    var cellPixelSize: PixelSize?
     var pointerInputCapabilities: PointerInputCapabilities
     var encodingState: HostWireEncodingState
     var wireCapabilities: HostWireCapabilities
@@ -74,15 +74,6 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
   private let state: Mutex<State>
   private let pump: ByteSinkPump
 
-  package let capabilityProfile = TerminalCapabilityProfile(
-    glyphLevel: .unicode,
-    colorLevel: .trueColor,
-    emitsStyleEscapeSequences: false,
-    supportsHyperlinks: true,
-    supportsMouseReporting: true,
-    supportsSynchronizedOutput: false
-  )
-
   package init(
     surfaceSize: CellSize,
     sink: any WebHostByteSink,
@@ -94,7 +85,7 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
       State(
         surfaceSize: HostWireBudget.initialSize(surfaceSize),
         renderStyle: renderStyle,
-        graphicsCapabilities: .none,
+        cellPixelSize: nil,
         pointerInputCapabilities: .cellOnly,
         encodingState: HostWireCapabilities().negotiatedEncodingState(),
         wireCapabilities: HostWireCapabilities(),
@@ -150,7 +141,7 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
       state.paragraphSpacing = 0
       state.supportsScrollPanning = false
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
-        for: state.graphicsCapabilities.cellPixelSize, supportsScrollPanning: false)
+        for: state.cellPixelSize, supportsScrollPanning: false)
     }
   }
 
@@ -223,8 +214,8 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
     state.withLock(\.renderStyle.theme)
   }
 
-  package var graphicsCapabilities: TerminalGraphicsCapabilities {
-    state.withLock(\.graphicsCapabilities)
+  package var cellPixelSize: PixelSize? {
+    state.withLock(\.cellPixelSize)
   }
 
   package var pointerInputCapabilities: PointerInputCapabilities {
@@ -235,7 +226,7 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
     state.withLock { state in
       HostLayoutConfiguration(
         size: state.surfaceSize, appearance: state.renderStyle.appearance,
-        theme: state.renderStyle.theme, graphics: state.graphicsCapabilities,
+        theme: state.renderStyle.theme, cellPixelSize: state.cellPixelSize,
         pointer: state.pointerInputCapabilities,
         geometry: HostGeometryStamp(
           session: state.geometrySessionToken, revision: state.geometryRevision),
@@ -256,7 +247,7 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
       state.geometryRevision = request.revision
       state.paragraphSpacing = request.paragraphSpacing
       state.surfaceSize = request.size
-      state.graphicsCapabilities.cellPixelSize = request.cellPixelSize
+      state.cellPixelSize = request.cellPixelSize
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
         for: request.cellPixelSize, supportsScrollPanning: state.supportsScrollPanning
       )
@@ -272,7 +263,7 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
     state.withLock { state in
       guard state.geometryRevision == 0 else { return }
       state.surfaceSize = surfaceSize
-      state.graphicsCapabilities.cellPixelSize = cellPixelSize
+      state.cellPixelSize = cellPixelSize
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
         for: cellPixelSize,
         supportsScrollPanning: state.supportsScrollPanning
@@ -293,7 +284,7 @@ package final class WebSocketSurfaceTransport: LayoutConfigurationHost,
     state.withLock { state in
       state.supportsScrollPanning = supportsScrollPanning
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
-        for: state.graphicsCapabilities.cellPixelSize,
+        for: state.cellPixelSize,
         supportsScrollPanning: supportsScrollPanning
       )
     }

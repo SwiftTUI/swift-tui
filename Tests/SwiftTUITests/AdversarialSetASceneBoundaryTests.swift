@@ -387,7 +387,7 @@ struct AdversarialSetASceneBoundaryTests {
     shared.attachBrowser(browser, isConnected: { true })
     let layout = shared.captureHostLayoutConfiguration()
     #expect(layout.size == .init(width: 30, height: 12))
-    #expect(layout.graphics.cellPixelSize == terminal.pitch)
+    #expect(layout.cellPixelSize == terminal.pitch)
     #expect(layout.pointer == browser.pointer)
     #expect(shared.supportsUserExit)
   }

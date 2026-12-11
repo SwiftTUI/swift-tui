@@ -39,7 +39,7 @@ struct AdversarialSetCRootEnvironmentTests {
     defer { loop.lifecycleCoordinator.shutdown() }
     try #require(host.frame.contains("metrics estimated"), "\(host.frame)")
     host.configuration = SetCRootEnvironment.configuration(
-      graphics: TerminalGraphicsCapabilities(cellPixelSize: PixelSize(width: 8, height: 16)))
+      cellPixelSize: PixelSize(width: 8, height: 16))
     try SetCRootEnvironment.wake(loop)
     #expect(host.frame.contains("metrics reported"), "\(host.frame)")
   }
@@ -131,7 +131,7 @@ private final class SetCHostSurface: TerminalHost, LayoutConfigurationHost {
   var surfaceSize: CellSize { configuration.size }
   var appearance: TerminalAppearance { configuration.appearance }
   var theme: Theme? { configuration.theme }
-  var graphicsCapabilities: TerminalGraphicsCapabilities { configuration.graphics }
+  var cellPixelSize: PixelSize? { configuration.cellPixelSize }
   var pointerInputCapabilities: PointerInputCapabilities { configuration.pointer }
 
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration { configuration }
@@ -159,13 +159,14 @@ private enum SetCRootEnvironment {
   static func configuration(
     size: CellSize = CellSize(width: 40, height: 6),
     theme: Theme? = nil,
-    graphics: TerminalGraphicsCapabilities = .none,
+    cellPixelSize: PixelSize? = nil,
     pointer: PointerInputCapabilities = .cellOnly,
     accessibility: AccessibilityPreferences = .init(),
     paragraphSpacing: Int = 0
   ) -> HostLayoutConfiguration {
     HostLayoutConfiguration(
-      size: size, appearance: .fallback, theme: theme, graphics: graphics, pointer: pointer,
+      size: size, appearance: .fallback, theme: theme, cellPixelSize: cellPixelSize,
+      pointer: pointer,
       accessibilityPreferences: accessibility, paragraphSpacing: paragraphSpacing)
   }
 

@@ -9,7 +9,7 @@ public enum NativeRasterHostFrameDelivery: Sendable {
 
 /// The frame sink of a retained native host: it receives raster and semantic frames.
 public final class NativeRasterHost:
-  HostMetricsProvider, RasterHost,
+  LayoutConfigurationHost, RasterHost,
   ClipboardWritingHost, ClipboardReadingHost, Sendable
 {
   /// Production hosts consume frames through `onFrame`; the retained frame
@@ -30,8 +30,6 @@ public final class NativeRasterHost:
   @MainActor private var clipboardReader: (@MainActor @Sendable () -> String?)?
   @MainActor private var linkOpener: (@MainActor @Sendable (LinkDestination) -> Bool)?
 
-  public let capabilityProfile: TerminalCapabilityProfile
-
   public var surfaceSize: CellSize {
     state.withLock(\.surfaceSize)
   }
@@ -44,19 +42,28 @@ public final class NativeRasterHost:
     state.withLock(\.renderStyle.theme)
   }
 
-  public var graphicsCapabilities: TerminalGraphicsCapabilities {
-    state.withLock(\.graphicsCapabilities)
+  public var cellPixelSize: PixelSize? {
+    state.withLock(\.cellPixelSize)
   }
 
   public var pointerInputCapabilities: PointerInputCapabilities {
     state.withLock(\.pointerInputCapabilities)
   }
 
+  package func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
+    state.withLock { state in
+      HostLayoutConfiguration(
+        size: state.surfaceSize, appearance: state.renderStyle.appearance,
+        theme: state.renderStyle.theme, cellPixelSize: state.cellPixelSize,
+        pointer: state.pointerInputCapabilities
+      )
+    }
+  }
+
   public convenience init(
     surfaceSize: CellSize,
     appearance: TerminalAppearance,
     theme: Theme? = nil,
-    capabilityProfile: TerminalCapabilityProfile = .trueColor,
     onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
     onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
   ) {
@@ -64,7 +71,6 @@ public final class NativeRasterHost:
       surfaceSize: surfaceSize,
       appearance: appearance,
       theme: theme,
-      capabilityProfile: capabilityProfile,
       frameDelivery: .asynchronousMainActor,
       onFrame: onFrame,
       onClipboardWrite: onClipboardWrite
@@ -76,7 +82,6 @@ public final class NativeRasterHost:
     surfaceSize: CellSize,
     appearance: TerminalAppearance,
     theme: Theme? = nil,
-    capabilityProfile: TerminalCapabilityProfile = .trueColor,
     frameDelivery: NativeRasterHostFrameDelivery,
     onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
     onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
@@ -85,7 +90,6 @@ public final class NativeRasterHost:
       surfaceSize: surfaceSize,
       appearance: appearance,
       theme: theme,
-      capabilityProfile: capabilityProfile,
       frameDelivery: frameDelivery,
       frameHistoryLimit: Self.defaultFrameHistoryLimit,
       onFrame: onFrame,
@@ -102,14 +106,12 @@ public final class NativeRasterHost:
     surfaceSize: CellSize,
     appearance: TerminalAppearance,
     theme: Theme? = nil,
-    capabilityProfile: TerminalCapabilityProfile = .trueColor,
     frameDelivery: NativeRasterHostFrameDelivery,
     frameHistoryLimit: Int,
     onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
     onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
   ) {
     self.frameHistoryLimit = max(1, frameHistoryLimit)
-    self.capabilityProfile = capabilityProfile
     switch frameDelivery {
     case .asynchronousMainActor:
       frameHandler = { frame in
@@ -137,7 +139,7 @@ public final class NativeRasterHost:
           appearance: appearance,
           theme: theme
         ),
-        graphicsCapabilities: .none,
+        cellPixelSize: nil,
         pointerInputCapabilities: .cellOnly,
         nextFrameSequence: 0
       )
@@ -181,7 +183,7 @@ public final class NativeRasterHost:
     pointerInputCapabilities: PointerInputCapabilities
   ) {
     state.withLock { state in
-      state.graphicsCapabilities.cellPixelSize = cellPixelSize
+      state.cellPixelSize = cellPixelSize
       state.pointerInputCapabilities = pointerInputCapabilities
     }
   }

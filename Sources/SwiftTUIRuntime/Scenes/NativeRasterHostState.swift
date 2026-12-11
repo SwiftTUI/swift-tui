@@ -13,7 +13,7 @@ package struct HostedFrameSequenceWaiter: Sendable {
 package struct NativeRasterHostState: Sendable {
   var surfaceSize: CellSize
   var renderStyle: TerminalRenderStyle
-  var graphicsCapabilities: TerminalGraphicsCapabilities
+  var cellPixelSize: PixelSize?
   var pointerInputCapabilities: PointerInputCapabilities
   var nextFrameSequence: SemanticFrameSequence
   var frames: [SemanticFrame] = []

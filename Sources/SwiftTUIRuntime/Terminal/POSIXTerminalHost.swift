@@ -90,8 +90,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
 
     package func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
       .init(
-        size: surfaceSize, appearance: appearance, theme: theme, graphics: graphicsCapabilities,
-        pointer: pointerInputCapabilities, accessibilityPreferences: accessibilityPreferences)
+        size: surfaceSize, appearance: appearance, theme: theme,
+        cellPixelSize: cellPixelSize, pointer: pointerInputCapabilities,
+        accessibilityPreferences: accessibilityPreferences)
     }
 
     let mouseInputResolution: TerminalMouseInputResolution

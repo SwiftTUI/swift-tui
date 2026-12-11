@@ -539,12 +539,10 @@ private final class SetBGeometrySurface: LayoutConfigurationHost,
   var size = CellSize(width: 24, height: 6)
   private(set) var frames: [SemanticFrame] = []
   var surfaceSize: CellSize { size }
-  let appearance: TerminalAppearance = .fallback
-  let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
 
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
     .init(
-      size: size, appearance: appearance, theme: nil, graphics: .none, pointer: .cellOnly,
+      size: size, appearance: .fallback, theme: nil, cellPixelSize: nil, pointer: .cellOnly,
       geometry: .init(session: session, revision: .init(rawValue: revision))
     )
   }

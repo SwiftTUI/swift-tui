@@ -516,8 +516,6 @@ private final class SetBSharedTerminal: TerminalHost {
 
 private final class SetBCompanionSurface: SemanticFrameHost {
   let surfaceSize = CellSize(width: 30, height: 3)
-  let capabilityProfile = TerminalCapabilityProfile.trueColor
-  let appearance = TerminalAppearance.fallback
   let fails: Bool
   private(set) var presented: [SemanticFrameSequence] = []
 

@@ -478,8 +478,6 @@ private struct SetAAnnouncementFixture: View {
 
 private final class SetAAnnouncementSurface: SemanticFrameHost {
   let surfaceSize = CellSize(width: 50, height: 10)
-  let capabilityProfile = TerminalCapabilityProfile.previewUnicode
-  let appearance = TerminalAppearance.fallback
   let hostFrameOptions: HostFrameOptions = [.accessibilityAnnouncements]
   var frames: [SemanticFrame] = []
 

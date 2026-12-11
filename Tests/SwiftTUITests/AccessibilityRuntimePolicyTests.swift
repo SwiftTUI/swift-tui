@@ -605,7 +605,7 @@ struct AccessibilityRuntimePolicyTests {
     let surface = SemanticFrameDispatchHost()
     let rootIdentity = testIdentity("SemanticFrameDispatchRoot")
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
-    let runLoop = semanticHostFrameDispatchRunLoop(
+    let runLoop = semanticFrameDispatchRunLoop(
       rootIdentity: rootIdentity,
       surface: surface,
       focusTracker: focusTracker
@@ -690,7 +690,7 @@ struct AccessibilityRuntimePolicyTests {
 }
 
 @MainActor
-private func semanticHostFrameDispatchRunLoop(
+private func semanticFrameDispatchRunLoop(
   rootIdentity: Identity,
   surface: SemanticFrameDispatchHost,
   focusTracker: FocusTracker
@@ -863,8 +863,6 @@ private final class SemanticOnlyHostFrameSurface:
   HostMetricsProvider, SemanticFrameHost
 {
   let surfaceSize = CellSize(width: 24, height: 6)
-  let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
-  let appearance: TerminalAppearance = .fallback
   let hostFrameOptions: HostFrameOptions = .standard
   private(set) var frames: [SemanticFrame] = []
 
@@ -1065,7 +1063,7 @@ struct AccessibilityActionRuntimeTests {
     let surface = SemanticFrameDispatchHost()
     let root = testIdentity("SemanticFrameDispatchRoot")
     let focus = FocusTracker(invalidationIdentities: [root])
-    let loop = semanticHostFrameDispatchRunLoop(
+    let loop = semanticFrameDispatchRunLoop(
       rootIdentity: root, surface: surface, focusTracker: focus)
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])

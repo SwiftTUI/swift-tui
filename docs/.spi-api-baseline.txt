@@ -79,8 +79,8 @@ SwiftTUIRuntime.LifetimeAnchorCounterSnapshot
 SwiftTUIRuntime.LifetimeAnchorCounterSnapshot.nodesWalked
 SwiftTUIRuntime.LifetimeAnchorCounterSnapshot.replaceCalls
 SwiftTUIRuntime.LifetimeAnchorCounterSnapshot.replaceNoops
-SwiftTUIRuntime.NativeRasterHost.init(surfaceSize:appearance:theme:capabilityProfile:frameDelivery:frameHistoryLimit:onFrame:onClipboardWrite:)
-SwiftTUIRuntime.NativeRasterHost.init(surfaceSize:appearance:theme:capabilityProfile:frameDelivery:onFrame:onClipboardWrite:)
+SwiftTUIRuntime.NativeRasterHost.init(surfaceSize:appearance:theme:frameDelivery:frameHistoryLimit:onFrame:onClipboardWrite:)
+SwiftTUIRuntime.NativeRasterHost.init(surfaceSize:appearance:theme:frameDelivery:onFrame:onClipboardWrite:)
 SwiftTUIRuntime.NativeRasterHost.setClipboardReader(_:)
 SwiftTUIRuntime.NativeRasterHost.waitForFrame(matching:)
 SwiftTUIRuntime.NativeRasterHost.waitForFrames(matching:)

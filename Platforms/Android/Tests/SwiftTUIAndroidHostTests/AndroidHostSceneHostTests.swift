@@ -28,7 +28,7 @@
     #expect(host.surfaceSize == CellSize(width: 120, height: 40))
     #expect(host.cellPixelSize == PixelSize(width: 9, height: 18))
     #expect(host.rasterHost.surfaceSize == CellSize(width: 120, height: 40))
-    #expect(host.rasterHost.graphicsCapabilities.cellPixelSize == PixelSize(width: 9, height: 18))
+    #expect(host.rasterHost.cellPixelSize == PixelSize(width: 9, height: 18))
     #expect(host.rasterHost.pointerInputCapabilities.supportsSubCellLocation)
     #expect(host.rasterHost.pointerInputCapabilities.supportsHover)
     #expect(host.rasterHost.pointerInputCapabilities.supportsPreciseScroll)

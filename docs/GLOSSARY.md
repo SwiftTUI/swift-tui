@@ -456,12 +456,15 @@ The graph's frame ID is a different number again; see **Frame ID**.
   related to the noun: the run loop *presents* a frame to the host, and a
   *present* is one such call.
 - **Host roles** — Each `…Host` protocol is one role. Every host is a
-  `HostMetricsProvider`. `RasterHost` takes raster surfaces,
+  `HostMetricsProvider`: it states its size, its theme, its cell pixel size
+  and its pointer. `RasterHost` takes raster surfaces,
   `SemanticFrameHost` takes a `SemanticFrame`, and `TerminalCommandHost`
-  takes terminal commands. `TerminalHost` joins the roles of a terminal.
-  `POSIXTerminalHost` is the terminal host on macOS and Linux, and
-  `NativeRasterHost` is the frame sink of a native view. `SceneHostKind` says
-  which kind of host owns a scene session.
+  takes terminal commands. `TerminalHost` joins the roles of a terminal. Only
+  this role states a capability profile, the terminal's own colours and the
+  graphics protocols. A web or a native host gives its colours in its
+  `HostLayoutConfiguration`. `POSIXTerminalHost` is the terminal host on
+  macOS and Linux, and `NativeRasterHost` is the frame sink of a native view.
+  `SceneHostKind` says which kind of host owns a scene session.
 - **Terminal output** — What a terminal host writes for a frame.
   `TerminalOutputPlan` is the plan of the bytes, `TerminalOutputWriter` writes
   them off the main thread, and `HostOutputMetrics` says what was written.

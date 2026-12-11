@@ -303,10 +303,6 @@ import SwiftTUIViews
     resources: SceneSessionResources,
     @ViewBuilder content: @escaping @MainActor () -> Root
   ) -> RunLoop<SceneSessionState, WindowHostView<Root>> {
-    var environmentValues = EnvironmentValues()
-    environmentValues.terminalAppearance = resources.host.appearance
-    environmentValues.theme = resources.host.theme
-
     let environmentSnapshot = EnvironmentSnapshot(
       values: resources.environmentValues
     )
@@ -321,7 +317,6 @@ import SwiftTUIViews
       focusTracker: focusTracker,
       focusPresentationHandler: resources.focusPresentationHandler,
       environment: environmentSnapshot,
-      environmentValues: environmentValues,
       runtimeConfiguration: resources.runtimeConfiguration,
       exitKeyBindings: configuration.exitKeyBindings,
       viewBuilder: ScopedMapper { _ in

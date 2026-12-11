@@ -2983,10 +2983,8 @@ SwiftTUIRuntime.HostLengthSize.height
 SwiftTUIRuntime.HostLengthSize.init(width:height:)
 SwiftTUIRuntime.HostLengthSize.width
 SwiftTUIRuntime.HostMetricsProvider
-SwiftTUIRuntime.HostMetricsProvider.appearance
-SwiftTUIRuntime.HostMetricsProvider.capabilityProfile
-SwiftTUIRuntime.HostMetricsProvider.graphicsCapabilities
-SwiftTUIRuntime.HostMetricsProvider.graphicsCapabilities
+SwiftTUIRuntime.HostMetricsProvider.cellPixelSize
+SwiftTUIRuntime.HostMetricsProvider.cellPixelSize
 SwiftTUIRuntime.HostMetricsProvider.pointerInputCapabilities
 SwiftTUIRuntime.HostMetricsProvider.pointerInputCapabilities
 SwiftTUIRuntime.HostMetricsProvider.supportsUserExit
@@ -3104,9 +3102,8 @@ SwiftTUIRuntime.MouseEvent.modifiers
 SwiftTUIRuntime.MouseEvent.timestamp
 SwiftTUIRuntime.NativeRasterHost
 SwiftTUIRuntime.NativeRasterHost.appearance
-SwiftTUIRuntime.NativeRasterHost.capabilityProfile
-SwiftTUIRuntime.NativeRasterHost.graphicsCapabilities
-SwiftTUIRuntime.NativeRasterHost.init(surfaceSize:appearance:theme:capabilityProfile:onFrame:onClipboardWrite:)
+SwiftTUIRuntime.NativeRasterHost.cellPixelSize
+SwiftTUIRuntime.NativeRasterHost.init(surfaceSize:appearance:theme:onFrame:onClipboardWrite:)
 SwiftTUIRuntime.NativeRasterHost.pointerInputCapabilities
 SwiftTUIRuntime.NativeRasterHost.present(_:)
 SwiftTUIRuntime.NativeRasterHost.surfaceSize
@@ -3341,6 +3338,10 @@ SwiftTUIRuntime.TerminalGraphicsCapabilities.supportedProtocols
 SwiftTUIRuntime.TerminalGraphicsCapabilities.supportsKitty
 SwiftTUIRuntime.TerminalGraphicsCapabilities.supportsSixel
 SwiftTUIRuntime.TerminalHost
+SwiftTUIRuntime.TerminalHost.appearance
+SwiftTUIRuntime.TerminalHost.capabilityProfile
+SwiftTUIRuntime.TerminalHost.cellPixelSize
+SwiftTUIRuntime.TerminalHost.graphicsCapabilities
 SwiftTUIRuntime.TerminalHost.graphicsCapabilities
 SwiftTUIRuntime.TerminalHost.pointerInputCapabilities
 SwiftTUIRuntime.TerminalHost.present(_:)

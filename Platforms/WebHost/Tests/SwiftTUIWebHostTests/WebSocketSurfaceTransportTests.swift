@@ -37,7 +37,7 @@ struct WebSocketSurfaceTransportTests {
     #expect(host.updateGeometry(first, connectionToken: 1))
     let captured = host.captureHostLayoutConfiguration()
     #expect(captured.size == first.size)
-    #expect(captured.graphics.cellPixelSize == first.cellPixelSize)
+    #expect(captured.cellPixelSize == first.cellPixelSize)
     #expect(!host.updateGeometry(first, connectionToken: 1))
     let second = try #require(
       HostGeometryRequest(
@@ -278,7 +278,7 @@ struct WebSocketSurfaceTransportTests {
   }
 
   @Test("semantic frame present emits a v2 web-surface frame with accessibilityTree")
-  func semanticHostFramePresentEmitsV2FrameWithAccessibilityTree() async throws {
+  func semanticFramePresentEmitsV2FrameWithAccessibilityTree() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketSurfaceTransport(
       surfaceSize: .init(width: 2, height: 1),
@@ -507,7 +507,7 @@ struct WebSocketSurfaceTransportTests {
   }
 
   @Test("semantic frame present emits damage and partial repaint metrics")
-  func semanticHostFramePresentEmitsDamageAndPartialMetrics() async throws {
+  func semanticFramePresentEmitsDamageAndPartialMetrics() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketSurfaceTransport(
       surfaceSize: .init(width: 2, height: 2),

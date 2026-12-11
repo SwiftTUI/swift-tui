@@ -137,7 +137,7 @@ struct CellPixelMetricsRefreshTests {
 
   @Test("NativeRasterHost reflects updated cellPixelSize")
   @MainActor
-  func hostedRasterSurfaceUpdateCellPixelSize() {
+  func nativeRasterHostUpdatesCellPixelSize() {
     let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
@@ -149,12 +149,12 @@ struct CellPixelMetricsRefreshTests {
       pointerInputCapabilities: surface.pointerInputCapabilities
     )
 
-    #expect(surface.graphicsCapabilities.cellPixelSize == PixelSize(width: 12, height: 24))
+    #expect(surface.cellPixelSize == PixelSize(width: 12, height: 24))
   }
 
   @Test("NativeRasterHost clears cell pixel size on nil update")
   @MainActor
-  func hostedRasterSurfaceClearsCellPixelSize() {
+  func nativeRasterHostClearsCellPixelSize() {
     let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
@@ -170,12 +170,12 @@ struct CellPixelMetricsRefreshTests {
       pointerInputCapabilities: surface.pointerInputCapabilities
     )
 
-    #expect(surface.graphicsCapabilities.cellPixelSize == nil)
+    #expect(surface.cellPixelSize == nil)
   }
 
   @Test("NativeRasterHost carries pointer capabilities beside cellPixelSize")
   @MainActor
-  func hostedRasterSurfaceUpdatesPointerCapabilities() {
+  func nativeRasterHostUpdatesPointerCapabilities() {
     let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
@@ -194,7 +194,7 @@ struct CellPixelMetricsRefreshTests {
       pointerInputCapabilities: capabilities
     )
 
-    #expect(surface.graphicsCapabilities.cellPixelSize == PixelSize(width: 12, height: 24))
+    #expect(surface.cellPixelSize == PixelSize(width: 12, height: 24))
     #expect(surface.pointerInputCapabilities == capabilities)
   }
 

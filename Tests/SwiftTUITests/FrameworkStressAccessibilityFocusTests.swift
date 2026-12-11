@@ -1395,8 +1395,6 @@ private struct StressAF025Fixture: View {
 
 private final class StressAF025Surface: SemanticFrameHost {
   let surfaceSize = CellSize(width: 48, height: 7)
-  let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
-  let appearance: TerminalAppearance = .fallback
   var hostFrameOptions: HostFrameOptions = []
   private(set) var frames: [SemanticFrame] = []
 

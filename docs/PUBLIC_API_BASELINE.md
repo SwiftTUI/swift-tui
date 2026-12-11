@@ -19,7 +19,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | Module | Top-level | All public |
 |---|---:|---:|
 | `SwiftTUI` | 1 | 3 |
-| `SwiftTUIRuntime` | 60 | 537 |
+| `SwiftTUIRuntime` | 60 | 538 |
 | `SwiftTUIProfiling` | 9 | 52 |
 | `SwiftTUIViews` | 431 | 2662 |
 | `SwiftTUIAnimatedImage` | 5 | 36 |
@@ -65,7 +65,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `HostedSurfaceSizeNegotiator` — struct — 9 members
 - `HostFrameOptions` — struct — 8 members
 - `HostLengthSize` — struct — 3 members
-- `HostMetricsProvider` — protocol — 11 members
+- `HostMetricsProvider` — protocol — 9 members
 - `HostOutputMetrics` — struct — 24 members
 - `HotReloadExport` — enum — 1 member
 - `InProcessSignalReader` — class — 6 members
@@ -76,7 +76,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `KeyParser` — struct — 2 members
 - `MouseButton` — enum — 3 members
 - `MouseEvent` — struct — 15 members
-- `NativeRasterHost` — class — 14 members
+- `NativeRasterHost` — class — 13 members
 - `Never` — extension — 2 members
 - `PasteEvent` — struct — 2 members
 - `POSIXTerminalHost` — class — 16 members
@@ -100,7 +100,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `TerminalCommandHost` — protocol — 7 members
 - `TerminalControlMessage` — enum — 2 members
 - `TerminalGraphicsCapabilities` — struct — 13 members
-- `TerminalHost` — protocol — 6 members
+- `TerminalHost` — protocol — 10 members
 - `TerminalHostError` — enum — 8 members
 - `TerminalInputParser` — struct — 3 members
 - `TerminalInputReading` — protocol — 1 member

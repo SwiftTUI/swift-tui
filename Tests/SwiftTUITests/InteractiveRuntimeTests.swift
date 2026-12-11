@@ -4820,7 +4820,7 @@ private final class RecordingTerminalHost: TerminalHost, LayoutConfigurationHost
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
     .init(
       size: surfaceSize, appearance: appearance, theme: theme,
-      graphics: graphicsCapabilities, pointer: pointerInputCapabilities,
+      cellPixelSize: cellPixelSize, pointer: pointerInputCapabilities,
       accessibilityPreferences: accessibilityPreferences)
   }
 

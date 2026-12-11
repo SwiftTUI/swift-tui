@@ -435,8 +435,6 @@ enum SceneRuntimeError: Error, Equatable, Sendable, CustomStringConvertible {
 #if os(Windows)
   private final class DetachedCompanionHost: HostMetricsProvider {
     let surfaceSize = CellSize(width: 80, height: 24)
-    let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
-    let appearance: TerminalAppearance = .fallback
     let supportsUserExit = false
   }
   private final class DetachedCompanionInput: TerminalInputReading {

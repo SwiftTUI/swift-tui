@@ -418,12 +418,10 @@ private final class GeometryTestSurface: LayoutConfigurationHost,
   var pitch = PixelSize(width: 9, height: 21)
   var frames: [SemanticFrame] = []
   var surfaceSize: CellSize { size }
-  let appearance: TerminalAppearance = .fallback
-  let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
     .init(
-      size: size, appearance: appearance, theme: nil,
-      graphics: .init(cellPixelSize: pitch), pointer: .cellOnly,
+      size: size, appearance: .fallback, theme: nil,
+      cellPixelSize: pitch, pointer: .cellOnly,
       geometry: .init(session: session, revision: .init(rawValue: revision)),
       reduceMotion: reduceMotion,
       accessibilityPreferences: preferences, paragraphSpacing: paragraphSpacing)

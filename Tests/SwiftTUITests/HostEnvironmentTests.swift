@@ -8,9 +8,9 @@ import Testing
 /// What a view learns about each kind of host: the colours, the theme, the cell
 /// pixel size and the pointer input.
 ///
-/// A terminal host has a colour profile and graphics protocols. A native or a web
-/// host has neither, but its colours, its cell size and its pointer reach the
-/// view the same way.
+/// Only a terminal host has a colour profile and graphics protocols. The colours,
+/// the cell size and the pointer of a native or a web host reach the view through
+/// its layout configuration.
 @MainActor
 @Suite struct HostEnvironmentTests {
   private nonisolated static let paper = TerminalAppearance(
@@ -263,17 +263,16 @@ private final class StatedTerminal: TerminalHost {
 }
 
 /// A native raster host in the role that a browser transport has.
-private final class BrowserStandIn: SemanticFrameHost {
+private final class BrowserStandIn: SemanticFrameHost, LayoutConfigurationHost {
   private let host: NativeRasterHost
 
   init(_ host: NativeRasterHost) { self.host = host }
 
   var surfaceSize: CellSize { host.surfaceSize }
-  var capabilityProfile: TerminalCapabilityProfile { host.capabilityProfile }
-  var appearance: TerminalAppearance { host.appearance }
-  var theme: Theme? { host.theme }
-  var graphicsCapabilities: TerminalGraphicsCapabilities { host.graphicsCapabilities }
-  var pointerInputCapabilities: PointerInputCapabilities { host.pointerInputCapabilities }
+
+  func captureHostLayoutConfiguration() -> HostLayoutConfiguration {
+    host.captureHostLayoutConfiguration()
+  }
 
   func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     .rasterHostMetrics(for: frame.raster, damage: frame.rasterDamage)
@@ -282,8 +281,6 @@ private final class BrowserStandIn: SemanticFrameHost {
 
 private final class SizeOnlyHost: SemanticFrameHost {
   let surfaceSize = CellSize(width: 12, height: 2)
-  let capabilityProfile = TerminalCapabilityProfile.trueColor
-  let appearance = TerminalAppearance.fallback
 
   func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     .rasterHostMetrics(for: frame.raster, damage: frame.rasterDamage)

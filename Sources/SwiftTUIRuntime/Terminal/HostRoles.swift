@@ -148,14 +148,14 @@ public struct HostOutputMetrics: Equatable, Sendable {
 /// Provides the metrics needed to resolve and lay out frames.
 ///
 /// Metrics providers can be terminal devices, web transports, native raster
-/// hosts, or pure semantic-frame consumers. This role intentionally excludes
-/// terminal session and byte-writing obligations.
+/// hosts, or pure semantic-frame consumers. This role asks only what each of
+/// them can answer. The questions that only a terminal can answer are in
+/// ``TerminalHost``.
 public protocol HostMetricsProvider: AnyObject {
   var surfaceSize: CellSize { get }
-  var capabilityProfile: TerminalCapabilityProfile { get }
-  var appearance: TerminalAppearance { get }
   var theme: Theme? { get }
-  var graphicsCapabilities: TerminalGraphicsCapabilities { get }
+  /// The size of one cell in pixels, or `nil` when the host does not know it.
+  var cellPixelSize: PixelSize? { get }
   var pointerInputCapabilities: PointerInputCapabilities { get }
   /// Whether a configured exit key may end this host's interactive session.
   /// Retained browser and native hosts keep running and report a runtime error instead.
@@ -191,7 +191,14 @@ public protocol RasterHost: AnyObject {
 public protocol TerminalHost:
   HostMetricsProvider, TerminalCommandHost,
   RasterHost
-{}
+{
+  /// The glyphs, the colours and the escape sequences that the terminal takes.
+  var capabilityProfile: TerminalCapabilityProfile { get }
+  /// The colours that the terminal has before the app writes to it.
+  var appearance: TerminalAppearance { get }
+  /// The graphics protocols of the terminal and its limits for images.
+  var graphicsCapabilities: TerminalGraphicsCapabilities { get }
+}
 
 package protocol DamageAwareHost: RasterHost {
   @discardableResult
@@ -332,8 +339,8 @@ extension HostMetricsProvider {
     nil
   }
 
-  public var graphicsCapabilities: TerminalGraphicsCapabilities {
-    .none
+  public var cellPixelSize: PixelSize? {
+    nil
   }
 
   public var pointerInputCapabilities: PointerInputCapabilities {
@@ -356,6 +363,10 @@ extension TerminalHost {
 
   public var graphicsCapabilities: TerminalGraphicsCapabilities {
     .none
+  }
+
+  public var cellPixelSize: PixelSize? {
+    graphicsCapabilities.cellPixelSize
   }
 
   public var pointerInputCapabilities: PointerInputCapabilities {

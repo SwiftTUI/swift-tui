@@ -237,7 +237,7 @@ struct PipelineContractTests {
   }
 
   @Test("semantic frames keep contiguous sequence and current frame payload")
-  func semanticHostFramesKeepContiguousSequenceAndCurrentPayload() throws {
+  func semanticFramesKeepContiguousSequenceAndCurrentPayload() throws {
     let rootIdentity = testIdentity("PipelineContractSemanticHostRoot")
     let surface = PipelineContractSemanticSurface()
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])

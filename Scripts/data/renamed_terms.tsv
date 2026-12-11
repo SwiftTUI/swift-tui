@@ -434,3 +434,7 @@ Sources/SwiftTUIRuntime/Rendering/FrameTailPresentationDamage.swift	Sources/Swif
 Sources/SwiftTUIRuntime/Rendering/FrameTailPresentationDamage+Translation.swift	Sources/SwiftTUIRuntime/Rendering/RasterReuseHintResolver+Translation.swift	file	internal	all	F8
 Tests/SwiftTUITests/FrameTailPresentationDamageProducerTests.swift	Tests/SwiftTUITests/RasterReuseHintProducerTests.swift	file	internal	all	F8
 Tests/SwiftTUITests/FrameTailPresentationDamageReachabilityTests.swift	Tests/SwiftTUITests/RasterReuseHintReachabilityTests.swift	file	internal	all	F8
+surface	host	member	public	manual	H6
+surface	rasterHost	member	internal	manual	H6
+latestSemanticHostFrameSequence	latestSemanticFrameSequence	member	internal	all	H6
+latestPresentationDamage	latestHostDamage	member	internal	all	F8

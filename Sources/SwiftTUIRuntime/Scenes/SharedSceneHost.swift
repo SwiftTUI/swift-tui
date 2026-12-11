@@ -56,16 +56,8 @@ package final class SharedSceneHost: LayoutConfigurationHost,
   }
 
   package var surfaceSize: CellSize { captureHostLayoutConfiguration().size }
-  package var capabilityProfile: TerminalCapabilityProfile {
-    terminalIsAttached
-      ? terminal.capabilityProfile
-      : (browserIsConnected() ? browser?.capabilityProfile : nil) ?? terminal.capabilityProfile
-  }
-  package var appearance: TerminalAppearance { captureHostLayoutConfiguration().appearance }
   package var theme: Theme? { captureHostLayoutConfiguration().theme }
-  package var graphicsCapabilities: TerminalGraphicsCapabilities {
-    captureHostLayoutConfiguration().graphics
-  }
+  package var cellPixelSize: PixelSize? { captureHostLayoutConfiguration().cellPixelSize }
   package var pointerInputCapabilities: PointerInputCapabilities {
     captureHostLayoutConfiguration().pointer
   }
@@ -99,7 +91,7 @@ package final class SharedSceneHost: LayoutConfigurationHost,
     }
     return .init(
       size: size, appearance: shown.appearance, theme: shown.theme,
-      graphics: terminalIsAttached ? local.graphics : shown.graphics,
+      cellPixelSize: terminalIsAttached ? local.cellPixelSize : shown.cellPixelSize,
       pointer: shown.pointer, geometry: geometry,
       reduceMotion: shown.reduceMotion,
       accessibilityPreferences: shown.accessibilityPreferences

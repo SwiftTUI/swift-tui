@@ -31,12 +31,8 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
   }
 
   package var surfaceSize: CellSize { terminal.surfaceSize }
-  package var capabilityProfile: TerminalCapabilityProfile { terminal.capabilityProfile }
-  package var appearance: TerminalAppearance { terminal.appearance }
   package var theme: Theme? { terminal.theme }
-  package var graphicsCapabilities: TerminalGraphicsCapabilities {
-    isReading ? .none : terminal.graphicsCapabilities
-  }
+  package var cellPixelSize: PixelSize? { terminal.cellPixelSize }
   package var pointerInputCapabilities: PointerInputCapabilities {
     terminal.pointerInputCapabilities
   }

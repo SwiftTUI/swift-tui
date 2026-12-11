@@ -82,7 +82,7 @@ package struct HostLayoutConfiguration: Sendable {
   package let size: CellSize
   package let appearance: TerminalAppearance
   package let theme: Theme?
-  package let graphics: TerminalGraphicsCapabilities
+  package let cellPixelSize: PixelSize?
   package let pointer: PointerInputCapabilities
   package let geometry: HostGeometryStamp?
   package let reduceMotion: Bool?
@@ -93,7 +93,7 @@ package struct HostLayoutConfiguration: Sendable {
     size: CellSize,
     appearance: TerminalAppearance,
     theme: Theme?,
-    graphics: TerminalGraphicsCapabilities,
+    cellPixelSize: PixelSize?,
     pointer: PointerInputCapabilities,
     geometry: HostGeometryStamp? = nil,
     reduceMotion: Bool? = nil,
@@ -103,7 +103,7 @@ package struct HostLayoutConfiguration: Sendable {
     self.size = size
     self.appearance = appearance
     self.theme = theme
-    self.graphics = graphics
+    self.cellPixelSize = cellPixelSize
     self.pointer = pointer
     self.geometry = geometry
     self.reduceMotion = reduceMotion
@@ -112,8 +112,9 @@ package struct HostLayoutConfiguration: Sendable {
   }
 }
 
-/// Web transports implement the capture under their configuration lock. Other
-/// hosts retain the existing metrics-provider contract.
+/// A host that gives its whole layout configuration in one capture. A host with
+/// a configuration lock takes the capture under it, so the values belong
+/// together. This is also how a host that is not a terminal states its colours.
 package protocol LayoutConfigurationHost: HostMetricsProvider {
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration
 }
@@ -124,8 +125,9 @@ extension HostMetricsProvider {
       return host.captureHostLayoutConfiguration()
     }
     return HostLayoutConfiguration(
-      size: surfaceSize, appearance: appearance, theme: theme,
-      graphics: graphicsCapabilities, pointer: pointerInputCapabilities
+      size: surfaceSize,
+      appearance: (self as? any TerminalHost)?.appearance ?? .fallback,
+      theme: theme, cellPixelSize: cellPixelSize, pointer: pointerInputCapabilities
     )
   }
 }
