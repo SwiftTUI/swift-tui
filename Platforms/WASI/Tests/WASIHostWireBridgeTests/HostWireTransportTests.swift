@@ -9,28 +9,28 @@
   @_spi(Runners) import SwiftTUI
   import Testing
 
-  @testable import SwiftTUIWASISurfaceBridge
+  @testable import SwiftTUIWASIHostWireBridge
 
   @Suite(.serialized)
-  struct WebSurfaceTransportTests {
-    @Test("encoder emits the shared basic web-surface fixture")
+  struct HostWireTransportTests {
+    @Test("encoder emits the shared basic host wire fixture")
     func encoderEmitsBasicFixture() throws {
       let fixture = try Self.fixture("web-surface-basic")
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
-      #expect(WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state) == fixture)
+      #expect(HostWireFrameEncoder.encode(Self.basicSurface(), state: &state) == fixture)
     }
 
     @Test("encoder preserves styles, spans, escaping, and skips continuation cells")
     func encoderEmitsStyledFixture() throws {
       let fixture = try Self.fixture("web-surface-styled")
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
-      #expect(WebSurfaceFrameEncoder.encode(Self.styledSurface(), state: &state) == fixture)
+      #expect(HostWireFrameEncoder.encode(Self.styledSurface(), state: &state) == fixture)
     }
 
     @Test("host writes one complete surface record and reports full repaint metrics")
     func hostPresentWritesSurfaceRecord() throws {
       let pipe = Pipe()
-      let host = WebSurfaceTransport(
+      let host = HostWireTransport(
         surfaceSize: .init(width: 2, height: 2),
         outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
         renderStyle: .init(appearance: .fallback)
@@ -58,7 +58,7 @@
     @Test("host semantic present writes damage and incremental metrics")
     func hostSemanticPresentWritesDamageAndIncrementalMetrics() throws {
       let pipe = Pipe()
-      let host = WebSurfaceTransport(
+      let host = HostWireTransport(
         surfaceSize: .init(width: 2, height: 2),
         outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
         renderStyle: .init(appearance: .fallback)
@@ -92,7 +92,7 @@
 
     @Test("encoder emits frame diagnostics as typed records")
     func encoderEmitsFrameDiagnosticRecords() throws {
-      let output = WebSurfaceFrameEncoder.encodeFrameDiagnostic(
+      let output = HostWireFrameEncoder.encodeFrameDiagnostic(
         Self.frameDiagnosticRecord(frameNumber: 42, causeSummary: "render \"tick\"")
       )
       let record = try Self.decodedTypedRecord(output, prefix: "\u{001E}frameDiagnostic:")
@@ -109,7 +109,7 @@
     @Test("host writes frame diagnostic records")
     func hostWritesFrameDiagnosticRecords() throws {
       let pipe = Pipe()
-      let host = WebSurfaceTransport(
+      let host = HostWireTransport(
         surfaceSize: .init(width: 2, height: 2),
         outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
         renderStyle: .init(appearance: .fallback)
@@ -134,7 +134,7 @@
       // internal state, because bytes are what the host has to decode.
       func steadyFrameOutput(declaring capabilities: HostWireCapabilities) throws -> String {
         let pipe = Pipe()
-        let host = WebSurfaceTransport(
+        let host = HostWireTransport(
           surfaceSize: .init(width: 2, height: 2),
           outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
           renderStyle: .init(appearance: .fallback),
@@ -172,9 +172,9 @@
 
     @Test("delta-enabled encoder sends the first frame as a full frame")
     func deltaEnabledEncoderSendsFirstFrameFull() throws {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
+      var state = HostWireEncodingState(deltaEnabled: true)
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.basicSurface(),
           damage: PresentationDamage(textRows: [.init(row: 1, columnRanges: [0..<1])]),
           state: &state
@@ -189,17 +189,17 @@
 
     @Test("delta-disabled encoder does not populate baseline state")
     func deltaDisabledEncoderDoesNotPopulateBaselineState() throws {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: false, epochID: 17)
+      var state = HostWireEncodingState(deltaEnabled: false, epochID: 17)
 
       let first = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.imageSurface(),
           damage: PresentationDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
       let second = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.imageSurface(),
           damage: PresentationDamage(textRows: [.init(row: 0)]),
           state: &state
@@ -221,12 +221,12 @@
 
     @Test("delta-enabled encoder emits dirty rows after a baseline")
     func deltaEnabledEncoderEmitsDirtyRowsAfterBaseline() throws {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
-      _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
+      var state = HostWireEncodingState(deltaEnabled: true)
+      _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
 
       let damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.changedSurface(),
           sequence: 2,
           semanticSnapshot: .init(),
@@ -252,7 +252,7 @@
     @Test("WASI transport keyframe resync forces a full record in the same epoch")
     func wasiTransportKeyframeResyncForcesFullRecord() throws {
       let pipe = Pipe()
-      let transport = WebSurfaceTransport(
+      let transport = HostWireTransport(
         surfaceSize: .init(width: 2, height: 2),
         outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
         renderStyle: .init(appearance: .fallback),
@@ -294,13 +294,13 @@
 
     @Test("encoder stamps one epoch and monotonic generations across full and delta records")
     func encoderStampsEpochAndMonotonicGenerations() throws {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true, epochID: 41)
+      var state = HostWireEncodingState(deltaEnabled: true, epochID: 41)
 
       let full = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
+        HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
       )
       let delta = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.changedSurface(),
           damage: PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])]),
           state: &state
@@ -318,13 +318,13 @@
 
     @Test("delta-enabled encoder emits duplicate damaged rows once")
     func deltaEnabledEncoderEmitsDuplicateDamagedRowsOnce() throws {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
-      _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
+      var state = HostWireEncodingState(deltaEnabled: true)
+      _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
       var damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
       damage.textRows.append(.init(row: 1, columnRanges: [0..<1]))
 
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.changedSurface(),
           damage: damage,
           state: &state
@@ -338,10 +338,10 @@
 
     @Test("discarded damage coverage requires a full frame", arguments: [-1, 2])
     func discardedDamageCoverageRequiresFullFrame(row: Int) throws {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
-      _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
+      var state = HostWireEncodingState(deltaEnabled: true)
+      _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.changedSurface(), damage: PresentationDamage(textRows: [.init(row: row)]),
           state: &state
         )
@@ -352,11 +352,11 @@
 
     @Test("delta-enabled encoder falls back to full frames for full repaint damage")
     func deltaEnabledEncoderFallsBackForFullRepaintDamage() throws {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
-      _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
+      var state = HostWireEncodingState(deltaEnabled: true)
+      _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
 
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.changedSurface(),
           damage: PresentationDamage(
             textRows: [.init(row: 1, columnRanges: [1..<2])],
@@ -373,11 +373,11 @@
 
     @Test("delta-enabled encoder falls back to full frames when surface size changes")
     func deltaEnabledEncoderFallsBackWhenSurfaceSizeChanges() throws {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
-      _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
+      var state = HostWireEncodingState(deltaEnabled: true)
+      _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
 
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.wideSurface(),
           damage: PresentationDamage(textRows: [.init(row: 0)]),
           state: &state
@@ -395,22 +395,22 @@
       let base = Self.largeSurface(dirtyRowText: "unchanged")
       let changed = Self.largeSurface(dirtyRowText: "changed  ")
       let damage = PresentationDamage(textRows: [.init(row: 5, columnRanges: [0..<8])])
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true)
-      _ = WebSurfaceFrameEncoder.encode(base, state: &state)
+      var state = HostWireEncodingState(deltaEnabled: true)
+      _ = HostWireFrameEncoder.encode(base, state: &state)
 
-      let delta = WebSurfaceFrameEncoder.encode(changed, damage: damage, state: &state)
-      let full = WebSurfaceFrameEncoder.encode(changed, damage: damage)
+      let delta = HostWireFrameEncoder.encode(changed, damage: damage, state: &state)
+      let full = HostWireFrameEncoder.encode(changed, damage: damage)
 
       #expect(delta.utf8.count < full.utf8.count)
     }
 
     @Test("a below-budget delta keeps the established byte shape")
     func belowBudgetDeltaKeepsEstablishedByteShape() {
-      var state = WebSurfaceFrameEncodingState(deltaEnabled: true, epochID: 1)
-      _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
+      var state = HostWireEncodingState(deltaEnabled: true, epochID: 1)
+      _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
       let damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
 
-      let output = WebSurfaceFrameEncoder.encode(
+      let output = HostWireFrameEncoder.encode(
         Self.changedSurface(),
         damage: damage,
         state: &state
@@ -493,7 +493,7 @@
       #expect(state.persistentStyles.count == 1_024)
 
       let full = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.singleCellSurface(
             size: size,
             style: Self.wireStyle(identifier: 10_000)
@@ -516,7 +516,7 @@
       #expect(state.persistentStyles.count == 2)
 
       let next = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.singleCellSurface(
             size: size,
             style: Self.wireStyle(identifier: 10_001)
@@ -554,7 +554,7 @@
       surface.cells[0][0].style = Self.wireStyle(identifier: 10_000)
 
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           surface,
           sequence: 2,
           semanticSnapshot: nil,
@@ -583,7 +583,7 @@
       var fullFrameCount = 0
 
       for frameIndex in 0..<300 {
-        let output = WebSurfaceFrameEncoder.encode(
+        let output = HostWireFrameEncoder.encode(
           Self.animatedStyleSurface(frameIndex: frameIndex, size: size),
           sequence: UInt64(frameIndex + 1),
           semanticSnapshot: nil,
@@ -623,7 +623,7 @@
       var lateSamples: [(recordBytes: Int, stylesBytes: Int, styleCount: Int)] = []
 
       for frameIndex in 0..<frameCount {
-        let output = WebSurfaceFrameEncoder.encode(
+        let output = HostWireFrameEncoder.encode(
           Self.opacityChurnSurface(
             frameIndex: frameIndex,
             frameCount: frameCount,
@@ -687,10 +687,10 @@
     @Test("a resized full frame starts a grid-sized style epoch")
     func resizedFullFrameStartsGridSizedStyleEpoch() {
       var state = HostWireEncodingState(deltaEnabled: true)
-      _ = WebSurfaceFrameEncoder.encode(Self.basicSurface(), state: &state)
+      _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
       let resizedSize = CellSize(width: 40, height: 40)
 
-      _ = WebSurfaceFrameEncoder.encode(
+      _ = HostWireFrameEncoder.encode(
         Self.singleCellSurface(size: resizedSize, style: Self.wireStyle(identifier: 20_000)),
         damage: PresentationDamage(textRows: [.init(row: 0)]),
         state: &state
@@ -707,7 +707,7 @@
 
     @Test("host exposes web sub-cell pointer capabilities before reported metrics arrive")
     func hostExposesWebSubCellPointerCapabilitiesBeforeMetrics() {
-      let host = WebSurfaceTransport(
+      let host = HostWireTransport(
         surfaceSize: .init(width: 2, height: 2),
         renderStyle: .init(appearance: .fallback)
       )
@@ -733,7 +733,7 @@
     @Test("host writes typed clipboard records")
     func hostWritesTypedClipboardRecords() throws {
       let pipe = Pipe()
-      let host = WebSurfaceTransport(
+      let host = HostWireTransport(
         surfaceSize: .init(width: 2, height: 2),
         outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
         renderStyle: .init(appearance: .fallback)
@@ -756,7 +756,7 @@
         identity: Identity(components: ["root", "body"]),
         source: ".toolbarItem(...)"
       )
-      let output = WebSurfaceFrameEncoder.encodeRuntimeIssue(issue)
+      let output = HostWireFrameEncoder.encodeRuntimeIssue(issue)
       let prefix = "\u{001E}runtimeIssue:"
       let line = output.trimmingCharacters(in: .newlines)
       #expect(line.hasPrefix(prefix))
@@ -779,7 +779,7 @@
       let live = group.child(.named("live"))
       let mixed = group.child(.named("mixed"))
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           SemanticHostFrame(
             sequence: 11,
             raster: Self.basicSurface(),
@@ -881,7 +881,7 @@
       let enabledStatus = AccessibilityNode(
         identity: root.child(.named("status")), parentIdentity: root, rect: rect, role: .status,
         label: "Ready")
-      let record = WebSurfaceFrameEncoder.encode(
+      let record = HostWireFrameEncoder.encode(
         SemanticHostFrame(
           sequence: 1,
           raster: Self.basicSurface(),
@@ -903,7 +903,7 @@
     @Test("encoder emits v2 imperative accessibility announcements")
     func encoderEmitsAccessibilityAnnouncements() throws {
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           SemanticHostFrame(
             sequence: 12,
             raster: Self.basicSurface(),
@@ -933,7 +933,7 @@
       let root = Identity(components: ["root"])
       let list = root.child(.named("list"))
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           SemanticHostFrame(
             sequence: 13,
             raster: Self.basicSurface(),
@@ -965,7 +965,7 @@
     @Test("encoder omits scrollRegions when there are no scrollable regions")
     func encoderOmitsScrollRegionsWhenEmpty() throws {
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           SemanticHostFrame(
             sequence: 14,
             raster: Self.basicSurface(),
@@ -982,13 +982,13 @@
     func encoderEmitsImageDataOnceAndThenReusesCachedImageID() throws {
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
       let firstFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.imageSurface(),
           state: &state
         )
       )
       let secondFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.imageSurface(),
           state: &state
         )
@@ -1013,10 +1013,10 @@
     func opacityOnlyImageUpdateDoesNotRetransmitPayload() throws {
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
       let firstFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(Self.imageSurface(opacity: 1), state: &state)
+        HostWireFrameEncoder.encode(Self.imageSurface(opacity: 1), state: &state)
       )
       let fadedFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(Self.imageSurface(opacity: 0.25), state: &state)
+        HostWireFrameEncoder.encode(Self.imageSurface(opacity: 0.25), state: &state)
       )
       let firstImage = try #require((firstFrame["images"] as? [[String: Any]])?.first)
       let fadedImage = try #require((fadedFrame["images"] as? [[String: Any]])?.first)
@@ -1032,21 +1032,21 @@
     func encoderEmitsBlendedImagePayloadsAsCachedPNGVariants() throws {
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
       let firstFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.blendedImageSurface(background: .blue, signature: 1),
           fallbackBackground: .black,
           state: &state
         )
       )
       let secondFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.blendedImageSurface(background: .blue, signature: 1),
           fallbackBackground: .black,
           state: &state
         )
       )
       let changedBackdropFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.blendedImageSurface(background: .red, signature: 2),
           fallbackBackground: .black,
           state: &state
@@ -1079,7 +1079,7 @@
     func encoderEmitsNewBlendedPNGVariantWhenBackdropGlyphChanges() throws {
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
       let firstFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.blendedImageSurface(
             background: nil,
             foreground: .blue,
@@ -1091,7 +1091,7 @@
         )
       )
       let stableFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.blendedImageSurface(
             background: nil,
             foreground: .blue,
@@ -1103,7 +1103,7 @@
         )
       )
       let changedGlyphFrame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.blendedImageSurface(
             background: nil,
             foreground: .blue,
@@ -1132,11 +1132,11 @@
 
     @Test("encoder process compositor evicts blended payloads under the default policy")
     func encoderProcessCompositorEvictsBlendedPayloadsUnderDefaultPolicy() throws {
-      let before = WebSurfaceFrameEncoder.imageBlendCacheSnapshot()
+      let before = HostWireFrameEncoder.imageBlendCacheSnapshot()
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
 
       for index in 0..<300 {
-        _ = WebSurfaceFrameEncoder.encode(
+        _ = HostWireFrameEncoder.encode(
           Self.blendedImageSurface(
             background: .blue,
             signature: UInt64(10_000 + index)
@@ -1146,7 +1146,7 @@
         )
       }
 
-      let after = WebSurfaceFrameEncoder.imageBlendCacheSnapshot()
+      let after = HostWireFrameEncoder.imageBlendCacheSnapshot()
       #expect(after.entryCount <= 256)
       #expect(after.evictionCount > before.evictionCount)
       #expect(state.knownImageIDs.count == 300)
@@ -1155,7 +1155,7 @@
     @Test("encoder emits presentation damage for browser partial redraws")
     func encoderEmitsPresentationDamage() throws {
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.basicSurface(),
           damage: PresentationDamage(
             textRows: [
@@ -1178,7 +1178,7 @@
     func encoderAdvertisesGIFFormatAndShipsDataBase64() throws {
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.gifSurface(compositing: nil),
           state: &state
         )
@@ -1195,7 +1195,7 @@
     func encoderLeavesBlendedRawGIFBytesAsGIFPassThroughWhenNoFrameDecoderExists() throws {
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
       let frame = try Self.decodedSurfaceFrame(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           Self.gifSurface(
             compositing: RasterImageCompositing(
               blendMode: .multiply,
@@ -1223,7 +1223,7 @@
 
     @Test("parser handles resize and style commands split across chunks")
     func parserHandlesChunkedControlCommands() throws {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let style = TerminalRenderStyle(
         appearance: .init(
           foregroundColor: try! .hex("#102030"),
@@ -1251,7 +1251,7 @@
 
     @Test("parser emits key, paste, mouse, and ordinary terminal input")
     func parserEmitsInputEvents() throws {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let parsed = parser.feed(
         bytes(
           "a\u{001E}key:character:%E2%9C%93:5\n"
@@ -1283,7 +1283,7 @@
 
     @Test("parser maps fractional mouse coordinates to web sub-cell pointer locations")
     func parserMapsFractionalMouseToSubCellPointerLocation() throws {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let parsed = parser.feed(
         bytes(
           "\u{001E}resize:12:3:10:20\n"
@@ -1315,7 +1315,7 @@
 
     @Test("parser preserves out-of-grid fractional coordinates for hit-test rejection")
     func parserPreservesOutOfGridFractionalCoordinates() throws {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let parsed = parser.feed(
         bytes(
           "\u{001E}resize:12:3:10:20\n"
@@ -1335,7 +1335,7 @@
 
     @Test("parser preserves fractional web coordinates before cell metrics are reported")
     func parserPreservesFractionalWebCoordinatesBeforeMetrics() throws {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let parsed = parser.feed(
         bytes("\u{001E}mouse:moved:2.75:1.25:none:0:0:0\n")
       )
@@ -1355,7 +1355,7 @@
 
     @Test("parser decodes the pointer paradigm declaration")
     func parserDecodesPointerCapabilities() {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let parsed = parser.feed(
         bytes(
           "\u{001E}pointer:panning=1\n"
@@ -1378,7 +1378,7 @@
 
     @Test("the pointer declaration survives a resize and reaches the surface")
     func pointerCapabilitiesSurviveResize() {
-      let host = WebSurfaceTransport(
+      let host = HostWireTransport(
         surfaceSize: .init(width: 4, height: 2),
         renderStyle: .init(appearance: .fallback)
       )
@@ -1399,9 +1399,9 @@
       #expect(!host.pointerInputCapabilities.supportsScrollPanning)
     }
 
-    @Test("parser ignores malformed web-surface commands")
+    @Test("parser ignores malformed host wire commands")
     func parserIgnoresMalformedCommands() {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let parsed = parser.feed(
         bytes(
           "\u{001E}resize:not-a-number:4\n"

@@ -1,6 +1,6 @@
 // Adversarial set B, pass 4: the WASI surface bridge (341–350).
 //
-// The bridge frames the web-surface wire: RS-introduced, newline-terminated
+// The bridge frames the host wire: RS-introduced, newline-terminated
 // control records mixed with raw terminal bytes on the way in, and the shared
 // JSON surface records on the way out. The host wire contract fixes the
 // framing grammar, the admission budgets, the capability dependencies and the
@@ -20,7 +20,7 @@
   @_spi(Runners) import SwiftTUIRuntime
   import Testing
 
-  @testable import SwiftTUIWASISurfaceBridge
+  @testable import SwiftTUIWASIHostWireBridge
 
   #if canImport(Darwin)
     import Darwin
@@ -37,7 +37,7 @@
     // does not trap on the missing row: admission allows cells.count <= height,
     // so the encoder has to tolerate the shape it admitted.
     @Test func setB341DeltaOnASurfaceShorterThanItsHeightDoesNotTrap() async throws {
-      let full = try SetBDecoded.surface(WebSurfaceFrameEncoder.encode(SetBSurfaces.short()))
+      let full = try SetBDecoded.surface(HostWireFrameEncoder.encode(SetBSurfaces.short()))
       #expect(full["height"] as? Int == 3, "\(full)")
       #expect((full["rows"] as? [Any])?.count == 2, "\(full)")
       do {
@@ -50,8 +50,8 @@
               [RasterCell(character: "a"), RasterCell(character: "b")],
               [RasterCell(character: "c"), RasterCell(character: "d")],
             ])
-          _ = WebSurfaceFrameEncoder.encode(short, damage: nil, state: &state)
-          _ = WebSurfaceFrameEncoder.encode(
+          _ = HostWireFrameEncoder.encode(short, damage: nil, state: &state)
+          _ = HostWireFrameEncoder.encode(
             short, damage: PresentationDamage(dirtyRows: [2]), state: &state)
         }
       }
@@ -60,7 +60,7 @@
     // A style whose opacity is not finite never reaches the wire as an invalid
     // JSON number: the record parses, or the frame is refused outright.
     @Test func setB342NonFiniteStyleOpacityNeverShipsAsInvalidJSON() throws {
-      let encoded = WebSurfaceFrameEncoder.encode(SetBSurfaces.styled(opacity: -.infinity))
+      let encoded = HostWireFrameEncoder.encode(SetBSurfaces.styled(opacity: -.infinity))
       let parsed = try? JSONSerialization.jsonObject(
         with: Data(SetBDecoded.payload(encoded).utf8))
       do {
@@ -68,10 +68,10 @@
           parsed != nil || encoded == HostWireBudget.rejectionRecord, "\(encoded.prefix(160))")
       }
       let unset = try SetBDecoded.surface(
-        WebSurfaceFrameEncoder.encode(SetBSurfaces.styled(opacity: .nan)))
+        HostWireFrameEncoder.encode(SetBSurfaces.styled(opacity: .nan)))
       #expect((unset["styles"] as? [Any])?.count == 2, "\(unset)")
       let finite = try SetBDecoded.surface(
-        WebSurfaceFrameEncoder.encode(SetBSurfaces.styled(opacity: 0.5)))
+        HostWireFrameEncoder.encode(SetBSurfaces.styled(opacity: 0.5)))
       let styles = try #require(finite["styles"] as? [Any])
       #expect((styles.last as? [String: Any])?["opacity"] as? Double == 0.5, "\(styles)")
     }
@@ -79,7 +79,7 @@
     // A resize whose dimensions or cell pitch fall outside the admitted range
     // is refused like a geometry record, not clamped up to one.
     @Test func setB343OutOfRangeResizeFieldsAreRefusedNotClamped() {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       #expect(
         parser.feed(Array("\u{1E}resize:80:24\n".utf8)).controlMessages == [
           .resize(.init(width: 80, height: 24), cellPixelSize: nil)
@@ -103,7 +103,7 @@
     // starts a new record: the orphaned fragment is dropped, the next record
     // is honoured, and its bytes never surface as pasted text.
     @Test func setB344AnIntroducerInsideAnUnterminatedRecordResyncsFraming() {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let events = parser.feed(Array("\u{1E}paste:hello\u{1E}key:return:0\n".utf8)).events
       let pastes = SetBWire.pasteContents(events)
       let controls = parser.feed(
@@ -121,7 +121,7 @@
     // Percent-encoded text that is not valid UTF-8 is refused on the key and
     // paste records exactly as the accessibility record refuses it.
     @Test func setB345InvalidUTF8InPercentEncodedTextIsRefusedOnEveryRecord() {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       #expect(parser.feed(Array("\u{1E}accessibility:t:setValue:text:%FF\n".utf8)).events.isEmpty)
       #expect(
         parser.feed(Array("\u{1E}paste:caf%C3%A9\n".utf8)).events == [
@@ -139,8 +139,8 @@
     // revisions is ignored consistently: the parser's pointer metrics keep
     // following the legacy resize path the transport still applies.
     @Test func setB346UnnegotiatedGeometryKeepsParserAndTransportMetricsAligned() throws {
-      var parser = WebSurfaceInputParser()
-      let transport = WebSurfaceTransport(
+      var parser = HostWireInputParser()
+      let transport = HostWireTransport(
         surfaceSize: .init(width: 80, height: 24), renderStyle: .init(appearance: .fallback))
       let records = parser.feedRecords(
         Array(
@@ -175,11 +175,11 @@
     // the read boundary is an implementation detail, not a flush point.
     @Test func setB347AnEscapeSequenceSplitAcrossAPullReadStaysOneKey() throws {
       let bytes = [UInt8](repeating: 0x78, count: 4095) + [0x1B, 0x5B, 0x41]
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       #expect(parser.feed(bytes).events.last == .key(.init(.arrowUp)))
       let pipe = try SetBPipe()
       defer { pipe.release() }
-      let reader = WebSurfaceInputReader(fileDescriptor: pipe.readEnd)
+      let reader = HostWireInputReader(fileDescriptor: pipe.readEnd)
       let recorder = SetBPullRecorder()
       reader.installPullDelivery(recorder.sink)
       defer { reader.uninstallPullDelivery() }
@@ -195,10 +195,10 @@
     // One pull reads exactly maximumBytesPerPull and leaves the remainder for
     // the next pull: the boundary byte is neither lost nor read twice.
     @Test func setB348OnePullStopsExactlyAtItsByteBudget() throws {
-      let budget = WebSurfaceInputReader.maximumBytesPerPull
+      let budget = HostWireInputReader.maximumBytesPerPull
       let pipe = try SetBPipe()
       defer { pipe.release() }
-      let reader = WebSurfaceInputReader(fileDescriptor: pipe.readEnd)
+      let reader = HostWireInputReader(fileDescriptor: pipe.readEnd)
       let recorder = SetBPullRecorder()
       reader.installPullDelivery(recorder.sink)
       defer { reader.uninstallPullDelivery() }
@@ -218,7 +218,7 @@
     // instead of keeping stale text.
     @Test func setB349AnEmptyClipboardWriteEmitsAnEmptyRecord() throws {
       let pipe = Pipe()
-      let transport = WebSurfaceTransport(
+      let transport = HostWireTransport(
         surfaceSize: .init(width: 2, height: 1),
         outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
         renderStyle: .init(appearance: .fallback))
@@ -228,7 +228,7 @@
       pipe.fileHandleForReading.closeFile()
       #expect(admitted)
       #expect(output == "\u{1E}clipboard:{\"text\":\"\"}\n", "\(output.debugDescription)")
-      #expect(WebSurfaceFrameEncoder.encodeClipboard("") != HostWireBudget.rejectionRecord)
+      #expect(HostWireFrameEncoder.encodeClipboard("") != HostWireBudget.rejectionRecord)
     }
 
     // A declaration of sharedViewport without geometryRevisions is inert: no
@@ -241,12 +241,12 @@
       frame.hostGeometryStamp = HostGeometryStamp(session: 0, revision: 2, viewportRevision: 5)
       var partial = HostWireCapabilities(sharedViewport: true).negotiatedEncodingState(epochID: 9)
       #expect(!partial.sharedViewportEnabled && !partial.geometryRevisionsEnabled)
-      let inert = try SetBDecoded.surface(WebSurfaceFrameEncoder.encode(frame, state: &partial))
+      let inert = try SetBDecoded.surface(HostWireFrameEncoder.encode(frame, state: &partial))
       #expect(inert["viewportRevision"] == nil && inert["geometryRevision"] == nil, "\(inert)")
       #expect(inert["epoch"] as? Int == 9)
       var both = HostWireCapabilities(geometryRevisions: true, sharedViewport: true)
         .negotiatedEncodingState(epochID: 10)
-      let stamped = try SetBDecoded.surface(WebSurfaceFrameEncoder.encode(frame, state: &both))
+      let stamped = try SetBDecoded.surface(HostWireFrameEncoder.encode(frame, state: &both))
       #expect(stamped["geometryRevision"] as? Int == 2, "\(stamped)")
       #expect(stamped["viewportRevision"] as? Int == 5, "\(stamped)")
       let declared = HostWireCapabilities.fromDeclarationJSON(
@@ -342,7 +342,7 @@
         let written = bytes.withUnsafeBytes { buffer -> Int in
           guard let baseAddress = buffer.baseAddress else { return 0 }
           let next = unsafe baseAddress.advanced(by: offset)
-          return unsafe webSurfaceWrite(writeEnd, next, bytes.count - offset)
+          return unsafe hostWireWrite(writeEnd, next, bytes.count - offset)
         }
         try #require(written > 0, "the pipe refused \(bytes.count - offset) bytes")
         offset += written

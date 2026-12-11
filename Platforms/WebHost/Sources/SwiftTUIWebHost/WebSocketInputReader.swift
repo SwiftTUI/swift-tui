@@ -1,5 +1,5 @@
 @_spi(Runners) import SwiftTUIRuntime
-import SwiftTUIWASISurfaceBridge
+import SwiftTUIWASIHostWireBridge
 import Synchronization
 
 package protocol WebHostByteSource: Sendable {
@@ -60,7 +60,7 @@ package struct WebSocketInputReaderLifecycle: Sendable {
 ///   yielded, because the connection can retire while a record is in hand.
 package final class WebSocketInputReader: ScopedInputReading, Sendable {
   private struct ReaderState {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     /// The connection whose partial record the parser holds.
     var parserToken: UInt64?
     /// The most recently opened connection in the replayed event stream. This
@@ -72,7 +72,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   }
 
   private let source: any WebHostByteSource
-  private let controlHandler: @Sendable (WebSurfaceInputControlMessage, UInt64) async -> Void
+  private let controlHandler: @Sendable (HostWireInputControlMessage, UInt64) async -> Void
   private let connectionOpened: @Sendable (UInt64) -> Void
   private let connectionClosed: @Sendable (UInt64) -> Void
   private let inputAllowed: @Sendable () -> Bool
@@ -117,7 +117,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
         } catch { return }
         guard let self else { return }
         await self.enqueueInput {
-          let records = self.state.withLock { state -> [WebSurfaceInputRecord] in
+          let records = self.state.withLock { state -> [HostWireInputRecord] in
             guard state.idleGeneration == generation, state.parserToken == token else { return [] }
             return state.parser.flushIdleInput()
           }
@@ -133,7 +133,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   private let scopedQueue = WebHostIngressQueue<RuntimeEvent>()
   private let inputQueue = WebHostIngressQueue<InputEvent>()
 
-  /// Internal because `WebSurfaceInputControlMessage` reaches this module
+  /// Internal because `HostWireInputControlMessage` reaches this module
   /// through an internal import; the package-visible entry point is the
   /// `channel:transport:` convenience initializer below.
   init(
@@ -141,7 +141,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
     sharedViewportRequired: Bool = false,
     hooks: WebSocketInputReaderTestHooks? = nil,
     lifecycle: WebSocketInputReaderLifecycle? = nil,
-    controlHandler: @escaping @Sendable (WebSurfaceInputControlMessage, UInt64) async -> Void = {
+    controlHandler: @escaping @Sendable (HostWireInputControlMessage, UInt64) async -> Void = {
       _, _ in
     }
   ) {
@@ -166,7 +166,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   /// against the connection that sent it.
   package convenience init(
     channel: WebHostSceneChannel,
-    transport: WebSocketSurfaceTransport,
+    transport: WebSocketHostWireTransport,
     signalReader: InProcessSignalReader? = nil,
     hooks: WebSocketInputReaderTestHooks? = nil,
     sharedViewportRequired: Bool = false
@@ -214,7 +214,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
               "This shared terminal session requires its matching browser assets. Reload the companion URL with the browser cache cleared."
           )
           try? await channel.send(
-            Array(WebSurfaceFrameEncoder.encodeRuntimeIssue(issue).utf8), connectionToken: token)
+            Array(HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8), connectionToken: token)
           return
         }
         await channel.applyCapabilities(
@@ -344,7 +344,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
     let abandoned = state.withLock { state -> (token: UInt64, bytes: [UInt8])? in
       let leftover = state.parser.bufferedCommandBytes
       let previousToken = state.parserToken
-      state.parser = WebSurfaceInputParser(
+      state.parser = HostWireInputParser(
         session: token, requiresSharedViewport: sharedViewportRequired)
       state.parserToken = token
       state.streamToken = token
@@ -390,7 +390,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   }
 
   private func apply(
-    _ records: [WebSurfaceInputRecord], token: UInt64,
+    _ records: [HostWireInputRecord], token: UInt64,
     yielding yield: @escaping @Sendable (RuntimeEvent) -> Bool
   ) async {
     for record in records {

@@ -1,5 +1,5 @@
 @_spi(Runners) import SwiftTUIRuntime
-import SwiftTUIWASISurfaceBridge
+import SwiftTUIWASIHostWireBridge
 
 #if canImport(Darwin)
   import Darwin
@@ -181,16 +181,16 @@ public enum WASIRunner {
     private static func wasiSceneResources() -> SceneSessionResources {
       switch wasiTransportMode() {
       case .surface:
-        return webSurfaceSceneResources()
+        return hostWireSceneResources()
       case .ansi:
         return ansiSceneResources()
       }
     }
 
     @MainActor
-    private static func webSurfaceSceneResources() -> SceneSessionResources {
+    private static func hostWireSceneResources() -> SceneSessionResources {
       let signalReader = InProcessSignalReader()
-      let host = WebSurfaceTransport(
+      let host = HostWireTransport(
         surfaceSize: wasiSurfaceSize(),
         renderStyle: wasiRenderStyle()
           ?? .init(appearance: .fallback),
@@ -198,7 +198,7 @@ public enum WASIRunner {
           environmentValue(named: name)
         }
       )
-      let inputReader = WebSurfaceInputReader(wireCapabilities: host.wireCapabilities) { message in
+      let inputReader = HostWireInputReader(wireCapabilities: host.wireCapabilities) { message in
         switch message {
         case .geometry(let request):
           if host.updateGeometry(request) { signalReader.send(.windowChange) }
@@ -238,7 +238,7 @@ public enum WASIRunner {
         presentationSurface: host,
         terminalInputReader: inputReader,
         signalReader: signalReader,
-        sceneSurface: .webSurface,
+        sceneSurface: .hostWire,
         frameSink: wasiFrameDiagnosticsEnabled { name in
           environmentValue(named: name)
         }
@@ -281,7 +281,7 @@ public enum WASIRunner {
         sceneSurface: .ghosttyWeb
       )
       resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        try? host.write(WebSurfaceFrameEncoder.encodeRuntimeIssue(issue))
+        try? host.write(HostWireFrameEncoder.encodeRuntimeIssue(issue))
       }
       return resources
     }

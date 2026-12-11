@@ -62,7 +62,7 @@ extension HostWireGeneration: CustomStringConvertible {
 /// emit, derived **once** per presented frame from the
 /// ``HostFrameProjection`` seam.
 ///
-/// `WebSurfaceFrameEncoder` — the converged wire every host emits since the
+/// `HostWireFrameEncoder` — the converged wire every host emits since the
 /// legacy Android keyed-JSON format retired — is a *format adapter* over
 /// this model: it owns the RS-framed byte shape while reading every emitted
 /// value from here — row/cell traversal and span math, style-table
@@ -449,9 +449,8 @@ package struct HostWireFrameModel {
 
 /// Cross-frame encoding state for a delta-capable host wire: the persistent
 /// style table, the transmitted-image dedup set, and the delta baseline.
-/// Host-neutral so a second wire (Android delta is the planned consumer) can
-/// instantiate the same machinery instead of re-implementing it;
-/// `WebSurfaceFrameEncodingState` is the web instantiation.
+/// Every transport that writes the host wire holds one: the browser, the
+/// localhost WebHost and Android.
 package struct HostWireEncodingState: Sendable {
   package let epochID: HostWireEpochID
   package var recordsEncoded: UInt64

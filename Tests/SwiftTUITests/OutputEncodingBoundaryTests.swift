@@ -8,7 +8,7 @@ import Testing
   @Test func sharedJSONStringEscapingMatchesAdmissionForEveryControlScalar() throws {
     for value: UInt32 in Array(0...0x1F) + Array(0x7F...0x9F) {
       let text = "before" + String(UnicodeScalar(value)!) + "after"
-      let encoded = WebSurfaceFrameEncoder.jsonString(text)
+      let encoded = HostWireFrameEncoder.jsonString(text)
       #expect(encoded == styleTransportJSONStringLiteral(text))
       #expect(try HostWireBudget.jsonStringBytes(text) == encoded.utf8.count)
       #expect(try JSONDecoder().decode(String.self, from: Data(encoded.utf8)) == text)
@@ -24,7 +24,7 @@ import Testing
           .init(character: "漢", spanWidth: 2, hyperlink: "https://example.test")
         ]
       ])
-    let encoded = WebSurfaceFrameEncoder.encode(surface)
+    let encoded = HostWireFrameEncoder.encode(surface)
     #expect(encoded.contains("[0,\"漢\",1,"))
     #expect(encoded.contains("\"links\":[[0,[[0,1,0]]]]"))
     #expect(encoded != HostWireBudget.rejectionRecord)
@@ -33,9 +33,9 @@ import Testing
   @Test func missingDeltaRowExplicitlyClearsThePreviousRow() {
     var state = HostWireCapabilities(acceptsDeltaFrames: true).negotiatedEncodingState(epochID: 1)
     let full = RasterSurface(size: .init(width: 1, height: 2), lines: ["a", "b"])
-    _ = WebSurfaceFrameEncoder.encode(full, damage: nil, state: &state)
+    _ = HostWireFrameEncoder.encode(full, damage: nil, state: &state)
     let short = RasterSurface(size: full.size, cells: [full.cells[0]])
-    let encoded = WebSurfaceFrameEncoder.encode(short, damage: .init(dirtyRows: [1]), state: &state)
+    let encoded = HostWireFrameEncoder.encode(short, damage: .init(dirtyRows: [1]), state: &state)
     #expect(encoded.contains("\"encoding\":\"delta\""))
     #expect(encoded.contains("[1,[]]"))
   }

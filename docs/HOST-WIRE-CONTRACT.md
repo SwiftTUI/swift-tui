@@ -10,7 +10,7 @@ field sets. This document explains the runtime details behind the kit's profiles
 
 For host ownership and execution modes, see
 [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md). This contract covers the
-web-surface stream shared by the WASI browser host, localhost WebHost, and the
+host wire stream shared by the WASI browser host, localhost WebHost, and the
 host-managed Android path. It does not change the terminal-native protocol.
 The external native `SwiftUIHost` receives committed frames directly and does
 not consume this serialized stream.
@@ -635,11 +635,11 @@ is a full keyframe whose image list re-carries only the requested payloads
 Ingress follows each host's existing control channel:
 
 - **WASI browser:** the shared input parser produces the request and
-  `WASIRunner` routes it to `WebSurfaceTransport`. Runtime `caps` remains
+  `WASIRunner` routes it to `HostWireTransport`. Runtime `caps` remains
   deliberately ignored because WASI capability negotiation is
   environment-owned.
 - **Localhost WebHost:** `WebSocketInputReader` routes it to
-  `WebSocketSurfaceTransport`.
+  `WebSocketHostWireTransport`.
 - **Host-managed Android:** `AndroidHostSceneHost.requestResync(json:)` and
   the `swift_tui_android_request_resync` C ABI route it to mutex-guarded host
   state.
@@ -894,12 +894,12 @@ The principal Swift sources for this contract are:
 - `Sources/SwiftTUIRuntime/Terminal/HostWireFrameModel.swift`
 - `Sources/SwiftTUIRuntime/Terminal/HostWireStyleTable.swift`
 - `Sources/SwiftTUIRuntime/Terminal/HostWireBudget.swift`
-- `Sources/SwiftTUIRuntime/Terminal/WebSurfaceFrameEncoder.swift`
-- `Sources/SwiftTUIRuntime/Terminal/WebSurfaceImageEncoder.swift`
+- `Sources/SwiftTUIRuntime/Terminal/HostWireFrameEncoder.swift`
+- `Sources/SwiftTUIRuntime/Terminal/HostWireImageEncoder.swift`
 - `Sources/SwiftTUIRuntime/Input/TextInputEditWire.swift`
-- `Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceInputParser.swift`
-- `Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceTransport.swift`
-- `Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketSurfaceTransport.swift`
+- `Platforms/WASI/Sources/WASIHostWireBridge/HostWireInputParser.swift`
+- `Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift`
+- `Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketHostWireTransport.swift`
 - `Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostServer.swift`
 - `Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostSceneHost.swift`
 - `Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostABI.swift`

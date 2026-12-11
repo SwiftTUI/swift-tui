@@ -284,3 +284,70 @@ stateMutationOwnerLifetimeIDsByKey	stateMutationOwnersByKey	member	internal	all	
 stateChangeDirtyOwnerLifetimeIDs	stateChangeDirtyNodeIDs	member	internal	all	G6
 issueNodeOwnerLifetimeID	issueViewNodeID	member	internal	all	G6
 nextNodeOwnerLifetimeRawValue	nextViewNodeIDRawValue	member	internal	all	G6
+WebSurfaceFrameEncoder	HostWireFrameEncoder	type	internal	all	H10
+WebSurfaceInputControlMessage	HostWireInputControlMessage	type	internal	all	H10
+WebSurfaceInputParser	HostWireInputParser	type	internal	all	H10
+WebSurfaceInputReader	HostWireInputReader	type	internal	all	H10
+WebSurfaceInputRecord	HostWireInputRecord	type	internal	all	H10
+WebSurfaceTransport	HostWireTransport	type	internal	all	H10
+WebSocketSurfaceTransport	WebSocketHostWireTransport	type	internal	all	H10
+WebSurfaceFrameEncodingState	HostWireEncodingState	type	internal	all	H10
+WebSurfaceImageFormat	HostWireImageFormat	type	spi	all	H10
+WebSocketSurfaceTransportTests	WebSocketHostWireTransportTests	type	internal	all	H10
+WebSurfaceCapabilityIngressTests	HostWireCapabilityIngressTests	type	internal	all	H10
+WebSurfaceIncrementalInputTests	HostWireIncrementalInputTests	type	internal	all	H10
+WebSurfaceInputBudgetTests	HostWireInputBudgetTests	type	internal	all	H10
+WebSurfaceInputPullTests	HostWireInputPullTests	type	internal	all	H10
+WebSurfacePackageTests	HostWirePackageTests	type	internal	all	H10
+WebSurfaceTransportTests	HostWireTransportTests	type	internal	all	H10
+WebSurfaceWireTotalityTests	HostWireTotalityTests	type	internal	all	H10
+webSurface	hostWire	case	spi	all	H10
+coalescedWebSurfaceInputEvents	coalescedHostWireInputEvents	member	internal	all	H10
+mergeWebSurfaceMouseEvents	mergeHostWireMouseEvents	member	internal	all	H10
+webSurfaceClose	hostWireClose	member	internal	all	H10
+webSurfaceErrno	hostWireErrno	member	internal	all	H10
+webSurfaceErrnoIsWouldBlock	hostWireErrnoIsWouldBlock	member	internal	all	H10
+webSurfaceImageBlendCompositor	hostWireImageBlendCompositor	member	internal	all	H10
+webSurfaceOpenRead	hostWireOpenRead	member	internal	all	H10
+webSurfaceRead	hostWireRead	member	internal	all	H10
+webSurfaceSceneResources	hostWireSceneResources	member	internal	all	H10
+webSurfaceStandardInputFileDescriptor	hostWireStandardInputFileDescriptor	member	internal	all	H10
+webSurfaceStandardOutputFileDescriptor	hostWireStandardOutputFileDescriptor	member	internal	all	H10
+webSurfaceWrite	hostWireWrite	member	internal	all	H10
+decodedWebSurfaceRecord	decodedHostWireRecord	member	internal	all	H10
+android_host_declared_web_surface_emits_converged_records	android_host_declared_host_wire_emits_converged_records	member	internal	all	H10
+SwiftTUIWASISurfaceBridge	SwiftTUIWASIHostWireBridge	target	internal	all	H10
+SwiftTUIWASISurfaceBridgeTests	SwiftTUIWASIHostWireBridgeTests	target	internal	all	H10
+WASISurfaceBridge	WASIHostWireBridge	target	internal	all	H10
+WASISurfaceBridgeTests	WASIHostWireBridgeTests	target	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/WebSurfaceFrameEncoder.swift	Sources/SwiftTUIRuntime/Terminal/HostWireFrameEncoder.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/WebSurfaceImageEncoder.swift	Sources/SwiftTUIRuntime/Terminal/HostWireImageEncoder.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/WebSurfaceIO.swift	Sources/SwiftTUIRuntime/Terminal/HostWireIO.swift	file	internal	all	H10
+Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceInput.swift	Platforms/WASI/Sources/WASIHostWireBridge/HostWireInput.swift	file	internal	all	H10
+Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceInputParser.swift	Platforms/WASI/Sources/WASIHostWireBridge/HostWireInputParser.swift	file	internal	all	H10
+Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceTransport.swift	Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift	file	internal	all	H10
+Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceCapabilityIngressTests.swift	Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireCapabilityIngressTests.swift	file	internal	all	H10
+Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceIncrementalInputTests.swift	Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireIncrementalInputTests.swift	file	internal	all	H10
+Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceInputBudgetTests.swift	Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireInputBudgetTests.swift	file	internal	all	H10
+Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceInputPullTests.swift	Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireInputPullTests.swift	file	internal	all	H10
+Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfacePackageTests.swift	Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWirePackageTests.swift	file	internal	all	H10
+Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceTransportTests.swift	Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireTransportTests.swift	file	internal	all	H10
+Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceWireTotalityTests.swift	Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireTotalityTests.swift	file	internal	all	H10
+Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketSurfaceTransport.swift	Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketHostWireTransport.swift	file	internal	all	H10
+Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebSocketSurfaceTransportTests.swift	Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebSocketHostWireTransportTests.swift	file	internal	all	H10
+Platforms/WASI/Sources/WASISurfaceBridge	Platforms/WASI/Sources/WASIHostWireBridge	directory	internal	all	H10
+Platforms/WASI/Tests/WASISurfaceBridgeTests	Platforms/WASI/Tests/WASIHostWireBridgeTests	directory	internal	all	H10
+web-surface wire	host wire	prose	doc	all	H10
+web-surface transport	host wire transport	prose	doc	all	H10
+web-surface record	host wire record	prose	doc	all	H10
+web-surface records	host wire records	prose	doc	all	H10
+web-surface frame	host wire frame	prose	doc	all	H10
+web-surface frames	host wire frames	prose	doc	all	H10
+web-surface stream	host wire stream	prose	doc	all	H10
+web-surface fixture	host wire fixture	prose	doc	all	H10
+web-surface fixtures	host wire fixtures	prose	doc	all	H10
+web-surface commands	host wire commands	prose	doc	all	H10
+web-surface emission	host wire emission	prose	doc	all	H10
+WebSurfaceImageEncoder	HostWireImageEncoder	token	internal	all	H10
+WebSurfaceInput.swift	HostWireInput.swift	file	internal	all	H10
+WebSurfaceIO.swift	HostWireIO.swift	file	internal	all	H10

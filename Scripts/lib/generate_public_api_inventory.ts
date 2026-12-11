@@ -171,7 +171,7 @@ export const KNOWN_UNSCANNED_MODULES = [
   // Vendored signal handling is an implementation detail of terminal hosts.
   "SwiftTUIVendorUnixSignals",
   // WASI host bridge implementation; consumers use the SwiftTUIWASI product.
-  "SwiftTUIWASISurfaceBridge",
+  "SwiftTUIWASIHostWireBridge",
 ] as const;
 
 type ModuleName = (typeof ALL_MODULES)[number];

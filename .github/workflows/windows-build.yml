@@ -134,7 +134,7 @@ jobs:
           $lanes = @(
             'SwiftTUICoreTests', 'SwiftTUIGraphTests', 'SwiftTUIViewsTests',
             'SwiftTUITests', 'SwiftTUIArgumentsTests', 'SwiftTUICLITests',
-            'SwiftTUIWASISurfaceBridgeTests', 'SwiftTUIWASITests', 'SwiftTUIWebHostTests',
+            'SwiftTUIWASIHostWireBridgeTests', 'SwiftTUIWASITests', 'SwiftTUIWebHostTests',
             'SwiftTUIAnimatedImageTests', 'SwiftTUIProfilingTests',
             'SwiftTUIVendorFigletTests', 'SwiftTUIVendorGIFTests',
             'SwiftTUIVendorJPEGTests', 'SwiftTUIVendorPNGTests'

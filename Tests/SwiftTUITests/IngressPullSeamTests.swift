@@ -10,7 +10,7 @@ import Testing
 /// itself at its turn boundaries, so input service no longer depends on the
 /// reader task and the pump's copy task getting executor time while the
 /// loop renders. These scenarios use a scripted pulling reader; the WASI
-/// reader's byte-level behavior is covered in `WebSurfaceInputPullTests`.
+/// reader's byte-level behavior is covered in `HostWireInputPullTests`.
 @MainActor
 @Suite(.serialized)
 struct IngressPullSeamTests {

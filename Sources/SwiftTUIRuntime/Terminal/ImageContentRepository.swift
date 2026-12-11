@@ -21,7 +21,7 @@ struct ImageContentOwnerID: Hashable, Sendable {
   @_spi(Runners) public var id: String { "image-content:\(ownerID.ordinal)" }
   let ownerID: ImageContentOwnerID
   @_spi(Runners) public let bytes: [UInt8]
-  @_spi(Runners) public let format: WebSurfaceImageFormat
+  @_spi(Runners) public let format: HostWireImageFormat
   /// The existing deterministic wire identifier, computed once at admission.
   @_spi(Runners) public var wireID: String { encodedID.rawValue }
   package let encodedID: ImageWireID

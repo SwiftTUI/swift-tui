@@ -36,10 +36,7 @@ struct HostWireNegotiationTotalityTests {
 
   @Test("only the capability type constructs an encoding state in production")
   func encodingStateConstructionIsConfinedToTheNegotiatedDoor() throws {
-    // Both spellings: the WASI bridge reaches the same type through the
-    // `WebSurfaceFrameEncodingState` typealias, so matching only the
-    // canonical name would leave the transport that had the defect uncovered.
-    let construction = try Regex(#"(?:HostWire|WebSurfaceFrame)EncodingState\("#)
+    let construction = try Regex(#"HostWireEncodingState\("#)
     let violations = try productionSourceFiles().filter { file in
       !Self.encodingStateConstructionExemptions.contains(file.relativePath)
         && file.contents.contains(construction)
@@ -77,8 +74,8 @@ struct HostWireNegotiationTotalityTests {
     // in the scraped set.
     let scraped = Set(try productionSourceFiles().map(\.relativePath))
     let transports = [
-      "Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceTransport.swift",
-      "Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketSurfaceTransport.swift",
+      "Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift",
+      "Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketHostWireTransport.swift",
       "Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostSceneHost.swift",
     ]
     for transport in transports {

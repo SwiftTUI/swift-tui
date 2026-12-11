@@ -603,7 +603,7 @@ private enum SetCWire {
     let width = lines.map { layoutText(for: $0, width: nil).size.width }.max() ?? 1
     var state = HostWireCapabilities(acceptsDeltaFrames: true, styleAppend: true)
       .negotiatedEncodingState(epochID: 1)
-    let encoded = WebSurfaceFrameEncoder.encode(
+    let encoded = HostWireFrameEncoder.encode(
       RasterSurface(size: .init(width: max(1, width), height: lines.count), lines: lines),
       sequence: 1, semanticSnapshot: snapshot, focusedIdentity: nil,
       damage: .init(textRows: [.init(row: 0)]), state: &state)

@@ -7,7 +7,7 @@ import Testing
 struct WebSocketInputReaderTests {
   @Test("a shared companion refuses input until matching viewport capabilities arrive")
   func sharedCompanionRequiresMatchingCapabilities() async throws {
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 30, height: 8), sink: RecordingInputTestSink())
     let client = await ChannelClient.attached(transport: transport, sharedViewportRequired: true)
     await client.feed("\u{001E}key:character:A:0\n")
@@ -23,7 +23,7 @@ struct WebSocketInputReaderTests {
 
   @Test("resize wake survives a late signal-stream subscription")
   func resizeWakeSurvivesLateSignalSubscription() async throws {
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 1, height: 1),
       sink: RecordingInputTestSink()
     )
@@ -44,7 +44,7 @@ struct WebSocketInputReaderTests {
   @Test("resize and style input update the transport")
   func resizeAndStyleInputUpdateTransport() async throws {
     let sink = RecordingInputTestSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 1, height: 1),
       sink: sink
     )
@@ -78,7 +78,7 @@ struct WebSocketInputReaderTests {
   @Test("a caps record declares capabilities, activates delivery, and refreshes")
   func capsRecordDeclaresWireCapabilities() async throws {
     let sink = RecordingInputTestSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 1, height: 1),
       sink: sink
     )
@@ -107,7 +107,7 @@ struct WebSocketInputReaderTests {
   @Test("a keyframe resync repairs the retained frame while the app is idle")
   func resyncRecordRoutesToTransport() async throws {
     let sink = RecordingInputTestSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -142,7 +142,7 @@ struct WebSocketInputReaderTests {
   @Test("a capability declaration refreshes the retained frame as a keyframe")
   func capabilityDeclarationRefreshesRetainedFrame() async throws {
     let sink = RecordingInputTestSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -180,7 +180,7 @@ struct WebSocketInputReaderTests {
   @Test("an image resync retransmits only the named payload while the app is idle")
   func imageResyncRetransmitsOnlyNamedPayload() async throws {
     let sink = RecordingInputTestSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -322,7 +322,7 @@ private struct ChannelClient {
   private let output: AsyncStream<WebHostSocketMessage>
 
   static func attached(
-    transport: WebSocketSurfaceTransport? = nil,
+    transport: WebSocketHostWireTransport? = nil,
     signalReader: InProcessSignalReader? = nil,
     sharedViewportRequired: Bool = false
   ) async -> Self {

@@ -8,7 +8,7 @@ import Testing
 /// ``HostWireSchema`` mapping — a wire key, a decomposition, or a
 /// deliberate not-serialized rationale. Adding a stored property to any of
 /// these types without deciding its wire treatment fails here; the encoder
-/// totality suites (`WebSurfaceWireTotalityTests`,
+/// totality suites (`HostWireTotalityTests`,
 /// `AndroidHostWireTotalityTests`) then hold the mapping to reality.
 @Suite
 struct HostWireSchemaContractTests {

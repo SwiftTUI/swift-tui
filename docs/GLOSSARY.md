@@ -480,7 +480,7 @@ The graph's frame ID is a different number again; see **Frame ID**.
   model cannot change the record shape during a session. WASI accepts a
   declaration only during construction. A reload creates a new in-process
   transport. The derivation is shared, but the declaration window is not.
-- **Format adapter** — `WebSurfaceFrameEncoder` is the only adapter for the
+- **Format adapter** — `HostWireFrameEncoder` is the only adapter for the
   shared wire model. It replaced the Android keyed-JSON wire. The adapter owns
   the RS-framed byte format. It reads each emitted value from the model.
 

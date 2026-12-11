@@ -7,7 +7,7 @@
   @_spi(Testing) import SwiftTUITestSupport
   import Testing
 
-  @testable import SwiftTUIWASISurfaceBridge
+  @testable import SwiftTUIWASIHostWireBridge
 
   #if canImport(Darwin)
     import Darwin
@@ -22,11 +22,11 @@
   /// the stream adapter's 512-byte read cap or its task hops.
   @MainActor
   @Suite(.serialized)
-  struct WebSurfaceInputPullTests {
+  struct HostWireInputPullTests {
     @Test("one pull delivers every queued record in order, past the old 512-byte cap")
     func onePullDrainsTheWholeSource() throws {
       let pipe = try NonblockingPipe()
-      let reader = WebSurfaceInputReader(fileDescriptor: pipe.readEnd)
+      let reader = HostWireInputReader(fileDescriptor: pipe.readEnd)
       let recorder = PullRecorder()
       reader.installPullDelivery(recorder.sink)
       defer { reader.uninstallPullDelivery() }
@@ -51,7 +51,7 @@
     func controlRecordsKeepTheirPositionInTheSequence() throws {
       let pipe = try NonblockingPipe()
       let sequence = SequenceLedger()
-      let reader = WebSurfaceInputReader(fileDescriptor: pipe.readEnd) { message in
+      let reader = HostWireInputReader(fileDescriptor: pipe.readEnd) { message in
         if case .resize = message {
           sequence.append("resize")
         }
@@ -68,7 +68,7 @@
     @Test("end of input is reported exactly once, after the last delivered event")
     func endOfInputIsReportedOnce() throws {
       let pipe = try NonblockingPipe()
-      let reader = WebSurfaceInputReader(fileDescriptor: pipe.readEnd)
+      let reader = HostWireInputReader(fileDescriptor: pipe.readEnd)
       let recorder = PullRecorder()
       reader.installPullDelivery(recorder.sink)
       defer { reader.uninstallPullDelivery() }
@@ -90,7 +90,7 @@
     @Test("the idle poll delivers input to a loop that never pulls")
     func idlePollDeliversWithoutABoundaryPull() async throws {
       let pipe = try NonblockingPipe()
-      let reader = WebSurfaceInputReader(fileDescriptor: pipe.readEnd)
+      let reader = HostWireInputReader(fileDescriptor: pipe.readEnd)
       let recorder = PullRecorder()
       reader.installPullDelivery(recorder.sink)
       defer { reader.uninstallPullDelivery() }

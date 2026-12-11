@@ -24,7 +24,7 @@ import Testing
       sequence: 1,
       raster: RasterSurface(size: .init(width: 1, height: 1), cells: [[.empty]]),
       semantics: SemanticSnapshot(accessibilityNodes: [node]), focusedIdentity: nil)
-    let encoded = WebSurfaceFrameEncoder.encode(frame)
+    let encoded = HostWireFrameEncoder.encode(frame)
     let json = String(encoded.dropFirst("\u{1E}surface:".count))
     let object = try #require(
       JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
@@ -50,7 +50,7 @@ import Testing
       sequence: 1,
       raster: RasterSurface(size: .init(width: 1, height: 1), cells: [[.empty]]),
       semantics: SemanticSnapshot(accessibilityNodes: [node]), focusedIdentity: nil)
-    let encoded = WebSurfaceFrameEncoder.encode(frame)
+    let encoded = HostWireFrameEncoder.encode(frame)
     #expect(!encoded.contains("do-not-serialize"))
     #expect(!encoded.contains("\"value\":"))
     #expect(encoded.contains("\"required\":true"))
@@ -58,17 +58,17 @@ import Testing
 
   @Test func diagnosticBudgetIncludesHeaderAndEscaping() {
     let baseline = FrameDiagnosticRecord(frameNumber: 1, causeSummary: "")
-    let baselineBytes = WebSurfaceFrameEncoder.encodeFrameDiagnostic(baseline).utf8.count - 1
+    let baselineBytes = HostWireFrameEncoder.encodeFrameDiagnostic(baseline).utf8.count - 1
     let available = HostWireBudget.recordBytes - baselineBytes
     let accepted = FrameDiagnosticRecord(
       frameNumber: 1, causeSummary: String(repeating: "x", count: available))
     #expect(
-      WebSurfaceFrameEncoder.encodeFrameDiagnostic(accepted).utf8.count == HostWireBudget
+      HostWireFrameEncoder.encodeFrameDiagnostic(accepted).utf8.count == HostWireBudget
         .recordBytes + 1)
     let oversized = FrameDiagnosticRecord(
       frameNumber: 1, causeSummary: String(repeating: "x", count: available + 1))
     #expect(
-      WebSurfaceFrameEncoder.encodeFrameDiagnostic(oversized) == HostWireBudget.rejectionRecord)
+      HostWireFrameEncoder.encodeFrameDiagnostic(oversized) == HostWireBudget.rejectionRecord)
   }
 
   @Test func sharedLimitsAndGridBoundaries() throws {
@@ -118,15 +118,15 @@ import Testing
     var state = HostWireEncodingState(deltaEnabled: true, styleAppendEnabled: true, epochID: 7)
     let valid = RasterSurface(
       size: .init(width: 1, height: 1), cells: [[RasterCell(character: "a")]])
-    _ = WebSurfaceFrameEncoder.encode(valid, state: &state)
+    _ = HostWireFrameEncoder.encode(valid, state: &state)
     let generation = state.recordsEncoded
     let oversized = RasterSurface(size: .init(width: Int.max, height: 1), cells: [])
     #expect(
-      WebSurfaceFrameEncoder.encode(oversized, state: &state) == HostWireBudget.rejectionRecord)
+      HostWireFrameEncoder.encode(oversized, state: &state) == HostWireBudget.rejectionRecord)
     #expect(state.recordsEncoded == generation)
     #expect(!state.hasBaseline)
     #expect(state.knownImageIDs.isEmpty)
-    let output = WebSurfaceFrameEncoder.encode(valid, state: &state)
+    let output = HostWireFrameEncoder.encode(valid, state: &state)
     #expect(output.contains("\"rows\":"))
     #expect(!output.contains("\"deltaRows\":"))
     #expect(state.recordsEncoded == generation + 1)
@@ -154,10 +154,10 @@ import Testing
     var state = HostWireEncodingState(deltaEnabled: false, epochID: 9)
     for placement in large {
       #expect(
-        WebSurfaceFrameEncoder.encode(surface([placement]), state: &state).contains("dataBase64"))
+        HostWireFrameEncoder.encode(surface([placement]), state: &state).contains("dataBase64"))
     }
     #expect(
-      WebSurfaceFrameEncoder.encode(surface(history), state: &state).hasPrefix("\u{1E}surface:"))
+      HostWireFrameEncoder.encode(surface(history), state: &state).hasPrefix("\u{1E}surface:"))
     #expect(state.knownImageIDs.count == HostWireBudget.images)
     let largeIDs = Set(
       large.compactMap { ImageContentRepository.shared.content(for: $0)?.encodedID })
@@ -169,12 +169,12 @@ import Testing
     // over-budget record, and a rejected record keeps the history, so every
     // frame of the scene would be rejected alike.
     let scene = surface([image("new", [0x89, 0x52])] + large)
-    let first = WebSurfaceFrameEncoder.encode(scene, state: &state)
+    let first = HostWireFrameEncoder.encode(scene, state: &state)
     #expect(first.hasPrefix("\u{1E}surface:"))
     #expect(first.components(separatedBy: "dataBase64").count == 2)
     #expect(state.knownImageIDs.count == HostWireBudget.images)
     #expect(largeIDs.isSubset(of: state.knownImageIDs))
-    let second = WebSurfaceFrameEncoder.encode(scene, state: &state)
+    let second = HostWireFrameEncoder.encode(scene, state: &state)
     #expect(second.hasPrefix("\u{1E}surface:"))
     #expect(!second.contains("dataBase64"))
   }
@@ -187,14 +187,14 @@ import Testing
       #expect(text.utf8.count == bytes)
       let surface = RasterSurface(
         size: .init(width: 1, height: 1), cells: [[RasterCell(character: Character(text))]])
-      let output = WebSurfaceFrameEncoder.encode(surface)
+      let output = HostWireFrameEncoder.encode(surface)
       #expect(
         output.hasPrefix("\u{1E}surface:") == (text.utf8.count <= HostWireBudget.cellTextBytes))
     }
     let surface = RasterSurface(
       size: .init(width: 256, height: 256),
       cells: Array(repeating: Array(repeating: RasterCell(character: "a"), count: 256), count: 256))
-    let output = WebSurfaceFrameEncoder.encode(surface)
+    let output = HostWireFrameEncoder.encode(surface)
     #expect(output.hasPrefix("\u{1E}surface:"))
     #expect(output.utf8.count <= HostWireBudget.recordBytes + 1)
   }
@@ -202,7 +202,7 @@ import Testing
   @Test func oversizedEscapingAndClipboardAreRefusedBeforeEncodingCopies() {
     let text = String(repeating: "\u{0}", count: HostWireBudget.recordBytes / 6 + 1)
     #expect(throws: HostWireBudget.Exceeded.self) { try HostWireBudget.jsonStringBytes(text) }
-    #expect(WebSurfaceFrameEncoder.encodeClipboard(text) == HostWireBudget.rejectionRecord)
+    #expect(HostWireFrameEncoder.encodeClipboard(text) == HostWireBudget.rejectionRecord)
   }
 
   @Test func rendererDamageIsClippedAndDeduplicatedBeforeWireEncoding() throws {
@@ -215,7 +215,7 @@ import Testing
     #expect(normalized.textRows[0].row == 0)
     #expect(normalized.textRows[0].columnRanges == [0..<2])
     let surface = RasterSurface(size: .init(width: 2, height: 1), lines: ["OK"])
-    let record = WebSurfaceFrameEncoder.encode(surface, damage: damage)
+    let record = HostWireFrameEncoder.encode(surface, damage: damage)
     #expect(record.hasPrefix("\u{1E}surface:"))
     #expect(record.contains("\"textRows\":[[0,[[0,2]]]]"))
   }

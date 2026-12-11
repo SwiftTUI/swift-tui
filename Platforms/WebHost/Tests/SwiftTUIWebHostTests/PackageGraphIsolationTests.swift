@@ -57,7 +57,7 @@ struct PackageGraphIsolationTests {
     for targetName in [
       "SwiftTUIWebHost",
       "SwiftTUIWASI",
-      "SwiftTUIWASISurfaceBridge",
+      "SwiftTUIWASIHostWireBridge",
     ] {
       let block = try #require(targetBlock(named: targetName, in: rootManifest))
       #expect(block.contains("\"SwiftTUIRuntime\""))

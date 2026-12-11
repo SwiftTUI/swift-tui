@@ -147,7 +147,7 @@ case "$cli_target_block" in
     ;;
 esac
 
-for host_target in SwiftTUIWebHost SwiftTUIWASI SwiftTUIWASISurfaceBridge
+for host_target in SwiftTUIWebHost SwiftTUIWASI SwiftTUIWASIHostWireBridge
 do
   host_target_block=$(target_block "$host_target")
 

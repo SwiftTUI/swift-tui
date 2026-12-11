@@ -104,7 +104,7 @@ public enum WebHostRunner {
     let sceneTasks = selections.map { selection in
       Task { @MainActor in
         let channel = session.channels[selection.identifier]!
-        let transport = WebSocketSurfaceTransport(
+        let transport = WebSocketHostWireTransport(
           surfaceSize: CellSize(width: 80, height: 24), sink: channel)
         let signalReader = InProcessSignalReader()
         let inputReader = WebSocketInputReader(

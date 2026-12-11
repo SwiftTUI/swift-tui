@@ -1,11 +1,11 @@
 @_spi(Runners) import SwiftTUIRuntime
 import Testing
 
-@testable import SwiftTUIWASISurfaceBridge
+@testable import SwiftTUIWASIHostWireBridge
 
 @Suite struct AccessibilityActionWireTests {
   @Test func fragmentedRequestsPreserveTypedValuesAndOrder() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     #expect(parser.feed(Array("\u{1E}accessibility:12%3Aroot:se".utf8)).events.isEmpty)
     let events = parser.feed(
       Array("tValue:text:A%3AB%0A%F0%9F%8C%8D\n\u{1E}accessibility:12%3Aroot:focus\n".utf8)
@@ -26,7 +26,7 @@ import Testing
   }
 
   @Test func correlatedRequestsPreserveTheirIdentifier() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     #expect(
       parser.feed(Array("\u{1E}accessibility:17:t:setValue:text:hello\n".utf8)).events == [
         .accessibility(.init(target: "t", action: .setValue(.text("hello")), requestID: 17))
@@ -38,7 +38,7 @@ import Testing
   }
 
   @Test func namedActionsPreserveUnicodeAndCorrelation() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     #expect(
       parser.feed(Array("\u{1E}accessibility:19:t:custom:name:Reset%3A%20%E2%98%85\n".utf8)).events
         == [
@@ -47,7 +47,7 @@ import Testing
   }
 
   @Test func assistiveFocusRemainsDistinctFromKeyboardFocus() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     let events = parser.feed(
       Array(
         "\u{1E}accessibility:20:t:accessibilityFocus\n\u{1E}accessibility:21:t:accessibilityBlur\n"
@@ -69,7 +69,7 @@ import Testing
         "selectText:text:a%F0%9F%98%80:3:1",
       ] {
         let bytes = Array("\u{1E}accessibility:\(id):t:\(command)\n".utf8)
-        var whole = WebSurfaceInputParser()
+        var whole = HostWireInputParser()
         let expected = whole.feed(bytes).events
         #expect(expected.count == 1)
         if case .accessibility(let request) = expected.first {
@@ -78,7 +78,7 @@ import Testing
           Issue.record("expected exactly one accessibility action")
         }
         for split in 0...bytes.count {
-          var parser = WebSurfaceInputParser()
+          var parser = HostWireInputParser()
           let actual =
             parser.feed(Array(bytes[..<split])).events
             + parser.feed(Array(bytes[split...])).events
@@ -88,7 +88,7 @@ import Testing
       }
     }
     for id in ["", "+1", "-1", "1_0", "１", "18446744073709551616", "000000000000000000000"] {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       #expect(parser.feed(Array("\u{1E}accessibility:\(id):t:activate\n".utf8)).events.isEmpty)
     }
   }
@@ -103,7 +103,7 @@ import Testing
       "accessibility:t:setValue:text:%ZZ",
       "accessibility:t:accessibilityFocus:extra", "accessibility:t:accessibilityBlur:extra",
     ] {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       #expect(parser.feed(Array("\u{1E}\(command)\n".utf8)).events.isEmpty)
     }
   }

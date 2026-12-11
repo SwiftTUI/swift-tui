@@ -6,7 +6,7 @@
   import Foundation
   @_spi(Runners) import SwiftTUIRuntime
   @_spi(Testing) import SwiftTUITestSupport
-  import SwiftTUIWASISurfaceBridge
+  import SwiftTUIWASIHostWireBridge
   import Synchronization
   import Testing
 
@@ -261,7 +261,7 @@
   }
 
   /// Drives the real `WebHostSceneChannel`, `WebSocketInputReader`, and
-  /// `WebSocketSurfaceTransport` for `kind: "websocket-channel"` fixtures.
+  /// `WebSocketHostWireTransport` for `kind: "websocket-channel"` fixtures.
   ///
   /// Every observation comes from live channel or reader state. The one piece of
   /// harness machinery is the gated source: the fixture must be able to withhold
@@ -271,7 +271,7 @@
   /// tagged events, in order.
   struct HostWireConformanceWebSocketChannelRunner {
     private let channel: WebHostSceneChannel
-    private let transport: WebSocketSurfaceTransport
+    private let transport: WebSocketHostWireTransport
     private let reader: WebSocketInputReader
     private let gate: GatedInboundSource
     private let state: State
@@ -290,7 +290,7 @@
     private init() async throws {
       let channel = WebHostSceneChannel()
       let state = State()
-      let transport = WebSocketSurfaceTransport(
+      let transport = WebSocketHostWireTransport(
         surfaceSize: .init(width: 1, height: 1),
         sink: channel
       )

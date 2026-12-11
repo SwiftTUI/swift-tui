@@ -365,7 +365,7 @@ struct AdversarialSetAWireTests {
     semantics.accessibilityActionResponse = .init(requestID: .max, target: text, result: .accepted)
     semantics.accessibilityFocusRequest = .init(generation: .max, target: text)
     var state = deltaState(172)
-    let encoded = WebSurfaceFrameEncoder.encode(
+    let encoded = HostWireFrameEncoder.encode(
       surface(), sequence: 1, semanticSnapshot: semantics,
       focusedIdentity: nil, damage: nil, state: &state)
     #expect(encoded.filter { $0 == "\u{1E}" }.count == 1)
@@ -448,7 +448,7 @@ struct AdversarialSetAWireTests {
     state: inout HostWireEncodingState
   ) throws -> [String: Any] {
     try object(
-      WebSurfaceFrameEncoder.encode(
+      HostWireFrameEncoder.encode(
         raster, sequence: state.recordsEncoded + 1,
         semanticSnapshot: semantics ?? .init(accessibilityNodes: nodes),
         focusedIdentity: focusedIdentity, damage: damage, state: &state))

@@ -1,7 +1,7 @@
 // Adversarial set B, pass 2: output encoding at the presentation boundary
 // (171–180).
 //
-// The terminal renderer, the web-surface wire and the style transport each
+// The terminal renderer, the host wire and the style transport each
 // serialize the same raster cells. The architecture notes fix the boundary
 // rule: presentation sanitizes authored text and OSC 8 destinations. These
 // probes hand each encoder a cell shape the rasterizer can legitimately
@@ -57,7 +57,7 @@ struct AdversarialSetBEncodingTests {
       ])
     let terminal = TerminalSurfaceRenderer(capabilityProfile: .previewUnicode).render(surface)
     #expect(terminal == "abc漢", "\(terminal.debugDescription)")
-    let encoded = WebSurfaceFrameEncoder.encode(surface)
+    let encoded = HostWireFrameEncoder.encode(surface)
     do {
       #expect(encoded.hasPrefix("\u{1E}surface:"), "\(encoded.prefix(80))")
       #expect(encoded != HostWireBudget.rejectionRecord)
@@ -69,7 +69,7 @@ struct AdversarialSetBEncodingTests {
   // boundary, as the frame renderer already does.
   @Test func setB173JSONWritersEscapeDELAndC1Controls() {
     let text = "a\u{7F}\u{85}\u{9B}b"
-    let wire = WebSurfaceFrameEncoder.jsonString(text)
+    let wire = HostWireFrameEncoder.jsonString(text)
     #expect(wire.hasPrefix("\"a") && wire.hasSuffix("b\""), "\(wire.debugDescription)")
     let transport = styleTransportJSONStringLiteral(text)
     do {
@@ -81,7 +81,7 @@ struct AdversarialSetBEncodingTests {
         "\(transport.debugDescription)")
     }
     // C0 controls and the structural characters are escaped everywhere.
-    let c0 = WebSurfaceFrameEncoder.jsonString("x\u{01}\"\\\n")
+    let c0 = HostWireFrameEncoder.jsonString("x\u{01}\"\\\n")
     #expect(c0 == "\"x\\u0001\\\"\\\\\\n\"", "\(c0.debugDescription)")
     #expect(styleTransportJSONStringLiteral("x\u{01}\"\\\n") == c0)
   }
@@ -234,7 +234,7 @@ struct AdversarialSetBEncodingTests {
       "plain", "", "a\u{0}b", "\u{7F}", "\u{85}", "\u{2028}\u{2029}", "😀", "quote\"back\\",
       "tab\tnl\ncr\r", "漢字", "e\u{0301}",
     ] {
-      let written = WebSurfaceFrameEncoder.jsonString(text).utf8.count
+      let written = HostWireFrameEncoder.jsonString(text).utf8.count
       let budgeted = try HostWireBudget.jsonStringBytes(text)
       #expect(
         written == budgeted, "\(text.debugDescription): written \(written) budgeted \(budgeted)")

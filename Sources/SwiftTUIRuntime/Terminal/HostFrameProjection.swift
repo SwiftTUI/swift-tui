@@ -3,7 +3,7 @@ import SwiftTUICore
 /// The host-neutral **serialization seam** for a ``SemanticHostFrame``.
 ///
 /// Non-terminal hosts (WASI/WebHost, Android) serialize a committed frame
-/// into the converged web-surface wire (`WebSurfaceFrameEncoder`; the legacy
+/// into the converged host wire (`HostWireFrameEncoder`; the legacy
 /// Android keyed-JSON format retired with convergence Stage C4). The wire
 /// serializes a defined **subset** of a frame: the raster, the sequence, the
 /// focus, the damage, and exactly three of `SemanticSnapshot`'s ten fields —

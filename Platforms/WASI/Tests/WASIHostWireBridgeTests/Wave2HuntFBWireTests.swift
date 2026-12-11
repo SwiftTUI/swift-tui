@@ -7,12 +7,12 @@
 @_spi(Runners) import SwiftTUIRuntime
 import Testing
 
-@testable import SwiftTUIWASISurfaceBridge
+@testable import SwiftTUIWASIHostWireBridge
 
 @Suite("Wave-2 hunt FB: host-wire pointer grammar and bound")
 struct Wave2HuntFBWireTests {
   private func pointerEvent(_ command: String) -> MouseEvent? {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     guard case .mouse(let event)? = parser.feed(Array("\u{1E}\(command)\n".utf8)).events.first
     else { return nil }
     return event

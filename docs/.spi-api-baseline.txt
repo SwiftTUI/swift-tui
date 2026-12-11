@@ -50,6 +50,11 @@ SwiftTUIRuntime.FrameDiagnosticSink.record(_:)
 SwiftTUIRuntime.FrameDiagnosticWork.layoutBranchingCounters
 SwiftTUIRuntime.FrameDiagnosticWork.lifetimeAnchorCounters
 SwiftTUIRuntime.FrameDiagnosticWork.retainedValidationCounters
+SwiftTUIRuntime.HostWireImageFormat
+SwiftTUIRuntime.HostWireImageFormat.gif
+SwiftTUIRuntime.HostWireImageFormat.init(rawValue:)
+SwiftTUIRuntime.HostWireImageFormat.jpeg
+SwiftTUIRuntime.HostWireImageFormat.png
 SwiftTUIRuntime.HostedRasterSurface.init(surfaceSize:appearance:theme:capabilityProfile:frameDelivery:frameHistoryLimit:onFrame:onClipboardWrite:)
 SwiftTUIRuntime.HostedRasterSurface.init(surfaceSize:appearance:theme:capabilityProfile:frameDelivery:onFrame:onClipboardWrite:)
 SwiftTUIRuntime.HostedRasterSurface.setClipboardReader(_:)
@@ -169,11 +174,11 @@ SwiftTUIRuntime.SceneSessionState.init()
 SwiftTUIRuntime.SceneSurface
 SwiftTUIRuntime.SceneSurface.custom(_:)
 SwiftTUIRuntime.SceneSurface.ghosttyWeb
+SwiftTUIRuntime.SceneSurface.hostWire
 SwiftTUIRuntime.SceneSurface.hosted(_:)
 SwiftTUIRuntime.SceneSurface.name
 SwiftTUIRuntime.SceneSurface.terminal
 SwiftTUIRuntime.SceneSurface.web
-SwiftTUIRuntime.SceneSurface.webSurface
 SwiftTUIRuntime.SelectedWindowScene
 SwiftTUIRuntime.SelectedWindowScene.descriptor
 SwiftTUIRuntime.SelectedWindowScene.identifier
@@ -211,11 +216,6 @@ SwiftTUIRuntime.VirtualFrameClock
 SwiftTUIRuntime.VirtualFrameClock.advance(by:)
 SwiftTUIRuntime.VirtualFrameClock.init(_:)
 SwiftTUIRuntime.VirtualFrameClock.now
-SwiftTUIRuntime.WebSurfaceImageFormat
-SwiftTUIRuntime.WebSurfaceImageFormat.gif
-SwiftTUIRuntime.WebSurfaceImageFormat.init(rawValue:)
-SwiftTUIRuntime.WebSurfaceImageFormat.jpeg
-SwiftTUIRuntime.WebSurfaceImageFormat.png
 SwiftTUIRuntime.WindowSceneConfiguration
 SwiftTUIRuntime.WindowSceneConfiguration.exitKeyBindings
 SwiftTUIRuntime.WindowSceneConfiguration.identifier

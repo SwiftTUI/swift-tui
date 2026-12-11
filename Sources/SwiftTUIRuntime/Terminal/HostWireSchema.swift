@@ -6,11 +6,11 @@ import SwiftTUICore
 ///
 /// ``HostFrameProjection`` is the single seam host serialization reads a frame
 /// through; the generated public contract supplies the serialized field sets.
-/// This file retains the private Swift source-property mapping. Since the Android host converged onto the web-surface wire and the
+/// This file retains the private Swift source-property mapping. Since the Android host converged onto the host wire and the
 /// legacy keyed-JSON format was retired (convergence proposal
 /// 2026-07-22-002, Stage C4), every host speaks ONE wire. It is pinned
 /// against reality by two suites:
-/// - `WebSurfaceWireTotalityTests` encodes a fully-populated frame and
+/// - `HostWireTotalityTests` encodes a fully-populated frame and
 ///   asserts the emitted JSON key sets equal the manifest's — both
 ///   directions, so an encoder-only field and a manifest-only field each
 ///   fail.
@@ -22,8 +22,8 @@ import SwiftTUICore
 ///
 /// ## Wire-evolution policy (load-bearing)
 ///
-/// Deployed decoders (browser `WebHostSurfaceTransport.ts`, Android
-/// `SwiftTUIWebSurfaceSession`) are positive-check allowlists:
+/// Deployed decoders (browser `HostWireTransport.ts`, Android
+/// `SwiftTUIHostWireSession`) are positive-check allowlists:
 /// - Unknown *object keys* are ignored, so new data MUST ship as new optional
 ///   object keys (additive evolution). Absent means "feature not present".
 /// - The cell/rect/point/size *tuples* are validated with exact-length
@@ -362,9 +362,9 @@ package enum HostWireSchema {
     ],
   ]
 
-  // MARK: - Web wire key sets (`surface` records)
+  // MARK: - Wire key sets (`surface` records)
 
-  /// The web `surface` record surface. Key sets split required/optional; the
+  /// The fields of the `surface` record. Key sets split required/optional; the
   /// totality test fully populates a frame so required ∪ optional must all be
   /// present on the wire.
   package enum WebWire {
@@ -429,7 +429,7 @@ package enum HostWireSchema {
     package let wasiIngress: String
     /// WebHost WebSocket ingress: the `caps:{json}` control record, sent
     /// once by the client after open. Absence = defaults; unknown record
-    /// types are silently dropped by `WebSurfaceInputParser`, so a new
+    /// types are silently dropped by `HostWireInputParser`, so a new
     /// bundle against an old server degrades to defaults.
     ///
     /// Lifecycle: accepted once from the current connection, before delivery.
@@ -524,7 +524,7 @@ package enum HostWireSchema {
   package static let scalingModeTokens: Set<String> = HostContract.scalingModeTokens
 
   /// The focus-semantics wire token for the converged wire; the encoder
-  /// consumes it directly and `WebSurfaceWireTotalityTests` pins the emitted
+  /// consumes it directly and `HostWireTotalityTests` pins the emitted
   /// values.
   package static func focusSemanticsToken(
     _ semantics: FocusPresentation.Semantics
