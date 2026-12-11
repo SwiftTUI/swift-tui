@@ -186,7 +186,7 @@ package enum HostWireSchema {
         "metadata",
         wire: .notSerialized("diagnostic key-values; hosts render cells, not metadata")),
       .init(
-        "presentationLayers",
+        "paintLayers",
         wire: .notSerialized("package-internal compositing intermediates, flattened into cells")),
       .init(
         "hadCellEffect",

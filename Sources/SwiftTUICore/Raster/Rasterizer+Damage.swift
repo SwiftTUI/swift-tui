@@ -2,7 +2,7 @@ extension Rasterizer {
   /// Expands row damage to a paint-order-closed suffix when an existing image
   /// placement is going to be re-emitted.
   ///
-  /// Incremental recording retains clean presentation layers and appends every
+  /// Incremental recording retains clean paint layers and appends every
   /// repainted layer after them. That merge is order-preserving until damage
   /// intersects an image whose bounds also cover clean rows: a clean occluder
   /// recorded above the image would otherwise retain an older (lower) order
@@ -13,11 +13,11 @@ extension Rasterizer {
   /// The backward pass closes over layers before the first affected image whose
   /// bounds intersect rows introduced by the suffix. It scans the retained
   /// sidecar only; it does not walk the draw tree.
-  internal func presentationOrderDamageClosure(
+  internal func paintOrderDamageClosure(
     _ dirtyRows: Set<Int>,
-    previousLayers: [RasterPresentationLayer],
+    previousLayers: [RasterPaintLayer],
     surfaceHeight: Int
-  ) -> PresentationOrderDamageClosure {
+  ) -> PaintOrderDamageClosure {
     guard surfaceHeight > 0,
       let dirtySpans = DirtyRowSpans(dirtyRows: dirtyRows),
       let firstAffectedImageIndex = previousLayers.firstIndex(where: { layer in
@@ -25,7 +25,7 @@ extension Rasterizer {
         return dirtySpans.intersects(rows: layer.bounds)
       })
     else {
-      return PresentationOrderDamageClosure(dirtyRows: dirtyRows)
+      return PaintOrderDamageClosure(dirtyRows: dirtyRows)
     }
 
     func clampedRows(_ rows: Range<Int>) -> Range<Int>? {
@@ -40,7 +40,7 @@ extension Rasterizer {
     }
 
     let layerRows = previousLayers.map { clampedRows(in: $0.bounds) }
-    var layerIndex = PresentationLayerRowIndex(surfaceHeight: surfaceHeight)
+    var layerIndex = PaintLayerRowIndex(surfaceHeight: surfaceHeight)
     var indexedLayerCount = 0
     for (index, rows) in layerRows.enumerated() {
       guard let rows else { continue }
@@ -78,7 +78,7 @@ extension Rasterizer {
     for rows in finalRanges {
       closedRows.formUnion(rows)
     }
-    return PresentationOrderDamageClosure(
+    return PaintOrderDamageClosure(
       dirtyRows: closedRows,
       indexedLayerCount: indexedLayerCount,
       queriedLayerCount: queriedLayerCount,
@@ -290,7 +290,7 @@ extension Rasterizer {
   }
 }
 
-internal struct PresentationOrderDamageClosure: Sendable, Equatable {
+internal struct PaintOrderDamageClosure: Sendable, Equatable {
   internal var dirtyRows: Set<Int>
   internal var indexedLayerCount: Int
   internal var queriedLayerCount: Int
@@ -311,8 +311,8 @@ internal struct PresentationOrderDamageClosure: Sendable, Equatable {
 
 /// Range-min index from surface rows to the earliest retained layer that
 /// touches them. Range insertion and intersection-min queries are O(log H), so
-/// tall presentation layers cost the same as one-row fragments.
-private struct PresentationLayerRowIndex {
+/// tall paint layers cost the same as one-row fragments.
+private struct PaintLayerRowIndex {
   private let surfaceHeight: Int
   private var minimumLayer: [Int]
   private var coveringLayer: [Int]

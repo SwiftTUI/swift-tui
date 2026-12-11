@@ -94,7 +94,7 @@ extension FrameTailPresentationDamageResolver {
         )
       } else {
         // Effects may sample beyond the one-cell reach and record
-        // presentation-layer state the blit cannot translate; a changed
+        // paint-layer state the blit cannot translate; a changed
         // paint context re-renders every own-command. Taint the node's own
         // ink on both sides (children still get their own chance below).
         for command in previous.commands + previous.postCommands {

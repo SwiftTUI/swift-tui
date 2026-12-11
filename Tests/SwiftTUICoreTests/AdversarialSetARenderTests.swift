@@ -44,7 +44,7 @@ struct AdversarialSetARenderTests {
     let previous = render(bounds, commands: [command])
     let overlaid = render(bounds, commands: [command, fill(.color(.clear), in: bounds)])
     #expect(overlaid == previous)
-    #expect(overlaid.presentationLayers == previous.presentationLayers)
+    #expect(overlaid.paintLayers == previous.paintLayers)
   }
 
   @Test("set A 129: clipping away a styled run preserves later run positions and styles")
@@ -290,7 +290,7 @@ struct AdversarialSetARenderTests {
     let attachment = try #require(surface.imageAttachments.first)
     #expect(attachment.unoccludedVisibleBounds == nil)
     #expect(attachment.effectiveVisibleBounds == bounds)
-    #expect(surface.presentationLayers.count == 1)
+    #expect(surface.paintLayers.count == 1)
   }
 
   @Test("set A 142: nested node clips keep an image's logical scale separate from visibility")
@@ -325,7 +325,7 @@ struct AdversarialSetARenderTests {
     #expect(result.surface == rasterizer.rasterize(current))
     #expect(result.surface.imageAttachments.isEmpty)
     #expect(
-      !result.surface.presentationLayers.contains {
+      !result.surface.paintLayers.contains {
         if case .image = $0.content { return true }
         return false
       })

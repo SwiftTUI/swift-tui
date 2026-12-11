@@ -107,6 +107,6 @@ extension Rasterizer {
   /// is visited and sampled through the unprepared gradient, exactly as before
   /// the prepared sampler and support walk existed. The equivalence tests
   /// render each scene both ways and require identical surfaces and
-  /// presentation records.
+  /// paint layers.
   @TaskLocal package static var forceReferenceRadialWalk = false
 }

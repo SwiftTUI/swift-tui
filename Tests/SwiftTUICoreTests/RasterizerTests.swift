@@ -687,14 +687,14 @@ struct RasterizerTests {
     #expect(blendThenGroupCompositing != groupThenBlendCompositing)
   }
 
-  @Test("presentation layers preserve cell image cell paint order")
-  func presentationLayersPreserveCellImageCellPaintOrder() throws {
+  @Test("paint layers preserve cell image cell paint order")
+  func paintLayersPreserveCellImageCellPaintOrder() throws {
     let rasterizer = Rasterizer()
     let rootBounds = CellRect(origin: .zero, size: .init(width: 3, height: 1))
     let imageBounds = CellRect(origin: .init(x: 1, y: 0), size: .init(width: 1, height: 1))
-    let imageIdentity = testIdentity("presentation-layer-image")
+    let imageIdentity = testIdentity("paint-layer-image")
     let draw = DrawNode(
-      identity: testIdentity("presentation-layer-root"),
+      identity: testIdentity("paint-layer-root"),
       bounds: rootBounds,
       commands: [fillCommand(bounds: rootBounds, color: .red)],
       children: [
@@ -710,7 +710,7 @@ struct RasterizerTests {
           ]
         ),
         DrawNode(
-          identity: testIdentity("presentation-layer-text"),
+          identity: testIdentity("paint-layer-text"),
           bounds: imageBounds,
           commands: [
             .text(
@@ -732,22 +732,22 @@ struct RasterizerTests {
     // The fill's per-glyph fragments coalesce into a single contiguous run
     // (F36); the paint order cells → image → cells is preserved.
     #expect(
-      surface.presentationLayers.map(layerContentKind) == [
+      surface.paintLayers.map(layerContentKind) == [
         "cells", "image", "cells",
       ])
-    try #require(surface.presentationLayers.count == 3)
-    let imageLayer = surface.presentationLayers[1]
-    let textLayer = try #require(surface.presentationLayers.last)
+    try #require(surface.paintLayers.count == 3)
+    let imageLayer = surface.paintLayers[1]
+    let textLayer = try #require(surface.paintLayers.last)
     #expect(imageAttachment(in: imageLayer)?.identity == imageIdentity)
     #expect(cellFragment(in: textLayer)?.bounds == imageBounds)
   }
 
-  @Test("presentation layers preserve image over image authoring order")
-  func presentationLayersPreserveImageOverImageAuthoringOrder() throws {
+  @Test("paint layers preserve image over image authoring order")
+  func paintLayersPreserveImageOverImageAuthoringOrder() throws {
     let rasterizer = Rasterizer()
     let bounds = CellRect(origin: .zero, size: .init(width: 1, height: 1))
-    let backIdentity = testIdentity("presentation-image-back")
-    let frontIdentity = testIdentity("presentation-image-front")
+    let backIdentity = testIdentity("paint-layer-image-back")
+    let frontIdentity = testIdentity("paint-layer-image-front")
     func imageNode(
       identity: Identity,
       source: String
@@ -765,7 +765,7 @@ struct RasterizerTests {
       )
     }
     let draw = DrawNode(
-      identity: testIdentity("presentation-image-root"),
+      identity: testIdentity("paint-layer-image-root"),
       bounds: bounds,
       children: [
         imageNode(identity: backIdentity, source: "back.png"),
@@ -774,22 +774,22 @@ struct RasterizerTests {
     )
 
     let surface = rasterizer.rasterize(draw)
-    let layerImages = surface.presentationLayers.compactMap(imageAttachment)
+    let layerImages = surface.paintLayers.compactMap(imageAttachment)
 
     #expect(surface.imageAttachments.map(\.identity) == [backIdentity, frontIdentity])
     #expect(layerImages.map(\.identity) == [backIdentity, frontIdentity])
   }
 
-  @Test("presentation layers carry active blend effects")
-  func presentationLayersCarryActiveBlendEffects() throws {
+  @Test("paint layers carry active blend effects")
+  func paintLayersCarryActiveBlendEffects() throws {
     let rasterizer = Rasterizer()
     let bounds = CellRect(origin: .zero, size: .init(width: 1, height: 1))
     let draw = DrawNode(
-      identity: testIdentity("presentation-effect-root"),
+      identity: testIdentity("paint-effect-root"),
       bounds: bounds,
       children: [
         DrawNode(
-          identity: testIdentity("presentation-effect-child"),
+          identity: testIdentity("paint-effect-child"),
           bounds: bounds,
           drawEffects: .init([.blendMode(.screen)]),
           commands: [fillCommand(bounds: bounds, color: .blue)]
@@ -798,14 +798,14 @@ struct RasterizerTests {
     )
 
     let surface = rasterizer.rasterize(draw)
-    let layer = try #require(surface.presentationLayers.first)
+    let layer = try #require(surface.paintLayers.first)
 
     #expect(layer.effects == [.blendMode(.screen)])
   }
 
-  @Test("presentation layer recorder coalesces contiguous same-row fragments")
-  func presentationLayerRecorderCoalescesContiguousSameRowFragments() throws {
-    let recorder = RasterPresentationLayerRecorder()
+  @Test("paint layer recorder coalesces contiguous same-row fragments")
+  func paintLayerRecorderCoalescesContiguousSameRowFragments() throws {
+    let recorder = RasterPaintLayerRecorder()
     let cells = [[RasterCell](repeating: .init(character: "x"), count: 6)]
 
     recorder.appendCellFragment(from: cells, x: 0, y: 0, width: 2, effects: [])
@@ -821,9 +821,9 @@ struct RasterizerTests {
     #expect(recorder.layers.count == 2)
   }
 
-  @Test("presentation layer recorder does not coalesce across rows or effects")
-  func presentationLayerRecorderDoesNotCoalesceAcrossRowsOrEffects() {
-    let recorder = RasterPresentationLayerRecorder()
+  @Test("paint layer recorder does not coalesce across rows or effects")
+  func paintLayerRecorderDoesNotCoalesceAcrossRowsOrEffects() {
+    let recorder = RasterPaintLayerRecorder()
     let row = [RasterCell](repeating: .init(character: "x"), count: 4)
     let cells = [row, row]
 
@@ -836,15 +836,15 @@ struct RasterizerTests {
     #expect(recorder.layers.count == 3)
   }
 
-  @Test("presentation layer recorder does not extend retained layers")
-  func presentationLayerRecorderDoesNotExtendRetainedLayers() {
+  @Test("paint layer recorder does not extend retained layers")
+  func paintLayerRecorderDoesNotExtendRetainedLayers() {
     let retainedBounds = CellRect(origin: .zero, size: .init(width: 2, height: 1))
-    let retained = RasterPresentationLayer(
+    let retained = RasterPaintLayer(
       order: 0,
       bounds: retainedBounds,
       content: .cells(RasterSurfaceFragment(bounds: retainedBounds, cells: []))
     )
-    let recorder = RasterPresentationLayerRecorder(layers: [retained])
+    let recorder = RasterPaintLayerRecorder(layers: [retained])
     let cells = [[RasterCell](repeating: .init(character: "x"), count: 6)]
 
     // The adjacent fragment must become a new layer: the retained layer's
@@ -856,8 +856,8 @@ struct RasterizerTests {
     #expect(recorder.layers.last?.order == 1)
   }
 
-  @Test("artifact text printer includes presentation layer descriptions")
-  func artifactTextPrinterIncludesPresentationLayerDescriptions() {
+  @Test("artifact text printer includes paint layer descriptions")
+  func artifactTextPrinterIncludesPaintLayerDescriptions() {
     let rasterizer = Rasterizer()
     let bounds = CellRect(origin: .zero, size: .init(width: 1, height: 1))
     let imageIdentity = testIdentity("snapshot-image")
@@ -992,7 +992,7 @@ struct RasterizerTests {
     // The top image repaints (an animated frame advanced) while the bottom
     // image's rows stay clean, so the bottom attachment is retained from the
     // previous surface. The merged array must still match fresh-raster paint
-    // order: attachment order is presentation z-order for overlapping images,
+    // order: attachment order is paint order for overlapping images,
     // and the F13 oracle compares it against a fresh raster order-sensitively.
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       drawTree(topSource: "top-frame-b.png"),
@@ -1883,7 +1883,7 @@ private func imagePayload() -> ImagePayload {
   )
 }
 
-private func layerContentKind(_ layer: RasterPresentationLayer) -> String {
+private func layerContentKind(_ layer: RasterPaintLayer) -> String {
   switch layer.content {
   case .cells:
     return "cells"
@@ -1893,7 +1893,7 @@ private func layerContentKind(_ layer: RasterPresentationLayer) -> String {
 }
 
 private func imageAttachment(
-  in layer: RasterPresentationLayer
+  in layer: RasterPaintLayer
 ) -> RasterImageAttachment? {
   if case .image(let attachment) = layer.content {
     return attachment
@@ -1902,7 +1902,7 @@ private func imageAttachment(
 }
 
 private func cellFragment(
-  in layer: RasterPresentationLayer
+  in layer: RasterPaintLayer
 ) -> RasterSurfaceFragment? {
   if case .cells(let fragment) = layer.content {
     return fragment

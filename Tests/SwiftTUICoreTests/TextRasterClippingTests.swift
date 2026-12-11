@@ -34,8 +34,8 @@ struct TextRasterClippingTests {
       #expect(result.surface.cells[y][1].style == family.expectedStyle)
       #expect(result.surface.cells[y][1].hyperlink == family.expectedHyperlink)
     }
-    #expect(result.surface.presentationLayers.count == expectedRows.filter { !$0.isEmpty }.count)
-    for layer in result.surface.presentationLayers {
+    #expect(result.surface.paintLayers.count == expectedRows.filter { !$0.isEmpty }.count)
+    for layer in result.surface.paintLayers {
       #expect(layer.bounds.origin.x == 1)
       #expect(layer.bounds.size.height == 1)
       #expect((1..<7).contains(layer.bounds.origin.y))
@@ -63,7 +63,7 @@ struct TextRasterClippingTests {
     // Foreground-only spaces do not occlude an image beneath the text.
     // Each visible row has two painted runs, with the original gap preserved.
     #expect(
-      surface.presentationLayers.map(\.bounds)
+      surface.paintLayers.map(\.bounds)
         == (0..<8).flatMap { y in
           [
             CellRect(origin: .init(x: 0, y: y), size: .init(width: 3, height: 1)),
@@ -150,7 +150,7 @@ struct TextRasterClippingTests {
         .empty,
       ])
     #expect(
-      surface.presentationLayers.map(\.bounds) == [
+      surface.paintLayers.map(\.bounds) == [
         CellRect(origin: .init(x: 1, y: 0), size: .init(width: 2, height: 1)),
         CellRect(origin: .init(x: 4, y: 0), size: .init(width: 1, height: 1)),
       ])
@@ -189,7 +189,7 @@ struct TextRasterClippingTests {
     // space must not escape the text bounds and replace an underlay cell.
     let surface = rasterizer.rasterize(node, minimumSize: size)
     #expect(surface == underlay)
-    #expect(surface.presentationLayers == underlay.presentationLayers)
+    #expect(surface.paintLayers == underlay.paintLayers)
   }
 
   /// A preformatted trailing zero-width character still occupies its right-edge cell.
@@ -206,7 +206,7 @@ struct TextRasterClippingTests {
     #expect(surface.cells[0][0] == .empty)
     #expect(surface.cells[0][1].character == "\u{200B}")
     #expect(surface.cells[0][1].spanWidth == 1)
-    #expect(surface.presentationLayers.map(\.bounds) == [clip])
+    #expect(surface.paintLayers.map(\.bounds) == [clip])
   }
 
   /// An explicit clip needs the full character span; a surface edge only needs its lead cell.

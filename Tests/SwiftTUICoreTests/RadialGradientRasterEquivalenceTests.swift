@@ -10,7 +10,7 @@ import Testing
 /// bound, which visits every cell of each fill rectangle and samples through
 /// the unprepared gradient exactly as the rasterizer did before this change,
 /// and once on the default path. The two surfaces — cells, styles, span
-/// widths — and their presentation-layer records (bounds, order, effects)
+/// widths — and their paint-layer records (bounds, order, effects)
 /// must be identical. A work-counter assertion on a fixed sparse fixture
 /// then separates *less work* from *faster work*: an output-correct walk that
 /// still samples every cell fails it.
@@ -265,15 +265,15 @@ struct RadialGradientRasterEquivalenceTests {
       }
     }
     #expect(
-      reference.presentationLayers.count == optimized.presentationLayers.count,
-      "\(scene.name): \(reference.presentationLayers.count) vs \(optimized.presentationLayers.count) layers"
+      reference.paintLayers.count == optimized.paintLayers.count,
+      "\(scene.name): \(reference.paintLayers.count) vs \(optimized.paintLayers.count) layers"
     )
     for (index, (expected, actual)) in zip(
-      reference.presentationLayers, optimized.presentationLayers
+      reference.paintLayers, optimized.paintLayers
     ).enumerated()
     where expected != actual {
       Issue.record(
-        "\(scene.name): presentation layer \(index) differs: \(expected) vs \(actual)")
+        "\(scene.name): paint layer \(index) differs: \(expected) vs \(actual)")
       return
     }
     #expect(reference == optimized, Comment(rawValue: scene.name))

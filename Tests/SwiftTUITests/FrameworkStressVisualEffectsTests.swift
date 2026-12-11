@@ -1075,7 +1075,7 @@ extension FrameworkStressVisualEffectsTests {
 
       #expect(retained.rasterSurface == fresh.rasterSurface)
       #expect(
-        retained.rasterSurface.presentationLayers.contains {
+        retained.rasterSurface.paintLayers.contains {
           $0.effects.contains(.blendMode(root.mode))
         }
       )
@@ -1914,7 +1914,7 @@ extension FrameworkStressVisualEffectsTests {
   @Test("stress visual effects 033 effect topology damages old and current layers")
   func visualEffects033EffectTopologyDamagesOldAndCurrentLayers() throws {
     // Hypothesis: RasterSurfaceDamageDiff can compare collapsed cells as equal enough to miss a
-    // changed presentation-layer BlendMode, failing to replay old and current composited bounds.
+    // changed paint-layer BlendMode, failing to replay old and current composited bounds.
     struct Root: View {
       let generation: Int
 
@@ -1982,8 +1982,8 @@ extension FrameworkStressVisualEffectsTests {
           )
         )
         let affectedLayers =
-          previousSurface.presentationLayers.filter { !$0.effects.isEmpty }
-          + retained.rasterSurface.presentationLayers.filter { !$0.effects.isEmpty }
+          previousSurface.paintLayers.filter { !$0.effects.isEmpty }
+          + retained.rasterSurface.paintLayers.filter { !$0.effects.isEmpty }
         #expect(!affectedLayers.isEmpty)
         for layer in affectedLayers {
           #expect(damage(diff, covers: layer.bounds))

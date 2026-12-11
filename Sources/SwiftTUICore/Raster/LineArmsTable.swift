@@ -22,7 +22,7 @@
 ///
 /// One table serves one raster pass and one layer. It is a reference type so
 /// that the painters can take it as an optional argument, as they take the
-/// presentation recorder. A painter called without one draws as it always did,
+/// paint layer recorder. A painter called without one draws as it always did,
 /// and the last stroke to reach a cell wins.
 internal final class LineArmsTable {
   private struct Entry {

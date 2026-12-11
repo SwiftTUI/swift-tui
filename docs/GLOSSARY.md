@@ -246,6 +246,11 @@ behind a `Binding`. Each of the five has its own scope.
   reuse and for animation capture. The raster stage puts the frame's transient
   animation overlays on a copy of it. That copy is the effective placed tree
   (`effectivePlaced`). Semantics, draw, raster and commit read it.
+- **Paint layer** — A `RasterPaintLayer` is one thing that the raster stage
+  painted, in paint order: a run of cells or an image, with its bounds and its
+  effects. `RasterSurface.paintLayers` keeps the list. A host that shows images
+  beside the cells uses it to find what covers an image, and the damage
+  computation uses it to find what an erased layer uncovers.
 - **Frame ID** — `ViewGraph.beginFrame()` gives each frame head a frame ID.
   Node stamps, the reuse cache and the `onChange` baselines compare against
   it. The current ID is part of the checkpointed graph state: a restore puts

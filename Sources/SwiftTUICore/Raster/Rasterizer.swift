@@ -287,10 +287,10 @@ package struct Rasterizer: Sendable {
     )
     var imageAttachments: [RasterImageAttachment] = []
     var visibleIdentities: Set<Identity> = []
-    let presentationRecorder = RasterPresentationLayerRecorder()
+    let paintLayerRecorder = RasterPaintLayerRecorder()
     if draw.subtreeHasCellEffect {
-      presentationRecorder.cellCapture = RasterCellCapture(size: surfaceSize)
-      presentationRecorder.backdropImages = backdropImagePlan(
+      paintLayerRecorder.cellCapture = RasterCellCapture(size: surfaceSize)
+      paintLayerRecorder.backdropImages = backdropImagePlan(
         for: draw, size: surfaceSize, includeUnknown: includeUnknown)
     }
 
@@ -302,10 +302,10 @@ package struct Rasterizer: Sendable {
       dirtyRows: nil,
       dirtySpans: nil,
       visibleIdentities: &visibleIdentities,
-      presentationRecorder: presentationRecorder,
+      paintLayerRecorder: paintLayerRecorder,
       lineArms: LineArmsTable()
     )
-    if presentationRecorder.backdropImages?.needsPreparationReplay == true {
+    if paintLayerRecorder.backdropImages?.needsPreparationReplay == true {
       // The returned shader determines which lower images it can read. Paint
       // again with the immutable receipt to restore every unrelated placement.
       return rasterizeFreshCollectingVisibleIdentities(
@@ -313,7 +313,7 @@ package struct Rasterizer: Sendable {
     }
     RasterImageOcclusion.apply(
       to: &imageAttachments,
-      layers: presentationRecorder.layers
+      layers: paintLayerRecorder.layers
     )
 
     return (
@@ -321,7 +321,7 @@ package struct Rasterizer: Sendable {
         size: surfaceSize,
         cells: cells,
         imageAttachments: imageAttachments,
-        presentationLayers: presentationRecorder.layers, hadCellEffect: draw.subtreeHasCellEffect
+        paintLayers: paintLayerRecorder.layers, hadCellEffect: draw.subtreeHasCellEffect
       ),
       visibleIdentities,
       nil,
@@ -380,9 +380,9 @@ package struct Rasterizer: Sendable {
     let closedDirtyRows =
       needsEffectDamage
       ? Set(0..<surfaceSize.height)
-      : presentationOrderDamageClosure(
+      : paintOrderDamageClosure(
         dirtyRows,
-        previousLayers: previousSurface.presentationLayers,
+        previousLayers: previousSurface.paintLayers,
         surfaceHeight: surfaceSize.height
       ).dirtyRows
     let closureRows = closedDirtyRows.subtracting(dirtyRows)
@@ -402,14 +402,14 @@ package struct Rasterizer: Sendable {
     var imageAttachments = previousSurface.imageAttachments.filter { attachment in
       !visibleBounds(attachment.visibleBounds, intersectsAnyOf: dirtyRows)
     }
-    let presentationRecorder = RasterPresentationLayerRecorder(
-      layers: previousSurface.presentationLayers.filter { layer in
+    let paintLayerRecorder = RasterPaintLayerRecorder(
+      layers: previousSurface.paintLayers.filter { layer in
         !visibleBounds(layer.bounds, intersectsAnyOf: dirtyRows)
       }
     )
     if draw.subtreeHasCellEffect {
-      presentationRecorder.cellCapture = RasterCellCapture(size: surfaceSize)
-      presentationRecorder.backdropImages = backdropImagePlan(for: draw, size: surfaceSize)
+      paintLayerRecorder.cellCapture = RasterCellCapture(size: surfaceSize)
+      paintLayerRecorder.backdropImages = backdropImagePlan(for: draw, size: surfaceSize)
     }
     clear(cells: &cells, for: damage, surfaceWidth: surfaceSize.width)
 
@@ -436,7 +436,7 @@ package struct Rasterizer: Sendable {
       dirtyRows: dirtyRows,
       dirtySpans: dirtySpans,
       visibleIdentities: &visibleIdentities,
-      presentationRecorder: presentationRecorder,
+      paintLayerRecorder: paintLayerRecorder,
       lineArms: LineArmsTable()
     )
     // Recomputed from the merged (retained + fresh) sidecar every raster:
@@ -446,10 +446,10 @@ package struct Rasterizer: Sendable {
     // both sides.
     RasterImageOcclusion.apply(
       to: &imageAttachments,
-      layers: presentationRecorder.layers
+      layers: paintLayerRecorder.layers
     )
 
-    if presentationRecorder.backdropImages?.needsPreparationReplay == true {
+    if paintLayerRecorder.backdropImages?.needsPreparationReplay == true {
       return rasterizeFreshCollectingVisibleIdentities(
         draw, surfaceSize: surfaceSize, includeUnknown: false)
     }
@@ -458,7 +458,7 @@ package struct Rasterizer: Sendable {
       cells: cells,
       imageAttachments: needsEffectDamage
         ? imageAttachments : canonicallyOrderedImageAttachments(imageAttachments, draw: draw),
-      presentationLayers: presentationRecorder.layers.sorted { lhs, rhs in
+      paintLayers: paintLayerRecorder.layers.sorted { lhs, rhs in
         lhs.order < rhs.order
       }, hadCellEffect: draw.subtreeHasCellEffect
     )
@@ -514,7 +514,7 @@ package struct Rasterizer: Sendable {
   ///
   /// Reads always come from `previousSurface.cells` (an independent value
   /// referencing the shared row buffers), so move order cannot alias.
-  /// Retained presentation layers on served rows keep their previous bounds;
+  /// Retained paint layers on served rows keep their previous bounds;
   /// only non-compositing-significant cell fragments can remain there (the
   /// plan never serves effect-carrying or image content), and those carry no
   /// host-visible information beyond the cell grid.
@@ -537,7 +537,7 @@ package struct Rasterizer: Sendable {
     // Compositing-significant retained layers cannot ride a moved band: the
     // sidecar's bounds would describe the pre-scroll position.
     let bandRowSet = Set(translation.bandRows)
-    for layer in previousSurface.presentationLayers
+    for layer in previousSurface.paintLayers
     where !layer.effects.isEmpty || isImageLayer(layer) {
       if visibleBounds(layer.bounds, intersectsAnyOf: bandRowSet) {
         return []
@@ -577,7 +577,7 @@ package struct Rasterizer: Sendable {
     return servedRows
   }
 
-  private func isImageLayer(_ layer: RasterPresentationLayer) -> Bool {
+  private func isImageLayer(_ layer: RasterPaintLayer) -> Bool {
     if case .image = layer.content {
       return true
     }
@@ -615,7 +615,7 @@ package struct Rasterizer: Sendable {
   /// The incremental path keeps retained attachments (outside the dirty rows)
   /// at the front of the array and appends repainted ones behind them, so a
   /// repainted attachment that paints *before* a retained one in the draw tree
-  /// would otherwise land *after* it. Attachment order is presentation z-order
+  /// would otherwise land *after* it. Attachment order is paint order
   /// for overlapping images, and the F13 verification oracle compares it
   /// against a fresh raster order-sensitively.
   ///

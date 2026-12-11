@@ -12,8 +12,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = [],
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = [],
     lineArms: LineArmsTable? = nil
   ) {
     guard bounds.size.width > 0, bounds.size.height > 0 else {
@@ -56,8 +56,8 @@ extension Rasterizer {
         backgroundStyle: backgroundStyle,
         blendMode: blendMode,
         dirtyRows: dirtyRows,
-        presentationRecorder: presentationRecorder,
-        presentationEffects: presentationEffects
+        paintLayerRecorder: paintLayerRecorder,
+        paintEffects: paintEffects
       )
       return
     case .rectangle, .roundedRectangle, .trimmed:
@@ -112,8 +112,8 @@ extension Rasterizer {
           clip: clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects
         )
       }
     }
@@ -129,8 +129,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = [],
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = [],
     lineArms: LineArmsTable? = nil
   ) {
     guard bounds.size.width > 0, bounds.size.height > 0 else {
@@ -190,8 +190,8 @@ extension Rasterizer {
         clip: clip,
         blendMode: blendMode,
         dirtyRows: dirtyRows,
-        presentationRecorder: presentationRecorder,
-        presentationEffects: presentationEffects
+        paintLayerRecorder: paintLayerRecorder,
+        paintEffects: paintEffects
       )
     }
   }
@@ -234,8 +234,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = []
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = []
   ) {
     guard
       let foregroundColor = resolveColor(
@@ -263,8 +263,8 @@ extension Rasterizer {
       clip: clip,
       blendMode: blendMode,
       dirtyRows: dirtyRows,
-      presentationRecorder: presentationRecorder,
-      presentationEffects: presentationEffects
+      paintLayerRecorder: paintLayerRecorder,
+      paintEffects: paintEffects
     )
   }
 

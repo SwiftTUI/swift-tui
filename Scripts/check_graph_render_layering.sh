@@ -48,7 +48,7 @@ deny_types=(
   DrawNode
   RasterSurface
   RasterSurfaceFragment
-  RasterPresentationLayer
+  RasterPaintLayer
   CommitEffects
   CommitEffectsBuilder
   SemanticSnapshot

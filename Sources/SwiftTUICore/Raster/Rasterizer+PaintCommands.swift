@@ -10,8 +10,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = []
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = []
   ) {
     guard bounds.size.width > 0, bounds.size.height > 0 else {
       return
@@ -61,8 +61,8 @@ extension Rasterizer {
         clip: clip,
         blendMode: blendMode,
         dirtyRows: dirtyRows,
-        presentationRecorder: presentationRecorder,
-        presentationEffects: presentationEffects
+        paintLayerRecorder: paintLayerRecorder,
+        paintEffects: paintEffects
       )
       return
     case .path:
@@ -87,8 +87,8 @@ extension Rasterizer {
         clip: clip,
         blendMode: blendMode,
         dirtyRows: dirtyRows,
-        presentationRecorder: presentationRecorder,
-        presentationEffects: presentationEffects
+        paintLayerRecorder: paintLayerRecorder,
+        paintEffects: paintEffects
       )
       return
     case .rectangle, .roundedRectangle, .trimmed:
@@ -150,8 +150,8 @@ extension Rasterizer {
         clip: clip,
         blendMode: blendMode,
         dirtyRows: dirtyRows,
-        presentationRecorder: presentationRecorder,
-        presentationEffects: presentationEffects,
+        paintLayerRecorder: paintLayerRecorder,
+        paintEffects: paintEffects,
         work: &work
       )
       return
@@ -218,8 +218,8 @@ extension Rasterizer {
             clip: clip,
             blendMode: blendMode,
             dirtyRows: dirtyRows,
-            presentationRecorder: presentationRecorder,
-            presentationEffects: presentationEffects
+            paintLayerRecorder: paintLayerRecorder,
+            paintEffects: paintEffects
           )
           x += 1
           continue
@@ -238,8 +238,8 @@ extension Rasterizer {
                 clip: clip,
                 blendMode: blendMode,
                 dirtyRows: dirtyRows,
-                presentationRecorder: presentationRecorder,
-                presentationEffects: presentationEffects
+                paintLayerRecorder: paintLayerRecorder,
+                paintEffects: paintEffects
               )
             } else {
               // Translucent constant fill: tint existing cell in-place.
@@ -250,8 +250,8 @@ extension Rasterizer {
                 cells: &cells,
                 clip: clip,
                 dirtyRows: dirtyRows,
-                presentationRecorder: presentationRecorder,
-                presentationEffects: presentationEffects
+                paintLayerRecorder: paintLayerRecorder,
+                paintEffects: paintEffects
               )
             }
           }
@@ -269,8 +269,8 @@ extension Rasterizer {
             clip: clip,
             blendMode: blendMode,
             dirtyRows: dirtyRows,
-            presentationRecorder: presentationRecorder,
-            presentationEffects: presentationEffects
+            paintLayerRecorder: paintLayerRecorder,
+            paintEffects: paintEffects
           )
         } else {
           // Sampled (gradient) fill: resolve per-cell.
@@ -293,8 +293,8 @@ extension Rasterizer {
             clip: clip,
             blendMode: blendMode,
             dirtyRows: dirtyRows,
-            presentationRecorder: presentationRecorder,
-            presentationEffects: presentationEffects,
+            paintLayerRecorder: paintLayerRecorder,
+            paintEffects: paintEffects,
             work: &work
           )
         }
@@ -345,8 +345,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode?,
     dirtyRows: Set<Int>?,
-    presentationRecorder: RasterPresentationLayerRecorder?,
-    presentationEffects: [DrawEffect],
+    paintLayerRecorder: RasterPaintLayerRecorder?,
+    paintEffects: [DrawEffect],
     work: inout RasterWorkCounters
   ) {
     if let fillColor, fillColor.alpha < 1 {
@@ -363,8 +363,8 @@ extension Rasterizer {
             clip: clip,
             blendMode: blendMode,
             dirtyRows: dirtyRows,
-            presentationRecorder: presentationRecorder,
-            presentationEffects: presentationEffects
+            paintLayerRecorder: paintLayerRecorder,
+            paintEffects: paintEffects
           )
         } else {
           tintCell(
@@ -374,8 +374,8 @@ extension Rasterizer {
             cells: &cells,
             clip: clip,
             dirtyRows: dirtyRows,
-            presentationRecorder: presentationRecorder,
-            presentationEffects: presentationEffects
+            paintLayerRecorder: paintLayerRecorder,
+            paintEffects: paintEffects
           )
         }
       } else {
@@ -408,8 +408,8 @@ extension Rasterizer {
       clip: clip,
       blendMode: blendMode,
       dirtyRows: dirtyRows,
-      presentationRecorder: presentationRecorder,
-      presentationEffects: presentationEffects
+      paintLayerRecorder: paintLayerRecorder,
+      paintEffects: paintEffects
     )
   }
 
@@ -426,7 +426,7 @@ extension Rasterizer {
   /// accurate to far better than a cell, and a cell that lands inside the
   /// margin but samples to zero alpha is dropped by the same test the full
   /// walk applies. Rows are visited top to bottom and spans left to right,
-  /// so the surviving writes — and their presentation-record fragments — occur
+  /// so the surviving writes — and their paint-layer fragments — occur
   /// in exactly the reference order.
   private func paintRadialSupportFill(
     prepared: PreparedRadialGradient,
@@ -440,8 +440,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode?,
     dirtyRows: Set<Int>?,
-    presentationRecorder: RasterPresentationLayerRecorder?,
-    presentationEffects: [DrawEffect],
+    paintLayerRecorder: RasterPaintLayerRecorder?,
+    paintEffects: [DrawEffect],
     work: inout RasterWorkCounters
   ) {
     let outerRadius = support.outerRadius
@@ -537,8 +537,8 @@ extension Rasterizer {
             clip: clip,
             blendMode: blendMode,
             dirtyRows: dirtyRows,
-            presentationRecorder: presentationRecorder,
-            presentationEffects: presentationEffects,
+            paintLayerRecorder: paintLayerRecorder,
+            paintEffects: paintEffects,
             work: &work
           )
         }
@@ -577,8 +577,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = []
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = []
   ) {
     let cellW = bounds.size.width
     let cellH = bounds.size.height
@@ -649,8 +649,8 @@ extension Rasterizer {
           clip: clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects
         )
       }
     }
@@ -690,8 +690,8 @@ extension Rasterizer {
           clip: clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects
         )
       }
     }
@@ -716,8 +716,8 @@ extension Rasterizer {
     backgroundStyle: BorderBackgroundStyle? = nil,
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = []
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = []
   ) {
     guard let rowWindow = fillWalkRect(shapeBounds: shapeBounds, clip: clip, cells: cells) else {
       return
@@ -889,8 +889,8 @@ extension Rasterizer {
           clip: clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects
         )
       }
     }
@@ -1038,8 +1038,8 @@ extension Rasterizer {
     cells: inout [[RasterCell]],
     clip: CellRect?,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = []
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = []
   ) {
     // See `write(_:...dirtyRows:)` — the incremental exact-set clamp (F125).
     // Tinting reads the destination cell, so re-tinting an un-cleared row
@@ -1062,7 +1062,7 @@ extension Rasterizer {
     }
     var cell = cells[y][x]
     let underlay = cell.attributes
-    let memo = presentationRecorder?.attributeMemo
+    let memo = paintLayerRecorder?.attributeMemo
     if let remembered = memo?.tint(underlay: underlay, color: overlay) {
       cell.attributes = remembered
     } else {
@@ -1076,13 +1076,13 @@ extension Rasterizer {
       cell.attributes = tinted
     }
     cells[y][x] = cell
-    presentationRecorder?.cellCapture?.mark(x: x, y: y, width: max(1, cell.spanWidth))
-    presentationRecorder?.appendCellFragment(
+    paintLayerRecorder?.cellCapture?.mark(x: x, y: y, width: max(1, cell.spanWidth))
+    paintLayerRecorder?.appendCellFragment(
       from: cells,
       x: x,
       y: y,
       width: max(1, cell.spanWidth),
-      effects: presentationEffects
+      effects: paintEffects
     )
   }
 

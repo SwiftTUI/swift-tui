@@ -2,7 +2,7 @@
 /// occlusion trims.
 ///
 /// The paint walk records every cell write and every image placement into
-/// `RasterSurface.presentationLayers` in paint order. Layered hosts composite
+/// `RasterSurface.paintLayers` in paint order. Layered hosts composite
 /// those layers directly, so cells painted after an image already cover it
 /// there. Terminal graphics cannot express that stacking: a kitty placement
 /// draws above every text cell regardless of write order, and the fallback
@@ -32,7 +32,7 @@ enum RasterImageOcclusion {
   /// equal surfaces.
   static func apply(
     to attachments: inout [RasterImageAttachment],
-    layers: [RasterPresentationLayer]
+    layers: [RasterPaintLayer]
   ) {
     guard !attachments.isEmpty else {
       return

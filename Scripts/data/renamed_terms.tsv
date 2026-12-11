@@ -379,3 +379,14 @@ SemanticLabelPresentation	SemanticLabelContainer	token	internal	all	L1
 hasPresentationOccurrence	hasEntityOccurrence	member	spi	all	L1
 presentationIdentity	hostElementIdentity	member	spi	all	L1
 Sources/SwiftTUIViews/Input/TextInputPresentation.swift	Sources/SwiftTUIViews/Input/TextInputDisplay.swift	file	internal	all	L1
+RasterPresentationLayer	RasterPaintLayer	type	internal	all	L1
+RasterPresentationLayerContent	RasterPaintLayerContent	type	internal	all	L1
+RasterPresentationLayerRecorder	RasterPaintLayerRecorder	type	internal	all	L1
+PresentationLayerRowIndex	PaintLayerRowIndex	type	internal	all	L1
+PresentationOrderDamageClosure	PaintOrderDamageClosure	type	internal	all	L1
+presentationOrderDamageClosure	paintOrderDamageClosure	member	internal	all	L1
+presentationLayers	paintLayers	member	internal	all	L1
+presentationRecorder	paintLayerRecorder	member	internal	all	L1
+presentationEffects	paintEffects	member	internal	all	L1
+appendPresentationLayerTopologyDiffs	appendPaintLayerTopologyDiffs	member	internal	all	L1
+Sources/SwiftTUICore/Raster/RasterPresentationLayerRecorder.swift	Sources/SwiftTUICore/Raster/RasterPaintLayerRecorder.swift	file	internal	all	L1

@@ -335,7 +335,7 @@ package enum WebSurfaceFrameEncoder {
       model.imageAttachments,
       fallbackBackground: fallbackBackground,
       knownImageIDs: &knownImageIDs,
-      presentationLayers: model.surface.presentationLayers
+      paintLayers: model.surface.paintLayers
     ).joined(separator: ",")
     json += "]"
     if let damage = model.damage {
@@ -443,7 +443,7 @@ package enum WebSurfaceFrameEncoder {
       model.imageAttachments,
       fallbackBackground: fallbackBackground,
       knownImageIDs: &candidate.knownImageIDs,
-      presentationLayers: model.surface.presentationLayers
+      paintLayers: model.surface.paintLayers
     ).joined(separator: ",")
     json += "]"
     json += ",\"damage\":"

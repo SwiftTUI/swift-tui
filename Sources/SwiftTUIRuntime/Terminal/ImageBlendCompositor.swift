@@ -314,7 +314,7 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
         && a.origin.y < b.maxY && b.origin.y < a.maxY
     }
     func order(of attachment: RasterImageAttachment) -> Int? {
-      surface.presentationLayers.first { layer in
+      surface.paintLayers.first { layer in
         if case .image(let image) = layer.content {
           return image.identity == attachment.identity && image.bounds == attachment.bounds
             && image.visibleBounds == attachment.visibleBounds
@@ -358,7 +358,7 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
         else { continue }
         var occluders: [CellRect] = []
         if let priorOrder = orders[priorIndex], let currentOrder = orders[index] {
-          occluders = surface.presentationLayers.compactMap { layer in
+          occluders = surface.paintLayers.compactMap { layer in
             guard layer.order > priorOrder, layer.order < currentOrder, layer.effects.isEmpty,
               case .cells = layer.content, intersects(layer.bounds, prior.visibleBounds)
             else { return nil }

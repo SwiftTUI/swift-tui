@@ -309,7 +309,7 @@ struct AdversarialSetARasterTranslationTests {
     #expect(translate(old, new).output.surface.cells == expected.cells)
   }
 
-  @Test func setA844MovedCompositingEffectsKeepTheirPresentationLayerBoundsCurrent() {
+  @Test func setA844MovedCompositingEffectsKeepTheirPaintLayerBoundsCurrent() {
     // Hypothesis: moving cell buffers leaves a compositing-significant retained layer at its previous bounds.
     func group(_ y: Int) -> DrawNode {
       let bounds = rect(2, y, 2, 4)
@@ -321,12 +321,12 @@ struct AdversarialSetARasterTranslationTests {
     let new = scrolling(first: 11, after: [group(6)])
     let result = translate(old, new)
     let expected = raster(new)
-    #expect(!expected.presentationLayers.filter { !$0.effects.isEmpty }.isEmpty)
+    #expect(!expected.paintLayers.filter { !$0.effects.isEmpty }.isEmpty)
     #expect(result.output.path != .incrementalTranslated)
     #expect(result.output.surface.cells == expected.cells)
     #expect(
-      result.output.surface.presentationLayers.filter { !$0.effects.isEmpty }.map(\.bounds)
-        == expected.presentationLayers.filter { !$0.effects.isEmpty }.map(\.bounds))
+      result.output.surface.paintLayers.filter { !$0.effects.isEmpty }.map(\.bounds)
+        == expected.paintLayers.filter { !$0.effects.isEmpty }.map(\.bounds))
   }
 
   @Test func setA845DownwardBlitReadsEveryRowFromTheUnmodifiedPreviousSurface() throws {

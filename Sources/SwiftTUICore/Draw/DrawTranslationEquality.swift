@@ -353,7 +353,7 @@ extension DrawNode {
   /// down by `dy` rows: identity-matched, bounds and explicit clips shifted,
   /// styles/metadata/environment equal, every command translated, no draw
   /// effects (effect output may sample beyond the one-cell reach the walk's
-  /// dilation covers, and effect-carrying fragments record presentation-layer
+  /// dilation covers, and effect-carrying fragments record paint-layer
   /// state the blit does not translate).
   ///
   /// Explicit stack, not recursion: draw trees are as deep as the authored

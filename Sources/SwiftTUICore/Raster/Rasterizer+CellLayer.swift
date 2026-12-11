@@ -5,7 +5,7 @@ extension Rasterizer {
     _ node: DrawNode, pass: CellEffectPass, clip: CellRect?, maskFrame: CellRect?,
     blendMode: BlendMode?,
     effects: [DrawEffect], dirtyRows: Set<Int>?, cells: inout [[RasterCell]],
-    visibleIdentities: inout Set<Identity>, recorder: RasterPresentationLayerRecorder?,
+    visibleIdentities: inout Set<Identity>, recorder: RasterPaintLayerRecorder?,
     lineArms: LineArmsTable? = nil
   ) {
     guard !node.bounds.isEmpty else { return }
@@ -171,7 +171,7 @@ extension Rasterizer {
     _ node: DrawNode, pass: CellEffectPass, source: CellLayer, backdrop: CellLayer,
     context: CellEffectContext, output: CellRect, domain: CellRect, target: CellRect,
     blendMode: BlendMode?, effects: [DrawEffect], dirtyRows: Set<Int>?, cells: inout [[RasterCell]],
-    recorder: RasterPresentationLayerRecorder?, joins: (LineArmsTable, LineArmsTable)?
+    recorder: RasterPaintLayerRecorder?, joins: (LineArmsTable, LineArmsTable)?
   ) {
     var resolved = pass
     var effective = context
@@ -219,7 +219,7 @@ extension Rasterizer {
     _ node: DrawNode, pass: CellEffectPass, source: CellLayer, backdrop: CellLayer,
     context: CellEffectContext, output: CellRect, target: CellRect, blendMode: BlendMode?,
     effects: [DrawEffect], dirtyRows: Set<Int>?, cells: inout [[RasterCell]],
-    recorder: RasterPresentationLayerRecorder?, joins: (LineArmsTable, LineArmsTable)?
+    recorder: RasterPaintLayerRecorder?, joins: (LineArmsTable, LineArmsTable)?
   ) {
     let logicalOutput = context.outputBounds
     let origin = node.bounds.origin
@@ -305,7 +305,7 @@ extension Rasterizer {
           glyph.character, width: glyph.width, style: result.isDefault ? nil : result,
           hyperlink: node.isTransient ? nil : glyph.link?.rawValue, atX: x, y: y, cells: &cells,
           clip: target,
-          blendMode: blendMode, presentationRecorder: recorder, presentationEffects: effects)
+          blendMode: blendMode, paintLayerRecorder: recorder, paintEffects: effects)
         if let (targetArms, tentative) = joins {
           let isOriginal = source.glyph(occupying: position)?.character == glyph.character
           targetArms.adopt(
@@ -324,7 +324,7 @@ extension Rasterizer {
   /// Project at the image paint command so later text and borders occlude it normally.
   func paintEffectImage(
     _ attachment: RasterImageAttachment, appearance: TerminalAppearance,
-    cells: inout [[RasterCell]], recorder: RasterPresentationLayerRecorder?, effects: [DrawEffect]
+    cells: inout [[RasterCell]], recorder: RasterPaintLayerRecorder?, effects: [DrawEffect]
   ) {
     guard let image = effectImageProjection?(attachment, appearance.backgroundColor),
       let visible = attachment.visibleBounds.intersection(image.bounds)?.intersection(
@@ -340,8 +340,8 @@ extension Rasterizer {
         }
         write(
           cell.character, width: cell.spanWidth, attributes: cell.attributes,
-          atX: x, y: y, cells: &cells, clip: visible, presentationRecorder: recorder,
-          presentationEffects: effects)
+          atX: x, y: y, cells: &cells, clip: visible, paintLayerRecorder: recorder,
+          paintEffects: effects)
       }
     }
   }

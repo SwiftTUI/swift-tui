@@ -257,7 +257,7 @@ struct RasterSurfaceDamageDiffTests {
       size: .init(width: 4, height: 1),
       lines: ["ABCD"]
     )
-    previous.presentationLayers = [
+    previous.paintLayers = [
       cellLayer(order: 0, x: 0, width: 2),
       cellLayer(order: 1, x: 2, width: 2),
     ]
@@ -265,7 +265,7 @@ struct RasterSurfaceDamageDiffTests {
       size: .init(width: 4, height: 1),
       lines: ["ABCD"]
     )
-    current.presentationLayers = [
+    current.paintLayers = [
       cellLayer(order: 5, x: 0, width: 4)
     ]
 
@@ -289,8 +289,8 @@ struct RasterSurfaceDamageDiffTests {
       lines: ["A"],
       imageAttachments: [image]
     )
-    previous.presentationLayers = [
-      RasterPresentationLayer(order: 0, bounds: bounds, content: .image(image)),
+    previous.paintLayers = [
+      RasterPaintLayer(order: 0, bounds: bounds, content: .image(image)),
       cellLayer(order: 1, x: 0, width: 1),
     ]
     var current = RasterSurface(
@@ -298,8 +298,8 @@ struct RasterSurfaceDamageDiffTests {
       lines: ["A"],
       imageAttachments: [image]
     )
-    current.presentationLayers = [
-      RasterPresentationLayer(order: 7, bounds: bounds, content: .image(image)),
+    current.paintLayers = [
+      RasterPaintLayer(order: 7, bounds: bounds, content: .image(image)),
       cellLayer(order: 9, x: 0, width: 1),
     ]
 
@@ -316,7 +316,7 @@ struct RasterSurfaceDamageDiffTests {
       size: .init(width: 4, height: 3),
       lines: ["aaaa", "bbbb", "cccc"]
     )
-    previous.presentationLayers = [
+    previous.paintLayers = [
       cellLayer(order: 0, x: 0, width: 4),
       cellLayer(order: 1, x: 0, width: 4, y: 1),
       cellLayer(order: 2, x: 0, width: 4, y: 2),
@@ -325,9 +325,9 @@ struct RasterSurfaceDamageDiffTests {
       size: .init(width: 4, height: 3),
       lines: ["aaaa", "bbbb", "cccc"]
     )
-    current.presentationLayers = [
+    current.paintLayers = [
       cellLayer(order: 0, x: 0, width: 4),
-      RasterPresentationLayer(
+      RasterPaintLayer(
         order: 1,
         bounds: effectBounds,
         content: .cells(RasterSurfaceFragment(bounds: effectBounds, cells: [])),
@@ -356,13 +356,13 @@ struct RasterSurfaceDamageDiffTests {
       bounds: imageBounds,
       source: .path("image.png")
     )
-    let effectLayer = RasterPresentationLayer(
+    let effectLayer = RasterPaintLayer(
       order: 0,
       bounds: effectBounds,
       content: .cells(RasterSurfaceFragment(bounds: effectBounds, cells: [])),
       effects: [.blendMode(.multiply)]
     )
-    let imageLayer = RasterPresentationLayer(
+    let imageLayer = RasterPaintLayer(
       order: 1,
       bounds: imageBounds,
       content: .image(image)
@@ -372,13 +372,13 @@ struct RasterSurfaceDamageDiffTests {
       lines: ["ABC"],
       imageAttachments: [image]
     )
-    previous.presentationLayers = [effectLayer, imageLayer]
+    previous.paintLayers = [effectLayer, imageLayer]
     var current = RasterSurface(
       size: .init(width: 3, height: 1),
       lines: ["ABC"],
       imageAttachments: [image]
     )
-    current.presentationLayers = [imageLayer, effectLayer]
+    current.paintLayers = [imageLayer, effectLayer]
 
     #expect(
       RasterSurfaceDamageDiff.diff(previous: previous, current: current)
@@ -394,12 +394,12 @@ private func cellLayer(
   x: Int,
   width: Int,
   y: Int = 0
-) -> RasterPresentationLayer {
+) -> RasterPaintLayer {
   let bounds = CellRect(
     origin: .init(x: x, y: y),
     size: .init(width: width, height: 1)
   )
-  return RasterPresentationLayer(
+  return RasterPaintLayer(
     order: order,
     bounds: bounds,
     content: .cells(RasterSurfaceFragment(bounds: bounds, cells: []))
