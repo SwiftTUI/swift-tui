@@ -140,6 +140,9 @@ extension ViewGraph {
     package var hotReloadReplay: HotReloadReplay?
     package var tracksHotReloadDeclarations = false
     package var hotReloadTypeAliases: [String: String] = [:]
+    /// The ID of the frame this graph state belongs to. Checkpoint restore
+    /// carries it with the graph state; a separate monotonic allocator on
+    /// `ViewGraph` mints the next ID, so a discarded frame's ID is not reused.
     package var currentFrameID: UInt64 = 0
     /// O(1) content token for canonical inputs consumed by the animation
     /// controller. Checkpoint restore carries the token with the graph state;

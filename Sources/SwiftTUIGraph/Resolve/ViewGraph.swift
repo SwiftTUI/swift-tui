@@ -251,6 +251,13 @@ package final class ViewGraph {
   /// token for different canonical content.
   private var nextAnimationInputMutationToken: UInt64 = 0
 
+  /// Monotonic allocator for frame IDs. Deliberately not checkpointed:
+  /// restoring an older graph state restores `currentFrameID`, the ID of the
+  /// frame that state belongs to, while the allocator continues forward. The
+  /// ID of a discarded frame is therefore never issued again, and a stamp
+  /// that a discarded frame left behind cannot match a later frame.
+  private var nextFrameID: UInt64 = 0
+
   func issueNodeOwnerLifetimeID() -> NodeOwnerLifetimeID {
     precondition(nextNodeOwnerLifetimeRawValue < .max, "NodeOwnerLifetimeID exhausted")
     nextNodeOwnerLifetimeRawValue += 1
@@ -2066,7 +2073,11 @@ package final class ViewGraph {
       }
     #endif
     // 64-bit wraparound is deliberately unguarded (F122): unreachable in practice, and the generation-equality oracles assume no value reuse — do not narrow the width.
-    currentFrameID &+= 1
+    // The ID comes from the allocator, not from `currentFrameID + 1`: a
+    // checkpoint restore rewinds `currentFrameID`, and the next frame must not
+    // get the ID of the frame that the restore discarded.
+    nextFrameID &+= 1
+    currentFrameID = nextFrameID
     MemoSkipTrace.beginFrame(frameID: currentFrameID)
     // Latch this frame's reconciliation-soundness sampling decision from the
     // monotonic frame counter (no clock/RNG). Cheap when the probe is off.

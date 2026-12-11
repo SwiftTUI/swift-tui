@@ -71,6 +71,11 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   reuse and for animation capture. The raster stage puts the frame's transient
   animation overlays on a copy of it. That copy is the effective placed tree
   (`effectivePlaced`). Semantics, draw, raster and commit read it.
+- **Frame ID** — `ViewGraph.beginFrame()` gives each frame head a frame ID.
+  Node stamps, the reuse cache and the `onChange` baselines compare against
+  it. The current ID is part of the checkpointed graph state: a restore puts
+  it back to the frame that the state belongs to. The allocator is outside the
+  checkpoint, so the ID of a discarded frame is not issued again.
 - **Head mode** — `FrameHeadMode` selects what the frame head captures.
   `oneShot` takes no checkpoints: the frame runs synchronously to its commit.
   `checkpointed` takes the graph and resolve checkpoints. The head can then
