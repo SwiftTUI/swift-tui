@@ -66,10 +66,6 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/CLI/Tests/SwiftTUICLITests/SceneLifecycleTests.swift": {
-      "category": "target-contract",
-      "reason": "Tests the named SwiftPM target and its declared dependencies."
-    },
     "Platforms/CLI/Tests/SwiftTUICLITests/ScenePtyCharacterizationTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
@@ -78,7 +74,7 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/CLI/Tests/SwiftTUICLITests/SceneRuntimeTests.swift": {
+    "Platforms/CLI/Tests/SwiftTUICLITests/TerminalSceneSupervisorTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },

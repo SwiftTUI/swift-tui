@@ -19,15 +19,15 @@ struct WebHostCompanionTests {
     let terminal = CompanionTestSurface()
     let input = CompanionTestInput()
     let signals = InProcessSignalReader()
-    let runtime = try SceneRuntime(
+    let supervisor = try TerminalSceneSupervisor(
       selection: selection, isPrimary: true,
       resources: SceneSessionResources(
         presentationSurface: terminal, terminalInputReader: input, signalReader: signals))
-    let endpoint = runtime.enableCompanion()
-    let task = Task { try await runtime.run(sessionName: "CompanionTest") }
+    let endpoint = supervisor.enableCompanion()
+    let task = Task { try await supervisor.run(sessionName: "CompanionTest") }
     defer {
       task.cancel()
-      runtime.shutdown()
+      supervisor.shutdown()
     }
     await terminal.changed.wait { terminal.text.contains("Count 0") }
     input.send(.key(.init(.tab)))

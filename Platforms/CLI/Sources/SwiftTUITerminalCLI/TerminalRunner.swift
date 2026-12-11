@@ -136,23 +136,23 @@ public enum TerminalRunner {
   ) async throws {
     let startsCompanion = shouldStartCompanion(
       configuration: configuration, isInteractive: interactiveTerminal)
-    // Create scene runtimes
-    var sceneRuntimes: [SceneRuntime] = []
+    // Create one supervisor for each scene
+    var sceneSupervisors: [TerminalSceneSupervisor] = []
     for (index, selection) in selections.enumerated() {
-      let runtime = try SceneRuntime(
+      let supervisor = try TerminalSceneSupervisor(
         selection: selection,
         isPrimary: index == 0,
         configuration: configuration,
         browserOnlySecondary: startsCompanion || configuration.output == .tui
       )
-      sceneRuntimes.append(runtime)
+      sceneSupervisors.append(supervisor)
     }
 
     // The local reader must reach every scene even with the browser companion disabled.
     let readerEndpoints =
-      configuration.output == .tui ? sceneRuntimes.map { $0.enableCompanion() } : []
+      configuration.output == .tui ? sceneSupervisors.map { $0.enableCompanion() } : []
     let readerHub = TerminalReaderSceneHub(endpoints: readerEndpoints)
-    sceneRuntimes.first?.connectReader(to: readerHub)
+    sceneSupervisors.first?.connectReader(to: readerHub)
     defer { readerHub.reset() }
 
     let companion: SharedSceneCompanionSession?
@@ -161,9 +161,9 @@ public enum TerminalRunner {
         throw TerminalRunnerError.webHostNotLinked
       }
       do {
-        companion = try await start(sceneRuntimes.map { $0.enableCompanion() }, configuration)
+        companion = try await start(sceneSupervisors.map { $0.enableCompanion() }, configuration)
       } catch {
-        for runtime in sceneRuntimes { runtime.shutdown() }
+        for supervisor in sceneSupervisors { supervisor.shutdown() }
         throw CompanionLaunchError(underlying: String(describing: error))
       }
     } else {
@@ -178,7 +178,7 @@ public enum TerminalRunner {
         }
       } catch {
         await companion?.stop()
-        for runtime in sceneRuntimes { runtime.shutdown() }
+        for supervisor in sceneSupervisors { supervisor.shutdown() }
         throw CompanionLaunchError(underlying: String(describing: error))
       }
       defer { discovery?.remove() }
@@ -186,12 +186,12 @@ public enum TerminalRunner {
 
     #if os(macOS) || os(iOS) || os(Linux) || os(Android)
       let registry = SceneInfoRegistry(
-        entries: sceneRuntimes.map { runtime in
+        entries: sceneSupervisors.map { supervisor in
           .init(
-            id: runtime.selection.identifier,
-            title: runtime.selection.title,
-            ptyPath: runtime.attachPtyPath,
-            isPrimary: runtime.isPrimary
+            id: supervisor.selection.identifier,
+            title: supervisor.selection.title,
+            ptyPath: supervisor.attachPtyPath,
+            isPrimary: supervisor.isPrimary
           )
         }
       )
@@ -212,11 +212,11 @@ public enum TerminalRunner {
     #endif
 
     var sceneTasks: [Task<RunLoopResult<SceneSessionState>, any Error>] = []
-    for runtime in sceneRuntimes {
-      let sceneID = runtime.selection.identifier
+    for supervisor in sceneSupervisors {
+      let sceneID = supervisor.selection.identifier
       let task = Task { @MainActor in
         #if os(macOS) || os(iOS) || os(Linux) || os(Android)
-          try await runtime.run(
+          try await supervisor.run(
             sessionName: sessionName,
             onAttachmentChanged: { isAttached in
               if isAttached {
@@ -228,7 +228,7 @@ public enum TerminalRunner {
           )
         #else
           _ = sceneID
-          return try await runtime.run(sessionName: sessionName)
+          return try await supervisor.run(sessionName: sessionName)
         #endif
       }
       sceneTasks.append(task)
@@ -238,8 +238,8 @@ public enum TerminalRunner {
       for task in sceneTasks {
         task.cancel()
       }
-      for runtime in sceneRuntimes {
-        runtime.shutdown()
+      for supervisor in sceneSupervisors {
+        supervisor.shutdown()
       }
     }
 
@@ -262,8 +262,8 @@ public enum TerminalRunner {
           for task in sceneTasks {
             task.cancel()
           }
-          for runtime in sceneRuntimes {
-            runtime.shutdown()
+          for supervisor in sceneSupervisors {
+            supervisor.shutdown()
           }
           group.cancelAll()
           throw error
@@ -272,8 +272,8 @@ public enum TerminalRunner {
         for task in sceneTasks {
           task.cancel()
         }
-        for runtime in sceneRuntimes {
-          runtime.shutdown()
+        for supervisor in sceneSupervisors {
+          supervisor.shutdown()
         }
         group.cancelAll()
       }

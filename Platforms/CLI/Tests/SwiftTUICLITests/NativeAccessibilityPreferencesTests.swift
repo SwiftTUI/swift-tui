@@ -16,7 +16,8 @@
         scheduler: scheduler)
       let selection = collectWindowSceneSelections(
         from: WindowGroup("Preferences", id: "preferences") { Text("Idle") })[0]
-      let scene = try SceneRuntime(selection: selection, isPrimary: true, resources: resources)
+      let scene = try TerminalSceneSupervisor(
+        selection: selection, isPrimary: true, resources: resources)
       let workspace = NSWorkspace.shared
       #expect(
         terminal.hostLayoutConfiguration().accessibilityPreferences.reduceMotion

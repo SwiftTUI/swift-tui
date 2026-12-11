@@ -20,7 +20,7 @@
 
   @Suite
   @MainActor
-  struct SceneRuntimeTests {
+  struct TerminalSceneSupervisorTests {
     @Test(
       "companion secondary graph starts dormant and survives PTY reattachment",
       .timeLimit(.minutes(1)))
@@ -29,7 +29,7 @@
         from: WindowGroup("Secondary", id: "secondary") { Text("Retained") })[0]
       let changed = MainActorConditionSignal()
       var invocations = 0
-      let runtime = try SceneRuntime(
+      let supervisor = try TerminalSceneSupervisor(
         selection: selection, isPrimary: false,
         sessionRunner: { _, _ in
           invocations += 1
@@ -37,9 +37,9 @@
           await AsyncEvent().wait()
           return .init(finalState: SceneSessionState(), acquiredFrames: 1, exitReason: .inputEnded)
         })
-      let endpoint = runtime.enableCompanion()
+      let endpoint = supervisor.enableCompanion()
       let task = Task {
-        try await runtime.run(
+        try await supervisor.run(
           sessionName: "Retained",
           onAttachmentChanged: { _ in
             MainActor.assumeIsolated { changed.notify() }
@@ -47,11 +47,11 @@
       }
       defer {
         task.cancel()
-        runtime.shutdown()
+        supervisor.shutdown()
       }
       await changed.wait { invocations == 1 }
       #expect(!endpoint.surface.terminalIsAttached)
-      let path = try #require(runtime.attachPtyPath)
+      let path = try #require(supervisor.attachPtyPath)
       for _ in 0..<2 {
         let fd = sceneOpen(path, O_RDWR | O_NOCTTY)
         #expect(fd >= 0)
@@ -67,12 +67,12 @@
     @Test("RuntimeConfiguration.debug enables frame diagnostics")
     func debugConfigurationEnablesFrameDiagnostics() {
       #expect(
-        SceneRuntime.diagnosticsFilePath(
+        TerminalSceneSupervisor.diagnosticsFilePath(
           configuration: .init(debug: true),
           environment: [:]
         ) == "/tmp/termui-diagnostics.tsv")
       #expect(
-        SceneRuntime.diagnosticsFilePath(
+        TerminalSceneSupervisor.diagnosticsFilePath(
           configuration: .default,
           environment: [:]
         ) == nil)
@@ -81,21 +81,21 @@
     @Test("SWIFTTUI_DIAGNOSTICS custom path still controls diagnostics output")
     func termuiDiagnosticsCustomPathControlsDiagnosticsOutput() {
       #expect(
-        SceneRuntime.diagnosticsFilePath(
+        TerminalSceneSupervisor.diagnosticsFilePath(
           configuration: .default,
           environment: ["SWIFTTUI_DIAGNOSTICS": " OFF "]) == nil)
       #expect(
-        SceneRuntime.diagnosticsFilePath(
+        TerminalSceneSupervisor.diagnosticsFilePath(
           configuration: .init(debug: true),
           environment: ["SWIFTTUI_DIAGNOSTICS": "/tmp/custom-swifttui.tsv"]
         ) == "/tmp/custom-swifttui.tsv")
       #expect(
-        SceneRuntime.diagnosticsFilePath(
+        TerminalSceneSupervisor.diagnosticsFilePath(
           configuration: .default,
           environment: ["SWIFTTUI_DIAGNOSTICS": "yes"]
         ) == "/tmp/termui-diagnostics.tsv")
       #expect(
-        SceneRuntime.diagnosticsFilePath(
+        TerminalSceneSupervisor.diagnosticsFilePath(
           configuration: .default,
           environment: ["SWIFTTUI_DIAGNOSTICS": "0"]
         ) == nil)
@@ -113,16 +113,15 @@
       let attachmentEvents = Mutex<[Bool]>([])
       // Fired by the test to release the first mock session; AsyncEvent.wait()
       // is cancellation-aware, so the second session parks on a never-fired
-      // event until the runtime's run task is cancelled.
+      // event until the supervisor's run task is cancelled.
       let firstSessionShouldEnd = AsyncEvent()
-      // Notified on every lifecycle-relevant change — attachment transitions
-      // (after SceneRuntime has already updated lifecycle.state) and each mock
-      // session invocation — so the test awaits state poll-free.
-      let lifecycleSignal = MainActorConditionSignal()
+      // Notified on every attachment change and every mock session invocation,
+      // so the test awaits each step poll-free.
+      let changed = MainActorConditionSignal()
       var firstClientFD: Int32 = -1
       var secondClientFD: Int32 = -1
 
-      let runtime = try SceneRuntime(
+      let supervisor = try TerminalSceneSupervisor(
         selection: selection,
         isPrimary: false,
         sessionRunner: { _, _ in
@@ -130,12 +129,12 @@
             count += 1
             return count
           }
-          lifecycleSignal.notify()
+          changed.notify()
 
           if invocation == 1 {
             await firstSessionShouldEnd.wait()
           } else {
-            // Park until the runtime's run task is cancelled.
+            // Park until the supervisor's run task is cancelled.
             await AsyncEvent().wait()
           }
 
@@ -148,16 +147,16 @@
       )
 
       let task = Task { @MainActor in
-        try await runtime.run(
-          sessionName: "SceneRuntimeTests",
+        try await supervisor.run(
+          sessionName: "TerminalSceneSupervisorTests",
           onAttachmentChanged: { isAttached in
             attachmentEvents.withLock {
               $0.append(isAttached)
             }
             // `onAttachmentChanged` is invoked by the MainActor-isolated
-            // SceneRuntime after the lifecycle state has already transitioned.
+            // TerminalSceneSupervisor.
             MainActor.assumeIsolated {
-              lifecycleSignal.notify()
+              changed.notify()
             }
           }
         )
@@ -171,41 +170,42 @@
         if secondClientFD >= 0 {
           sceneClose(secondClientFD)
         }
-        runtime.shutdown()
+        supervisor.shutdown()
       }
 
-      guard let slavePath = runtime.attachPtyPath else {
+      guard let slavePath = supervisor.attachPtyPath else {
         throw RuntimeTestError.missingSlavePath
       }
-      #expect(runtime.lifecycle.state == .created)
+      #expect(attachmentEvents.withLock { $0 }.isEmpty)
 
       firstClientFD = sceneOpen(slavePath, O_RDWR | O_NOCTTY)
       #expect(firstClientFD >= 0)
 
-      await lifecycleSignal.wait {
-        invocationCount.withLock { $0 } == 1 && runtime.lifecycle.state == .rendering
+      await changed.wait {
+        invocationCount.withLock { $0 } == 1 && attachmentEvents.withLock { $0 } == [true]
       }
 
       firstSessionShouldEnd.fire()
       sceneClose(firstClientFD)
       firstClientFD = -1
 
-      await lifecycleSignal.wait {
-        runtime.lifecycle.state == .suspended
+      await changed.wait {
+        attachmentEvents.withLock { $0 } == [true, false]
       }
 
       secondClientFD = sceneOpen(slavePath, O_RDWR | O_NOCTTY)
       #expect(secondClientFD >= 0)
 
-      await lifecycleSignal.wait {
-        invocationCount.withLock { $0 } == 2 && runtime.lifecycle.state == .rendering
+      await changed.wait {
+        invocationCount.withLock { $0 } == 2
+          && attachmentEvents.withLock { $0 } == [true, false, true]
       }
 
       task.cancel()
       sceneClose(secondClientFD)
       secondClientFD = -1
 
-      runtime.shutdown()
+      supervisor.shutdown()
       _ = try? await task.value
 
       #expect(attachmentEvents.withLock { $0 } == [true, false, true])

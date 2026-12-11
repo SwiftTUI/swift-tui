@@ -302,3 +302,8 @@ CLIMode.app	RunnerVerb.run	case	internal	manual	H5
 CLIModeTests	RunnerVerbTests	type	internal	all	H5
 Platforms/CLI/Sources/SwiftTUITerminalCLI/CLIMode.swift	Platforms/CLI/Sources/SwiftTUITerminalCLI/RunnerVerb.swift	file	internal	all	H5
 Platforms/CLI/Tests/SwiftTUICLITests/CLIModeTests.swift	Platforms/CLI/Tests/SwiftTUICLITests/RunnerVerbTests.swift	file	internal	all	H5
+SceneRuntime	TerminalSceneSupervisor	type	internal	all	H4
+SceneRuntimeError	TerminalSceneSupervisorError	type	internal	all	H4
+SceneRuntimeTests	TerminalSceneSupervisorTests	type	internal	all	H4
+Platforms/CLI/Sources/SwiftTUITerminalCLI/SceneRuntime.swift	Platforms/CLI/Sources/SwiftTUITerminalCLI/TerminalSceneSupervisor.swift	file	internal	all	H4
+Platforms/CLI/Tests/SwiftTUICLITests/SceneRuntimeTests.swift	Platforms/CLI/Tests/SwiftTUICLITests/TerminalSceneSupervisorTests.swift	file	internal	all	H4

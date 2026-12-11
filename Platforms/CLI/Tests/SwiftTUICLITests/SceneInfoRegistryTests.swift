@@ -25,16 +25,16 @@
       }
       let selections = collectWindowSceneSelections(from: TwoSceneApp().body)
 
-      let primary = try SceneRuntime(selection: selections[0], isPrimary: true)
-      let secondary = try SceneRuntime(selection: selections[1], isPrimary: false)
-      // The same runtime → entry mapping TerminalRunner.launchApp performs.
+      let primary = try TerminalSceneSupervisor(selection: selections[0], isPrimary: true)
+      let secondary = try TerminalSceneSupervisor(selection: selections[1], isPrimary: false)
+      // The same supervisor → entry mapping TerminalRunner.launchApp performs.
       let registry = SceneInfoRegistry(
-        entries: [primary, secondary].map { runtime in
+        entries: [primary, secondary].map { supervisor in
           .init(
-            id: runtime.selection.identifier,
-            title: runtime.selection.title,
-            ptyPath: runtime.attachPtyPath,
-            isPrimary: runtime.isPrimary
+            id: supervisor.selection.identifier,
+            title: supervisor.selection.title,
+            ptyPath: supervisor.attachPtyPath,
+            isPrimary: supervisor.isPrimary
           )
         }
       )

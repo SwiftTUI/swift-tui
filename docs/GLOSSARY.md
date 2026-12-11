@@ -332,6 +332,12 @@ The graph's frame ID is a different number again; see **Frame ID**.
   scene's run loop passes to its content builder and its key handler. A change
   to the value invalidates the root. It does not hold the `@State` values of
   the views: the view graph does.
+- **Scene session and terminal scene supervisor** — `SceneSession` builds the
+  run loop of one scene and runs it once. `TerminalSceneSupervisor` is around
+  it in a command-line app, one for each scene: it makes the scene's terminal
+  host, and for a scene on a PTY it runs a session for each client that
+  attaches. `HostedSceneSession` is the session that a native host owns,
+  starts and stops.
 - **Frame drivers** — A frame driver runs one drain pass: it acquires the
   frames that are ready, up to the limit of its drain policy, and applies and
   presents each. There are two. `renderPendingFramesAsync` is the one a
