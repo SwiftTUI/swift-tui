@@ -16,20 +16,20 @@ import SwiftTUICore
 /// let probe = SoundnessProbeSuppression()
 /// defer { probe.restore() }
 /// ```
+///
+/// A graph takes the probe's switch when it is created and at each
+/// `beginFrame`, so create the suppression before the renderer whose frames it
+/// covers.
 @MainActor
 struct SoundnessProbeSuppression {
   private let wasEnabled: Bool
-  private let wasSampledFrame: Bool
 
   init() {
     wasEnabled = SoundnessProbeConfiguration.isEnabled
-    wasSampledFrame = SoundnessProbeConfiguration.isSampledFrame
     SoundnessProbeConfiguration.isEnabled = false
-    SoundnessProbeConfiguration.isSampledFrame = false
   }
 
   func restore() {
     SoundnessProbeConfiguration.isEnabled = wasEnabled
-    SoundnessProbeConfiguration.isSampledFrame = wasSampledFrame
   }
 }

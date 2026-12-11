@@ -22,7 +22,6 @@ struct SoundnessProbeConfigurationTests {
     let enabled = SoundnessProbeConfiguration.isEnabled
     let traceEnabled = SoundnessProbeConfiguration.isTraceEnabled
     let sample = SoundnessProbeConfiguration.sampleEveryNFrames
-    let latch = SoundnessProbeConfiguration.isSampledFrame
     let stampCount = SoundnessProbeConfiguration.stampCoherenceViolationCount
     let deltaCount = SoundnessProbeConfiguration.deltaCheckpointViolationCount
     let rasterCount = SoundnessProbeConfiguration.rasterDamageMismatchCount
@@ -45,7 +44,6 @@ struct SoundnessProbeConfigurationTests {
       SoundnessProbeConfiguration.isEnabled = enabled
       SoundnessProbeConfiguration.isTraceEnabled = traceEnabled
       SoundnessProbeConfiguration.sampleEveryNFrames = sample
-      SoundnessProbeConfiguration.isSampledFrame = latch
       SoundnessProbeConfiguration.stampCoherenceViolationCount = stampCount
       SoundnessProbeConfiguration.deltaCheckpointViolationCount = deltaCount
       SoundnessProbeConfiguration.rasterDamageMismatchCount = rasterCount
@@ -227,13 +225,12 @@ struct SoundnessProbeConfigurationTests {
       SoundnessProbeConfiguration.isEnabled = true
       SoundnessProbeConfiguration.sampleEveryNFrames = 1
       for frame: UInt64 in 0...3 {
-        SoundnessProbeConfiguration.beginFrame(frameID: frame)
-        #expect(SoundnessProbeConfiguration.isSampledFrame)
+        #expect(SoundnessProbeConfiguration.sampler.samples(frameID: frame))
       }
     }
   }
 
-  @Test("1-in-N sampling latches only on multiples of N")
+  @Test("1-in-N sampling answers yes only on multiples of N")
   func samplesEveryNthFrame() {
     withRestoredProbeState {
       SoundnessProbeConfiguration.isEnabled = true
@@ -242,8 +239,10 @@ struct SoundnessProbeConfigurationTests {
         (0, true), (1, false), (2, false), (3, false), (4, true), (5, false), (8, true),
       ]
       for (frame, expected) in expectations {
-        SoundnessProbeConfiguration.beginFrame(frameID: frame)
-        #expect(SoundnessProbeConfiguration.isSampledFrame == expected, "frame \(frame)")
+        #expect(
+          SoundnessProbeConfiguration.sampler.samples(frameID: frame) == expected,
+          "frame \(frame)"
+        )
       }
     }
   }
@@ -253,8 +252,7 @@ struct SoundnessProbeConfigurationTests {
     withRestoredProbeState {
       SoundnessProbeConfiguration.isEnabled = true
       SoundnessProbeConfiguration.sampleEveryNFrames = 0
-      SoundnessProbeConfiguration.beginFrame(frameID: 3)
-      #expect(SoundnessProbeConfiguration.isSampledFrame)
+      #expect(SoundnessProbeConfiguration.sampler.samples(frameID: 3))
     }
   }
 
@@ -263,8 +261,105 @@ struct SoundnessProbeConfigurationTests {
     withRestoredProbeState {
       SoundnessProbeConfiguration.isEnabled = false
       SoundnessProbeConfiguration.sampleEveryNFrames = 1
-      SoundnessProbeConfiguration.beginFrame(frameID: 0)
-      #expect(SoundnessProbeConfiguration.isSampledFrame == false)
+      #expect(SoundnessProbeConfiguration.sampler.samples(frameID: 0) == false)
+      let graph = ViewGraph()
+      #expect(graph.frameSampling.soundnessOracles == false)
+      graph.beginFrame()
+      #expect(graph.frameSampling.soundnessOracles == false)
+    }
+  }
+
+  // MARK: - The per-graph latch
+
+  @Test("a graph latches its own sampling decision, and another graph's frames leave it alone")
+  func samplingDecisionIsPerGraph() {
+    withRestoredProbeState {
+      SoundnessProbeConfiguration.isEnabled = true
+      SoundnessProbeConfiguration.sampleEveryNFrames = 2
+      let first = ViewGraph()
+      let second = ViewGraph()
+
+      // Frame 1 of the first graph is off the period.
+      first.beginFrame()
+      #expect(first.frameSampling.soundnessOracles == false)
+
+      // The second graph reaches a sampled frame. A process-wide latch would
+      // now answer yes for the first graph too.
+      second.beginFrame()
+      second.beginFrame()
+      #expect(second.frameSampling.soundnessOracles)
+      #expect(first.frameSampling.soundnessOracles == false)
+
+      // And the other way round: the first graph's sampled frame 2 stays
+      // sampled while the second graph moves to its unsampled frame 3.
+      first.beginFrame()
+      second.beginFrame()
+      #expect(first.frameSampling.soundnessOracles)
+      #expect(second.frameSampling.soundnessOracles == false)
+    }
+  }
+
+  @Test("before its first frame a graph is sampled only when every frame is")
+  func graphBeforeItsFirstFrameIsSampledOnlyAtEveryFrame() {
+    withRestoredProbeState {
+      SoundnessProbeConfiguration.isEnabled = true
+      // Release's rate. The renderer checkpoints a graph before the graph's
+      // first frame, and that checkpoint must not pay for an oracle.
+      SoundnessProbeConfiguration.sampleEveryNFrames = 256
+      let sampledRate = ViewGraph()
+      #expect(sampledRate.frameSampling.soundnessOracles == false)
+      sampledRate.beginFrame()
+      #expect(sampledRate.frameSampling.soundnessOracles == false)
+
+      // The DEBUG rate: work on a graph that never begins a frame runs the
+      // oracles, whichever graphs ran before it in the process.
+      SoundnessProbeConfiguration.sampleEveryNFrames = 1
+      #expect(ViewGraph().frameSampling.soundnessOracles)
+    }
+  }
+
+  @Test("a change to the probe's switch reaches a graph at its next frame")
+  func switchReachesGraphAtNextFrame() {
+    withRestoredProbeState {
+      SoundnessProbeConfiguration.isEnabled = true
+      SoundnessProbeConfiguration.sampleEveryNFrames = 1
+      let graph = ViewGraph()
+      graph.beginFrame()
+      #expect(graph.frameSampling.soundnessOracles)
+
+      SoundnessProbeConfiguration.isEnabled = false
+      #expect(graph.frameSampling.soundnessOracles)
+      graph.beginFrame()
+      #expect(graph.frameSampling.soundnessOracles == false)
+    }
+  }
+
+  @Test("one sampler type serves both configurations, each at its own rate")
+  func oneSamplerServesBothConfigurations() {
+    withRestoredProbeState {
+      let memoSampler = MemoSkipTrace.sampler
+      defer { MemoSkipTrace.sampler = memoSampler }
+      SoundnessProbeConfiguration.sampler = OracleFrameSampler(
+        isEnabled: true, sampleEveryNFrames: 1)
+      MemoSkipTrace.sampler = OracleFrameSampler(isEnabled: true, sampleEveryNFrames: 2)
+
+      let graph = ViewGraph()
+      graph.beginFrame()
+      #expect(
+        graph.frameSampling
+          == OracleFrameSampling(soundnessOracles: true, memoShadowOracle: false))
+      #expect(MemoSkipTrace.observes(graph) == false)
+      graph.beginFrame()
+      #expect(
+        graph.frameSampling
+          == OracleFrameSampling(soundnessOracles: true, memoShadowOracle: true))
+      #expect(MemoSkipTrace.observes(graph))
+      #expect(MemoSkipTrace.observes(nil) == false)
+
+      // The observer's switch cuts observation off at once, without waiting
+      // for the graph's next frame.
+      MemoSkipTrace.isEnabled = false
+      #expect(MemoSkipTrace.observes(graph) == false)
     }
   }
 

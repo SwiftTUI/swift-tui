@@ -172,7 +172,7 @@ package struct RetainedFrameIndex: Sendable {
   /// field-by-field comparison of both indexes. That is the only oracle in the
   /// system that consulted no probe, and it is invisible in a consumer's test
   /// suite. The frame tail passes
-  /// ``SoundnessProbeConfiguration/isSampledFrame`` down from the main actor —
+  /// ``ViewGraph/frameSampling`` down from the main actor —
   /// the same hop `Rasterizer.rasterizeCollectingVisibleIdentities`'s
   /// `verifyIncrementalRasterDamage` already makes, because this type is built
   /// on the frame-tail worker and the probe is main-actor state. Direct

@@ -159,7 +159,7 @@ struct FrameTailInput {
   /// targeted by an active segment (plan 2026-08-11-002 D9) — animated nodes
   /// usually change size per tick, so certification would be pure overhead.
   var animationSegmentTargetIdentities: Set<Identity> = []
-  /// Latched from `SoundnessProbeConfiguration.isSampledFrame` on the main
+  /// Copied from the graph's `frameSampling.soundnessOracles` on the main
   /// actor when the input is built (the layout stage may run off-main, where
   /// that `@MainActor` state is unreadable). On a sampled frame the layout
   /// stage re-runs measure/place with all reuse disabled and compares — the

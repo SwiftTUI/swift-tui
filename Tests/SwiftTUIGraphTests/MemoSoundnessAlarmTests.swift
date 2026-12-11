@@ -17,7 +17,6 @@ struct MemoSoundnessAlarmTests {
   private func withRestoredTraceAndAlarmState(_ body: () throws -> Void) rethrows {
     let enabled = MemoSkipTrace.isEnabled
     let sample = MemoSkipTrace.sampleEveryNFrames
-    let latch = MemoSkipTrace.isSampledFrame
     let probeEnabled = SoundnessProbeConfiguration.isEnabled
     let traceEnabled = SoundnessProbeConfiguration.isTraceEnabled
     let alarmCount = SoundnessProbeConfiguration.memoUnsoundSkipCount
@@ -26,7 +25,6 @@ struct MemoSoundnessAlarmTests {
     defer {
       MemoSkipTrace.isEnabled = enabled
       MemoSkipTrace.sampleEveryNFrames = sample
-      MemoSkipTrace.isSampledFrame = latch
       MemoSkipTrace.reset()
       SoundnessProbeConfiguration.isEnabled = probeEnabled
       SoundnessProbeConfiguration.isTraceEnabled = traceEnabled
@@ -41,11 +39,15 @@ struct MemoSoundnessAlarmTests {
     try body()
   }
 
-  private func beginObservedFrame() {
+  /// A graph inside a frame that the memo shadow oracle observes. The
+  /// recorders count only for a graph whose current frame is observed.
+  private func beginObservedFrame() -> ViewGraph {
     MemoSkipTrace.isEnabled = true
     MemoSkipTrace.sampleEveryNFrames = 1
-    MemoSkipTrace.isSampledFrame = true
+    let graph = ViewGraph()
+    graph.beginFrame()
     MemoSkipTrace.reset()
+    return graph
   }
 
   private func leafPair() -> (ResolvedNode, ResolvedNode) {
@@ -107,12 +109,13 @@ struct MemoSoundnessAlarmTests {
   @Test("a no-reads content divergence raises the memo-soundness alarm")
   func noReadsContentDivergenceRaisesAlarm() {
     withRestoredTraceAndAlarmState {
-      beginObservedFrame()
+      let graph = beginObservedFrame()
       let before = SoundnessProbeConfiguration.memoUnsoundSkipCount
       MemoSkipTrace.recordUnsoundSkip(
         hadReads: false,
         contentDivergenceField: "drawPayload",
-        firstDifferingField: "drawPayload"
+        firstDifferingField: "drawPayload",
+        in: graph
       )
       #expect(SoundnessProbeConfiguration.memoUnsoundSkipCount == before + 1)
       #expect(MemoSkipTrace.unsoundContentNoReads == 1)
@@ -125,13 +128,14 @@ struct MemoSoundnessAlarmTests {
     // A bare field name ("drawEffects diverged") gave a gallery user nothing
     // to bisect; the identity path and view type pin the authored site.
     withRestoredTraceAndAlarmState {
-      beginObservedFrame()
+      let graph = beginObservedFrame()
       MemoSkipTrace.recordUnsoundSkip(
         hadReads: false,
         contentDivergenceField: "drawEffects",
         firstDifferingField: "drawEffects",
         identity: testIdentity("Root", "Cards", "HStack[1]"),
-        viewTypeName: "ModifiedContent<ZStack, DrawEffectModifier>"
+        viewTypeName: "ModifiedContent<ZStack, DrawEffectModifier>",
+        in: graph
       )
       let detail = SoundnessProbeConfiguration.lastViolationDetail ?? ""
       #expect(detail.contains("drawEffects"))
@@ -143,12 +147,13 @@ struct MemoSoundnessAlarmTests {
   @Test("a with-reads divergence never alarms (dependency-explained re-run)")
   func withReadsDivergenceDoesNotAlarm() {
     withRestoredTraceAndAlarmState {
-      beginObservedFrame()
+      let graph = beginObservedFrame()
       let before = SoundnessProbeConfiguration.memoUnsoundSkipCount
       MemoSkipTrace.recordUnsoundSkip(
         hadReads: true,
         contentDivergenceField: "drawPayload",
-        firstDifferingField: "drawPayload"
+        firstDifferingField: "drawPayload",
+        in: graph
       )
       #expect(SoundnessProbeConfiguration.memoUnsoundSkipCount == before)
       #expect(MemoSkipTrace.unsoundWithReads == 1)
@@ -159,12 +164,13 @@ struct MemoSoundnessAlarmTests {
   @Test("a bookkeeping-only no-reads divergence never alarms")
   func bookkeepingOnlyDivergenceDoesNotAlarm() {
     withRestoredTraceAndAlarmState {
-      beginObservedFrame()
+      let graph = beginObservedFrame()
       let before = SoundnessProbeConfiguration.memoUnsoundSkipCount
       MemoSkipTrace.recordUnsoundSkip(
         hadReads: false,
         contentDivergenceField: nil,
-        firstDifferingField: "entityIdentity"
+        firstDifferingField: "entityIdentity",
+        in: graph
       )
       #expect(SoundnessProbeConfiguration.memoUnsoundSkipCount == before)
       #expect(MemoSkipTrace.unsoundNoReads == 1)
@@ -176,16 +182,33 @@ struct MemoSoundnessAlarmTests {
   @Test("an unobserved frame records nothing and never alarms")
   func unobservedFrameRecordsNothing() {
     withRestoredTraceAndAlarmState {
-      beginObservedFrame()
-      MemoSkipTrace.isSampledFrame = false
+      let graph = beginObservedFrame()
+      graph.frameSampling.memoShadowOracle = false
       let before = SoundnessProbeConfiguration.memoUnsoundSkipCount
       MemoSkipTrace.recordUnsoundSkip(
         hadReads: false,
         contentDivergenceField: "drawPayload",
-        firstDifferingField: "drawPayload"
+        firstDifferingField: "drawPayload",
+        in: graph
       )
       #expect(SoundnessProbeConfiguration.memoUnsoundSkipCount == before)
       #expect(MemoSkipTrace.unsoundSkip == 0)
+    }
+  }
+
+  @Test("a record names its graph, and another graph's observed frame does not make it count")
+  func recordersCountOnlyForTheirOwnGraph() {
+    withRestoredTraceAndAlarmState {
+      let observed = beginObservedFrame()
+      let unobserved = ViewGraph()
+      unobserved.frameSampling.memoShadowOracle = false
+
+      MemoSkipTrace.recordComputed(in: unobserved)
+      MemoSkipTrace.recordComputed(in: nil)
+      #expect(MemoSkipTrace.computed == 0)
+
+      MemoSkipTrace.recordComputed(in: observed)
+      #expect(MemoSkipTrace.computed == 1)
     }
   }
 }

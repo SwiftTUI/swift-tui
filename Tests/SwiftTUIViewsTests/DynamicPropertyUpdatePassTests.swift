@@ -1271,11 +1271,9 @@ struct DynamicPropertyUpdatePassTests {
     }
     let savedEnabled = MemoSkipTrace.isEnabled
     let savedSampling = MemoSkipTrace.sampleEveryNFrames
-    let savedSampledFrame = MemoSkipTrace.isSampledFrame
     defer {
       MemoSkipTrace.isEnabled = savedEnabled
       MemoSkipTrace.sampleEveryNFrames = savedSampling
-      MemoSkipTrace.isSampledFrame = savedSampledFrame
     }
     MemoSkipTrace.isEnabled = true
     MemoSkipTrace.sampleEveryNFrames = 1

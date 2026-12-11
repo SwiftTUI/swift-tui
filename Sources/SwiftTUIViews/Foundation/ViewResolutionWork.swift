@@ -217,14 +217,15 @@ func resolveViewWork<V: View>(
         // the prior authored output; a mismatch is the soundness alarm. Then stash
         // this frame's view value for next frame's comparison.
         if let memoObservation {
-          finishMemoObservation(memoObservation, newResolved: resolved)
+          finishMemoObservation(memoObservation, newResolved: resolved, in: context.viewGraph)
         }
-        if shouldCaptureMemoViewValue(view) {
+        if shouldCaptureMemoViewValue(view, in: context.viewGraph) {
           graphNode?.memoViewValue = view
           // Parent collections and transparent modifiers can subsequently
           // decorate the committed snapshot. Keep the output paired with this
           // exact view witness for the sampled body-comparison oracle.
-          graphNode?.memoObservedOutput = MemoSkipTrace.shouldObserve ? resolved : nil
+          graphNode?.memoObservedOutput =
+            MemoSkipTrace.observes(context.viewGraph) ? resolved : nil
         } else if graphNode?.memoViewValue != nil {
           // Not capturing must CLEAR, not leave the previous value standing. This
           // node's committed output now belongs to the view resolved this frame,

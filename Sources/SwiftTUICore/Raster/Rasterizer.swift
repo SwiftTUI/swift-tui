@@ -186,7 +186,7 @@ package struct Rasterizer: Sendable {
   ///   incremental surface against a fresh raster even if
   ///   ``incrementalVerificationPolicy`` would trust the sound-damage result.
   ///   The frame-tail coordinator passes the soundness probe's per-frame
-  ///   sampling decision (``SoundnessProbeConfiguration/isSampledFrame``) here,
+  ///   sampling decision (``ViewGraph/frameSampling``) here,
   ///   so the F13 oracle — historically DEBUG/env-only — also runs on a sampled
   ///   fraction of release frames when the probe is opted in. Defaults to
   ///   `false`, preserving the policy-only behavior for every other caller.

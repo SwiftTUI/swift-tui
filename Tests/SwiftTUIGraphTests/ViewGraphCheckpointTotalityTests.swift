@@ -146,6 +146,10 @@ struct ViewGraphCheckpointTotalityTests {
     // `frameRuntimeIssues`. `declaredChildRecompositionOwners` uses the same
     // within-head lifetime: drained before publication and cleared by every
     // beginFrame, including the first attempt after a discarded draft.
+    // `frameSampling` holds the frame's oracle sampling decisions: which
+    // checks run, not graph state. Every `beginFrame` replaces it, and a
+    // restore leaves it standing so the restoring frame keeps the decision
+    // it began with.
     let groupPropertyNames: Set<String> = [
       "index",
       "rootEvaluation",
@@ -171,6 +175,7 @@ struct ViewGraphCheckpointTotalityTests {
           "preferenceDeltaNotesThisFrame",
           "declaredChildRecompositionOwners",
           "invalidationParents",  // immutable lexical edges only, no graph membership
+          "frameSampling",
         ])
     )
     // Diagnostic history is a separately checkpointed DEBUG-only sidecar;

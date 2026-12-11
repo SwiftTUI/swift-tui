@@ -300,11 +300,13 @@
 # standing lesson of this one.
 #
 # MEASUREMENT TRAP -- read this before re-measuring anything here.
-# SoundnessProbeConfiguration.isSampledFrame is a PROCESS GLOBAL latched by
-# beginFrame. Under a parallel `swift test`, interleaved graphs clobber each
-# other's sampling decision and the scan reports ZERO trace lines for EVERY
-# kind -- at HEAD too, against a true count of 67. Only --no-parallel
-# reproduces this ledger. That is what the runtime lane's serialization
+# The probe's switch, rate, trace switch and counters are PROCESS GLOBALS that
+# many suites save and restore. Under a parallel `swift test` a scan has
+# reported ZERO trace lines for EVERY kind -- at HEAD too, against a true count
+# of 67. That was measured when the sampling decision was a process global as
+# well; the decision is now per graph (ViewGraph.frameSampling) and the
+# measurement has not been repeated. Only --no-parallel is known to
+# reproduce this ledger. That is what the runtime lane's serialization
 # requirement (Scripts/check_serialized_execution.sh) protects. Anyone casually
 # re-measuring a ratchet without it gets a silent false green: the coverage
 # truncations above understate a count, and this one erases it entirely.

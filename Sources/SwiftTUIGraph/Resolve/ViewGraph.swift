@@ -30,7 +30,7 @@ extension ViewGraph {
     // snapshots plus an ungated restore plus a deep tree compare on every
     // frame of every animation, measured at ~25% of the gallery example
     // suite's CPU.
-    if SoundnessProbeConfiguration.isSampledFrame {
+    if frameSampling.soundnessOracles {
       verifyCheckpointIsRestoreNoOp(checkpoint)
     }
     return checkpoint
@@ -89,7 +89,7 @@ extension ViewGraph {
       nodesByNodeID: checkpoint.index.nodesByNodeID
     )
     // Sampled in every configuration; see `makeCheckpoint()`.
-    if SoundnessProbeConfiguration.isSampledFrame {
+    if frameSampling.soundnessOracles {
       verifyGatedRestoreMatchesUngated(checkpoint)
     }
     return restoredNodeCount
@@ -526,6 +526,16 @@ package final class ViewGraph {
   /// meta-state.
   private var detachedHostedRootsRecordedThisFrame: Set<ViewNodeID> = []
 
+  /// Whether the soundness oracles run on this graph's current frame: the
+  /// answers of the two ``OracleFrameSampler`` configurations, latched by
+  /// ``beginFrame()``. Before the first `beginFrame` it holds
+  /// ``OracleFrameSampling/beforeFirstFrame()``.
+  ///
+  /// NOT a checkpointed field group and NOT mirrored in the debug snapshot: it
+  /// is a decision about which checks run, not graph state. A restore leaves
+  /// it standing, so the frame that restores keeps the decision it began with.
+  package var frameSampling: OracleFrameSampling
+
   /// Whether a previous `onChange` value has been recorded for this lifecycle
   /// owner and modifier ordinal — i.e. "this is not the first observation."
   ///
@@ -857,6 +867,7 @@ package final class ViewGraph {
     taskDescriptors = TaskDescriptorState()
     dependencyIndex = DependencyIndex()
     frameCommit = FrameCommitState()
+    frameSampling = OracleFrameSampling.beforeFirstFrame()
     // Make this graph recoverable from its scope identity so `@State` reads and
     // writes that fire outside a resolve pass (tasks, gestures, imperative
     // actions) can reach the live owner node — see `LiveViewGraphRegistry`.
@@ -2060,9 +2071,12 @@ package final class ViewGraph {
     // Diagnostic: flush the just-finished frame's reuse-denial histogram before
     // starting the next one (inert unless SWIFTTUI_REUSE_TRACE is set).
     ReuseDenialTrace.dumpAndReset(frameID: currentFrameID)
-    // Diagnostic: flush the just-finished frame's memoization histogram.
-    // In release this is opt-in and sampled by `MemoSkipTrace.beginFrame`.
-    MemoSkipTrace.dumpAndReset(frameID: currentFrameID)
+    // Diagnostic: flush the just-finished frame's memoization histogram, if
+    // that frame was an observed one.
+    MemoSkipTrace.dumpAndReset(
+      frameID: currentFrameID,
+      observed: frameSampling.memoShadowOracle
+    )
     #if DEBUG
       // Diagnostic: cumulative environment-toleration census (inert unless
       // SWIFTTUI_ENV_TOLERATION_CENSUS is set). Counters do not reset, so the
@@ -2073,10 +2087,11 @@ package final class ViewGraph {
     #endif
     // 64-bit wraparound is deliberately unguarded (F122): unreachable in practice, and the generation-equality oracles assume no value reuse — do not narrow the width.
     currentFrameID &+= 1
-    MemoSkipTrace.beginFrame(frameID: currentFrameID)
-    // Latch this frame's reconciliation-soundness sampling decision from the
-    // monotonic frame counter (no clock/RNG). Cheap when the probe is off.
-    SoundnessProbeConfiguration.beginFrame(frameID: currentFrameID)
+    // Latch this graph's sampling decisions for the frame from its monotonic
+    // frame counter (no clock/RNG). This is the only latch point, and the
+    // decisions live on this graph, so another graph's frames cannot change
+    // them.
+    frameSampling = OracleFrameSampling.latched(frameID: currentFrameID)
     dirtyState.invalidationAncestry = nil
     invalidationParents = InvalidationIdentityParents()
     frameRuntimeIssues.removeAll(keepingCapacity: true)
@@ -3705,7 +3720,7 @@ package final class ViewGraph {
     // shadowed mint) — carrying its ID into `liveNodeIDs` would strand a dead
     // entry there forever.
     liveNodeIDs.formUnion(frameOrder.filter { nodesByNodeID[$0] != nil })
-    if SoundnessProbeConfiguration.isSampledFrame {
+    if frameSampling.soundnessOracles {
       // Teardown can intentionally leave inert child value copies in an
       // ancestor's committed tree until that ancestor next applies. Refresh
       // the derived handler currency after the accepted frame's live set has
@@ -3745,7 +3760,7 @@ package final class ViewGraph {
     graphLocalDirtyNodeIDs.removeAll(keepingCapacity: true)
     stateMutationKeys.removeAll(keepingCapacity: true)
     stateMutationOwnerLifetimeIDsByKey.removeAll(keepingCapacity: true)
-    if SoundnessProbeConfiguration.isSampledFrame,
+    if frameSampling.soundnessOracles,
       let violation = teardownCoherenceViolation()
     {
       if violation.isOverRemoval {
@@ -3770,7 +3785,7 @@ package final class ViewGraph {
         }
       #endif
     }
-    if SoundnessProbeConfiguration.isSampledFrame {
+    if frameSampling.soundnessOracles {
       for violation in strandedFreshServableViolations() {
         SoundnessProbeConfiguration.recordStrandedListingViolation(violation)
         #if DEBUG

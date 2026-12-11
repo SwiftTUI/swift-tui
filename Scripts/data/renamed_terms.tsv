@@ -63,3 +63,5 @@ RetainedReuseInvariantTests	LayoutReuseInvariantTests	type	internal	all	R2
 retained layout	layout reuse	prose	doc	all	R2
 retained measurement	measurement reuse	prose	doc	manual	R2
 retained placement	placement reuse	prose	doc	manual	R2
+isSampledFrame	frameSampling	member	internal	all	R8
+shouldObserve	observes	member	internal	manual	R8

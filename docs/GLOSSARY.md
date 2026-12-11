@@ -125,6 +125,16 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   reachability, stamp coherence, and stranded freshness listings.
   `SoundnessProbeConfiguration` exposes these checks. Stress tests use their
   assertions. The canonical inventory is [SOUNDNESS-ORACLES.md](SOUNDNESS-ORACLES.md).
+- **Oracle frame sampler** — `OracleFrameSampler` decides whether the
+  soundness oracles run on a frame. The decision comes from the frame counter
+  of the graph and a rate, so a run replays exactly. `SoundnessProbeConfiguration`
+  and `MemoSkipTrace` each hold one sampler, with its own switch and rate.
+- **Frame sampling** — `ViewGraph.frameSampling` holds the two decisions for
+  the current frame of one graph: `soundnessOracles` and `memoShadowOracle`.
+  `ViewGraph.beginFrame` sets it for each frame. An oracle call site reads it
+  from the graph whose frame it is in, so one graph cannot change the decision
+  of another. Work on a graph that has not begun a frame is sampled only when
+  the rate is every frame.
 
 ## Cross-host wire
 

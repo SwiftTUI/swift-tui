@@ -1284,9 +1284,9 @@ package final class ViewNode {
         """
       )
     #else
-      // Release: the same read-only check, only on sampled frames when the
-      // soundness probe is opted in. Off by default → a single Bool read.
-      if SoundnessProbeConfiguration.isSampledFrame,
+      // Release: the same read-only check, only on the frames this node's
+      // graph samples. On every other frame it costs one weak load.
+      if ownerGraph?.frameSampling.soundnessOracles == true,
         let denial = viaMemoExemption
           ? reuseState.freshness.memoWriteBackDenialReason
           : reuseState.freshness.retainedWriteBackDenialReason
@@ -1361,9 +1361,9 @@ package final class ViewNode {
       #if DEBUG
         assertResolvedStampsCoherent(resolved, children: children)
       #else
-        // Release: run the same read-only oracle only on sampled frames when the
-        // soundness probe is opted in. Off by default → a single Bool read.
-        if SoundnessProbeConfiguration.isSampledFrame,
+        // Release: run the same read-only oracle only on the frames this
+        // node's graph samples. On every other frame it costs one weak load.
+        if ownerGraph?.frameSampling.soundnessOracles == true,
           let violation = resolvedStampsCoherenceViolation(resolved, children: children)
         {
           SoundnessProbeConfiguration.recordStampCoherenceViolation(violation)
@@ -1705,7 +1705,7 @@ package final class ViewNode {
     hasExistingEntry: @autoclosure () -> Bool
   ) {
     guard registrationCaptureDepth > 0,
-      SoundnessProbeConfiguration.isSampledFrame,
+      ownerGraph?.frameSampling.soundnessOracles == true,
       hasExistingEntry()
     else { return }
     SoundnessProbeConfiguration.recordDuplicateRegistrationOverwrite(

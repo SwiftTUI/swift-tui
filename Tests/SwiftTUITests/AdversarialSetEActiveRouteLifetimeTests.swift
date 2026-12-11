@@ -14,7 +14,6 @@ struct AdversarialSetEActiveRouteLifetimeTests {
     let before = SoundnessCounterSnapshot.current()
     let savedEnabled = SoundnessProbeConfiguration.isEnabled
     let savedSample = SoundnessProbeConfiguration.sampleEveryNFrames
-    let savedSampledFrame = SoundnessProbeConfiguration.isSampledFrame
     SoundnessProbeConfiguration.isEnabled = true
     SoundnessProbeConfiguration.sampleEveryNFrames = 1
     defer {
@@ -31,7 +30,6 @@ struct AdversarialSetEActiveRouteLifetimeTests {
       #expect(after == before)
       SoundnessProbeConfiguration.isEnabled = savedEnabled
       SoundnessProbeConfiguration.sampleEveryNFrames = savedSample
-      SoundnessProbeConfiguration.isSampledFrame = savedSampledFrame
     }
     let probe = SetEActiveRouteProbe()
     let h = try StressRuntimeHarness(

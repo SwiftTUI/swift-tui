@@ -36,11 +36,17 @@ import SwiftTUIPrimitives
 ///
 /// `ViewGraph.beginFrame` dumps and resets the histogram, so the stream shows one
 /// `[MEMO-TRACE]` line per frame. Mirrors ``ReuseDenialTrace``.
-/// Process-global by design (F119): this subsystem's state is `@MainActor`
-/// statics keyed by per-`ViewGraph` frame IDs, so two live graphs in one
-/// process would interleave counters and misattribute trace lines. Note-only
-/// until multi-scene hosting is real; the fix shape is scoping to the
-/// `ViewGraph` instance (or task-locals, the animation-sink storages' shape).
+///
+/// Whether a frame is observed is per graph: ``ViewGraph/beginFrame()`` latches
+/// it on ``ViewGraph/frameSampling`` from ``sampler``, the same
+/// ``OracleFrameSampler`` type that ``SoundnessProbeConfiguration`` uses, and
+/// ``observes(_:)`` reads it from the graph whose frame it is in.
+///
+/// The switch, the rate and the counters stay process-global (F119): they are
+/// `@MainActor` statics, so two live graphs in one process would interleave
+/// counters and misattribute trace lines. Note-only until multi-scene hosting
+/// is real; the fix shape is scoping them to the `ViewGraph` instance (or
+/// task-locals, the animation-sink storages' shape).
 @MainActor
 package enum MemoSkipTrace {
   package static let environmentVariableName = SwiftTUIEnvironmentVariable.memoTrace.rawValue
@@ -49,9 +55,24 @@ package enum MemoSkipTrace {
   package static let sampleEnvironmentVariableName = SwiftTUIEnvironmentVariable.memoTraceSample
     .rawValue
 
-  package static var isEnabled: Bool = environmentDefault()
-  package static var sampleEveryNFrames: Int = sampleDefault()
-  package static var isSampledFrame: Bool = false
+  /// The sampler behind the memo shadow oracle: the observer's switch and its
+  /// rate. ``OracleFrameSampling/latched(frameID:)`` asks it once per frame of
+  /// each graph.
+  package static var sampler = OracleFrameSampler(
+    isEnabled: environmentDefault(),
+    sampleEveryNFrames: OracleFrameSampler.initialSampleEveryNFrames(
+      environmentVariableName: sampleEnvironmentVariableName,
+      trace: .memo
+    )
+  )
+  package static var isEnabled: Bool {
+    get { sampler.isEnabled }
+    set { sampler.isEnabled = newValue }
+  }
+  package static var sampleEveryNFrames: Int {
+    get { sampler.sampleEveryNFrames }
+    set { sampler.sampleEveryNFrames = newValue }
+  }
   package static var outputFilePath: String? = environmentValue(
     named: fileEnvironmentVariableName
   )
@@ -91,25 +112,20 @@ package enum MemoSkipTrace {
   /// per-resolve identity bookkeeping (over-strict oracle).
   package private(set) static var unsoundFieldCounts: [String: Int] = [:]
 
-  package static var shouldObserve: Bool {
-    isEnabled && isSampledFrame
+  /// Whether the memo shadow oracle observes the frame `graph` is in: the
+  /// observer is on and `graph` latched this frame as sampled. `false` with no
+  /// graph, because a frame belongs to a graph.
+  package static func observes(_ graph: ViewGraph?) -> Bool {
+    sampler.isEnabled && graph?.frameSampling.memoShadowOracle == true
   }
 
-  package static func beginFrame(frameID: UInt64) {
-    guard isEnabled else {
-      isSampledFrame = false
-      return
-    }
-    isSampledFrame = frameID % UInt64(max(1, sampleEveryNFrames)) == 0
-  }
-
-  package static func recordComputed() {
-    guard shouldObserve else { return }
+  package static func recordComputed(in graph: ViewGraph?) {
+    guard observes(graph) else { return }
     computed += 1
   }
 
-  package static func recordAddressableSkip() {
-    guard shouldObserve else { return }
+  package static func recordAddressableSkip(in graph: ViewGraph?) {
+    guard observes(graph) else { return }
     addressableMemoSkip += 1
   }
 
@@ -126,9 +142,10 @@ package enum MemoSkipTrace {
     contentDivergenceField: String? = nil,
     firstDifferingField: String? = nil,
     identity: Identity? = nil,
-    viewTypeName: String? = nil
+    viewTypeName: String? = nil,
+    in graph: ViewGraph?
   ) {
-    guard shouldObserve else { return }
+    guard observes(graph) else { return }
     unsoundSkip += 1
     if hadReads {
       unsoundWithReads += 1
@@ -153,8 +170,8 @@ package enum MemoSkipTrace {
     SoundnessProbeConfiguration.recordMemoUnsoundSkip(detail)
   }
 
-  package static func recordPlanTier(_ tier: MemoPlanTier) {
-    guard shouldObserve else { return }
+  package static func recordPlanTier(_ tier: MemoPlanTier, in graph: ViewGraph?) {
+    guard observes(graph) else { return }
     switch tier {
     case .equatable: planEquatable += 1
     case .pod: planPOD += 1
@@ -163,8 +180,8 @@ package enum MemoSkipTrace {
     }
   }
 
-  package static func recordBlocked(_ reason: MemoBlockReason) {
-    guard shouldObserve else { return }
+  package static func recordBlocked(_ reason: MemoBlockReason, in graph: ViewGraph?) {
+    guard observes(graph) else { return }
     switch reason {
     case .closure: blockedClosure += 1
     case .anyView: blockedAnyView += 1
@@ -172,8 +189,8 @@ package enum MemoSkipTrace {
     }
   }
 
-  package static func recordInertEquatableBoundary() {
-    guard shouldObserve else { return }
+  package static func recordInertEquatableBoundary(in graph: ViewGraph?) {
+    guard observes(graph) else { return }
     inertEquatableBoundary += 1
   }
 
@@ -195,8 +212,11 @@ package enum MemoSkipTrace {
     unsoundFieldCounts.removeAll(keepingCapacity: true)
   }
 
-  package static func dumpAndReset(frameID: UInt64) {
-    guard shouldObserve, computed > 0 else {
+  /// Emits the finished frame's line and clears the counters. `observed` is
+  /// the finished frame's own latch, read by the graph before it latches the
+  /// next frame.
+  package static func dumpAndReset(frameID: UInt64, observed: Bool) {
+    guard sampler.isEnabled, observed, computed > 0 else {
       reset()
       return
     }
@@ -244,27 +264,6 @@ package enum MemoSkipTrace {
       return true
     }
     return FeatureFlags.booleanValue(rawValue) ?? true
-  }
-
-  private static func sampleDefault() -> Int {
-    guard let rawValue = environmentValue(named: sampleEnvironmentVariableName),
-      let parsed = Int(rawValue), parsed > 0
-    else {
-      if let selected = DebugTraceSelection.current.entry(named: .memo)?.sampleEveryNFrames {
-        return selected
-      }
-      #if DEBUG
-        return 1
-      #else
-        // 1-in-256 now that the observer defaults ON in release (F90,
-        // matching the F34 soundness-probe rationale): rare enough that
-        // observed frames vanish in steady-state profiles, frequent enough
-        // that a persistent comparator false-equal surfaces within seconds
-        // at interactive frame rates.
-        return 256
-      #endif
-    }
-    return parsed
   }
 
   private static func traceEmissionDefault() -> Bool {
