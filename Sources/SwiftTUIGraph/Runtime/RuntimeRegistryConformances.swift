@@ -157,40 +157,40 @@ extension PointerHandlerRegistry: RuntimeRegistry {
     from handlers: NodeHandlers,
     context: RuntimeRegistrationRestoreContext
   ) {
-    let registrations = handlers.pointer.handlers.filter { routeID, _ in
+    let registrations = handlers.pointer.handlers.filter { route, _ in
       // Pairing (not exact) lookup: the live gesture handler may have
-      // re-registered under a re-minted owner, and the recorded routeID's
+      // re-registered under a re-minted owner, and the recorded route's
       // stale owner must still recognize it and skip the stale restore.
-      !(context.activeGestureIdentities.contains(routeID.identity)
-        && hasHandler(pairingWith: routeID))
+      !(context.activeGestureIdentities.contains(route.identity)
+        && hasHandler(pairingWith: route))
     }
     restore(
       registrations,
-      ownersByRouteID: handlers.pointer.handlerOwners,
+      ownersByRoute: handlers.pointer.handlerOwners,
       structuralRoutes: handlers.pointer.structuralRoutes,
       recency: context.recency
     )
     restoreHover(
       handlers.pointer.hoverHandlers,
-      ownersByRouteID: handlers.pointer.hoverOwners,
+      ownersByRoute: handlers.pointer.hoverOwners,
       recency: context.recency
     )
     restoreWheel(
       handlers.pointer.wheelHandlers,
-      ownersByRouteID: handlers.pointer.wheelOwners,
+      ownersByRoute: handlers.pointer.wheelOwners,
       recency: context.recency
     )
   }
 
   package func fingerprint(into builder: inout RuntimeRegistrationFingerprintBuilder) {
-    for routeID in snapshot().keys {
-      builder.add(.pointer, .route(routeID.key))
+    for route in snapshot().keys {
+      builder.add(.pointer, .route(route.id))
     }
-    for routeID in snapshotHover().keys {
-      builder.add(.hover, .route(routeID.key))
+    for route in snapshotHover().keys {
+      builder.add(.hover, .route(route.id))
     }
-    for routeID in snapshotWheel().keys {
-      builder.add(.wheel, .route(routeID.key))
+    for route in snapshotWheel().keys {
+      builder.add(.wheel, .route(route.id))
     }
   }
 }

@@ -579,7 +579,7 @@ struct ImperativeStateOwnerScopeDispatchTests {
 
     #expect(
       primary.runLoop.livePointerHandlerRegistry.dispatch(
-        routeID: primaryRouteID(for: testIdentity("ScopedScrollView")),
+        route: primaryRoute(for: testIdentity("ScopedScrollView")),
         event: .init(
           kind: .scrolled(deltaX: 0, deltaY: 1),
           location: .zero,

@@ -332,10 +332,10 @@ extension RunLoop {
   /// `ownerNodeID` — re-key the capture to it instead of force-releasing a
   /// live gesture.
   private func rekeyOrReleasePointerCapture() {
-    guard let capturedID = pointerInteraction.capturedRouteID else { return }
-    if let paired = pairedInteractionRegion(for: capturedID) {
-      if paired.routeID != capturedID {
-        pointerInteraction.rekeyCapturedRoute(to: paired.routeID)
+    guard let capturedRoute = pointerInteraction.capturedRoute else { return }
+    if let paired = pairedInteractionRegion(for: capturedRoute) {
+      if paired.route != capturedRoute {
+        pointerInteraction.rekeyCapturedRoute(to: paired.route)
       }
     } else {
       pointerInteraction.clearRouting()
@@ -346,10 +346,10 @@ extension RunLoop {
   /// region ends the hover; a re-minted one re-keys so the next move stays a
   /// `.moved`, not a spurious exit/enter pair.
   private func rekeyOrEndPointerHover() {
-    guard let hoveredPointerRouteID else { return }
-    if let paired = pairedInteractionRegion(for: hoveredPointerRouteID) {
-      if paired.routeID != hoveredPointerRouteID {
-        self.hoveredPointerRouteID = paired.routeID
+    guard let hoveredPointerRoute else { return }
+    if let paired = pairedInteractionRegion(for: hoveredPointerRoute) {
+      if paired.route != hoveredPointerRoute {
+        self.hoveredPointerRoute = paired.route
       }
     } else {
       clearPointerHover()
@@ -368,7 +368,7 @@ extension RunLoop {
     let departedActiveGestureIdentities = liveGestureRegistry.activeRecognizers()
       .filter { identity, recognizer in
         recognizer.isActive
-          && pairedInteractionRegion(for: primaryRouteID(for: identity)) == nil
+          && pairedInteractionRegion(for: primaryRoute(for: identity)) == nil
       }
       .map { $0.0 }
     if !departedActiveGestureIdentities.isEmpty {

@@ -363,12 +363,13 @@ The graph's frame ID is a different number again; see **Frame ID**.
   virtual control, a hosted collection item or a disabled control. It is never
   a keyboard stop. Both carry the owner and the modal scope that an action
   request is checked against.
-- **Route key and route ID** — A `RouteKey` is the logical address of a route:
-  the control's identity and the route's kind. A `RouteID` adds the view node
-  that minted the route, and its equality includes that node. When a control's
-  chrome is minted again, the `RouteID` changes and the `key` does not. Handler
-  tables use the `RouteID`. Code that asks whether two routes address the same
-  control compares keys.
+- **Route ID and owned route** — A `RouteID` is the key of a route: the
+  control's identity and the route's kind. An `OwnedRoute` is a route ID with
+  the view node that minted the route, and its equality includes that node. When
+  a control's chrome is minted again, the owned route changes and its `id` does
+  not. Handler tables use the owned route. Code that asks whether two routes
+  address the same control compares route IDs. `InteractionRegion.routeID` is
+  the public part of the region's `route`.
 - **Draft and live registries** — Each family of runtime registrations
   (actions, key handlers, gestures, scroll positions and so on) has a live
   registry that the run loop owns, such as `RunLoop.liveActionRegistry`. Input

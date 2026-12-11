@@ -494,13 +494,9 @@ struct FrameworkStressTests {
     defer { harness.shutdown() }
 
     func staleCapturedRoute() throws {
-      let captured = try #require(harness.runLoop.pointerInteraction.capturedRouteID)
+      let captured = try #require(harness.runLoop.pointerInteraction.capturedRoute)
       harness.runLoop.pointerInteraction.capture(
-        RouteID(
-          identity: captured.identity,
-          kind: captured.kind,
-          ownerNodeID: ViewNodeID(rawValue: .max)
-        )
+        OwnedRoute(id: captured.id, ownerNodeID: ViewNodeID(rawValue: .max))
       )
     }
 
@@ -554,12 +550,9 @@ struct FrameworkStressTests {
     defer { harness.shutdown() }
 
     func staleHoveredRoute() throws {
-      let hovered = try #require(harness.runLoop.hoveredPointerRouteID)
-      harness.runLoop.hoveredPointerRouteID = RouteID(
-        identity: hovered.identity,
-        kind: hovered.kind,
-        ownerNodeID: ViewNodeID(rawValue: .max)
-      )
+      let hovered = try #require(harness.runLoop.hoveredPointerRoute)
+      harness.runLoop.hoveredPointerRoute = OwnedRoute(
+        id: hovered.id, ownerNodeID: ViewNodeID(rawValue: .max))
     }
 
     let hoverPoint = try #require(harness.point(forText: "Hover Strip"))

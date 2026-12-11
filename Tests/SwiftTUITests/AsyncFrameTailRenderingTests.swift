@@ -3007,7 +3007,7 @@ struct AsyncFrameTailRenderingTests {
       runLoop.routingSemanticSnapshot.interactionRegions.first { region in
         // Pairing (not exact) match: the snapshot's region carries the minting
         // node's `ownerNodeID`; the test addresses it by identity + kind.
-        region.routeID.key == primaryRouteID(for: buttonIdentity).key
+        region.route.id == primaryRoute(for: buttonIdentity).id
       }?.rect
     )
     let clickLocation = asyncFrameHeadCenterPoint(of: buttonRect)

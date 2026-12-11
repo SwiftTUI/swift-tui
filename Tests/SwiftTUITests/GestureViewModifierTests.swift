@@ -44,7 +44,7 @@ struct GestureViewModifierTests {
     #expect(region.captureOnPress == false)
 
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary),
         location: Point(region.rect.origin),
@@ -52,7 +52,7 @@ struct GestureViewModifierTests {
       )
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .up(.primary),
         location: Point(region.rect.origin),
@@ -141,7 +141,7 @@ struct GestureViewModifierTests {
     let t0 = MonotonicInstant.now()
 
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary),
         location: pointer,
@@ -150,7 +150,7 @@ struct GestureViewModifierTests {
       )
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .up(.primary),
         location: pointer,
@@ -199,11 +199,11 @@ struct GestureViewModifierTests {
     let eventLocation = Point(region.rect.origin)
     for _ in 0..<2 {
       _ = pointerRegistry.dispatch(
-        routeID: region.routeID,
+        route: region.route,
         event: .init(kind: .down(.primary), location: eventLocation, targetRect: region.rect)
       )
       _ = pointerRegistry.dispatch(
-        routeID: region.routeID,
+        route: region.route,
         event: .init(kind: .up(.primary), location: eventLocation, targetRect: region.rect)
       )
     }
@@ -337,7 +337,7 @@ struct GestureViewModifierTests {
 
     let region = try #require(artifacts.semanticSnapshot.interactionRegions.first)
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary),
         location: Point(region.rect.origin),
@@ -345,7 +345,7 @@ struct GestureViewModifierTests {
       )
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .up(.primary),
         location: Point(region.rect.origin),

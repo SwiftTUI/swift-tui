@@ -237,7 +237,7 @@ final class TabViewInteractions<SelectionValue: Hashable> {
     with intake: HandlerDescriptorIntake,
     press: @escaping @MainActor () -> Void
   ) {
-    intake.registerPointerHandler(routeID: runtimePrimaryRouteID(for: target)) { event in
+    intake.registerPointerHandler(route: runtimePrimaryRoute(for: target)) { event in
       switch event.kind {
       case .down(.primary):
         press()

@@ -26,8 +26,8 @@ extension RunLoop {
     // an ordinary click-drag, and the scroll view would refuse the handed-off
     // `.down` anyway, so the control would be cancelled for nothing.
     guard presentationSurface.pointerInputCapabilities.supportsScrollPanning,
-      pointerInteraction.capturedRouteID == nil,
-      pointerInteraction.armedRouteID != nil,
+      pointerInteraction.capturedRoute == nil,
+      pointerInteraction.armedRoute != nil,
       let dragStartLocation = pointerInteraction.dragStartLocation
     else {
       return false
@@ -59,11 +59,11 @@ extension RunLoop {
     // whose whole delta must pan rather than be swallowed as a deadzone. The
     // `capture(_:)` transition clears the armed route as it takes the capture.
     setPressedIdentity(nil, transient: false)
-    let scrollRouteID = primaryRouteID(
+    let scrollBodyRoute = primaryRoute(
       for: scrollRoute.identity,
       ownerNodeID: scrollRoute.viewNodeID
     )
-    pointerInteraction.capture(scrollRouteID)
+    pointerInteraction.capture(scrollBodyRoute)
     // Seed the pan-velocity sampler for the handed-off pan so a quick flick after
     // takeover can fling. The two synthetic events below share `timestamp`
     // (Δt = 0), which the sampler ignores; real drags afterward add timed samples.
@@ -74,7 +74,7 @@ extension RunLoop {
       contentBounds: scrollRoute.contentBounds
     )
     _ = dispatchPointerEvent(
-      preferredRouteID: scrollRouteID,
+      preferredRoute: scrollBodyRoute,
       identity: scrollRoute.identity,
       event: .init(
         kind: .down(.primary),
@@ -86,7 +86,7 @@ extension RunLoop {
       )
     )
     _ = dispatchPointerEvent(
-      preferredRouteID: scrollRouteID,
+      preferredRoute: scrollBodyRoute,
       identity: scrollRoute.identity,
       event: .init(
         kind: .dragged(.primary),

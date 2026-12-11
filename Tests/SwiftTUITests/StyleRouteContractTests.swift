@@ -64,11 +64,11 @@ struct StyleRouteContractTests {
     }
 
     // The surviving route is live: pointer selection still works.
-    let routeID = primaryRouteID(for: tabItemIdentity(for: tabsIdentity, index: 1))
-    #expect(pointerRegistry.hasHandler(pairingWith: routeID))
+    let route = primaryRoute(for: tabItemIdentity(for: tabsIdentity, index: 1))
+    #expect(pointerRegistry.hasHandler(pairingWith: route))
     #expect(
       pointerRegistry.dispatch(
-        routeID: routeID,
+        route: route,
         event: primaryPointerDownEvent()
       ).wantsPointerStream
     )
@@ -126,9 +126,9 @@ struct StyleRouteContractTests {
         artifacts.semanticSnapshot.interactionRegions.filter { $0.identity == routeIdentity }
           .count == 1)
     }
-    let routeID = primaryRouteID(for: tabItemIdentity(for: tabsIdentity, index: 2))
+    let route = primaryRoute(for: tabItemIdentity(for: tabsIdentity, index: 2))
     #expect(
-      pointerRegistry.dispatch(routeID: routeID, event: primaryPointerDownEvent())
+      pointerRegistry.dispatch(route: route, event: primaryPointerDownEvent())
         .wantsPointerStream)
     #expect(selectionBox.value == "logs")
   }
@@ -217,7 +217,7 @@ struct StyleRouteContractTests {
       // primitive's business — but with no route node no cell is
       // hit-testable under the item identity, so no click can reach it.
       #expect(artifacts.resolvedTree.hitTestingNodeCount(for: routeIdentity) == 0)
-      #expect(pointerRegistry.hasHandler(pairingWith: primaryRouteID(for: routeIdentity)))
+      #expect(pointerRegistry.hasHandler(pairingWith: primaryRoute(for: routeIdentity)))
     }
 
     // Keyboard interaction is the primitive's, not the style's.

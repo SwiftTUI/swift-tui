@@ -1221,7 +1221,7 @@ struct InteractiveRuntimeTests {
       .id(linkIdentity)
     let rect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: linkIdentity),
+        for: primaryRoute(for: linkIdentity),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1733,7 +1733,7 @@ struct InteractiveRuntimeTests {
 
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Button")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Button")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1741,7 +1741,7 @@ struct InteractiveRuntimeTests {
     )
     let stepperRootRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Stepper")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Stepper")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1749,7 +1749,7 @@ struct InteractiveRuntimeTests {
     )
     let stepperIncrementRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: stepperIncrementIdentity(for: testIdentity("MouseFixture", "Stepper"))
         ),
         in: view,
@@ -1759,7 +1759,7 @@ struct InteractiveRuntimeTests {
     )
     let sliderTrackRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: sliderTrackIdentity(for: testIdentity("MouseFixture", "Slider"))
         ),
         in: view,
@@ -1769,7 +1769,7 @@ struct InteractiveRuntimeTests {
     )
     let pickerRootRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Picker")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Picker")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1777,7 +1777,7 @@ struct InteractiveRuntimeTests {
     )
     let pickerOptionRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: pickerOptionIdentity(for: testIdentity("MouseFixture", "Picker"), index: 2)
         ),
         in: view,
@@ -1787,7 +1787,7 @@ struct InteractiveRuntimeTests {
     )
     let listRootRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "List")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "List")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1795,7 +1795,7 @@ struct InteractiveRuntimeTests {
     )
     let listRowRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: listRowIdentity(for: testIdentity("MouseFixture", "List"), rowIndex: 2)
         ),
         in: view,
@@ -1805,7 +1805,7 @@ struct InteractiveRuntimeTests {
     )
     let tableRootRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Table")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Table")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1821,7 +1821,7 @@ struct InteractiveRuntimeTests {
     )
     let fieldRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("MouseFixture", "Field")),
+        for: primaryRoute(for: testIdentity("MouseFixture", "Field")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -1898,7 +1898,7 @@ struct InteractiveRuntimeTests {
 
     let indicatorRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: verticalScrollIndicatorIdentity(
             for: testIdentity("ScrollIndicatorClickFixture", "Scroll")
           )
@@ -1948,7 +1948,7 @@ struct InteractiveRuntimeTests {
 
     let indicatorRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: verticalScrollIndicatorIdentity(
             for: testIdentity("ScrollIndicatorDragFixture", "Scroll")
           )
@@ -2119,7 +2119,7 @@ struct InteractiveRuntimeTests {
     )
     let indicatorRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: verticalScrollIndicatorIdentity(
             for: testIdentity("ImplicitPointerScrollFixture", "Scroll")
           )
@@ -2506,7 +2506,7 @@ struct InteractiveRuntimeTests {
     )
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: buttonIdentity),
+        for: primaryRoute(for: buttonIdentity),
         in: makeView(),
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -2570,7 +2570,7 @@ struct InteractiveRuntimeTests {
 
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: buttonIdentity),
+        for: primaryRoute(for: buttonIdentity),
         in: makeView(),
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -2712,7 +2712,7 @@ struct InteractiveRuntimeTests {
     )
     let indicatorRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(
+        for: primaryRoute(
           for: verticalScrollIndicatorIdentity(
             for: testIdentity("ImplicitPointerLazyScrollFixture", "Scroll")
           )
@@ -4469,7 +4469,7 @@ struct InteractiveRuntimeTests {
 
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("CancelFixture", "Button")),
+        for: primaryRoute(for: testIdentity("CancelFixture", "Button")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -4523,7 +4523,7 @@ struct InteractiveRuntimeTests {
 
     let buttonRect = try #require(
       renderedInteractionRect(
-        for: primaryRouteID(for: testIdentity("HoverFixture", "Button")),
+        for: primaryRoute(for: testIdentity("HoverFixture", "Button")),
         in: view,
         rootIdentity: rootIdentity,
         terminalSize: terminalSize
@@ -6187,7 +6187,7 @@ private func runTerminalInputHarness<V: View>(
 
 @MainActor
 private func renderedInteractionRect<V: View>(
-  for routeID: RouteID,
+  for route: OwnedRoute,
   in view: V,
   rootIdentity: Identity,
   terminalSize: CellSize,
@@ -6209,7 +6209,7 @@ private func renderedInteractionRect<V: View>(
   // Pairing (not exact) match: tests address regions by identity + kind, while
   // every snapshot region carries the minting node's `ownerNodeID`.
   return artifacts.semanticSnapshot.interactionRegions.first { region in
-    region.routeID.key == routeID.key
+    region.route.id == route.id
   }?.rect
 }
 

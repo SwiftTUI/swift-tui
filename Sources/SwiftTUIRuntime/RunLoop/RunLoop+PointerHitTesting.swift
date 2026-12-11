@@ -8,7 +8,7 @@ extension RunLoop {
 
   package struct RoutedPointerDispatch {
     package var outcome: PointerDispatchOutcome
-    package var handlerRouteID: RouteID?
+    package var handlerRoute: OwnedRoute?
   }
 
   /// Returns whether a click at `location` should move focus to `focusIdentity`.
@@ -110,10 +110,10 @@ extension RunLoop {
   }
 
   package func interactionRegion(
-    routeID: RouteID
+    route: OwnedRoute
   ) -> InteractionRegion? {
     routingSemanticSnapshot.interactionRegions.first { region in
-      region.routeID == routeID
+      region.route == route
     }
   }
 
@@ -123,16 +123,16 @@ extension RunLoop {
   /// snapshot's region for the same logical control carries a fresh owner and
   /// an exact match fails. Resolve exactly first, then pair by identity + kind
   /// (topmost `hitTestOrder` wins, deterministically). The returned region's
-  /// own `routeID` is the fresh one — callers that hold the stale route across
+  /// own `route` is the fresh one — callers that hold the stale route across
   /// further events should re-key their stored state to it.
   package func pairedInteractionRegion(
-    for routeID: RouteID
+    for route: OwnedRoute
   ) -> InteractionRegion? {
-    if let exact = interactionRegion(routeID: routeID) {
+    if let exact = interactionRegion(route: route) {
       return exact
     }
     return routingSemanticSnapshot.interactionRegions
-      .filter { $0.routeID.key == routeID.key }
+      .filter { $0.route.id == route.id }
       .max { $0.hitTestOrder < $1.hitTestOrder }
   }
 
@@ -169,12 +169,12 @@ extension RunLoop {
   }
 
   package func dispatchPointerEvent(
-    preferredRouteID: RouteID,
+    preferredRoute: OwnedRoute,
     identity: Identity,
     event: LocalPointerEvent
   ) -> PointerDispatchOutcome {
     dispatchPointerEventResolvingHandler(
-      preferredRouteID: preferredRouteID,
+      preferredRoute: preferredRoute,
       identity: identity,
       event: event
     ).outcome
@@ -185,40 +185,40 @@ extension RunLoop {
   /// differ when an ordinary ancestor gesture is reached through identity
   /// fallback over a descendant control.
   package func dispatchPointerEventResolvingHandler(
-    preferredRouteID: RouteID,
+    preferredRoute: OwnedRoute,
     identity: Identity,
     event: LocalPointerEvent
   ) -> RoutedPointerDispatch {
-    let resolvedPreferredRouteID = livePointerHandlerRegistry.handlerRouteID(
-      pairingWith: preferredRouteID
+    let resolvedPreferredRoute = livePointerHandlerRegistry.handlerRoute(
+      pairingWith: preferredRoute
     )
     let preferredOutcome =
-      resolvedPreferredRouteID.map {
-        livePointerHandlerRegistry.dispatch(routeID: $0, event: event)
+      resolvedPreferredRoute.map {
+        livePointerHandlerRegistry.dispatch(route: $0, event: event)
       } ?? .ignored
     if preferredOutcome.wantsPointerStream {
       return RoutedPointerDispatch(
         outcome: preferredOutcome,
-        handlerRouteID: resolvedPreferredRouteID
+        handlerRoute: resolvedPreferredRoute
       )
     }
     var sawFailure = preferredOutcome == .failed
 
-    for fallbackRouteID in fallbackPrimaryRouteIDs(
+    for fallbackRoute in fallbackPrimaryRoutes(
       startingAt: identity,
-      excluding: preferredRouteID
+      excluding: preferredRoute
     ) {
-      let resolvedFallbackRouteID = livePointerHandlerRegistry.handlerRouteID(
-        pairingWith: fallbackRouteID
+      let resolvedFallbackRoute = livePointerHandlerRegistry.handlerRoute(
+        pairingWith: fallbackRoute
       )
       let outcome =
-        resolvedFallbackRouteID.map {
-          livePointerHandlerRegistry.dispatch(routeID: $0, event: event)
+        resolvedFallbackRoute.map {
+          livePointerHandlerRegistry.dispatch(route: $0, event: event)
         } ?? .ignored
       if outcome.wantsPointerStream {
         return RoutedPointerDispatch(
           outcome: outcome,
-          handlerRouteID: resolvedFallbackRouteID
+          handlerRoute: resolvedFallbackRoute
         )
       }
       sawFailure = sawFailure || outcome == .failed
@@ -226,25 +226,25 @@ extension RunLoop {
 
     return RoutedPointerDispatch(
       outcome: sawFailure ? .failed : .ignored,
-      handlerRouteID: nil
+      handlerRoute: nil
     )
   }
 
-  package func fallbackPrimaryRouteIDs(
+  package func fallbackPrimaryRoutes(
     startingAt identity: Identity,
-    excluding routeID: RouteID
-  ) -> [RouteID] {
-    var candidates: [RouteID] = []
+    excluding route: OwnedRoute
+  ) -> [OwnedRoute] {
+    var candidates: [OwnedRoute] = []
     var nextIdentity: Identity? = identity
 
     while let current = nextIdentity {
-      let candidateRouteID = primaryRouteID(for: current)
+      let candidateRoute = primaryRoute(for: current)
       // Pairing (not strict) exclusion: the candidate for the starting
       // identity is the preferred route minus its owner, and dispatch resolves
       // both to the same handler — including it would probe that handler a
       // second time with the same event.
-      if candidateRouteID.key != routeID.key {
-        candidates.append(candidateRouteID)
+      if candidateRoute.id != route.id {
+        candidates.append(candidateRoute)
       }
       nextIdentity = current.parent
     }
@@ -422,9 +422,9 @@ extension RunLoop {
   }
 
   package func shouldCapturePointer(
-    routeID: RouteID
+    route: OwnedRoute
   ) -> Bool {
-    interactionRegion(routeID: routeID)?.captureOnPress ?? false
+    interactionRegion(route: route)?.captureOnPress ?? false
   }
 
   package func assertNoInfiniteIdentityLoop(

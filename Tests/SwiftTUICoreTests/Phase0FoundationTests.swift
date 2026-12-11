@@ -208,7 +208,7 @@ struct Phase0FoundationTests {
       handlerInstaller: handlerInstaller
     )
     let identity = testIdentity("Button")
-    let routeID = testRoute("Button")
+    let route = testRoute("Button")
     let plan = CommitEffects(
       transaction: .init(debugSignature: "txn"),
       semanticSnapshot: SemanticSnapshot(
@@ -219,7 +219,7 @@ struct Phase0FoundationTests {
               origin: .init(x: 8, y: 3),
               size: .init(width: 6, height: 1)
             ),
-            routeID: routeID
+            route: route
           )
         ]
       ),
@@ -238,7 +238,7 @@ struct Phase0FoundationTests {
         ),
       ],
       handlerInstallations: [
-        .init(handlerID: routeID)
+        .init(handlerID: route)
       ]
     )
 

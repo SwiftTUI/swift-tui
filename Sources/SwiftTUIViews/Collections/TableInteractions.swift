@@ -128,7 +128,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
     scrollCurrency.registerScrollPosition(with: intake) { [self] query in
       rowIndex(matching: query)
     }
-    intake.registerPointerHandler(routeID: runtimePrimaryRouteID(for: identity)) { event in
+    intake.registerPointerHandler(route: runtimePrimaryRoute(for: identity)) { event in
       scrollCurrency.scrollOutcome(forWheel: event)
     }
   }
@@ -290,7 +290,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
       return toggleOrSelect(tag)
     }
 
-    intake.registerPointerHandler(routeID: runtimePrimaryRouteID(for: rowIdentity)) {
+    intake.registerPointerHandler(route: runtimePrimaryRoute(for: rowIdentity)) {
       [self] event in
       // A disabled row has no pointer action, like a disabled control.
       guard rowIsEnabled(rowIndex) else { return .ignored }

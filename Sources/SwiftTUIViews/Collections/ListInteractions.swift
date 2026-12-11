@@ -127,7 +127,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
     scrollCurrency.registerScrollPosition(with: intake) { [self] query in
       rowIndex(matching: query)
     }
-    intake.registerPointerHandler(routeID: runtimePrimaryRouteID(for: identity)) { event in
+    intake.registerPointerHandler(route: runtimePrimaryRoute(for: identity)) { event in
       if case .down(.primary) = event.kind {
         // A press click-focuses the row under it, and while nothing is
         // stored the window centres on the focused row. Pin the shown

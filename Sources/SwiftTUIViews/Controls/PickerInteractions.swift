@@ -53,18 +53,18 @@ final class PickerInteractions<SelectionValue: Hashable> {
     intake.registerKeyPressHandler(identity: identity) { [self] keyPress in
       handleKeyPress(keyPress)
     }
-    intake.registerPointerHandler(routeID: runtimePrimaryRouteID(for: identity)) {
+    intake.registerPointerHandler(route: runtimePrimaryRoute(for: identity)) {
       [self] event in
       handleWheel(event)
     }
     for (index, option) in options.enumerated() {
-      let routeID = runtimePrimaryRouteID(
+      let route = runtimePrimaryRoute(
         for: pickerOptionIdentity(
           for: identity,
           index: index
         )
       )
-      intake.registerPointerHandler(routeID: routeID) { [self] event in
+      intake.registerPointerHandler(route: route) { [self] event in
         handleOptionPointer(event, option: option)
       }
     }
@@ -77,10 +77,10 @@ final class PickerInteractions<SelectionValue: Hashable> {
       return true
     }
     if wantsTrigger {
-      let triggerRouteID = runtimePrimaryRouteID(
+      let triggerRoute = runtimePrimaryRoute(
         for: pickerTriggerIdentity(for: identity)
       )
-      intake.registerPointerHandler(routeID: triggerRouteID) { [self] event in
+      intake.registerPointerHandler(route: triggerRoute) { [self] event in
         handleTriggerPointer(event)
       }
     }

@@ -280,7 +280,7 @@ package struct HostWireFrameModel {
     else { return [] }
     let scrollBodies = Set(snapshot.scrollRoutes.map(\.identity))
     func captures(_ region: InteractionRegion) -> Bool {
-      region.captureOnPress && !scrollBodies.contains(region.routeID.identity)
+      region.captureOnPress && !scrollBodies.contains(region.route.identity)
     }
     let viewport = CellRect(origin: .zero, size: size)
     let bounds = snapshot.interactionRegions.reduce(CellRect.zero) { bounds, region in

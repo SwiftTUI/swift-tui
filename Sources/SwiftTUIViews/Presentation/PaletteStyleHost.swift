@@ -35,7 +35,7 @@ struct PaletteStyleHost: PrimitiveView, IterativeResolvableView {
         dismiss()
       }
       if command.isEnabled {
-        intake.registerPointerHandler(routeID: runtimePrimaryRouteID(for: routeIdentity)) { event in
+        intake.registerPointerHandler(route: runtimePrimaryRoute(for: routeIdentity)) { event in
           switch event.kind {
           case .down(.primary):
             activate()

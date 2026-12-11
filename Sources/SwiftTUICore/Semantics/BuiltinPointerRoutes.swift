@@ -33,18 +33,18 @@ package enum BuiltinPointerRouteComponent {
   }
 }
 
-package func primaryRouteID(
+package func primaryRoute(
   for identity: Identity,
   ownerNodeID: ViewNodeID? = nil
-) -> RouteID {
-  RouteID(identity: identity, ownerNodeID: ownerNodeID)
+) -> OwnedRoute {
+  OwnedRoute(identity: identity, ownerNodeID: ownerNodeID)
 }
 
 @MainActor
-package func runtimePrimaryRouteID(
+package func runtimePrimaryRoute(
   for identity: Identity
-) -> RouteID {
-  primaryRouteID(
+) -> OwnedRoute {
+  primaryRoute(
     for: identity,
     ownerNodeID: ViewNodeContext.current?.viewNodeID
   )

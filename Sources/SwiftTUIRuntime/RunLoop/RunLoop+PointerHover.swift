@@ -9,20 +9,20 @@ extension RunLoop {
       return
     }
 
-    let hoveredRouteID =
+    let hoveredRoute =
       hitTarget(at: location)
       .flatMap { hitTarget in
-        pointerHoverRouteID(
+        pointerHoverRoute(
           startingAt: hitTarget.region.identity,
-          preferredRouteID: hitTarget.region.routeID
+          preferredRoute: hitTarget.region.route
         )
       }
 
     // Paired lookup: a fallback hover route from the ancestor walk carries no
     // `ownerNodeID`, while every snapshot region carries one, so the exact
     // probe alone would never find its region.
-    guard let hoveredRouteID,
-      let hoveredRegion = pairedInteractionRegion(for: hoveredRouteID)
+    guard let hoveredRoute,
+      let hoveredRegion = pairedInteractionRegion(for: hoveredRoute)
     else {
       clearPointerHover()
       return
@@ -38,21 +38,21 @@ extension RunLoop {
     // never left the logical control, so re-key to the fresh route and keep
     // reporting `.moved` — an exact comparison would fabricate an exit/enter
     // flicker on every mid-hover re-mint.
-    if let currentRouteID = hoveredPointerRouteID,
-      currentRouteID.key == hoveredRouteID.key
+    if let currentRoute = hoveredPointerRoute,
+      currentRoute.id == hoveredRoute.id
     {
-      hoveredPointerRouteID = hoveredRouteID
+      hoveredPointerRoute = hoveredRoute
       hoveredPointerHandlers = livePointerHandlerRegistry.hoverCallbacks(
-        pairingWith: hoveredRouteID)
+        pairingWith: hoveredRoute)
       dispatchHoverSupersedingTraversalOnMutation(
         handlers: hoveredPointerHandlers,
         phase: .moved(localLocation)
       )
     } else {
       clearPointerHover()
-      hoveredPointerRouteID = hoveredRouteID
+      hoveredPointerRoute = hoveredRoute
       hoveredPointerHandlers = livePointerHandlerRegistry.hoverCallbacks(
-        pairingWith: hoveredRouteID)
+        pairingWith: hoveredRoute)
       dispatchHoverSupersedingTraversalOnMutation(
         handlers: hoveredPointerHandlers,
         phase: .entered(localLocation)
@@ -71,32 +71,32 @@ extension RunLoop {
   /// nothing to reconcile — new hovers are minted only by real pointer
   /// events.
   package func reconcilePointerHover() {
-    guard let currentRouteID = hoveredPointerRouteID,
+    guard let currentRoute = hoveredPointerRoute,
       let location = lastPointerLocation
     else {
       return
     }
-    let freshRouteID = hitTarget(at: location)
+    let freshRoute = hitTarget(at: location)
       .flatMap { hitTarget in
-        pointerHoverRouteID(
+        pointerHoverRoute(
           startingAt: hitTarget.region.identity,
-          preferredRouteID: hitTarget.region.routeID
+          preferredRoute: hitTarget.region.route
         )
       }
-    if let freshRouteID, freshRouteID.key == currentRouteID.key {
-      hoveredPointerRouteID = freshRouteID
-      hoveredPointerHandlers = livePointerHandlerRegistry.hoverCallbacks(pairingWith: freshRouteID)
+    if let freshRoute, freshRoute.id == currentRoute.id {
+      hoveredPointerRoute = freshRoute
+      hoveredPointerHandlers = livePointerHandlerRegistry.hoverCallbacks(pairingWith: freshRoute)
       return
     }
     updatePointerHover(at: location)
   }
 
   package func clearPointerHover() {
-    guard hoveredPointerRouteID != nil else {
+    guard hoveredPointerRoute != nil else {
       return
     }
     let handlers = hoveredPointerHandlers
-    self.hoveredPointerRouteID = nil
+    self.hoveredPointerRoute = nil
     hoveredPointerHandlers = []
     dispatchHoverSupersedingTraversalOnMutation(
       handlers: handlers,
@@ -122,43 +122,43 @@ extension RunLoop {
     }
   }
 
-  package func pointerHoverRouteID(
+  package func pointerHoverRoute(
     startingAt identity: Identity,
-    preferredRouteID: RouteID
-  ) -> RouteID? {
+    preferredRoute: OwnedRoute
+  ) -> OwnedRoute? {
     // Pairing (not exact) lookups: the hit region's route carries the placed
     // node's owner while the handler registered under its evaluation node's —
     // the two legitimately differ (and diverge further across re-mints), so
     // an exact registry probe would miss live handlers.
-    if livePointerHandlerRegistry.hasHoverHandler(pairingWith: preferredRouteID) {
-      return preferredRouteID
+    if livePointerHandlerRegistry.hasHoverHandler(pairingWith: preferredRoute) {
+      return preferredRoute
     }
 
-    return fallbackPrimaryRouteIDs(
+    return fallbackPrimaryRoutes(
       startingAt: identity,
-      excluding: preferredRouteID
+      excluding: preferredRoute
     )
-    .first { routeID in
-      livePointerHandlerRegistry.hasHoverHandler(pairingWith: routeID)
+    .first { route in
+      livePointerHandlerRegistry.hasHoverHandler(pairingWith: route)
     }
   }
 
   package func updateArmedPointerState(
     at location: PointerLocation
   ) {
-    guard let armedRouteID = pointerInteraction.armedRouteID else {
+    guard let armedRoute = pointerInteraction.armedRoute else {
       return
     }
 
     // Owner-agnostic: pressed-state feedback must survive a mid-press re-mint
     // of the armed control's chrome, exactly like the release pairing.
-    let currentRouteID = hitTarget(at: location)?.region.routeID
-    if let currentRouteID,
-      currentRouteID.key == armedRouteID.key,
-      let region = pairedInteractionRegion(for: armedRouteID)
+    let currentRoute = hitTarget(at: location)?.region.route
+    if let currentRoute,
+      currentRoute.id == armedRoute.id,
+      let region = pairedInteractionRegion(for: armedRoute)
     {
-      if region.routeID != armedRouteID {
-        pointerInteraction.rekeyArmedRoute(to: region.routeID)
+      if region.route != armedRoute {
+        pointerInteraction.rekeyArmedRoute(to: region.route)
       }
       setPressedIdentity(focusIdentity(for: region.identity), transient: false)
     } else {

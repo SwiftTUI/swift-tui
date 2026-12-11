@@ -10,7 +10,7 @@ package struct CommitEffectsBuilder {
   ) -> CommitEffects {
     let lifecycle = lifecycleEvents.map(lifecycleCommitEntry)
     let handlerInstallations = semantics.interactionRegions.map {
-      HandlerInstallation(handlerID: $0.routeID)
+      HandlerInstallation(handlerID: $0.route)
     }
     return CommitEffects(
       transaction: transaction,

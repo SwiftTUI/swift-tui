@@ -39,7 +39,7 @@ struct OnLongPressGestureTests {
 
     // Fire .down — recognizer schedules its deadline.
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary),
         location: Point(region.rect.origin),

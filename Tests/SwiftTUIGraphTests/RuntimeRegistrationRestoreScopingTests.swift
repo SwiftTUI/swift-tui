@@ -2324,7 +2324,7 @@ struct RuntimeRegistrationRestoreScopingTests {
     probe: RuntimeRegistrationProbeSink
   ) {
     ViewNodeContext.withValue(node) {
-      let routeID = RouteID(identity: identity)
+      let route = OwnedRoute(identity: identity)
       node.recordActionRegistration(
         identity: identity,
         handler: { marker.hasSuffix("1") },
@@ -2339,10 +2339,10 @@ struct RuntimeRegistrationRestoreScopingTests {
       node.recordTerminationHandlerRegistration(identity: identity) { _ in
         marker.hasSuffix("1") ? .cancel : .allow
       }
-      node.recordPointerHandlerRegistration(routeID: routeID) { _ in
+      node.recordPointerHandlerRegistration(route: route) { _ in
         marker.hasSuffix("1") ? .claimed : .ignored
       }
-      node.recordPointerHoverHandlerRegistration(routeID: routeID) { phase in
+      node.recordPointerHoverHandlerRegistration(route: route) { phase in
         probe.record("hover:\(marker):\(phase)")
       }
       node.recordGestureRegistration(
@@ -2512,26 +2512,26 @@ struct RuntimeRegistrationRestoreScopingTests {
     let fullPointerHoverKeys = Set((fullPointerRegistry?.snapshotHover() ?? [:]).keys)
     #expect(livePointerHoverKeys == fullPointerHoverKeys)
     for identity in identities {
-      let routeID = RouteID(identity: identity)
+      let route = OwnedRoute(identity: identity)
       let event = LocalPointerEvent(
         kind: .moved,
         location: .cellFallback(CellPoint(x: 0, y: 0)),
         targetRect: CellRect(origin: .zero, size: .init(width: 1, height: 1))
       )
       #expect(
-        livePointerRegistry?.dispatch(routeID: routeID, event: event)
-          == fullPointerRegistry?.dispatch(routeID: routeID, event: event)
+        livePointerRegistry?.dispatch(route: route, event: event)
+          == fullPointerRegistry?.dispatch(route: route, event: event)
       )
     }
     probe.reset()
     livePointerRegistry?.dispatchHover(
-      routeID: RouteID(identity: changedIdentity),
+      route: OwnedRoute(identity: changedIdentity),
       phase: .moved(Point(x: 0, y: 0))
     )
     let liveHoverEvents = probe.events
     probe.reset()
     fullPointerRegistry?.dispatchHover(
-      routeID: RouteID(identity: changedIdentity),
+      route: OwnedRoute(identity: changedIdentity),
       phase: .moved(Point(x: 0, y: 0))
     )
     #expect(liveHoverEvents == probe.events)
@@ -2632,7 +2632,7 @@ struct RuntimeRegistrationRestoreScopingTests {
     #expect(registrations.gestureRegistry?.hasRecognizer(for: identity) == true)
     #expect(
       registrations.pointerHandlerRegistry?.hasHandler(
-        pairingWith: RouteID(identity: identity)
+        pairingWith: OwnedRoute(identity: identity)
       ) == true
     )
   }

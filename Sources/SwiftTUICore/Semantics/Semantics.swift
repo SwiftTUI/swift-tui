@@ -379,7 +379,7 @@ package struct SemanticExtractor: Sendable {
       InteractionRegion(
         identity: node.identity,
         rect: finalRect,
-        routeID: primaryRouteID(
+        route: primaryRoute(
           for: node.semanticMetadata.explicitRouteIdentity ?? node.identity,
           ownerNodeID: node.viewNodeID
         ),

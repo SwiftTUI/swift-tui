@@ -7,6 +7,6 @@ func testIdentity(_ components: String...) -> Identity {
 func testRoute(
   _ components: String...,
   kind: RouteKind = .primary
-) -> RouteID {
-  RouteID(identity: Identity(components: components), kind: kind)
+) -> OwnedRoute {
+  OwnedRoute(identity: Identity(components: components), kind: kind)
 }

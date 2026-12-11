@@ -924,7 +924,7 @@ extension FrameworkStressTableOutlineTests {
           result.focusRegions[index].ownerNodeID = nil
         }
         for index in result.interactionRegions.indices {
-          result.interactionRegions[index].routeID.ownerNodeID = nil
+          result.interactionRegions[index].route.ownerNodeID = nil
         }
         return result
       }

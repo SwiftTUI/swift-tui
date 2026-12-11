@@ -60,7 +60,7 @@ struct ScrollIndicatorDraggingTests {
 
     #expect(
       pointerRegistry.dispatch(
-        routeID: indicatorRegion.routeID,
+        route: indicatorRegion.route,
         event: .init(
           kind: .dragged(.primary),
           location: .subCell(

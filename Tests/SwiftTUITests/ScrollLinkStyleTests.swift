@@ -195,7 +195,7 @@ struct ScrollLinkStyleTests {
     #expect(body.rect == route.viewportRect)
     #expect(
       registry.dispatch(
-        routeID: body.routeID,
+        route: body.route,
         event: .init(
           kind: .scrolled(deltaX: 1000, deltaY: 1000),
           location: .cellFallback(.init(x: 2, y: 2)), targetRect: body.rect,
@@ -212,7 +212,7 @@ struct ScrollLinkStyleTests {
       #expect(region.rect.origin == (axis == .vertical ? .init(x: 10, y: 1) : .init(x: 1, y: 6)))
       #expect(
         registry.dispatch(
-          routeID: region.routeID,
+          route: region.route,
           event: .init(
             kind: .dragged(.primary), location: .cellFallback(region.rect.origin),
             targetRect: region.rect, scrollContext: scrollContext)

@@ -22,12 +22,12 @@ extension RunLoop {
   /// Notify stateful primitive handlers, then cancel gesture recognizers;
   /// neither path synthesizes an `.up` or starts release momentum.
   package func cancelPointerInteraction() {
-    if let route = pointerInteraction.activeRouteID,
+    if let route = pointerInteraction.activeRoute,
       let region = pairedInteractionRegion(for: route),
       let location = lastPointerLocation
     {
       _ = dispatchPointerEvent(
-        preferredRouteID: region.routeID, identity: region.identity,
+        preferredRoute: region.route, identity: region.identity,
         event: .init(kind: .cancelled, location: location, targetRect: region.rect)
       )
     }

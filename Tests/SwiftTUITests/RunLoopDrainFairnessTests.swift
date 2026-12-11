@@ -633,7 +633,7 @@ struct RunLoopDrainFairnessTests {
     try await waitUntil {
       hover.didEnter && runLoop.focusTracker.currentFocusIdentity == firstFocus.identity
     }
-    #expect(runLoop.hoveredPointerRouteID != nil)
+    #expect(runLoop.hoveredPointerRoute != nil)
     #expect(!state.state.didExitHover)
 
     input.send(.key(.character("h")))

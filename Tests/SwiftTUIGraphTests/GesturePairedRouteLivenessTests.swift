@@ -29,7 +29,7 @@ struct GesturePairedRouteLivenessTests {
         recognizer: AnyGestureRecognizer(recognizer)
       )
       node.recordPointerHandlerRegistration(
-        routeID: RouteID(identity: row),
+        route: OwnedRoute(identity: row),
         structuralKey: row
       ) { _ in .ignored }
     }
@@ -122,7 +122,7 @@ struct GesturePairedRouteLivenessTests {
       recognizer: AnyGestureRecognizer(recognizer)
     )
     liveRegistrations.pointerHandlerRegistry?.register(
-      routeID: RouteID(identity: pressedRow)
+      route: OwnedRoute(identity: pressedRow)
     ) { _ in .ignored }
 
     let probeEnabled = SoundnessProbeConfiguration.isEnabled

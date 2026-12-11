@@ -5,8 +5,8 @@ import Testing
 
 @Suite
 struct PointerInteractionStateTests {
-  private func route(_ name: String) -> RouteID {
-    RouteID(identity: testIdentity(name))
+  private func route(_ name: String) -> OwnedRoute {
+    OwnedRoute(identity: testIdentity(name))
   }
 
   private func location(_ x: Int, _ y: Int) -> PointerLocation {
@@ -16,13 +16,13 @@ struct PointerInteractionStateTests {
   @Test("a fresh state is fully idle")
   func freshStateIsIdle() {
     let state = PointerInteractionState()
-    #expect(state.armedRouteID == nil)
+    #expect(state.armedRoute == nil)
     #expect(state.armedRouteUsesPointerHandler == false)
-    #expect(state.capturedRouteID == nil)
+    #expect(state.capturedRoute == nil)
     #expect(state.dragStartLocation == nil)
     #expect(state.deadlineDispatchOutcome == nil)
     #expect(state.pointerHandlerIdentity == nil)
-    #expect(state.activeRouteID == nil)
+    #expect(state.activeRoute == nil)
     #expect(state.isRouting == false)
   }
 
@@ -31,8 +31,8 @@ struct PointerInteractionStateTests {
     var state = PointerInteractionState()
     state.beginPress(at: location(3, 4), focusedValues: FocusedValues())
     #expect(state.dragStartLocation == location(3, 4))
-    #expect(state.armedRouteID == nil)
-    #expect(state.capturedRouteID == nil)
+    #expect(state.armedRoute == nil)
+    #expect(state.capturedRoute == nil)
     #expect(state.isRouting == false)
   }
 
@@ -41,9 +41,9 @@ struct PointerInteractionStateTests {
     var state = PointerInteractionState()
     state.beginPress(at: location(3, 4), focusedValues: FocusedValues())
     state.arm(route("Button"), usesPointerHandler: true)
-    #expect(state.armedRouteID == route("Button"))
+    #expect(state.armedRoute == route("Button"))
     #expect(state.armedRouteUsesPointerHandler == true)
-    #expect(state.capturedRouteID == nil)
+    #expect(state.capturedRoute == nil)
     #expect(state.dragStartLocation == location(3, 4))
     #expect(state.pointerHandlerIdentity == route("Button").identity)
     #expect(state.isRouting == true)
@@ -55,8 +55,8 @@ struct PointerInteractionStateTests {
     state.beginPress(at: location(3, 4), focusedValues: FocusedValues())
     state.arm(route("Button"), usesPointerHandler: true)
     state.capture(route("Scroll"))
-    #expect(state.capturedRouteID == route("Scroll"))
-    #expect(state.armedRouteID == nil)
+    #expect(state.capturedRoute == route("Scroll"))
+    #expect(state.armedRoute == nil)
     // The handler flag must not outlive the armed route it described — leaving
     // it set is the classic drift that mis-routes the next gesture.
     #expect(state.armedRouteUsesPointerHandler == false)
@@ -70,8 +70,8 @@ struct PointerInteractionStateTests {
     var state = PointerInteractionState()
     state.capture(route("Scroll"))
     state.arm(route("Button"), usesPointerHandler: false)
-    #expect(state.armedRouteID == route("Button"))
-    #expect(state.capturedRouteID == nil)
+    #expect(state.armedRoute == route("Button"))
+    #expect(state.capturedRoute == nil)
     #expect(state.armedRouteUsesPointerHandler == false)
     #expect(state.pointerHandlerIdentity == nil)
   }
@@ -82,9 +82,9 @@ struct PointerInteractionStateTests {
     state.beginPress(at: location(7, 8), focusedValues: FocusedValues())
     state.arm(route("Button"), usesPointerHandler: true)
     state.clearRouting()
-    #expect(state.armedRouteID == nil)
+    #expect(state.armedRoute == nil)
     #expect(state.armedRouteUsesPointerHandler == false)
-    #expect(state.capturedRouteID == nil)
+    #expect(state.capturedRoute == nil)
     #expect(state.dragStartLocation == location(7, 8))
     #expect(state.pointerHandlerIdentity == nil)
     #expect(state.isRouting == false)
@@ -100,7 +100,7 @@ struct PointerInteractionStateTests {
       pointerHandlerIdentity: route("AncestorGesture").identity
     )
 
-    #expect(state.armedRouteID == route("Button"))
+    #expect(state.armedRoute == route("Button"))
     #expect(state.pointerHandlerIdentity == route("AncestorGesture").identity)
   }
 
@@ -110,8 +110,8 @@ struct PointerInteractionStateTests {
     state.beginPress(at: location(7, 8), focusedValues: FocusedValues())
     state.capture(route("Scroll"))
     state.clearRouting()
-    #expect(state.capturedRouteID == nil)
-    #expect(state.armedRouteID == nil)
+    #expect(state.capturedRoute == nil)
+    #expect(state.armedRoute == nil)
     #expect(state.dragStartLocation == location(7, 8))
     #expect(state.isRouting == false)
   }
@@ -132,7 +132,7 @@ struct PointerInteractionStateTests {
     var state = PointerInteractionState()
     state.beginPress(at: location(7, 8), focusedValues: FocusedValues())
     state.arm(route("Button"), usesPointerHandler: true)
-    #expect(state.activeRouteID == route("Button"))
+    #expect(state.activeRoute == route("Button"))
 
     state.noteDeadlineDispatchOutcome(.observed)
     #expect(state.deadlineDispatchOutcome == .observed)

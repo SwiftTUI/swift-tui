@@ -38,7 +38,7 @@ struct OnTapGestureTests {
 
     let region = try #require(artifacts.semanticSnapshot.interactionRegions.first)
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary),
         location: Point(region.rect.origin),
@@ -46,7 +46,7 @@ struct OnTapGestureTests {
       )
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .up(.primary),
         location: Point(region.rect.origin),
@@ -88,12 +88,12 @@ struct OnTapGestureTests {
 
     // First tap
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary), location: Point(region.rect.origin), targetRect: region.rect)
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .up(.primary), location: Point(region.rect.origin), targetRect: region.rect)
     )
@@ -101,12 +101,12 @@ struct OnTapGestureTests {
 
     // Second tap
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .down(.primary), location: Point(region.rect.origin), targetRect: region.rect)
     )
     _ = pointerRegistry.dispatch(
-      routeID: region.routeID,
+      route: region.route,
       event: .init(
         kind: .up(.primary), location: Point(region.rect.origin), targetRect: region.rect)
     )

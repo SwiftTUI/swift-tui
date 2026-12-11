@@ -2,13 +2,20 @@
 public struct InteractionRegion: Equatable, Sendable {
   public var identity: Identity
   public var rect: CellRect
-  public var routeID: RouteID
+  /// The route that a press in the region goes to, and the node that minted it.
+  /// Two regions are equal only when the same node minted both routes.
+  package var route: OwnedRoute
   public var hitTestOrder: Int
   public var captureOnPress: Bool
   public var contentShape: Path?
   /// Exact enclosing path constraints; rects are already intersected into rect.
   package var ancestorContentShapes: [Path] = []
   package var pointerGesturePriority: PointerGesturePriority
+
+  public var routeID: RouteID {
+    get { route.id }
+    set { route.id = newValue }
+  }
 
   public init(
     identity: Identity,
@@ -18,27 +25,23 @@ public struct InteractionRegion: Equatable, Sendable {
     captureOnPress: Bool = false,
     contentShape: Path? = nil
   ) {
-    self.identity = identity
-    self.rect = rect
-    self.routeID = routeID
-    self.hitTestOrder = hitTestOrder
-    self.captureOnPress = captureOnPress
-    self.contentShape = contentShape
-    self.pointerGesturePriority = .ordinary
+    self.init(
+      identity: identity, rect: rect, route: OwnedRoute(id: routeID), hitTestOrder: hitTestOrder,
+      captureOnPress: captureOnPress, contentShape: contentShape)
   }
 
   package init(
     identity: Identity,
     rect: CellRect,
-    routeID: RouteID,
+    route: OwnedRoute,
     hitTestOrder: Int = 0,
     captureOnPress: Bool = false,
     contentShape: Path? = nil,
-    pointerGesturePriority: PointerGesturePriority
+    pointerGesturePriority: PointerGesturePriority = .ordinary
   ) {
     self.identity = identity
     self.rect = rect
-    self.routeID = routeID
+    self.route = route
     self.hitTestOrder = hitTestOrder
     self.captureOnPress = captureOnPress
     self.contentShape = contentShape

@@ -160,10 +160,10 @@ extension Stepper {
       }
       registerValueAdjustmentInput(
         intake: intake, identity: context.identity, verticalKeys: true, adjust: adjust)
-      let decrementRouteID = runtimePrimaryRouteID(
+      let decrementRoute = runtimePrimaryRoute(
         for: stepperDecrementIdentity(for: context.identity)
       )
-      let incrementRouteID = runtimePrimaryRouteID(
+      let incrementRoute = runtimePrimaryRoute(
         for: stepperIncrementIdentity(for: context.identity)
       )
 
@@ -172,8 +172,8 @@ extension Stepper {
       // bound. The action is press-driven, but the same route owns the
       // release, so the Stepper's root activation action cannot fire the
       // opposite half on the `.up`.
-      func registerActionHalf(routeID: RouteID, delta: Int) {
-        intake.registerPointerHandler(routeID: routeID) { event in
+      func registerActionHalf(route: OwnedRoute, delta: Int) {
+        intake.registerPointerHandler(route: route) { event in
           switch event.kind {
           case .down(.primary):
             _ = adjust(delta)
@@ -185,8 +185,8 @@ extension Stepper {
           }
         }
       }
-      registerActionHalf(routeID: decrementRouteID, delta: -1)
-      registerActionHalf(routeID: incrementRouteID, delta: 1)
+      registerActionHalf(route: decrementRoute, delta: -1)
+      registerActionHalf(route: incrementRoute, delta: 1)
     }
 
     let formatted = formattedControlValue(currentValue, bounds: bounds, step: step)

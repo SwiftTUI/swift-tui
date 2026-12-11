@@ -2729,13 +2729,13 @@ struct SwiftUISurfaceTests {
       context: context
     )
 
-    let routeID = primaryRouteID(for: sliderTrackIdentity(for: controlIdentity))
+    let route = primaryRoute(for: sliderTrackIdentity(for: controlIdentity))
     let targetRect = CellRect(origin: .zero, size: .init(width: 4, height: 1))
     let metrics = CellPixelMetrics(width: 10, height: 20, source: .reported)
 
     #expect(
       pointerRegistry.dispatch(
-        routeID: routeID,
+        route: route,
         event: .init(
           kind: .down(.primary),
           location: .subCell(
@@ -2752,7 +2752,7 @@ struct SwiftUISurfaceTests {
 
     #expect(
       pointerRegistry.dispatch(
-        routeID: routeID,
+        route: route,
         event: .init(
           kind: .dragged(.primary),
           location: .cellFallback(.init(x: 2, y: 0)),
