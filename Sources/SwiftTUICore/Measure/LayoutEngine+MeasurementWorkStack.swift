@@ -872,7 +872,7 @@ extension LayoutEngine {
     // Sticky-downward grade across the native re-entry: the pre-measure's
     // `engine.measure` calls inherit this item's grade through the engine
     // value's default, so no ambient state crosses the worker offload.
-    let childMeasurements = handle.measureChildren(
+    let childMeasurements = handle.preMeasureChildren(
       engine: withDefaultMeasurementGrade(grade),
       node: node,
       proposal: effectiveProposal,

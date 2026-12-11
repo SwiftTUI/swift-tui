@@ -70,3 +70,6 @@ ResolveWorkTracker	ResolveWorkMetricsRecorder	type	internal	all	V5
 resolveWorkTracker	resolveWorkMetricsRecorder	member	internal	all	V5
 OSAllocatedUnfairLock	PlatformLock	type	internal	path:swift-tui/**,org/**	V19
 controlFocusRow	makeControlFocusRow	member	internal	all	V25
+measureChildren	preMeasureChildren	member	internal	all	V17
+MeasureChildrenHandler	PreMeasureChildrenHandler	type	internal	all	V17
+measureChildrenHandler	preMeasureChildrenHandler	member	internal	all	V17

@@ -167,3 +167,15 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   wraps the standard library `Mutex`, so the same code builds on Apple
   platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's
   `os` module.
+
+## Layout
+
+- **childMeasurements / child pre-measure** — `MeasuredNode.childMeasurements`
+  holds the measurements of a container's children. For a built-in container
+  they are the inputs to its own size, and placement reads them back. For a
+  custom layout they are a pre-measure. Before the engine asks the layout for
+  the container's size, it measures every child once at the container's own
+  proposal (`CustomLayoutHandle.preMeasureChildren`). The container's size then
+  comes from the layout's `sizeThatFits`, which can measure the children at
+  other proposals. Those probes are not in `childMeasurements`. Placement
+  measures each child again at the proposal that the layout gives it.

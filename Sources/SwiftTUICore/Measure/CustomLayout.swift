@@ -7,7 +7,14 @@ package protocol CustomLayoutProxy: AnyObject, Sendable {
     proposal: ProposedSize
   ) -> CellSize
 
-  func measureChildren(
+  /// Measures every child once at the container's own proposal, before the
+  /// layout is asked for its size.
+  ///
+  /// This is a pre-measure. The container's size comes from
+  /// `measureContainer`, and placement measures each child again at the
+  /// proposal that the layout gives it. The results become the container's
+  /// `MeasuredNode.childMeasurements`.
+  func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize
@@ -22,7 +29,7 @@ package protocol CustomLayoutProxy: AnyObject, Sendable {
 }
 
 extension CustomLayoutProxy {
-  package func measureChildren(
+  package func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize
@@ -41,7 +48,7 @@ package protocol LayoutPassContextCustomLayoutProxy: CustomLayoutProxy {
     passContext: LayoutPassContext?
   ) -> CellSize
 
-  func measureChildren(
+  func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize,
@@ -58,7 +65,7 @@ package protocol LayoutPassContextCustomLayoutProxy: CustomLayoutProxy {
 }
 
 extension LayoutPassContextCustomLayoutProxy {
-  package func measureChildren(
+  package func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize,
@@ -82,7 +89,7 @@ package protocol WorkerCustomLayoutProxy: Sendable {
     passContext: LayoutPassContext?
   ) -> CellSize
 
-  func measureChildren(
+  func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize,
@@ -99,7 +106,7 @@ package protocol WorkerCustomLayoutProxy: Sendable {
 }
 
 extension WorkerCustomLayoutProxy {
-  package func measureChildren(
+  package func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize,
@@ -116,7 +123,7 @@ extension WorkerCustomLayoutProxy {
 package struct WorkerCustomLayoutSnapshot: WorkerCustomLayoutProxy {
   package typealias MeasureContainerHandler =
     @Sendable (LayoutEngine, ResolvedNode, ProposedSize, LayoutPassContext?) -> CellSize
-  package typealias MeasureChildrenHandler =
+  package typealias PreMeasureChildrenHandler =
     @Sendable (LayoutEngine, ResolvedNode, ProposedSize, LayoutPassContext?) -> [MeasuredNode]
   package typealias PlaceSubviewsHandler =
     @Sendable (LayoutEngine, ResolvedNode, MeasuredNode, CellRect, LayoutPassContext?) ->
@@ -124,17 +131,17 @@ package struct WorkerCustomLayoutSnapshot: WorkerCustomLayoutProxy {
 
   package var debugName: String
   private let measureContainerHandler: MeasureContainerHandler
-  private let measureChildrenHandler: MeasureChildrenHandler?
+  private let preMeasureChildrenHandler: PreMeasureChildrenHandler?
   private let placeSubviewsHandler: PlaceSubviewsHandler
 
   package init(
     debugName: String,
-    measureChildren: MeasureChildrenHandler? = nil,
+    preMeasureChildren: PreMeasureChildrenHandler? = nil,
     measureContainer: @escaping MeasureContainerHandler,
     placeSubviews: @escaping PlaceSubviewsHandler
   ) {
     self.debugName = debugName
-    measureChildrenHandler = measureChildren
+    preMeasureChildrenHandler = preMeasureChildren
     measureContainerHandler = measureContainer
     placeSubviewsHandler = placeSubviews
   }
@@ -148,14 +155,14 @@ package struct WorkerCustomLayoutSnapshot: WorkerCustomLayoutProxy {
     measureContainerHandler(engine, node, proposal, passContext)
   }
 
-  package func measureChildren(
+  package func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize,
     passContext: LayoutPassContext?
   ) -> [MeasuredNode] {
-    if let measureChildrenHandler {
-      return measureChildrenHandler(engine, node, proposal, passContext)
+    if let preMeasureChildrenHandler {
+      return preMeasureChildrenHandler(engine, node, proposal, passContext)
     }
     return node.children.map { child in
       engine.measure(child, proposal: proposal, passContext: passContext)
@@ -295,14 +302,14 @@ package final class CustomLayoutHandle: CustomLayoutToken {
     )
   }
 
-  package func measureChildren(
+  package func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize,
     passContext: LayoutPassContext?
   ) -> [MeasuredNode] {
     if let workerProxy {
-      return workerProxy.measureChildren(
+      return workerProxy.preMeasureChildren(
         engine: engine,
         node: node,
         proposal: proposal,
@@ -310,7 +317,7 @@ package final class CustomLayoutHandle: CustomLayoutToken {
       )
     }
     if let proxy = proxy as? any LayoutPassContextCustomLayoutProxy {
-      return proxy.measureChildren(
+      return proxy.preMeasureChildren(
         engine: engine,
         node: node,
         proposal: proposal,
@@ -322,7 +329,7 @@ package final class CustomLayoutHandle: CustomLayoutToken {
         engine.measure(child, proposal: proposal, passContext: passContext)
       }
     }
-    return proxy.measureChildren(
+    return proxy.preMeasureChildren(
       engine: engine,
       node: node,
       proposal: proposal

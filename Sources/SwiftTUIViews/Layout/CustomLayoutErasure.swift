@@ -236,7 +236,7 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
 
   // Both proxy protocols default this member; conforming to both makes the
   // witness ambiguous, so it is implemented explicitly.
-  func measureChildren(
+  func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize,
