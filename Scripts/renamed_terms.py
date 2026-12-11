@@ -46,10 +46,10 @@ Ledger columns, separated by tabs:
   item     The plan item the rename belongs to, for example F1.
 
 A labelled path is LABEL/path/inside/the/tree. The label of this repository
-is swift-tui. In a glob, `*` also matches `/`. A name is matched whole: `OldWidget` does not match inside
-`MyOldWidgetValue`. A `prose` row ignores case and treats any run of
-white space or hyphens between its words as one separator, so it finds a
-phrase that a Markdown line break splits.
+is swift-tui. In a glob, `*` also matches `/`. A name is matched whole:
+`OldWidget` does not match inside `MyOldWidgetValue`. A `prose` row ignores
+case and treats any run of white space or hyphens between its words as one
+separator, so it finds a phrase that a Markdown line break splits.
 
 Exceptions are exact. Each row of Scripts/data/renamed_terms_exceptions.tsv
 names a labelled path, a retired name and a reason. A row that excuses
@@ -85,12 +85,16 @@ COLUMNS = ("old", "new", "kind", "surface", "scope", "item")
 
 # Never scanned, in any tree. The two ledgers hold every retired name by
 # design. A changelog records history under the names of its time. Vendored
-# sources belong to other projects.
+# sources belong to other projects. The source census (source_inventory.py)
+# lists the files of the one revision it names, with a hash for each.
 ALWAYS_EXCLUDED = (
     "*/Scripts/data/renamed_terms.tsv",
     "*/Scripts/data/renamed_terms_exceptions.tsv",
     "*/CHANGELOG.md",
     "*/Vendor/**",
+    "*/docs/source-structure.json",
+    "*/docs/source-structure.md",
+    "*/docs/source-structure.diff.json",
 )
 PRUNED_DIRECTORIES = {
     ".git", ".build", ".swiftpm", ".gradle", ".kotlin", ".idea", ".astro",
