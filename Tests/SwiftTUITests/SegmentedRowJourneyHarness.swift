@@ -223,7 +223,7 @@ func runSegmentedRowJourney<Root: View>(
     terminalInputReader: SegmentedRowJourneyInput(host: host, steps: steps),
     signalReader: SegmentedRowEmptySignals(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),

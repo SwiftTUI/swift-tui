@@ -64,7 +64,7 @@ struct AdversarialSetASceneBoundaryTests {
     let terminal = SceneBoundaryTerminal()
     let result = try await selection.run(
       sessionName: "setA354", resources: resources(terminal, keys: [.init(.return)]),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: SceneSessionState(), invalidationIdentities: [selection.rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [selection.rootIdentity]))
     #expect(result.exitReason == .inputEnded)
@@ -472,7 +472,7 @@ struct AdversarialSetASceneBoundaryTests {
     return try await selection.run(
       sessionName: "setA\(number)",
       resources: SceneSessionResources(presentationSurface: terminal, terminalInputReader: input),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: SceneSessionState(), invalidationIdentities: [selection.rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [selection.rootIdentity]))
   }

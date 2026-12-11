@@ -31,7 +31,7 @@ struct AdversarialSetBExitTests {
       presentationSurface: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, _ in
         guard key == KeyPress(.space) else { return .ignored }
@@ -72,7 +72,7 @@ struct AdversarialSetBExitTests {
       presentationSurface: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, _ in
         guard key == KeyPress(.space) else { return .ignored }
@@ -111,7 +111,7 @@ struct AdversarialSetBExitTests {
         presentationSurface: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         viewBuilder: { _, _ in
           SetBReentrantFixture(recorder: recorder, vetoReentry: vetoReentry)
@@ -147,7 +147,7 @@ struct AdversarialSetBExitTests {
       presentationSurface: surface,
       terminalInputReader: input,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -223,7 +223,7 @@ struct AdversarialSetBExitTests {
         presentationSurface: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         keyHandler: { key, _, _ in
           recorder.keys.append(key)
@@ -277,7 +277,7 @@ struct AdversarialSetBExitTests {
         presentationSurface: SetBTerminalHost(),
         terminalInputReader: input,
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         keyHandler: { key, _, _ in
           recorder.keys.append(key)
@@ -302,14 +302,14 @@ struct AdversarialSetBExitTests {
     let box = SetBActionBox()
     let root = testIdentity("SetBExit", "ImmediateEOF")
     let surface = SetBTerminalHost()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let runLoop = RunLoop(
       rootIdentity: root,
       presentationSurface: surface,
       terminalInputReader: SetBStreamInputReader(events: [], finishAfterEvents: true),
       signalReader: SetBSignalReader(signals: []),
       scheduler: FrameScheduler(),
-      stateContainer: state,
+      sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { value, _ in
         SetBEndOfInputFixture(value: value, recorder: recorder, state: state, box: box)
@@ -342,7 +342,7 @@ struct AdversarialSetBExitTests {
         terminalInputReader: SetBStreamInputReader(events: [], finishAfterEvents: false),
         signalReader: SetBSignalReader(signals: ["SIGTERM", "SIGINT"]),
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         viewBuilder: { _, _ in
           Text("signal pair").onTerminationRequest { request in
@@ -391,7 +391,7 @@ struct AdversarialSetBExitTests {
       terminalInputReader: input,
       signalReader: signals,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -430,7 +430,7 @@ struct AdversarialSetBExitTests {
         presentationSurface: surface,
         terminalInputReader: input,
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         keyHandler: { key, _, state in
           guard key == KeyPress(.return) else { return .ignored }
@@ -544,7 +544,7 @@ private struct SetBChainFixture: View {
 private struct SetBEndOfInputFixture: View {
   let value: Int
   let recorder: SetBTerminationRecorder
-  let state: StateContainer<Int>
+  let state: SceneStateStore<Int>
   let box: SetBActionBox
   @Environment(\.requestTermination) private var requestTermination
 

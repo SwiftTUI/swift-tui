@@ -15,7 +15,7 @@ import SwiftTUIViews
     @MainActor (
       String,
       SceneSessionResources,
-      StateContainer<SceneSessionState>,
+      SceneStateStore<SceneSessionState>,
       FocusTracker
     ) async throws -> RunLoopResult<SceneSessionState>
 
@@ -25,11 +25,11 @@ import SwiftTUIViews
   ) {
     self.descriptor = descriptor
     rootIdentity = configuration.rootIdentity
-    runSceneClosure = { sessionName, resources, stateContainer, focusTracker in
+    runSceneClosure = { sessionName, resources, sceneStateStore, focusTracker in
       try await SceneSession.run(
         configuration: configuration,
         sessionName: sessionName,
-        stateContainer: stateContainer,
+        sceneStateStore: sceneStateStore,
         focusTracker: focusTracker,
         resources: resources
       )
@@ -51,13 +51,13 @@ import SwiftTUIViews
   @_spi(Runners) @MainActor public func run(
     sessionName: String,
     resources: SceneSessionResources,
-    stateContainer: StateContainer<SceneSessionState>,
+    sceneStateStore: SceneStateStore<SceneSessionState>,
     focusTracker: FocusTracker
   ) async throws -> RunLoopResult<SceneSessionState> {
     try await runSceneClosure(
       sessionName,
       resources,
-      stateContainer,
+      sceneStateStore,
       focusTracker
     )
   }

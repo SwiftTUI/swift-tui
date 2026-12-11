@@ -18,7 +18,7 @@ struct AdversarialSetESessionLifetimeTests {
     let loop = RunLoop(
       rootIdentity: identity, presentationSurface: surface, terminalInputReader: input,
       signalReader: signals, scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       viewBuilder: { _, _ in SetESessionContent(kind: id, probe: probe) })
     if id <= 85 { input.finish() }
@@ -96,7 +96,7 @@ struct AdversarialSetESessionLifetimeTests {
     let loop = RunLoop(
       rootIdentity: identity, presentationSurface: surface, terminalInputReader: input,
       signalReader: signals, scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       viewBuilder: { _, _ in SetESessionContent(kind: 81, probe: probe) })
     var acceptedDuringEntry: Bool?

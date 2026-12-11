@@ -13,7 +13,7 @@ struct SurfaceDamageContractTests {
     let sourceIdentity = testIdentity("SurfaceDamageSheetSource")
     let terminalSize = CellSize(width: 48, height: 12)
     let surface = SurfaceDamageRecordingSurface(surfaceSize: terminalSize)
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: SurfaceDamagePresentationState(isPresented: false, count: 1),
       invalidationIdentities: [sourceIdentity]
     )
@@ -23,7 +23,7 @@ struct SurfaceDamageContractTests {
       presentationSurface: surface,
       terminalInputReader: SurfaceDamageEmptyInputReader(),
       signalReader: SurfaceDamageEmptySignalReader(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: focusTracker,
       proposal: .init(width: terminalSize.width, height: terminalSize.height)
     ) { state, _ in
@@ -34,7 +34,7 @@ struct SurfaceDamageContractTests {
     }
 
     focusTracker.clearFocus()
-    stateContainer.invalidator = runLoop.scheduler
+    sceneStateStore.invalidator = runLoop.scheduler
     focusTracker.invalidator = runLoop.scheduler
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
@@ -42,10 +42,10 @@ struct SurfaceDamageContractTests {
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
-    stateContainer.replace(with: .init(isPresented: true, count: 1))
+    sceneStateStore.replace(with: .init(isPresented: true, count: 1))
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
-    stateContainer.replace(with: .init(isPresented: false, count: 1))
+    sceneStateStore.replace(with: .init(isPresented: false, count: 1))
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     guard surface.records.count == 3 else {

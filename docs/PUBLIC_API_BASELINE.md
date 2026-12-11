@@ -986,12 +986,12 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `RuntimeIssueSeverity` — enum — 3 members
 - `RuntimeIssueSink` — struct — 2 members
 - `RuntimeRegistrationDiagnostics` — struct — 5 members
+- `SceneStateStore` — class — 6 members
 - `ScheduledFrame` — struct — 9 members
 - `ScrollRole` — enum — 4 members
 - `ScrollRoute` — struct — 5 members
 - `SectionRole` — enum — 5 members
 - `SemanticMetadata` — struct — 20 members
-- `StateContainer` — class — 6 members
 - `TabItemLabel` — struct — 6 members
 - `TaskDescriptor` — struct — 6 members
 - `TaskPriority` — enum — 6 members

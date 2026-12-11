@@ -37,7 +37,7 @@ struct MultipleTaskModifiersTests {
       presentationSurface: RecordingPresentationSurface(surfaceSize: .init(width: 30, height: 8)),
       terminalInputReader: MultiTaskInput(), signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       environmentValues: .init(), proposal: .init(width: 30, height: 8),
       viewBuilder: { _, _ in MultiTaskRoot(model: model) })

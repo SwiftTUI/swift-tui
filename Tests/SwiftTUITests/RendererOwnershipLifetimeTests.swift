@@ -112,7 +112,7 @@ struct RendererOwnershipLifetimeTests {
     let root = testIdentity("SessionRendererOwnership")
     let surface = RecordingPresentationSurface(surfaceSize: .init(width: 24, height: 4))
     let scheduler = FrameScheduler()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let focusTracker = FocusTracker(invalidationIdentities: [root])
     let exitReason = try await runSession(
       probe, root: root, surface: surface, scheduler: scheduler, state: state,
@@ -165,7 +165,7 @@ struct RendererOwnershipLifetimeTests {
 
   private func runSession(
     _ probe: RendererOwnershipProbe, root: Identity, surface: RecordingPresentationSurface,
-    scheduler: FrameScheduler, state: StateContainer<Int>, focusTracker: FocusTracker
+    scheduler: FrameScheduler, state: SceneStateStore<Int>, focusTracker: FocusTracker
   ) async throws -> RunLoopExitReason {
     let runLoop = RunLoop(
       rootIdentity: root, presentationSurface: surface,
@@ -177,7 +177,7 @@ struct RendererOwnershipLifetimeTests {
           .awaitCondition { surface.frames.last?.contains("pressed 1") == true },
         ]),
       signalReader: ImmediateFinishSignalReader(),
-      scheduler: scheduler, stateContainer: state, focusTracker: focusTracker,
+      scheduler: scheduler, sceneStateStore: state, focusTracker: focusTracker,
       proposal: .init(width: 24, height: 4)
     ) { value, _ in
       VStack {

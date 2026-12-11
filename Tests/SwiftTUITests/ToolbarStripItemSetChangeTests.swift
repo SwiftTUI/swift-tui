@@ -131,7 +131,7 @@ private final class ToolbarStripItemSetHarness {
       presentationSurface: host,
       terminalInputReader: inputReader,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

@@ -42,7 +42,7 @@ struct SynchronousReentryRegistrationScopeTests {
     let rootIdentity = testIdentity("SyncReentryRegistrationScope")
     let surface = RecordingPresentationSurface(surfaceSize: .init(width: 32, height: 6))
     let scheduler = FrameScheduler()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -53,7 +53,7 @@ struct SynchronousReentryRegistrationScopeTests {
       presentationSurface: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: scheduler,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: focusTracker,
       proposal: .init(width: 32, height: 6),
       viewBuilder: { value, _ in
@@ -76,7 +76,7 @@ struct SynchronousReentryRegistrationScopeTests {
     // The Android seam: a frame driven through the synchronous re-entry point,
     // from a context that has installed nothing. It mounts the probe, whose
     // `.task` registers the animation and its completion.
-    stateContainer.replace(with: 1)
+    sceneStateStore.replace(with: 1)
     scheduler.requestInvalidation(of: [rootIdentity])
     _ = try runLoop.processPendingEventsSynchronously(
       from: eventPump,

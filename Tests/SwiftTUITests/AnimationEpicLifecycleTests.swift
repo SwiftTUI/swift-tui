@@ -56,7 +56,7 @@ struct AnimationEpicLifecycleTests {
   func nestedScopesKeepSeparateOwnership() {
     let controller = AnimationController()
     let scheduler = FrameScheduler()
-    let state = StateContainer(initialState: 0)
+    let state = SceneStateStore(initialState: 0)
     state.invalidator = scheduler
     let probe = Probe()
     withAnimationSinks(controller) {

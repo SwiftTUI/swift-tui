@@ -104,7 +104,9 @@ struct BranchMountTaskSingleStartTests {
         recorder: recorder,
         onCompletion: dismiss
       )
-    } recorder: { recorder }
+    } recorder: {
+      recorder
+    }
 
     let result = try await runLoop.run()
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
@@ -165,7 +167,7 @@ struct BranchMountTaskSingleStartTests {
       presentationSurface: terminal,
       inputReader: inputReader,
       signalReader: BranchTaskEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -202,12 +204,13 @@ struct BranchMountTaskSingleStartTests {
   private func runTwoMountCycles<Pane: View>(
     terminal: BranchTaskRecordingHost,
     recorder: BranchTaskRunRecorder,
-    makePane: @escaping @MainActor (
-      Int,
-      BranchTaskRunRecorder,
-      @escaping @MainActor @Sendable (Int) async -> Void,
-      @escaping @MainActor @Sendable () -> Void
-    ) -> Pane
+    makePane:
+      @escaping @MainActor (
+        Int,
+        BranchTaskRunRecorder,
+        @escaping @MainActor @Sendable (Int) async -> Void,
+        @escaping @MainActor @Sendable () -> Void
+      ) -> Pane
   ) async throws -> String? {
     let awaitPaneDone: @MainActor @Sendable (Int) async -> Void = {
       [frameSignal = terminal.frameSignal] generation in
@@ -236,7 +239,9 @@ struct BranchMountTaskSingleStartTests {
       inputReader: inputReader
     ) { generation, dismiss in
       makePane(generation, recorder, awaitPaneDone, dismiss)
-    } recorder: { recorder }
+    } recorder: {
+      recorder
+    }
 
     let result = try await runLoop.run()
     guard result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)) else {
@@ -261,7 +266,7 @@ struct BranchMountTaskSingleStartTests {
       presentationSurface: terminal,
       inputReader: inputReader,
       signalReader: BranchTaskEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

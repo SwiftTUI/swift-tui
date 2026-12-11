@@ -197,7 +197,7 @@ private func makeNavigationRunLoop<V: View>(
     presentationSurface: host,
     terminalInputReader: InjectedTerminalInputReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),

@@ -176,7 +176,7 @@ struct AnimatedImageTests {
       inputReader: inputReader,
       signalReader: nil,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -244,7 +244,7 @@ struct AnimatedImageTests {
       inputReader: inputReader,
       signalReader: nil,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

@@ -18,7 +18,7 @@ struct AdversarialSetDResizeControlTests {
     let loop = RunLoop(
       rootIdentity: root, presentationSurface: surface,
       terminalInputReader: SetDFiniteInput([]), signalReader: nil, scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, viewBuilder: { _, _ in SetDControlForm(kind: kind, model: model) })
     focus.invalidator = scheduler
     defer { loop.lifecycleCoordinator.shutdown() }

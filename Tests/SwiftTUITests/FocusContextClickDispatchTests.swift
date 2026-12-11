@@ -96,7 +96,7 @@ private final class ClickDispatchHarness {
       terminalInputReader: ClickDispatchInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       environmentValues: environmentValues,
       proposal: .init(width: terminalSize.width, height: terminalSize.height),

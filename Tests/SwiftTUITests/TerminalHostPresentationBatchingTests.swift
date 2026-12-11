@@ -84,7 +84,7 @@ struct TerminalHostPresentationBatchingTests {
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, presentationSurface: scene,
       inputReader: AnimatorEmptyKeyReader(), signalReader: AnimatorEmptySignalReader(),
-      scheduler: scheduler, stateContainer: StateContainer(initialState: 0),
+      scheduler: scheduler, sceneStateStore: SceneStateStore(initialState: 0),
       focusTracker: focus, proposal: .init(width: 20, height: 6),
       viewBuilder: ScopedMapper { _ in
         VStack(alignment: .leading, spacing: 0) {

@@ -262,7 +262,7 @@ import SwiftTUIViews
   @_spi(Runners) public static func run<Content: View>(
     configuration: WindowSceneConfiguration<Content>,
     sessionName: String,
-    stateContainer: StateContainer<SceneSessionState>,
+    sceneStateStore: SceneStateStore<SceneSessionState>,
     focusTracker: FocusTracker,
     resources: SceneSessionResources
   ) async throws -> RunLoopResult<SceneSessionState> {
@@ -280,7 +280,7 @@ import SwiftTUIViews
           })
         let loop = makeRunLoop(
           configuration: configuration, sessionName: sessionName,
-          stateContainer: stateContainer, focusTracker: focusTracker, resources: resources
+          sceneStateStore: sceneStateStore, focusTracker: focusTracker, resources: resources
         ) { HotReloadHost(session: session) }
         loop.installHotReloadSession(session)
         loop.hotReloadLoader = loader
@@ -289,7 +289,7 @@ import SwiftTUIViews
     #endif
     let loop = makeRunLoop(
       configuration: configuration, sessionName: sessionName,
-      stateContainer: stateContainer, focusTracker: focusTracker, resources: resources
+      sceneStateStore: sceneStateStore, focusTracker: focusTracker, resources: resources
     ) { configuration.makeScopedRootView() }
     return try await loop.run()
   }
@@ -298,7 +298,7 @@ import SwiftTUIViews
   private static func makeRunLoop<Content: View, Root: View>(
     configuration: WindowSceneConfiguration<Content>,
     sessionName: String,
-    stateContainer: StateContainer<SceneSessionState>,
+    sceneStateStore: SceneStateStore<SceneSessionState>,
     focusTracker: FocusTracker,
     resources: SceneSessionResources,
     @ViewBuilder content: @escaping @MainActor () -> Root
@@ -317,7 +317,7 @@ import SwiftTUIViews
       terminalInputReader: resources.terminalInputReader,
       signalReader: resources.signalReader,
       scheduler: resources.scheduler,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: focusTracker,
       focusPresentationHandler: resources.focusPresentationHandler,
       environment: environmentSnapshot,

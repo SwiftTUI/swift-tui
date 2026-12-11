@@ -658,7 +658,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -800,7 +800,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -924,7 +924,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1054,7 +1054,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1150,7 +1150,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1233,7 +1233,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1358,7 +1358,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1545,7 +1545,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1652,7 +1652,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1756,7 +1756,7 @@ struct OffscreenFrameElisionRuntimeTests {
       terminalInputReader: ElisionEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -2282,7 +2282,7 @@ extension OffscreenFrameElisionRuntimeTests {
       rootIdentity: root, presentationSurface: terminal,
       terminalInputReader: ElisionEmptyInputReader(), signalReader: nil,
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       proposal: .init(width: size.width, height: size.height),
       viewBuilder: { _, _ in GeometryArrivalProbe() }

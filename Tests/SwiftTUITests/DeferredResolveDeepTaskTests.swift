@@ -65,7 +65,7 @@ struct DeferredResolveDeepTaskTests {
       presentationSurface: terminal,
       inputReader: inputReader,
       signalReader: ImmediateFinishSignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

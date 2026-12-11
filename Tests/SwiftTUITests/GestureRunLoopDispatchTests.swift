@@ -429,7 +429,7 @@ struct GestureRunLoopDispatchTests {
       terminalInputReader: inputReader,
       signalReader: EmptyGestureSignals(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -511,7 +511,7 @@ struct GestureRunLoopDispatchTests {
       terminalInputReader: inputReader,
       signalReader: EmptyGestureSignals(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1029,7 +1029,7 @@ struct GestureRunLoopDispatchTests {
       terminalInputReader: inputReader,
       signalReader: EmptyGestureSignals(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -1201,7 +1201,7 @@ private func runHarness<V: View>(
     terminalInputReader: ScriptedGestureInput(schedule: schedule),
     signalReader: EmptyGestureSignals(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),

@@ -42,7 +42,7 @@ extension RunLoop {
     exitReason: RunLoopExitReason
   ) -> RunLoopResult<State> {
     RunLoopResult(
-      finalState: stateContainer.state,
+      finalState: sceneStateStore.state,
       renderedFrames: session.acquiredFrames,
       exitReason: exitReason
     )
@@ -85,7 +85,7 @@ extension RunLoop {
       in: &session, eventPump: session.eventPump,
       drainPolicy: FrameDrainPolicy(exitReason: exitReason))
     return RunLoopResult(
-      finalState: stateContainer.state,
+      finalState: sceneStateStore.state,
       renderedFrames: session.acquiredFrames,
       exitReason: consumeProgrammaticTerminationRequest() ?? exitReason
     )
@@ -129,7 +129,7 @@ extension RunLoop {
       }
       if let exitReason = session.directPumpState.exitReason {
         return RunLoopResult(
-          finalState: stateContainer.state,
+          finalState: sceneStateStore.state,
           renderedFrames: session.directPumpState.acquiredFrames,
           exitReason: exitReason
         )
@@ -217,7 +217,7 @@ extension RunLoop {
         }
       }
       return RunLoopResult(
-        finalState: stateContainer.state,
+        finalState: sceneStateStore.state,
         renderedFrames: session.acquiredFrames,
         exitReason: consumeProgrammaticTerminationRequest() ?? effectiveExit
       )

@@ -17,7 +17,7 @@ struct MotionAndProgressPolicyTests {
       presentationSurface: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       runtimeConfiguration: RuntimeConfiguration(motion: .reduced),
       viewBuilder: ScopedMapper { _ in
@@ -48,7 +48,7 @@ struct MotionAndProgressPolicyTests {
       presentationSurface: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       runtimeConfiguration: RuntimeConfiguration(motion: .normal, stableOutput: true),
       viewBuilder: ScopedMapper { _ in Text("Ready") }
@@ -460,7 +460,7 @@ struct ReducedMotionCompletionDeliveryTests {
       presentationSurface: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       runtimeConfiguration: RuntimeConfiguration(motion: .reduced),
       viewBuilder: ScopedMapper { _ in
@@ -530,7 +530,7 @@ struct ReducedMotionCompletionDeliveryTests {
       presentationSurface: MotionPolicyTestSurface(),
       terminalInputReader: MotionPolicyInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       runtimeConfiguration: RuntimeConfiguration(motion: .reduced),
       viewBuilder: ScopedMapper { _ in

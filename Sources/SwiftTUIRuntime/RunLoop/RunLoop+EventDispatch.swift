@@ -296,7 +296,7 @@ extension RunLoop {
     }
 
     if let keyHandler {
-      switch keyHandler(keyPress, focusedIdentity, stateContainer) {
+      switch keyHandler(keyPress, focusedIdentity, sceneStateStore) {
       case .ignored:
         break
       case .handled:

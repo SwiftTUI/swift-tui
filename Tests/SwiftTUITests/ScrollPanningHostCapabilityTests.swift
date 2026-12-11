@@ -288,7 +288,7 @@ struct ScrollPanningHostCapabilityTests {
       terminalInputReader: ScriptedInputReader(events: events, gates: gates),
       signalReader: SilentSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

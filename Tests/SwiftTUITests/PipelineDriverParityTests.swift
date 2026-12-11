@@ -67,7 +67,7 @@ struct PipelineDriverParityTests {
         presentationSurface: syncTerminal,
         terminalInputReader: InjectedTerminalInputReader(),
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [syncRoot]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [syncRoot]),
         focusTracker: FocusTracker(invalidationIdentities: [syncRoot]),
         proposal: proposal,
         viewBuilder: ScopedMapper { _ in entry.view }
@@ -85,7 +85,7 @@ struct PipelineDriverParityTests {
         presentationSurface: asyncTerminal,
         terminalInputReader: InjectedTerminalInputReader(),
         scheduler: FrameScheduler(),
-        stateContainer: StateContainer(initialState: 0, invalidationIdentities: [asyncRoot]),
+        sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [asyncRoot]),
         focusTracker: FocusTracker(invalidationIdentities: [asyncRoot]),
         proposal: proposal,
         viewBuilder: ScopedMapper { _ in entry.view }

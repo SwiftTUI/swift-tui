@@ -330,7 +330,7 @@ private final class LatencyHarness {
       terminalInputReader: LatencyHarnessInputReader(),
       signalReader: LatencyHarnessSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

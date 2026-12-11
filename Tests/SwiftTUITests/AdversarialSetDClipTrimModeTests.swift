@@ -309,7 +309,7 @@ private enum SetDMask {
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, presentationSurface: surface,
       terminalInputReader: SetDFiniteInput([]), signalReader: nil, scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,
       viewBuilder: { _, _ in SetDMaskRoot(start: start, mode: mode, log: log) })
     focus.invalidator = scheduler

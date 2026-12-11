@@ -518,7 +518,7 @@ private final class CommittedTranslationHarness {
       terminalInputReader: CommittedTranslationInputReader(),
       signalReader: CommittedTranslationSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

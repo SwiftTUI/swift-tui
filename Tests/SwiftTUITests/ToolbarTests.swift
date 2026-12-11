@@ -506,7 +506,7 @@ struct ToolbarTests {
       terminalInputReader: EmptyToolbarIssueInput(),
       signalReader: EmptyToolbarIssueSignals(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

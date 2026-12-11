@@ -600,7 +600,7 @@ struct ButtonFocusStabilityTests {
       terminalInputReader: LocalScriptedInput(events: events),
       signalReader: LocalEmptySignals(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

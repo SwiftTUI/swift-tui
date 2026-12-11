@@ -881,7 +881,7 @@ classifications:
     - SwiftTUIPrimitives.ShapeStyle
     - SwiftTUIPrimitives.Size
     - SwiftTUIPrimitives.Spacing
-    - SwiftTUIGraph.StateContainer
+    - SwiftTUIGraph.SceneStateStore
     - SwiftTUIPrimitives.StrokeStyle
     - SwiftTUIPrimitives.StyleEnvironmentSnapshot
     - SwiftTUIGraph.TabItemLabel

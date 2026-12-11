@@ -55,7 +55,7 @@ struct DefaultPaletteViewportTests {
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: identity, presentationSurface: host,
       terminalInputReader: PaletteViewportInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
     ) { _, _ in PaletteViewportFixture(probe: probe) }
     defer { loop.lifecycleCoordinator.shutdown() }

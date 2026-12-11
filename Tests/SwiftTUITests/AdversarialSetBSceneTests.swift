@@ -270,7 +270,7 @@ struct AdversarialSetBSceneTests {
       resources: SceneSessionResources(
         presentationSurface: terminal as any PresentationSurfaceMetricsProvider,
         terminalInputReader: input, sceneSurface: .custom("setb-scenes")),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: SceneSessionState(), invalidationIdentities: [selection.rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [selection.rootIdentity]))
     #expect(result.exitReason == .programmatic)

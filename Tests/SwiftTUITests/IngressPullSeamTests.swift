@@ -147,7 +147,7 @@ private final class PullSeamHarness {
       presentationSurface: surface,
       terminalInputReader: reader,
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       keyHandler: { key, _, state in
         guard case .character(let character) = key.key else { return .ignored }

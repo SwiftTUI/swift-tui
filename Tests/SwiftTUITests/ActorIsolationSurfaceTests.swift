@@ -151,7 +151,7 @@ struct ActorIsolationSurfaceTests {
         rootIdentity: identity,
         presentationSurface: SurfaceTerminalHost(),
         inputReader: SurfaceInputReader(),
-        stateContainer: StateContainer(initialState: 0),
+        sceneStateStore: SceneStateStore(initialState: 0),
         focusTracker: FocusTracker(invalidationIdentities: [identity]),
         viewBuilder: viewBuilder
       )

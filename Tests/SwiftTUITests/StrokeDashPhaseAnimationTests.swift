@@ -230,7 +230,7 @@ struct StrokeDashPhaseAnimationTests {
       presentationSurface: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: 20, height: 11),
       viewBuilder: { _, _ in RingTrimFixture(start: run.start, end: run.end) }

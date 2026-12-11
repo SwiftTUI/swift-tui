@@ -138,7 +138,7 @@ private final class CollectionProbeHarness {
       terminalInputReader: CollectionProbeInputReader(),
       signalReader: CollectionProbeSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

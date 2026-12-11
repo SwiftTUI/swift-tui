@@ -146,7 +146,7 @@ SwiftTUIRuntime.RuntimeFrameSample.zeroArtifact(_:)
 SwiftTUIRuntime.SceneDescriptor.jsonString
 SwiftTUIRuntime.SceneManifest.jsonString
 SwiftTUIRuntime.SceneSession
-SwiftTUIRuntime.SceneSession.run(configuration:sessionName:stateContainer:focusTracker:resources:)
+SwiftTUIRuntime.SceneSession.run(configuration:sessionName:sceneStateStore:focusTracker:resources:)
 SwiftTUIRuntime.SceneSessionResources
 SwiftTUIRuntime.SceneSessionResources.environmentValues
 SwiftTUIRuntime.SceneSessionResources.focusPresentationHandler
@@ -179,7 +179,7 @@ SwiftTUIRuntime.SelectedWindowScene.descriptor
 SwiftTUIRuntime.SelectedWindowScene.identifier
 SwiftTUIRuntime.SelectedWindowScene.isDefault
 SwiftTUIRuntime.SelectedWindowScene.rootIdentity
-SwiftTUIRuntime.SelectedWindowScene.run(sessionName:resources:stateContainer:focusTracker:)
+SwiftTUIRuntime.SelectedWindowScene.run(sessionName:resources:sceneStateStore:focusTracker:)
 SwiftTUIRuntime.SelectedWindowScene.title
 SwiftTUIRuntime.SemanticHostFramePresentationSurface
 SwiftTUIRuntime.SemanticHostFramePresentationSurface.present(_:)

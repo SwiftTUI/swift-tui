@@ -560,7 +560,7 @@ private final class ScrollRegionEmissionHarness {
       terminalInputReader: EmissionInputReader(),
       signalReader: EmissionSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

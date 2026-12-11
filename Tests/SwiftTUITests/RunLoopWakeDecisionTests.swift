@@ -292,7 +292,7 @@ private final class WakeSession {
       terminalInputReader: input,
       signalReader: WakeSignals(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: size.width, height: size.height),
       viewBuilder: { _, _ in Text("at rest") }

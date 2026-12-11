@@ -19,7 +19,7 @@ struct SpinnerListLifecycleRuntimeTests {
       terminalInputReader: InjectedTerminalInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: SpinnerListState(), invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       keyHandler: { key, _, state in
@@ -32,7 +32,7 @@ struct SpinnerListLifecycleRuntimeTests {
       },
       proposal: .init(width: 80, height: 24),
       viewBuilder: { state, _ in SpinnerListRoot(state: state) })
-    loop.stateContainer.invalidator = loop.scheduler
+    loop.sceneStateStore.invalidator = loop.scheduler
     defer {
       loop.lifecycleCoordinator.shutdown()
       sleeper.releaseAll()

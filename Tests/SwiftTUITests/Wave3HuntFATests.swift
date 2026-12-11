@@ -1786,7 +1786,7 @@ final class W3FAResizeHarness<Content: View> {
     loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, presentationSurface: surface,
       inputReader: W3FAEmptyInput(), signalReader: W3FAEmptySignals(), scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,
       viewBuilder: { _, _ in content() })
     focus.invalidator = scheduler

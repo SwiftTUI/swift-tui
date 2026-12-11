@@ -42,7 +42,7 @@ struct AnimationLogicalCompletionAsyncTests {
       terminalInputReader: reader,
       signalReader: LogicalCompletionSignals(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: size.width, height: size.height),
       // The stateful fixture nests under a static shell so its writes are

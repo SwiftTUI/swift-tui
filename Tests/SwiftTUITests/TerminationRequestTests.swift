@@ -24,7 +24,7 @@ struct TerminationRequestTests {
     let runLoop = RunLoop(
       rootIdentity: root, presentationSurface: surface, terminalInputReader: input,
       signalReader: endpoint.resources.signalReader, scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { _, _ in Text("Ready") })
     let pump = runLoop.makeEventPump()
@@ -58,10 +58,10 @@ struct TerminationRequestTests {
     input.send(.key(exitKey))
     defer { input.finish() }
     let scheduler = FrameScheduler()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let loop = RunLoop(
       rootIdentity: root, presentationSurface: TerminationTestTerminalHost(),
-      terminalInputReader: input, scheduler: scheduler, stateContainer: state,
+      terminalInputReader: input, scheduler: scheduler, sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         guard key == KeyPress(.return) else { return .ignored }
@@ -109,11 +109,11 @@ struct TerminationRequestTests {
     let root = testIdentity("SignalFinalFrame")
     let surface = TerminationTestTerminalHost()
     let scheduler = FrameScheduler()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let loop = RunLoop(
       rootIdentity: root, presentationSurface: surface,
       terminalInputReader: InjectedTerminalInputReader(),
-      scheduler: scheduler, stateContainer: state,
+      scheduler: scheduler, sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { _, _, state in
         state.mutate { $0 += 1 }
@@ -147,7 +147,7 @@ struct TerminationRequestTests {
       terminalInputReader: TerminationTestInputReader(events: [], finishAfterEvents: false),
       signalReader: TerminationTestSignalReader(signals: synchronous ? [] : ["SIGTERM"]),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { _, _ in
         Text("pending").onTerminationRequest { _ in
@@ -203,14 +203,14 @@ struct TerminationRequestTests {
     defer { input.finish() }
     let root = testIdentity("BatchedProgrammaticTermination")
     let surface = TerminationTestTerminalHost()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let runLoop = RunLoop(
       rootIdentity: root,
       presentationSurface: surface,
       terminalInputReader: input,
       signalReader: TerminationTestSignalReader(signals: []),
       scheduler: FrameScheduler(),
-      stateContainer: state,
+      sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { value, _ in
         VStack {
@@ -267,11 +267,11 @@ struct TerminationRequestTests {
     defer { input.finish() }
     let root = testIdentity("VetoBeforeFlush")
     let surface = TerminationTestTerminalHost()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: root, presentationSurface: surface,
-      terminalInputReader: input, scheduler: scheduler, stateContainer: state,
+      terminalInputReader: input, scheduler: scheduler, sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         if key == KeyPress(.return) {
@@ -364,11 +364,11 @@ struct TerminationRequestTests {
     let recorder = TerminationRecorder()
     let root = testIdentity("StartupTermination")
     let surface = TerminationTestTerminalHost()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let runLoop = RunLoop(
       rootIdentity: root, presentationSurface: surface,
       terminalInputReader: TerminationTestInputReader(events: [], finishAfterEvents: false),
-      scheduler: FrameScheduler(), stateContainer: state,
+      scheduler: FrameScheduler(), sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { value, _ in
         StartupTerminationFixture(value: value, recorder: recorder)
@@ -398,7 +398,7 @@ struct TerminationRequestTests {
     let recorder = TerminationRecorder()
     let rootIdentity = testIdentity("ProgrammaticTerminationRoot")
     let surface = TerminationTestTerminalHost()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [rootIdentity])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       presentationSurface: surface,
@@ -407,7 +407,7 @@ struct TerminationRequestTests {
         finishAfterEvents: false
       ),
       scheduler: FrameScheduler(),
-      stateContainer: state,
+      sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       viewBuilder: { value, _ in
         ProgrammaticTerminationFixture(value: value)
@@ -430,13 +430,13 @@ struct TerminationRequestTests {
   func synchronousEventPumpConsumesProgrammaticTermination() throws {
     let rootIdentity = testIdentity("SynchronousProgrammaticTerminationRoot")
     let surface = TerminationTestTerminalHost()
-    let state = StateContainer(initialState: 0, invalidationIdentities: [rootIdentity])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       presentationSurface: surface,
       terminalInputReader: TerminationTestInputReader(events: [], finishAfterEvents: false),
       scheduler: FrameScheduler(),
-      stateContainer: state,
+      sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       viewBuilder: { value, _ in
         Text("value \(value)").onTerminationRequest { _ in
@@ -479,7 +479,7 @@ struct TerminationRequestTests {
       ),
       signalReader: signalReader,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -577,7 +577,7 @@ private func runTerminationHarness(
     ),
     signalReader: TerminationTestSignalReader(signals: signals),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),

@@ -115,7 +115,7 @@ struct RunLoopSoundnessReportingTests {
       rootIdentity: identity,
       presentationSurface: SoundnessShutdownSurface(),
       terminalInputReader: input,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
     ) { _, _ in
       Text("ready")
@@ -138,7 +138,7 @@ struct RunLoopSoundnessReportingTests {
       rootIdentity: identity,
       presentationSurface: surface,
       terminalInputReader: InjectedTerminalInputReader(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
     ) { _, _ in Text("ready") }
   }

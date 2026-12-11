@@ -85,7 +85,7 @@ struct EventPumpBurstTests {
       presentationSurface: RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 4)),
       terminalInputReader: input,
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { _, _ in Text("Root") }
     )

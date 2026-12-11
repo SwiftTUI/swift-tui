@@ -594,7 +594,7 @@ private func makeTextInputRunLoop<V: View>(
     terminalInputReader: TextInputRuntimeInputReader(),
     signalReader: TextInputRuntimeSignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+    sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
     focusTracker: focusTracker,
     environmentValues: environmentValues,
     proposal: .init(width: terminalSize.width, height: terminalSize.height),

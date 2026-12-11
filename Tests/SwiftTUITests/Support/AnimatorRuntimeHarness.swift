@@ -40,7 +40,7 @@ final class AnimatorRuntimeHarness<Content: View> {
       inputReader: AnimatorEmptyKeyReader(),
       signalReader: AnimatorEmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: focusTracker,
       runtimeConfiguration: RuntimeConfiguration(motion: motion),
       proposal: .init(width: size.width, height: size.height),

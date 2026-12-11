@@ -322,6 +322,10 @@ The graph's frame ID is a different number again; see **Frame ID**.
   nothing. A skipped acquisition is not. Frame diagnostics use the count as the
   frame number, and `RunLoopResult.renderedFrames` reports it to the caller of
   `run()`.
+- **Scene state store** — `SceneStateStore` holds the one state value that a
+  scene's run loop passes to its content builder and its key handler. A change
+  to the value invalidates the root. It does not hold the `@State` values of
+  the views: the view graph does.
 - **Frame drivers** — A frame driver runs one drain pass: it acquires the
   frames that are ready, up to the limit of its drain policy, and applies and
   presents each. There are two. `renderPendingFramesAsync` is the one a

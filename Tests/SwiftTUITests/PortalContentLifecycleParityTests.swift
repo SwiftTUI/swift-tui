@@ -54,7 +54,7 @@ struct PortalContentLifecycleParityTests {
       presentationSurface: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       proposal: .init(width: .finite(40), height: .finite(12)),
       viewBuilder: { _, _ in PortalOnChangeFixture(probe: probe) }

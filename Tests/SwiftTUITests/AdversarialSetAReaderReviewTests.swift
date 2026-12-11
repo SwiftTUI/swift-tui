@@ -427,7 +427,7 @@ private final class SetAAnnouncementHarness {
       rootIdentity: root, presentationSurface: surface,
       inputReader: SetAAnnouncementInput(), signalReader: SetAAnnouncementSignals(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, proposal: .init(width: 50, height: 10),
       viewBuilder: { _, _ in SetAAnnouncementFixture() })
     focus.invalidator = scheduler

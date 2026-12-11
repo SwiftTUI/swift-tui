@@ -284,7 +284,7 @@ struct AnimationTransactionSegmentationTests {
       presentationSurface: SegmentedAnimationTestSurface(),
       terminalInputReader: SegmentedAnimationTestInputReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       viewBuilder: ScopedMapper { _ in
         SameTurnAnimationProbe(

@@ -287,3 +287,6 @@ nextNodeOwnerLifetimeRawValue	nextViewNodeIDRawValue	member	internal	all	G6
 RenderSnapshot	RenderResult	type	public	all	F10
 renderSnapshot	renderResult	member	internal	all	F10
 Sources/SwiftTUIRuntime/Rendering/RenderSnapshot.swift	Sources/SwiftTUIRuntime/Rendering/RenderResult.swift	file	internal	all	F10
+StateContainer	SceneStateStore	type	public	path:swift-tui/**,swift-tui-terminal-view/**,swift-tui-examples/gallery/**,swift-tui-examples/gifcat/**,swift-tui-examples/gifeditor/**,swift-tui-examples/sextant/**,org/**	G15
+stateContainer	sceneStateStore	member	public	all	G15
+Sources/SwiftTUIGraph/Runtime/StateContainer.swift	Sources/SwiftTUIGraph/Runtime/SceneStateStore.swift	file	internal	all	G15

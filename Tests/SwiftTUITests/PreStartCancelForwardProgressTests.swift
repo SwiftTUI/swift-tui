@@ -39,7 +39,7 @@ struct PreStartCancelForwardProgressTests {
     let renderer = DefaultRenderer()
     let inputReader = InjectedTerminalInputReader()
     let scheduler = PerpetualSupersessionScheduler()
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -49,7 +49,7 @@ struct PreStartCancelForwardProgressTests {
       presentationSurface: terminal,
       terminalInputReader: inputReader,
       scheduler: scheduler,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: terminal.proposal,
       viewBuilder: { value, _ in
@@ -86,7 +86,7 @@ struct PreStartCancelForwardProgressTests {
     // forward-progress bound every queued tail is cancelled before start,
     // its intent is replayed, and the replay is cancelled in turn — the
     // cancel events keep coming and nothing ever commits.
-    stateContainer.mutate { $0 = 1 }
+    sceneStateStore.mutate { $0 = 1 }
     let firstCancel = await probe.event { event in
       event.sequence > bootstrap.sequence && event.isPreStartCancel
     }
@@ -134,7 +134,7 @@ struct PreStartCancelForwardProgressTests {
     )
 
     // Progress must be sustained, not once-only.
-    stateContainer.mutate { $0 = 2 }
+    sceneStateStore.mutate { $0 = 2 }
     _ = await probe.event { event in
       event.kind == .frameCommitted && event.sequence > forcedCommit.sequence
         && terminal.frames.contains { $0.contains("progress 2") }
@@ -161,7 +161,7 @@ struct PreStartCancelForwardProgressTests {
       presentationSurface: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: []
       ),

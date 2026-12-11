@@ -224,7 +224,7 @@ struct AdversarialSetCObserverTests {
       terminalInputReader: SetCInitialEmptyInput(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       viewBuilder: { _, _ in SetCInitialLeaf(shape: 2, log: log) }
     )

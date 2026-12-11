@@ -360,7 +360,7 @@ struct GeometryReaderSurfaceTests {
       },
       signalReader: nil,
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

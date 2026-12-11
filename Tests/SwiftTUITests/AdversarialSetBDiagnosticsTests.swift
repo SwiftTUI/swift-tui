@@ -519,7 +519,7 @@ private enum SetBSceneSessionRunner {
       signalReader: SetBEmptySignalReader(), frameSink: frameSink, progressProbe: nil)
     return try await selection.run(
       resources,
-      StateContainer(
+      SceneStateStore(
         initialState: SceneSessionState(), invalidationIdentities: [selection.rootIdentity]),
       FocusTracker(invalidationIdentities: [selection.rootIdentity]))
   }
@@ -529,7 +529,7 @@ private enum SetBSceneSessionRunner {
 private struct SetBSceneSelection {
   let rootIdentity: Identity
   let run:
-    (SceneSessionResources, StateContainer<SceneSessionState>, FocusTracker) async throws
+    (SceneSessionResources, SceneStateStore<SceneSessionState>, FocusTracker) async throws
       -> RunLoopResult<SceneSessionState>
 }
 
@@ -544,9 +544,9 @@ private struct SetBSceneSelectionVisitor: WindowSceneConfigurationVisitor {
     let sessionName = self.sessionName
     return .finish(
       SetBSceneSelection(rootIdentity: configuration.rootIdentity) {
-        resources, stateContainer, focusTracker in
+        resources, sceneStateStore, focusTracker in
         try await SceneSession.run(
-          configuration: configuration, sessionName: sessionName, stateContainer: stateContainer,
+          configuration: configuration, sessionName: sessionName, sceneStateStore: sceneStateStore,
           focusTracker: focusTracker, resources: resources)
       })
   }

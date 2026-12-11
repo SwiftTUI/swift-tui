@@ -98,7 +98,7 @@ private func runHeldProbe(bodyReadsFlag: Bool) async throws -> HeldProbeResult {
     presentationSurface: terminal,
     terminalInputReader: inputReader,
     signalReader: ImmediateFinishSignalReader(),
-    stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+    sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
     focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
     proposal: .init(width: 44, height: 6),
     viewBuilder: { _, _ in HeldProbe(bodyReadsFlag: bodyReadsFlag, grabState: grabState) }

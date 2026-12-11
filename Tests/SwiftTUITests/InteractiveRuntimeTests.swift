@@ -28,39 +28,39 @@ private enum FocusedTitleKey: FocusedValueKey {
 struct InteractiveRuntimeTests {
   private let lifecycleProbeIdentity = testIdentity("LifecycleRuntimeRoot", "RuntimeRoot[0]")
 
-  @Test("state container requests invalidation when state changes")
-  func stateContainerRequestsInvalidation() {
+  @Test("scene state store requests invalidation when state changes")
+  func sceneStateStoreRequestsInvalidation() {
     let invalidator = RecordingInvalidator()
-    let container = StateContainer(
+    let store = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [testIdentity("RuntimeRoot")]
     )
-    container.invalidator = invalidator
+    store.invalidator = invalidator
 
-    let didChange = container.mutate { state in
+    let didChange = store.mutate { state in
       state = 1
     }
 
     #expect(didChange)
-    #expect(container.state == 1)
+    #expect(store.state == 1)
     #expect(invalidator.requests == [[testIdentity("RuntimeRoot")]])
   }
 
-  @Test("state container ignores unchanged replacements and mutations")
-  func stateContainerIgnoresUnchangedUpdates() {
+  @Test("scene state store ignores unchanged replacements and mutations")
+  func sceneStateStoreIgnoresUnchangedUpdates() {
     let invalidator = RecordingInvalidator()
-    let container = StateContainer(
+    let store = SceneStateStore(
       initialState: 7,
       invalidationIdentities: [testIdentity("RuntimeRoot")]
     )
-    container.invalidator = invalidator
+    store.invalidator = invalidator
 
-    #expect(!container.replace(with: 7))
+    #expect(!store.replace(with: 7))
     #expect(
-      !container.mutate { state in
+      !store.mutate { state in
         state = 7
       })
-    #expect(container.state == 7)
+    #expect(store.state == 7)
     #expect(invalidator.requests.isEmpty)
   }
 
@@ -998,7 +998,7 @@ struct InteractiveRuntimeTests {
     let recorder = RunLoopInvalidationRecorder()
     let rootIdentity = testIdentity("RunLoopProbe")
     let childIdentity = rootIdentity.child(.init(rawValue: "ProbeRoot[0]"))
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [childIdentity]
     )
@@ -1011,13 +1011,13 @@ struct InteractiveRuntimeTests {
       ]),
       signalReader: EmptySignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { keyPress, _, stateContainer in
+      keyHandler: { keyPress, _, sceneStateStore in
         guard keyPress == KeyPress(.return) else {
           return .ignored
         }
-        _ = stateContainer.mutate { $0 += 1 }
+        _ = sceneStateStore.mutate { $0 += 1 }
         return .handled
       },
       viewBuilder: { state, _ in
@@ -1080,7 +1080,7 @@ struct InteractiveRuntimeTests {
       inputReader: ScriptedInputReader(events: [] as [KeyPress]),
       signalReader: EmptySignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       keyHandler: { _, _, _ in .ignored },
       viewBuilder: { state, _ in
@@ -1563,7 +1563,7 @@ struct InteractiveRuntimeTests {
     let terminalSize = CellSize(width: 32, height: 8)
     let terminal = RecordingTerminalHost(surfaceSizeProvider: { terminalSize })
     let rootIdentity = testIdentity("ToastRuntimeRoot")
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1576,7 +1576,7 @@ struct InteractiveRuntimeTests {
         gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: EmptySignalReader(),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(
         invalidationIdentities: [rootIdentity]
       ),
@@ -1638,7 +1638,7 @@ struct InteractiveRuntimeTests {
         gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       proposal: .init(width: terminalSize.width, height: terminalSize.height),
       viewBuilder: { _, _ in Text("Idle") }
@@ -1685,7 +1685,7 @@ struct InteractiveRuntimeTests {
     let terminalSize = CellSize(width: 40, height: 10)
     let terminal = RecordingTerminalHost(surfaceSizeProvider: { terminalSize })
     let rootIdentity = testIdentity("ImperativePresentationRuntimeRoot")
-    let stateContainer = StateContainer(
+    let sceneStateStore = SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     )
@@ -1702,7 +1702,7 @@ struct InteractiveRuntimeTests {
         frameCount: { terminal.frames.count }
       ),
       scheduler: FrameScheduler(),
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(
         invalidationIdentities: [rootIdentity]
       ),
@@ -2021,7 +2021,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3733,7 +3733,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3810,7 +3810,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -3895,7 +3895,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -4297,7 +4297,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -4424,7 +4424,7 @@ struct InteractiveRuntimeTests {
       terminalInputReader: ScriptedTerminalInputReader(events: []),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -5871,7 +5871,7 @@ private func makeRuntimeHarness(
   let inputReader = ScriptedInputReader(events: events)
   let signalReader = EmptySignalReader()
   let scheduler = FrameScheduler()
-  let stateContainer = StateContainer(
+  let sceneStateStore = SceneStateStore(
     initialState: InteractiveDemoState(),
     invalidationIdentities: [InteractiveDemoIdentity.root]
   )
@@ -5888,17 +5888,17 @@ private func makeRuntimeHarness(
     inputReader: inputReader,
     signalReader: signalReader,
     scheduler: scheduler,
-    stateContainer: stateContainer,
+    sceneStateStore: sceneStateStore,
     focusTracker: focusTracker,
     keyHandler: handleFocusedInteractiveDemoInput(
-      keyPress:focusedIdentity:stateContainer:
+      keyPress:focusedIdentity:sceneStateStore:
     ),
     environmentValues: environmentValues,
     viewBuilder: { state, focusedIdentity in
       interactiveDemoScene(
         state: state,
         focusedIdentity: focusedIdentity,
-        bindings: interactiveDemoBindings(stateContainer: stateContainer)
+        bindings: interactiveDemoBindings(sceneStateStore: sceneStateStore)
       )
     }
   )
@@ -5948,18 +5948,18 @@ private func makeLifecycleRuntimeHarness(
       beforeEvents: waitForTaskEntry
     ),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: LifecycleRuntimeState(),
       invalidationIdentities: [testIdentity("LifecycleRuntimeRoot")]
     ),
     focusTracker: FocusTracker(
       invalidationIdentities: [testIdentity("LifecycleRuntimeRoot")]
     ),
-    keyHandler: { keyPress, _, stateContainer in
+    keyHandler: { keyPress, _, sceneStateStore in
       guard keyPress == KeyPress(.character("t")) else {
         return .ignored
       }
-      _ = stateContainer.mutate { state in
+      _ = sceneStateStore.mutate { state in
         state.showChild.toggle()
       }
       return .handled
@@ -6123,7 +6123,7 @@ private func mountedMomentumRunLoop<V: View>(
     terminalInputReader: ScriptedTerminalInputReader(events: []),
     signalReader: EmptySignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),
@@ -6168,7 +6168,7 @@ private func runTerminalInputHarness<V: View>(
     terminalInputReader: inputReader ?? ScriptedTerminalInputReader(events: events),
     signalReader: EmptySignalReader(),
     scheduler: FrameScheduler(),
-    stateContainer: StateContainer(
+    sceneStateStore: SceneStateStore(
       initialState: 0,
       invalidationIdentities: [rootIdentity]
     ),

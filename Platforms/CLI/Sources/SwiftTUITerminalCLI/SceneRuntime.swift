@@ -44,7 +44,7 @@ final class SceneRuntime {
   #endif
   private var resources: SceneSessionResources
   private var companionEndpoint: SharedSceneEndpoint?
-  private let stateContainer: StateContainer<SceneSessionState>
+  private let sceneStateStore: SceneStateStore<SceneSessionState>
   private let focusTracker: FocusTracker
   private let sessionRunner: SessionRunner
 
@@ -180,7 +180,7 @@ final class SceneRuntime {
       self.resources = self.resources.withTerminalReader()
     }
 
-    stateContainer = StateContainer(
+    sceneStateStore = SceneStateStore(
       initialState: SceneSessionState(),
       invalidationIdentities: [selection.rootIdentity]
     )
@@ -290,7 +290,7 @@ final class SceneRuntime {
     }
 
     return RunLoopResult(
-      finalState: stateContainer.state,
+      finalState: sceneStateStore.state,
       renderedFrames: 0,
       exitReason: .inputEnded
     )
@@ -348,7 +348,7 @@ final class SceneRuntime {
     try await selection.run(
       sessionName: sessionName,
       resources: resources,
-      stateContainer: stateContainer,
+      sceneStateStore: sceneStateStore,
       focusTracker: focusTracker
     )
   }

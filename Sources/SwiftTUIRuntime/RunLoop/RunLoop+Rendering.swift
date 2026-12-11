@@ -82,7 +82,7 @@ extension RunLoop {
       // what this frame answers. Inputs arriving during the frame belong to
       // the next one.
       let inputs = takePendingInputs()
-      let currentState = stateContainer.state
+      let currentState = sceneStateStore.state
       scheduledFrame = scheduledFrameByReconcilingExternalState(
         scheduledFrame,
         currentState: currentState
@@ -663,7 +663,7 @@ extension RunLoop {
       // Transfer-and-clear (see the synchronous driver): this frame answers
       // what was dispatched before its acquisition.
       let inputs = takePendingInputs()
-      let currentState = stateContainer.state
+      let currentState = sceneStateStore.state
       scheduledFrame = scheduledFrameByReconcilingExternalState(
         scheduledFrame,
         currentState: currentState

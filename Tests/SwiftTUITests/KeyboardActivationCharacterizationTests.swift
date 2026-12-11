@@ -1112,7 +1112,7 @@ private final class KeyboardActivationSession {
       presentationSurface: host,
       terminalInputReader: input,
       scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
       environmentValues: environment,
       proposal: .init(width: size.width, height: size.height),

@@ -106,13 +106,13 @@ struct AppRuntimeTests {
       presentationSurface: RecordingTerminalHost(),
       inputReader: ScriptedInputReader(events: [exitKey]),
       signalReader: EmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      keyHandler: { _, _, stateContainer in
-        stateContainer.mutate { $0 += 1 }
+      keyHandler: { _, _, sceneStateStore in
+        sceneStateStore.mutate { $0 += 1 }
         return .handled
       },
       exitKeyBindings: ExitKeyBindings([exitKey]),
@@ -395,7 +395,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -448,7 +448,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -503,7 +503,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -559,7 +559,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -615,7 +615,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -692,7 +692,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -791,7 +791,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -867,7 +867,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -927,7 +927,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -994,7 +994,7 @@ struct AppRuntimeTests {
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

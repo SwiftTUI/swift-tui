@@ -19,7 +19,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package lazy var momentumDeadline = scheduler.makeDeadlineHandle()
   package lazy var animationDeadline = scheduler.makeDeadlineHandle()
   package let scheduler: any FrameScheduling
-  package let stateContainer: StateContainer<State>
+  package let sceneStateStore: SceneStateStore<State>
   package let focusTracker: FocusTracker
   package let focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)?
   package let keyHandler: StateKeyHandler<State>?
@@ -299,7 +299,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
-    stateContainer: StateContainer<State>,
+    sceneStateStore: SceneStateStore<State>,
     focusTracker: FocusTracker,
     focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil,
     keyHandler: StateKeyHandler<State>? = nil,
@@ -319,7 +319,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     self.signalReader = signalReader
     self.scheduler = scheduler
     schedulerIntentTally = scheduler as? any IntentRequestTallying
-    self.stateContainer = stateContainer
+    self.sceneStateStore = sceneStateStore
     self.focusTracker = focusTracker
     self.focusPresentationHandler = focusPresentationHandler
     self.keyHandler = keyHandler
@@ -520,7 +520,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     // Runs after all session cleanup, even if setup/presentation throws.
     // Shutdown can record violations without leaving a frame to apply.
     defer { reportNewSoundnessProbeViolations() }
-    stateContainer.invalidator = scheduler
+    sceneStateStore.invalidator = scheduler
     isSessionActive = true
     installFocusTrackerInvalidator()
     observationBridge.attachInvalidator(scheduler)

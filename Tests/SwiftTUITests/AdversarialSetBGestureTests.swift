@@ -413,7 +413,7 @@ struct AdversarialSetBGestureTests {
     let loop = RunLoop(
       rootIdentity: root, presentationSurface: host,
       terminalInputReader: SetBGeometryInput(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root])
     ) { _, _ in
       Button("Activate") { probe.acts += 1 }

@@ -12,7 +12,7 @@ package typealias DeferredStateBodyBuilder<State: Equatable & Sendable, Content:
 
 /// Handles a key event and can change the run-loop state.
 public typealias StateKeyHandler<State: Equatable & Sendable> =
-  (_ keyPress: KeyPress, _ focusedIdentity: Identity?, _ stateContainer: StateContainer<State>) ->
+  (_ keyPress: KeyPress, _ focusedIdentity: Identity?, _ sceneStateStore: SceneStateStore<State>) ->
   KeyHandlingResult
 
 /// The result of low-level key handling inside a ``RunLoop``.

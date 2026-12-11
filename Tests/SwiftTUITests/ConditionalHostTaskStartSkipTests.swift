@@ -59,7 +59,7 @@ struct ConditionalHostTaskStartSkipTests {
       presentationSurface: terminal,
       inputReader: inputReader,
       signalReader: ConditionalTaskEmptySignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

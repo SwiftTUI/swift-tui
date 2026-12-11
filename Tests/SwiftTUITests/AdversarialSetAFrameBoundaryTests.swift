@@ -319,11 +319,11 @@ struct AdversarialSetAFrameBoundaryTests {
       h.shutdown()
     }
     h.host.onPresent = { _ in
-      if h.runLoop.stateContainer.state == 1 { h.setState(2) }
+      if h.runLoop.sceneStateStore.state == 1 { h.setState(2) }
     }
     h.setState(1)
     try h.render()
-    #expect(h.runLoop.stateContainer.state == 2)
+    #expect(h.runLoop.sceneStateStore.state == 2)
     #expect(h.text.contains("phase=2"))
     #expect(h.host.frames.contains { $0.raster.lines.joined().contains("phase=1") })
   }
@@ -496,10 +496,10 @@ struct AdversarialSetAFrameBoundaryTests {
     let host = FrameBoundaryHost()
     let root = testIdentity("SetA573")
     let scheduler = FrameScheduler(mergePressurePacingEnabled: false)
-    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [root])
     let loop = RunLoop(
       rootIdentity: root, presentationSurface: host, terminalInputReader: input,
-      scheduler: scheduler, stateContainer: state,
+      scheduler: scheduler, sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       keyHandler: { key, _, state in
         if key == KeyPress(.return) {
@@ -582,7 +582,7 @@ struct AdversarialSetAFrameBoundaryTests {
     let loop = RunLoop(
       rootIdentity: root, presentationSurface: surface, terminalInputReader: input,
       scheduler: FrameScheduler(mergePressurePacingEnabled: false),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
       runtimeConfiguration: .init(motion: .reduced),
       viewBuilder: .init { _ in FrameBoundaryThreadReader(model: model) })
@@ -632,10 +632,10 @@ private final class FrameBoundaryHarness<Content: View> {
     runLoop = RunLoop(
       rootIdentity: root, renderer: DefaultRenderer(), presentationSurface: host,
       terminalInputReader: InjectedTerminalInputReader(), scheduler: scheduler,
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, runtimeConfiguration: .init(motion: .reduced),
       viewBuilder: .init { input in content(input.state) })
-    runLoop.stateContainer.invalidator = scheduler
+    runLoop.sceneStateStore.invalidator = scheduler
     focus.invalidator = scheduler
     invalidate()
     try render()
@@ -643,7 +643,7 @@ private final class FrameBoundaryHarness<Content: View> {
   }
 
   var text: String { host.frames.last?.raster.lines.joined(separator: "\n") ?? "" }
-  func setState(_ value: Int) { runLoop.stateContainer.mutate { $0 = value } }
+  func setState(_ value: Int) { runLoop.sceneStateStore.mutate { $0 = value } }
   func invalidate() { runLoop.scheduler.requestInvalidation(of: [root]) }
   func render() throws { try runLoop.renderPendingFramesSync(acquiredFrames: &rendered) }
   func shutdown() { runLoop.lifecycleCoordinator.shutdown() }
@@ -652,7 +652,7 @@ private final class FrameBoundaryHarness<Content: View> {
     runLoop.renderer.prepareFrameHeadForCancellationTesting(
       runLoop.viewBuilder(
         (
-          state: phase ?? runLoop.stateContainer.state,
+          state: phase ?? runLoop.sceneStateStore.state,
           focusedIdentity: runLoop.focusTracker.currentFocusIdentity
         )),
       context: runLoop.resolveContext(

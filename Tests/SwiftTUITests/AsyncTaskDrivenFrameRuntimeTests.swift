@@ -27,7 +27,7 @@ struct AsyncTaskDrivenFrameRuntimeTests {
       presentationSurface: terminal,
       inputReader: inputReader,
       signalReader: ImmediateFinishSignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
@@ -64,7 +64,7 @@ struct AsyncTaskDrivenFrameRuntimeTests {
       presentationSurface: terminal,
       inputReader: inputReader,
       signalReader: ImmediateFinishSignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),
