@@ -29,6 +29,13 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **runFrame(applying:)** — This `ViewGraph` function runs a whole frame that
   takes a given resolved tree as its result. Tests and snapshot hosting use it.
   Production resolve does not.
+- **Live children** — `ViewNode.liveChildren` holds the child nodes that the
+  most recent `apply(resolved:children:)` gave to the node.
+  `ViewNode.committed.children` holds the child values of the committed
+  `ResolvedNode`. The two lists can differ in count: a `Group` splice, a
+  pass-through body and a capture host each give a value more or fewer
+  children than its node has. Code that pairs the two lists by position must
+  compare the counts first.
 - **Visited node IDs** — `ViewGraph.visitedNodeIDs` holds the stored nodes that
   a finalized frame visited. Each finalized frame adds its frame order, and
   only subtree removal takes a node out. The registration fingerprint, the

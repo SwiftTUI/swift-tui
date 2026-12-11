@@ -292,7 +292,7 @@ struct SoundnessProbeConfigurationTests {
   @Test("a coherently stamped subtree reports no violation")
   func soundSubtreeHasNoViolation() throws {
     let (root, committed) = try stampedRootAndSnapshot()
-    #expect(root.resolvedStampsCoherenceViolation(committed, children: root.children) == nil)
+    #expect(root.resolvedStampsCoherenceViolation(committed, children: root.liveChildren) == nil)
   }
 
   @Test("count mismatch is tolerated, not reported as a violation")
@@ -311,7 +311,7 @@ struct SoundnessProbeConfigurationTests {
       var corrupted = committed
       corrupted.viewNodeID = ViewNodeID(rawValue: 999_999)  // diverges from the live root
 
-      let violation = root.resolvedStampsCoherenceViolation(corrupted, children: root.children)
+      let violation = root.resolvedStampsCoherenceViolation(corrupted, children: root.liveChildren)
       #expect(violation != nil)
       #expect(violation?.contains("diverges") == true)
 

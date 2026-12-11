@@ -237,7 +237,7 @@ enum ViewGraphDirtyEvaluationPlanner {
     guard let ancestor = evaluationAncestor(of: node) else {
       return true
     }
-    return ancestor.children.count != 1
+    return ancestor.liveChildren.count != 1
   }
 
   private static func lifecycleEvaluationOwnerAncestor(

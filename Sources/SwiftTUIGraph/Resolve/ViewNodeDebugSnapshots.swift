@@ -40,7 +40,7 @@ extension ViewNode {
     package var isCommittedSnapshotFresh: Bool
     package var hasStaleIslandDescendant: Bool
     package var hasForeignParentedChild: Bool
-    package var children: [Identity]
+    package var liveChildren: [Identity]
     package var hotReloadDeclarationNames: [StateSlotIdentifier: [String]]
     package var stateSlots: [StateSlotSnapshot]
     package var dependencies: DependencySet

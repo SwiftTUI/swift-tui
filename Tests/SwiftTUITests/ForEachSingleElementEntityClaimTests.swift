@@ -442,8 +442,8 @@ private func expectNoSelfChildCycles<V: View>(
   for (nodeID, node) in graph.nodesByNodeID {
     let identity = try #require(graph.identityByNodeID[nodeID])
     #expect(
-      !node.children.contains(identity),
-      "node \(nodeID.rawValue)@\(identity.path) lists itself as a child: \(node.children.map(\.path))"
+      !node.liveChildren.contains(identity),
+      "node \(nodeID.rawValue)@\(identity.path) lists itself as a child: \(node.liveChildren.map(\.path))"
     )
   }
 }

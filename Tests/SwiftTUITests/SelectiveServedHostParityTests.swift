@@ -338,8 +338,8 @@ extension ViewGraph {
   fileprivate func childCycleDescriptions() -> [String] {
     var cycles: [String] = []
     for (_, node) in nodesByNodeID {
-      for child in node.children where child !== node {
-        if child.children.contains(where: { $0 === node }) {
+      for child in node.liveChildren where child !== node {
+        if child.liveChildren.contains(where: { $0 === node }) {
           cycles.append("\(node.identity.path) <-> \(child.identity.path)")
         }
       }

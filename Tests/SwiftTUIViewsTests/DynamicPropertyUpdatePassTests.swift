@@ -1287,7 +1287,7 @@ struct DynamicPropertyUpdatePassTests {
     let node = try #require(graph.node(at: identity))
     var decorated = output
     decorated.layoutBehavior = .frame(width: 20, height: 1, alignment: .leading)
-    node.apply(resolved: decorated, children: node.children)
+    node.apply(resolved: decorated, children: node.liveChildren)
     node.setCommittedPresence(true)
     _ = graph.finalizeFrame(rootIdentity: identity)
     graph.beginFrame()

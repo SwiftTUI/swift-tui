@@ -89,7 +89,15 @@ package final class ViewNode {
     reuseState.freshness.isCommittedSnapshotFresh
   }
 
-  package private(set) var children: [ViewNode] {
+  /// The child nodes that the most recent `apply(resolved:children:)` gave to
+  /// this node.
+  ///
+  /// `committed.children` holds the child values of the committed
+  /// `ResolvedNode`. The two lists can differ in count: a `Group` splice, a
+  /// pass-through body and a capture host each give a value more or fewer
+  /// children than its node has. Compare the counts before you pair the two
+  /// lists by position.
+  package private(set) var liveChildren: [ViewNode] {
     didSet { recordCheckpointMutation() }
   }
 
@@ -349,7 +357,7 @@ package final class ViewNode {
       identity: identity,
       kind: .view(.emptyView)
     )
-    children = []
+    liveChildren = []
     // PersistentState() defaults stateSlots=[:], dependencies=.init(),
     // lifecycleState=.alive, registeredHandlers=.init(),
     // pendingChangeHandlerIDs=[]; ReuseState() defaults isDirty=true (freshness
@@ -435,7 +443,7 @@ package final class ViewNode {
     _ = dependencyTracker.reset()
     wasPresentAtFrameStart = hasCommittedPresence
     wasVisitedThisFrame = false
-    previousChildrenIdentities = children.map(\.identity)
+    previousChildrenIdentities = liveChildren.map(\.identity)
     previousLifecycleMetadata = lifecycleMetadata
     currentBodyStateSlotCount = 0
     pendingChangeHandlerIDs.removeAll(keepingCapacity: true)
@@ -1215,13 +1223,13 @@ package final class ViewNode {
     }
 
     let newChildrenByIdentity = Set(children.map(\.identity))
-    for child in self.children
+    for child in liveChildren
     where !newChildrenByIdentity.contains(child.identity) && child.parent === self {
       child.parent = nil
     }
 
     committed = resolved
-    self.children = children
+    liveChildren = children
     for child in children {
       guard child !== self else {
         continue
@@ -1341,10 +1349,10 @@ package final class ViewNode {
   private func childrenReferToSameNodes(
     as candidate: [ViewNode]
   ) -> Bool {
-    guard candidate.count == children.count else {
+    guard candidate.count == liveChildren.count else {
       return false
     }
-    for index in candidate.indices where candidate[index] !== children[index] {
+    for index in candidate.indices where candidate[index] !== liveChildren[index] {
       return false
     }
     return true
@@ -1403,7 +1411,7 @@ package final class ViewNode {
         }
         return childNode.resolvedWithRuntimeNodeIDs(
           childResolved,
-          children: childNode.children
+          children: childNode.liveChildren
         )
       }
       resolved.setChildrenPreservingDerivedState(stampedChildren)
@@ -1472,7 +1480,7 @@ package final class ViewNode {
       }
       if let violation = childNode.resolvedStampsCoherenceViolation(
         childResolved,
-        children: childNode.children
+        children: childNode.liveChildren
       ) {
         return violation
       }
@@ -2113,7 +2121,7 @@ package final class ViewNode {
       current.restoreOwnRuntimeRegistrations(
         into: registrations
       )
-      work.append(contentsOf: current.children.reversed())
+      work.append(contentsOf: current.liveChildren.reversed())
     }
   }
 
@@ -2232,7 +2240,7 @@ package final class ViewNode {
     // child ViewNode's current snapshot.  The `didSet` on
     // `ResolvedNode.children` then recomputes preferenceValues,
     // subtreeNodeCount, and supportsRetainedReuse from the new children.
-    // `apply` tolerates a node re-appearing inside its own `children`
+    // `apply` tolerates a node re-appearing inside its own `liveChildren`
     // (an entity-routed wrapper collapse leaves the slot node aliased into
     // its own resolved subtree; the parent pointer is never wired), so the
     // rebuild tracks entered nodes and hands back the committed value on
@@ -2253,7 +2261,7 @@ package final class ViewNode {
     // evaluator (`ViewGraph.notePreferenceOutputChanged`), so a rebuilt
     // ancestor's committed preferences are current by construction.
     let bodyAuthoredPreferences = committed.preferenceValues
-    if committed.children.count == children.count {
+    if committed.children.count == liveChildren.count {
       // Positional pairing (the same pairing `apply` wrote both sides from).
       // A never-applied placeholder child must keep the PARENT's committed
       // slice: recursing into it would serve its hollow init value and erase
@@ -2264,12 +2272,12 @@ package final class ViewNode {
       // itself — the only writer of its slice is the parent's apply — so the
       // parent's committed slice is always the freshest truth for it.
       rebuilt.replaceSnapshotChildren(
-        with: zip(committed.children, children).map { valueChild, nodeChild in
+        with: zip(committed.children, liveChildren).map { valueChild, nodeChild in
           nodeChild.hasEverApplied ? nodeChild.snapshotRebuilding(entered: &entered) : valueChild
         })
     } else {
       rebuilt.replaceSnapshotChildren(
-        with: children.map { $0.snapshotRebuilding(entered: &entered) })
+        with: liveChildren.map { $0.snapshotRebuilding(entered: &entered) })
     }
     rebuilt.preferenceValues = bodyAuthoredPreferences
     committed = rebuilt
@@ -2459,7 +2467,7 @@ extension ViewNode {
     package weak var evaluationHost: ViewNode?
     package var committed: ResolvedNode
     package var reuseState: ReuseState
-    package var children: [ViewNode]
+    package var liveChildren: [ViewNode]
     package var persistentState: PersistentState
     package var frameState: FrameState
     package var dependencyTracker: DependencyTracker.Checkpoint
@@ -2536,7 +2544,7 @@ extension ViewNode {
       evaluationHost: evaluationHost,
       committed: committed,
       reuseState: reuseState,
-      children: children,
+      liveChildren: liveChildren,
       persistentState: persistentState,
       frameState: frameState,
       dependencyTracker: dependencyTracker.makeCheckpoint(),
@@ -2565,7 +2573,7 @@ extension ViewNode {
     evaluationHost = checkpoint.evaluationHost
     committed = checkpoint.committed
     reuseState = checkpoint.reuseState
-    children = checkpoint.children
+    liveChildren = checkpoint.liveChildren
     persistentState = checkpoint.persistentState
     frameState = checkpoint.frameState
     dependencyTracker.restoreCheckpoint(checkpoint.dependencyTracker)
@@ -2593,7 +2601,7 @@ extension ViewNode {
       isCommittedSnapshotFresh: reuseState.freshness.isCommittedSnapshotFresh,
       hasStaleIslandDescendant: reuseState.freshness.hasStaleIslandDescendant,
       hasForeignParentedChild: reuseState.freshness.hasForeignParentedChild,
-      children: children.map(\.identity),
+      liveChildren: liveChildren.map(\.identity),
       hotReloadDeclarationNames: hotReloadDeclarationNames,
       stateSlots: stateSlots.map { identifier, slot in
         DebugTotalStateSnapshot.StateSlotSnapshot(

@@ -70,7 +70,7 @@ struct ViewNodeSnapshotRebuildTests {
     _ = graph.finalizeFrame(rootIdentity: rootIdentity)
 
     let placeholderNode = try #require(graph.node(at: placeholderIdentity))
-    #expect(placeholderNode.children.isEmpty)
+    #expect(placeholderNode.liveChildren.isEmpty)
 
     // Frame 2: a sibling under the host re-evaluates AFTER the host's
     // apply — its apply invalidates the spine's cached snapshots without

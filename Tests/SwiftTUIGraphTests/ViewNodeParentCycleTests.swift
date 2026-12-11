@@ -33,7 +33,7 @@ import Testing
     #expect(node.parent === middle)
     #expect(middle.parent === ancestor)
     #expect(sibling.parent === node)
-    #expect(node.children.map(\.viewNodeID) == [sibling.viewNodeID])
+    #expect(node.liveChildren.map(\.viewNodeID) == [sibling.viewNodeID])
     #expect(node.committed.children.map(\.viewNodeID) == [sibling.viewNodeID])
     #expect(
       !graph.lifetimeAnchors.anchors(for: ancestor.viewNodeID).contains(.parent(node.viewNodeID)))

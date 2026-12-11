@@ -674,7 +674,7 @@ package final class ViewGraph {
   ) {
     if animationProcessInputsDiffer(
       previous: node.committed,
-      previousChildren: node.children,
+      previousChildren: node.liveChildren,
       next: resolved,
       nextChildren: children
     ) {
@@ -1237,7 +1237,7 @@ package final class ViewGraph {
     guard let node = nodeIfExists(for: identity) else {
       return false
     }
-    return node.children.isEmpty && node.committed.kind == kind
+    return node.liveChildren.isEmpty && node.committed.kind == kind
   }
 
   package func translatePresentationPortalInvalidations(
@@ -2795,13 +2795,13 @@ package final class ViewGraph {
   ) -> ResolvedNode {
     guard resolved.layoutRealizedContent != nil,
       resolved.children.isEmpty,
-      !node.children.isEmpty
+      !node.liveChildren.isEmpty
     else {
       return resolved
     }
 
     var preserved = resolved
-    preserved.children = node.children.map { $0.snapshot() }
+    preserved.children = node.liveChildren.map { $0.snapshot() }
     return preserved
   }
 
@@ -4287,7 +4287,7 @@ package final class ViewGraph {
     guard nodeIDs.insert(node.viewNodeID).inserted else {
       return
     }
-    for child in node.children {
+    for child in node.liveChildren {
       collectRuntimeRegistrationSubtreeNodeIDs(child, into: &nodeIDs)
     }
   }
@@ -4348,7 +4348,7 @@ package final class ViewGraph {
     if remaining <= 0 {
       return true
     }
-    for child in node.children {
+    for child in node.liveChildren {
       if runtimeRegistrationSubtreeCoverConsumes(
         child,
         remaining: &remaining,
@@ -4405,7 +4405,7 @@ package final class ViewGraph {
       return 0
     }
     var count = 1
-    for child in node.children {
+    for child in node.liveChildren {
       count += runtimeRegistrationSubtreeNodeCount(child, traversedNodes: &traversedNodes)
     }
     return count
@@ -4590,7 +4590,7 @@ package final class ViewGraph {
     while let node = pending.popLast() {
       guard visited.insert(node.viewNodeID).inserted else { continue }
       guard node.hasCurrentMemoReadCertificates else { return false }
-      pending.append(contentsOf: node.children)
+      pending.append(contentsOf: node.liveChildren)
     }
     return true
   }
@@ -4805,7 +4805,7 @@ package final class ViewGraph {
     var retainedChildNodeIDs = Set(resolved.children.compactMap(\.viewNodeID))
     let plan = ViewGraphStructuralReconciler.removalPlan(
       oldChildDescriptors: previousSnapshot.children.map(ChildDescriptor.init),
-      currentChildCount: node.children.count,
+      currentChildCount: node.liveChildren.count,
       committedChildren: previousSnapshot.children,
       newChildren: resolved.children
     )
@@ -4822,11 +4822,11 @@ package final class ViewGraph {
       }
     }
     for removal in plan.removedChildren {
-      guard node.children.indices.contains(removal.oldIndex)
+      guard node.liveChildren.indices.contains(removal.oldIndex)
       else {
         continue
       }
-      let removedNode = node.children[removal.oldIndex]
+      let removedNode = node.liveChildren[removal.oldIndex]
       guard !retainedChildNodeIDs.contains(removedNode.viewNodeID) else {
         continue
       }

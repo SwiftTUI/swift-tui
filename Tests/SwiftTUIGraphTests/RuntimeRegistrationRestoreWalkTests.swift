@@ -99,7 +99,7 @@ struct RuntimeRegistrationRestoreWalkTests {
     )
 
     // Each level applies a SHALLOW resolved value (direct-child stub only):
-    // the graph wires `ViewNode.children` from the direct children, so the
+    // the graph wires `ViewNode.liveChildren` from the direct children, so the
     // live chain links without ever applying a cumulative deep subtree —
     // deep-value applies exercise the apply path's own recursions, which are
     // not under test here.
