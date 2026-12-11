@@ -685,7 +685,7 @@ public struct ToastModifier<ToastContent: View>: IterativePrimitiveViewModifier 
   var onDismissStateOwnerScope: StateOwnerScope? = makePortalAttachmentStateOwnerScope()
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in

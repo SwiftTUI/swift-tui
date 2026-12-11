@@ -22,7 +22,7 @@ public struct TransitionRegistrationModifier: IterativePrimitiveViewModifier, Se
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // A transition with a body channel resolves its body in the identity

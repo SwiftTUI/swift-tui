@@ -56,7 +56,7 @@ public struct SubmitActionModifier: IterativePrimitiveViewModifier, Sendable {
   }
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let prepared =
@@ -66,7 +66,7 @@ public struct SubmitActionModifier: IterativePrimitiveViewModifier, Sendable {
   }
 
   package func dynamicPropertyContentPreparation<Content: View>(
-    content _: ModifierContentInputs<Content>,
+    content _: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveContext? {
     let composed = SubmitAction(
@@ -86,7 +86,7 @@ public struct SubmitScopeModifier: IterativePrimitiveViewModifier, Sendable, Equ
   }
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     guard isBlocking else {

@@ -64,7 +64,7 @@ private struct PreparedCellEffectModifier<K: CellPreparedLayerKernel>:
   let enabled: Bool
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     var next = context
     next.cellPreparationOrdinal += 1

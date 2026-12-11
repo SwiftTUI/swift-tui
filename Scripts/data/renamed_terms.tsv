@@ -65,3 +65,4 @@ applyOwnedAuthoringContext	applyOwnedStateOwnerScope	member	internal	all	V3
 Sources/SwiftTUIViews/State/AuthoringContext.swift	Sources/SwiftTUIViews/State/StateOwnerScope.swift	file	internal	all	V3
 Tests/SwiftTUIViewsTests/ImperativeAuthoringContextPreservationTests.swift	Tests/SwiftTUIViewsTests/ImperativeStateOwnerScopePreservationTests.swift	file	internal	all	V3
 Tests/SwiftTUITests/ImperativeAuthoringContextDispatchTests.swift	Tests/SwiftTUITests/ImperativeStateOwnerScopeDispatchTests.swift	file	internal	all	V3
+ModifierContentInputs	ModifierResolveInputs	type	internal	all	V4

@@ -42,8 +42,23 @@ extension ViewModifier where Body == Never {
   }
 }
 
+// The four "content" types of a modifier:
+//
+// | Type                     | Surface | Role                                              |
+// | ------------------------ | ------- | ------------------------------------------------- |
+// | `ModifiedContent`        | public  | Stores a view and the modifier applied to it.     |
+// |                          |         | `modifier(_:)` returns one. A SwiftUI name.       |
+// | `ViewModifierContent`    | public  | The `content` argument of `body(content:)`: an    |
+// |                          |         | opaque carrier of the modified view. A modifier   |
+// |                          |         | names it `Content`.                               |
+// | `ModifierResolveInputs`  | package | What a modifier resolves: the base view and the   |
+// |                          |         | scope it was captured under. A primitive modifier |
+// |                          |         | takes one. `ViewModifierContent` wraps one.       |
+// | `PlaceholderContentView` | public  | The stand-in that a closure-taking modifier, for  |
+// |                          |         | example `animation(_:body:)`, gives to its        |
+// |                          |         | closure. A SwiftUI name.                          |
 @MainActor
-package struct ModifierContentInputs<Base: View> {
+package struct ModifierResolveInputs<Base: View> {
   package let base: Base
   package let authoringScope: CapturedSubviewScope?
   /// True when the `ModifiedContent` this content belongs to animates as a
@@ -274,11 +289,11 @@ package struct ModifierContentInputs<Base: View> {
 @MainActor
 package protocol PrimitiveViewModifier: ViewModifier where Body == Never {
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]>
 
   func resolve<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> [ResolvedNode]
 
@@ -289,14 +304,14 @@ package protocol PrimitiveViewModifier: ViewModifier where Body == Never {
   /// arbitrary-context modifiers then deny their outer reuse door and let the
   /// actual nested central resolve own the content update and lease.
   func dynamicPropertyContentPreparation<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveContext?
 }
 
 extension PrimitiveViewModifier {
   package func dynamicPropertyContentPreparation<Base: View>(
-    content _: ModifierContentInputs<Base>,
+    content _: ModifierResolveInputs<Base>,
     in _: ResolveContext
   ) -> ResolveContext? {
     nil
@@ -305,7 +320,7 @@ extension PrimitiveViewModifier {
 
 extension PrimitiveViewModifier {
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     .deferred { .value(resolve(content: content, in: context)) }
   }
@@ -315,7 +330,7 @@ package protocol IterativePrimitiveViewModifier: PrimitiveViewModifier {}
 
 extension IterativePrimitiveViewModifier {
   package func resolve<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> [ResolvedNode] {
     makeResolveWork(content: content, in: context).run()
   }
@@ -331,7 +346,7 @@ public struct ViewModifierContent<Modifier: ViewModifier>: PrimitiveView, Iterat
     authoringScope: CapturedSubviewScope?,
     baseAnimatableDataIsPresented: Bool = false
   ) {
-    var inputs = ModifierContentInputs(
+    var inputs = ModifierResolveInputs(
       base: base,
       authoringScope: authoringScope
     )
@@ -432,7 +447,7 @@ where Content: View, Modifier: ViewModifier {
         : result
     }
 
-    let inputs = ModifierContentInputs(
+    let inputs = ModifierResolveInputs(
       base: content,
       authoringScope: authoringScope
     )
@@ -471,7 +486,7 @@ extension ModifiedContent: ViewModifier where Content: ViewModifier, Modifier: V
 extension ModifiedContent: IterativeResolvableView, ResolvableView
 where Content: View, Modifier: PrimitiveViewModifier {
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    let inputs = ModifierContentInputs(
+    let inputs = ModifierResolveInputs(
       base: content,
       authoringScope: authoringScope
     )

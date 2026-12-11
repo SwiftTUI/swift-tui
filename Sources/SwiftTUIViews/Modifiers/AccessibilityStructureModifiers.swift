@@ -38,7 +38,7 @@ private struct AccessibilityStructureModifier: IterativePrimitiveViewModifier {
   let priority: Double?
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       var node = completed
@@ -59,7 +59,7 @@ private struct AccessibilityRepresentationModifier<Representation: View>:
   let replacesElement: Bool
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context.child(component: .named("visual"))).flatMap { completed in
       let virtualContext = context.child(component: .named("accessibility"))
@@ -141,7 +141,7 @@ extension View {
 private struct AccessibilityNavigationCategoryModifier: IterativePrimitiveViewModifier {
   let name: String
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       guard name.contains(where: { !$0.isWhitespace }) else { return [completed] }

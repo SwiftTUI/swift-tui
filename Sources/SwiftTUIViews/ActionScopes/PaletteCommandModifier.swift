@@ -86,7 +86,7 @@ public struct PaletteCommandRegistrationModifier: IterativePrimitiveViewModifier
   }
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Each modifier is a contribution site. Give its base a structural child

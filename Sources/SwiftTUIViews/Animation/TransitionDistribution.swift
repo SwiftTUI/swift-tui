@@ -159,7 +159,7 @@ extension ResolveContext {
 
 extension PerElementViewModifier {
   @MainActor
-  func distribute<Base: View>(_ content: ModifierContentInputs<Base>, in context: ResolveContext)
+  func distribute<Base: View>(_ content: ModifierResolveInputs<Base>, in context: ResolveContext)
     -> ResolveWork<[ResolvedNode]>
   {
     let passage = ElementModifierPassage(self, outer: context.elementModifier)

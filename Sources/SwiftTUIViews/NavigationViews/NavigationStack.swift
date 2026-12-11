@@ -248,7 +248,7 @@ public struct BooleanNavigationDestinationModifier<Destination: View>:
   var dismissStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -316,7 +316,7 @@ where Item.ID: Sendable {
   var dismissStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -394,7 +394,7 @@ public struct ValueNavigationDestinationModifier<Data: Hashable & Sendable, Dest
   var destinationStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in

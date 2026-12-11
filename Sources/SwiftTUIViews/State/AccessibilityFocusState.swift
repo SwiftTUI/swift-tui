@@ -68,7 +68,7 @@ private struct AccessibilityFocusBindingModifier<Value: Hashable>: IterativePrim
   let clearValue: Value
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       var node = completed

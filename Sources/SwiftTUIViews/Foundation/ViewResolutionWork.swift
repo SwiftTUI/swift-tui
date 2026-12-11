@@ -329,7 +329,7 @@ private func resolveBodyElements<V: View>(
   // the chain-content seam instead: an identity modifier's per-mount
   // rebase survives the inner chains' capture reinstall via
   // `StateOwnerScope.rebasedFromOwnerNodeID` (see
-  // `ModifierContentInputs.applyStateOwnerScope`).
+  // `ModifierResolveInputs.applyStateOwnerScope`).
   let authoring = currentStateOwnerScope() ?? makeStateOwnerScope(for: context)
   return withStateOwnerScope(authoring) {
     #if DEBUG

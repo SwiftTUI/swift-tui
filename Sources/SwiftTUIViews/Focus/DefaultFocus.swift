@@ -51,7 +51,7 @@ public struct PreferredDefaultFocusModifier: IterativePrimitiveViewModifier, Sen
   var namespace: Namespace.ID
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -72,7 +72,7 @@ public struct DefaultFocusScopeModifier: IterativePrimitiveViewModifier, Sendabl
   var namespace: Namespace.ID
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -95,7 +95,7 @@ public struct BoolDefaultFocusModifier: IterativePrimitiveViewModifier {
   var value: Bool
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     applyDefaultFocus(in: context)
@@ -159,7 +159,7 @@ public struct OptionalDefaultFocusModifier<Value: Hashable>: IterativePrimitiveV
   var value: Value
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     applyDefaultFocus(in: context)

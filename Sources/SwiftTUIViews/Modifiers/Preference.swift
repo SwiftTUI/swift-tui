@@ -103,7 +103,7 @@ public struct AnchorPreferenceWritingModifier<Key: PreferenceKey, Value: Sendabl
   var transform: (Anchor<Value>) -> Key.Value
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -131,7 +131,7 @@ public struct AnchorPreferenceTransformModifier<Key: PreferenceKey, Value: Senda
   var transform: (inout Key.Value, Anchor<Value>) -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -158,7 +158,7 @@ public struct PreferenceWritingModifier<Key: PreferenceKey>: IterativePrimitiveV
   var value: Key.Value
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -176,7 +176,7 @@ public struct PreferenceTransformModifier<Key: PreferenceKey>: IterativePrimitiv
   var transform: (inout Key.Value) -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -202,7 +202,7 @@ where
   let action: @MainActor (Key.Value) -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -239,7 +239,7 @@ public struct PreferenceOverlayValueModifier<Key: PreferenceKey, Overlay: View>:
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context.child(component: .named("base"))).flatMap { completed in
@@ -298,7 +298,7 @@ public struct PreferenceBackgroundValueModifier<Key: PreferenceKey, Background: 
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context.child(component: .named("base"))).flatMap { completed in

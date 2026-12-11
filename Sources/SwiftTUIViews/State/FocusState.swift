@@ -676,7 +676,7 @@ public struct BoolFocusBindingModifier: IterativePrimitiveViewModifier {
   var binding: FocusState<Bool>.Binding
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -713,7 +713,7 @@ public struct OptionalFocusBindingModifier<Value: Hashable>: IterativePrimitiveV
   var value: Value
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in

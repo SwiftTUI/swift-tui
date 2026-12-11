@@ -17,7 +17,7 @@ public struct PaddingModifier: IterativePrimitiveViewModifier, Sendable, Equatab
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return resolveModifierContent(
@@ -45,7 +45,7 @@ public struct SafeAreaPaddingModifier: IterativePrimitiveViewModifier, Sendable,
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let safeAreaInsets = context.environmentValues.safeAreaInsets.masked(to: edges)
@@ -79,7 +79,7 @@ public struct IgnoreSafeAreaModifier: IterativePrimitiveViewModifier, Sendable, 
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let reclaimedInsets = context.environmentValues.safeAreaInsets.masked(to: edges)
@@ -127,7 +127,7 @@ public struct SafeAreaInsetModifier<Inset: View>: IterativePrimitiveViewModifier
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return resolveModifierContent(
@@ -179,7 +179,7 @@ public struct BorderModifier: IterativePrimitiveViewModifier, Sendable, Equatabl
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     var drawMetadata = DrawMetadata()
@@ -220,7 +220,7 @@ public struct FrameModifier: IterativePrimitiveViewModifier, Sendable, Equatable
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return resolveModifierContent(
@@ -251,7 +251,7 @@ public struct OffsetModifier: IterativePrimitiveViewModifier, Sendable, Equatabl
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return resolveModifierContent(
@@ -279,7 +279,7 @@ public struct PositionModifier: IterativePrimitiveViewModifier, Sendable, Equata
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return resolveModifierContent(
@@ -305,7 +305,7 @@ public struct MatchedGeometryModifier: IterativePrimitiveViewModifier, Sendable,
   package var config: MatchedGeometryConfig
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveElementsWork(in: context).map { nodes in
@@ -330,7 +330,7 @@ public struct FlexibleFrameModifier: IterativePrimitiveViewModifier, Sendable, E
 
   @inline(never)
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return resolveModifierContent(
@@ -372,7 +372,7 @@ public struct OverlayModifier<OverlayContent: View>: IterativePrimitiveViewModif
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return resolveModifierContent(
@@ -404,7 +404,7 @@ public struct OverlayModifier<OverlayContent: View>: IterativePrimitiveViewModif
 @inline(never)
 @MainActor
 private func resolveModifierContent<Base: View>(
-  _ content: ModifierContentInputs<Base>,
+  _ content: ModifierResolveInputs<Base>,
   in context: ResolveContext
 ) -> ResolveWork<ResolvedNode> {
   content.resolveWork(in: context)
@@ -438,7 +438,7 @@ public struct BackgroundModifier<BackgroundContent: View>: IterativePrimitiveVie
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return resolveStoredModifierView(

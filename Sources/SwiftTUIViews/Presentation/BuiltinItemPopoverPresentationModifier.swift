@@ -14,7 +14,7 @@ package struct BuiltinItemPopoverPresentationModifier<
   package var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let itemBinding = item
@@ -81,7 +81,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
   package var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Lever B for tips: only the hot `isPresented` binding read moves into

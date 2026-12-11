@@ -207,7 +207,7 @@ public struct ValueAnimationModifier<Value: Equatable & Sendable>: IterativePrim
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // The value-gate mechanics (the remembered value on the evaluating node,
@@ -260,7 +260,7 @@ public struct TransactionModifier: IterativePrimitiveViewModifier, Sendable {
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Every Transaction field the transform can observe must be carried

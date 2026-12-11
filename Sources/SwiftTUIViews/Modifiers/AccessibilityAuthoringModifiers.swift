@@ -93,7 +93,7 @@ private struct AccessibilityAuthoredActionModifier: IterativePrimitiveViewModifi
   var includesKeyboardFocus = true
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       var node = completed
@@ -143,7 +143,7 @@ private struct AccessibilityNumericValueModifier: IterativePrimitiveViewModifier
   let description: String?
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       var node = completed
@@ -171,7 +171,7 @@ private struct AccessibilityTraitsModifier: IterativePrimitiveViewModifier {
   let removing: Bool
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       var node = completed

@@ -25,7 +25,7 @@ package struct TransitionContentSource {
   }
 
   /// The live content of a modifier: the view the transition was applied to.
-  package init<Base: View>(_ inputs: ModifierContentInputs<Base>) {
+  package init<Base: View>(_ inputs: ModifierResolveInputs<Base>) {
     resolveWork = { context in
       inputs.resolveWork(in: context)
     }

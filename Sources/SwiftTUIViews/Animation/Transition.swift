@@ -137,7 +137,7 @@ extension Transition {
     TransitionBodyHost(
       transition: self,
       content: TransitionContentSource(
-        ModifierContentInputs(base: content, authoringScope: makeCapturedSubviewScope())
+        ModifierResolveInputs(base: content, authoringScope: makeCapturedSubviewScope())
       ),
       phase: phase
     )

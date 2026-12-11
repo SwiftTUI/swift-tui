@@ -86,7 +86,7 @@ struct PresentationTriggerLeaf: PrimitiveView, ResolvableView {
 /// preserving the "build the presentation item only while presented" laziness.
 @MainActor
 func resolvePresentationModifier<Base: View>(
-  content: ModifierContentInputs<Base>,
+  content: ModifierResolveInputs<Base>,
   isPresented: Binding<Bool>,
   in context: ResolveContext,
   prepareBackground: @escaping (inout ResolvedNode) -> Void = { _ in },
@@ -111,7 +111,7 @@ func resolveItemPresentationModifier<
   Base: View,
   Item: Identifiable & Sendable
 >(
-  content: ModifierContentInputs<Base>,
+  content: ModifierResolveInputs<Base>,
   item: Binding<Item?>,
   in context: ResolveContext,
   declaration:
@@ -141,7 +141,7 @@ func resolveItemPresentationModifier<
 /// reader-attributed to the leaf.
 @MainActor
 func resolvePresentationModifier<Base: View>(
-  content: ModifierContentInputs<Base>,
+  content: ModifierResolveInputs<Base>,
   isActive: @escaping @MainActor () -> Bool,
   in context: ResolveContext,
   prepareBackground: @escaping (inout ResolvedNode) -> Void = { _ in },

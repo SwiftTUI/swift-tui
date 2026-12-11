@@ -86,7 +86,7 @@ package struct BuiltinPopoverPresentationModifier<PopoverContent: View>:
   package var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Lever B for popovers: the `isPresented` read moves into the trigger

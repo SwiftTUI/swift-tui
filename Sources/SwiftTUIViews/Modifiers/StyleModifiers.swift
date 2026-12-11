@@ -1648,7 +1648,7 @@ public struct TagValueModifier<Value: Hashable & Sendable>: IterativePrimitiveVi
   package var includeOptional: Bool
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let tagged = SemanticMetadataModifier(

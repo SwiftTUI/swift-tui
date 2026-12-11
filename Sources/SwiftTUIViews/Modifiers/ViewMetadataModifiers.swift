@@ -219,7 +219,7 @@ public struct IDModifier<ID: Hashable & Sendable>: IterativePrimitiveViewModifie
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let entityIdentity = resolveEntityRouteIdentity(in: context)
@@ -307,7 +307,7 @@ package struct ExactIdentityModifier: IterativePrimitiveViewModifier, Sendable, 
   package var identity: Identity
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let slotNode = ViewNodeContext.current
@@ -380,7 +380,7 @@ package struct ExactIdentityModifier: IterativePrimitiveViewModifier, Sendable, 
 }
 
 private struct EntityRootedChainContent<Base: View>: PrimitiveView, IterativeResolvableView {
-  let content: ModifierContentInputs<Base>
+  let content: ModifierResolveInputs<Base>
   let entityIdentity: EntityIdentity
   let entityStructuralPath: StructuralPath
 
@@ -412,7 +412,7 @@ package struct LayoutMetadataModifier: IterativePrimitiveViewModifier, Sendable 
   package var metadata: LayoutMetadata
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -428,7 +428,7 @@ public struct LayoutValueModifier<Key: LayoutValueKey>: IterativePrimitiveViewMo
   var value: Key.Value
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -450,7 +450,7 @@ public struct HorizontalAlignmentGuideModifier: IterativePrimitiveViewModifier, 
   var computeValue: @Sendable (ViewDimensions) -> Int
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -471,7 +471,7 @@ public struct VerticalAlignmentGuideModifier: IterativePrimitiveViewModifier, Se
   var computeValue: @Sendable (ViewDimensions) -> Int
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -491,7 +491,7 @@ public struct DrawMetadataModifier: IterativePrimitiveViewModifier, Sendable, Eq
   package var metadata: DrawMetadata
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -518,7 +518,7 @@ package struct DrawEffectModifier: IterativePrimitiveViewModifier, Sendable, Equ
   package var effect: DrawEffect?
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -542,7 +542,7 @@ public struct SemanticMetadataModifier: IterativePrimitiveViewModifier, Sendable
   package var metadata: SemanticMetadata
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     if metadata == SemanticMetadata(accessibilityHidden: true) {
@@ -586,7 +586,7 @@ public struct EnvironmentWritingModifier<Value>: IterativePrimitiveViewModifier 
   package var value: Value
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveElementsWork(
@@ -596,7 +596,7 @@ public struct EnvironmentWritingModifier<Value>: IterativePrimitiveViewModifier 
   }
 
   package func dynamicPropertyContentPreparation<Base: View>(
-    content _: ModifierContentInputs<Base>,
+    content _: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveContext? {
     recordingScopedStyleWrite(keyPath, in: context.settingEnvironment(keyPath, to: value))
@@ -608,7 +608,7 @@ public struct EnvironmentTransformModifier<Value>: IterativePrimitiveViewModifie
   package var transform: (inout Value) -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let transformed =
@@ -618,7 +618,7 @@ public struct EnvironmentTransformModifier<Value>: IterativePrimitiveViewModifie
   }
 
   package func dynamicPropertyContentPreparation<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveContext? {
     let transformed = context.transformingEnvironment(keyPath) { value in

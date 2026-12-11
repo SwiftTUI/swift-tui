@@ -107,7 +107,7 @@ public struct AppearLifecycleModifier: IterativePrimitiveViewModifier {
   let action: () -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -143,7 +143,7 @@ public struct DisappearLifecycleModifier: IterativePrimitiveViewModifier {
   let action: () -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -181,7 +181,7 @@ public struct ChangeLifecycleModifier<Value: Equatable>: IterativePrimitiveViewM
   let action: (Value, Value) -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let intake = HandlerDescriptorIntake(
@@ -328,7 +328,7 @@ public struct TaskLifecycleModifier: IterativePrimitiveViewModifier {
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in

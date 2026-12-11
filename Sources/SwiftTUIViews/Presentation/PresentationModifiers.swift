@@ -16,7 +16,7 @@ public struct BuiltinPromptPresentationModifier<Actions: View, Message: View>:
   var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let dismissInvalidator = context.invalidationProxy?.invalidator
@@ -87,7 +87,7 @@ public struct BuiltinSheetPresentationModifier<SheetContent: View>: IterativePri
   var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let dismissInvalidator = context.invalidationProxy?.invalidator
@@ -157,7 +157,7 @@ package struct BuiltinItemPromptPresentationModifier<
   var onDismissStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let itemBinding = item
@@ -230,7 +230,7 @@ package struct BuiltinItemSheetPresentationModifier<
   var onDismissStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let itemBinding = item
@@ -291,7 +291,7 @@ package struct MenuStylePresentationModifier<MenuContent: View>: IterativePrimit
   var presentation: AnchoredSurfaceStylePresentation
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let dismissInvalidator = context.invalidationProxy?.invalidator
@@ -369,7 +369,7 @@ public struct BuiltinPaletteSheetPresentationModifier: IterativePrimitiveViewMod
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let dismissInvalidator = context.invalidationProxy?.invalidator

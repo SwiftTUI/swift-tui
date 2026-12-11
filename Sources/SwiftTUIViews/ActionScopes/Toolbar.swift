@@ -71,7 +71,7 @@ public struct ToolbarModifier: IterativePrimitiveViewModifier, Sendable {
   package init() {}
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let style = context.environmentValues.toolbarStyle

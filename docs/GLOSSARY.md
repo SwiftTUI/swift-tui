@@ -134,6 +134,12 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   storage, bindings, and imperative callbacks use it to find their owner.
   `ResolveContext` is a different value. It says where in the tree a resolve
   is.
+- **ModifierResolveInputs** — This package value is what a modifier resolves.
+  It holds the base view and the scope that the view was captured under. A
+  primitive modifier takes one. `ViewModifierContent`, the `content` argument
+  of `body(content:)`, wraps one. `ModifiedContent` stores a view and its
+  modifier. `PlaceholderContentView` is the stand-in that a closure-taking
+  modifier gives to its closure.
 - **ForEachIteration** — This model owns five coupled parts of collection
   iteration. They are entity scope, occurrence, explicit identity, authoring
   scope, and route attachment. These parts previously changed independently.
