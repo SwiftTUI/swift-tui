@@ -65,11 +65,7 @@ extension ViewGraph {
     package var environmentDriftByBoundary: [ViewNodeID: [String]]
 
     package var dirtyIdentities: Set<Identity> {
-      identities(for: Set(dirtyLedger.entriesByNodeID.keys))
-    }
-
-    package var scheduledIdentities: Set<Identity> {
-      identities(for: dirtyLedger.scheduledNodeIDs)
+      identities(for: dirtyLedger.nodeIDs)
     }
 
     private func identities(

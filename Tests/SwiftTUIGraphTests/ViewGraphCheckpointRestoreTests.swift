@@ -281,7 +281,7 @@ struct ViewGraphCheckpointRestoreTests {
       preservingCurrentStateMutations: true
     )
     #expect(
-      graph.debugTotalStateSnapshot().scheduledIdentities.contains(
+      graph.debugTotalStateSnapshot().dirtyIdentities.contains(
         siblingIdentity
       )
     )
@@ -291,7 +291,7 @@ struct ViewGraphCheckpointRestoreTests {
       preservingCurrentStateMutations: true
     )
     #expect(
-      graph.debugTotalStateSnapshot().scheduledIdentities.contains(
+      graph.debugTotalStateSnapshot().dirtyIdentities.contains(
         siblingIdentity
       )
     )
@@ -301,7 +301,7 @@ struct ViewGraphCheckpointRestoreTests {
       preservingCurrentStateMutations: true
     )
     #expect(
-      graph.debugTotalStateSnapshot().scheduledIdentities.contains(
+      graph.debugTotalStateSnapshot().dirtyIdentities.contains(
         siblingIdentity
       )
     )

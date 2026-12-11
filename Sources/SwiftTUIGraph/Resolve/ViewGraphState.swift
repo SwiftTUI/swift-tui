@@ -115,8 +115,8 @@ extension ViewGraph {
 
   package struct StateMutationOverlay {
     package var stateSlots: [StateMutationSlotKey: AnyStateSlot]
-    /// The dirty ledger's entries, by the lifetime of the node each names.
-    package var dirtyOwners: [NodeOwnerLifetimeID: DirtyLedger.Entry]
+    /// The dirty ledger's nodes, by the lifetime of each.
+    package var dirtyOwners: Set<NodeOwnerLifetimeID>
     package var stateMutationKeys: Set<GraphStateSlotKey>
     package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
 
@@ -161,10 +161,6 @@ package struct DirtyEvaluationPlanDiagnostics: Equatable, Sendable {
   // remapped + dropped == unmapped.
   package var remappedInvalidatedIdentityCount: Int
   package var droppedInvalidatedIdentityCount: Int
-  // Live invalidated nodes that the planner had to add to the scheduled nodes
-  // because an earlier write left them out. Zero since the dirty work has one
-  // ledger.
-  package var reconciledInvalidatedNodeCount: Int
   package var selectiveEvaluationDisabledReasons: [String]
 
   package init(
@@ -175,7 +171,6 @@ package struct DirtyEvaluationPlanDiagnostics: Equatable, Sendable {
     unmappedInvalidatedIdentitySample: [Identity] = [],
     remappedInvalidatedIdentityCount: Int = 0,
     droppedInvalidatedIdentityCount: Int = 0,
-    reconciledInvalidatedNodeCount: Int = 0,
     selectiveEvaluationDisabledReasons: [String] = []
   ) {
     self.result = result
@@ -185,7 +180,6 @@ package struct DirtyEvaluationPlanDiagnostics: Equatable, Sendable {
     self.unmappedInvalidatedIdentitySample = unmappedInvalidatedIdentitySample
     self.remappedInvalidatedIdentityCount = remappedInvalidatedIdentityCount
     self.droppedInvalidatedIdentityCount = droppedInvalidatedIdentityCount
-    self.reconciledInvalidatedNodeCount = reconciledInvalidatedNodeCount
     self.selectiveEvaluationDisabledReasons = selectiveEvaluationDisabledReasons
   }
 }

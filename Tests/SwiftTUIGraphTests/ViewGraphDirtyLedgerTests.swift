@@ -70,30 +70,19 @@ struct ViewGraphDirtyLedgerTests {
     #expect(tree.graph.hasScheduledEvaluationPath(to: island))
   }
 
-  @Test("an entry left to the root pass gives no scheduled evaluation path")
-  func entryLeftToTheRootPassGivesNoScheduledPath() {
-    let tree = DirtyLedgerTree()
-
-    tree.graph.denyReuseForRootPass([tree.branch])
-
-    #expect(tree.graph.nodeIfExists(for: tree.branch)?.isDirty == true)
-    #expect(!tree.graph.hasScheduledEvaluationPath(to: tree.leaf))
-  }
-
   // MARK: Checkpoints
 
-  @Test("a checkpoint round trip keeps an entry left to the root pass")
-  func checkpointRoundTripKeepsEntryLeftToTheRootPass() throws {
+  @Test("a checkpoint round trip keeps the scheduled nodes")
+  func checkpointRoundTripKeepsScheduledNodes() throws {
     let tree = DirtyLedgerTree()
-    tree.graph.denyReuseForRootPass([tree.leaf])
+    tree.graph.scheduleEvaluation(of: [tree.leaf])
     let before = tree.graph.debugTotalStateSnapshot()
     #expect(before.dirtyIdentities == [tree.leaf])
-    #expect(before.scheduledIdentities.isEmpty)
     let checkpoint = tree.graph.makeCheckpoint()
 
     tree.runFrame()
     #expect(!tree.graph.hasDirtyWork)
-    tree.graph.denyReuseForRootPass([tree.sibling])
+    tree.graph.scheduleEvaluation(of: [tree.sibling])
 
     tree.graph.restoreCheckpoint(checkpoint)
 
@@ -102,11 +91,11 @@ struct ViewGraphDirtyLedgerTests {
     #expect(try #require(tree.graph.nodeIfExists(for: tree.leaf)).isDirty)
   }
 
-  @Test("a state mutation overlay keeps an entry left to the root pass")
-  func stateMutationOverlayKeepsEntryLeftToTheRootPass() throws {
+  @Test("a state mutation overlay keeps the scheduled nodes")
+  func stateMutationOverlayKeepsScheduledNodes() throws {
     let tree = DirtyLedgerTree()
     let baseline = tree.graph.makeCheckpoint()
-    tree.graph.denyReuseForRootPass([tree.leaf])
+    tree.graph.scheduleEvaluation(of: [tree.leaf])
 
     let overlay = tree.graph.stateMutationOverlay(restorableInto: baseline)
     tree.graph.restoreCheckpoint(baseline)
@@ -116,7 +105,6 @@ struct ViewGraphDirtyLedgerTests {
 
     let restored = tree.graph.debugTotalStateSnapshot()
     #expect(restored.dirtyIdentities == [tree.leaf])
-    #expect(restored.scheduledIdentities.isEmpty)
     #expect(try #require(tree.graph.nodeIfExists(for: tree.leaf)).isDirty)
   }
 
@@ -136,13 +124,13 @@ struct ViewGraphDirtyLedgerTests {
 
   @Test("evaluation with no plan passed starts once at a scheduled root")
   func evaluationWithoutPlanStartsAtScheduledRoot() {
-    // The shape of a frame that must evaluate from the root: the invalidated
-    // nodes deny reuse, the root is scheduled, and the caller passes no plan.
+    // The shape of a frame that must evaluate from the root: the root is
+    // scheduled beside the invalidated nodes, and covers them.
     let tree = DirtyLedgerTree()
     let log = tree.recordEvaluations()
 
     tree.graph.beginFrame()
-    tree.graph.denyReuseForRootPass([tree.leaf, tree.sibling])
+    tree.graph.scheduleEvaluation(of: [tree.leaf, tree.sibling])
     tree.graph.scheduleEvaluation(of: [tree.root])
 
     #expect(tree.graph.evaluateDirtyNodes(using: nil))

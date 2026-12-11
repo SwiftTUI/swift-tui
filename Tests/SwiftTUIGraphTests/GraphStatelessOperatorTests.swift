@@ -148,7 +148,7 @@ struct GraphCheckpointStoreTests {
     rootEvaluation.evaluationRootIdentity = rootIdentity
 
     var dirtyState = ViewGraph.DirtyState()
-    dirtyState.dirtyLedger.record(root, as: .scheduled)
+    dirtyState.dirtyLedger.record(root)
 
     var taskDescriptors = ViewGraph.TaskDescriptorState()
     taskDescriptors.nextTaskDescriptorIdentityToken = 77
@@ -174,7 +174,7 @@ struct GraphCheckpointStoreTests {
     #expect(checkpoint.root === root)
     #expect(checkpoint.index.nodeIDByIdentity[rootIdentity] == rootID)
     #expect(checkpoint.rootEvaluation.evaluationRootIdentity == rootIdentity)
-    #expect(checkpoint.dirtyState.dirtyLedger.scheduledNodeIDs == [rootID])
+    #expect(checkpoint.dirtyState.dirtyLedger.nodeIDs == [rootID])
     #expect(checkpoint.taskDescriptors.nextTaskDescriptorIdentityToken == 77)
     #expect(checkpoint.frameCommit.currentFrameID == 42)
     // One node checkpoint is produced per live node.

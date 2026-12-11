@@ -225,10 +225,10 @@ struct FocusSyncSelectiveRerenderTests {
     #expect(publication.presentationPortalEscalated == false)
     #expect(publication.publicationMode == "all")
     #expect(publication.subtreeRootCount == 0)
-    // The three columns that depend on how the graph records dirty work.
-    #expect(publication.dirtyPlanResult == "nil_selective_evaluation_disabled")
-    #expect(publication.reconciledInvalidatedNodeCount == 0)
-    #expect(publication.presentationPortalRootPredicted == false)
+    // The plan has one target, the portal root. The sheet's emitter is below
+    // the invalidated identity, so it is below a scheduled node.
+    #expect(publication.dirtyPlanResult == "formed")
+    #expect(publication.presentationPortalRootPredicted == true)
 
     // The frame itself: the sheet stays up, and the sibling outside the
     // invalidation is served although the plan starts at the root.

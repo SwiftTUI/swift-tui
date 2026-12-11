@@ -86,7 +86,7 @@ struct StateSlotTests {
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
         stateSlots: [liveKey: AnyStateSlot(7), vanishedKey: AnyStateSlot(9)],
-        dirtyOwners: [:],
+        dirtyOwners: [],
         stateMutationKeys: [],
         stateMutationOwnerLifetimeIDsByKey: [:]
       )
@@ -205,13 +205,13 @@ struct StateSlotTests {
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
         stateSlots: [:],
-        dirtyOwners: [node.ownerLifetimeID: .scheduled],
+        dirtyOwners: [node.ownerLifetimeID],
         stateMutationKeys: [key],
         stateMutationOwnerLifetimeIDsByKey: [key: [node.ownerLifetimeID]]
       )
     )
 
-    #expect(graph.dirtyLedger.isScheduled(node.viewNodeID))
+    #expect(graph.dirtyLedger.contains(node.viewNodeID))
     #expect(graph.stateMutationKeys.contains(key))
     #expect(
       graph.stateMutationOwnerLifetimeIDsByKey[key]?.contains(node.ownerLifetimeID) == true

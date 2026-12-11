@@ -114,7 +114,6 @@ struct ViewGraphTests {
 
     graph.beginFrame()
     graph.scheduleEvaluation(of: [testIdentity("Root", "Leaf")])
-    graph.denyReuseForRootPass([testIdentity("Root", "Leaf")])
     let usedDirtyFrontier = graph.evaluateDirtyNodes()
 
     #expect(usedDirtyFrontier)
@@ -182,7 +181,6 @@ struct ViewGraphTests {
 
     graph.beginFrame()
     graph.scheduleEvaluation(of: [testIdentity("Root")])
-    graph.denyReuseForRootPass([testIdentity("Root")])
     let usedDirtyFrontier = graph.evaluateDirtyNodes()
 
     #expect(usedDirtyFrontier)
@@ -190,8 +188,8 @@ struct ViewGraphTests {
     #expect(rootNodeEvaluatorCalls == 1)
   }
 
-  @Test("unmapped invalidation falls back to root evaluation")
-  func unmappedInvalidationFallsBackToRootEvaluation() {
+  @Test("unmapped invalidation evaluates the root node that it maps to")
+  func unmappedInvalidationEvaluatesTheRootNodeThatItMapsTo() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     _ = graph.runFrame(
@@ -202,16 +200,21 @@ struct ViewGraphTests {
     )
 
     var rootEvaluations = 0
+    var rootNodeEvaluations = 0
     graph.setRootEvaluator(rootIdentity: rootIdentity) {
       rootEvaluations += 1
     }
+    graph.setEvaluator(for: rootIdentity) {
+      rootNodeEvaluations += 1
+    }
 
     graph.beginFrame()
-    graph.denyReuseForRootPass([testIdentity("Root", "RemovedAlias")])
+    graph.scheduleEvaluation(of: [testIdentity("Root", "RemovedAlias")])
 
     #expect(graph.hasDirtyWork)
-    #expect(graph.evaluateDirtyNodes() == false)
-    #expect(rootEvaluations == 1)
+    #expect(graph.evaluateDirtyNodes())
+    #expect(rootNodeEvaluations == 1)
+    #expect(rootEvaluations == 0)
 
     let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
@@ -398,8 +401,8 @@ struct ViewGraphTests {
     #expect(result.diagnostics.droppedInvalidatedIdentityCount == 0)
   }
 
-  @Test("a node left to the root pass adds no target beside the scheduled root")
-  func nodeLeftToTheRootPassAddsNoTargetBesideTheScheduledRoot() {
+  @Test("a scheduled node adds no target beside the scheduled root")
+  func scheduledNodeAddsNoTargetBesideTheScheduledRoot() {
     // The shape of a frame that must evaluate from the root. It once formed no
     // plan and escalated to the root evaluator
     // (`nil_invalidated_nodes_not_graph_local_dirty`).
@@ -415,8 +418,7 @@ struct ViewGraphTests {
     graph.setEvaluator(for: containerIdentity) {}
 
     graph.beginFrame()
-    graph.denyReuseForRootPass([containerIdentity])
-    graph.scheduleEvaluation(of: [rootIdentity])
+    graph.scheduleEvaluation(of: [containerIdentity, rootIdentity])
 
     let result = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: [containerIdentity]
@@ -795,41 +797,8 @@ struct ViewGraphTests {
     #expect(lifecycleCounter.count == 0)
   }
 
-  @Test(
-    "characterization: a mapped node left to the root pass falls back to root evaluation")
-  func mappedNodeLeftToTheRootPassFallsBackToRootEvaluation() {
-    let graph = ViewGraph()
-    let rootIdentity = testIdentity("Root")
-    let childIdentity = testIdentity("Root", "Child")
-    _ = graph.runFrame(
-      applying: ResolvedNode(
-        identity: rootIdentity,
-        kind: .root,
-        children: [
-          ResolvedNode(identity: childIdentity, kind: .view(.init("Child")))
-        ]
-      )
-    )
-
-    var rootEvaluations = 0
-    var childEvaluations = 0
-    graph.setRootEvaluator(rootIdentity: rootIdentity) {
-      rootEvaluations += 1
-    }
-    graph.setEvaluator(for: childIdentity) {
-      childEvaluations += 1
-    }
-
-    graph.beginFrame()
-    graph.denyReuseForRootPass([childIdentity])
-
-    #expect(graph.evaluateDirtyNodes() == false)
-    #expect(rootEvaluations == 1)
-    #expect(childEvaluations == 0)
-  }
-
-  @Test("disabled selective evaluation diagnostics keep invalidation samples")
-  func disabledSelectiveEvaluationDiagnosticsKeepInvalidationSamples() {
+  @Test("a plan for a frame that must evaluate from the root keeps the reasons and the samples")
+  func planForRootEvaluationKeepsReasonsAndInvalidationSamples() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     let childIdentity = testIdentity("Root", "Child")
@@ -845,7 +814,10 @@ struct ViewGraphTests {
       )
     )
 
-    let diagnostics = graph.disabledSelectiveEvaluationPlanDiagnostics(
+    graph.setEvaluator(for: rootIdentity) {}
+    graph.scheduleEvaluation(of: [rootIdentity, childIdentity, unknownIdentity])
+
+    let (plan, diagnostics) = graph.selectiveDirtyEvaluationPlanWithDiagnostics(
       invalidatedIdentities: [childIdentity, unknownIdentity],
       selectiveEvaluationDisabledReasons: [
         "pressed_changed",
@@ -853,8 +825,9 @@ struct ViewGraphTests {
       ]
     )
 
-    #expect(diagnostics.result == "nil_selective_evaluation_disabled")
-    #expect(diagnostics.frontierRootCount == 0)
+    #expect(plan?.frontierIdentities == [rootIdentity])
+    #expect(diagnostics.result == "formed")
+    #expect(diagnostics.frontierRootCount == 1)
     #expect(diagnostics.invalidatedIdentityCount == 2)
     #expect(diagnostics.unmappedInvalidatedIdentityCount == 1)
     #expect(diagnostics.unmappedInvalidatedIdentitySample == [unknownIdentity])
@@ -1167,7 +1140,7 @@ struct ViewGraphTests {
     }
 
     graph.beginFrame()
-    graph.denyReuseForRootPass([triggeringIdentity])
+    graph.scheduleEvaluation(of: [triggeringIdentity])
     graph.scheduleEvaluationForObservationChange(observedBy: triggeringIdentity)
     let usedDirtyFrontier = graph.evaluateDirtyNodes()
 
@@ -1242,7 +1215,7 @@ struct ViewGraphTests {
     }
 
     graph.beginFrame()
-    graph.denyReuseForRootPass([triggeringIdentity])
+    graph.scheduleEvaluation(of: [triggeringIdentity])
     graph.scheduleEvaluationForObservationChange(observedBy: triggeringIdentity)
     let usedDirtyFrontier = graph.evaluateDirtyNodes()
 

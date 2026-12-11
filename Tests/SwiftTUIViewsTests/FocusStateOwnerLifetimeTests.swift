@@ -219,7 +219,7 @@ import Testing
       #expect(binding.hasPendingRequest)
       invalidator.requests.removeAll()
       _ = graph.finalizeFrame(rootIdentity: ownerIdentity)
-      #expect(graph.dirtyLedger.scheduledNodeIDs.isEmpty)
+      #expect(graph.dirtyLedger.nodeIDs.isEmpty)
 
       #expect(
         !binding.applyRuntimeValue(
@@ -270,7 +270,7 @@ import Testing
       )
 
       #expect(invalidator.requests == [[ownerIdentity, registrationIdentity]])
-      #expect(graph.dirtyLedger.scheduledNodeIDs == [owner.viewNodeID])
+      #expect(graph.dirtyLedger.nodeIDs == [owner.viewNodeID])
     }
 
     private func resolve<Content: View>(

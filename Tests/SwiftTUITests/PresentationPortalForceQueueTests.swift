@@ -41,8 +41,7 @@ struct PresentationPortalForceQueueTests {
 
     #expect(outcome.frames.contains { $0.contains("Count 1") })
     let interactionRows = outcome.rows.filter { row in
-      (Int(row["invalidated"] ?? "") ?? 0) > 0
-        && row["runtime_dirty_plan_result"] == "formed"
+      (Int(row["invalidated"] ?? "") ?? 0) > 0 && isSelectiveRow(row)
     }
     #expect(!interactionRows.isEmpty)
     #expect(
@@ -85,17 +84,15 @@ struct PresentationPortalForceQueueTests {
     // committed row is therefore root-forced; the escalation flag is pinned
     // directly on the (focus-neutral) toast scenario instead.
     //
-    // A formed row may queue the portal root only through the PRE-PLAN
+    // A selective row may queue the portal root only through the PRE-PLAN
     // reconcile prediction (a queued-dirty emitter for a declared source —
     // the open sheet's follow-up frames); the unconditional install-queue
     // stays retired.
     #expect(outcome.frames.contains { $0.contains("SheetBodyMarker") })
-    let formedRows = outcome.rows.filter { row in
-      row["runtime_dirty_plan_result"] == "formed"
-    }
-    #expect(!formedRows.isEmpty)
+    let selectiveRows = outcome.rows.filter(isSelectiveRow)
+    #expect(!selectiveRows.isEmpty)
     #expect(
-      formedRows.allSatisfy { row in
+      selectiveRows.allSatisfy { row in
         row["runtime_publication_portal_root_queued"] == "0"
           || row["runtime_publication_portal_root_predicted"] == "1"
       }
@@ -145,7 +142,7 @@ struct PresentationPortalForceQueueTests {
     #expect(
       escalatedRows.allSatisfy { row in
         row["runtime_publication_portal_root_queued"] == "0"
-          && row["runtime_dirty_plan_result"] == "formed"
+          && isSelectiveRow(row)
       }
     )
     let predictedRows = outcome.rows.filter { row in
@@ -402,6 +399,13 @@ extension PresentationPortalForceQueueTests {
 private struct PortalForceQueueOutcome {
   var frames: [String]
   var rows: [[String: String]]
+}
+
+/// Whether the row's frame evaluated selectively. A frame that evaluates from
+/// the root forms a plan too, so the plan's result alone does not say it.
+private func isSelectiveRow(_ row: [String: String]) -> Bool {
+  row["runtime_dirty_plan_result"] == "formed"
+    && row["runtime_selective_evaluation_disabled_reasons"] == "-"
 }
 
 @MainActor

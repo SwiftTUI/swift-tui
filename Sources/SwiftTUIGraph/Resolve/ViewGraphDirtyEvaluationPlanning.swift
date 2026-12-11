@@ -1,6 +1,6 @@
 struct ViewGraphDirtyEvaluationPlanningInput {
   var hasRoot: Bool
-  /// The nodes that the dirty ledger holds as scheduled.
+  /// The nodes in the dirty ledger.
   var scheduledNodeIDs: Set<ViewNodeID>
   var nodesByNodeID: [ViewNodeID: ViewNode]
   var lifecycleEvaluationOwnersByNodeID: [ViewNodeID: ViewNodeID]

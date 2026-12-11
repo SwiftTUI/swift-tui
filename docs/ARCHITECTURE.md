@@ -969,7 +969,7 @@ uses honest isolation or `Synchronization` primitives.
 - **Cone** — the self, ancestor, and descendant region whose resolved output can
   change because of an invalidation or structural churn.
 - **Dirty ledger** — the one record of the nodes that a frame must evaluate
-  again (`DirtyLedger`). Frontier planning reads its scheduled entries.
+  again (`DirtyLedger`). Frontier planning reads it.
 - **Strand** — stored, listed, or published graph state that is no longer
   reachable through its ownership path, or that the path no longer retires.
 - **Island** — resolved content connected to its host through `evaluationHost`

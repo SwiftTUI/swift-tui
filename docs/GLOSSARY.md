@@ -60,12 +60,12 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   part in the composition of the final surface. `ResolvedNode.structuralEdgeRole`
   holds a value of this type. The type has one name.
 - **Dirty ledger** — `DirtyLedger` is the one record of the nodes that a frame
-  must evaluate again. `ViewGraph.DirtyState` holds it. `record(_:as:)` is the
-  only method that adds an entry, and it marks the node dirty in the same step.
-  An entry is either scheduled (`ViewGraph.scheduleEvaluation(of:)`), or left to
-  the pass that starts at the presentation portal root
-  (`ViewGraph.denyReuseForRootPass(_:)`). The planner reads the scheduled
-  entries. An ID with no live node gets no entry.
+  must evaluate again: the scheduled nodes. `ViewGraph.DirtyState` holds it.
+  `record(_:)` is the only method that adds a node, and it marks the node dirty
+  in the same step. `ViewGraph.scheduleEvaluation(of:)` records the nodes at a
+  set of identities. An ID with no live node is not recorded. The planner covers
+  every node in the ledger. On a frame that must evaluate from the root, the
+  presentation portal root is in the ledger too, and it covers the other nodes.
 - **Frontier** — The frontier is the set of the highest stitchable evaluator
   targets that cover all scheduled nodes. `DirtyEvaluationPlan`
   holds it as `frontierNodeIDs` and `frontierIdentities`. The word names these

@@ -430,11 +430,11 @@ struct DefaultRendererFrameHeadCoordinator {
     presentationPortalState.triggerObservations.reset()
     resolveContext.presentationTriggerObserver = presentationPortalState.triggerObservations
     viewGraph.beginFrame()
+    viewGraph.scheduleEvaluation(of: resolveInputs.invalidatedIdentities)
     if resolveInputs.usesSelectiveEvaluation {
-      viewGraph.scheduleEvaluation(of: resolveInputs.invalidatedIdentities)
       scheduleRetainedReuseSuppressionScope(resolveInputs.retainedReuseSuppressionScope)
     } else {
-      viewGraph.denyReuseForRootPass(resolveInputs.invalidatedIdentities)
+      viewGraph.noteExplicitInvalidation(of: resolveInputs.invalidatedIdentities)
     }
     resolveContext.viewGraph = viewGraph
     return resolveContext.observationBridge?.makeDraft(
@@ -730,42 +730,31 @@ struct DefaultRendererFrameHeadCoordinator {
       graphDraft.recordUnchangedDirtyEvaluation(diagnostics: diagnostics)
       resolveDuration = .zero
     } else {
-      let dirtyEvaluation:
-        (
-          plan: DirtyEvaluationPlan?,
-          diagnostics: DirtyEvaluationPlanDiagnostics?
-        )
       // Diagnostics are always attached so a publication-oracle violation
       // never arrives context-free (F92); the flag gates only the expensive
       // identity census input.
       let censusIdentities =
         RuntimeRegistrationPublicationDiagnosticsConfiguration.isEnabled
         ? resolveInputs.invalidatedIdentities : []
-      if canUseSelectiveEvaluation {
-        let evaluation = viewGraph.selectiveDirtyEvaluationPlanWithDiagnostics(
-          invalidatedIdentities: censusIdentities
-        )
-        dirtyEvaluation = (evaluation.plan, evaluation.diagnostics)
-      } else {
-        dirtyEvaluation = (
-          nil,
-          viewGraph.disabledSelectiveEvaluationPlanDiagnostics(
-            invalidatedIdentities: censusIdentities,
-            selectiveEvaluationDisabledReasons: resolveInputs
-              .diagnosticSelectiveEvaluationDisabledReasonNames
-          )
-        )
-      }
-      let dirtyEvaluationPlan = dirtyEvaluation.plan
+      let dirtyEvaluation = viewGraph.selectiveDirtyEvaluationPlanWithDiagnostics(
+        invalidatedIdentities: censusIdentities,
+        selectiveEvaluationDisabledReasons: resolveInputs
+          .diagnosticSelectiveEvaluationDisabledReasonNames
+      )
+      // A frame that evaluates from the root runs a plan too: its portal root
+      // is scheduled, so the plan has that one target. It publishes every
+      // registration, and its pass already reconciles the portal and composes
+      // every preference, so the checks below are for a selective frame only.
+      let selectivePlan = canUseSelectiveEvaluation ? dirtyEvaluation.plan : nil
       graphDraft.recordDirtyEvaluationPlan(
-        dirtyEvaluationPlan,
+        selectivePlan,
         diagnostics: dirtyEvaluation.diagnostics
       )
 
       (_, resolveDuration) = measurePhase(clock: clock) {
         withAnimationDraftSinks(animationDraft) {
           _ = viewGraph.evaluateDirtyNodes(
-            using: dirtyEvaluationPlan
+            using: dirtyEvaluation.plan
           )
           recomposeDeclaredChildren(graphDraft: graphDraft)
           // Portal reconcile escalation: a narrow plan cannot consume the
@@ -777,7 +766,7 @@ struct DefaultRendererFrameHeadCoordinator {
           // publication becomes root-rooted and routes onto the
           // fingerprint-delta commit body.
           var portalEscalated = false
-          if dirtyEvaluationPlan != nil,
+          if selectivePlan != nil,
             !portal.queuedRoot,
             presentationPortalRequiresReconcileEscalation(portal: portal)
           {
@@ -793,7 +782,7 @@ struct DefaultRendererFrameHeadCoordinator {
           // the narrow plan committed (drain the request); otherwise a
           // changed preference output beneath a served ancestor escalates
           // the frame to the root evaluator.
-          if dirtyEvaluationPlan != nil {
+          if selectivePlan != nil {
             if portalEscalated {
               _ = viewGraph.takePreferenceDeltaEscalation()
             } else {

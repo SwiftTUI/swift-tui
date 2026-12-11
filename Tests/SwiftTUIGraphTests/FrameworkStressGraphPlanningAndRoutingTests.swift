@@ -190,26 +190,16 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
 
   @Test("stress graph planning 013 one ledger write marks the node dirty and records it")
   func graphPlanning013OneLedgerWriteMarksTheNodeDirtyAndRecordsIt() {
-    let scheduled = planningNode(1, "Scheduled", evaluator: false)
-    let deferred = planningNode(2, "Deferred", evaluator: false)
-    scheduled.isDirty = false
-    deferred.isDirty = false
+    let node = planningNode(1, "Node", evaluator: false)
+    node.isDirty = false
     var ledger = DirtyLedger()
 
-    ledger.record(deferred, as: .deferredToRootPass)
-    ledger.record(scheduled, as: .deferredToRootPass)
-    ledger.record(scheduled, as: .scheduled)
-    ledger.record(scheduled, as: .deferredToRootPass)
+    ledger.record(node)
+    ledger.record(node)
 
-    #expect(scheduled.isDirty)
-    #expect(deferred.isDirty)
-    #expect(
-      ledger.entriesByNodeID == [
-        scheduled.viewNodeID: .scheduled,
-        deferred.viewNodeID: .deferredToRootPass,
-      ]
-    )
-    #expect(ledger.scheduledNodeIDs == [scheduled.viewNodeID])
+    #expect(node.isDirty)
+    #expect(ledger.nodeIDs == [node.viewNodeID])
+    #expect(ledger.contains(node.viewNodeID))
   }
 
   @Test("stress graph planning 014 a write for a node that left the graph is ignored")
@@ -218,7 +208,7 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
 
     graph.scheduleEvaluation(ofOwners: [live.ownerLifetimeID, retired.ownerLifetimeID])
 
-    #expect(graph.dirtyLedger.entriesByNodeID == [live.viewNodeID: .scheduled])
+    #expect(graph.dirtyLedger.nodeIDs == [live.viewNodeID])
     #expect(live.isDirty)
   }
 
@@ -230,13 +220,13 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
     graph.applyStateMutationOverlay(
       ViewGraph.StateMutationOverlay(
         stateSlots: [:],
-        dirtyOwners: [live.ownerLifetimeID: .scheduled, retired.ownerLifetimeID: .scheduled],
+        dirtyOwners: [live.ownerLifetimeID, retired.ownerLifetimeID],
         stateMutationKeys: [],
         stateMutationOwnerLifetimeIDsByKey: [:]
       )
     )
 
-    #expect(graph.dirtyLedger.entriesByNodeID == [live.viewNodeID: .scheduled])
+    #expect(graph.dirtyLedger.nodeIDs == [live.viewNodeID])
     #expect(graph.selectiveDirtyEvaluationPlan()?.frontierNodeIDs == [live.viewNodeID])
   }
 
