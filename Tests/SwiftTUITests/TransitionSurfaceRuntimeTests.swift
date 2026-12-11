@@ -463,7 +463,7 @@ struct TransitionSurfaceRuntimeTests {
         proposal: proposal, frameInstant: start.advanced(by: .milliseconds(milliseconds)))
       let key = try #require(
         controller.debugStateSnapshot().activeAnimationKeys.first {
-          $0.scope == .property(.opacity)
+          $0.scope == .treeSlot(.opacity)
         })
       let node = try #require(
         AnimationTreeQueries.findResolvedSubtree(in: frame.resolvedTree, identity: key.identity))
@@ -555,7 +555,7 @@ private final class TransitionProbe {
   var activeAnimationCount: Int { controller.activeAnimationCount }
 
   var opacityAnimationCount: Int {
-    controller.debugStateSnapshot().activeAnimationKeys.filter { $0.scope == .property(.opacity) }
+    controller.debugStateSnapshot().activeAnimationKeys.filter { $0.scope == .treeSlot(.opacity) }
       .count
   }
 

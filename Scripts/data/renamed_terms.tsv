@@ -33,3 +33,5 @@ ConcurrentRegistrationCarryTests	AnimationRegistrationCarryTests	type	internal	a
 Sources/SwiftTUIRuntime/Lifecycle/ConcurrentRegistrationCarry.swift	Sources/SwiftTUIRuntime/Lifecycle/AnimationRegistrationCarry.swift	file	internal	all	L2
 Tests/SwiftTUITests/ConcurrentRegistrationCarryTests.swift	Tests/SwiftTUITests/AnimationRegistrationCarryTests.swift	file	internal	all	L2
 viewport lifecycle carry	viewport row transfer	prose	doc	all	L2
+property	treeSlot	case	internal	manual	L7
+value	bodyData	case	internal	manual	L7

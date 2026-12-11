@@ -317,7 +317,7 @@ struct TransitionBodyRegistrationTests {
       // on the added button in both runs, and its own style change animates
       // under the transaction as any change would.)
       let opacityKeys = controller.debugStateSnapshot().activeAnimationKeys.filter {
-        $0.scope == .property(.opacity)
+        $0.scope == .treeSlot(.opacity)
       }
       #expect(opacityKeys.count == (animated ? 1 : 0))
       #expect(log.issues.isEmpty, "\(log.issues)")

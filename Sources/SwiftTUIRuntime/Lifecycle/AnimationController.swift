@@ -662,7 +662,7 @@ package final class AnimationController: Sendable {
       switch animation.kind {
       case .insertionOffset, .insertionScale, .matchedGeometry:
         true
-      case .property, .value:
+      case .treeSlot, .bodyData:
         false
       }
     }
@@ -682,7 +682,7 @@ package final class AnimationController: Sendable {
   /// stays offscreen. Layout must run even when the slot's wrapper was clipped.
   package var hasLayoutAffectingPropertyAnimation: Bool {
     activeAnimations.keys.contains { key in
-      guard case .property(let slot) = key.scope else { return false }
+      guard case .treeSlot(let slot) = key.scope else { return false }
       switch slot {
       case .padding, .offset, .position, .frameWidth, .frameHeight, .cellPlacement:
         return true
@@ -713,9 +713,9 @@ package final class AnimationController: Sendable {
   /// each sample covers, so no end value proves the samples stay empty.
   package var hasRevealingClipMaskAnimation: Bool {
     activeAnimations.contains { key, animation in
-      if case .property(.clipShapeData) = key.scope { return true }
-      guard key.scope == .property(.clipShapePaths),
-        case .property(_, let destination) = animation.kind
+      if case .treeSlot(.clipShapeData) = key.scope { return true }
+      guard key.scope == .treeSlot(.clipShapePaths),
+        case .treeSlot(_, let destination) = animation.kind
       else { return false }
       guard let mask = destination.unwrap(as: ClipMaskPaths.self) else { return true }
       return !mask.enclosesNoArea
@@ -752,7 +752,7 @@ package final class AnimationController: Sendable {
   /// value animations of the views it keeps drawing.
   package func valueAnimationSites(forIdentity identity: Identity) -> [AnimatableValueSite] {
     activeAnimations.keys.compactMap { key in
-      guard key.identity == identity, case .value(let ordinal) = key.scope else { return nil }
+      guard key.identity == identity, case .bodyData(let ordinal) = key.scope else { return nil }
       return AnimatableValueSite(identity: identity, ordinal: ordinal)
     }.sorted { $0.ordinal < $1.ordinal }
   }
@@ -761,7 +761,7 @@ package final class AnimationController: Sendable {
   /// by position, animating or not. Test hook.
   package func valueSites(forIdentity identity: Identity) -> [AnimatableValueSite] {
     valueSites.targets.keys.compactMap { key in
-      guard key.identity == identity, case .value(let ordinal) = key.scope else { return nil }
+      guard key.identity == identity, case .bodyData(let ordinal) = key.scope else { return nil }
       return AnimatableValueSite(identity: identity, ordinal: ordinal)
     }.sorted { $0.ordinal < $1.ordinal }
   }
@@ -784,12 +784,12 @@ package final class AnimationController: Sendable {
   }
 
   /// Number of in-tree (drawMetadata / layoutBehavior) animations
-  /// currently in flight.  Test hook.  Counts only ``.property``
+  /// currently in flight.  Test hook.  Counts only ``.treeSlot``
   /// scopes so the meaning matches the pre-Phase-4 contract — placed
   /// overlay scopes have their own counters above.
   package var activeAnimationCount: Int {
     activeAnimations.keys.lazy.filter {
-      if case .property = $0.scope { return true }
+      if case .treeSlot = $0.scope { return true }
       return false
     }.count
   }
@@ -969,7 +969,7 @@ package final class AnimationController: Sendable {
     var finishedBoxes = endRemovalValueAnimations(of: body)
     guard !activeAnimations.isEmpty, !body.ownedIdentities.isEmpty else { return finishedBoxes }
     for key in Array(activeAnimations.keys) where body.ownedIdentities.contains(key.identity) {
-      guard case .property = key.scope, let entry = activeAnimations.removeValue(forKey: key)
+      guard case .treeSlot = key.scope, let entry = activeAnimations.removeValue(forKey: key)
       else { continue }
       slotVelocitySamplers.removeValue(forKey: key)
       finishedBoxes.insert(entry.animationBox)
@@ -1010,7 +1010,7 @@ package final class AnimationController: Sendable {
     endRemovalValueAnimations(of: body)
     guard !activeAnimations.isEmpty, !body.ownedIdentities.isEmpty else { return }
     for key in Array(activeAnimations.keys) where body.ownedIdentities.contains(key.identity) {
-      guard case .property = key.scope else { continue }
+      guard case .treeSlot = key.scope else { continue }
       if frame.snapshots[key.identity] != nil {
         activeAnimations[key]?.ownerViewNodeID = frame.nodeIDs[key.identity]
         activeAnimations[key]?.resolvedIdentity = key.identity
@@ -1087,7 +1087,7 @@ package final class AnimationController: Sendable {
     }
     guard
       activeAnimations.values.allSatisfy({ animation in
-        if case .property = animation.kind {
+        if case .treeSlot = animation.kind {
           return true
         }
         return false
@@ -1123,7 +1123,7 @@ package final class AnimationController: Sendable {
     var hasPendingWork = false
 
     for (key, animation) in activeAnimations {
-      guard case .property = animation.kind else {
+      guard case .treeSlot = animation.kind else {
         preconditionFailure("Pre-frame-head off-screen tick only supports property animations.")
       }
       switch advancePropertyAnimationStep(
@@ -1368,7 +1368,7 @@ package final class AnimationController: Sendable {
     if !transitionsByNodeID.isEmpty || !previousTransitionsByNodeID.isEmpty
       || !pendingTransitionsByNodeID.isEmpty || !removingNodes.isEmpty
       || activeAnimations.keys.contains(where: { key in
-        if case .property = key.scope {
+        if case .treeSlot = key.scope {
           return false
         }
         return true
@@ -2825,7 +2825,7 @@ package final class AnimationController: Sendable {
         let origin = sink.phaseData[key],
         origin.wrapsSameType(as: target),
         origin != target,
-        case .value(let ordinal) = key.scope,
+        case .bodyData(let ordinal) = key.scope,
         let holder = holders.holderIndex(ofSiteAt: key.identity),
         let rootIndex = insertionByRoot[holder]
       else { continue }
@@ -3009,7 +3009,7 @@ package final class AnimationController: Sendable {
       }
       retainBatch(batchID)
       activeAnimations[key] = ActiveAnimation(
-        kind: .property(
+        kind: .treeSlot(
           from: effectiveFrom,
           to: AnyAnimatable(target)
         ),
@@ -3319,7 +3319,7 @@ package final class AnimationController: Sendable {
       if key.isValue {
         return bodyValueSites[key] != nil
       }
-      guard case .property(let slot) = key.scope, bodyIdentities.contains(key.identity) else {
+      guard case .treeSlot(let slot) = key.scope, bodyIdentities.contains(key.identity) else {
         return false
       }
       if styledContentIdentities.contains(key.identity) {
@@ -4040,7 +4040,7 @@ package final class AnimationController: Sendable {
 
       retainBatch(batchID)
       activeAnimations[key] = ActiveAnimation(
-        kind: .property(from: effectiveFrom, to: current),
+        kind: .treeSlot(from: effectiveFrom, to: current),
         animationBox: box,
         ownerViewNodeID: viewNodeID,
         startTime: timestamp,
@@ -4069,10 +4069,10 @@ package final class AnimationController: Sendable {
   /// then changed as well, and the slot change that follows retargets it.
   private func refreshShapeDataDestination(at key: AnimationKey, with current: AnyAnimatable) {
     guard let existing = activeAnimations[key],
-      case .property(let from, let to) = existing.kind,
+      case .treeSlot(let from, let to) = existing.kind,
       to == current
     else { return }
-    activeAnimations[key]?.kind = .property(from: from, to: current)
+    activeAnimations[key]?.kind = .treeSlot(from: from, to: current)
   }
 
   /// What an animation that interrupts `existing` takes over from it: the
@@ -4203,7 +4203,7 @@ package final class AnimationController: Sendable {
     // redraws through its owner's invalidation instead.
     var unusedRedrawIdentities: Set<Identity> = []
     for (key, animation) in activeAnimations {
-      guard case .value(let from, let to) = animation.kind else { continue }
+      guard case .bodyData(let from, let to) = animation.kind else { continue }
       sampledAnimation = true
       if !removalOwnedKeys.contains(key) {
         owners.insert(valueSites.ownerNodeIDs[key].flatMap(currentIdentity) ?? key.identity)
@@ -4468,7 +4468,7 @@ package final class AnimationController: Sendable {
     }
     retainBatch(batchID)
     activeAnimations[key] = ActiveAnimation(
-      kind: .value(from: origin, to: target),
+      kind: .bodyData(from: origin, to: target),
       animationBox: box,
       startTime: timestamp,
       customState: state,
@@ -4637,7 +4637,7 @@ package final class AnimationController: Sendable {
     var logicallyCompletedBatches: [AnimationBatchID] = []
     var redraw: Set<Identity> = []
     for key in targets.keys {
-      guard let entry = activeAnimations[key], case .property(let from, let to) = entry.kind else {
+      guard let entry = activeAnimations[key], case .treeSlot(let from, let to) = entry.kind else {
         continue
       }
       switch advancePropertyAnimationStep(
@@ -4675,13 +4675,13 @@ package final class AnimationController: Sendable {
     var opacities: [Identity: Double] = [:]
     var offsets: [Identity: PlacedAnimationOverlayOffset] = [:]
     for (key, sample) in samples {
-      if key.scope == .property(.opacity) {
+      if key.scope == .treeSlot(.opacity) {
         if let value = sample.unwrap(as: Double.self),
           value != targets[key]?.unwrap(as: Double.self)
         {
           opacities[key.identity] = value
         }
-      } else if key.scope == .property(.offset) {
+      } else if key.scope == .treeSlot(.offset) {
         if let child = offsetChildren[key.identity],
           let sample = sample.unwrap(as: AnimatablePair<Int, Int>.self),
           let target = targets[key]?.unwrap(as: AnimatablePair<Int, Int>.self), sample != target
@@ -4691,13 +4691,13 @@ package final class AnimationController: Sendable {
             dx: SaturatingConversion.subtracting(sample.first, target.first),
             dy: SaturatingConversion.subtracting(sample.second, target.second))
         }
-      } else if key.scope == .property(.cellPlacement) {
+      } else if key.scope == .treeSlot(.cellPlacement) {
         if let value = sample.unwrap(as: CellPlacementValue.self), let prior = value.previous {
           placements[key.identity] = .init(
             previousFrame: prior, currentFrame: value.current,
             progress: value.animatableData)
         }
-      } else if key.scope == .property(.textRoll) {
+      } else if key.scope == .treeSlot(.textRoll) {
         rolls[key.identity] = sample.unwrap(as: TextRollValue.self)
       } else if let tint = AnimationPropertyValueApplication.unwrapShapeStyle(sample),
         tint != baselineTints[key.identity]
@@ -4862,7 +4862,7 @@ package final class AnimationController: Sendable {
     // not double-evaluate stateful CustomAnimation curves here.
     for (key, animation) in activeAnimations {
       switch animation.kind {
-      case .property(let from, let to):
+      case .treeSlot(let from, let to):
         if let owner = removalBodyOwners[key.identity] {
           let slot = AnimationPropertyValueApplication.propertySlot(for: key)
           switch advancePropertyAnimationStep(
@@ -4959,7 +4959,7 @@ package final class AnimationController: Sendable {
         }
         redrawIdentities.insert(key.identity)
 
-      case .value:
+      case .bodyData:
         // The frame head sampled this curve before resolve
         // (``beginValueSiteFrame(at:)``), and the owner's body has run with
         // the sample. Nothing is written here and nothing is evaluated a
@@ -5263,7 +5263,7 @@ package final class AnimationController: Sendable {
     _ animation: ActiveAnimation,
     at timestamp: MonotonicInstant
   ) -> (value: AnyAnimatable, state: AnimationState)? {
-    guard case .property(let from, let to) = animation.kind else {
+    guard case .treeSlot(let from, let to) = animation.kind else {
       return nil
     }
     guard let anim = registeredAnimations[animation.animationBox] else {

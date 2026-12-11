@@ -367,7 +367,7 @@ struct BodyRootConditionalTransitionTests {
   private func opacityInsertions(
     in snapshot: AnimationController.DebugStateSnapshot
   ) -> [AnimationKey] {
-    snapshot.activeAnimationKeys.filter { $0.scope == .property(.opacity) }
+    snapshot.activeAnimationKeys.filter { $0.scope == .treeSlot(.opacity) }
   }
 
   @Test("the issue's example plays a removal and an insertion on each switch", arguments: [1, 2])

@@ -89,15 +89,17 @@ extension AnimatableSlot {
 
 /// Keyed identifier for a single active animation.  Carries the view
 /// ``Identity`` plus a ``Scope`` discriminator that selects between
-/// the per-property slot path, the placed-level insertion offset
-/// path, and the placed-level matched-geometry path.  Every (identity,
+/// the tree-slot path, the placed-level insertion paths, the placed-level
+/// matched-geometry path, and the body-data path.  Every (identity,
 /// scope) pairing can be in flight independently.
 package struct AnimationKey: Hashable, Sendable {
   /// Discriminates the per-key payload that lives on ``ActiveAnimation``
-  /// and selects which apply path consumes it.
+  /// and selects which apply path consumes it. The cases have the names of
+  /// the cases of ``AnimationKind``.
   package enum Scope: Hashable, Sendable {
-    /// A property animation against a specific ``AnimatableSlot``.
-    case property(AnimatableSlot)
+    /// One ``AnimatableSlot`` of the node. Each sample is written to that
+    /// slot of the resolved tree.
+    case treeSlot(AnimatableSlot)
     /// A transition-driven insertion offset animation (placed level).
     case insertionOffset
     /// A transition-driven insertion scale animation (placed level).
@@ -108,7 +110,7 @@ package struct AnimationKey: Hashable, Sendable {
     /// `Animatable`, by the site's position at the identity
     /// (`AnimatableValueSite.ordinal`). The sample is not written to any
     /// tree: the site's body is evaluated with it.
-    case value(ordinal: Int)
+    case bodyData(ordinal: Int)
   }
 
   package var identity: Identity
@@ -119,24 +121,24 @@ package struct AnimationKey: Hashable, Sendable {
     self.scope = scope
   }
 
-  /// Convenience initializer for the property scope, preserving the
+  /// Convenience initializer for the tree-slot scope, preserving the
   /// pre-Phase-4 call shape `AnimationKey(identity:slot:)` at every
   /// historic call site.
   package init(identity: Identity, slot: AnimatableSlot) {
     self.identity = identity
-    self.scope = .property(slot)
+    self.scope = .treeSlot(slot)
   }
 
   /// The key of the value animation of `site`.
   package init(site: AnimatableValueSite) {
     identity = site.identity
-    scope = .value(ordinal: site.ordinal)
+    scope = .bodyData(ordinal: site.ordinal)
   }
 
   /// Whether the key names the value animation of an `Animatable` view or
   /// modifier.
   package var isValue: Bool {
-    if case .value = scope { return true }
+    if case .bodyData = scope { return true }
     return false
   }
 }

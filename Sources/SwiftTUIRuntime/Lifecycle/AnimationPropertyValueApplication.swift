@@ -2,14 +2,14 @@
 import SwiftTUIViews
 
 package enum AnimationPropertyValueApplication {
-  /// Extracts the ``AnimatableSlot`` from a property-scoped key.
+  /// Extracts the ``AnimatableSlot`` from a key of the tree-slot scope.
   ///
-  /// Traps when called on a non-property scope. Callers must filter to
-  /// property-scoped animation kinds before asking for the slot.
+  /// Traps when called on another scope. Callers must filter to
+  /// tree-slot animation kinds before asking for the slot.
   package static func propertySlot(for key: AnimationKey) -> AnimatableSlot {
-    guard case .property(let slot) = key.scope else {
+    guard case .treeSlot(let slot) = key.scope else {
       preconditionFailure(
-        "propertySlot(for:) called on non-property key scope=\(key.scope)"
+        "propertySlot(for:) called on a key that is not tree-slot: scope=\(key.scope)"
       )
     }
     return slot

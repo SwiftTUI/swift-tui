@@ -155,7 +155,7 @@ struct KeyframeAnimatorRuntimeTests {
     var sawOffsetAnimation = false
     try await harness.wait(until: {
       let keys = controller.debugStateSnapshot().activeAnimationKeys
-      if keys.contains(where: { $0.scope == .property(.offset) }) {
+      if keys.contains(where: { $0.scope == .treeSlot(.offset) }) {
         sawOffsetAnimation = true
       }
       return probe.values.last == 10

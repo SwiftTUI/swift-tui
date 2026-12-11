@@ -13,10 +13,10 @@ package import SwiftTUIViews
 /// how the animation is sampled and how its output is applied to the
 /// resolved/placed tree.
 package enum AnimationKind: Sendable {
-  /// A property animation on a specific ``AnimatableSlot``.  The
-  /// `from`/`to` values are interpolated and written back through
-  /// `AnimationPropertyValueApplication`.
-  case property(from: AnyAnimatable, to: AnyAnimatable)
+  /// An animation of one ``AnimatableSlot`` of the resolved tree.  The
+  /// `from`/`to` values are interpolated and each sample is written to
+  /// the slot through `AnimationPropertyValueApplication`.
+  case treeSlot(from: AnyAnimatable, to: AnyAnimatable)
   /// A transition-driven insertion offset animation applied at
   /// placed level (cannot route through the slot path because it
   /// operates on intrinsic-layout leaves).  The `from` modifiers hold
@@ -40,15 +40,15 @@ package enum AnimationKind: Sendable {
   /// `Animatable` (boxed in an `AnimatableDataBox`). The frame head samples
   /// it once a frame and invalidates the owner, whose body then evaluates
   /// with the sample. Nothing is written to the resolved or the placed tree.
-  case value(from: AnyAnimatable, to: AnyAnimatable)
+  case bodyData(from: AnyAnimatable, to: AnyAnimatable)
 }
 
 extension AnimationKind {
   /// The two ends of a kind that interpolates one value between them: a
-  /// property slot or the data of an `Animatable` view or modifier.
+  /// tree slot or the data of an `Animatable` view or modifier.
   package var endpoints: (from: AnyAnimatable, to: AnyAnimatable)? {
     switch self {
-    case .property(let from, let to), .value(let from, let to):
+    case .treeSlot(let from, let to), .bodyData(let from, let to):
       (from, to)
     case .insertionOffset, .insertionScale, .matchedGeometry:
       nil

@@ -86,7 +86,7 @@ extension AnimationController {
   /// to `Animatable` (`AnimatableValueSite`).
   ///
   /// The animations themselves are entries of the active-animation map with
-  /// a `.value` key, so they are swept, superseded and counted like every
+  /// a `.bodyData` key, so they are swept, superseded and counted like every
   /// other animation. This struct holds what an animation does not: the
   /// target each site last resolved with, which is where the next change
   /// starts from, and the sample each animation in flight presents on the

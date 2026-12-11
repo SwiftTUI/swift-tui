@@ -1291,7 +1291,7 @@ struct OffscreenFrameElisionRuntimeTests {
       // silently stop covering the interesting boundary.
       let activeScopes = controller.debugStateSnapshot().activeAnimationKeys.map(\.scope)
       #expect(
-        activeScopes.contains(.property(.frameHeight)),
+        activeScopes.contains(.treeSlot(.frameHeight)),
         "the active animation must be the frameHeight layout slot; scopes=\(activeScopes)"
       )
 
@@ -2005,7 +2005,7 @@ private struct OffscreenLayoutAnimatedProbe: View {
         // layoutBehavior whose height is captured into AnimatableSlot
         // `.frameHeight`. Animating `boxHeight` therefore drives a
         // layout-affecting property animation through applyInterpolations'
-        // `.property` path.
+        // `.treeSlot` path.
         Text("grow")
           .frame(width: 10, height: boxHeight)
       }
@@ -2298,7 +2298,7 @@ extension OffscreenFrameElisionRuntimeTests {
       let controller = runLoop.renderer.internalAnimationController
       #expect(
         controller.debugStateSnapshot().activeAnimationKeys.contains {
-          $0.scope == .property(.offset)
+          $0.scope == .treeSlot(.offset)
         })
       #expect(!Self.surfaceContains("arrival", terminal))
       let elided = runLoop.renderer.elidedFrameCount

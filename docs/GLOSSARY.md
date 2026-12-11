@@ -105,6 +105,14 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   `AnimationController` while a frame was in flight. The frame's publish
   restores the controller from the draft, and the carry applies those
   registrations again. It is animation-only.
+- **Tree-slot animation, body-data animation** — Two of the kinds of
+  `AnimationKind`, and the scopes of `AnimationKey.Scope` with the same names.
+  A `.treeSlot` animation interpolates one `AnimatableSlot` of a node, and
+  each sample is written to that slot of the resolved tree. A `.bodyData`
+  animation interpolates the `animatableData` of a view or a view modifier
+  that conforms to `Animatable`: the frame head samples it, and the owner's
+  body runs again with the sample. It writes to no tree. Prose that says
+  "property animation" means the first, and "value animation" the second.
 - **Hostless content state** — `HostlessContentState` holds the persistent
   state slots of captured content while no host shows that content, for
   example a label that a style omits. The declaring container owns it. Its

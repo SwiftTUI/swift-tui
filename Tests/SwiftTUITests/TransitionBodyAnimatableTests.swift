@@ -410,11 +410,11 @@ struct TransitionBodyAnimatableTests {
       }
       try Self.expectLinearInsertion(inserted, in: probe, propertyAnimations: 1)
       for frameKeys in keys.prefix(25) {
-        #expect(Self.count(.value, in: frameKeys) == 1, "\(frameKeys.map(\.scope))")
-        #expect(Self.count(.property(.opacity), in: frameKeys) == 1, "\(frameKeys.map(\.scope))")
+        #expect(Self.count(.bodyData, in: frameKeys) == 1, "\(frameKeys.map(\.scope))")
+        #expect(Self.count(.treeSlot(.opacity), in: frameKeys) == 1, "\(frameKeys.map(\.scope))")
         #expect(frameKeys.count == 2, "\(frameKeys.map(\.scope))")
       }
-      #expect(keys.allSatisfy { Self.count(.property(.padding), in: $0) == 0 })
+      #expect(keys.allSatisfy { Self.count(.treeSlot(.padding), in: $0) == 0 })
       #expect(keys.last?.isEmpty == true)
 
       // Removal: the same, toward the `didDisappear` body.
@@ -433,11 +433,11 @@ struct TransitionBodyAnimatableTests {
         #expect(abs(value - (1 - Double(frame.milliseconds) / 800)) < 1e-9)
       }
       for frameKeys in keys.prefix(25) {
-        #expect(Self.count(.value, in: frameKeys) == 1, "\(frameKeys.map(\.scope))")
-        #expect(Self.count(.property(.opacity), in: frameKeys) == 1, "\(frameKeys.map(\.scope))")
+        #expect(Self.count(.bodyData, in: frameKeys) == 1, "\(frameKeys.map(\.scope))")
+        #expect(Self.count(.treeSlot(.opacity), in: frameKeys) == 1, "\(frameKeys.map(\.scope))")
         #expect(frameKeys.count == 2, "\(frameKeys.map(\.scope))")
       }
-      #expect(keys.allSatisfy { Self.count(.property(.padding), in: $0) == 0 })
+      #expect(keys.allSatisfy { Self.count(.treeSlot(.padding), in: $0) == 0 })
       #expect(keys.last?.isEmpty == true)
       #expect(probe.log.completions == 2)
     }
@@ -2075,16 +2075,16 @@ struct TransitionBodyAnimatableTests {
 
   /// What `count(_:in:)` counts.
   private enum KeyKind: Equatable {
-    case value
-    case property(AnimatableSlot)
+    case bodyData
+    case treeSlot(AnimatableSlot)
   }
 
   /// The number of animations of one kind among `keys`.
   private static func count(_ kind: KeyKind, in keys: Set<AnimationKey>) -> Int {
     keys.filter { key in
       switch (kind, key.scope) {
-      case (.value, .value): true
-      case (.property(let slot), .property(let other)): slot == other
+      case (.bodyData, .bodyData): true
+      case (.treeSlot(let slot), .treeSlot(let other)): slot == other
       default: false
       }
     }.count
