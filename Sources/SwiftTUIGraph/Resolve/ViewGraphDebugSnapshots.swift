@@ -16,7 +16,6 @@ extension ViewGraph {
     package var nodeIDsByStructuralPath: [StructuralPath: Set<ViewNodeID>]
     package var entityRoutingTable: EntityRoutingTable
     package var lifetimeAnchors: LifetimeAnchorIndex
-    package var nextViewNodeIDRawValue: UInt64
     package var flattenedAuthoredOwnerNodeIDByIdentity: [Identity: ViewNodeID]
     package var effectRegistrationOwnerNodeIDs: Set<ViewNodeID>
     package var rootEvaluator: Bool

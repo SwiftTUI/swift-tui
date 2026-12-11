@@ -995,7 +995,7 @@ struct ViewGraphTests {
     #expect(graph.dependencies(for: childIdentity) == nil)
   }
 
-  @Test("state writes route to the current reader lifetime after raw node ID reuse")
+  @Test("state writes route to the current reader after a rollback")
   func stateReaderLifetimeAfterRollback() {
     let graph = ViewGraph()
     graph.beginFrame()
@@ -1017,7 +1017,7 @@ struct ViewGraphTests {
     #expect(discarded.isDirty)
     graph.restoreCheckpoint(baseline)
     let current = captureReader(of: 1)
-    #expect(current.viewNodeID == discarded.viewNodeID)
+    #expect(current.viewNodeID != discarded.viewNodeID)
     #expect(current.ownerLifetimeID != discarded.ownerLifetimeID)
 
     owner.setStateSlot(ordinal: 0, value: 2)

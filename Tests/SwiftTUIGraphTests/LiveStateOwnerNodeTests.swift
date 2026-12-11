@@ -3,8 +3,7 @@ import Testing
 @testable import SwiftTUIGraph
 
 // Callback-facing state ownership is exact-lifetime keyed. Authored Identity
-// is deliberately absent: a later node at the same path is a distinct owner,
-// even if raw node allocation also repeats after checkpoint rollback.
+// is deliberately absent: a later node at the same path is a distinct owner.
 @MainActor
 @Suite("ViewGraph state-owner lifetimes")
 struct LiveStateOwnerNodeTests {

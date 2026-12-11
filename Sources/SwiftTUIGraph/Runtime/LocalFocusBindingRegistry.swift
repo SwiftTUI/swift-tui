@@ -27,10 +27,9 @@ package enum FocusBindingKeySuffix: Hashable, Sendable, CustomStringConvertible 
   }
 }
 
-/// Stable focus-storage registration identity. A raw `ViewNodeID` can be
-/// rewound by checkpoint rollback, so focus bindings use the same graph +
-/// owner-lifetime address as State storage. Local/navigator bindings stay
-/// owner-less and carry their identity entirely in the suffix.
+/// Stable focus-storage registration identity. Focus bindings use the same
+/// graph + owner-lifetime address as State storage. Local/navigator bindings
+/// stay owner-less and carry their identity entirely in the suffix.
 package struct FocusBindingKey: Hashable, Sendable, CustomStringConvertible {
   package var owner: StateOwnerHandle?
   package var suffix: FocusBindingKeySuffix

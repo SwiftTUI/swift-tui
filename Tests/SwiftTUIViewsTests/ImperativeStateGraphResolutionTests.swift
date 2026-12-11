@@ -304,8 +304,8 @@ struct ImperativeStateGraphResolutionTests {
     #expect(graph.nodeForOwnerLifetimeID(leaf.ownerLifetimeID) == nil)
   }
 
-  @Test("a remembered binding never crosses a checkpoint node-ID ABA successor")
-  func rememberedBindingDoesNotCrossCheckpointNodeIDABA() throws {
+  @Test("a remembered binding never crosses into a node that follows a restore")
+  func rememberedBindingDoesNotCrossCheckpointRestore() throws {
     let captured = CapturedSnapshot()
     let probe = BodyNeverReadsFlagProbe(captured: captured)
     let graph = ViewGraph()
@@ -347,8 +347,8 @@ struct ImperativeStateGraphResolutionTests {
     )
     let successor = try #require(graph.node(at: successorIdentity))
     #expect(
-      successor.viewNodeID == candidateNodeID,
-      "checkpoint restore must reproduce the raw ViewNodeID ABA premise"
+      successor.viewNodeID != candidateNodeID,
+      "a checkpoint restore must not issue the discarded candidate's node ID again"
     )
 
     withImperativeStateOwnerScope(snapshot) {
@@ -357,13 +357,13 @@ struct ImperativeStateGraphResolutionTests {
 
     #expect(
       successor.stateSlotStorage(ordinal: Self.flagOrdinal) == nil,
-      "a retired candidate binding crossed into a different node lifetime reusing its raw ID"
+      "a retired candidate binding crossed into a different node lifetime"
     )
     #expect(withImperativeStateOwnerScope(snapshot) { probe.flagReader()() } == true)
   }
 
-  @Test("a remembered binding rejects raw-ID ABA even at the same authored identity")
-  func rememberedBindingRejectsSameIdentityCheckpointABA() throws {
+  @Test("a remembered binding rejects the node that follows a restore at the same identity")
+  func rememberedBindingRejectsSameIdentityAfterRestore() throws {
     let captured = CapturedSnapshot()
     let probe = BodyNeverReadsFlagProbe(captured: captured)
     let graph = ViewGraph()
@@ -398,7 +398,7 @@ struct ImperativeStateGraphResolutionTests {
     graph.restoreCheckpoint(baseline)
     applyOwner()
     let replacement = try #require(graph.node(at: ownerIdentity))
-    #expect(replacement.viewNodeID == retiredID)
+    #expect(replacement.viewNodeID != retiredID)
 
     withImperativeStateOwnerScope(snapshot) {
       probe.flagWriter()(true)

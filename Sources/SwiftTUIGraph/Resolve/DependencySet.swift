@@ -4,12 +4,9 @@
 /// `StateSlotIdentifier` is the smaller key: it names a slot only within its
 /// owning node. `StateOwnerHandle` names an owner and no slot.
 package struct GraphStateSlotKey: Hashable, Sendable {
-  /// The immutable lifetime of the node that owns the slot.
-  ///
-  /// `ViewNodeID` is intentionally not part of this address: graph checkpoint
-  /// rollback rewinds the raw-node allocator, so a later unrelated node can
-  /// reuse the same raw ID. Owner-lifetime IDs are issued by the graph's
-  /// non-checkpointed monotonic sequencer and therefore stay ABA-safe.
+  /// The immutable lifetime of the node that owns the slot. The graph issues
+  /// it once and a checkpoint restore does not take it back, so a key that
+  /// outlives its owner never addresses the slot of another node.
   package var owner: NodeOwnerLifetimeID
   package var slot: StateSlotIdentifier
 
@@ -54,8 +51,8 @@ package struct StateGraphScopeID: Hashable, Sendable {
 
 /// Graph-local, immutable lifetime identity for one authored state owner.
 ///
-/// The value is meaningful only together with its graph scope. Unlike
-/// `ViewNodeID`, its allocator is never checkpointed or rewound.
+/// The value is meaningful only together with its graph scope. Its allocator
+/// is never checkpointed or rewound.
 package struct NodeOwnerLifetimeID: Hashable, Comparable, Sendable, CustomStringConvertible {
   package let rawValue: UInt64
 

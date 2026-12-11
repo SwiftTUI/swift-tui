@@ -129,9 +129,10 @@ struct ViewGraphCheckpointTotalityTests {
     // `debugReachabilityContextBuildCount` and
     // `debugSignatureCacheEvictionFlushCount` diagnostics, whose monotonic
     // observation counts are deliberately not graph state and are not rewound
-    // by restore — plus the immutable `stateGraphScopeID` and
-    // `nextNodeOwnerLifetimeRawValue`, which form the lifetime-addressing
-    // domain and must never rewind — plus `nextAnimationInputMutationToken`,
+    // by restore — plus the immutable `stateGraphScopeID`,
+    // `nextViewNodeIDRawValue` and `nextNodeOwnerLifetimeRawValue`, which form
+    // the lifetime-addressing domain and must never rewind, so that no ID is
+    // issued twice — plus `nextAnimationInputMutationToken`,
     // the ABA-safe monotonic allocator whose current content token is
     // checkpointed in frame commit state — plus `nextFrameID`, the monotonic
     // frame-ID allocator of the same shape: `currentFrameID` is checkpointed
@@ -169,7 +170,7 @@ struct ViewGraphCheckpointTotalityTests {
         == groupPropertyNames.union([
           "root", "nodeCheckpointImageStore", "detachedHostedRootsRecordedThisFrame",
           "frameRuntimeIssues",
-          "stateGraphScopeID", "nextNodeOwnerLifetimeRawValue",
+          "stateGraphScopeID", "nextViewNodeIDRawValue", "nextNodeOwnerLifetimeRawValue",
           "nextAnimationInputMutationToken",
           "nextFrameID",
           "debugReachabilityContextBuildCount",

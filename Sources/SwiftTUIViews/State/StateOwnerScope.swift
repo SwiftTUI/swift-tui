@@ -37,8 +37,7 @@ package struct StateOwnerScope {
   weak var viewNode: SwiftTUICore.ViewNode?
   var ownerNodeID: SwiftTUICore.ViewNodeID?
   /// Stable graph + authored-owner lifetime address for stateful property
-  /// wrappers. Unlike `ownerNodeID`, this never rewinds through checkpoint
-  /// rollback and never follows authored identity into a new entity lifetime.
+  /// wrappers. It never follows authored identity into a new entity lifetime.
   var stateOwnerHandle: StateOwnerHandle?
   var stateGraphScope: StateGraphScopeID?
   var defaultFocusOrdinalTracker: DefaultFocusOrdinalTracker = .init()

@@ -120,8 +120,8 @@ struct EntityRoutedOwnerPreparationTests {
     #expect(graph.nodeForEntityIdentity(EntityIdentity("missing")) == nil)
   }
 
-  @Test("checkpoint restore clears co-resident membership and stale ABA routes")
-  func checkpointRestoreIsABASafe() {
+  @Test("checkpoint restore clears co-resident membership and stale routes")
+  func checkpointRestoreClearsStaleRoutes() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("CoResidentCheckpoint")
     _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
@@ -148,17 +148,16 @@ struct EntityRoutedOwnerPreparationTests {
       identity: sharedIdentity,
       entityIdentity: successorEntity
     )
-    // Graph checkpoints restore the allocator by value, so this may reuse the
-    // raw node ID. The entity route must nevertheless describe only the
-    // restored generation, never the discarded candidate.
-    #expect(successor.viewNodeID == firstNodeID)
+    // The entity route describes only the restored generation, never the
+    // discarded candidate, and the candidate's ID is not issued again.
+    #expect(successor.viewNodeID != firstNodeID)
+    #expect(graph.nodeForViewNodeID(firstNodeID) == nil)
     #expect(successor.ownerLifetimeID != firstOwnerLifetimeID)
     #expect(graph.nodeForEntityIdentity(firstEntity) == nil)
     #expect(graph.nodeForEntityIdentity(successorEntity) === successor)
     #expect(graph.nodeForOwnerLifetimeID(successor.ownerLifetimeID) === successor)
 
-    // A late teardown of the discarded candidate has the same raw node ID,
-    // but cannot remove the current token-index occupant.
+    // A late teardown of the discarded candidate removes nothing.
     graph.removeSubtree(rootedAt: first)
     #expect(graph.nodeForViewNodeID(successor.viewNodeID) === successor)
     #expect(graph.nodeForOwnerLifetimeID(successor.ownerLifetimeID) === successor)

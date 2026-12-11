@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct MemoReadOwnerLifetimeTests {
-  @Test("recycled raw node IDs cannot restore discarded state read currency")
+  @Test("a later node cannot restore discarded state read currency")
   func discardedOwner() {
     let graph = ViewGraph()
     graph.beginFrame()
@@ -17,7 +17,7 @@ struct MemoReadOwnerLifetimeTests {
     #expect(reader.hasCurrentMemoReadCertificates)
     graph.restoreCheckpoint(checkpoint)
     let replacement = graph.prepareDynamicPropertyUpdate(identity: identity)
-    #expect(replacement.viewNodeID == owner.viewNodeID)
+    #expect(replacement.viewNodeID != owner.viewNodeID)
     #expect(replacement.ownerLifetimeID != owner.ownerLifetimeID)
     _ = replacement.stateSlot(ordinal: 0, seed: 7)
     #expect(!reader.hasCurrentMemoReadCertificates)

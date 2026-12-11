@@ -94,8 +94,8 @@ import Testing
       #expect(tracker.storage.entries.isEmpty)
     }
 
-    @Test("recycled raw node IDs never inherit a discarded body's history")
-    func recycledOwner() {
+    @Test("a later node never inherits a discarded body's history")
+    func laterOwnerStartsWithNoHistory() {
       let graph = ViewGraph()
       graph.beginFrame()
       let checkpoint = graph.makeCheckpoint()
@@ -108,7 +108,7 @@ import Testing
       tracker.note(.observation, owner: old.ownerLifetimeID)
       graph.restoreCheckpoint(checkpoint)
       let new = graph.prepareDynamicPropertyUpdate(identity: identity)
-      #expect(new.viewNodeID == old.viewNodeID)
+      #expect(new.viewNodeID != old.viewNodeID)
       #expect(new.ownerLifetimeID != old.ownerLifetimeID)
       tracker.beginOwner(new.ownerLifetimeID, initial: true)
       let replacement = tracker.makeScope(type: Body.self, kind: .view, node: new)

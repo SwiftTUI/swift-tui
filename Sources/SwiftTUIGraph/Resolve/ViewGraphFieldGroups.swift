@@ -26,7 +26,6 @@ extension ViewGraph {
     package var nodeIDsByStructuralPath: [StructuralPath: Set<ViewNodeID>] = [:]
     package var entityRoutingTable: EntityRoutingTable = .init()
     package var lifetimeAnchors: LifetimeAnchorIndex = .init()
-    package var nextViewNodeIDRawValue: UInt64 = 0
     // Authored evaluation-owner nodes whose identity index entry a single-child
     // flattening absorber claimed: `normalizeResolvedElements(count == 1)`
     // lets a wrapper commit a snapshot whose root identity is its only

@@ -240,9 +240,14 @@ package final class ViewGraph {
     set { frameCommit.hotReloadTypeAliases = newValue }
   }
 
-  /// Graph-local monotonic owner-lifetime allocator. Deliberately outside
-  /// `GraphIndex`: checkpoint restore may rewind raw `ViewNodeID` allocation,
-  /// but can never make a distinct owner reuse a lifetime token.
+  /// Monotonic allocator for node IDs. Deliberately not checkpointed:
+  /// restoring an older graph state restores that state's nodes with the IDs
+  /// they have, while the allocator continues forward. The ID of a discarded
+  /// node is therefore never issued again, and an ID that outlives its node
+  /// finds no node rather than another one.
+  private var nextViewNodeIDRawValue: UInt64 = 0
+
+  /// Monotonic allocator for owner lifetimes, of the same shape.
   private var nextNodeOwnerLifetimeRawValue: UInt64 = 0
 
   /// Monotonic allocator for graph animation-input tokens. Deliberately not
@@ -257,6 +262,12 @@ package final class ViewGraph {
   /// ID of a discarded frame is therefore never issued again, and a stamp
   /// that a discarded frame left behind cannot match a later frame.
   private var nextFrameID: UInt64 = 0
+
+  func issueViewNodeID() -> ViewNodeID {
+    precondition(nextViewNodeIDRawValue < .max, "ViewNodeID exhausted")
+    nextViewNodeIDRawValue += 1
+    return ViewNodeID(rawValue: nextViewNodeIDRawValue)
+  }
 
   func issueNodeOwnerLifetimeID() -> NodeOwnerLifetimeID {
     precondition(nextNodeOwnerLifetimeRawValue < .max, "NodeOwnerLifetimeID exhausted")
@@ -296,11 +307,6 @@ package final class ViewGraph {
     get { index.lifetimeAnchors }
     set { index.lifetimeAnchors = newValue }
     _modify { yield &index.lifetimeAnchors }
-  }
-  var nextViewNodeIDRawValue: UInt64 {
-    get { index.nextViewNodeIDRawValue }
-    set { index.nextViewNodeIDRawValue = newValue }
-    _modify { yield &index.nextViewNodeIDRawValue }
   }
   var flattenedAuthoredOwnerNodeIDByIdentity: [Identity: ViewNodeID] {
     get { index.flattenedAuthoredOwnerNodeIDByIdentity }
@@ -891,7 +897,6 @@ package final class ViewGraph {
       nodeIDsByStructuralPath: nodeIDsByStructuralPath,
       entityRoutingTable: entityRoutingTable,
       lifetimeAnchors: lifetimeAnchors,
-      nextViewNodeIDRawValue: nextViewNodeIDRawValue,
       flattenedAuthoredOwnerNodeIDByIdentity: flattenedAuthoredOwnerNodeIDByIdentity,
       effectRegistrationOwnerNodeIDs: effectRegistrationOwnerNodeIDs,
       rootEvaluator: rootEvaluator != nil,
