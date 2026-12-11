@@ -188,7 +188,7 @@ public\s+struct\s+Rasterizer\b
 public\s+struct\s+ResolvedNode\b
 public\s+struct\s+SemanticExtractor\b
 public\s+enum\s+SemanticRole\b
-public\s+struct\s+SnapshotRenderer\b
+public\s+struct\s+ArtifactTextPrinter\b
 EOF
 
 if ! rg -U -n -P --quiet -- 'public init\s*\(\s*get: @escaping @MainActor @Sendable \(\) -> Value,\s*set: @escaping @MainActor @Sendable \(Value\) -> Void' \

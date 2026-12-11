@@ -33,16 +33,17 @@ struct CanonicalDrawSnapshotTests {
       foregroundStyle: .color(.red)
     )
     #expect(
-      throws: SnapshotRenderer.CanonicalDrawError.unsupportedValue("canvas or foreignSurface")
+      throws: ArtifactTextPrinter.CanonicalDrawError.unsupportedValue("canvas or foreignSurface")
     ) {
-      try SnapshotRenderer().canonicalDrawTree(tree([.group(bounds: bounds, children: [command])]))
+      try ArtifactTextPrinter().canonicalDrawTree(
+        tree([.group(bounds: bounds, children: [command])]))
     }
   }
 
   @Test("TileStyle snapshots keep glyph-only rows and preserve explicit cell colors")
   func tileStyleCells() throws {
     func snapshot(_ pattern: TileStyle.Pattern) throws -> String {
-      try SnapshotRenderer().canonicalDrawTree(
+      try ArtifactTextPrinter().canonicalDrawTree(
         tree([
           .fill(
             bounds: bounds, geometry: .rectangle, insetAmount: 0,
@@ -68,7 +69,7 @@ struct CanonicalDrawSnapshotTests {
     second.viewNodeID = .init(rawValue: 99)
     second.environmentSnapshot.debugSignature = "second allocation"
     second.environmentSnapshot.values = ["debug-only": "two"]
-    let printer = SnapshotRenderer()
+    let printer = ArtifactTextPrinter()
     #expect(try printer.canonicalDrawTree(first) == printer.canonicalDrawTree(second))
     #expect(Rasterizer().rasterize(first) == Rasterizer().rasterize(second))
     #expect(try printer.canonicalDrawDifference(first, second) == "canonical draw v1: equal")
@@ -76,7 +77,7 @@ struct CanonicalDrawSnapshotTests {
 
   @Test("paint and child order, clipping, post-paint and effects remain distinct")
   func orderedComposition() throws {
-    let printer = SnapshotRenderer()
+    let printer = ArtifactTextPrinter()
     let first = tree([fill(.red), fill(.blue)])
     let reversed = tree([fill(.blue), fill(.red)])
     #expect(try printer.canonicalDrawTree(first) != printer.canonicalDrawTree(reversed))
@@ -99,7 +100,7 @@ struct CanonicalDrawSnapshotTests {
 
   @Test("gradient colors, opacity and full text lines are retained")
   func nonAbbreviatedValues() throws {
-    let printer = SnapshotRenderer()
+    let printer = ArtifactTextPrinter()
     func gradient(_ color: Color) -> DrawNode {
       tree([
         .fill(
@@ -129,7 +130,7 @@ struct CanonicalDrawSnapshotTests {
 
   @Test("mesh gradients in commands and styles serialize structurally")
   func meshGradientValues() throws {
-    let printer = SnapshotRenderer()
+    let printer = ArtifactTextPrinter()
     func mesh(corner: Color = .yellow, x: Float = 1) -> MeshGradient {
       MeshGradient(
         width: 2, height: 2,
@@ -155,7 +156,7 @@ struct CanonicalDrawSnapshotTests {
 
   @Test("overlapping image order, bytes, identity and opacity remain distinct")
   func images() throws {
-    let printer = SnapshotRenderer()
+    let printer = ArtifactTextPrinter()
     func image(_ name: String, _ bytes: [UInt8], opacity: Double = 1) -> DrawCommand {
       var payload = ImagePayload(source: .data(bytes))
       payload.opacity = opacity
@@ -176,7 +177,7 @@ struct CanonicalDrawSnapshotTests {
   func diagnosticComparison() throws {
     let expected = tree([fill(.red)])
     let actual = tree([fill(.blue)])
-    let printer = SnapshotRenderer()
+    let printer = ArtifactTextPrinter()
     let difference = try printer.canonicalDrawDifference(expected, actual)
     #expect(Rasterizer().rasterize(expected) != Rasterizer().rasterize(actual))
     #expect(difference.contains("root.paint[0]"))

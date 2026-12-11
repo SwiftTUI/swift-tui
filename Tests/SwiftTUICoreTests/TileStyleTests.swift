@@ -152,7 +152,7 @@ func tileStyleCellPattern() {
 
 @Test("Tile snapshots identify each overridden channel by coordinate")
 func tileStyleCellSnapshot() {
-  let printer = SnapshotRenderer()
+  let printer = ArtifactTextPrinter()
   let fg = Color.white.hexString(format: .rrggbbaa)
   let red = Color.red.hexString(format: .rrggbbaa)
   let blue = Color.blue.hexString(format: .rrggbbaa)

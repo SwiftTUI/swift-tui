@@ -67,6 +67,10 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   stay suspended while the tail runs, and it can be discarded when the frame
   does not commit. Both asynchronous strategies use `checkpointed`: the one
   that can cancel a queued tail and the one that cannot.
+- **Artifact text printer** — `ArtifactTextPrinter` prints frame artifacts
+  (the resolved, measured, placed and draw trees, the semantic snapshot, the
+  raster surface) as readable text for fixtures and diagnostics. It renders
+  nothing. The renderer is `DefaultRenderer`.
 - **Completed-frame policy** — `CompletedFramePolicy` says what the renderer
   does with a frame whose tail completed while a newer render intent was
   already waiting. `orderedCommitOnly` commits it. `dropCompletedVisualOnly`

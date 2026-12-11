@@ -389,7 +389,7 @@ These migration-era APIs are no longer public:
 - Render-pipeline implementation IR — `Resolver`, `ResolvedNode`,
   `MeasuredNode`, `PlacedNode`, `DrawNode`, `FrameArtifacts`, `CommitEffects`,
   `CommitEffectsBuilder`, `LayoutEngine`, `SemanticExtractor`, `DrawExtractor`,
-  `Rasterizer`, `SnapshotRenderer`, and `FrameDropEligibility`. The public
+  `Rasterizer`, `ArtifactTextPrinter`, and `FrameDropEligibility`. The public
   one-shot renderer result is `RenderSnapshot`. Public diagnostics use
   `FrameDropBlocker` for completed-frame drop blocker vocabulary.
 

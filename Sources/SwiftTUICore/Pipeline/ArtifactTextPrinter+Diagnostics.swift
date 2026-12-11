@@ -1,4 +1,4 @@
-extension SnapshotRenderer {
+extension ArtifactTextPrinter {
   public func frameDiagnostics(_ diagnostics: FrameDiagnostics) -> String {
     var lines: [String] = []
     lines.append("proposal=\(describe(diagnostics.input.proposal))")

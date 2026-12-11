@@ -856,8 +856,8 @@ struct RasterizerTests {
     #expect(recorder.layers.last?.order == 1)
   }
 
-  @Test("snapshot renderer includes presentation layer descriptions")
-  func snapshotRendererIncludesPresentationLayerDescriptions() {
+  @Test("artifact text printer includes presentation layer descriptions")
+  func artifactTextPrinterIncludesPresentationLayerDescriptions() {
     let rasterizer = Rasterizer()
     let bounds = CellRect(origin: .zero, size: .init(width: 1, height: 1))
     let imageIdentity = testIdentity("snapshot-image")
@@ -873,7 +873,7 @@ struct RasterizerTests {
       ]
     )
 
-    let snapshot = SnapshotRenderer().rasterSurface(rasterizer.rasterize(draw))
+    let snapshot = ArtifactTextPrinter().rasterSurface(rasterizer.rasterize(draw))
 
     #expect(snapshot.contains("layers=#0 image[@(0,0) 1x1 id="))
     #expect(snapshot.contains("snapshot-image"))

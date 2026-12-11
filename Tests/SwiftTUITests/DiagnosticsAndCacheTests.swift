@@ -1099,8 +1099,8 @@ struct DiagnosticsAndCacheTests {
     #expect(!childRecord.unrelatedSubtreeAffected)
   }
 
-  @Test("snapshot renderer exposes resolved, placed, semantic, draw, and raster layers")
-  func snapshotRendererExposesArchitectureLayers() {
+  @Test("artifact text printer exposes resolved, placed, semantic, draw, and raster layers")
+  func artifactTextPrinterExposesArchitectureLayers() {
     let root = VStack(alignment: .leading, spacing: 1) {
       Text("Hi")
       Text("Go").focusable()
@@ -1112,7 +1112,7 @@ struct DiagnosticsAndCacheTests {
         invalidatedIdentities: [testIdentity("Root", "VStack[1]")]
       )
     )
-    let snapshot = SnapshotRenderer().frameArtifacts(artifacts)
+    let snapshot = ArtifactTextPrinter().frameArtifacts(artifacts)
 
     #expect(snapshot.contains("[Resolved]"))
     #expect(snapshot.contains("Root kind=view(VStack) layout=stack(vertical,1,leading)"))
@@ -1133,8 +1133,8 @@ struct DiagnosticsAndCacheTests {
     #expect(snapshot.contains("firstCustomLayoutFallback=nil"))
   }
 
-  @Test("snapshot renderer formats scheduled wake causes and invalidations")
-  func snapshotRendererFormatsScheduledFrames() {
+  @Test("artifact text printer formats scheduled wake causes and invalidations")
+  func artifactTextPrinterFormatsScheduledFrames() {
     let frame = ScheduledFrame(
       causes: [.invalidation, .signal, .deadline],
       invalidatedIdentities: [testIdentity("Root"), testIdentity("Root", "Button")],
@@ -1144,7 +1144,7 @@ struct DiagnosticsAndCacheTests {
       nextDeadline: nil
     )
 
-    let snapshot = SnapshotRenderer().scheduledFrame(frame)
+    let snapshot = ArtifactTextPrinter().scheduledFrame(frame)
 
     #expect(snapshot.contains("causes=deadline,invalidation,signal"))
     #expect(snapshot.contains("invalidatedIdentities=Root,Root/Button"))

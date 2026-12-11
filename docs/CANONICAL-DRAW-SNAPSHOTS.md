@@ -1,6 +1,6 @@
 # Canonical draw diagnostics, version 1
 
-`SnapshotRenderer.canonicalDrawTree` extends the existing tree printer with a
+`ArtifactTextPrinter.canonicalDrawTree` extends the existing tree printer with a
 lossless structural value record for supported draw payloads. Its companion
 `canonicalDrawDifference` reports changed line numbers and before/after text.
 These are package diagnostic APIs; normal draw traversal and rasterization do

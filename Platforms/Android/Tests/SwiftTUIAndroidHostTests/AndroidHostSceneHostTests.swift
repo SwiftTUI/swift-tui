@@ -454,7 +454,7 @@
       initial.semantics.interactionRegions.first { region in
         region.identity.path.contains("TabItem[1]")
       },
-      "expected Counter tab interaction region; semantics:\n\(SnapshotRenderer().semanticSnapshot(initial.semantics))"
+      "expected Counter tab interaction region; semantics:\n\(ArtifactTextPrinter().semanticSnapshot(initial.semantics))"
     )
     let tapCell = CellPoint(
       x: counterRegion.rect.origin.x + max(0, counterRegion.rect.size.width / 2),

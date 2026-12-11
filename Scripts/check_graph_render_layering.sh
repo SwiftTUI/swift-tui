@@ -57,7 +57,7 @@ deny_types=(
   LayoutEngine
   Rasterizer
   RasterizationResult
-  SnapshotRenderer
+  ArtifactTextPrinter
   FocusTracker
   FrameArtifacts
   LayoutPassContext
