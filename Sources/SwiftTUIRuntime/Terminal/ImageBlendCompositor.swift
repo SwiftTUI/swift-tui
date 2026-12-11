@@ -254,7 +254,7 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
 
   private let repository: ImageAssetRepository
   private let cachePolicy: ImageBlendCompositorCachePolicy
-  private let storage: OSAllocatedUnfairLock<Storage>
+  private let storage: PlatformLock<Storage>
   private let memoryMetricToken: MemoryMetricRegistry.Token
 
   @_spi(Host) @_spi(Runners) public convenience init() {
@@ -271,7 +271,7 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
     repository: ImageAssetRepository,
     cachePolicy: ImageBlendCompositorCachePolicy = .default
   ) {
-    let storage = OSAllocatedUnfairLock(uncheckedState: Storage())
+    let storage = PlatformLock(uncheckedState: Storage())
     self.repository = repository
     self.cachePolicy = cachePolicy
     self.storage = storage

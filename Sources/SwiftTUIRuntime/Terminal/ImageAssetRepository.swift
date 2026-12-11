@@ -185,7 +185,7 @@ final class ImageAssetRepository: Sendable {
   private let resolutionPolicy: ImageAssetCachePolicy
   private let decodedPolicy: ImageAssetCachePolicy
   let contents: ImageContentRepository
-  private let storage = OSAllocatedUnfairLock(uncheckedState: Storage())
+  private let storage = PlatformLock(uncheckedState: Storage())
 
   init(
     resolutionCachePolicy: ImageAssetCachePolicy = .resolutionDefault,

@@ -147,3 +147,10 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **ForEachIteration** — This model owns five coupled parts of collection
   iteration. They are entity scope, occurrence, explicit identity, authoring
   scope, and route attachment. These parts previously changed independently.
+
+## Support types
+
+- **PlatformLock** — This package class is a lock around one state value. It
+  wraps the standard library `Mutex`, so the same code builds on Apple
+  platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's
+  `os` module.

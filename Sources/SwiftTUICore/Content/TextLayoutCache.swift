@@ -106,7 +106,7 @@ package final class TextLayoutCache: Sendable {
   }()
 
   private let capacity: Int
-  private let storage = OSAllocatedUnfairLock(uncheckedState: Storage())
+  private let storage = PlatformLock(uncheckedState: Storage())
 
   package init(capacity: Int = 256) {
     self.capacity = max(1, capacity)

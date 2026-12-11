@@ -55,7 +55,7 @@ extension TerminalCellTextRenderer {
       var cursor: Int = 0
     }
 
-    private let storage = OSAllocatedUnfairLock<Storage>(uncheckedState: .init())
+    private let storage = PlatformLock<Storage>(uncheckedState: .init())
 
     func lookup(for color: Color) -> Int? {
       storage.withLock { storage in
