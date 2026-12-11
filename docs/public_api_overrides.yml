@@ -173,7 +173,7 @@ classifications:
     - SwiftTUIRuntime.InputEvent
     - SwiftTUIRuntime.InputReader
     - SwiftTUIRuntime.InputReading
-    - SwiftTUIRuntime.KeyHandlingResult
+    - SwiftTUIRuntime.AppKeyHandlerResult
     - SwiftTUIRuntime.KeyParser
     - SwiftTUIRuntime.MouseButton
     - SwiftTUIRuntime.MouseEvent
@@ -781,7 +781,7 @@ classifications:
     - SwiftTUIGraph.DynamicPropertyInvalidationLease
     - SwiftTUIGraph.DynamicPropertyUpdateResult
     - SwiftTUIGraph.ThreadSafeInvalidating
-    - SwiftTUIGraph.KeyEvent
+    - SwiftTUIGraph.Key
     - SwiftTUIGraph.KeyPress
     - SwiftTUIGraph.KeyPressResult
     - SwiftTUIPrimitives.LabColor

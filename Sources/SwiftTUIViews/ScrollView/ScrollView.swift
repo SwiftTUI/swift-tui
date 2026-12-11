@@ -124,7 +124,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
             guard keyPress.modifiers.isEmpty else {
               return false
             }
-            let event = keyPress.key
+            let key = keyPress.key
             // Home can reset its own binding even before geometry is published.
             if keyPress.key == .home, let liveScrollPositionRegistry,
               liveScrollPositionRegistry.scrollTo(
@@ -159,7 +159,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
 
             let current = binding.wrappedValue
             var next = current
-            guard applyScrollKey(event, to: &next, targetAxis: targetAxis) else {
+            guard applyScrollKey(key, to: &next, targetAxis: targetAxis) else {
               return false
             }
             // Clamp against the route's live geometry: without this the

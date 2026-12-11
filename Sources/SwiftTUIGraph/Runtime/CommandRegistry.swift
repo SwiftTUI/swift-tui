@@ -1,4 +1,4 @@
-/// A `(KeyEvent, EventModifiers)` pair used as a command-registration
+/// A `Key` and `EventModifiers` pair used as a command-registration
 /// lookup key in `CommandRegistry`.
 ///
 /// Distinct from the public `KeyPress` input-event type in
@@ -8,10 +8,10 @@
 /// `KeyPress` → `KeyBinding` at the dispatch boundary, so consolidation
 /// would destroy the intentional role separation.
 package struct KeyBinding: Equatable, Hashable, Sendable {
-  package var key: KeyEvent
+  package var key: Key
   package var modifiers: EventModifiers
 
-  package init(key: KeyEvent, modifiers: EventModifiers) {
+  package init(key: Key, modifiers: EventModifiers) {
     self.key = key
     self.modifiers = modifiers
   }
@@ -21,7 +21,7 @@ package struct KeyBinding: Equatable, Hashable, Sendable {
   /// text editing, so bare F-key commands are safe; every other key stays
   /// framework-reserved when unmodified (typing, arrow navigation, Tab,
   /// Enter, Escape).
-  package static func allowsModifierlessCommands(for key: KeyEvent) -> Bool {
+  package static func allowsModifierlessCommands(for key: Key) -> Bool {
     if case .functionKey = key {
       return true
     }

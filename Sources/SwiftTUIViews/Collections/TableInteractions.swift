@@ -168,7 +168,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
 
   /// Multiple selection: the arrows move the keyboard cursor without changing
   /// membership, and Space or Return toggles the row under it.
-  private func handleMultipleSelectionKey(_ key: KeyEvent) -> Bool {
+  private func handleMultipleSelectionKey(_ key: Key) -> Bool {
     switch key {
     case .space, .return:
       guard let index = activeRowIndex, rowIsEnabled(index), let tag = rows[index].tag else {
@@ -211,7 +211,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   }
 
   /// Single selection: the arrows step the selection itself and reveal it.
-  private func handleSingleSelectionKey(_ key: KeyEvent) -> Bool {
+  private func handleSingleSelectionKey(_ key: Key) -> Bool {
     let delta: Int
     switch key {
     case .arrowUp:

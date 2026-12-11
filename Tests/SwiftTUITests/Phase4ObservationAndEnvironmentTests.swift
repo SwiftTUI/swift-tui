@@ -1939,7 +1939,7 @@ private final class Phase4ScriptedInputReader: InputReading {
     scriptedEvents = events
   }
 
-  convenience init(events: [KeyEvent]) {
+  convenience init(events: [Key]) {
     self.init(events: events.map { KeyPress($0) })
   }
 

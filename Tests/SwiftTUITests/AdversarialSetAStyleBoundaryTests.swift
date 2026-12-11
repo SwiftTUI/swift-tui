@@ -566,7 +566,7 @@ private struct StyleBoundaryStepper: StepperStyle {
 private struct StyleBoundaryPicker: PickerStyle {
   enum Mode: Sendable { case jump, rows, labelOnly }
   let mode: Mode
-  func selectionDelta(for event: KeyEvent) -> Int? {
+  func selectionDelta(for event: Key) -> Int? {
     mode == .jump && event == .character("j") ? 2 : nil
   }
   func makeBody(configuration: PickerStyleConfiguration) -> some View {

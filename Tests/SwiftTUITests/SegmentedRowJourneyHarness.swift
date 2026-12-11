@@ -70,7 +70,7 @@ struct SegmentedRowJourneyStep: Sendable {
   let events: @Sendable (SegmentedRowRecordingHost) -> [InputEvent]
 
   /// One key press per event.
-  static func keys(_ keys: [KeyEvent]) -> Self {
+  static func keys(_ keys: [Key]) -> Self {
     Self { _ in keys.map { .key(KeyPress($0)) } }
   }
 

@@ -48,7 +48,7 @@ struct AdversarialSetDElisionControlTests {
       try #require(loop.renderer.elidedFrameCount > elided)
       #expect(surface.presentCount == presented)
       #expect(focus.currentFocusIdentity == identity)
-      @MainActor func key(_ key: KeyEvent) throws {
+      @MainActor func key(_ key: Key) throws {
         #expect(loop.withRuntimeRegistrationScope { loop.handleKeyPress(.init(key)) } == nil)
         try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       }

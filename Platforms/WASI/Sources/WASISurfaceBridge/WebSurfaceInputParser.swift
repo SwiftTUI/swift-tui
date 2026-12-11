@@ -308,11 +308,11 @@ package struct WebSurfaceInputParser {
     }
 
     guard components.count == 3,
-      let key = keyEvent(named: components[1])
+      let namedKey = key(named: components[1])
     else {
       return nil
     }
-    return .key(KeyPress(key, modifiers: modifiers))
+    return .key(KeyPress(namedKey, modifiers: modifiers))
   }
 
   private func parseMouseCommand(
@@ -488,9 +488,9 @@ package struct WebSurfaceInputParser {
       .map { String(decoding: $0, as: UTF8.self) }
   }
 
-  private func keyEvent(
+  private func key(
     named name: String
-  ) -> KeyEvent? {
+  ) -> Key? {
     switch name {
     case "return":
       return .return

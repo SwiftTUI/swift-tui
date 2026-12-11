@@ -169,7 +169,7 @@ package func handleFocusedInteractiveDemoInput(
   keyPress: KeyPress,
   focusedIdentity: Identity?,
   sceneStateStore: SceneStateStore<InteractiveDemoState>
-) -> KeyHandlingResult {
+) -> AppKeyHandlerResult {
   guard keyPress.modifiers.isEmpty else {
     return .ignored
   }

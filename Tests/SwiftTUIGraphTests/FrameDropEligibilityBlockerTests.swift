@@ -6,7 +6,7 @@ import Testing
 /// executable form. History: F107 pinned key-press stacks as deliberately
 /// ABSENT from `activeFrameDropEligibilityBlocker` — parity with the
 /// pre-unification fan-out, whose blocking population was the legacy bare
-/// `KeyEvent` generation (every interactive control registered there). That
+/// `Key` generation (every interactive control registered there). That
 /// generation is deleted and its population now registers key-press
 /// handlers, so the blocker follows it: without this flip the controls
 /// would have silently LOST their drop protection — the exact silent

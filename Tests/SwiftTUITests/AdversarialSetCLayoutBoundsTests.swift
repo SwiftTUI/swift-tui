@@ -1032,7 +1032,7 @@ enum SetCFarFocus: CaseIterable, Sendable, CustomTestStringConvertible {
 
   var testDescription: String { "\(self)" }
 
-  var keys: [KeyEvent] {
+  var keys: [Key] {
     switch self {
     case .rightToOffsetMaxX: [.arrowRight, .arrowLeft, .arrowRight]
     case .leftToOffsetMinX: [.arrowLeft, .arrowRight, .arrowLeft]

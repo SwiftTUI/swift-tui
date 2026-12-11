@@ -17,7 +17,7 @@ struct CompositeAccessibilityTests {
     ) { AuthoredTabKeyboardFixture(overflow: overflow) }
     defer { harness.shutdown() }
     var frames = 0
-    func key(_ key: KeyEvent) throws {
+    func key(_ key: Key) throws {
       _ = harness.runLoop.handle(.input(.key(.init(key))))
       try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }

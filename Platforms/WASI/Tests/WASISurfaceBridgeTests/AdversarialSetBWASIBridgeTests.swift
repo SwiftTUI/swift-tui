@@ -305,7 +305,7 @@
 
   @MainActor
   private final class SetBPullRecorder {
-    private(set) var keys: [KeyEvent] = []
+    private(set) var keys: [Key] = []
     private(set) var sourceBytes = 0
     private(set) var inputEndedReports = 0
 

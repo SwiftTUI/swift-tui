@@ -7,8 +7,8 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct ScrollGeometryElisionTests {
-  @Test(arguments: [false, true], [KeyEvent.home, .end])
-  func boundaryKeyAfterElidedRegistrationPublication(nested: Bool, key: KeyEvent) async throws {
+  @Test(arguments: [false, true], [Key.home, .end])
+  func boundaryKeyAfterElidedRegistrationPublication(nested: Bool, key: Key) async throws {
     let offsets = ElidedScrollOffsets()
     let outerHostID = testIdentity("elided-scroll-outer")
     let innerID = testIdentity("elided-scroll-inner")

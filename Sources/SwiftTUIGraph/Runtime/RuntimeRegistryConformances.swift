@@ -46,7 +46,7 @@ extension ActionRegistry: RuntimeRegistry {
 extension KeyHandlerRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .keyHandler }
 
-  // The legacy KeyEvent generation used to carry this check alone (key-press
+  // The legacy bare-key generation used to carry this check alone (key-press
   // handlers were absent at parity with the pre-unification fan-out). With
   // that generation removed, its blocking population — the interactive
   // controls' key handlers — lives in the key-press generation, so the

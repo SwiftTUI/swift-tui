@@ -10,7 +10,7 @@ import Testing
 /// sequence was three bytes, so a four-byte tilde key emitted a spurious
 /// `Escape` — which could dismiss a modal or pop navigation — and left the
 /// trailing `~` to be inserted into focused text. The first fix consumed the
-/// envelopes but dropped the keys (no `KeyEvent` cases existed); F14 stage 1
+/// envelopes but dropped the keys (no `Key` cases existed); F14 stage 1
 /// added the cases, so these keys now deliver. SS3 had the same corruption
 /// shape: `ESC O P` (xterm F1) parsed as Alt+O plus a literal `P` injected
 /// into the focused field.
@@ -20,24 +20,24 @@ struct VT220FunctionKeyParserTests {
   // MARK: - Tilde keys deliver their KeyEvents (F14 stage 1)
 
   @Test(
-    "Tilde keys map to their KeyEvent cases",
+    "Tilde keys map to their Key cases",
     arguments: [
-      ("\u{1B}[2~", KeyEvent.insert),
-      ("\u{1B}[3~", KeyEvent.delete),
-      ("\u{1B}[5~", KeyEvent.pageUp),
-      ("\u{1B}[6~", KeyEvent.pageDown),
-      ("\u{1B}[11~", KeyEvent.functionKey(1)),
-      ("\u{1B}[15~", KeyEvent.functionKey(5)),
-      ("\u{1B}[17~", KeyEvent.functionKey(6)),
-      ("\u{1B}[21~", KeyEvent.functionKey(10)),
-      ("\u{1B}[23~", KeyEvent.functionKey(11)),
-      ("\u{1B}[24~", KeyEvent.functionKey(12)),
-      ("\u{1B}[26~", KeyEvent.functionKey(14)),
-      ("\u{1B}[29~", KeyEvent.functionKey(16)),
-      ("\u{1B}[34~", KeyEvent.functionKey(20)),
+      ("\u{1B}[2~", Key.insert),
+      ("\u{1B}[3~", Key.delete),
+      ("\u{1B}[5~", Key.pageUp),
+      ("\u{1B}[6~", Key.pageDown),
+      ("\u{1B}[11~", Key.functionKey(1)),
+      ("\u{1B}[15~", Key.functionKey(5)),
+      ("\u{1B}[17~", Key.functionKey(6)),
+      ("\u{1B}[21~", Key.functionKey(10)),
+      ("\u{1B}[23~", Key.functionKey(11)),
+      ("\u{1B}[24~", Key.functionKey(12)),
+      ("\u{1B}[26~", Key.functionKey(14)),
+      ("\u{1B}[29~", Key.functionKey(16)),
+      ("\u{1B}[34~", Key.functionKey(20)),
     ]
   )
-  func tildeKeysDeliver(sequence: String, key: KeyEvent) {
+  func tildeKeysDeliver(sequence: String, key: Key) {
     var parser = TerminalInputParser()
     let events = parser.feed(Array(sequence.utf8))
     #expect(events == [.key(KeyPress(key))])
@@ -100,16 +100,16 @@ struct VT220FunctionKeyParserTests {
   @Test(
     "SS3 application-cursor aliases map to their keys",
     arguments: [
-      ("\u{1B}OA", KeyEvent.arrowUp),
-      ("\u{1B}OB", KeyEvent.arrowDown),
-      ("\u{1B}OC", KeyEvent.arrowRight),
-      ("\u{1B}OD", KeyEvent.arrowLeft),
-      ("\u{1B}OH", KeyEvent.home),
-      ("\u{1B}OF", KeyEvent.end),
-      ("\u{1B}OM", KeyEvent.return),
+      ("\u{1B}OA", Key.arrowUp),
+      ("\u{1B}OB", Key.arrowDown),
+      ("\u{1B}OC", Key.arrowRight),
+      ("\u{1B}OD", Key.arrowLeft),
+      ("\u{1B}OH", Key.home),
+      ("\u{1B}OF", Key.end),
+      ("\u{1B}OM", Key.return),
     ]
   )
-  func ss3AliasesDeliver(sequence: String, key: KeyEvent) {
+  func ss3AliasesDeliver(sequence: String, key: Key) {
     var parser = TerminalInputParser()
     let events = parser.feed(Array(sequence.utf8))
     #expect(events == [.key(KeyPress(key))])
@@ -145,7 +145,7 @@ struct VT220FunctionKeyParserTests {
     #expect(events == [.key(KeyPress(.pageUp, modifiers: .shift))])
   }
 
-  // MARK: - VT220 forms of Home/End map to their KeyEvent cases
+  // MARK: - VT220 forms of Home/End map to their Key cases
 
   @Test(
     "VT220 Home (ESC[1~ / ESC[7~) maps to .home",

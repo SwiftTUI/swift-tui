@@ -66,13 +66,13 @@ extension ScrollView {
   }
 
   func applyScrollKey(
-    _ event: KeyEvent,
+    _ key: Key,
     to position: inout ScrollCellOffset,
     targetAxis: ScrollIndicatorAxis?
   ) -> Bool {
     switch targetAxis {
     case .none:
-      switch event {
+      switch key {
       case .arrowLeft where axes.contains(.horizontal):
         guard position.x > 0 else { return false }
         position.scrollBy(x: -1)
@@ -97,7 +97,7 @@ extension ScrollView {
         return false
       }
 
-      switch event {
+      switch key {
       case .home:
         guard position.y > 0 else { return false }
         position.scrollTo(y: 0)
@@ -115,7 +115,7 @@ extension ScrollView {
         return false
       }
 
-      switch event {
+      switch key {
       case .home:
         guard position.x > 0 else { return false }
         position.scrollTo(x: 0)

@@ -20,18 +20,21 @@ public struct EventModifiers: OptionSet, Equatable, Hashable, Sendable {
   public static let ctrl = Self(rawValue: 1 << 2)
 }
 
-/// A key identity paired with modifier flags.
+/// One press of a key: the ``Key`` and the modifiers that were held.
 public struct KeyPress: Equatable, Hashable, Sendable {
-  public var key: KeyEvent
+  public var key: Key
   public var modifiers: EventModifiers
 
-  public init(_ key: KeyEvent, modifiers: EventModifiers = []) {
+  public init(_ key: Key, modifiers: EventModifiers = []) {
     self.key = key
     self.modifiers = modifiers
   }
 }
 
-public enum KeyEvent: Equatable, Hashable, Sendable {
+/// A key of the keyboard, without modifiers.
+///
+/// ``KeyPress`` pairs it with the modifiers that were held.
+public enum Key: Equatable, Hashable, Sendable {
   case character(Character)
   case `return`
   case space

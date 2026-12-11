@@ -487,7 +487,7 @@ struct TextInputRuntimeIntegrationTests {
   @Test("Paste falls back to scalar key presses for non-text focused handlers")
   func pasteFallsBackToScalarKeyPressesForNonTextHandlers() throws {
     final class Recorder {
-      var keys: [KeyEvent] = []
+      var keys: [Key] = []
     }
 
     let recorder = Recorder()

@@ -310,6 +310,12 @@ The graph's frame ID is a different number again; see **Frame ID**.
   `origin`, `lease` and `admission`, and the event pump sets `arrival` when it
   queues the event. `RunLoop.handle(_:)` is the one entry that dispatches an
   event.
+- **Key and key press** — A `Key` is a key of the keyboard. A `KeyPress` is a
+  `Key` with the modifiers that were held, and it is what handlers receive. A
+  `KeyBinding` is the pair that a key command claims. Two results answer a key
+  press: a view's `onKeyPress` handler returns a `KeyPressResult`, and the
+  app's `StateKeyHandler` returns an `AppKeyHandlerResult`, which can also end
+  the run loop.
 - **Drain pass and run-loop idle** — A drain pass is one call of a frame driver.
   The progress probe records `drain_pass_ended` at the end of every pass,
   including a pass that stops at its acquisition limit, for pending input or at

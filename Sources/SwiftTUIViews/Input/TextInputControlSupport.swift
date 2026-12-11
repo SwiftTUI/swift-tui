@@ -268,7 +268,7 @@ package func textInputCommand(
 }
 
 private func modifiedTextInputCommand(
-  for key: KeyEvent,
+  for key: Key,
   modifiers: EventModifiers,
   selecting isSelecting: Bool
 ) -> TextInputCommand? {
@@ -283,7 +283,7 @@ private func modifiedTextInputCommand(
 }
 
 private func altTextInputCommand(
-  for key: KeyEvent,
+  for key: Key,
   selecting isSelecting: Bool
 ) -> TextInputCommand? {
   switch key {
@@ -299,7 +299,7 @@ private func altTextInputCommand(
 }
 
 private func ctrlTextInputCommand(
-  for key: KeyEvent,
+  for key: Key,
   selecting isSelecting: Bool
 ) -> TextInputCommand? {
   switch key {

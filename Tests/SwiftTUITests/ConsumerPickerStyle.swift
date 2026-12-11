@@ -9,7 +9,7 @@ struct ConsumerPickerStyle: PickerStyle {
 
   var wantsTriggerPointerRoute: Bool { menu }
 
-  func selectionDelta(for event: KeyEvent) -> Int? {
+  func selectionDelta(for event: Key) -> Int? {
     switch event {
     case .arrowUp: -1
     case .arrowDown: 1

@@ -34,7 +34,7 @@ struct CollectionViewportRecoveryTests {
     let identity = try #require(
       harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(identity)
-    for key in [KeyEvent.arrowDown, .arrowDown, .home] {
+    for key in [Key.arrowDown, .arrowDown, .home] {
       #expect(harness.runLoop.handleKeyPress(KeyPress(key)) == nil)
     }
     _ = try harness.render()
@@ -122,7 +122,7 @@ struct CollectionViewportRecoveryTests {
         harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
       _ = try harness.focus(identity)
       for row in Array(1..<4) + Array((0..<3).reversed()) {
-        let delta = harness.frame.contains("selected=\(row + 1)") ? KeyEvent.arrowUp : .arrowDown
+        let delta = harness.frame.contains("selected=\(row + 1)") ? Key.arrowUp : .arrowDown
         _ = try harness.pressKey(KeyPress(delta))
         try #require(harness.frame.contains("selected=\(row)"))
         try #require(

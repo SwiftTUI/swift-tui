@@ -473,7 +473,7 @@ extension RunLoop {
       if character.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
         continue
       }
-      let key: KeyEvent =
+      let key: Key =
         switch character {
         case " ": .space
         default: .character(character)

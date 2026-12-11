@@ -412,7 +412,7 @@ struct AdversarialSetDCollectionBatchTests {
   /// Applies `keys` one frame at a time to one fresh table and in one batch
   /// to another, and returns both windows' first visible rows.
   private func pagedFirstRows(
-    _ name: String, hidden: Bool, keys: [KeyEvent]
+    _ name: String, hidden: Bool, keys: [Key]
   ) throws -> (sequential: String?, batched: String?, batchedFrame: String) {
     let sequential = try SetDTables.plain(name + "-seq", hidden: hidden)
     defer { sequential.shutdown() }
@@ -468,7 +468,7 @@ struct AdversarialSetDCollectionBatchTests {
 
   @Test("setD125: twelve Downs in one batch reveal the selection as twelve separate Downs do")
   func setD125BatchedDownsRevealSelection() throws {
-    let keys = Array(repeating: KeyEvent.arrowDown, count: 12)
+    let keys = Array(repeating: Key.arrowDown, count: 12)
     let sequentialBox = SetDSelection<String?>("r000")
     let sequential = try SetDTables.selectable(
       "125-seq", box: sequentialBox, hidden: true, size: .init(width: 30, height: 12))

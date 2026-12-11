@@ -510,7 +510,7 @@ private final class SetAReloadHarness {
   }
   var text: String { surface.frames.last ?? "" }
   func drain() throws { try loop.renderPendingFramesSync(acquiredFrames: &frames) }
-  func press(_ key: KeyEvent) throws {
+  func press(_ key: Key) throws {
     #expect(loop.handle(.input(.key(KeyPress(key)))) == nil)
     try drain()
   }

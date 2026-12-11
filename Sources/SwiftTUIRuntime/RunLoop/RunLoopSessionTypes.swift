@@ -10,13 +10,14 @@ package typealias ViewBuilderInput<State: Equatable & Sendable> = (
 package typealias DeferredStateBodyBuilder<State: Equatable & Sendable, Content: View> =
   ScopedMapper<ViewBuilderInput<State>, Content>
 
-/// Handles a key event and can change the run-loop state.
+/// Handles a key press that no focused view handled and no exit key binding
+/// matched. It can change the run-loop state.
 public typealias StateKeyHandler<State: Equatable & Sendable> =
   (_ keyPress: KeyPress, _ focusedIdentity: Identity?, _ sceneStateStore: SceneStateStore<State>) ->
-  KeyHandlingResult
+  AppKeyHandlerResult
 
-/// The result of low-level key handling inside a ``RunLoop``.
-public enum KeyHandlingResult: Equatable, Sendable {
+/// What a ``StateKeyHandler`` did with a key press.
+public enum AppKeyHandlerResult: Equatable, Sendable {
   case ignored
   case handled
   case exit(RunLoopExitReason)

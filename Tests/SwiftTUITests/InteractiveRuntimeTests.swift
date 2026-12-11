@@ -5234,7 +5234,7 @@ private struct RunLoopInvalidationProbeRoot: PrimitiveView, IterativeResolvableV
 private final class ReusedHandlerRecorder: Sendable {
   private struct State: Sendable {
     var actionCount = 0
-    var keyEvents: [KeyEvent] = []
+    var keyEvents: [Key] = []
   }
 
   private let state = LockedBox(State())
@@ -5244,7 +5244,7 @@ private final class ReusedHandlerRecorder: Sendable {
     set { state.withLock { $0.actionCount = newValue } }
   }
 
-  private(set) var keyEvents: [KeyEvent] {
+  private(set) var keyEvents: [Key] {
     get { state.value.keyEvents }
     set { state.withLock { $0.keyEvents = newValue } }
   }
@@ -5253,7 +5253,7 @@ private final class ReusedHandlerRecorder: Sendable {
     state.withLock { $0.actionCount += 1 }
   }
 
-  func recordKey(_ event: KeyEvent) {
+  func recordKey(_ event: Key) {
     state.withLock { $0.keyEvents.append(event) }
   }
 }
@@ -5324,7 +5324,7 @@ private final class ScriptedInputReader: InputReading {
     scriptedEvents = events
   }
 
-  convenience init(events: [KeyEvent]) {
+  convenience init(events: [Key]) {
     self.init(events: events.map { KeyPress($0) })
   }
 
@@ -5463,7 +5463,7 @@ private final class GateInputReader: InputReading {
 
   convenience init(
     gate: AsyncEventGate,
-    event: KeyEvent
+    event: Key
   ) {
     self.init(gate: gate, event: KeyPress(event))
   }
@@ -5535,7 +5535,7 @@ private final class TimedInputReader: InputReading {
   }
 
   convenience init(
-    events: [TimedRuntimeEvent<KeyEvent>],
+    events: [TimedRuntimeEvent<Key>],
     frameSignal: MainActorConditionSignal,
     frameCount: @escaping @MainActor () -> Int,
     finishAfterEvents: Bool = true
@@ -5909,7 +5909,7 @@ private func makeRuntimeHarness(
 @MainActor
 private func makeRuntimeHarness(
   terminal: RecordingTerminalHost,
-  events: [KeyEvent]
+  events: [Key]
 ) async throws -> RunLoopResult<InteractiveDemoState> {
   try await makeRuntimeHarness(
     terminal: terminal,
@@ -5981,7 +5981,7 @@ private func makeLifecycleRuntimeHarness(
   terminal: RecordingTerminalHost,
   recorder: RuntimeLifecycleRecorder,
   focusable: Bool = false,
-  events: [TimedRuntimeEvent<KeyEvent>],
+  events: [TimedRuntimeEvent<Key>],
   signals: [TimedRuntimeEvent<String>] = []
 ) async throws -> RunLoopResult<LifecycleRuntimeState> {
   try await makeLifecycleRuntimeHarness(

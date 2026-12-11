@@ -51,6 +51,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 - `AnyScene` — struct — 3 members
 - `App` — protocol — 3 members
+- `AppKeyHandlerResult` — enum — 3 members
 - `AppLaunchError` — enum — 3 members
 - `ClipboardWritingPresentationSurface` — protocol — 1 member
 - `ConditionalScene` — struct — 5 members
@@ -70,7 +71,6 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `InputEvent` — enum — 6 members
 - `InputReader` — class — 3 members
 - `InputReading` — protocol — 1 member
-- `KeyHandlingResult` — enum — 3 members
 - `KeyParser` — struct — 2 members
 - `MouseButton` — enum — 3 members
 - `MouseEvent` — struct — 15 members
@@ -969,7 +969,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `GestureRecognizerEventDisposition` — enum — 3 members
 - `GestureRecognizerPhase` — enum — 7 members
 - `Invalidating` — protocol — 1 member
-- `KeyEvent` — enum — 17 members
+- `Key` — enum — 17 members
 - `KeyPress` — struct — 3 members
 - `KeyPressResult` — enum — 2 members
 - `LifecycleMetadata` — struct — 6 members

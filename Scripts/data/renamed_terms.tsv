@@ -291,3 +291,8 @@ StateContainer	SceneStateStore	type	public	path:swift-tui/**,swift-tui-terminal-
 stateContainer	sceneStateStore	member	public	all	G15
 Sources/SwiftTUIGraph/Runtime/StateContainer.swift	Sources/SwiftTUIGraph/Runtime/SceneStateStore.swift	file	internal	all	G15
 TaskPriority	ViewTaskPriority	type	public	manual	V18
+# `KeyEvent` is also a name of Windows' INPUT_RECORD, of Android and of Compose.
+# The scope leaves out the Kotlin files and the two Windows console files.
+KeyEvent	Key	type	public	path:swift-tui/Sources/SwiftTUIGraph/**,swift-tui/Sources/SwiftTUIViews/**,swift-tui/Sources/SwiftTUIRuntime/Input/**,swift-tui/Sources/SwiftTUIRuntime/RunLoop/**,swift-tui/Sources/SwiftTUIRuntime/Scenes/**,swift-tui/Platforms/**/*.swift,swift-tui/Tools/**/*.swift,swift-tui/Tests/SwiftTUIGraphTests/**,swift-tui/Tests/SwiftTUIViewsTests/**,swift-tui/Tests/SwiftTUITests/[!W]*,swift-tui/docs/**,swift-tui/Contracts/**,swift-tui-examples/**/*.swift,swift-tui-swiftui/**/*.swift,swift-tui-terminal-view/**/*.swift,swift-tui-transitions/**/*.swift,org/**/*.swift,org/docs/**,org/audio-course/**	V21
+keyEvent	key	member	internal	manual	V21
+KeyHandlingResult	AppKeyHandlerResult	type	public	all	V21

@@ -18,7 +18,7 @@ public struct KeyPressMatch: Equatable, Sendable {
 
   /// Matches an exact key plus modifier combination.
   public static func key(
-    _ key: KeyEvent,
+    _ key: Key,
     modifiers: EventModifiers = []
   ) -> Self {
     Self(storage: .exact(KeyPress(key, modifiers: modifiers)))
@@ -64,7 +64,7 @@ extension View {
   /// this view or its hosted content has focus.
   @MainActor
   public func onKeyPress(
-    _ key: KeyEvent,
+    _ key: Key,
     modifiers: EventModifiers = [],
     perform action: @escaping @MainActor @Sendable (KeyPress) -> KeyPressResult
   ) -> ModifiedContent<Self, KeyPressModifier> {

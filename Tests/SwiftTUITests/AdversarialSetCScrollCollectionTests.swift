@@ -1203,7 +1203,7 @@ private enum W4Tables {
   /// `keys` one frame at a time on one fresh table and in one batch on
   /// another; both windows' first visible rows.
   static func pagedFirstRows(
-    _ name: String, hidden: Bool, keys: [KeyEvent]
+    _ name: String, hidden: Bool, keys: [Key]
   ) throws -> (sequential: String?, batched: String?, batchedFrame: String) {
     let sequential = try plain(name + "-seq", hidden: hidden)
     defer { sequential.shutdown() }
