@@ -72,7 +72,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: damageFrameArtifacts(placed: previousPlaced)
         ),
@@ -124,7 +124,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: damageFrameArtifacts(placed: previousPlaced)
         ),
@@ -178,7 +178,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: damageFrameArtifacts(placed: previousPlaced)
         ),
@@ -223,7 +223,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: damageFrameArtifacts(placed: previousPlaced)
         ),
@@ -269,7 +269,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       rootIdentity: currentSceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: damageFrameArtifacts(placed: previousPlaced)
         ),
@@ -318,7 +318,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       rootIdentity: sceneIdentity,
       placed: placed,
       draw: Self.drawTree(from: placed),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: damageFrameArtifacts(placed: placed, resolved: resolved)
         ),
@@ -362,7 +362,7 @@ struct FrameTailPresentationDamageReachabilityTests {
       rootIdentity: sceneIdentity,
       placed: currentPlaced,
       draw: Self.drawTree(from: currentPlaced),
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: RetainedFrameIndex(
           frame: damageFrameArtifacts(placed: previousPlaced)
         ),
@@ -404,7 +404,7 @@ struct FrameTailPresentationDamageReachabilityTests {
         rootIdentity: sceneIdentity,
         placed: currentPlaced,
         draw: Self.drawTree(from: currentPlaced),
-        retainedLayout: RetainedLayoutSession(
+        layoutReuse: LayoutReuseSession(
           previousFrameIndex: RetainedFrameIndex(
             frame: damageFrameArtifacts(placed: previousPlaced)
           ),
@@ -455,7 +455,7 @@ struct FrameTailPresentationDamageReachabilityTests {
         rootIdentity: sceneIdentity,
         placed: currentPlaced,
         draw: Self.drawTree(from: currentPlaced),
-        retainedLayout: RetainedLayoutSession(
+        layoutReuse: LayoutReuseSession(
           previousFrameIndex: RetainedFrameIndex(
             frame: damageFrameArtifacts(placed: previousPlaced)
           ),

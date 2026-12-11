@@ -1963,8 +1963,8 @@ private struct CollectionLayout030Root: View {
 extension FrameworkStressCollectionLayoutTests {
   @Test("stress collection layout 031 custom cache follows revisited proposals")
   func collectionLayout031CustomCacheFollowsRevisitedProposals() {
-    // Hypothesis: proposal-keyed pass cache entries or retained measurement
-    // reuse may feed placement the width recorded for another proposal.
+    // Hypothesis: proposal-keyed pass cache entries or measurement reuse
+    // may feed placement the width recorded for another proposal.
     let renderer = DefaultRenderer(layoutEngine: .init(cache: MeasurementCache()))
     let rootIdentity = testIdentity("CollectionLayout031")
     let widths = [6, 11, 8, 14, 9, 6, 14, 8, 11, 9]

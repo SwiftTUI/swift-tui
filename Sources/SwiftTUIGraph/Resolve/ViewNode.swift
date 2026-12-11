@@ -1254,7 +1254,7 @@ package final class ViewNode {
 
   /// A child this node still lists was adopted under a different live parent.
   /// Marks the sticky foreign-parented flag (see `hasForeignParentedChild`) so
-  /// value-blind Layer-A retained reuse stops serving this node's committed
+  /// value-blind retained reuse stops serving this node's committed
   /// snapshot by identity; the node's own next apply re-owns its children and
   /// clears the flag.
   package func noteChildReseatedAway() {
@@ -1284,9 +1284,9 @@ package final class ViewNode {
         """
       )
     #else
-      // Release: the same read-only check, only on sampled frames when the
-      // soundness probe is opted in. Off by default → a single Bool read.
-      if SoundnessProbeConfiguration.isSampledFrame,
+      // Release: the same read-only check, only on the frames this node's
+      // graph samples. On every other frame it costs one weak load.
+      if ownerGraph?.frameSampling.soundnessOracles == true,
         let denial = viaMemoExemption
           ? reuseState.freshness.memoWriteBackDenialReason
           : reuseState.freshness.retainedWriteBackDenialReason
@@ -1361,9 +1361,9 @@ package final class ViewNode {
       #if DEBUG
         assertResolvedStampsCoherent(resolved, children: children)
       #else
-        // Release: run the same read-only oracle only on sampled frames when the
-        // soundness probe is opted in. Off by default → a single Bool read.
-        if SoundnessProbeConfiguration.isSampledFrame,
+        // Release: run the same read-only oracle only on the frames this
+        // node's graph samples. On every other frame it costs one weak load.
+        if ownerGraph?.frameSampling.soundnessOracles == true,
           let violation = resolvedStampsCoherenceViolation(resolved, children: children)
         {
           SoundnessProbeConfiguration.recordStampCoherenceViolation(violation)
@@ -1485,26 +1485,35 @@ package final class ViewNode {
     didSet { recordCheckpointMutation() }
   }
 
-  /// Whether this node would pass the retained-reuse guards *except* for the
-  /// dirty / invalidation-intersection veto — the conjuncts that make a memoized
-  /// skip safe (present, snapshot-fresh, island-fresh, reuse support, equal
-  /// environment, reuse-equivalent transaction). ANDed with view-value equality
-  /// and a deps-clean check by the memo gate.
-  package func canMemoReuse(
+  /// The memo shadow oracle's stricter form of the memo gate's predicate:
+  /// whether this node would pass the retained-reuse guards *except* for the
+  /// dirty / invalidation-intersection veto (present, snapshot-fresh,
+  /// island-fresh, reuse support, reuse-equivalent transaction) **and** its
+  /// committed environment snapshot equals `environment` as a whole. The
+  /// production gate does not call this: it settles the environment last, by a
+  /// classified verdict.
+  package func canMemoReuseWithEqualEnvironment(
     environment: EnvironmentSnapshot,
     transaction: TransactionSnapshot
   ) -> Bool {
-    canMemoReuseIgnoringEnvironment(transaction: transaction)
+    canMemoReuse(transaction: transaction)
       && committed.environmentSnapshot == environment
   }
 
-  /// ``canMemoReuse(environment:transaction:)`` without its whole-snapshot
-  /// environment equality conjunct, for the reader-scoped toleration: that
-  /// path replaces plain equality with a *classified* verdict over the typed
-  /// diff, and must not pay for — or be vetoed by — the equality it is
-  /// deliberately relaxing. Every other conjunct is unchanged and still
-  /// required.
-  package func canMemoReuseIgnoringEnvironment(
+  /// The memo gate's predicate: whether this node would pass the
+  /// retained-reuse guards *except* for the dirty / invalidation-intersection
+  /// veto — the conjuncts that make a memoized skip safe (present,
+  /// snapshot-fresh, island-fresh, reuse support, reuse-equivalent
+  /// transaction). ANDed with view-value equality and a deps-clean check by
+  /// the memo gate.
+  ///
+  /// Environment is deliberately absent: the gate replaces whole-snapshot
+  /// equality with a *classified* verdict over the typed diff (the
+  /// reader-scoped toleration), and must not pay for — or be vetoed by — the
+  /// equality it is deliberately relaxing.
+  /// ``canMemoReuseWithEqualEnvironment(environment:transaction:)`` adds that
+  /// equality back for the shadow oracle.
+  package func canMemoReuse(
     transaction: TransactionSnapshot
   ) -> Bool {
     wasPresentAtFrameStart
@@ -1542,9 +1551,9 @@ package final class ViewNode {
   /// must not name an uncovered key.
   ///
   /// `@Environment` reads of keys carried by `environmentSnapshot` ARE allowed:
-  /// the gate's `committed.environmentSnapshot == environment` conjunct (in
-  /// ``canMemoReuse(environment:transaction:)``) already verifies the whole
-  /// snapshot is unchanged, so those reads necessarily return the same value.
+  /// the gate's environment verdict either finds the whole snapshot equal or
+  /// proves that every key that differs is one no node in the subtree reads,
+  /// so those reads necessarily return the same value.
   /// This widens reuse to the layout containers (`VStack`/`HStack`/…) that read
   /// layout environment — exactly the boundaries where reusing a whole subtree
   /// pays.
@@ -1696,7 +1705,7 @@ package final class ViewNode {
     hasExistingEntry: @autoclosure () -> Bool
   ) {
     guard registrationCaptureDepth > 0,
-      SoundnessProbeConfiguration.isSampledFrame,
+      ownerGraph?.frameSampling.soundnessOracles == true,
       hasExistingEntry()
     else { return }
     SoundnessProbeConfiguration.recordDuplicateRegistrationOverwrite(

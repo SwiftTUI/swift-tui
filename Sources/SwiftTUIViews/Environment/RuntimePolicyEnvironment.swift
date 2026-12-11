@@ -1,14 +1,14 @@
 public import SwiftTUICore
 
-private enum AccessibilityPreferencesKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum AccessibilityPreferencesKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = AccessibilityPreferences()
 }
 
-private enum StableOutputKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum StableOutputKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = false
 }
 
-private enum CursorFollowsFocusKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum CursorFollowsFocusKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = false
 }
 

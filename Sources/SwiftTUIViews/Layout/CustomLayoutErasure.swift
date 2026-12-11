@@ -743,7 +743,7 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
   /// safe by contract: the layout verifies whatever it derives from the seed
   /// against fresh measurement. Non-seedable layouts pass through untouched.
   ///
-  /// The layout shadow oracle's scratch context has no retained session (no
+  /// The layout shadow oracle's scratch context has no layout reuse session (no
   /// product may be served) but carries the production session as
   /// `measurementSeedSession`, so the fresh pass evaluates the same
   /// hysteresis inputs production did — a bistable layout (the scroll
@@ -754,7 +754,7 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
     passContext: LayoutPassContext?
   ) -> L {
     let seedSession =
-      passContext?.retainedLayout ?? passContext?.measurementSeedSession
+      passContext?.layoutReuse ?? passContext?.measurementSeedSession
     guard var seedable = layout as? any RetainedMeasurementSeedableLayout,
       let previousMeasured = seedSession?.measuredNode(for: node.identity),
       previousMeasured.proposal == proposal,
@@ -837,14 +837,14 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
     return value as? L.Cache
   }
 
-  /// The retainedMeasurement guard set, or the raw invalidation set when no
+  /// The reusedMeasurement guard set, or the raw invalidation set when no
   /// session exists (a full re-render frame — exactly where persisted
   /// caches earn their keep).
   private func isInvalidated(
     _ node: ResolvedNode,
     passContext: LayoutPassContext
   ) -> Bool {
-    if let session = passContext.retainedLayout {
+    if let session = passContext.layoutReuse {
       return session.isDirectlyInvalidated(node.identity)
         || session.hasSyntheticInvalidatedAncestor(node.identity)
         || session.containsInvalidatedDescendant(of: node.identity)

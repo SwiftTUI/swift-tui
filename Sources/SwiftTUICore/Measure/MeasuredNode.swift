@@ -227,7 +227,7 @@ package struct LazyStackAllocationSnapshot: Equatable, Sendable {
   /// a measure-viewport hint (proposal 2026-07-13-002 Stage 2.2); `nil`
   /// means exhaustive. The exact-element set, rather than every index in the
   /// envelope, identifies observed elements. Other entries are estimates. A windowed
-  /// product is only valid for its window: the retained-measurement gate
+  /// product is only valid for its window: the measurement-reuse gate
   /// denies reuse whenever the current hint differs from ``windowHint``.
   package var measuredWindow: Range<Int>?
   /// The per-row main-axis stride (estimated row extent + spacing) the
@@ -390,7 +390,7 @@ package struct MeasuredNode: Equatable, Sendable {
   ///
   /// The synthesized conformance recursed through `childMeasurements`' array
   /// equality — invisible at the call site, and reached from the frame tail by
-  /// `previousMeasured == measured` in `retainedPlacement`, on the same small
+  /// `previousMeasured == measured` in `reusedPlacement`, on the same small
   /// worker stack that overflowed `isEquivalentForMeasurement` in production
   /// (45ffdc44). Same field set; conjunct order is not observable.
   ///

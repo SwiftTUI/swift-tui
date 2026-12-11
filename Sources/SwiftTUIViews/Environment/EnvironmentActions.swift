@@ -58,7 +58,7 @@ public struct RequestTerminationAction: Sendable, CustomStringConvertible,
   )
 }
 
-private enum RequestTerminationActionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum RequestTerminationActionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = RequestTerminationAction.placeholder
 }
 
@@ -126,7 +126,7 @@ public struct OpenLinkAction: Sendable, CustomStringConvertible, CustomDebugStri
   )
 }
 
-private enum OpenLinkActionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum OpenLinkActionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = OpenLinkAction.placeholder
 }
 
@@ -229,7 +229,7 @@ public struct ResetFocusAction: Sendable, CustomStringConvertible, CustomDebugSt
   )
 }
 
-private enum ResetFocusActionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ResetFocusActionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = ResetFocusAction.placeholder
 }
 
@@ -285,7 +285,7 @@ public struct ClipboardWriteAction: Sendable, CustomStringConvertible, CustomDeb
   )
 }
 
-private enum ClipboardWriteActionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ClipboardWriteActionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = ClipboardWriteAction.placeholder
 }
 
@@ -327,7 +327,7 @@ package struct ClipboardReadAction: Sendable, CustomStringConvertible, CustomDeb
   )
 }
 
-private enum ClipboardReadActionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ClipboardReadActionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = ClipboardReadAction.placeholder
 }
 
@@ -446,7 +446,7 @@ public struct TerminalHandoffAction: Sendable, CustomStringConvertible,
   )
 }
 
-private enum TerminalHandoffActionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TerminalHandoffActionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = TerminalHandoffAction.placeholder
 }
 

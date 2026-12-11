@@ -463,10 +463,10 @@ extension LayoutEngine {
       )
 
     if allowsReuse,
-      let retained = retainedMeasurement(
+      let retained = reusedMeasurement(
         for: node,
         proposal: proposal,
-        retainedLayout: passContext?.measureSessionForReuse,
+        layoutReuse: passContext?.measureSessionForReuse,
         hasInvalidatedIndexedDescendant: hasInvalidatedIndexedDescendant,
         passContext: passContext
       )

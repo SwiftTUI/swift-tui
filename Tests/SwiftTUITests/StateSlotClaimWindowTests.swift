@@ -8,7 +8,7 @@ import Testing
 /// property update pass, not at `beginEvaluation`: the update pass records a
 /// container's claims BEFORE the reuse door, and a reuse-served resolve never
 /// reaches `beginEvaluation`'s reset. A child whose update pass claimed and
-/// was then served from the memo layer left that claim behind; the next
+/// was then served by memo reuse left that claim behind; the next
 /// evaluation's (legitimately new) box collided with it and reported phantom
 /// sharing on ScrollView / TimelineView / popover-tip state in the gallery.
 ///
@@ -49,8 +49,8 @@ struct StateSlotClaimWindowTests {
     let first = render(tick: 1)
     #expect(duplicateClaims(first).isEmpty)
 
-    // The host re-runs; the child is value-equal and read-free, so the memo
-    // layer serves it AFTER its update pass recorded this copy's claim.
+    // The host re-runs; the child is value-equal and read-free, so memo
+    // reuse serves it AFTER its update pass recorded this copy's claim.
     let second = render(tick: 2)
     #expect(
       second.diagnostics.work.resolvedNodesReused > 0,

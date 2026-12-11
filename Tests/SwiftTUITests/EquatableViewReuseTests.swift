@@ -319,7 +319,6 @@ struct EquatableBoundaryReuseTests {
     let prior = MemoTraceState.capture()
     MemoSkipTrace.isEnabled = true
     MemoSkipTrace.sampleEveryNFrames = 1
-    MemoSkipTrace.isSampledFrame = false
     MemoSkipTrace.reset()
     // Route the per-frame trace dump to a file so it does not spam stderr.
     MemoSkipTrace.outputFilePath = "/tmp/swifttui-inert-diagnostic-test.txt"
@@ -370,14 +369,12 @@ struct EquatableBoundaryReuseTests {
 
     MemoSkipTrace.isEnabled = true
     MemoSkipTrace.sampleEveryNFrames = 100
-    MemoSkipTrace.isSampledFrame = false
     MemoSkipTrace.emitsTraceLines = false
     MemoSkipTrace.reset()
     renderTwoFrames()
     #expect(MemoSkipTrace.computed == 0)
 
     MemoSkipTrace.sampleEveryNFrames = 1
-    MemoSkipTrace.isSampledFrame = false
     MemoSkipTrace.reset()
     renderTwoFrames()
     #expect(MemoSkipTrace.computed > 0)
@@ -424,7 +421,6 @@ struct EquatableBoundaryReuseTests {
     }
     MemoSkipTrace.isEnabled = true
     MemoSkipTrace.sampleEveryNFrames = 1
-    MemoSkipTrace.isSampledFrame = false
     MemoSkipTrace.emitsTraceLines = false
     MemoSkipTrace.reset()
 
@@ -444,7 +440,6 @@ struct EquatableBoundaryReuseTests {
   private struct MemoTraceState {
     let isEnabled: Bool
     let sampleEveryNFrames: Int
-    let isSampledFrame: Bool
     let outputFilePath: String?
     let emitsTraceLines: Bool
 
@@ -453,7 +448,6 @@ struct EquatableBoundaryReuseTests {
       Self(
         isEnabled: MemoSkipTrace.isEnabled,
         sampleEveryNFrames: MemoSkipTrace.sampleEveryNFrames,
-        isSampledFrame: MemoSkipTrace.isSampledFrame,
         outputFilePath: MemoSkipTrace.outputFilePath,
         emitsTraceLines: MemoSkipTrace.emitsTraceLines
       )
@@ -463,7 +457,6 @@ struct EquatableBoundaryReuseTests {
     func restore() {
       MemoSkipTrace.isEnabled = isEnabled
       MemoSkipTrace.sampleEveryNFrames = sampleEveryNFrames
-      MemoSkipTrace.isSampledFrame = isSampledFrame
       MemoSkipTrace.outputFilePath = outputFilePath
       MemoSkipTrace.emitsTraceLines = emitsTraceLines
       MemoSkipTrace.reset()

@@ -30,7 +30,7 @@ extension ViewGraph {
     // snapshots plus an ungated restore plus a deep tree compare on every
     // frame of every animation, measured at ~25% of the gallery example
     // suite's CPU.
-    if SoundnessProbeConfiguration.isSampledFrame {
+    if frameSampling.soundnessOracles {
       verifyCheckpointIsRestoreNoOp(checkpoint)
     }
     return checkpoint
@@ -89,7 +89,7 @@ extension ViewGraph {
       nodesByNodeID: checkpoint.index.nodesByNodeID
     )
     // Sampled in every configuration; see `makeCheckpoint()`.
-    if SoundnessProbeConfiguration.isSampledFrame {
+    if frameSampling.soundnessOracles {
       verifyGatedRestoreMatchesUngated(checkpoint)
     }
     return restoredNodeCount
@@ -189,19 +189,19 @@ package final class ViewGraph {
     /// restore deliberately does not rewind it.
     package private(set) var debugReachabilityContextBuildCount = 0
 
-    /// Test-only observability for resolved-node reuse-cache filtering.
+    /// Test-only observability for signature-cache filtering.
     ///
     /// A removal cascade must filter the cache at most once, after all related
     /// nodes have contributed their eviction roots. Like the reachability
     /// counter, this is diagnostic instrumentation rather than graph state.
-    package private(set) var debugReuseCacheEvictionFlushCount = 0
+    package private(set) var debugSignatureCacheEvictionFlushCount = 0
 
     package func noteReachabilityContextBuild() {
       debugReachabilityContextBuildCount += 1
     }
 
-    package func noteReuseCacheEvictionFlush() {
-      debugReuseCacheEvictionFlushCount += 1
+    package func noteSignatureCacheEvictionFlush() {
+      debugSignatureCacheEvictionFlushCount += 1
     }
   #endif
 
@@ -475,10 +475,10 @@ package final class ViewGraph {
     set { frameCommit.liveNodeIDs = newValue }
     _modify { yield &frameCommit.liveNodeIDs }
   }
-  var resolvedNodeReuseCache: [ResolvedNodeReuseCacheKey: ResolvedNodeReuseCacheEntry] {
-    get { frameCommit.resolvedNodeReuseCache }
-    set { frameCommit.resolvedNodeReuseCache = newValue }
-    _modify { yield &frameCommit.resolvedNodeReuseCache }
+  var signatureCache: [SignatureCacheKey: SignatureCacheEntry] {
+    get { frameCommit.signatureCache }
+    set { frameCommit.signatureCache = newValue }
+    _modify { yield &frameCommit.signatureCache }
   }
   private var changeObservationValues: [ChangeObservationValueKey: ChangeObservationSlot] {
     get { frameCommit.changeObservationValues }
@@ -525,6 +525,16 @@ package final class ViewGraph {
   /// name alongside `nodeCheckpointImageStore` as the sanctioned non-group
   /// meta-state.
   private var detachedHostedRootsRecordedThisFrame: Set<ViewNodeID> = []
+
+  /// Whether the soundness oracles run on this graph's current frame: the
+  /// answers of the two ``OracleFrameSampler`` configurations, latched by
+  /// ``beginFrame()``. Before the first `beginFrame` it holds
+  /// ``OracleFrameSampling/beforeFirstFrame()``.
+  ///
+  /// NOT a checkpointed field group and NOT mirrored in the debug snapshot: it
+  /// is a decision about which checks run, not graph state. A restore leaves
+  /// it standing, so the frame that restores keeps the decision it began with.
+  package var frameSampling: OracleFrameSampling
 
   /// Whether a previous `onChange` value has been recorded for this lifecycle
   /// owner and modifier ordinal — i.e. "this is not the first observation."
@@ -857,6 +867,7 @@ package final class ViewGraph {
     taskDescriptors = TaskDescriptorState()
     dependencyIndex = DependencyIndex()
     frameCommit = FrameCommitState()
+    frameSampling = OracleFrameSampling.beforeFirstFrame()
     // Make this graph recoverable from its scope identity so `@State` reads and
     // writes that fire outside a resolve pass (tasks, gestures, imperative
     // actions) can reach the live owner node — see `LiveViewGraphRegistry`.
@@ -923,7 +934,7 @@ package final class ViewGraph {
       currentFrameID: currentFrameID,
       animationInputMutationToken: animationInputMutationToken,
       liveNodeIDs: liveNodeIDs,
-      resolvedNodeReuseCache: resolvedNodeReuseCache,
+      signatureCache: signatureCache,
       changeObservationValues: changeObservationValues.mapValues {
         $0.current.storedTypeDescription
       },
@@ -937,8 +948,14 @@ package final class ViewGraph {
     )
   }
 
-  package func cachedReusableResolvedNode(
-    namespace: ReuseCacheNamespace,
+  /// Serves a resolved subtree from the signature cache: the third reuse
+  /// mechanism, beside retained reuse and memo reuse. A caller outside the
+  /// invalidation tracker's reach (today the toolbar strip) stores a subtree
+  /// under a namespace, an owner and a signature it computes itself; the
+  /// entry is served only while the signature, the environment and the
+  /// transaction still match and the cached node passes `canReuse`.
+  package func signatureCachedResolvedNode(
+    namespace: SignatureCacheNamespace,
     owner: Identity,
     signature: AnyID,
     environment: EnvironmentSnapshot,
@@ -947,8 +964,8 @@ package final class ViewGraph {
     // Every denial branch records a `cache-*` reason (F94) so this path is
     // diagnosable through the same `[REUSE-TRACE]` histogram as its
     // `reusableSnapshot` siblings; `record` self-guards on `isEnabled`.
-    let key = ResolvedNodeReuseCacheKey(namespace: namespace, owner: owner)
-    guard var entry = resolvedNodeReuseCache[key] else {
+    let key = SignatureCacheKey(namespace: namespace, owner: owner)
+    guard var entry = signatureCache[key] else {
       ReuseDenialTrace.record(.cacheMiss)
       return nil
     }
@@ -961,7 +978,7 @@ package final class ViewGraph {
       entry.node.viewNodeID.flatMap { nodeIfExists(for: $0) }
       ?? nodeIfExists(for: entry.node.identity)
     guard let node = cachedNode else {
-      resolvedNodeReuseCache.removeValue(forKey: key)
+      signatureCache.removeValue(forKey: key)
       ReuseDenialTrace.record(.cacheNodeDeparted)
       return nil
     }
@@ -1002,33 +1019,33 @@ package final class ViewGraph {
 
     entry.node = node.snapshot()
     entry.frameID = currentFrameID
-    resolvedNodeReuseCache[key] = entry
+    signatureCache[key] = entry
     return entry.node
   }
 
-  /// The signature the reuse cache last stored for `owner` in `namespace`,
+  /// The signature the signature cache last stored for `owner` in `namespace`,
   /// independent of whether that entry would currently be served (its
   /// environment or transaction may have moved on). Lets a late-preference
   /// consumer tell "the item set changed" apart from "the cache merely
   /// missed" — a focus move inside a text field changes the environment
   /// every frame, and treating that miss as a content change re-arms the
   /// toolbar host's follow-up frame forever.
-  package func resolvedNodeReuseCacheSignature(
-    namespace: ReuseCacheNamespace,
+  package func signatureCacheStoredSignature(
+    namespace: SignatureCacheNamespace,
     owner: Identity
   ) -> AnyID? {
-    resolvedNodeReuseCache[ResolvedNodeReuseCacheKey(namespace: namespace, owner: owner)]?
+    signatureCache[SignatureCacheKey(namespace: namespace, owner: owner)]?
       .signature
   }
 
-  package func storeResolvedNodeReuseCache(
-    namespace: ReuseCacheNamespace,
+  package func storeInSignatureCache(
+    namespace: SignatureCacheNamespace,
     owner: Identity,
     signature: AnyID,
     node: ResolvedNode
   ) {
-    let key = ResolvedNodeReuseCacheKey(namespace: namespace, owner: owner)
-    resolvedNodeReuseCache[key] = ResolvedNodeReuseCacheEntry(
+    let key = SignatureCacheKey(namespace: namespace, owner: owner)
+    signatureCache[key] = SignatureCacheEntry(
       signature: signature,
       node: node,
       frameID: currentFrameID
@@ -1419,7 +1436,7 @@ package final class ViewGraph {
         // declared needs no queueing (see
         // `focusPresentationInertSlotExempts(member:identity:)` /
         // `focusPresentationValueVerifiedSlotExempts(member:identity:)`; the
-        // value-verified kind still denies value-blind Layer-A reuse — the
+        // value-verified kind still denies value-blind retained reuse — the
         // member's own body re-run re-presents its values, and the memo
         // compare decides recompute-vs-reuse per slot). One non-exempting
         // matching member keeps the node queued.
@@ -1542,7 +1559,7 @@ package final class ViewGraph {
   /// slot that `member` (a focus/press suppression-scope member) itself
   /// declared. Such a descendant is exempt from the member's dirty-queue walk
   /// and from *memoized* (value-verified) reuse denial — but never from
-  /// value-blind Layer-A denial: the slot's handed-down value may flip with
+  /// value-blind retained-reuse denial: the slot's handed-down value may flip with
   /// the member's focus presentation, and only an `Equatable`-equal value
   /// proves the subtree unchanged.
   package func focusPresentationValueVerifiedSlotExempts(
@@ -2054,9 +2071,12 @@ package final class ViewGraph {
     // Diagnostic: flush the just-finished frame's reuse-denial histogram before
     // starting the next one (inert unless SWIFTTUI_REUSE_TRACE is set).
     ReuseDenialTrace.dumpAndReset(frameID: currentFrameID)
-    // Diagnostic: flush the just-finished frame's memoization histogram.
-    // In release this is opt-in and sampled by `MemoSkipTrace.beginFrame`.
-    MemoSkipTrace.dumpAndReset(frameID: currentFrameID)
+    // Diagnostic: flush the just-finished frame's memoization histogram, if
+    // that frame was an observed one.
+    MemoSkipTrace.dumpAndReset(
+      frameID: currentFrameID,
+      observed: frameSampling.memoShadowOracle
+    )
     #if DEBUG
       // Diagnostic: cumulative environment-toleration census (inert unless
       // SWIFTTUI_ENV_TOLERATION_CENSUS is set). Counters do not reset, so the
@@ -2067,10 +2087,11 @@ package final class ViewGraph {
     #endif
     // 64-bit wraparound is deliberately unguarded (F122): unreachable in practice, and the generation-equality oracles assume no value reuse — do not narrow the width.
     currentFrameID &+= 1
-    MemoSkipTrace.beginFrame(frameID: currentFrameID)
-    // Latch this frame's reconciliation-soundness sampling decision from the
-    // monotonic frame counter (no clock/RNG). Cheap when the probe is off.
-    SoundnessProbeConfiguration.beginFrame(frameID: currentFrameID)
+    // Latch this graph's sampling decisions for the frame from its monotonic
+    // frame counter (no clock/RNG). This is the only latch point, and the
+    // decisions live on this graph, so another graph's frames cannot change
+    // them.
+    frameSampling = OracleFrameSampling.latched(frameID: currentFrameID)
     dirtyState.invalidationAncestry = nil
     invalidationParents = InvalidationIdentityParents()
     frameRuntimeIssues.removeAll(keepingCapacity: true)
@@ -3130,7 +3151,7 @@ package final class ViewGraph {
       // Environment is deliberately absent here and settled last, by
       // `environmentReuseVerdict` below: whole-snapshot equality is only one
       // of its outcomes.
-      node.canMemoReuseIgnoringEnvironment(transaction: transaction),
+      node.canMemoReuse(transaction: transaction),
       // Reads require current state/observation certificates, and no
       // environment read of a key excluded from the snapshot (focus/press).
       // Snapshot-covered environment reads are verified by the environment
@@ -3142,13 +3163,13 @@ package final class ViewGraph {
     else {
       return nil
     }
-    // The memo layer exists precisely for nodes whose invalidated ANCESTOR
+    // Memo reuse exists precisely for nodes whose invalidated ANCESTOR
     // re-ran, so an ancestor-side invalidation match is expected and exempt —
     // but an invalidation INSIDE the served subtree is not: a descendant
     // reader re-runs through its own identity (`@Observable` mutation, focus
     // flip, `@State` write), and serving its ancestor wholesale would replay
-    // the stale committed child. This is the descendant arm of Layer A's
-    // conflict scan; the `Equatable`-only gate rode without it because
+    // the stale committed child. This is the descendant arm of retained
+    // reuse's conflict scan; the `Equatable`-only gate rode without it because
     // opt-in boundaries are author-audited read-free, and the plan-widened
     // capture is not.
     guard
@@ -3204,8 +3225,8 @@ package final class ViewGraph {
   }
 
   #if DEBUG
-    /// Value-verified-slot soundness oracle: when the memo layer reuses a
-    /// subtree that value-blind Layer-A suppression would have denied (a
+    /// Value-verified-slot soundness oracle: when memo reuse serves a
+    /// subtree that value-blind retained-reuse suppression would have denied (a
     /// focus/press move's member cone, exempted through a value-verified
     /// slot), no node in that subtree may carry a recorded *wholesale*
     /// runtime-focus dependency (`focusedIdentity`/`pressedIdentity`
@@ -3699,7 +3720,7 @@ package final class ViewGraph {
     // shadowed mint) — carrying its ID into `liveNodeIDs` would strand a dead
     // entry there forever.
     liveNodeIDs.formUnion(frameOrder.filter { nodesByNodeID[$0] != nil })
-    if SoundnessProbeConfiguration.isSampledFrame {
+    if frameSampling.soundnessOracles {
       // Teardown can intentionally leave inert child value copies in an
       // ancestor's committed tree until that ancestor next applies. Refresh
       // the derived handler currency after the accepted frame's live set has
@@ -3739,7 +3760,7 @@ package final class ViewGraph {
     graphLocalDirtyNodeIDs.removeAll(keepingCapacity: true)
     stateMutationKeys.removeAll(keepingCapacity: true)
     stateMutationOwnerLifetimeIDsByKey.removeAll(keepingCapacity: true)
-    if SoundnessProbeConfiguration.isSampledFrame,
+    if frameSampling.soundnessOracles,
       let violation = teardownCoherenceViolation()
     {
       if violation.isOverRemoval {
@@ -3764,7 +3785,7 @@ package final class ViewGraph {
         }
       #endif
     }
-    if SoundnessProbeConfiguration.isSampledFrame {
+    if frameSampling.soundnessOracles {
       for violation in strandedFreshServableViolations() {
         SoundnessProbeConfiguration.recordStrandedListingViolation(violation)
         #if DEBUG
@@ -4519,12 +4540,12 @@ package final class ViewGraph {
   }
 
   /// Descendant-only sibling of ``structuralInvalidationIntersects`` for the
-  /// memo layer: reports an invalidation at or structurally *below* the
+  /// memo reuse: reports an invalidation at or structurally *below* the
   /// candidate (bridging island seams), while deliberately ignoring the
   /// ancestor direction the memo exemption is for. Unmappable invalidated
   /// identities remap to their nearest live ancestor; one landing at or below
   /// the candidate — or with no live ancestor at all, leaving the changed
-  /// region unbounded — denies (mirrors Layer A's 8ace32a5 stance).
+  /// region unbounded — denies (mirrors retained reuse's 8ace32a5 stance).
   package func memoSubtreeHasInvalidation(
     _ node: ViewNode, identity: Identity, invalidatedIdentities: Set<Identity>
   ) -> Bool {
@@ -4633,7 +4654,7 @@ package final class ViewGraph {
       // Seam-bridging descent: an invalidated node living on a capture-hosted
       // island (a node-backed style body's interior) must still deny reuse of
       // the ancestors above the seam — the strict-parent walk cannot see it,
-      // which let Layer-A retained reuse serve a stale style-hosted subtree
+      // which let retained reuse serve a stale style-hosted subtree
       // after an explicit-identity state write (the 8ace32a5 wedge).
       if invalidatedNode === node
         || invalidatedNode.isDescendantBridgingIslandSeams(of: node)

@@ -126,7 +126,7 @@ struct AdversarialSetAControlBoundaryTests {
   }
 
   @Test func setA387EmptyCollectionIgnoresStaleHeightMeasurements() {
-    // Hypothesis: retained measurements from removed rows invent a nonempty scroll extent.
+    // Hypothesis: reused measurements from removed rows invent a nonempty scroll extent.
     let geometry = CollectionScrollGeometry(rowCount: 0, rowSpan: 3, rowHeights: [0: 9, 8: 4])
     #expect(geometry.displayLineCount == 0)
     #expect(geometry.lineRange(forRow: 8).isEmpty)

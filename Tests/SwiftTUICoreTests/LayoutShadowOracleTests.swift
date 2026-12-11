@@ -32,11 +32,11 @@ struct LayoutShadowOracleTests {
         identity: tree.identity,
         bounds: .init(origin: .zero, size: measured.measuredSize)), rasterSurface: .init(),
       presentationDamage: nil, commitEffects: .init())
-    let retained = RetainedLayoutSession(
+    let retained = LayoutReuseSession(
       previousFrameIndex: .init(frame: frame),
       invalidatedIdentities: [nested.identity])
     let current = LayoutPassContext(
-      retainedLayout: retained, invalidatedIdentities: [nested.identity],
+      layoutReuse: retained, invalidatedIdentities: [nested.identity],
       customLayoutCompatibilityDepthLimit: limit)
     var policy = MeasureCutoffPolicy()
     policy.subtreeShareDenominator = 1
@@ -135,7 +135,7 @@ struct LayoutShadowOracleTests {
     let measured = engine.measure(resolved, proposal: proposal, passContext: nil)
     let placed = engine.place(resolved, measured: measured, passContext: nil)
 
-    // A stale retained placement: the second child sits one row off from
+    // A stale reused placement: the second child sits one row off from
     // where a fresh placement puts it.
     var doctored = placed
     doctored.children[1].bounds.origin.y += 1
@@ -522,11 +522,11 @@ struct LayoutShadowOracleTests {
 
   // The second instance of the same class, through the other serve tier: an
   // ancestor re-resolve reidentifies a leaf (`ID[0]` → `ID[1]`) without
-  // marking anything at or under the served node, so `retainedMeasurement`'s
+  // marking anything at or under the served node, so `reusedMeasurement`'s
   // structural equivalence walk passes and serves the previous frame's
-  // stamped subtree. The retained serve must re-stamp exactly like the cache.
-  @Test("a retained serve across a pure .id change serves re-stamped identities")
-  func retainedServeAcrossIdentityChangeRestampsIdentities() {
+  // stamped subtree. The layout reuse serve must re-stamp exactly like the cache.
+  @Test("a layout reuse serve across a pure .id change serves re-stamped identities")
+  func layoutReuseServeAcrossIdentityChangeRestampsIdentities() {
     let engine = LayoutEngine()
     let first = reidentifiedTree(id: "first")
     let firstMeasured = engine.measure(first, proposal: .unspecified, passContext: nil)
@@ -544,12 +544,12 @@ struct LayoutShadowOracleTests {
       presentationDamage: nil,
       commitEffects: .init()
     )
-    let session = RetainedLayoutSession(
+    let session = LayoutReuseSession(
       previousFrameIndex: .init(frame: previousFrame),
       invalidatedIdentities: []
     )
     let second = reidentifiedTree(id: "second")
-    let context = LayoutPassContext(retainedLayout: session)
+    let context = LayoutPassContext(layoutReuse: session)
 
     let measured = engine.measure(second, proposal: .unspecified, passContext: context)
 
@@ -638,16 +638,16 @@ struct LayoutShadowOracleTests {
       presentationDamage: nil,
       commitEffects: .init()
     )
-    let session = RetainedLayoutSession(
+    let session = LayoutReuseSession(
       previousFrameIndex: .init(frame: previousFrame),
       invalidatedIdentities: []
     )
 
-    // Production under the tight budget: the retained serve answers at the
+    // Production under the tight budget: the layout reuse serve answers at the
     // root, so no custom boundary is ever entered — depth stays zero and
     // the real geometry rides through.
     let productionContext = LayoutPassContext(
-      retainedLayout: session,
+      layoutReuse: session,
       customLayoutCompatibilityDepthLimit: 2
     )
     let productionMeasured = engine.measure(
@@ -769,7 +769,7 @@ private func reidentifiedTree(id: String) -> ResolvedNode {
 /// A chain of `customDepth` nested custom layouts over one leaf, each
 /// measuring and placing its single child through native engine re-entry —
 /// the shape that consumes one unit of the compatibility depth budget per
-/// level. Reuse signatures are constant so retained serves stay eligible.
+/// level. Reuse signatures are constant so layout reuse serves stay eligible.
 private func nestedCustomTree(
   _ name: String,
   customDepth: Int

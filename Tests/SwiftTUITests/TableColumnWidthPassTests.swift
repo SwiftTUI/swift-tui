@@ -60,7 +60,7 @@ struct TableColumnWidthPassTests {
     #expect(workerSource.canRunOnWorker)
 
     func measure(_ node: ResolvedNode, offset: Int) throws -> [Int] {
-      let pass = LayoutPassContext(retainedLayout: nil)
+      let pass = LayoutPassContext(layoutReuse: nil)
       pass.pushMeasureViewportHint(
         .init(
           axes: [.vertical], contentOffset: .init(x: 0, y: offset),

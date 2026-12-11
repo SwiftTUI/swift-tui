@@ -836,7 +836,7 @@ struct AnimationPipelineIntegrationTests {
     // gallery bug: `applyPlacedOverlays` used to mutate the placed
     // tree in place, and the retained frame-tail state committed the
     // mutated tree to the retained cache.  Subsequent tick frames
-    // then reused that cached tree via `retainedPlacement` and
+    // then reused that cached tree via `reusedPlacement` and
     // `applyPlacedOverlays` injected ANOTHER overlay on top,
     // growing the tree each tick and leaving ghosted artefacts
     // visible after the animation completed.
@@ -942,11 +942,11 @@ struct AnimationPipelineIntegrationTests {
   }
 
   @Test(
-    "drawMetadata changes reach the placed tree across retained-layout reuse"
+    "drawMetadata changes reach the placed tree across layout reuse"
   )
-  func drawMetadataChangesReachPlacedTreeAcrossRetainedReuse() throws {
-    // Regression for the gallery bug: the layout engine's retained-
-    // placement cache deliberately ignores drawMetadata in its
+  func drawMetadataChangesReachPlacedTreeAcrossLayoutReuse() throws {
+    // Regression for the gallery bug: the layout engine's
+    // placement reuse deliberately ignores drawMetadata in its
     // equivalence check (so visual-only mutations don't invalidate
     // layout reuse).  Before the fix the cached PlacedNode was
     // returned wholesale with the PREVIOUS frame's drawMetadata,
@@ -973,7 +973,7 @@ struct AnimationPipelineIntegrationTests {
     )
 
     // Second render with blue.  Layout is unchanged (same Text,
-    // same string).  Before the fix, retainedPlacement returns the
+    // same string).  Before the fix, reusedPlacement returns the
     // cached red placed node.  After the fix, refreshDrawMetadata
     // copies blue from the current resolved tree.
     let frame2 = renderer.render(

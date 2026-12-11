@@ -8,7 +8,7 @@ import Foundation
 /// derived from the source itself, never from a second hand-written list.
 ///
 /// Namespaced as enum statics because two older suites
-/// (`ResolvedNodePhaseOwnershipTests`, `RetainedReuseInvariantTests`) still
+/// (`ResolvedNodePhaseOwnershipTests`, `LayoutReuseInvariantTests`) still
 /// carry file-private copies of similar helpers; bare module-scope functions
 /// with the same signatures would collide with them.
 enum SourceParsingTestSupport {

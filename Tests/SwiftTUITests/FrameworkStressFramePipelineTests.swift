@@ -538,7 +538,7 @@ extension FrameworkStressFramePipelineTests {
     #expect(afterShrink.count == 3)
     #expect(afterShrink.detail?["resolved"] == 3)
     #expect(
-      state.input(invalidatedIdentities: []).retainedLayout.resolvedNode(for: departedIdentity)
+      state.input(invalidatedIdentities: []).layoutReuse.resolvedNode(for: departedIdentity)
         == nil
     )
 
@@ -548,7 +548,7 @@ extension FrameworkStressFramePipelineTests {
     #expect(afterRegrow.count == 13)
     #expect(afterRegrow.detail?["resolved"] == 13)
     _ = try #require(
-      state.input(invalidatedIdentities: []).retainedLayout.resolvedNode(for: departedIdentity)
+      state.input(invalidatedIdentities: []).layoutReuse.resolvedNode(for: departedIdentity)
     )
   }
 }
@@ -1650,7 +1650,7 @@ extension FrameworkStressFramePipelineTests {
       proposal: .init(width: 12, height: 7)
     )
     let retained = state.input(invalidatedIdentities: [dirtyIdentity])
-    let retainedIndex = try #require(retained.retainedLayout.previousFrameIndex)
+    let retainedIndex = try #require(retained.layoutReuse.previousFrameIndex)
     _ = try #require(retainedIndex.resolvedNode(for: dirtyIdentity))
     _ = try #require(retainedIndex.placedPath(to: dirtyIdentity))
 
@@ -1658,7 +1658,7 @@ extension FrameworkStressFramePipelineTests {
       rootIdentity: rootIdentity,
       placed: current.placedTree,
       draw: current.drawTree,
-      retainedLayout: retained.retainedLayout,
+      layoutReuse: retained.layoutReuse,
       previousDraw: previous.drawTree,
       previousSurfaceTopology: retained.previousSurfaceTopology
     )
@@ -1740,7 +1740,7 @@ extension FrameworkStressFramePipelineTests {
       rootIdentity: rootIdentity,
       placed: current.placedTree,
       draw: current.drawTree,
-      retainedLayout: retained.retainedLayout,
+      layoutReuse: retained.layoutReuse,
       previousDraw: previous.drawTree,
       previousSurfaceTopology: retained.previousSurfaceTopology
     )

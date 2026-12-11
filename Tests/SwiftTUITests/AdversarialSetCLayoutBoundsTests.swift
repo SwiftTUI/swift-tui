@@ -596,7 +596,7 @@ struct AdversarialSetCLayoutBoundsTests {
   }
 
   /// STUI-1333: scrolling content that holds a saturated coordinate places it
-  /// afresh instead of translating the retained placement, so production and
+  /// afresh instead of translating the reused placement, so production and
   /// the DEBUG layout shadow agree (the shadow oracle asserts on divergence).
   @Test(arguments: [false, true])
   func scrolledSaturatedContentMatchesAFreshPlacement(list: Bool) throws {

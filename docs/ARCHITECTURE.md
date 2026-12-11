@@ -416,12 +416,14 @@ That scope names the enclosing control's owner for captured state and
 registrations. State the style itself declares binds to the style body's own
 node, so each styled control keeps its own copy.
 
-Framework environment keys explicitly conform to `FrameworkEnvironmentKey`.
-Only keys qualified for tracked resolve-time consumption adopt
-`ReaderAttributedFrameworkEnvironmentKey`; the classification cache tests these
-markers instead of reflected module/type names. External keys retain public
-reader attribution. The production-key ownership test guards marker coverage;
-memo shadow and dedicated boundary tests remain the certification evidence.
+Each framework environment key explicitly conforms to one of two markers. A
+key with `UnattributedEnvironmentKey` may be read without a recorded reader,
+so a change of its value denies reuse. Only keys qualified for tracked
+resolve-time consumption adopt `ReaderAttributedEnvironmentKey` instead; the
+classification cache tests the first marker instead of reflected module/type
+names. External keys retain public reader attribution. The production-key
+ownership test requires exactly one marker on each key; memo shadow and
+dedicated boundary tests remain the certification evidence.
 
 `Controls/ToggleStyles.swift`, `DisclosureGroupStyles.swift`, and
 `ProgressViewStyles.swift` own their style families. The shared
@@ -722,13 +724,13 @@ presents the same frame in one pass.
 `Lifecycle/NestedMatchedGeometryPlacement.swift` resolves co-present adoption
 dependencies in displayed coordinates. The placed overlay walk composes nested
 offsets, and frozen removal snapshots retain each descendant's absolute adoption
-displacement while the retained layout baseline stays unchanged.
+displacement while the layout reuse baseline stays unchanged.
 
 The same main-actor seam after layout enrolls numeric text and tint from realized
 collection rows in the animation ledger and reprojects the head's current
 samples onto eager rows. `PlacedNodeResolvedMetadata.presentationAnimationTransaction`
 carries text transitions' and tinted painting nodes' authored intent through
-sparse placed metadata storage. Retained layout keeps destination values and geometry; the placed
+sparse placed metadata storage. Layout reuse keeps destination values and geometry; the placed
 overlay snapshot owns each frame's text roll and tint sample. Eviction drops
 the realized row's curves and completion ownership.
 

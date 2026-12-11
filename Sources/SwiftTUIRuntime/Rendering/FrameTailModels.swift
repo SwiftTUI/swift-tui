@@ -5,8 +5,8 @@ import Synchronization
 // in `FrameTailRetainedState.swift`. This file holds the value-type models.
 
 struct FrameTailRetainedInput {
-  /// Previous committed baseline layout products for retained measure/place.
-  var retainedLayout: RetainedLayoutSession
+  /// Previous committed baseline layout products for layout reuse.
+  var layoutReuse: LayoutReuseSession
   /// Previous committed raster surface used for actual raster damage.
   var previousRasterSurface: RasterSurface?
   /// Previous committed effective visual surface topology.
@@ -43,7 +43,7 @@ struct FrameTailRetainedInput {
     {
       return .wholeTreeIdentical
     }
-    guard let previousFrameIndex = retainedLayout.previousFrameIndex else {
+    guard let previousFrameIndex = layoutReuse.previousFrameIndex else {
       return .none
     }
 
@@ -52,7 +52,7 @@ struct FrameTailRetainedInput {
       placed,
       inheritedOpacity: 1,
       previousFrameIndex: previousFrameIndex,
-      invalidationSummary: retainedLayout.invalidationSummary,
+      invalidationSummary: layoutReuse.invalidationSummary,
       reusableRoots: &reusableRoots
     )
     return reusableRoots.isEmpty ? .none : .subtreesIdentical(reusableRoots)
@@ -159,7 +159,7 @@ struct FrameTailInput {
   /// targeted by an active segment (plan 2026-08-11-002 D9) — animated nodes
   /// usually change size per tick, so certification would be pure overhead.
   var animationSegmentTargetIdentities: Set<Identity> = []
-  /// Latched from `SoundnessProbeConfiguration.isSampledFrame` on the main
+  /// Copied from the graph's `frameSampling.soundnessOracles` on the main
   /// actor when the input is built (the layout stage may run off-main, where
   /// that `@MainActor` state is unreadable). On a sampled frame the layout
   /// stage re-runs measure/place with all reuse disabled and compares — the

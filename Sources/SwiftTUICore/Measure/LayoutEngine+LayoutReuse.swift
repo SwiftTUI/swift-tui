@@ -9,28 +9,28 @@ private struct PhaseMetadataFrame {
 }
 
 extension LayoutEngine {
-  // MARK: - Retained layout
+  // MARK: - Layout reuse
 
-  internal struct RetainedPlacementResult {
+  internal struct ReusedPlacementResult {
     var placed: PlacedNode
     var placedFrameFragment: PlacedFrameTableFragment?
   }
 
-  internal func retainedMeasurement(
+  internal func reusedMeasurement(
     for resolved: ResolvedNode,
     proposal: ProposedSize,
-    retainedLayout: RetainedLayoutSession?,
+    layoutReuse: LayoutReuseSession?,
     hasInvalidatedIndexedDescendant: Bool,
     passContext: LayoutPassContext? = nil
   ) -> MeasuredNode? {
-    guard let retainedLayout,
+    guard let layoutReuse,
       !hasInvalidatedIndexedDescendant,
-      !retainedLayout.isDirectlyInvalidated(resolved.identity),
-      !retainedLayout.hasSyntheticInvalidatedAncestor(resolved.identity),
-      !retainedLayout.containsInvalidatedDescendant(of: resolved.identity),
-      supportsRetainedLayoutReuse(for: resolved),
-      let previousResolved = retainedLayout.resolvedNode(for: resolved.identity),
-      let previousMeasured = retainedLayout.measuredNode(for: resolved.identity),
+      !layoutReuse.isDirectlyInvalidated(resolved.identity),
+      !layoutReuse.hasSyntheticInvalidatedAncestor(resolved.identity),
+      !layoutReuse.containsInvalidatedDescendant(of: resolved.identity),
+      supportsLayoutReuse(for: resolved),
+      let previousResolved = layoutReuse.resolvedNode(for: resolved.identity),
+      let previousMeasured = layoutReuse.measuredNode(for: resolved.identity),
       previousMeasured.proposal == proposal,
       !previousMeasured.isEstimateDerived,
       previousResolved.measurementEquivalence(
@@ -121,35 +121,35 @@ extension LayoutEngine {
       from: resolved, recorder: passContext?.retainedValidationRecorder)
   }
 
-  internal func retainedPlacement(
+  internal func reusedPlacement(
     for resolved: ResolvedNode,
     measured: MeasuredNode,
     bounds: CellRect,
     viewportContext: LazyStackViewportContext?,
-    retainedLayout: RetainedLayoutSession?,
+    layoutReuse: LayoutReuseSession?,
     recorder: RetainedValidationRecorder? = nil
-  ) -> RetainedPlacementResult? {
+  ) -> ReusedPlacementResult? {
     if viewportContext != nil, case .lazyStack = resolved.layoutBehavior {
       return nil
     }
     // Indexed containers compare by the ID-only measurement signature, so a
     // payload-only row change is invisible to `placementEquivalence`; when
     // the invalidation summary marked a source at or below this node,
-    // retained placement must yield (the count-mismatch metadata-sync skip
+    // placement reuse must yield (the count-mismatch metadata-sync skip
     // below would otherwise serve stale placed children silently).
-    if retainedLayout?.affectsIndexedChildSource(within: resolved.identity) == true {
+    if layoutReuse?.affectsIndexedChildSource(within: resolved.identity) == true {
       return nil
     }
 
     guard
-      let retainedLayout,
-      !retainedLayout.isDirectlyInvalidated(resolved.identity),
-      !retainedLayout.hasSyntheticInvalidatedAncestor(resolved.identity),
-      !retainedLayout.containsInvalidatedDescendant(of: resolved.identity),
-      supportsRetainedLayoutReuse(for: resolved),
-      let previousResolved = retainedLayout.resolvedNode(for: resolved.identity),
-      let previousMeasured = retainedLayout.measuredNode(for: resolved.identity),
-      let previousPlaced = retainedLayout.placedNode(for: resolved.identity)
+      let layoutReuse,
+      !layoutReuse.isDirectlyInvalidated(resolved.identity),
+      !layoutReuse.hasSyntheticInvalidatedAncestor(resolved.identity),
+      !layoutReuse.containsInvalidatedDescendant(of: resolved.identity),
+      supportsLayoutReuse(for: resolved),
+      let previousResolved = layoutReuse.resolvedNode(for: resolved.identity),
+      let previousMeasured = layoutReuse.measuredNode(for: resolved.identity),
+      let previousPlaced = layoutReuse.placedNode(for: resolved.identity)
     else {
       return nil
     }
@@ -177,7 +177,7 @@ extension LayoutEngine {
     let skipMetadataSync = equivalence == .identical
     let retainedFrameFragment =
       skipMetadataSync
-      ? retainedLayout.placedFrameFragment(for: resolved.identity)
+      ? layoutReuse.placedFrameFragment(for: resolved.identity)
       : nil
     func reuse(_ placed: PlacedNode) -> PlacedNode {
       skipMetadataSync
@@ -350,12 +350,12 @@ extension LayoutEngine {
     for resolved: ResolvedNode,
     passContext: LayoutPassContext?
   ) -> Bool {
-    guard let retainedLayout = passContext?.measureSessionForReuse else {
+    guard let layoutReuse = passContext?.measureSessionForReuse else {
       return false
     }
 
     if let source = resolved.indexedChildSource,
-      retainedLayout.affectsIndexedChildSource(root: source.identityRoot)
+      layoutReuse.affectsIndexedChildSource(root: source.identityRoot)
     {
       return true
     }
@@ -363,13 +363,13 @@ extension LayoutEngine {
     // retained comparison is signature-blind inside the indexed container,
     // so an enclosing reuse would serve the stale allocation without the
     // container's own gate ever running.
-    return retainedLayout.affectsIndexedChildSource(within: resolved.identity)
+    return layoutReuse.affectsIndexedChildSource(within: resolved.identity)
   }
 
-  internal func supportsRetainedLayoutReuse(
+  internal func supportsLayoutReuse(
     for resolved: ResolvedNode
   ) -> Bool {
-    resolved.supportsRetainedReuse
+    resolved.supportsLayoutReuse
   }
 
   internal func storedChildMeasurements(

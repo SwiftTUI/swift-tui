@@ -20,16 +20,47 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   foreign-parented child prevents value-blind reuse but does not prevent memo
   reuse. Value equality gives memo reuse a separate proof of freshness. Code,
   not a comment, defines this difference between the queries.
-- **Layer A / retained reuse** — This layer performs value-blind subtree reuse.
-  It returns the committed snapshot when the freshness stamps, environment, and
-  transaction permit reuse. It does not examine the view value.
-- **Memo gate (Layer B)** — This layer provides value-verified reuse for
-  `.equatable()` boundaries. It returns the snapshot only when the view values
-  are equal. The graph consults this layer after Layer A denies reuse.
+- **Retained reuse** — The value-blind kind of subtree reuse. It returns the
+  committed snapshot when the freshness stamps, environment, and transaction
+  permit reuse. It does not examine the view value. `ReuseDecision.retained`
+  names a serve by it.
+- **Memo reuse** — The value-verified kind of subtree reuse. The reuse door
+  consults it only after retained reuse declines. It serves a node below an
+  invalidated ancestor when the presented view value compares equal to the
+  stored one under the type's comparison plan, the subtree's recorded reads
+  still hold, and no invalidation lies inside the subtree.
+  `ReuseDecision.memoized` names a serve by it. The **memo gate** is the
+  function that decides it, `ViewGraph.memoizedReusableSnapshot`.
+- **Memo comparison** — `MemoValueComparator.compareForReuse` is the
+  comparison that the memo gate makes. It dispatches on the comparison plan of
+  the type. `compareForReuseEquatableTier` is its `Equatable` tier, and its
+  path for a value with no cached plan. `diagnosticReflectiveCompare` is the
+  reflective comparison. Only the memo shadow oracle and tests call it.
+- **Memo reuse predicate** — `ViewNode.canMemoReuse(transaction:)` is the
+  node-level check of the memo gate. It leaves the environment out, because
+  the gate settles the environment last, by a classified verdict. The memo
+  shadow oracle calls
+  `canMemoReuseWithEqualEnvironment(environment:transaction:)`, which also
+  requires the whole committed environment snapshot to be equal.
+- **Signature cache** — The third reuse mechanism, apart from retained reuse
+  and memo reuse and outside the reuse door. A caller that the invalidation
+  tracker cannot see stores a resolved subtree in `ViewGraph.signatureCache`
+  under a namespace, an owner, and a signature that the caller computes. Only
+  the toolbar strip uses it. `signatureCachedResolvedNode` serves an entry
+  while the signature, the environment, and the transaction still match. Its
+  denial reasons are the `cache-*` tokens of the reuse-denial trace.
+- **Layout reuse** — The layout engine's reuse of the previous frame's
+  measured and placed products. It is a mechanism of the layout pass, apart
+  from the three resolve mechanisms above. A `LayoutReuseSession` carries the
+  previous products into the pass, and `reusedMeasurement` and
+  `reusedPlacement` serve from it. Measurement reuse and placement reuse are
+  its two halves. `ResolvedNode.supportsLayoutReuse` says whether a subtree
+  qualifies. Retained reuse reads the separate flag `supportsRetainedReuse`.
+  The two flags hold the same conditions today.
 - **Reuse door** — `ViewGraph.reuseResolvedSubtree(inputs:viewValue:)` is the
-  single interface for reuse. It owns the A→B order, suppression logic, and
-  graph acceptance path. It returns `.retained`, `.memoized`, or `nil`. Callers
-  keep only the context tallies.
+  single interface for reuse. It owns the retained-before-memo order,
+  suppression logic, and graph acceptance path. It returns `.retained`,
+  `.memoized`, or `nil`. Callers keep only the context tallies.
 - **ReuseDecisionInputs** — This Graph value contains all data that crosses into
   the reuse door. This data includes identity, invalidation, environment,
   transaction, suppression, subtree churn, and profile flags. The value is
@@ -38,6 +69,26 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **Suppression** — The run loop denies reuse for identities affected by focus
   or press state. The subset invariant is suppresses-value-verified ⊆
   suppresses-retained.
+- **Unattributed environment key** — A framework environment key that carries
+  the `UnattributedEnvironmentKey` marker. Some read of its value is not
+  recorded against the node that reads. Thus, a change of the value denies
+  reuse.
+- **Reader-attributed environment key** — A key whose every read is recorded
+  against the node that reads. A change of its value denies reuse only for
+  the subtrees that recorded a read of it. A framework key qualifies with the
+  `ReaderAttributedEnvironmentKey` marker. A key from outside the framework
+  qualifies without a marker, because its only reads are public and recorded.
+  A framework key carries exactly one of the two markers.
+- **Context-editing modifier** — A primitive modifier that resolves its
+  content at its own node, under a context that it derives from the given
+  one, and that states this context through
+  `ContextEditingPrimitiveViewModifier.dynamicPropertyContentPreparation`.
+  `ModifiedContent` then updates the dynamic properties of the content under
+  the stated context, so the modifier keeps its outer reuse door. The
+  requirement has no default. A primitive modifier that edits the context and
+  does not conform denies its outer reuse door when its content has a
+  dynamic-property surface. `ContextEditingModifierTotalityTests` lists each
+  such modifier with the reason.
 - **Island seam** — This seam is an `evaluationHost` boundary in the node tree.
   The upward staleness walk changes signals at this boundary. Below the seam,
   the walk clears freshness. Above the seam, it sets
@@ -74,6 +125,16 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   reachability, stamp coherence, and stranded freshness listings.
   `SoundnessProbeConfiguration` exposes these checks. Stress tests use their
   assertions. The canonical inventory is [SOUNDNESS-ORACLES.md](SOUNDNESS-ORACLES.md).
+- **Oracle frame sampler** — `OracleFrameSampler` decides whether the
+  soundness oracles run on a frame. The decision comes from the frame counter
+  of the graph and a rate, so a run replays exactly. `SoundnessProbeConfiguration`
+  and `MemoSkipTrace` each hold one sampler, with its own switch and rate.
+- **Frame sampling** — `ViewGraph.frameSampling` holds the two decisions for
+  the current frame of one graph: `soundnessOracles` and `memoShadowOracle`.
+  `ViewGraph.beginFrame` sets it for each frame. An oracle call site reads it
+  from the graph whose frame it is in, so one graph cannot change the decision
+  of another. Work on a graph that has not begun a frame is sampled only when
+  the rate is every frame.
 
 ## Lifecycle & tasks
 

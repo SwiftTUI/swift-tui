@@ -9,7 +9,7 @@
 //  - `RetainedInvalidationSummary` — classifies this frame's invalidations
 //    against the previous index (synthetic ancestors, affected indexed child
 //    sources, subtree intersection).
-//  - `RetainedLayoutSession` — pairs an index with a summary and re-derives the
+//  - `LayoutReuseSession` — pairs an index with a summary and re-derives the
 //    summary whenever `invalidatedIdentities` changes; this is what the layout
 //    engine actually consults.
 //
@@ -20,7 +20,7 @@
 ///
 /// When this index is produced by frame-tail retained state, `placedByNodeID`
 /// is expected to come from the baseline placed tree stored before animation
-/// overlays were injected. That keeps retained placement keyed to canonical
+/// overlays were injected. That keeps placement reuse keyed to canonical
 /// layout, while overlays are re-applied from animation state each frame.
 package struct RetainedFrameIndex: Sendable {
   package let resolvedByNodeID: [ViewNodeID: ResolvedNode]
@@ -172,7 +172,7 @@ package struct RetainedFrameIndex: Sendable {
   /// field-by-field comparison of both indexes. That is the only oracle in the
   /// system that consulted no probe, and it is invisible in a consumer's test
   /// suite. The frame tail passes
-  /// ``SoundnessProbeConfiguration/isSampledFrame`` down from the main actor —
+  /// ``ViewGraph/frameSampling`` down from the main actor —
   /// the same hop `Rasterizer.rasterizeCollectingVisibleIdentities`'s
   /// `verifyIncrementalRasterDamage` already makes, because this type is built
   /// on the frame-tail worker and the probe is main-actor state. Direct
@@ -574,7 +574,7 @@ package struct RetainedInvalidationSummary: Sendable {
   }
 }
 
-package struct RetainedLayoutSession: Sendable {
+package struct LayoutReuseSession: Sendable {
   package var invalidatedIdentities: Set<Identity> {
     didSet {
       invalidationSummary = .init(

@@ -3,8 +3,8 @@ import Testing
 @testable import SwiftTUIGraph
 
 @MainActor
-@Suite("Reuse-cache cascade eviction")
-struct ReuseCacheCascadeEvictionTests {
+@Suite("Signature cache cascade eviction")
+struct SignatureCacheCascadeEvictionTests {
   @Test("owner and cached-node descendants are evicted when the cascade returns")
   func ownerAndNodeDescendantsAreEvictedByReturn() {
     let graph = ViewGraph()
@@ -72,8 +72,8 @@ struct ReuseCacheCascadeEvictionTests {
     // soundness lane still exercises the cascade's behavioral expectations.
     #if DEBUG
       #expect(
-        graph.debugReuseCacheEvictionFlushCount == 1,
-        "the multi-node relation cascade must filter the reuse cache exactly once"
+        graph.debugSignatureCacheEvictionFlushCount == 1,
+        "the multi-node relation cascade must filter the signature cache exactly once"
       )
     #endif
   }
@@ -87,7 +87,7 @@ struct ReuseCacheCascadeEvictionTests {
     graph.removeSubtree(rootedAt: source)
 
     #if DEBUG
-      #expect(graph.debugReuseCacheEvictionFlushCount == 0)
+      #expect(graph.debugSignatureCacheEvictionFlushCount == 0)
     #endif
   }
 
@@ -97,7 +97,7 @@ struct ReuseCacheCascadeEvictionTests {
     owner: Identity,
     nodeIdentity: Identity
   ) {
-    graph.storeResolvedNodeReuseCache(
+    graph.storeInSignatureCache(
       namespace: .toolbarStrip,
       owner: owner,
       signature: AnyID(namespace),
@@ -106,7 +106,7 @@ struct ReuseCacheCascadeEvictionTests {
   }
 
   private func contains(_ graph: ViewGraph, namespace: String) -> Bool {
-    graph.resolvedNodeReuseCache.values.contains { $0.signature == AnyID(namespace) }
+    graph.signatureCache.values.contains { $0.signature == AnyID(namespace) }
   }
 
   private func evaluateStoredNode(

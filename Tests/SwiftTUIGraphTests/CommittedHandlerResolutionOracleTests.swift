@@ -11,6 +11,8 @@ struct CommittedHandlerResolutionOracleTests {
   func sampledPublicationUsesCommittedCurrencyForRootAndChild() throws {
     try withRestoredProbeState {
       let graph = ViewGraph()
+      // The publication reads the sampling decision of the graph it commits.
+      graph.frameSampling.soundnessOracles = true
       let rootIdentity = testIdentity("Root")
       let childIdentity = testIdentity("Root", "Child")
       let rootAction = testIdentity("Root", "Action")
@@ -504,13 +506,13 @@ struct CommittedHandlerResolutionOracleTests {
     }
   }
 
+  /// Runs the oracle the way a sampled frame's publication does. The sampling
+  /// decision belongs to a graph, and these cases have none, so nothing gates
+  /// the call here.
   private func inspectSampled(
     _ root: ResolvedNode,
     registrations: RuntimeRegistrationSet
   ) {
-    guard SoundnessProbeConfiguration.isSampledFrame else {
-      return
-    }
     CommittedHandlerResolutionOracle.inspect(
       committedRoot: root,
       registrations: registrations,
@@ -606,7 +608,6 @@ struct CommittedHandlerResolutionOracleTests {
   private func withRestoredProbeState(_ body: () throws -> Void) rethrows {
     let state = OracleProbeState.capture()
     defer { state.restore() }
-    SoundnessProbeConfiguration.isSampledFrame = true
     SoundnessProbeConfiguration.isTraceEnabled = false
     try body()
   }
@@ -615,7 +616,6 @@ struct CommittedHandlerResolutionOracleTests {
 @MainActor
 private struct OracleProbeState {
   let isEnabled: Bool
-  let isSampledFrame: Bool
   let isTraceEnabled: Bool
   let committedHandlerResolutionViolationCount: Int
   let actionResolutionViolationCount: Int
@@ -630,7 +630,6 @@ private struct OracleProbeState {
   static func capture() -> Self {
     Self(
       isEnabled: SoundnessProbeConfiguration.isEnabled,
-      isSampledFrame: SoundnessProbeConfiguration.isSampledFrame,
       isTraceEnabled: SoundnessProbeConfiguration.isTraceEnabled,
       committedHandlerResolutionViolationCount:
         SoundnessProbeConfiguration.committedHandlerResolutionViolationCount,
@@ -651,7 +650,6 @@ private struct OracleProbeState {
 
   func restore() {
     SoundnessProbeConfiguration.isEnabled = isEnabled
-    SoundnessProbeConfiguration.isSampledFrame = isSampledFrame
     SoundnessProbeConfiguration.isTraceEnabled = isTraceEnabled
     SoundnessProbeConfiguration.committedHandlerResolutionViolationCount =
       committedHandlerResolutionViolationCount

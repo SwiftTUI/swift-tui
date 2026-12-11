@@ -455,7 +455,7 @@ extension FrameworkStressRenderReconciliationTests {
 extension FrameworkStressRenderReconciliationTests {
   @Test("stress render reconciliation 009 line limit removal restores every current line")
   func renderReconciliation009LineLimitRemovalRestoresEveryCurrentLine() {
-    // Hypothesis: TextLayoutCache includes lineLimit, but retained measurement may reuse a
+    // Hypothesis: TextLayoutCache includes lineLimit, but measurement reuse may serve a
     // truncated MeasuredNode when the modifier repeatedly returns to the same proposal.
     struct Root: View {
       let lineLimit: Int?
@@ -497,7 +497,7 @@ extension FrameworkStressRenderReconciliationTests {
 extension FrameworkStressRenderReconciliationTests {
   @Test("stress render reconciliation 010 truncation mode never replays a prior edge")
   func renderReconciliation010TruncationModeNeverReplaysPriorEdge() {
-    // Hypothesis: the text-layout cache separates truncation modes, while retained placement
+    // Hypothesis: the text-layout cache separates truncation modes, while placement reuse
     // equivalence may not, causing head, middle, and tail output to alias after cycling.
     struct Root: View {
       let mode: Text.TruncationMode
@@ -659,7 +659,7 @@ extension FrameworkStressRenderReconciliationTests {
   @Test("stress render reconciliation 014 explicit newline topology follows current content")
   func renderReconciliation014ExplicitNewlineTopologyFollowsCurrentContent() {
     // Hypothesis: equal total cell counts with different explicit-newline boundaries can collide
-    // in retained measurement, leaving the current glyphs placed on the previous line topology.
+    // in measurement reuse, leaving the current glyphs placed on the previous line topology.
     struct Root: View {
       let content: String
 
@@ -976,7 +976,7 @@ extension FrameworkStressRenderReconciliationTests {
   @Test("stress render reconciliation 022 overlay follows current alignment")
   func renderReconciliation022OverlayFollowsCurrentAlignment() {
     // Hypothesis: an overlay's hosted identity stays stable across placement-only changes, so
-    // retained placement may preserve its previous origin while the base remains unchanged.
+    // placement reuse may preserve its previous origin while the base remains unchanged.
     struct Root: View {
       let alignment: Alignment
 
@@ -1013,7 +1013,7 @@ extension FrameworkStressRenderReconciliationTests {
 extension FrameworkStressRenderReconciliationTests {
   @Test("stress render reconciliation 023 frame alignment relocates stable child")
   func renderReconciliation023FrameAlignmentRelocatesStableChild() {
-    // Hypothesis: retained placement equivalence can preserve frame geometry while overlooking
+    // Hypothesis: placement reuse equivalence can preserve frame geometry while overlooking
     // the alignment value that changes only the stable child's origin inside that frame.
     struct Root: View {
       let alignment: Alignment
@@ -1090,7 +1090,7 @@ extension FrameworkStressRenderReconciliationTests {
 extension FrameworkStressRenderReconciliationTests {
   @Test("stress render reconciliation 025 layout priority swaps scarce width allocation")
   func renderReconciliation025LayoutPrioritySwapsScarceWidthAllocation() {
-    // Hypothesis: layoutPriority is a retained measurement input, but equal aggregate intrinsic
+    // Hypothesis: layoutPriority is a measurement reuse input, but equal aggregate intrinsic
     // sizes may let the HStack preserve its earlier per-child allocation after priorities swap.
     struct Root: View {
       let favorLeft: Bool

@@ -1,6 +1,6 @@
 public import SwiftTUICore
 
-private enum CellPixelMetricsKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum CellPixelMetricsKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: CellPixelMetrics = .estimated
 }
 

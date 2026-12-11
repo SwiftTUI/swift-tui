@@ -136,11 +136,11 @@ struct IssuedProposalRecordTests {
     // With a measurement cache, the leaf's ideal-round variant is a stored
     // baseline, so the recorded proposals are fully covered.
     let engine = LayoutEngine(cache: MeasurementCache())
-    let session = retainedSession(
+    let session = layoutReuseSession(
       for: engine, tree: resolved, invalidated: [leafIdentity])
 
     let context = LayoutPassContext(
-      retainedLayout: session,
+      layoutReuse: session,
       invalidatedIdentities: [leafIdentity]
     )
     let result = try #require(
@@ -183,11 +183,11 @@ struct IssuedProposalRecordTests {
     // No measurement cache: the only baseline is the retained final
     // proposal, so the ideal-round entry in the record is uncovered.
     let engine = LayoutEngine(cache: nil)
-    let session = retainedSession(
+    let session = layoutReuseSession(
       for: engine, tree: resolved, invalidated: [leafIdentity])
 
     let context = LayoutPassContext(
-      retainedLayout: session,
+      layoutReuse: session,
       invalidatedIdentities: [leafIdentity]
     )
     let result = try #require(
@@ -251,11 +251,11 @@ struct IssuedProposalRecordTests {
       )
     )
     let engine = LayoutEngine(cache: MeasurementCache())
-    let session = retainedSession(
+    let session = layoutReuseSession(
       for: engine, tree: resolved, invalidated: [leafIdentity])
 
     let context = LayoutPassContext(
-      retainedLayout: session,
+      layoutReuse: session,
       invalidatedIdentities: [leafIdentity]
     )
     let result = try #require(
@@ -324,7 +324,7 @@ struct IssuedProposalRecordTests {
     // equivalence check evicts and the certificate must measure fresh on
     // the tight scratch budget — the descent that truncates.
     let engine = LayoutEngine(cache: MeasurementCache())
-    let session = retainedSession(
+    let session = layoutReuseSession(
       for: engine,
       tree: maskedChainTree(leafWidth: 6),
       invalidated: [chainRootIdentity],
@@ -333,7 +333,7 @@ struct IssuedProposalRecordTests {
     let resolved = maskedChainTree(leafWidth: 7)
 
     let context = LayoutPassContext(
-      retainedLayout: session,
+      layoutReuse: session,
       invalidatedIdentities: [chainRootIdentity]
     )
     let result = try #require(
@@ -444,13 +444,13 @@ struct IssuedProposalRecordTests {
       presentationDamage: nil,
       commitEffects: .init()
     )
-    let session = RetainedLayoutSession(
+    let session = LayoutReuseSession(
       previousFrameIndex: .init(frame: artifacts),
       invalidatedIdentities: [contentIdentity]
     )
 
     let context = LayoutPassContext(
-      retainedLayout: session,
+      layoutReuse: session,
       invalidatedIdentities: [contentIdentity]
     )
     let result = try #require(
@@ -568,12 +568,12 @@ struct IssuedProposalRecordTests {
     return (root, leafIdentity)
   }
 
-  private func retainedSession(
+  private func layoutReuseSession(
     for engine: LayoutEngine,
     tree: ResolvedNode,
     invalidated: Set<Identity>,
     depthLimit: Int = LayoutPassContext.defaultCustomLayoutCompatibilityDepthLimit
-  ) -> RetainedLayoutSession {
+  ) -> LayoutReuseSession {
     let context = LayoutPassContext(customLayoutCompatibilityDepthLimit: depthLimit)
     let measured = engine.measure(tree, proposal: Self.proposal, passContext: context)
     let placed = engine.place(tree, measured: measured, passContext: context)
@@ -590,7 +590,7 @@ struct IssuedProposalRecordTests {
       presentationDamage: nil,
       commitEffects: .init()
     )
-    return RetainedLayoutSession(
+    return LayoutReuseSession(
       previousFrameIndex: .init(frame: artifacts),
       invalidatedIdentities: invalidated
     )

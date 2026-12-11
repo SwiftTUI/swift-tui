@@ -241,9 +241,9 @@ extension DefaultRenderer {
       overlayHasTransientDecoration: overlayHasTransientDecoration,
       proposal: draft.frameTailInput.proposal,
       // Read here, on the main actor, and carried down: the index is built on
-      // the frame-tail worker and the probe is main-actor state. Same hop the
-      // raster shadow comparison makes.
-      verifyIndexPatch: SoundnessProbeConfiguration.isSampledFrame
+      // the frame-tail worker and the graph's sampling decision is main-actor
+      // state. Same hop the raster shadow comparison makes.
+      verifyIndexPatch: viewGraph.frameSampling.soundnessOracles
     )
     storeCommittedPresentationPortalState()
   }

@@ -234,7 +234,7 @@ enum TabSelectionState {
   /// The value-identity of a TabView's resolved options (selection tags + item
   /// labels). When it changes across a re-resolve, the style body must recompute
   /// even though the TabView node reused across an `.id`-island seam — otherwise
-  /// value-blind Layer-A reuse serves stale tab chrome (index-keyed route/label
+  /// value-blind retained reuse serves stale tab chrome (index-keyed route/label
   /// skew) while the handlers refresh underneath it.
   private struct TabOptionSignature: Equatable, Sendable {
     var tags: [SelectionTag]

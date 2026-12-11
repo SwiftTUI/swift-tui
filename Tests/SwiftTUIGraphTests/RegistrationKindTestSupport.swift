@@ -10,9 +10,18 @@ import Testing
 @MainActor
 enum RegistrationKindDriver {
   static func makeRecordingNode(identity: Identity) -> ViewNode {
+    makeRecordingGraphAndNode(identity: identity).node
+  }
+
+  /// A recording node together with the graph that owns it. A node holds its
+  /// graph weakly and asks it whether the soundness oracles run on the current
+  /// frame, so a test that needs an oracle on the node keeps the graph alive.
+  static func makeRecordingGraphAndNode(
+    identity: Identity
+  ) -> (graph: ViewGraph, node: ViewNode) {
     let graph = ViewGraph()
     graph.beginFrame()
-    return graph.beginEvaluation(identity: identity, invalidator: nil)
+    return (graph, graph.beginEvaluation(identity: identity, invalidator: nil))
   }
 
   /// Multiple recording nodes minted by ONE graph, so their `viewNodeID`s are

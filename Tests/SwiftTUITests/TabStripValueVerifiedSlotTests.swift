@@ -13,7 +13,7 @@ import Testing
 /// The narrowing: the control declares its strip item routes as
 /// *value-verified* slots. Descendants below one are exempt from the
 /// focus-member dirty-queue walk and from the **memoized** (value-verified)
-/// reuse denial — but never from value-blind Layer-A denial, so an item whose
+/// reuse denial — but never from value-blind retained-reuse denial, so an item whose
 /// configuration flipped fails the memo value compare and recomputes fresh.
 /// Ancestor-of-member and exact-member scope matches are never exempted:
 /// a wholesale focus reader (`isFocused` bake / `@Environment` wrapper)

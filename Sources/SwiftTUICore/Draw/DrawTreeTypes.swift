@@ -281,8 +281,8 @@ extension DrawCommand {
 /// Draw extraction owns lowered paint commands, post-child paint commands, and
 /// the style/environment snapshots rasterization needs to paint those commands.
 /// Geometry and resolved metadata are read from the current placed tree and
-/// projected here; `DrawNode` is not a retained layout or semantic source of
-/// truth.
+/// projected here; `DrawNode` is not a layout reuse source or a semantic source
+/// of truth.
 package struct DrawNode: Equatable, Sendable {
   package var viewNodeID: ViewNodeID?
   package var identity: Identity

@@ -67,7 +67,7 @@ public struct ContentTransition: Hashable, Sendable {
   }
 }
 
-private enum ContentTransitionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ContentTransitionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = ContentTransition.identity
 }
 

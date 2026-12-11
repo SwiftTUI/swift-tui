@@ -128,7 +128,7 @@ extension ViewGraph {
     package var environmentKeyWriters: [ObjectIdentifier: Set<ViewNodeID>] = [:]
   }
 
-  /// Frame counter, the live-node working set, the resolved-node reuse cache,
+  /// Frame counter, the live-node working set, the signature cache,
   /// `onChange`'s cross-frame previous-value memory, and the committed
   /// runtime-registration fingerprint.
   ///
@@ -146,8 +146,7 @@ extension ViewGraph {
     /// a separate monotonic sequencer on `ViewGraph` mints ABA-safe successors.
     package var animationInputMutationToken: UInt64 = 0
     package var liveNodeIDs: Set<ViewNodeID> = []
-    package var resolvedNodeReuseCache: [ResolvedNodeReuseCacheKey: ResolvedNodeReuseCacheEntry] =
-      [:]
+    package var signatureCache: [SignatureCacheKey: SignatureCacheEntry] = [:]
     // `onChange` previous-value memory, keyed by resolved identity for ordinary
     // paths and by the enclosing-lifetime-scoped entity for package-internal
     // exact IDs. Persists across frames (not cleared by `beginFrame`);

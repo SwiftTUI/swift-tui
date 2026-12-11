@@ -38,7 +38,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
   ///
   /// Capture the baseline placed tree, before overlays, for two reasons:
   /// 1. The animation controller's removal-snapshot lookup on the next frame.
-  /// 2. The retained-layout store, which must cache canonical layout rather
+  /// 2. The layout reuse store, which must cache canonical layout rather
   ///    than animation-decorated transient nodes.
   @MainActor
   private func prepareAnimationOverlaySnapshot(
@@ -69,6 +69,14 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
     return (placed, animationOverlaySnapshot)
   }
 
+  /// Whether the soundness oracles run on the frame `draft` belongs to: the
+  /// decision its graph latched in `beginFrame`. The head installs the graph in
+  /// the draft's resolve context before any tail stage runs.
+  @MainActor
+  private static func samplesSoundnessOracles(_ draft: FrameHeadDraft) -> Bool {
+    draft.resolveContext.viewGraph?.frameSampling.soundnessOracles ?? false
+  }
+
   @MainActor
   func renderRasterStage(
     draft: FrameHeadDraft,
@@ -85,10 +93,10 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
       layout: layout,
       placed: placed,
       animationOverlaySnapshot: animationOverlaySnapshot,
-      // Latch the soundness probe's per-frame sampling decision here on the main
-      // actor; the raster tail may run off-main, where this @MainActor state is
+      // Read the frame's graph's sampling decision here on the main actor; the
+      // raster tail may run off-main, where that @MainActor state is
       // unreadable. False on release's unsampled frames → policy-only behavior.
-      verifyIncrementalRasterDamage: SoundnessProbeConfiguration.isSampledFrame,
+      verifyIncrementalRasterDamage: Self.samplesSoundnessOracles(draft),
       clock: draft.clock
     )
     Self.recordIncrementalRasterMismatchIfCaught(tail.incrementalMismatch)
@@ -302,9 +310,9 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
       layout: layout,
       placed: placed,
       animationOverlaySnapshot: animationOverlaySnapshot,
-      // Latch the probe's sampling decision on the main actor before the raster
+      // Read the graph's sampling decision on the main actor before the raster
       // tail is offloaded to the worker (see the sync path above).
-      verifyIncrementalRasterDamage: SoundnessProbeConfiguration.isSampledFrame,
+      verifyIncrementalRasterDamage: Self.samplesSoundnessOracles(draft),
       clock: draft.clock
     )
     suspensionHooks?.onEnd?()

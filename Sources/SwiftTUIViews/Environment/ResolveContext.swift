@@ -720,12 +720,12 @@ public struct ResolveContext: Equatable, Sendable {
     }
   }
 
-  /// Like ``effectiveSuppressesRetainedReuse(at:)`` but for the *memoized*
-  /// (value-verified) reuse layer: descendant-only matches below a
+  /// Like ``effectiveSuppressesRetainedReuse(at:)`` but for memo reuse
+  /// (value-verified): descendant-only matches below a
   /// focus-presentation **value-verified** slot the matched member itself
   /// declared are additionally exempt. A value-verified slot's handed-down
   /// value may flip with the member's focus presentation, so value-blind
-  /// Layer-A reuse must stay denied there — but the memo layer proves the
+  /// retained reuse must stay denied there — but memo reuse proves the
   /// value unchanged before reusing, which covers exactly that hazard.
   /// Ancestor-of-member and exact-member matches are never exempted: a
   /// wholesale focus reader (`isFocused` bake / `@Environment` wrapper)

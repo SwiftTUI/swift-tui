@@ -71,6 +71,7 @@ struct ResolvedNodeComparatorTotalityTests {
       "transactionSnapshot": "not mirrored into PlacedNode (see the metadata contract comment)",
       "preferenceValues": "not mirrored into PlacedNode; reconciled by the preference phase",
       "supportsRetainedReuse": "reuse-machinery flag, not placed output",
+      "supportsLayoutReuse": "reuse-machinery flag, not placed output",
       "handlerInventory": "registration bookkeeping, not placed output or geometry",
     ],
     "measurementEquivalence": [
@@ -88,6 +89,7 @@ struct ResolvedNodeComparatorTotalityTests {
       "handlerInventory": "measurement cache key: registrations cannot change measured size",
       "preferenceValues": "measurement cache key: preferences cannot change measured size",
       "supportsRetainedReuse": "measurement cache key: reuse flag cannot change measured size",
+      "supportsLayoutReuse": "measurement cache key: reuse flag cannot change measured size",
       "matchedGeometry": "measurement cache key: matched-geometry pairing is placement-phase",
       "isTransient": "measurement cache key: overlay marking cannot change measured size",
     ],
@@ -107,6 +109,7 @@ struct ResolvedNodeComparatorTotalityTests {
       "handlerInventory": "placement cache key: registrations do not affect geometry",
       "preferenceValues": "placement cache key: preferences do not affect geometry",
       "supportsRetainedReuse": "placement cache key: reuse flag does not affect geometry",
+      "supportsLayoutReuse": "placement cache key: reuse flag does not affect geometry",
       "matchedGeometry": "placement cache key: pairing resolved by the matched-geometry pass",
       "isTransient": "placement cache key: overlay marking compared by placementEquivalence",
     ],

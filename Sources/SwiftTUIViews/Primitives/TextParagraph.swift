@@ -17,7 +17,7 @@ extension Text {
   }
 }
 
-private enum HostParagraphSpacingKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum HostParagraphSpacingKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = 0
 }
 

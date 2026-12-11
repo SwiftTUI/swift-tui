@@ -67,12 +67,12 @@ extension LayoutEngine {
   ) {
     let measured = refinedHostedMeasurement(
       node, measured: measured, bounds: bounds, viewport: viewportContext, passContext: passContext)
-    if let retained = retainedPlacement(
+    if let retained = reusedPlacement(
       for: node,
       measured: measured,
       bounds: bounds,
       viewportContext: viewportContext,
-      retainedLayout: passContext?.retainedLayout,
+      layoutReuse: passContext?.layoutReuse,
       recorder: passContext?.retainedValidationRecorder
     ) {
       localMetrics.placedNodesReused += retained.placed.subtreeNodeCount

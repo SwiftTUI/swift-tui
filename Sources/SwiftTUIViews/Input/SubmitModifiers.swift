@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-private enum SubmitActionKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum SubmitActionKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: SubmitAction? = nil
 }
 
@@ -43,7 +43,9 @@ extension View {
   }
 }
 
-public struct SubmitActionModifier: IterativePrimitiveViewModifier, Sendable {
+public struct SubmitActionModifier: IterativePrimitiveViewModifier,
+  ContextEditingPrimitiveViewModifier, Sendable
+{
   package let authoringContext: ImperativeAuthoringContextSnapshot?
   package let action: @MainActor @Sendable () -> Void
 
@@ -61,14 +63,14 @@ public struct SubmitActionModifier: IterativePrimitiveViewModifier, Sendable {
   ) -> ResolveWork<[ResolvedNode]> {
     let prepared =
       content.preparedDynamicPropertyContext(in: context)
-      ?? dynamicPropertyContentPreparation(content: content, in: context)!
+      ?? dynamicPropertyContentPreparation(content: content, in: context)
     return content.resolveElementsWork(in: prepared)
   }
 
   package func dynamicPropertyContentPreparation<Content: View>(
     content _: ModifierContentInputs<Content>,
     in context: ResolveContext
-  ) -> ResolveContext? {
+  ) -> ResolveContext {
     let composed = SubmitAction(
       authoringContext: authoringContext,
       action: action,

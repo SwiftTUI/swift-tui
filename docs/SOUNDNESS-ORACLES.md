@@ -35,8 +35,13 @@ window while leaving the counter path observable.
 
 Sampling is deterministic. `sampleEveryNFrames` defaults to every frame in
 DEBUG/tests and one frame in 256 in release. The release soundness lane forces
-one. Rows marked **sampled frame** run only when
-`isSampledFrame == true`. Rows marked **event** record every time their rare
+one. One sampler type, `OracleFrameSampler`, makes the decision for the probe
+and for the memo shadow oracle; each keeps its own switch and rate.
+`ViewGraph.beginFrame` asks both once per frame and keeps the answers on that
+graph as `frameSampling`. Rows marked **sampled frame** run only when the
+graph's `frameSampling.soundnessOracles` is `true`. Work on a graph that has
+not begun a frame counts as sampled only when the rate is every frame. Rows
+marked **event** record every time their rare
 failure or diagnostic path executes while the configuration enables the probe.
 
 ### Assertion-only oracles outside the counter map
@@ -443,14 +448,25 @@ An unguarded subscript after a bounds `#expect` is the specific hazard: Swift
 Testing's `#expect` does not stop execution, so the next line runs anyway and
 one failing test becomes a lane-wide coverage hole.
 
-### A parallel `swift test` reports ZERO for every kind — read this too
+### A parallel `swift test` is not a measurement — read this too
 
-Coverage truncation makes a count read low. This one erases it.
-`SoundnessProbeConfiguration.isSampledFrame` is a **process global**, latched by
-`beginFrame`. Under a parallel `swift test` the interleaved graphs clobber each
-other's sampling decision, and the scan then reports **zero** trace lines for
-every kind — including against a HEAD whose true count was 67. Only
-`--no-parallel` reproduces a ledger figure.
+Coverage truncation makes a count read low. This one can erase it.
+
+The sampling decision is per graph (`ViewGraph.frameSampling`), so one graph's
+frames cannot change another graph's decision. The probe's switch, its rate, its
+trace switch and its counters are **process globals**, and many suites save and
+restore them. Under a parallel `swift test` the suites that suspend between the
+two interleave, so one suite's restore can leave the probe or its trace off for
+the rest of the process. All of those suites are in `SwiftTUITests`. In every
+other test target, the code between save and restore is synchronous on the main
+actor, so no other test runs while the probe is off. That is why the gate may
+launch those targets in parallel and still scan their traces.
+
+A parallel launch has reported **zero** trace lines for every kind against a
+HEAD whose true count was 67. That measurement was taken when the sampling
+decision was also a process global, and it has not been repeated since the
+decision moved onto the graph. Only `--no-parallel` is known to reproduce a
+ledger figure.
 
 This is what the runtime lane's serialization requirement
 ([`check_serialized_execution.sh`](../Scripts/check_serialized_execution.sh))
@@ -546,7 +562,7 @@ passes with a "reduce the ledger" warning on stderr. CI never rewrites the
 ledger; reductions are manual commits. The suite also fails on drift in
 either direction between the ledger's rows and its own fixture coverage, so
 a row cannot silently outlive (or predate) its fixture. A request is counted
-at its issue site and still counts when a cache or retained serve answers
+at its issue site and still counts when a cache or layout reuse serve answers
 it — the ledger pins *shape*; cache warmth changes cost, which the unledgered
 computation counters report separately.
 
@@ -561,7 +577,7 @@ architecture real.
 
 The `layout-shadow-divergence` row closes the former measure/place blind spot:
 on a sampled frame the tail's layout stage re-runs measure and place with every
-reuse tier disabled (no measurement cache, no retained session) and pair-walks
+reuse tier disabled (no measurement cache, no layout reuse session) and pair-walks
 the production trees against the fresh ones on identity, `measuredSize`, and
 placed `bounds`, without repairing the production value before recording. Its
 measured holes are deliberate and there are exactly two. First, subtrees under

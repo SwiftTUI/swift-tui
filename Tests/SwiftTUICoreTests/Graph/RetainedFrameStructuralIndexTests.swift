@@ -76,14 +76,14 @@ struct RetainedFrameStructuralIndexTests {
       kind: .root,
       children: [sibling, pathDescendantButStructuralSibling]
     )
-    let retainedLayout = RetainedLayoutSession(
+    let layoutReuse = LayoutReuseSession(
       previousFrameIndex: RetainedFrameIndex(frame: frame(resolvedTree: root)),
       invalidatedIdentities: [sibling.identity]
     )
 
-    #expect(retainedLayout.invalidationAffectsSubtree(at: sibling.identity))
+    #expect(layoutReuse.invalidationAffectsSubtree(at: sibling.identity))
     #expect(
-      !retainedLayout.invalidationAffectsSubtree(at: pathDescendantButStructuralSibling.identity))
+      !layoutReuse.invalidationAffectsSubtree(at: pathDescendantButStructuralSibling.identity))
   }
 
   @Test("retained invalidation still falls back for unindexed synthetic identities")
@@ -97,12 +97,12 @@ struct RetainedFrameStructuralIndexTests {
       kind: .root,
       children: [child]
     )
-    let retainedLayout = RetainedLayoutSession(
+    let layoutReuse = LayoutReuseSession(
       previousFrameIndex: RetainedFrameIndex(frame: frame(resolvedTree: root)),
       invalidatedIdentities: [testIdentity("Root", "Slot[0]")]
     )
 
-    #expect(retainedLayout.invalidationAffectsSubtree(at: child.identity))
+    #expect(layoutReuse.invalidationAffectsSubtree(at: child.identity))
   }
 
   @Test("patching initializer is byte-equivalent to a full rebuild")

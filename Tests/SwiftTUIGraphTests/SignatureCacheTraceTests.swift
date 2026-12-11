@@ -2,14 +2,14 @@ import Testing
 
 @testable import SwiftTUIGraph
 
-/// Pins the `cache-*` reuse-denial reasons of `cachedReusableResolvedNode`
-/// (F94): the namespace+owner+signature reuse cache used to decline silently
+/// Pins the `cache-*` reuse-denial reasons of `signatureCachedResolvedNode`
+/// (F94): the namespace+owner+signature cache used to decline silently
 /// on all of its guard branches while its `reusableSnapshot` siblings fed the
 /// `[REUSE-TRACE]` histogram — a regression on this path (the toolbar-strip
 /// reuse fast path) was undiagnosable without ad hoc logging.
 @MainActor
-@Suite("Resolved-node reuse cache denial trace")
-struct ResolvedNodeReuseCacheTraceTests {
+@Suite("Signature cache denial trace")
+struct SignatureCacheTraceTests {
   private func withTracingEnabled(_ body: () throws -> Void) rethrows {
     let enabled = ReuseDenialTrace.isEnabled
     defer {
@@ -26,7 +26,7 @@ struct ResolvedNodeReuseCacheTraceTests {
     owner: Identity,
     signature: String = "sig"
   ) -> ResolvedNode? {
-    graph.cachedReusableResolvedNode(
+    graph.signatureCachedResolvedNode(
       namespace: .toolbarStrip,
       owner: owner,
       signature: AnyID(signature),
@@ -50,7 +50,7 @@ struct ResolvedNodeReuseCacheTraceTests {
     let graph = ViewGraph()
     graph.beginFrame()
     let owner = testIdentity("Root", "Strip")
-    graph.storeResolvedNodeReuseCache(
+    graph.storeInSignatureCache(
       namespace: .toolbarStrip,
       owner: owner,
       signature: AnyID("old"),
@@ -68,7 +68,7 @@ struct ResolvedNodeReuseCacheTraceTests {
     graph.beginFrame()
     let owner = testIdentity("Root", "Strip")
     // The cached snapshot names an identity with no live node behind it.
-    graph.storeResolvedNodeReuseCache(
+    graph.storeInSignatureCache(
       namespace: .toolbarStrip,
       owner: owner,
       signature: AnyID("sig"),

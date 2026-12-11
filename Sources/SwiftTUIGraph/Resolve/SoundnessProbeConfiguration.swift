@@ -316,13 +316,20 @@ package struct SoundnessCounterGrowth: Sendable, Equatable {
 ///   driven by ``ViewGraph``'s monotonic frame counter, never a clock/RNG, so it
 ///   stays deterministic and replayable.
 ///
-/// When the probe is off the per-frame cost is a single `Bool` store in
-/// ``beginFrame(frameID:)`` and a single `Bool` read at each oracle call site —
-/// no allocation, no oracle work. Mirrors ``MemoSkipTrace``.
-/// Process-global by design (F119): this subsystem's state is `@MainActor`
-/// statics keyed by per-`ViewGraph` frame IDs, so two live graphs in one
-/// process would interleave counters and misattribute trace lines. Note-only
-/// until multi-scene hosting is real; the fix shape is scoping to the
+/// When the probe is off the per-frame cost is one sampler evaluation in
+/// ``ViewGraph/beginFrame()`` and a single `Bool` read at each oracle call
+/// site — no allocation, no oracle work. ``MemoSkipTrace`` uses the same
+/// ``OracleFrameSampler``.
+///
+/// The sampling decision is per graph. ``ViewGraph/beginFrame()`` latches it on
+/// ``ViewGraph/frameSampling`` and every oracle call site reads it from the
+/// graph whose frame it is in, so two live graphs in one process cannot change
+/// each other's decision.
+///
+/// The switch, the rate, the trace switch and the counters stay process-global
+/// (F119): they are `@MainActor` statics, so two live graphs in one process
+/// share the counters, and a trace line does not name its graph. Note-only
+/// until multi-scene hosting is real; the fix shape is scoping them to the
 /// `ViewGraph` instance (or task-locals, the animation-sink storages' shape).
 ///
 /// The canonical invariant, enforcement, sampling, and test-owner map is
@@ -333,18 +340,32 @@ package enum SoundnessProbeConfiguration {
   package static let sampleEnvironmentVariableName = SwiftTUIEnvironmentVariable
     .soundnessProbeSample.rawValue
 
+  /// The sampler behind the reconciliation oracles: the probe's switch and its
+  /// rate. ``OracleFrameSampling/latched(frameID:)`` asks it once per frame of
+  /// each graph.
+  package static var sampler = OracleFrameSampler(
+    isEnabled: environmentDefault(),
+    sampleEveryNFrames: OracleFrameSampler.initialSampleEveryNFrames(
+      environmentVariableName: sampleEnvironmentVariableName,
+      trace: .soundness
+    )
+  )
+
   /// Whether the probe is active at all. On in every configuration (F34);
   /// release runs the oracles on sampled frames only.
-  /// `SWIFTTUI_SOUNDNESS_PROBE=0` forces off, `=1` forces on.
-  package static var isEnabled: Bool = environmentDefault()
+  /// `SWIFTTUI_SOUNDNESS_PROBE=0` forces off, `=1` forces on. A change reaches
+  /// a graph's oracle call sites at that graph's next `beginFrame`.
+  package static var isEnabled: Bool {
+    get { sampler.isEnabled }
+    set { sampler.isEnabled = newValue }
+  }
 
   /// Run the oracles on 1-in-`N` frames. Clamped to `>= 1` at read time so a
   /// `0` can never produce a `% 0` trap.
-  package static var sampleEveryNFrames: Int = sampleDefault()
-
-  /// Set once per frame by ``beginFrame(frameID:)``; a cheap `Bool` read at each
-  /// oracle call site. Always `false` while ``isEnabled`` is `false`.
-  package static var isSampledFrame: Bool = false
+  package static var sampleEveryNFrames: Int {
+    get { sampler.sampleEveryNFrames }
+    set { sampler.sampleEveryNFrames = newValue }
+  }
 
   /// Soundness alarms. Guarded suites attribute growth to tests, and the run
   /// loop reports sampled violations through the host's runtime issue sink.
@@ -405,16 +426,6 @@ package enum SoundnessProbeConfiguration {
   package static var lastViolationDetail: String? {
     get { lastViolationDetailStorage }
     set { lastViolationDetailStorage = newValue }
-  }
-
-  /// Latch this frame's sampling decision from the monotonic frame counter.
-  /// Short-circuits to a single `Bool` store when the probe is off.
-  package static func beginFrame(frameID: UInt64) {
-    guard isEnabled else {
-      isSampledFrame = false
-      return
-    }
-    isSampledFrame = frameID % UInt64(max(1, sampleEveryNFrames)) == 0
   }
 
   package static func recordStampCoherenceViolation(_ detail: @autoclosure () -> String) {
@@ -799,23 +810,4 @@ package enum SoundnessProbeConfiguration {
     FeatureGate.soundnessProbe.initialIsEnabled()
   }
 
-  private static func sampleDefault() -> Int {
-    guard let rawValue = FeatureFlags.environmentValue(named: sampleEnvironmentVariableName),
-      let parsed = Int(rawValue), parsed > 0
-    else {
-      if let selected = DebugTraceSelection.current.entry(named: .soundness)?.sampleEveryNFrames {
-        return selected
-      }
-      #if DEBUG
-        return 1
-      #else
-        // 1-in-256 now that the probe defaults ON in release (F34): rare
-        // enough that oracle frames vanish in steady-state profiles, frequent
-        // enough that a persistent unsoundness surfaces within seconds at
-        // interactive frame rates.
-        return 256
-      #endif
-    }
-    return parsed
-  }
 }

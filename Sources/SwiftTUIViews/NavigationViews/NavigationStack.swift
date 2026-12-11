@@ -867,7 +867,7 @@ private func navigationDestinationDeclarationRoot(
     .explicitID(sourceEntity.description)
 }
 
-private enum NavigationDestinationDeclarationScopeKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum NavigationDestinationDeclarationScopeKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: Identity? = nil
 }
 

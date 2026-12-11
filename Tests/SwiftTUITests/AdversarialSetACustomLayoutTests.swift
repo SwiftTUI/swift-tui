@@ -388,7 +388,7 @@ struct AdversarialSetACustomLayoutTests {
   }
 
   @Test func setA447PlacementSignatureCanChangeWithoutChangingMeasurement() throws {
-    // Hypothesis: retained measurement reuse suppresses a changed custom placement signature.
+    // Hypothesis: measurement reuse suppresses a changed custom placement signature.
     let h = try harness(447) { SetASignatureLayoutFixture(changesMeasurement: false) }
     defer { h.shutdown() }
     let first = try #require(h.point(forText: "Mover"))

@@ -282,8 +282,8 @@ extension ViewGraph {
   /// with its committed snapshot — the key reverted, so the contexts captured
   /// inside are correct again and the recorded value is now the stale one.
   ///
-  /// Called from the door for both reuse layers: `.equal` can be served by the
-  /// value-blind layer without the memo gate (and its verdict) ever running.
+  /// Called from the door before retained reuse and memo reuse: `.equal` can be
+  /// served by retained reuse without the memo gate (and its verdict) ever running.
   func repayEnvironmentDriftIfEnvironmentMatches(
     _ identity: Identity,
     environment: EnvironmentSnapshot

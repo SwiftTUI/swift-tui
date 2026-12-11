@@ -91,7 +91,7 @@ public struct ListPayload: Equatable, Sendable {
   package var isViewportBacked: Bool = false
   /// The requested collection position. `nil` preserves the selection-centred
   /// window for payload-only callers of the public initializer. Including the
-  /// anchor in payload equality prevents retained-measurement reuse when the
+  /// anchor in payload equality prevents measurement reuse when the
   /// requested position changes, just as a selection change does.
   package var scrollAnchor: CollectionScrollAnchor?
   /// Rows a viewport-backed payload stands for without materializing an entry

@@ -368,11 +368,11 @@ extension MemoValueComparator {
     }
     guard let cached = unsafe MemoComparisonPlanCache.cachedPlan(for: type(of: lhs)) else {
       // No cache entry (trace-mode capture): the historical Equatable-only path.
-      return compareEquatable(lhs, rhs)
+      return compareForReuseEquatableTier(lhs, rhs)
     }
     switch unsafe cached {
     case .equatable:
-      return compareEquatable(lhs, rhs)
+      return compareForReuseEquatableTier(lhs, rhs)
     case .podMemcmp:
       return podBytesEqual(lhs, rhs) ? .equal : .changed
     case .fields(let comparators), .referenceFields(let comparators):

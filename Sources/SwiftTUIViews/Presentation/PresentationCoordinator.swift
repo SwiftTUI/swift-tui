@@ -212,21 +212,21 @@ extension ManagedPresentationCoordinator {
 
 // MARK: - Environment Handles
 
-private enum AlertPresentationCoordinatorHandleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum AlertPresentationCoordinatorHandleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = PresentationCoordinatorHandle<PromptPresentationItem>.unavailable(
     "AlertPresentationCoordinatorHandle"
   )
 }
 
 private enum ConfirmationDialogPresentationCoordinatorHandleKey: EnvironmentKey,
-  FrameworkEnvironmentKey
+  UnattributedEnvironmentKey
 {
   static let defaultValue = PresentationCoordinatorHandle<PromptPresentationItem>.unavailable(
     "ConfirmationDialogPresentationCoordinatorHandle"
   )
 }
 
-private enum ToastPresentationCoordinatorHandleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum ToastPresentationCoordinatorHandleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = PresentationCoordinatorHandle<ToastPresentationItem>.unavailable(
     "ToastPresentationCoordinatorHandle"
   )

@@ -53,7 +53,7 @@ private final class EnvironmentValueBox: Sendable {
 // `ClipboardWriteAction`, `ClipboardReadAction`) and their keys live in
 // `EnvironmentActions.swift`.
 
-private enum StackAxisKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum StackAxisKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: SwiftTUICore.Axis? = nil
 }
 

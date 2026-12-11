@@ -586,7 +586,7 @@
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
-    "Tests/SwiftTUICoreTests/RetainedReuseInvariantTests.swift": {
+    "Tests/SwiftTUICoreTests/LayoutReuseInvariantTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
@@ -858,11 +858,11 @@
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
-    "Tests/SwiftTUIGraphTests/ResolvedNodeReuseCacheTraceTests.swift": {
+    "Tests/SwiftTUIGraphTests/SignatureCacheTraceTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
-    "Tests/SwiftTUIGraphTests/ReuseCacheCascadeEvictionTests.swift": {
+    "Tests/SwiftTUIGraphTests/SignatureCacheCascadeEvictionTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
@@ -2698,7 +2698,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/SoundnessGuardConcurrencyTests.swift": {
+    "Tests/SwiftTUITests/FailOnSoundnessViolationGrowthConcurrencyTests.swift": {
       "category": "test-support",
       "reason": "Tests shared synchronization, soundness or clock support used by runtime tests."
     },
@@ -3183,6 +3183,10 @@
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
     "Tests/SwiftTUIViewsTests/CollectionSupportTests.swift": {
+      "category": "view-authoring",
+      "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
+    },
+    "Tests/SwiftTUIViewsTests/ContextEditingModifierTotalityTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },

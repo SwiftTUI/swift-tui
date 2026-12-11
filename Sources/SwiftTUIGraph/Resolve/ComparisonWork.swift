@@ -14,7 +14,7 @@ package enum SkipComparisonWork: ComparisonWorkMode {
   package static var isEnabled: Bool { false }
 }
 
-/// Work actually reached by the retained measurement and placement comparators.
+/// Work actually reached by the measurement and placement reuse comparators.
 /// Failed comparisons include the prefix visited before rejection.
 package struct ComparisonWork: Equatable, Sendable {
   package var measurementNodes = 0

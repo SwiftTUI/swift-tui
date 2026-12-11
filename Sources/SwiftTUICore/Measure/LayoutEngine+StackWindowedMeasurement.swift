@@ -93,7 +93,7 @@ extension LayoutEngine {
     passContext: LayoutPassContext
   ) -> MeasureViewportHint {
     guard hint.indexedContainerContentOrigin == nil,
-      let retained = passContext.retainedLayout ?? passContext.measurementSeedSession,
+      let retained = passContext.layoutReuse ?? passContext.measurementSeedSession,
       let placed = node.viewNodeID.flatMap({ retained.previousFrameIndex?.placedByNodeID[$0] })
         ?? retained.placedNode(for: node.identity),
       let viewport = placed.placementMetadata.indexedContainerPlacementViewport,
@@ -638,7 +638,7 @@ extension LayoutEngine {
     passContext: LayoutPassContext,
     requireSameMembership: Bool = true
   ) -> LazyStackAllocationSnapshot? {
-    let retainedLayout = passContext.retainedLayout
+    let layoutReuse = passContext.layoutReuse
     let previousMeasured: MeasuredNode?
     let previousPlaced: PlacedNode?
     let previousResolved: ResolvedNode?
@@ -649,18 +649,18 @@ extension LayoutEngine {
       // Indexed-source measurements are not always present in that parallel
       // table, so retain the structural-identity fallback for their product.
       previousMeasured =
-        retainedLayout?.previousFrameIndex?.measuredByNodeID[viewNodeID]
-        ?? retainedLayout?.measuredNode(for: node.identity)
+        layoutReuse?.previousFrameIndex?.measuredByNodeID[viewNodeID]
+        ?? layoutReuse?.measuredNode(for: node.identity)
       previousPlaced =
-        retainedLayout?.previousFrameIndex?.placedByNodeID[viewNodeID]
-        ?? retainedLayout?.placedNode(for: node.identity)
+        layoutReuse?.previousFrameIndex?.placedByNodeID[viewNodeID]
+        ?? layoutReuse?.placedNode(for: node.identity)
       previousResolved =
-        retainedLayout?.previousFrameIndex?.resolvedByNodeID[viewNodeID]
-        ?? retainedLayout?.resolvedNode(for: node.identity)
+        layoutReuse?.previousFrameIndex?.resolvedByNodeID[viewNodeID]
+        ?? layoutReuse?.resolvedNode(for: node.identity)
     } else {
-      previousMeasured = retainedLayout?.measuredNode(for: node.identity)
-      previousPlaced = retainedLayout?.placedNode(for: node.identity)
-      previousResolved = retainedLayout?.resolvedNode(for: node.identity)
+      previousMeasured = layoutReuse?.measuredNode(for: node.identity)
+      previousPlaced = layoutReuse?.placedNode(for: node.identity)
+      previousResolved = layoutReuse?.resolvedNode(for: node.identity)
     }
     let snapshot =
       previousPlaced?.lazyStackAllocationSnapshot

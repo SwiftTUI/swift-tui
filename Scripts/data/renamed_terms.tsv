@@ -38,3 +38,46 @@ value	bodyData	case	internal	manual	L7
 sourceIdentity	backgroundIdentity	member	internal	manual	L10
 PresentationOverlayKind	PresentationKind	type	internal	all	L9
 PresentationToken.Family	PresentationKind	type	internal	all	L9
+Layer A	retained reuse	prose	doc	manual	R1
+Layer B	memo reuse	prose	doc	manual	R1
+Sources/SwiftTUITestSupport/SoundnessGuard.swift	Sources/SwiftTUITestSupport/FailOnSoundnessViolationGrowth.swift	file	internal	all	R6
+Tests/SwiftTUITests/SoundnessGuardConcurrencyTests.swift	Tests/SwiftTUITests/FailOnSoundnessViolationGrowthConcurrencyTests.swift	file	internal	all	R6
+SoundnessGuardConcurrencyTests	FailOnSoundnessViolationGrowthConcurrencyTests	type	internal	all	R6
+SoundnessGuardNestedSuiteTests	FailOnSoundnessViolationGrowthNestedSuiteTests	type	internal	all	R6
+SoundnessGuard	FailOnSoundnessViolationGrowth	prose	doc	all	R6
+FrameworkEnvironmentKey	UnattributedEnvironmentKey	type	internal	all	R9
+ReaderAttributedFrameworkEnvironmentKey	ReaderAttributedEnvironmentKey	type	internal	all	R9
+resolvedNodeReuseCache	signatureCache	member	internal	all	R3
+ResolvedNodeReuseCacheKey	SignatureCacheKey	type	internal	all	R3
+ResolvedNodeReuseCacheEntry	SignatureCacheEntry	type	internal	all	R3
+ReuseCacheNamespace	SignatureCacheNamespace	type	internal	all	R3
+cachedReusableResolvedNode	signatureCachedResolvedNode	member	internal	all	R3
+resolvedNodeReuseCacheSignature	signatureCacheStoredSignature	member	internal	all	R3
+storeResolvedNodeReuseCache	storeInSignatureCache	member	internal	all	R3
+debugReuseCacheEvictionFlushCount	debugSignatureCacheEvictionFlushCount	member	internal	all	R3
+noteReuseCacheEvictionFlush	noteSignatureCacheEvictionFlush	member	internal	all	R3
+noteReuseCacheEvictionRoots	noteSignatureCacheEvictionRoots	member	internal	all	R3
+flushReuseCacheEvictions	flushSignatureCacheEvictions	member	internal	all	R3
+reuseCacheEvictionRoots	signatureCacheEvictionRoots	member	internal	all	R3
+ResolvedNodeReuseCacheTraceTests	SignatureCacheTraceTests	type	internal	all	R3
+ReuseCacheCascadeEvictionTests	SignatureCacheCascadeEvictionTests	type	internal	all	R3
+Tests/SwiftTUIGraphTests/ResolvedNodeReuseCacheTraceTests.swift	Tests/SwiftTUIGraphTests/SignatureCacheTraceTests.swift	file	internal	all	R3
+Tests/SwiftTUIGraphTests/ReuseCacheCascadeEvictionTests.swift	Tests/SwiftTUIGraphTests/SignatureCacheCascadeEvictionTests.swift	file	internal	all	R3
+compareEquatable	compareForReuseEquatableTier	member	internal	all	R4
+compare	diagnosticReflectiveCompare	member	internal	manual	R4
+canMemoReuse	canMemoReuseWithEqualEnvironment	member	internal	manual	R5
+canMemoReuseIgnoringEnvironment	canMemoReuse	member	internal	all	R5
+RetainedLayoutSession	LayoutReuseSession	type	internal	all	R2
+retainedLayout	layoutReuse	member	internal	all	R2
+supportsRetainedLayoutReuse	supportsLayoutReuse	member	internal	all	R2
+retainedMeasurement	reusedMeasurement	member	internal	all	R2
+retainedPlacement	reusedPlacement	member	internal	all	R2
+RetainedPlacementResult	ReusedPlacementResult	type	internal	all	R2
+Sources/SwiftTUICore/Measure/LayoutEngine+RetainedLayout.swift	Sources/SwiftTUICore/Measure/LayoutEngine+LayoutReuse.swift	file	internal	all	R2
+Tests/SwiftTUICoreTests/RetainedReuseInvariantTests.swift	Tests/SwiftTUICoreTests/LayoutReuseInvariantTests.swift	file	internal	all	R2
+RetainedReuseInvariantTests	LayoutReuseInvariantTests	type	internal	all	R2
+retained layout	layout reuse	prose	doc	all	R2
+retained measurement	measurement reuse	prose	doc	manual	R2
+retained placement	placement reuse	prose	doc	manual	R2
+isSampledFrame	frameSampling	member	internal	all	R8
+shouldObserve	observes	member	internal	manual	R8

@@ -9,7 +9,7 @@ import Testing
 /// source and an `isSource: false` instance share a key on one screen, the
 /// non-source is laid out at its own slot but rendered at the source's frame
 /// (per its `properties` and `anchor`), every frame, without an animation;
-/// it stays interactive at the rendered frame; the retained layout baseline
+/// it stays interactive at the rendered frame; the layout reuse baseline
 /// stays un-adopted; and the exit overlay of a departing adopted instance is
 /// frozen where it was drawn.
 @MainActor

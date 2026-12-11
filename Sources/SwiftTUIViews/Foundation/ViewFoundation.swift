@@ -475,18 +475,18 @@ func resolveView<V: View>(
 /// a per-type ``MemoComparisonPlan`` (`Equatable` / POD byte compare / field
 /// plan). Capture only types with a plan, so an unplannable node leaves
 /// `memoViewValue` nil and the gate bails at its first guard — keeping the
-/// gate near-free on trees the memo layer cannot serve. The plan is built and
+/// gate near-free on trees memo reuse cannot serve. The plan is built and
 /// cached here (the cold, once-per-type site); the gate path is lookup-only.
 /// The caller CLEARS the slot when this returns false, so "no plan" always
 /// means "no witness" — leaving an earlier frame's value standing would let a
 /// later equal-comparing frame be served this node's intervening output.
 ///
 /// The memo shadow oracle (``MemoSkipTrace``) measures the *full* reflective
-/// addressable population on sampled frames, so it captures every value,
-/// planned or not.
+/// addressable population on the frames `graph` samples, so it captures every
+/// value, planned or not.
 @MainActor
-func shouldCaptureMemoViewValue<V: View>(_ view: V) -> Bool {
-  if MemoSkipTrace.shouldObserve { return true }
+func shouldCaptureMemoViewValue<V: View>(_ view: V, in graph: ViewGraph?) -> Bool {
+  if MemoSkipTrace.observes(graph) { return true }
   return MemoComparisonPlanCache.hasPlan(for: V.self)
 }
 
@@ -514,9 +514,10 @@ func beginMemoObservation<V: View>(
   context: ResolveContext,
   dynamicPropertyUpdateResult: DynamicPropertyUpdateResult
 ) -> MemoComputationObservation? {
-  guard MemoSkipTrace.shouldObserve, let graphNode else { return nil }
-  MemoSkipTrace.recordComputed()
-  MemoSkipTrace.recordPlanTier(MemoComparisonPlanCache.diagnosticTier(for: V.self))
+  let graph = context.viewGraph
+  guard MemoSkipTrace.observes(graph), let graphNode else { return nil }
+  MemoSkipTrace.recordComputed(in: graph)
+  MemoSkipTrace.recordPlanTier(MemoComparisonPlanCache.diagnosticTier(for: V.self), in: graph)
   // Mirror the production reuse door: changed/uncertified updates are not
   // would-skip candidates and must not feed a false soundness alarm.
   guard case .unchanged = dynamicPropertyUpdateResult,
@@ -553,15 +554,15 @@ func beginMemoObservation<V: View>(
       graphNode, identity: context.identity,
       invalidatedIdentities: context.effectiveInvalidatedIdentities) != true
   else { return nil }
-  switch MemoValueComparator.compare(prior, view) {
+  switch MemoValueComparator.diagnosticReflectiveCompare(prior, view) {
   case .blocked(let reason):
-    MemoSkipTrace.recordBlocked(reason)
+    MemoSkipTrace.recordBlocked(reason, in: graph)
     return nil
   case .changed:
     return nil
   case .equal:
     guard
-      graphNode.canMemoReuse(
+      graphNode.canMemoReuseWithEqualEnvironment(
         environment: context.environment,
         transaction: context.transaction
       )
@@ -580,7 +581,7 @@ func beginMemoObservation<V: View>(
         uncoveredEnvironmentKeys: EnvironmentValues.runtimeFocusStateDependencyKeys
       )
     {
-      MemoSkipTrace.recordInertEquatableBoundary()
+      MemoSkipTrace.recordInertEquatableBoundary(in: graph)
     }
     // Keep the inert-opt-in census above the certificate veto: uncovered
     // reads are precisely what that census diagnoses, but such nodes are not
@@ -599,13 +600,14 @@ func beginMemoObservation<V: View>(
 @MainActor
 func finishMemoObservation(
   _ observation: MemoComputationObservation,
-  newResolved: ResolvedNode
+  newResolved: ResolvedNode,
+  in graph: ViewGraph?
 ) {
   // Sound oracle: would reusing the prior authored output be observably identical
   // under retained-reuse semantics (structuralPath re-stamped, transaction by
   // reuse-equivalence)? Strict `==` over-counts re-stampable identity fields.
   if newResolved.memoReuseEquivalent(to: observation.priorOutput) {
-    MemoSkipTrace.recordAddressableSkip()
+    MemoSkipTrace.recordAddressableSkip(in: graph)
   } else {
     // Content-vs-bookkeeping classification drives the memo-soundness alarm:
     // a no-reads *content* divergence is a comparator false-equal (F90);
@@ -619,7 +621,8 @@ func finishMemoObservation(
         from: observation.priorOutput
       ),
       identity: newResolved.identity,
-      viewTypeName: observation.viewTypeName
+      viewTypeName: observation.viewTypeName,
+      in: graph
     )
   }
 }

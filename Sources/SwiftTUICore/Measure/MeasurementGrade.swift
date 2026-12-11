@@ -5,7 +5,7 @@
 /// Grade is a property of the request. Exact-key cache entries stay grade-blind:
 /// an exact probe-born entry can serve a later commit-grade lookup. Products
 /// derived from a hintless lazy estimate carry separate approximation provenance
-/// and are excluded from both exact-key and retained measurement reuse. What grade gates is serve LATITUDE — a cache
+/// and are excluded from both exact-key reuse and measurement reuse. What grade gates is serve LATITUDE — a cache
 /// tier may answer a probe-grade request with a broadened (non-exact) serve
 /// it must never hand to a commit-grade request.
 ///

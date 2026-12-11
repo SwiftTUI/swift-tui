@@ -45,7 +45,7 @@ struct FrameTailInlineStageRenderer: Sendable {
       // production cache.
       let servable = prePass.certificates
       if !servable.isEmpty,
-        let patched = input.layoutPassContext.retainedLayout?
+        let patched = input.layoutPassContext.layoutReuse?
           .patchingCertifiedSubtrees(servable)
       {
         input.layoutPassContext.installPatchedMeasureSession(patched)
@@ -92,7 +92,7 @@ struct FrameTailInlineStageRenderer: Sendable {
         scrollViewportContext: input.layoutPassContext.scrollViewportContext,
         customLayoutCompatibilityDepthLimit:
           input.layoutPassContext.customLayoutCompatibilityDepthLimit,
-        measurementSeedSession: input.layoutPassContext.retainedLayout,
+        measurementSeedSession: input.layoutPassContext.layoutReuse,
         productionLayoutRealizations: input.layoutPassContext.layoutDependentRealizations
       )
       : nil
@@ -128,9 +128,9 @@ struct FrameTailInlineStageRenderer: Sendable {
       to: &placed
     )
     // Past this point `placed` is the effective decorated tree for semantic,
-    // draw, raster, and commit consumers. The retained layout baseline remains
+    // draw, raster, and commit consumers. The layout reuse baseline remains
     // `layout.baselinePlaced` and is the only placed tree stored for future
-    // retained placement.
+    // placement reuse.
     let extractionProof = input.retained.phaseExtractionProof(
       for: input.proposal,
       placed: placed,
@@ -156,7 +156,7 @@ struct FrameTailInlineStageRenderer: Sendable {
       rootIdentity: input.rootIdentity,
       placed: placed,
       draw: draw.draw,
-      retainedLayout: input.retained.retainedLayout,
+      layoutReuse: input.retained.layoutReuse,
       previousDraw: input.retained.previousPhaseProducts?.draw,
       previousSurfaceTopology: input.retained.previousSurfaceTopology,
       animationRedrawIdentities: input.animationRedrawIdentities,

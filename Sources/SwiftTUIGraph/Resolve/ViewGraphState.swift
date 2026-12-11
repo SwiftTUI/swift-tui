@@ -55,16 +55,16 @@ package struct ChangeObservationValueKey: Hashable, Sendable {
   }
 }
 
-package enum ReuseCacheNamespace: Hashable, Sendable {
+package enum SignatureCacheNamespace: Hashable, Sendable {
   case toolbarStrip
 }
 
-package struct ResolvedNodeReuseCacheKey: Hashable, Sendable {
-  package var namespace: ReuseCacheNamespace
+package struct SignatureCacheKey: Hashable, Sendable {
+  package var namespace: SignatureCacheNamespace
   package var owner: Identity
 
   package init(
-    namespace: ReuseCacheNamespace,
+    namespace: SignatureCacheNamespace,
     owner: Identity
   ) {
     self.namespace = namespace
@@ -72,7 +72,7 @@ package struct ResolvedNodeReuseCacheKey: Hashable, Sendable {
   }
 }
 
-package struct ResolvedNodeReuseCacheEntry: Equatable, Sendable {
+package struct SignatureCacheEntry: Equatable, Sendable {
   package var signature: AnyID
   package var node: ResolvedNode
   package var frameID: UInt64

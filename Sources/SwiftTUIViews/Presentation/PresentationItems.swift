@@ -232,7 +232,7 @@ package struct PromptActionDismissal: Sendable, Equatable {
   }
 }
 
-private enum PromptActionDismissalKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum PromptActionDismissalKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: PromptActionDismissal? = nil
 }
 

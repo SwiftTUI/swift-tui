@@ -96,6 +96,7 @@ private let resolvedNodePhaseOwnershipManifest:
     ("directDynamicPropertyReuseCertified", .derivedCache),
     ("subtreeDynamicPropertyReuseCertified", .derivedCache),
     ("supportsRetainedReuse", .derivedCache),
+    ("supportsLayoutReuse", .derivedCache),
     ("subtreeRuntimeNodeIDsStamped", .derivedCache),
     ("_boxedMatchedGeometry", .placement),
     ("isTransient", .semantics),

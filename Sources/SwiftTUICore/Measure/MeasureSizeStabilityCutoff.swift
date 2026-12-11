@@ -87,7 +87,7 @@ package enum MeasureCutoffTrace {
 
 extension LayoutEngine {
   /// Runs the certificate pre-pass. Returns `nil` when the frame has no
-  /// retained session, no previous frame index, or no invalidations — the
+  /// layout reuse session, no previous frame index, or no invalidations — the
   /// populations the cutoff cannot address by construction (as opposed to
   /// denials, which are counted).
   package func preMeasureCutoffPrePass(
@@ -96,7 +96,7 @@ extension LayoutEngine {
     animationExcludedIdentities: Set<Identity>,
     policy: MeasureCutoffPolicy = .standard
   ) -> MeasureCutoffPrePassResult? {
-    guard let session = passContext.retainedLayout,
+    guard let session = passContext.layoutReuse,
       let index = session.previousFrameIndex,
       !passContext.invalidatedIdentities.isEmpty
     else {
@@ -151,7 +151,7 @@ extension LayoutEngine {
   private func certify(
     root: Identity,
     treeRoot: ResolvedNode,
-    session: RetainedLayoutSession,
+    session: LayoutReuseSession,
     animationExcludedIdentities: Set<Identity>,
     previousFrameNodeCount: Int,
     policy: MeasureCutoffPolicy,
@@ -209,7 +209,7 @@ extension LayoutEngine {
       return
     }
     // The parent consumes a child's declarations as well as its measured
-    // size. Patching the dirty root into the retained session would hide a
+    // size. Patching the dirty root into the layout reuse session would hide a
     // priority or spacing change and serve the parent's old allocation.
     let previousMetadata = previousSubtree.withContainerLayoutMetadata { $0 }
     let currentMetadata = currentSubtree.withContainerLayoutMetadata { $0 }

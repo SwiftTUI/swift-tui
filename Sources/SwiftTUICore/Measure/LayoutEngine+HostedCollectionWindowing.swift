@@ -550,16 +550,16 @@ extension LayoutEngine {
     // the production session through the seed seam, so they reproduce the
     // production pass's sizes.
     guard
-      let retainedLayout = passContext?.retainedLayout ?? passContext?.measurementSeedSession
+      let layoutReuse = passContext?.layoutReuse ?? passContext?.measurementSeedSession
     else {
       return [:]
     }
     let previousMeasured =
-      node.viewNodeID.flatMap { retainedLayout.previousFrameIndex?.measuredByNodeID[$0] }
-      ?? retainedLayout.measuredNode(for: node.identity)
+      node.viewNodeID.flatMap { layoutReuse.previousFrameIndex?.measuredByNodeID[$0] }
+      ?? layoutReuse.measuredNode(for: node.identity)
     let previousResolved =
-      node.viewNodeID.flatMap { retainedLayout.previousFrameIndex?.resolvedByNodeID[$0] }
-      ?? retainedLayout.resolvedNode(for: node.identity)
+      node.viewNodeID.flatMap { layoutReuse.previousFrameIndex?.resolvedByNodeID[$0] }
+      ?? layoutReuse.resolvedNode(for: node.identity)
     guard
       let snapshot = previousMeasured?.containerAllocationSnapshot?.hostedCollection,
       !snapshot.tallRowHeights.isEmpty,
@@ -640,16 +640,16 @@ extension LayoutEngine {
     passContext: LayoutPassContext?
   ) -> [Int: HiddenRowSeparatorEdges] {
     guard
-      let retainedLayout = passContext?.retainedLayout ?? passContext?.measurementSeedSession
+      let layoutReuse = passContext?.layoutReuse ?? passContext?.measurementSeedSession
     else {
       return [:]
     }
     let previousMeasured =
-      node.viewNodeID.flatMap { retainedLayout.previousFrameIndex?.measuredByNodeID[$0] }
-      ?? retainedLayout.measuredNode(for: node.identity)
+      node.viewNodeID.flatMap { layoutReuse.previousFrameIndex?.measuredByNodeID[$0] }
+      ?? layoutReuse.measuredNode(for: node.identity)
     let previousResolved =
-      node.viewNodeID.flatMap { retainedLayout.previousFrameIndex?.resolvedByNodeID[$0] }
-      ?? retainedLayout.resolvedNode(for: node.identity)
+      node.viewNodeID.flatMap { layoutReuse.previousFrameIndex?.resolvedByNodeID[$0] }
+      ?? layoutReuse.resolvedNode(for: node.identity)
     guard
       let snapshot = previousMeasured?.containerAllocationSnapshot?.hostedCollection,
       !snapshot.hiddenRowSeparatorEdges.isEmpty,

@@ -12,11 +12,13 @@ struct EnvironmentKeyClassificationTests {
     #expect(EnvironmentKeyReuseClassification.isReaderAttributedOnly(Certified.self))
     #expect(EnvironmentKeyReuseClassification.isReaderAttributedOnly(ButtonStyleKey.self))
     #expect(EnvironmentKeyReuseClassification.isReaderAttributedOnly(UserKey.self))
+    // The two markers are exclusive; a key that carried both denies.
+    #expect(!EnvironmentKeyReuseClassification.isReaderAttributedOnly(DoublyMarked.self))
     // Repeat to cover the cached verdict as well as initial classification.
     #expect(!EnvironmentKeyReuseClassification.isReaderAttributedOnly(Uncertified.self))
   }
 
-  @Test("every production environment key declares its framework ownership")
+  @Test("every production environment key declares exactly one attribution marker")
   func productionKeyOwnershipIsTotal() throws {
     let root = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -36,24 +38,32 @@ struct EnvironmentKeyClassificationTests {
           continue
         }
         count += 1
+        let markers = ["UnattributedEnvironmentKey", "ReaderAttributedEnvironmentKey"].filter {
+          inherited.range(of: #"\b\#($0)\b"#, options: .regularExpression) != nil
+        }
         #expect(
-          inherited.contains("FrameworkEnvironmentKey"),
-          "Unclassified key in \(file.path): \(inherited)")
+          markers.count == 1,
+          "Key in \(file.path) must declare exactly one attribution marker: \(inherited)")
       }
     }
     #expect(count >= 73)
   }
 }
 
-private enum Uncertified: EnvironmentKey, FrameworkEnvironmentKey {
+private enum Uncertified: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = 0
 }
-private enum Certified: EnvironmentKey, ReaderAttributedFrameworkEnvironmentKey {
+private enum Certified: EnvironmentKey, ReaderAttributedEnvironmentKey {
   static let defaultValue = 0
 }
 private enum ButtonStyleKey: EnvironmentKey {
   static let defaultValue = 0
 }
 private enum UserKey: EnvironmentKey {
+  static let defaultValue = 0
+}
+private enum DoublyMarked: EnvironmentKey, UnattributedEnvironmentKey,
+  ReaderAttributedEnvironmentKey
+{
   static let defaultValue = 0
 }

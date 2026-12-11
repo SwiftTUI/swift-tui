@@ -9,7 +9,7 @@ import Synchronization
 /// retains three things behind a `Mutex`:
 ///
 ///  - a `RetainedFrameIndex` over the baseline (pre-overlay) layout products,
-///    for retained measurement and placement,
+///    for measurement and placement reuse,
 ///  - the previous committed raster surface and visual surface topology, used
 ///    to derive actual damage and decide whether raster reuse hints are safe, and
 ///  - the previous committed frame's drawn-identity set, used as a geometric
@@ -60,11 +60,11 @@ final class FrameTailRetainedState: Sendable {
     invalidatedIdentities: Set<Identity>
   ) -> FrameTailRetainedInput {
     // Retained input is previous committed-frame state only: baseline layout
-    // products for retained measurement/placement, plus the previous committed
+    // products for measurement/placement reuse, plus the previous committed
     // raster surface/topology for damage work. It never previews a candidate.
     state.withLock { state in
       .init(
-        retainedLayout: RetainedLayoutSession(
+        layoutReuse: LayoutReuseSession(
           previousFrameIndex: state.previousFrameIndex,
           invalidatedIdentities: invalidatedIdentities
         ),
@@ -82,7 +82,7 @@ final class FrameTailRetainedState: Sendable {
   /// `baselinePlacedTree` is the **pre-overlay** placed tree — the
   /// canonical layout result from `LayoutEngine.place`, before the
   /// animation controller injected any transient removal overlays.
-  /// The retained-layout cache indexes this baseline so future tick
+  /// Layout reuse indexes this baseline so future tick
   /// frames reuse stable bounds/identities rather than the
   /// animation-decorated tree; overlays are re-injected from the
   /// controller's own removal-entry state on each tick.

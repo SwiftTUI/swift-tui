@@ -127,8 +127,8 @@ struct ScrollViewLayoutInsetSeedTests {
     #expect(result.contentMeasures == cold.contentMeasures)
   }
 
-  @Test("The worker proxy seeds from the retained session and saves a measure")
-  func retainedSessionSeedsThroughProxy() throws {
+  @Test("The worker proxy seeds from the layout reuse session and saves a measure")
+  func layoutReuseSessionSeedsThroughProxy() throws {
     let engine = LayoutEngine()
     let proposal = Self.viewportProposal
     let content = contentNode("RetainedContent", size: .init(width: 40, height: 100))
@@ -166,7 +166,7 @@ struct ScrollViewLayoutInsetSeedTests {
     // subtree reuse is denied and the container re-measures — exactly the
     // steady-scroll shape the seed exists for.
     let seededContext = LayoutPassContext(
-      retainedLayout: RetainedLayoutSession(
+      layoutReuse: LayoutReuseSession(
         previousFrameIndex: .init(frame: previousFrame),
         invalidatedIdentities: [scroll.identity]
       )
@@ -188,8 +188,8 @@ struct ScrollViewLayoutInsetSeedTests {
   }
 
   @Test("The shadow seed channel feeds the proxy when no session may serve products")
-  func measurementSeedSessionSeedsWithoutRetainedServes() throws {
-    // The layout shadow oracle's scratch context: `retainedLayout` is nil so
+  func measurementSeedSessionSeedsWithoutLayoutReuseServes() throws {
+    // The layout shadow oracle's scratch context: `layoutReuse` is nil so
     // no product-reuse tier can serve, but the production session rides
     // `measurementSeedSession` so the hysteresis seam evaluates the same
     // seeds production did. The seeded fast path must engage (one content
@@ -234,8 +234,8 @@ struct ScrollViewLayoutInsetSeedTests {
     )
 
     let shadowContext = LayoutPassContext(
-      retainedLayout: nil,
-      measurementSeedSession: RetainedLayoutSession(
+      layoutReuse: nil,
+      measurementSeedSession: LayoutReuseSession(
         previousFrameIndex: .init(frame: previousFrame),
         invalidatedIdentities: []
       )

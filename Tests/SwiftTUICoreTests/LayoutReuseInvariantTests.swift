@@ -4,8 +4,8 @@ import Testing
 @_spi(Testing) @testable import SwiftTUICore
 @testable import SwiftTUIGraph
 
-@Suite("Retained reuse invariants")
-struct RetainedReuseInvariantTests {
+@Suite("Layout reuse invariants")
+struct LayoutReuseInvariantTests {
   @Test("STUI-75: translation preserves tall collection lines and all viewport products")
   func translationPreservesCollectionProducts() {
     let bounds = rect(x: 2, y: 3, width: 20, height: 10)
@@ -79,8 +79,8 @@ struct RetainedReuseInvariantTests {
     #expect(placed.resolvedMetadata.surfaceComposition == replacement.surfaceComposition)
   }
 
-  @Test("retained placement refreshes resolved metadata while preserving geometry")
-  func retainedPlacementRefreshesResolvedMetadataWhilePreservingGeometry() {
+  @Test("placement reuse refreshes resolved metadata while preserving geometry")
+  func placementReuseRefreshesResolvedMetadataWhilePreservingGeometry() {
     let engine = LayoutEngine()
     let parentIdentity = testIdentity("Retained", "Parent")
     let childIdentity = testIdentity("Retained", "Child")
@@ -135,8 +135,8 @@ struct RetainedReuseInvariantTests {
     )
   }
 
-  @Test("retained placement re-stamps identities when content-identical siblings swap order")
-  func retainedPlacementRestampsIdentitiesOnContentIdenticalSiblingSwap() {
+  @Test("placement reuse re-stamps identities when content-identical siblings swap order")
+  func placementReuseRestampsIdentitiesOnContentIdenticalSiblingSwap() {
     // The menu-023 leg: an open menu's duplicate-label rows reverse order.
     // Row content is byte-identical, so the swap is invisible to the
     // placement-equivalence geometry gate — reuse must therefore surface as
@@ -184,8 +184,8 @@ struct RetainedReuseInvariantTests {
     #expect(refreshed.children.map(\.identity) == [secondIdentity, firstIdentity])
   }
 
-  @Test("translated retained placement preserves surface composition")
-  func translatedRetainedPlacementPreservesSurfaceComposition() {
+  @Test("translated placement reuse preserves surface composition")
+  func translatedPlacementReusePreservesSurfaceComposition() {
     let engine = LayoutEngine()
     let child = PlacedNode(
       identity: testIdentity("Translated", "Child"),

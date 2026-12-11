@@ -1,6 +1,6 @@
 @_spi(Testing) import SwiftTUICore
 
-private enum HostedCollectionContentKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum HostedCollectionContentKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = false
 }
 

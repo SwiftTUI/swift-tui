@@ -56,50 +56,55 @@ struct MemoValueComparatorTests {
 
   private struct EmptyStruct {}
 
-  // MARK: - Production path: compareEquatable (Equatable-only; the gate's path)
+  // MARK: - Production path: compareForReuseEquatableTier (the gate's Equatable tier)
 
-  @Test("compareEquatable: Equatable values compare by ==; non-Equatable returns nil (skip)")
-  func compareEquatableProductionPath() {
+  @Test(
+    "compareForReuseEquatableTier: Equatable values compare by ==; non-Equatable returns nil (skip)"
+  )
+  func compareForReuseEquatableTierProductionPath() {
     // Equatable -> .equal / .changed via ==
-    #expect(MemoValueComparator.compareEquatable(1, 1) == .equal)
-    #expect(MemoValueComparator.compareEquatable(1, 2) == .changed)
+    #expect(MemoValueComparator.compareForReuseEquatableTier(1, 1) == .equal)
+    #expect(MemoValueComparator.compareForReuseEquatableTier(1, 2) == .changed)
     #expect(
-      MemoValueComparator.compareEquatable(
+      MemoValueComparator.compareForReuseEquatableTier(
         EquatableStruct(x: 5, label: "a"),
         EquatableStruct(x: 5, label: "a")
       ) == .equal)
     #expect(
-      MemoValueComparator.compareEquatable(
+      MemoValueComparator.compareForReuseEquatableTier(
         EquatableStruct(x: 5, label: "a"),
         EquatableStruct(x: 6, label: "a")
       ) == .changed)
     #expect(
-      MemoValueComparator.compareEquatable(EquatableState.loaded(1), EquatableState.loaded(1))
+      MemoValueComparator.compareForReuseEquatableTier(
+        EquatableState.loaded(1), EquatableState.loaded(1))
         == .equal)
     #expect(
-      MemoValueComparator.compareEquatable(EquatableState.loaded(1), EquatableState.loaded(2))
+      MemoValueComparator.compareForReuseEquatableTier(
+        EquatableState.loaded(1), EquatableState.loaded(2))
         == .changed)
     // Non-Equatable -> nil (the gate skips it; framework containers land here).
     #expect(
-      MemoValueComparator.compareEquatable(PlainStruct(a: 1, b: "x"), PlainStruct(a: 1, b: "x"))
+      MemoValueComparator.compareForReuseEquatableTier(
+        PlainStruct(a: 1, b: "x"), PlainStruct(a: 1, b: "x"))
         == nil)
     // Type mismatch -> .changed (fail safe).
-    #expect(MemoValueComparator.compareEquatable(1, "1") == .changed)
+    #expect(MemoValueComparator.compareForReuseEquatableTier(1, "1") == .changed)
   }
 
   // MARK: - DEBUG reflective comparator (shadow oracle); production never calls it
 
   @Test("Equatable values compare by ==")
   func equatableFastPath() {
-    #expect(MemoValueComparator.compare(1, 1) == .equal)
-    #expect(MemoValueComparator.compare(1, 2) == .changed)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(1, 1) == .equal)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(1, 2) == .changed)
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         EquatableStruct(x: 5, label: "a"),
         EquatableStruct(x: 5, label: "a")
       ) == .equal)
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         EquatableStruct(x: 5, label: "a"),
         EquatableStruct(x: 6, label: "a")
       ) == .changed)
@@ -108,22 +113,22 @@ struct MemoValueComparatorTests {
   @Test("Non-Equatable structs compare field-wise via Mirror")
   func fieldWiseStructural() {
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         PlainStruct(a: 1, b: "x"),
         PlainStruct(a: 1, b: "x")
       ) == .equal)
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         PlainStruct(a: 1, b: "x"),
         PlainStruct(a: 2, b: "x")
       ) == .changed)
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         NestedStruct(inner: PlainStruct(a: 1, b: "x"), tag: 7),
         NestedStruct(inner: PlainStruct(a: 1, b: "x"), tag: 7)
       ) == .equal)
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         NestedStruct(inner: PlainStruct(a: 1, b: "x"), tag: 7),
         NestedStruct(inner: PlainStruct(a: 9, b: "x"), tag: 7)
       ) == .changed)
@@ -133,14 +138,14 @@ struct MemoValueComparatorTests {
   func closureFieldsBlock() {
     let a = ClosureStruct(label: "x", action: {})
     let b = ClosureStruct(label: "x", action: {})
-    #expect(MemoValueComparator.compare(a, b) == .blocked(.closure))
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(a, b) == .blocked(.closure))
   }
 
   @Test("Reference types compare by identity")
   func referenceIdentity() {
     let box = RefBox(1)
-    #expect(MemoValueComparator.compare(box, box) == .equal)
-    #expect(MemoValueComparator.compare(RefBox(1), RefBox(1)) == .changed)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(box, box) == .equal)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(RefBox(1), RefBox(1)) == .changed)
   }
 
   /// A non-`Equatable` enum is compared CASE-AWARE: `Mirror` exposes a payload
@@ -154,20 +159,24 @@ struct MemoValueComparatorTests {
     // Same case + same payload ⇒ equal (the common stable-leaf case, e.g.
     // `Text.Storage.plain("x")` unchanged across frames).
     #expect(
-      MemoValueComparator.compare(NonEquatableState.loaded(1), NonEquatableState.loaded(1))
+      MemoValueComparator.diagnosticReflectiveCompare(
+        NonEquatableState.loaded(1), NonEquatableState.loaded(1))
         == .equal)
     // Same case, changed payload ⇒ changed.
     #expect(
-      MemoValueComparator.compare(NonEquatableState.loaded(1), NonEquatableState.loaded(2))
+      MemoValueComparator.diagnosticReflectiveCompare(
+        NonEquatableState.loaded(1), NonEquatableState.loaded(2))
         == .changed)
     // Same arity + same payload value, DIFFERENT case (label distinguishes
     // `.loaded` from `.failed` — the field-wise descent alone would false-equal).
     #expect(
-      MemoValueComparator.compare(NonEquatableState.loaded(1), NonEquatableState.failed(1))
+      MemoValueComparator.diagnosticReflectiveCompare(
+        NonEquatableState.loaded(1), NonEquatableState.failed(1))
         == .changed)
     // Different arity: no-payload → payload.
     #expect(
-      MemoValueComparator.compare(NonEquatableState.loading, NonEquatableState.loaded(1))
+      MemoValueComparator.diagnosticReflectiveCompare(
+        NonEquatableState.loading, NonEquatableState.loaded(1))
         == .changed)
   }
 
@@ -179,11 +188,13 @@ struct MemoValueComparatorTests {
   func noPayloadNonEquatableEnumsDeny() {
     // Two distinct no-payload cases: the headline false-equal hazard.
     #expect(
-      MemoValueComparator.compare(NonEquatableState.collapsed, NonEquatableState.expanded)
+      MemoValueComparator.diagnosticReflectiveCompare(
+        NonEquatableState.collapsed, NonEquatableState.expanded)
         == .changed)
     // Genuinely-unchanged no-payload case: denied too — conservative.
     #expect(
-      MemoValueComparator.compare(NonEquatableState.collapsed, NonEquatableState.collapsed)
+      MemoValueComparator.diagnosticReflectiveCompare(
+        NonEquatableState.collapsed, NonEquatableState.collapsed)
         == .changed)
   }
 
@@ -191,19 +202,19 @@ struct MemoValueComparatorTests {
   func structWithNonEquatableEnumFieldComparesCaseAware() {
     // Different payload-case state ⇒ the holder differs.
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         StateHolder(state: .loaded(1), tag: 1),
         StateHolder(state: .loaded(2), tag: 1)
       ) == .changed)
     // Different no-payload case ⇒ denied conservatively (still changed).
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         StateHolder(state: .collapsed, tag: 1),
         StateHolder(state: .expanded, tag: 1)
       ) == .changed)
     // Same payload case + same payload + same sibling field ⇒ equal.
     #expect(
-      MemoValueComparator.compare(
+      MemoValueComparator.diagnosticReflectiveCompare(
         StateHolder(state: .loaded(7), tag: 1),
         StateHolder(state: .loaded(7), tag: 1)
       ) == .equal)
@@ -212,19 +223,23 @@ struct MemoValueComparatorTests {
   @Test("Equatable enums take the fast path and compare precisely")
   func equatableEnumsCompareByCase() {
     #expect(
-      MemoValueComparator.compare(EquatableState.collapsed, EquatableState.collapsed) == .equal)
+      MemoValueComparator.diagnosticReflectiveCompare(
+        EquatableState.collapsed, EquatableState.collapsed) == .equal)
     #expect(
-      MemoValueComparator.compare(EquatableState.collapsed, EquatableState.expanded) == .changed)
+      MemoValueComparator.diagnosticReflectiveCompare(
+        EquatableState.collapsed, EquatableState.expanded) == .changed)
     #expect(
-      MemoValueComparator.compare(EquatableState.loaded(1), EquatableState.loaded(1)) == .equal)
+      MemoValueComparator.diagnosticReflectiveCompare(
+        EquatableState.loaded(1), EquatableState.loaded(1)) == .equal)
     #expect(
-      MemoValueComparator.compare(EquatableState.loaded(1), EquatableState.loaded(2)) == .changed)
+      MemoValueComparator.diagnosticReflectiveCompare(
+        EquatableState.loaded(1), EquatableState.loaded(2)) == .changed)
   }
 
   @Test("Empty value types (no stored fields) are equal — a single inhabitant")
   func emptyValueTypesAreEqual() {
-    #expect(MemoValueComparator.compare(EmptyStruct(), EmptyStruct()) == .equal)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(EmptyStruct(), EmptyStruct()) == .equal)
     // Void / empty tuple.
-    #expect(MemoValueComparator.compare((), ()) == .equal)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare((), ()) == .equal)
   }
 }

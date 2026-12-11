@@ -310,7 +310,6 @@ private struct ScannerResult {
 private struct ProbeState {
   let isEnabled: Bool
   let sampleEveryNFrames: Int
-  let isSampledFrame: Bool
   let isTraceEnabled: Bool
   let stampCoherenceViolationCount: Int
   let deltaCheckpointViolationCount: Int
@@ -349,7 +348,6 @@ private struct ProbeState {
     Self(
       isEnabled: SoundnessProbeConfiguration.isEnabled,
       sampleEveryNFrames: SoundnessProbeConfiguration.sampleEveryNFrames,
-      isSampledFrame: SoundnessProbeConfiguration.isSampledFrame,
       isTraceEnabled: SoundnessProbeConfiguration.isTraceEnabled,
       stampCoherenceViolationCount: SoundnessProbeConfiguration.stampCoherenceViolationCount,
       deltaCheckpointViolationCount: SoundnessProbeConfiguration.deltaCheckpointViolationCount,
@@ -408,7 +406,6 @@ private struct ProbeState {
   func restore() {
     SoundnessProbeConfiguration.isEnabled = isEnabled
     SoundnessProbeConfiguration.sampleEveryNFrames = sampleEveryNFrames
-    SoundnessProbeConfiguration.isSampledFrame = isSampledFrame
     SoundnessProbeConfiguration.isTraceEnabled = isTraceEnabled
     SoundnessProbeConfiguration.stampCoherenceViolationCount = stampCoherenceViolationCount
     SoundnessProbeConfiguration.deltaCheckpointViolationCount = deltaCheckpointViolationCount

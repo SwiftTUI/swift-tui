@@ -14,26 +14,29 @@ import Testing
 @MainActor
 @Suite("Duplicate registration probe", .serialized)
 struct DuplicateRegistrationProbeTests {
-  /// Arms the probe latch and restores every probe global it touches, so the
-  /// alarm state never leaks into unrelated suites.
-  private func withArmedProbe(_ body: () throws -> Void) rethrows {
+  /// Arms the probe on `graph`'s current frame and restores every probe
+  /// global it touches, so the alarm state never leaks into unrelated suites.
+  /// The duplicate check asks the recording node's own graph whether the frame
+  /// is sampled, so the graph must be the one that owns the node.
+  private func withArmedProbe(
+    on graph: ViewGraph? = nil,
+    _ body: () throws -> Void
+  ) rethrows {
     let enabled = SoundnessProbeConfiguration.isEnabled
     let traceEnabled = SoundnessProbeConfiguration.isTraceEnabled
-    let latch = SoundnessProbeConfiguration.isSampledFrame
     let count = SoundnessProbeConfiguration.duplicateRegistrationOverwriteCount
     let detail = SoundnessProbeConfiguration.lastViolationDetail
     let detailsByKind = SoundnessProbeConfiguration.lastViolationDetailByKind
     defer {
       SoundnessProbeConfiguration.isEnabled = enabled
       SoundnessProbeConfiguration.isTraceEnabled = traceEnabled
-      SoundnessProbeConfiguration.isSampledFrame = latch
       SoundnessProbeConfiguration.duplicateRegistrationOverwriteCount = count
       SoundnessProbeConfiguration.lastViolationDetail = detail
       SoundnessProbeConfiguration.lastViolationDetailByKind = detailsByKind
     }
     SoundnessProbeConfiguration.isEnabled = true
     SoundnessProbeConfiguration.isTraceEnabled = false
-    SoundnessProbeConfiguration.isSampledFrame = true
+    graph?.frameSampling.soundnessOracles = true
     try body()
   }
 
@@ -44,10 +47,10 @@ struct DuplicateRegistrationProbeTests {
   @Test("explicit assistive composition retains the primitive and preceding operations")
   func composedActionsDoNotOverwriteContributions() {
     let identity = testIdentity("Root", "Custom")
-    let node = RegistrationKindDriver.makeRecordingNode(identity: identity)
+    let (graph, node) = RegistrationKindDriver.makeRecordingGraphAndNode(identity: identity)
     let registry = LocalActionRegistry()
     var calls = 0
-    withArmedProbe {
+    withArmedProbe(on: graph) {
       let before = alarmCount
       ViewNodeContext.withValue(node) {
         registry.register(
@@ -109,8 +112,8 @@ struct DuplicateRegistrationProbeTests {
   @Test("a second same-identity action record within one capture session raises the alarm")
   func actionDoubleRecordRaisesAlarm() {
     let identity = testIdentity("Root", "Button")
-    let node = RegistrationKindDriver.makeRecordingNode(identity: identity)
-    withArmedProbe {
+    let (graph, node) = RegistrationKindDriver.makeRecordingGraphAndNode(identity: identity)
+    withArmedProbe(on: graph) {
       let before = alarmCount
       ViewNodeContext.withValue(node) {
         node.recordActionRegistration(
@@ -128,8 +131,9 @@ struct DuplicateRegistrationProbeTests {
 
   @Test("distinct-identity action records within one capture session do not alarm")
   func distinctIdentityActionRecordsDoNotAlarm() {
-    let node = RegistrationKindDriver.makeRecordingNode(identity: testIdentity("Root"))
-    withArmedProbe {
+    let (graph, node) = RegistrationKindDriver.makeRecordingGraphAndNode(
+      identity: testIdentity("Root"))
+    withArmedProbe(on: graph) {
       let before = alarmCount
       ViewNodeContext.withValue(node) {
         node.recordActionRegistration(
@@ -148,8 +152,8 @@ struct DuplicateRegistrationProbeTests {
   @Test("re-recording the same identity in a fresh capture session does not alarm")
   func freshCaptureSessionDoesNotAlarm() {
     let identity = testIdentity("Root", "Button")
-    let node = RegistrationKindDriver.makeRecordingNode(identity: identity)
-    withArmedProbe {
+    let (graph, node) = RegistrationKindDriver.makeRecordingGraphAndNode(identity: identity)
+    withArmedProbe(on: graph) {
       let before = alarmCount
       ViewNodeContext.withValue(node) {
         node.recordActionRegistration(
@@ -170,8 +174,8 @@ struct DuplicateRegistrationProbeTests {
   @Test("stacked key-press contributions at one identity do not alarm")
   func stackedKeyPressContributionsDoNotAlarm() {
     let identity = testIdentity("Root", "Field")
-    let node = RegistrationKindDriver.makeRecordingNode(identity: identity)
-    withArmedProbe {
+    let (graph, node) = RegistrationKindDriver.makeRecordingGraphAndNode(identity: identity)
+    withArmedProbe(on: graph) {
       let before = alarmCount
       ViewNodeContext.withValue(node) {
         node.recordKeyPressHandlerRegistration(identity: identity, ordinal: 0) { _ in false }
@@ -184,8 +188,8 @@ struct DuplicateRegistrationProbeTests {
   @Test("a second same-scope drop-destination record raises the alarm")
   func dropDestinationDoubleRecordRaisesAlarm() {
     let scope = testIdentity("Root", "Scope")
-    let node = RegistrationKindDriver.makeRecordingNode(identity: scope)
-    withArmedProbe {
+    let (graph, node) = RegistrationKindDriver.makeRecordingGraphAndNode(identity: scope)
+    withArmedProbe(on: graph) {
       let before = alarmCount
       ViewNodeContext.withValue(node) {
         node.recordDropDestinationRegistration(
@@ -235,8 +239,8 @@ struct DuplicateRegistrationProbeTests {
     // entry is the PREVIOUS frame's registration — designed refresh, not a
     // collision. The alarm is gated on an active capture session.
     let identity = testIdentity("Root", "Toolbar", "Layout")
-    let node = RegistrationKindDriver.makeRecordingNode(identity: identity)
-    withArmedProbe {
+    let (graph, node) = RegistrationKindDriver.makeRecordingGraphAndNode(identity: identity)
+    withArmedProbe(on: graph) {
       let before = alarmCount
       ViewNodeContext.withValue(node) {
         node.recordActionRegistration(
@@ -253,9 +257,9 @@ struct DuplicateRegistrationProbeTests {
   @Test("an unarmed probe never alarms on a genuine duplicate")
   func unarmedProbeStaysSilent() {
     let identity = testIdentity("Root", "Button")
-    let node = RegistrationKindDriver.makeRecordingNode(identity: identity)
-    withArmedProbe {
-      SoundnessProbeConfiguration.isSampledFrame = false
+    let (graph, node) = RegistrationKindDriver.makeRecordingGraphAndNode(identity: identity)
+    withArmedProbe(on: graph) {
+      graph.frameSampling.soundnessOracles = false
       let before = alarmCount
       ViewNodeContext.withValue(node) {
         node.recordActionRegistration(

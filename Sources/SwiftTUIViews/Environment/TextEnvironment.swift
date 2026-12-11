@@ -10,23 +10,23 @@ public import SwiftTUICore
 // measurement, draw extraction, and semantics all consume the stamped
 // metadata.
 
-private enum LineLimitKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum LineLimitKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: Int? = nil
 }
 
-private enum TruncationModeKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TruncationModeKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = Text.TruncationMode.tail
 }
 
-private enum TextWrappingStrategyKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum TextWrappingStrategyKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue = Text.WrappingStrategy.wordBoundary
 }
 
-private enum UnderlineStyleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum UnderlineStyleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: TextLineStyle? = nil
 }
 
-private enum StrikethroughStyleKey: EnvironmentKey, FrameworkEnvironmentKey {
+private enum StrikethroughStyleKey: EnvironmentKey, UnattributedEnvironmentKey {
   static let defaultValue: TextLineStyle? = nil
 }
 

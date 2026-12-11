@@ -105,7 +105,7 @@ struct HostedCollectionHintWindowingTests {
         children: [node], layoutBehavior: .frame(width: nil, height: nil, alignment: .topLeading))
     }
     let engine = LayoutEngine(cache: MeasurementCache())
-    let pass = LayoutPassContext(retainedLayout: nil)
+    let pass = LayoutPassContext(layoutReuse: nil)
     let proposal = ProposedSize(width: .finite(12), height: .unspecified)
     let first = pass.withMeasureViewportHint(
       .init(
@@ -123,7 +123,7 @@ struct HostedCollectionHintWindowingTests {
       return result
     }
     #expect(second.containsWindowedMeasurement)
-    let coldPass = LayoutPassContext(retainedLayout: nil)
+    let coldPass = LayoutPassContext(layoutReuse: nil)
     let cold = coldPass.withMeasureViewportHint(hint) {
       LayoutEngine().measure(node, proposal: proposal, passContext: coldPass)
     }
@@ -297,7 +297,7 @@ struct HostedCollectionHintWindowingTests {
     // The stale-window guard's arithmetic, exercised directly: a windowed
     // product is valid only for the window its hint produced, so an
     // offset-only change must yield a different window (which is what makes
-    // the retained-measurement deny leg fire).
+    // the measurement-reuse deny leg fire).
     let engine = LayoutEngine()
     func window(offsetY: Int) -> Range<Int>? {
       engine.hostedCollectionHintWindow(

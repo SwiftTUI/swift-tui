@@ -111,7 +111,7 @@ package final class LayoutPassContext: Sendable {
     var workerCustomLayoutCacheUpdates: [WorkerCustomLayoutCacheUpdate]
     var layoutDependentRealizations: [LayoutDependentContentRealization]
     var deniedLayoutRealizationBoundaries: Set<Identity>
-    var patchedMeasureSession: RetainedLayoutSession?
+    var patchedMeasureSession: LayoutReuseSession?
     var placedFrameTable: PlacedFrameTable
     var customLayoutCompatibilityDepth: Int
     var customLayoutCompatibilityDepthLimit: Int
@@ -151,11 +151,11 @@ package final class LayoutPassContext: Sendable {
   /// disables persistence: a nil store means custom layouts fall back to
   /// per-pass `makeCache`, the pre-Stage-2 behavior.
   package let customLayoutCacheStore: CustomLayoutCacheStore?
-  package let retainedLayout: RetainedLayoutSession?
+  package let layoutReuse: LayoutReuseSession?
   package let invalidatedIdentities: Set<Identity>
   /// A previous-frame session consulted ONLY by the custom-layout
   /// hysteresis-seeding seam (`RetainedMeasurementSeedableLayout`) and the
-  /// hosted collections' retained tall-row heights and lazy-stack origin hints when `retainedLayout` is
+  /// hosted collections' retained tall-row heights and lazy-stack origin hints when `layoutReuse` is
   /// absent. The layout shadow oracle's scratch context
   /// carries the production session here so the fresh pass evaluates the same
   /// hysteresis inputs (for example `ScrollViewLayout`'s converged
@@ -163,7 +163,7 @@ package final class LayoutPassContext: Sendable {
   /// every product-reuse tier stays disabled. Seeds are, by the seam's
   /// contract, verified in-pass by fresh measurement, so this cannot hide an
   /// unsound product serve from the oracle.
-  package let measurementSeedSession: RetainedLayoutSession?
+  package let measurementSeedSession: LayoutReuseSession?
   /// `false` for observe-only passes (the layout shadow oracle's scratch
   /// context): realizing layout-dependent content resolves authored closures
   /// against the live graph — reading AND writing it — so a shadow pass must
@@ -175,18 +175,18 @@ package final class LayoutPassContext: Sendable {
   package init(
     purpose: LayoutPassPurpose = .main,
     customLayoutCacheStore: CustomLayoutCacheStore? = nil,
-    retainedLayout: RetainedLayoutSession? = nil,
+    layoutReuse: LayoutReuseSession? = nil,
     invalidatedIdentities: Set<Identity> = [],
     scrollViewportContext: ScrollViewportContext? = nil,
     customLayoutCompatibilityDepthLimit: Int = defaultCustomLayoutCompatibilityDepthLimit,
-    measurementSeedSession: RetainedLayoutSession? = nil,
+    measurementSeedSession: LayoutReuseSession? = nil,
     seededLayoutRealizations: [LayoutDependentContentRealization]? = nil,
     retainedValidationRecorder: RetainedValidationRecorder? = nil
   ) {
     self.retainedValidationRecorder = retainedValidationRecorder
     self.purpose = purpose
     self.customLayoutCacheStore = customLayoutCacheStore
-    self.retainedLayout = retainedLayout
+    self.layoutReuse = layoutReuse
     self.invalidatedIdentities = invalidatedIdentities
     self.measurementSeedSession = measurementSeedSession
     allowsLiveLayoutRealization = seededLayoutRealizations == nil
@@ -364,10 +364,10 @@ package final class LayoutPassContext: Sendable {
   /// Installs the measure cutoff's derived session (plan 2026-08-11-002 D4):
   /// the measure pass reads the patched copy through
   /// ``measureSessionForReuse`` while the place pass, the damage resolver,
-  /// and diagnostics keep ``retainedLayout``. Installed once by the tail's
+  /// and diagnostics keep ``layoutReuse``. Installed once by the tail's
   /// pre-pass before the main measure; late-preference relayouts build fresh
   /// contexts, so the patched view never leaks across passes.
-  package func installPatchedMeasureSession(_ session: RetainedLayoutSession) {
+  package func installPatchedMeasureSession(_ session: LayoutReuseSession) {
     state.withLock {
       precondition(
         $0.patchedMeasureSession == nil,
@@ -378,10 +378,10 @@ package final class LayoutPassContext: Sendable {
   }
 
   /// The session the measure pass's reuse gates consult: the cutoff's
-  /// patched derived session when installed, the frame's retained session
+  /// patched derived session when installed, the frame's layout reuse session
   /// otherwise.
-  package var measureSessionForReuse: RetainedLayoutSession? {
-    state.withLock { $0.patchedMeasureSession } ?? retainedLayout
+  package var measureSessionForReuse: LayoutReuseSession? {
+    state.withLock { $0.patchedMeasureSession } ?? layoutReuse
   }
 
   package var layoutDependentRealizationsByIdentity: [Identity: [ResolvedNode]] {

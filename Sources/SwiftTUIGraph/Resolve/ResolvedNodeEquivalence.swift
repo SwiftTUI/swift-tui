@@ -100,7 +100,7 @@ extension ResolvedNode {
     return measurementEquivalence(to: other, mode: CountComparisonWork.self, work: &work)
   }
 
-  /// Stricter equivalence check used by the retained layout placement cache.
+  /// Stricter equivalence check used by layout reuse for placement.
   /// Like `isEquivalentForMeasurement` but uses full draw payload equality
   /// instead of the relaxed measurement comparison, ensuring that visual-only
   /// changes (such as a shape's stroke style changing from thick to thin) are
@@ -142,7 +142,7 @@ extension ResolvedNode {
   }
 
   /// Result of `placementEquivalence(to:)` — how a current resolved subtree
-  /// relates to a cached one for retained-placement reuse.
+  /// relates to a cached one for placement reuse.
   package enum PlacementEquivalence {
     /// Geometry diverges — the cached placement cannot be reused.
     case divergent
@@ -156,7 +156,7 @@ extension ResolvedNode {
     case identical
   }
 
-  /// Single-walk equivalence used by the retained-placement cache. It subsumes
+  /// Single-walk equivalence used by placement reuse. It subsumes
   /// `isEquivalentForPlacement` (the geometry gate) and additionally reports
   /// whether the geometry-stable metadata mirrors are *also* unchanged, so the
   /// caller can skip the O(subtree) `synchronizeRetainedPhaseMetadata` rebuild
@@ -315,6 +315,7 @@ extension ResolvedNode {
           == rhs.indexedChildSource?.measurementSignature,
         lhs.preferenceValues == rhs.preferenceValues,
         lhs.supportsRetainedReuse == rhs.supportsRetainedReuse,
+        lhs.supportsLayoutReuse == rhs.supportsLayoutReuse,
         // matchedGeometry is set at resolve time by .matchedGeometryEffect
         // (F96): a config change served from memo would pair stale geometry.
         // isTransient is a runtime-overlay product, always false at resolve —
@@ -405,6 +406,9 @@ extension ResolvedNode {
       if lhs.preferenceValues != rhs.preferenceValues { return diverged("preferenceValues") }
       if lhs.supportsRetainedReuse != rhs.supportsRetainedReuse {
         return diverged("supportsRetainedReuse")
+      }
+      if lhs.supportsLayoutReuse != rhs.supportsLayoutReuse {
+        return diverged("supportsLayoutReuse")
       }
       if lhs.matchedGeometry != rhs.matchedGeometry { return diverged("matchedGeometry") }
       if lhs.isTransient != rhs.isTransient { return diverged("isTransient") }
@@ -506,6 +510,7 @@ extension ResolvedNode {
         == rhs.indexedChildSource?.measurementSignature,
       lhs.preferenceValues == rhs.preferenceValues,
       lhs.supportsRetainedReuse == rhs.supportsRetainedReuse,
+      lhs.supportsLayoutReuse == rhs.supportsLayoutReuse,
       lhs.matchedGeometry == rhs.matchedGeometry,
       lhs.isTransient == rhs.isTransient
     else {

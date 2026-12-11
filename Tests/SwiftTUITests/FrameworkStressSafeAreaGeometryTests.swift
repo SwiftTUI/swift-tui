@@ -1332,7 +1332,7 @@ extension FrameworkStressSafeAreaGeometryTests {
   @Test("stress safe area geometry 002 padding drops every departed edge")
   func safeAreaGeometry002PaddingDropsEveryDepartedEdge() {
     // Hypothesis: an equal-total edge-mask replacement can reuse the prior padding node because
-    // retained measurement observes only the aggregate horizontal and vertical insets.
+    // measurement reuse observes only the aggregate horizontal and vertical insets.
     struct Root: View {
       let generation: Int
       let edges: Edge.Set

@@ -327,7 +327,7 @@ package final class ViewGraphFrameDraft {
     // reports every registration of every registry the live target lacks as
     // `live=0 rebuilt=1` — a comparison artifact, not a scoped-restore defect
     // (publication into an absent registry is a no-op by construction).
-    if usedScopedRestore, SoundnessProbeConfiguration.isSampledFrame {
+    if usedScopedRestore, viewGraph.frameSampling.soundnessOracles {
       let scratch = RuntimeRegistrationSet.scratch(mirroringMembershipOf: liveRegistrations)
       viewGraph.restoreCurrentFrameRuntimeRegistrations(into: scratch)
       viewGraph.republishAllEffectRegistrations(into: scratch)
@@ -389,7 +389,7 @@ package final class ViewGraphFrameDraft {
     // rebuild read the same hollowed records). Change handlers ride node
     // dispatch queues rather than committed metadata, so the appear and
     // disappear legs carry the class here.
-    if SoundnessProbeConfiguration.isSampledFrame,
+    if viewGraph.frameSampling.soundnessOracles,
       let committedRoot = viewGraph.committedRootSnapshotIfAvailable()
     {
       CommittedHandlerResolutionOracle.inspect(
