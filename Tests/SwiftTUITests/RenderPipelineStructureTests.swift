@@ -52,7 +52,6 @@ struct RenderPipelineStructureTests {
     #expect(pipeline.stageOrder == RuntimeRenderStageName.orderedComposition)
     #expect(
       RuntimeRenderStageName.orderedComposition == [
-        .head,
         .animationInjection,
         .layout,
         .raster,

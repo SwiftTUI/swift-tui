@@ -128,7 +128,6 @@ struct PipelineContractTests {
 
     #expect(
       pipeline.stageOrder == [
-        .head,
         .animationInjection,
         .layout,
         .raster,

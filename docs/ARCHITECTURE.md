@@ -701,9 +701,10 @@ Each phase produces a distinct package-owned product (`ResolvedNode`, `MeasuredN
 The public one-shot renderer returns a `RenderSnapshot`. It exposes the
 committed raster, semantic snapshot, presentation damage, and diagnostics. The
 intermediate phase IR remains package-only.
-The runtime drives these phases through a small **stage pipeline**
-(`head → animationInjection → layout → raster →
-commit`) that decides what runs on the main actor versus a frame-tail worker.
+The runtime prepares the frame head on the main actor: it resolves the tree.
+It then drives the other phases through a small **stage pipeline**
+(`animationInjection → layout → raster → commit`) that decides what runs on the
+main actor versus a frame-tail worker.
 
 The first frame takes two render passes when the tree has a region that can
 take focus. Focus regions come from the placed tree

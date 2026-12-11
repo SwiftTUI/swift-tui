@@ -7,8 +7,12 @@ import SwiftTUICore
 /// `switch`. Stage order is therefore a structural property of the executor
 /// loop — adding, removing, or reordering a case forces the `switch` statements
 /// to be updated, so the ordering cannot drift silently (F12).
+///
+/// The frame head is not a stage. The caller computes it and passes it to the
+/// executor as `head:`, because the stages run in a scope that the head's
+/// animation draft defines, and because a frame that is elided before its head
+/// has no stages at all.
 enum RuntimeRenderStageName: String, CaseIterable, Sendable {
-  case head
   case animationInjection
   case layout
   case raster
@@ -151,10 +155,6 @@ struct RuntimeRenderPipeline: Sendable {
       if elided { break }
 
       switch stage {
-      case .head:
-        // The frame head is computed by the caller before the executor runs;
-        // the executor has nothing to do for this stage.
-        break
       case .animationInjection:
         currentDraft = handlers.animationInjection(currentDraft)
         elided = handlers.commitElidedFrameIfOffscreen(currentDraft)
@@ -220,8 +220,6 @@ struct RuntimeRenderPipeline: Sendable {
       if outcome != nil || elided { break }
 
       switch stage {
-      case .head:
-        break
       case .animationInjection:
         currentDraft = handlers.animationInjection(currentDraft)
         elided = handlers.commitElidedFrameIfOffscreen(currentDraft)
