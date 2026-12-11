@@ -5,7 +5,7 @@ public import SwiftTUICore
 /// the private `FocusStateLocation` in FocusState.swift.
 @MainActor
 private struct GestureStateLocation<Value> {
-  var owner: StateStorageOwner? = nil
+  var owner: StateOwnerHandle? = nil
   var slot: StateSlotIdentifier? = nil
   var getValue: @MainActor () -> Value
   var setValue: @MainActor (Value) -> Void
@@ -25,7 +25,7 @@ public final class GestureStateBox<Value> {
   /// (made by the dynamic-property update pass) wins over access-time
   /// re-binding, which has no ambient path (see `StateBox.BoundLocation`).
   private struct LocationKey: Hashable {
-    var owner: StateStorageOwner
+    var owner: StateOwnerHandle
     var slot: StateSlotIdentifier
   }
 
@@ -33,7 +33,7 @@ public final class GestureStateBox<Value> {
   private let seed: Value
   private var localValue: Value
   private var locations: [LocationKey: GestureStateLocation<Value>] = [:]
-  private var selectedSlots: [StateStorageOwner: StateSlotIdentifier] = [:]
+  private var selectedSlots: [StateOwnerHandle: StateSlotIdentifier] = [:]
   /// Builds the transaction governing a genuine end-of-gesture reset from
   /// the value being reset. Nil for the plain initializers — their resets
   /// snap. Resolve-time resets (recognizer teardown, registry drain) never
@@ -117,7 +117,7 @@ public final class GestureStateBox<Value> {
 
   fileprivate func remember(
     _ location: GestureStateLocation<Value>,
-    for owner: StateStorageOwner,
+    for owner: StateOwnerHandle,
     path: StateSlotPath = .root
   ) {
     let retired = selectedSlots.keys.filter { LiveViewGraphRegistry.node(for: $0) == nil }
@@ -132,20 +132,20 @@ public final class GestureStateBox<Value> {
   }
 
   fileprivate func rememberedLocation(
-    for owner: StateStorageOwner
+    for owner: StateOwnerHandle
   ) -> GestureStateLocation<Value>? {
     guard let slot = selectedSlots[owner] else { return nil }
     return locations[LocationKey(owner: owner, slot: slot)]
   }
 
   fileprivate func rememberedLocation(
-    for owner: StateStorageOwner, path: StateSlotPath
+    for owner: StateOwnerHandle, path: StateSlotPath
   ) -> GestureStateLocation<Value>? {
     locations[LocationKey(owner: owner, slot: .init(ordinal: slotOrdinal, path: path))]
   }
 
   fileprivate func rememberedPathQualifiedLocation(
-    for owner: StateStorageOwner
+    for owner: StateOwnerHandle
   ) -> GestureStateLocation<Value>? {
     guard let slot = selectedSlots[owner], !slot.path.isEmpty else { return nil }
     return locations[LocationKey(owner: owner, slot: slot)]
@@ -394,7 +394,7 @@ public struct GestureState<Value> {
   }
 
   private func makeLocation(
-    owner storageOwner: StateStorageOwner,
+    owner storageOwner: StateOwnerHandle,
     path: StateSlotPath = .root
   ) -> GestureStateLocation<Value> {
     let slotIdentifier = StateSlotIdentifier(ordinal: box.slotOrdinal, path: path)

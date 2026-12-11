@@ -121,7 +121,7 @@ private final class StateOwnerKind {
 /// Backing-storage identity survives re-projection while distinguishing
 /// declarations, composed-property paths, and independently mounted owners.
 private struct StateBindingSource: Hashable, Sendable {
-  var owner: StateStorageOwner
+  var owner: StateOwnerHandle
   var slot: StateSlotIdentifier
 }
 
@@ -156,9 +156,9 @@ private final class StateBox<Value> {
   /// never a live mount, which seeds from `seedValue` alone (STUI-1241,
   /// STUI-1265, STUI-1266).
   private var snapshotSeed: (value: Value, identity: StateValueIdentity)?
-  private var boundLocationsByOwner: [StateStorageOwner: DynamicStateLocation<Value>]
+  private var boundLocationsByOwner: [StateOwnerHandle: DynamicStateLocation<Value>]
   private var retainedValuesByOwner:
-    [StateStorageOwner: (value: Value, identity: StateValueIdentity)]
+    [StateOwnerHandle: (value: Value, identity: StateValueIdentity)]
   /// Latches once any owner binds a location. Distinguishes a pre-mount
   /// seed read (expected: the box has only its seed) from an imperative
   /// access that lost its live slot and silently degraded to the seed —
@@ -217,7 +217,7 @@ private final class StateBox<Value> {
 
   func remember(
     _ location: DynamicStateLocation<Value>,
-    for owner: StateStorageOwner
+    for owner: StateOwnerHandle
   ) {
     if boundLocationsByOwner[owner] == nil {
       pruneRetiredBoundLocations()
@@ -226,23 +226,23 @@ private final class StateBox<Value> {
     hasEverBeenGraphBound = true
   }
 
-  func rememberedLocation(for owner: StateStorageOwner) -> DynamicStateLocation<Value>? {
+  func rememberedLocation(for owner: StateOwnerHandle) -> DynamicStateLocation<Value>? {
     return boundLocationsByOwner[owner]
   }
 
   func retainedValue(
-    for owner: StateStorageOwner
+    for owner: StateOwnerHandle
   ) -> Value? {
     retainedValuesByOwner[owner]?.value
   }
 
-  func retainedValueIdentity(for owner: StateStorageOwner) -> StateValueIdentity? {
+  func retainedValueIdentity(for owner: StateOwnerHandle) -> StateValueIdentity? {
     retainedValuesByOwner[owner]?.identity
   }
 
   func storeRetainedValue(
     _ value: Value,
-    for owner: StateStorageOwner
+    for owner: StateOwnerHandle
   ) {
     retainedValuesByOwner[owner] = (value, StateValueIdentity())
   }
@@ -559,7 +559,7 @@ public struct State<Value> {
   /// in the resolving graph. A copy the bind pass never saw has no declaring
   /// node and keeps the ambient mint.
   private func declaredLocation(
-    besides ambientOwner: StateStorageOwner
+    besides ambientOwner: StateOwnerHandle
   ) -> DynamicStateLocation<Value>? {
     guard let capture, capture.owner != ambientOwner,
       liveAuthoringOwnerNode(stateOwnerHandle: capture.owner) != nil
@@ -576,7 +576,7 @@ public struct State<Value> {
   /// projected binding that is written only after its node is gone.
   private func observeOwnerKind(
     of location: DynamicStateLocation<Value>,
-    storageOwner: StateStorageOwner
+    storageOwner: StateOwnerHandle
   ) {
     if let ownerNode = LiveViewGraphRegistry.node(for: storageOwner) {
       location.ownerKind.observe(ownerNode)
@@ -623,7 +623,7 @@ public struct State<Value> {
   }
 
   private func location(
-    for storageOwner: StateStorageOwner,
+    for storageOwner: StateOwnerHandle,
     path: StateSlotPath,
     retiredOwnerIsSnapshot: Bool = false
   ) -> DynamicStateLocation<Value> {
@@ -644,7 +644,7 @@ public struct State<Value> {
 
   private func makeLocation(
     for context: StateOwnerScope,
-    storageOwner: StateStorageOwner,
+    storageOwner: StateOwnerHandle,
     path: StateSlotPath = .root
   ) -> DynamicStateLocation<Value> {
     if let viewNode = liveAuthoringOwnerNode(stateOwnerHandle: storageOwner) {
@@ -686,7 +686,7 @@ public struct State<Value> {
   /// snapshot write, and its writes reach that snapshot seed. A live owner
   /// never reads or writes it.
   private func graphSlotLocation(
-    storageOwner: StateStorageOwner,
+    storageOwner: StateOwnerHandle,
     path: StateSlotPath = .root,
     retiredOwnerIsSnapshot: Bool = false
   ) -> DynamicStateLocation<Value> {

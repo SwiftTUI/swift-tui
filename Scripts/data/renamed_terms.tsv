@@ -166,3 +166,4 @@ AuthoringOrdinalTracker	DefaultFocusOrdinalTracker	type	internal	all	G16
 ordinalTracker	defaultFocusOrdinalTracker	member	internal	all	G16
 StateSlotKey	GraphStateSlotKey	type	internal	all	G17
 children	liveChildren	member	internal	manual	G13
+StateStorageOwner	StateOwnerHandle	type	internal	all	G17

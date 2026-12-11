@@ -121,19 +121,17 @@ func graphScopeID(for context: StateOwnerScope?) -> StateGraphScopeID? {
     ?? context?.viewNode?.ownerGraph.map(StateGraphScopeID.init)
 }
 
-package typealias StateStorageOwner = StateOwnerHandle
-
 @MainActor
 package func stateStorageOwner(
   for context: StateOwnerScope
-) -> StateStorageOwner? {
+) -> StateOwnerHandle? {
   context.stateOwnerHandle ?? context.viewNode?.stateOwnerHandle
 }
 
 /// The node a container's own dynamic properties declare their storage on,
 /// and the identity a capture of that storage refreshes toward.
 package struct DeclarationStorageOwner {
-  package var handle: StateStorageOwner
+  package var handle: StateOwnerHandle
   package var identity: Identity
 }
 
@@ -176,7 +174,7 @@ package func declarationStorageOwner(
 @MainActor
 package func declarationStorageOwnerHandle(
   for context: StateOwnerScope
-) -> StateStorageOwner? {
+) -> StateOwnerHandle? {
   hostedDeclaringNode(for: context)?.handle ?? stateStorageOwner(for: context)
 }
 

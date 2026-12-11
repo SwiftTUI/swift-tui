@@ -85,8 +85,7 @@ behind a `Binding`. Each of the five has its own scope.
   `GraphStateSlotKey`.
 - An authored callback keeps a `StateOwnerHandle` to find its owner again.
   `ViewNode.stateOwnerHandle` returns `nil` for a node that its graph has
-  retired. `SwiftTUIViews` also names this type `StateStorageOwner`, through a
-  typealias.
+  retired.
 - The framework can mount one declaration on a new owner: tab dormancy restores
   an owner as a new node. Then `bindingSourceID` changes and
   `bindingDeclarationID` does not. A navigation destination keys its storage by
