@@ -2248,7 +2248,7 @@ package final class ViewGraph {
         debugBodyChanges.beginOwner(node.ownerLifetimeID, initial: !node.wasPresentAtFrameStart)
       }
     #endif
-    node.beginEvaluation(
+    node.pushEvaluationDepth(
       frameID: currentFrameID,
       invalidator: invalidator,
       suppressesStructuralLifecycle: suppressesStructuralLifecycle
@@ -2384,7 +2384,7 @@ package final class ViewGraph {
   ) -> ResolvedNode? {
     let previousDependencies = node.dependencies
     let previousResolvedIdentity = node.resolvedIdentity
-    guard node.finishEvaluation(accessedStateSlots: accessedStateSlots) else {
+    guard node.sealDependencies(accessedStateSlots: accessedStateSlots) else {
       return nil
     }
 
@@ -2641,7 +2641,7 @@ package final class ViewGraph {
   ///   1. not (re-)recorded this frame — the host's resolution did not re-declare
   ///      it as detached content;
   ///   2. not visited this frame — neither re-evaluated NOR reused into a live
-  ///      position (`beginEvaluation`/`beginReuse` both stamp the visit), so it
+  ///      position (`pushEvaluationDepth`/`beginReuse` both stamp the visit), so it
   ///      is absent from the frame's live tree;
   ///   3. not an entity's routed home — an entity may re-home it elsewhere, which
   ///      the frame barrier's `prunePendingEntityRoutedRemovals` owns;

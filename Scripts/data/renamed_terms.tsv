@@ -38,3 +38,5 @@ liveIdentitySnapshot	visitedIdentitySnapshot	member	internal	all	G10
 runtimeRegistrationLiveNodeCount	runtimeRegistrationVisitedNodeCount	member	internal	all	G10
 LifecycleEvent	LifecycleCommitEntry	type	internal	all	G11
 StructuralEdgeRole	SurfaceCompositionRole	type	internal	all	G11
+beginEvaluation	pushEvaluationDepth	member	internal	manual	G12
+finishEvaluation	sealDependencies	member	internal	manual	G12

@@ -20,7 +20,7 @@ struct MemoObservationDraftTests {
     let reader = graph.beginEvaluation(identity: identity, invalidator: nil)
     let draft = bridge.makeDraft(attaching: graph)
     ViewNodeContext.withValue(reader) { _ = bridge.track(identity: identity) { model.value } }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     #expect(reader.hasCurrentMemoReadCertificates)
     draft.suspendRecording()
     draft.discard()

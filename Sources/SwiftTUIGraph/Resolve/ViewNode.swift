@@ -18,7 +18,7 @@ package final class ViewNode {
     }
   }
   /// The node whose body resolution evaluated this node, captured at
-  /// outermost `beginEvaluation`. Bridges island seams in the upward
+  /// outermost `pushEvaluationDepth`. Bridges island seams in the upward
   /// invalidation walks: capture-hosted content (scoped content payloads, AnyView
   /// shells, `.id`-re-rooted subtrees) is reachable from its host only
   /// through body resolution, not `parent` links, so a dirty island could
@@ -186,8 +186,8 @@ package final class ViewNode {
     set { frameState.wasPresentAtFrameStart = newValue }
   }
 
-  /// Whether this node is currently inside a `beginEvaluation` /
-  /// `finishEvaluation` pair (its body resolution is on the stack).
+  /// Whether this node is currently inside a `pushEvaluationDepth` /
+  /// `sealDependencies` pair (its body resolution is on the stack).
   package var isEvaluating: Bool {
     evaluationDepth > 0
   }
@@ -247,9 +247,9 @@ package final class ViewNode {
     frameState.dynamicPropertyLeaseKeysSeenThisUpdate.removeAll(keepingCapacity: true)
     frameState.nextDynamicPropertyLeaseOccurrenceOrdinal = 0
     // The duplicate-slot-claim window opens HERE, not only at
-    // `beginEvaluation`: the update pass records this container's claims
+    // `pushEvaluationDepth`: the update pass records this container's claims
     // before the reuse door, and a reuse-served resolve never reaches
-    // `beginEvaluation`'s reset. Left in place, the claim a served update
+    // `pushEvaluationDepth`'s reset. Left in place, the claim a served update
     // pass made collides with the next evaluation's (legitimately new) box —
     // one container per evaluation, reported as two wrappers sharing a slot.
     stateSlotClaimantsThisEvaluation.removeAll(keepingCapacity: true)
@@ -445,7 +445,12 @@ package final class ViewNode {
     preparedFrameID = frameID
   }
 
-  package func beginEvaluation(
+  /// Enters one level of this node's evaluation. The outermost entry also
+  /// marks the node visited, clears its dirty flag and resets the state that
+  /// one body evaluation owns. ``sealDependencies(accessedStateSlots:)`` leaves
+  /// the level. `ViewGraph.beginEvaluation` calls this after it finds or
+  /// creates the node.
+  package func pushEvaluationDepth(
     frameID: UInt64,
     invalidator: (any Invalidating)?,
     suppressesStructuralLifecycle: Bool = false
@@ -531,7 +536,7 @@ package final class ViewNode {
   ) {
     prepareForFrame(frameID)
     self.invalidator = invalidator
-    // Re-bind to the host evaluating this reuse, exactly as `beginEvaluation`
+    // Re-bind to the host evaluating this reuse, exactly as `pushEvaluationDepth`
     // does for a recompute. A subtree reused across a capture-host re-resolve
     // otherwise keeps a stale `evaluationHost` — possibly a retired node —
     // orphaning the island-invalidation walk that reaches capture-hosted
@@ -549,7 +554,12 @@ package final class ViewNode {
     reconcileDynamicPropertyLeases()
   }
 
-  package func finishEvaluation(
+  /// Leaves one level of this node's evaluation. At the outermost level it
+  /// reconciles the dynamic-property leases and replaces `dependencies` with
+  /// what the evaluation read, and returns `true`. At an inner level it
+  /// returns `false`. `ViewGraph.finishEvaluation` calls this before it applies
+  /// the resolved node.
+  package func sealDependencies(
     accessedStateSlots: Int
   ) -> Bool {
     bodyStateSlotCount = max(bodyStateSlotCount ?? 0, accessedStateSlots)
@@ -651,7 +661,7 @@ package final class ViewNode {
   /// node as a stranded chain interior and reclaimed it at the finalize
   /// barrier after the tail had already bound bindings and materialized the
   /// slot on it. Backed by the persistent `hostsAuthoredStateClaims` latch,
-  /// not the per-evaluation claim table: `beginEvaluation` clears that table
+  /// not the per-evaluation claim table: `pushEvaluationDepth` clears that table
   /// after the update pass, before the body, so it is empty by reindex time.
   package var hostsAuthoredStateSlots: Bool {
     !stateSlots.isEmpty || persistentState.hostsAuthoredStateClaims

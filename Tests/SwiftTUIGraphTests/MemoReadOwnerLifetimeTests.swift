@@ -13,7 +13,7 @@ struct MemoReadOwnerLifetimeTests {
     let owner = graph.prepareDynamicPropertyUpdate(identity: identity)
     let reader = graph.beginEvaluation(identity: testIdentity("Reader"), invalidator: nil)
     ViewNodeContext.withValue(reader) { _ = owner.stateSlot(ordinal: 0, seed: 7) }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     #expect(reader.hasCurrentMemoReadCertificates)
     graph.restoreCheckpoint(checkpoint)
     let replacement = graph.prepareDynamicPropertyUpdate(identity: identity)

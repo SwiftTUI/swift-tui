@@ -23,7 +23,7 @@ struct MemoObservationCertificateTests {
     let reader = graph.beginEvaluation(identity: identity, invalidator: nil)
     bridge.beginTrackingPass()
     ViewNodeContext.withValue(reader) { _ = bridge.track(identity: identity) { model.first } }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     #expect(reader.hasCurrentMemoReadCertificates)
     let graphCheckpoint = graph.makeCheckpoint()
     let observationCheckpoint = bridge.makeCheckpoint()
@@ -36,7 +36,7 @@ struct MemoObservationCertificateTests {
     _ = graph.beginEvaluation(identity: identity, invalidator: nil)
     bridge.beginTrackingPass()
     ViewNodeContext.withValue(reader) { _ = bridge.track(identity: identity) { model.second } }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     #expect(reader.hasCurrentMemoReadCertificates)
     model.first = 4
     #expect(reader.hasCurrentMemoReadCertificates)
@@ -55,7 +55,7 @@ struct MemoObservationCertificateTests {
     let reader = graph.beginEvaluation(identity: identity, invalidator: nil)
     bridge.beginTrackingPass()
     ViewNodeContext.withValue(reader) { _ = bridge.track(identity: identity) { model.first } }
-    _ = reader.finishEvaluation(accessedStateSlots: 0)
+    _ = reader.sealDependencies(accessedStateSlots: 0)
     #expect(reader.hasCurrentMemoReadCertificates)
     bridge.prune(keeping: Set<ViewNodeID>())
     #expect(!reader.hasCurrentMemoReadCertificates)

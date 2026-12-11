@@ -526,8 +526,8 @@ private func establishEvaluationHost(
   island: ViewNode
 ) {
   ViewNodeContext.withCurrentValue(host) {
-    island.beginEvaluation(frameID: 1, invalidator: nil)
-    _ = island.finishEvaluation(accessedStateSlots: 0)
+    island.pushEvaluationDepth(frameID: 1, invalidator: nil)
+    _ = island.sealDependencies(accessedStateSlots: 0)
   }
 }
 

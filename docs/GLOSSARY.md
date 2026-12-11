@@ -35,6 +35,14 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   restore of runtime registrations and the pruning of registries read this
   set. The set records visitation and not liveness. A lifetime anchor decides
   liveness (see "Lifetime anchor").
+- **Evaluation of a node** — Two pairs of functions bracket the evaluation of a
+  view body, and each pair has its own job. `ViewGraph.beginEvaluation` finds
+  or creates the node for an identity, adds the node to the frame order, and
+  enters the node's evaluation. `ViewGraph.finishEvaluation` applies the
+  resolved result to the graph. `ViewNode.pushEvaluationDepth` enters one level
+  of evaluation on the node. `ViewNode.sealDependencies` leaves the level. At
+  the outermost level it replaces the node's dependencies with the reads of
+  this evaluation.
 - **Lifecycle commit entry** — `LifecycleCommitEntry` is one lifecycle operation
   that a frame emits for one identity: an appear, a disappear, a change, or a
   task start, cancel or transfer. The graph plans the entries of a frame, and
