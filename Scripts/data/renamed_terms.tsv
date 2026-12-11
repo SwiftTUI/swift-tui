@@ -183,3 +183,6 @@ PairingKey	RouteKey	type	internal	all	I15
 pairingKey	key	member	internal	all	I15
 pairsIgnoringOwner	key	member	internal	all	I15
 renderedFrames	acquiredFrames	member	internal	manual	I6
+SwiftTUIApp	SwiftTUICommand	type	public	all	H1
+SwiftTUI.App	SwiftTUIRuntime.App	type	public	manual	H1
+Sources/SwiftTUI/App.swift	Sources/SwiftTUI/App+EntryPoint.swift	file	internal	all	H1

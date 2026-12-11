@@ -97,10 +97,9 @@ extension SwiftTUICommand {
   }
 }
 
-/// Runs a dispatched (non-root) command, honoring an async conformance the
-/// same way swift-argument-parser's `AsyncParsableCommand.main()` does.
-///
-/// Shared by every launch layer so the execution tail cannot drift apart.
+/// Runs a parsed command, the root app or a dispatched subcommand, honoring an
+/// async conformance the same way swift-argument-parser's
+/// `AsyncParsableCommand.main()` does.
 package func runDispatchedRootSubcommand(
   _ command: sending any ParsableCommand
 ) async throws {
@@ -149,9 +148,7 @@ package struct DispatchedSubcommandError: Error, CustomStringConvertible {
 /// Terminates the process for `error`, rendering usage for whichever command
 /// the failure belongs to.
 ///
-/// Shared by the three launch layers (`SwiftTUI`, `SwiftTUICLI`, and
-/// `SwiftTUIWebHostCLI`) so they cannot drift apart on attribution. The rules,
-/// in order:
+/// The rules, in order:
 ///
 ///   1. A `DispatchedSubcommandError` names its own verb — the verb's parse
 ///      failed, so no instance of it exists to inspect.

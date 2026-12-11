@@ -27,12 +27,15 @@
   /// `ChildProcessPty`.
   ///
   /// Coverage:
-  ///   - `@main` (the supported form) starts the runtime and renders a frame.
-  ///   - a bare `MyApp.main()` selects the SwiftTUI `main() -> Never` diagnostic
-  ///     shim (not swift-argument-parser's synchronous `ParsableCommand.main()`),
-  ///     prints an accurate message, and exits non-zero — for the batteries-
-  ///     included `SwiftTUI.App`, the `SwiftTUICLI`, and the `SwiftTUIWebHostCLI`
-  ///     launch layers.
+  ///   - `@main` (the supported form) starts the runtime and renders a frame,
+  ///     and constructs an app without arguments once.
+  ///   - a bare `MyApp.main()` on a `SwiftTUICommand` selects the SwiftTUI
+  ///     `main() -> Never` diagnostic (not swift-argument-parser's synchronous
+  ///     `ParsableCommand.main()`), prints an accurate message, and exits
+  ///     non-zero.
+  ///
+  /// Which of these spellings compile, for which imports, is the subject of
+  /// `Scripts/check_entry_point_consumers.sh`.
   ///
   /// The fixtures are run in whichever configuration the test bundle was built
   /// in, so the repo gate (DEBUG) exercises this suite directly. The fix is
@@ -69,15 +72,44 @@
       #expect(!result.output.contains("synchronous `main()`"))
     }
 
-    @Test(
-      "a bare MyApp.main() prints the SwiftTUI diagnostic and exits non-zero",
-      arguments: [
-        "EntryPointFixtureBare",
-        "EntryPointFixtureCLIBare",
-        "EntryPointFixtureWebHostCLIBare",
-      ]
-    )
-    func bareMainProducesDiagnostic(fixture: String) async throws {
+    @Test("@main constructs an app without arguments once")
+    func atMainConstructsAppOnce() async throws {
+      // The app's `init()` can have side effects, such as opening a file. The
+      // launch must not construct an instance that it does not run.
+      let result = try await runFixture(
+        "EntryPointFixtureAtMain",
+        stoppingAt: "\(Self.frameMarker) inits=1",
+        watchdog: .seconds(20)
+      )
+      #expect(
+        result.output.contains("\(Self.frameMarker) inits=1"),
+        "expected one construction; got:\n\(result.output)"
+      )
+    }
+
+    @Test("an app without SwiftTUICommand rejects the completions subcommand")
+    func appWithoutCommandRejectsCompletions() async throws {
+      let result = try await runFixture(
+        "EntryPointFixtureAtMain",
+        arguments: ["completions", "print", "zsh"],
+        stoppingAt: nil,
+        watchdog: .seconds(20)
+      )
+      #expect(result.output.contains("unexpected arguments"), "\(result.output)")
+      // The usage names the program, not the framework's option type.
+      #expect(result.output.contains("Usage: EntryPointFixtureAtMain <options>"))
+      #expect(!result.output.contains("#compdef"))
+      #expect(!result.output.contains(Self.frameMarker))
+      guard case .exited(let code) = result.exit else {
+        Issue.record("expected a normal usage failure, got \(result.exit)")
+        return
+      }
+      #expect(code != 0)
+    }
+
+    @Test("a bare MyApp.main() prints the SwiftTUI diagnostic and exits non-zero")
+    func bareMainProducesDiagnostic() async throws {
+      let fixture = "EntryPointFixtureBare"
       let result = try await runFixture(fixture, stoppingAt: nil, watchdog: .seconds(20))
 
       // The SwiftTUI diagnostic, not swift-argument-parser's misleading message.
@@ -249,7 +281,7 @@
     func validationErrorFromClaimedVerbIsAttributedToVerb() async throws {
       // A `ValidationError` thrown from a dispatched `run()` carries no command
       // stack, so it is rendered through whichever type `exit(withError:)`
-      // receives. This is the row that fails if the launch layers stop routing
+      // receives. This is the row that fails if `App.main()` stops routing
       // through the dispatched command's dynamic type.
       let result = try await runFixture(
         "EntryPointFixtureVerbDispatch",
@@ -276,15 +308,13 @@
       #expect(code != 0)
     }
 
-    @Test(
-      "T-26 completions works with either option-storage shape",
-      arguments: ["EntryPointFixtureVerbDispatch", "EntryPointFixtureVerbDispatchNoOptions"])
-    func completionsStillWorksAlongsideVerbDispatch(fixture: String) async throws {
+    @Test("T-26 completions works alongside verb dispatch")
+    func completionsStillWorksAlongsideVerbDispatch() async throws {
       // The framework resolves `completions` before the hook, so a consumer's
       // table can never displace it — including for a root whose own positional
       // would otherwise swallow the verb.
       let result = try await runFixture(
-        fixture,
+        "EntryPointFixtureVerbDispatch",
         arguments: ["completions", "print", "zsh"],
         stoppingAt: nil,
         watchdog: .seconds(20)
@@ -292,29 +322,6 @@
       #expect(
         result.output.contains("#compdef"),
         "expected a zsh completion script; got:\n\(result.output)"
-      )
-      #expect(!result.output.contains(Self.frameMarker))
-      guard case .exited(let code) = result.exit else {
-        Issue.record("expected a normal exit, got \(result.exit)")
-        return
-      }
-      #expect(code == 0)
-    }
-
-    @Test("T-28 the hook is honored without a stored swiftTUIOptions")
-    func hookIsHonoredWithoutStoredOptions() async throws {
-      // `App.main()` skips `parseSwiftTUIRootCommand` entirely when the conformer
-      // declares no stored `swiftTUIOptions`. That branch has to consult the hook
-      // itself, or an app on it loses verb dispatch silently.
-      let result = try await runFixture(
-        "EntryPointFixtureVerbDispatchNoOptions",
-        arguments: ["probe", "ok"],
-        stoppingAt: nil,
-        watchdog: .seconds(20)
-      )
-      #expect(
-        result.output.contains("BAREPROBEOK ok"),
-        "expected the verb's output; got:\n\(result.output)"
       )
       #expect(!result.output.contains(Self.frameMarker))
       guard case .exited(let code) = result.exit else {
@@ -345,58 +352,12 @@
       #expect(code == 0)
     }
 
-    @Test("T-30 an async claimed verb runs through the no-options path")
-    func asyncClaimedVerbRunsThroughNoOptionsPath() async throws {
-      let result = try await runFixture(
-        "EntryPointFixtureVerbDispatchNoOptions",
-        arguments: ["probe-async"],
-        stoppingAt: nil,
-        watchdog: .seconds(20)
-      )
-      #expect(
-        result.output.contains("BAREASYNCPROBEOK"),
-        "expected the async verb's output; got:\n\(result.output)"
-      )
-      #expect(!result.output.contains("USAGE:"))
-      #expect(!result.output.contains(Self.frameMarker))
-      guard case .exited(let code) = result.exit else {
-        Issue.record("expected a normal exit, got \(result.exit)")
-        return
-      }
-      #expect(code == 0)
-    }
-
-    @Test(
-      "an async claimed verb runs through each runner-owned launch tail",
-      arguments: AsyncVerbLaunchLayer.allCases
-    )
-    func asyncClaimedVerbRunsThroughRunnerLaunchTail(
-      layer: AsyncVerbLaunchLayer
-    ) async throws {
-      let result = try await runFixture(
-        layer.fixture,
-        arguments: ["probe-async"],
-        stoppingAt: nil,
-        watchdog: .seconds(20)
-      )
-      #expect(
-        result.output.contains(layer.outputMarker),
-        "expected \(layer)'s async verb output; got:\n\(result.output)"
-      )
-      #expect(!result.output.contains("USAGE:"))
-      #expect(!result.output.contains(Self.frameMarker))
-      guard case .exited(let code) = result.exit else {
-        Issue.record("expected a normal exit, got \(result.exit)")
-        return
-      }
-      #expect(code == 0)
-    }
-
     @Test("the diagnostic message is accurate and framework-specific")
     func diagnosticMessageIsAccurate() {
       let message = synchronousLaunchDiagnosticMessage(commandTypeName: "MyApp")
       #expect(message.contains("MyApp"))
       #expect(message.contains("@main"))
+      #expect(message.contains("struct MyApp: App, SwiftTUICommand {"))
       #expect(message.contains("synchronous `main()`"))
       #expect(message.contains("`App.main()` is `async`"))
       // Explicitly not swift-argument-parser's misleading wording.
@@ -496,27 +457,6 @@
         return nil
       }
       return unsafe String(cString: name)
-    }
-  }
-
-  enum AsyncVerbLaunchLayer: String, CaseIterable, CustomStringConvertible, Sendable {
-    case terminal
-    case webHost
-
-    var description: String { rawValue }
-
-    var fixture: String {
-      switch self {
-      case .terminal: "EntryPointFixtureCLIAsyncVerbDispatch"
-      case .webHost: "EntryPointFixtureWebHostCLIAsyncVerbDispatch"
-      }
-    }
-
-    var outputMarker: String {
-      switch self {
-      case .terminal: "CLIASYNCPROBEOK"
-      case .webHost: "WEBHOSTCLIASYNCPROBEOK"
-      }
     }
   }
 

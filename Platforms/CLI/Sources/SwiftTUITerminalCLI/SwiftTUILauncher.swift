@@ -1,3 +1,4 @@
+internal import ArgumentParser
 public import SwiftTUIArguments
 @_spi(Runners) import SwiftTUIRuntime
 import Synchronization
@@ -78,8 +79,8 @@ public enum SwiftTUILauncher {
       try await TerminalRunner.launch(app, configuration: configuration, mode: mode)
       return
     }
-    let options = try SwiftTUIOptions.parse(arguments)
-    try await run(app, configuration: options.runtimeConfiguration())
+    let command = try OptionsOnlyCommand.parse(arguments)
+    try await run(app, configuration: command.options.runtimeConfiguration())
   }
 
   /// Launches an app through terminal or web mode with explicit configuration.
@@ -120,6 +121,12 @@ public enum SwiftTUILauncher {
     try await terminalRunner(app, configuration)
   }
 
+  /// Ends the process for an error that ``run(_:)`` threw: prints the help, the
+  /// completion script or the failure, and exits with its code.
+  package static func exit(withError error: any Error) -> Never {
+    OptionsOnlyCommand.exit(withError: error)
+  }
+
   package static func runtimeConfiguration(
     arguments: [String],
     environment: [String: String],
@@ -128,4 +135,22 @@ public enum SwiftTUILauncher {
     try SwiftTUIOptions.parse(arguments)
       .runtimeConfiguration(environment: environment, isStdoutTTY: isStdoutTTY)
   }
+}
+
+/// The command line of an app that declares none of its own: the framework's
+/// options, under the name of the running program.
+///
+/// `SwiftTUIOptions.parse` reads the same options, but its help, its usage line
+/// and its generated completion script call the program `swift_tui`.
+private struct OptionsOnlyCommand: ParsableCommand {
+  static var configuration: CommandConfiguration {
+    let path = CommandLine.arguments.first ?? ""
+    var name = path.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init)
+    if let program = name, program.hasSuffix(".exe") {
+      name = String(program.dropLast(4))
+    }
+    return CommandConfiguration(commandName: name)
+  }
+
+  @OptionGroup var options: SwiftTUIOptions
 }

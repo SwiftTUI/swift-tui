@@ -83,11 +83,31 @@ private func parseDiagnosticsFlag(_ value: String?) -> Bool? {
 
 /// Orchestrates scene manifest output and WASI-hosted scene launch.
 public enum WASIRunner {
+  /// Constructs an app on the main actor and runs it in the WASI host.
+  ///
+  /// A WASI app calls this from a `main` of its own, in a `main.swift` or on
+  /// the app:
+  ///
+  /// ```swift
+  /// import SwiftTUIWASI
+  ///
+  /// @main
+  /// struct MyApp: App {
+  ///   var body: some Scene { WindowGroup { ContentView() } }
+  ///   static func main() async throws {
+  ///     try await WASIRunner.run(Self.self)
+  ///   }
+  /// }
+  /// ```
+  ///
+  /// `@main` alone does not compile. The `SwiftTUI` module is the only one that
+  /// declares an `App.main()`, and it does not build for WASI.
   @MainActor
   public static func run<A: App>(_ appType: A.Type) async throws {
     try await run(appType.init())
   }
 
+  /// Runs an app in the WASI host.
   @MainActor
   public static func run<A: App>(_ app: A) async throws {
     let selections = collectWindowSceneSelections(from: app.body)
@@ -330,16 +350,6 @@ private func environmentValue(
   // Routed through the shared reader so the Windows secure-CRT spelling
   // (`_dupenv_s`) lives in exactly one place.
   FeatureFlags.environmentValue(named: name)
-}
-
-extension App {
-  /// Default entry point for WASI-hosted SwiftTUI apps.
-  ///
-  /// Mark a WASI-targeted app with `@main` to use this automatically, or call
-  /// `WASIRunner.run(Self.self)` from a custom launcher.
-  public static func main() async throws {
-    try await WASIRunner.run(Self.self)
-  }
 }
 
 /// Native discovery uses the same explicit scene selector as browser launch.

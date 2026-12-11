@@ -62,8 +62,8 @@ struct RootCommandDispatchTests {
   @Test("T-03 --help resolves to a help command attributed to the root")
   func helpResolvesToRootHelp() throws {
     // `parseAsRoot` does not *throw* on `--help`: it returns
-    // swift-argument-parser's internal `HelpCommand`, which the launch layers
-    // reach through their trailing `try command.run()`. Running it is what
+    // swift-argument-parser's internal `HelpCommand`, which `App.main()`
+    // reaches through its trailing `run()` call. Running it is what
     // throws, and the thrown error carries the command stack the parser built.
     var command = try PositionalRootFixture.parseSwiftTUIRootCommand(arguments: ["--help"])
     #expect(!(command is PositionalRootFixture))
@@ -218,7 +218,7 @@ struct RootCommandDispatchTests {
       ObjectIdentifier(dispatchError.subcommandType) == ObjectIdentifier(FixtureInfoCommand.self)
     )
 
-    // The launch layers render through the carried type, which is correct...
+    // `App.main()` renders through the carried type, which is correct...
     let attributed = dispatchError.subcommandType.fullMessage(
       for: dispatchError.underlying,
       columns: 120
@@ -349,8 +349,8 @@ struct RootCommandDispatchTests {
 
   @Test("T-17 the root still reports its own version")
   func rootStillReportsOwnVersion() throws {
-    // Note the asymmetry with `--help`, which resolves to a help *command* the
-    // launch layer then runs: `--version` throws straight out of the parse.
+    // Note the asymmetry with `--help`, which resolves to a help *command* that
+    // `App.main()` then runs: `--version` throws straight out of the parse.
     let error = try #require(
       captureError {
         _ = try VersionedRootFixture.parseSwiftTUIRootCommand(arguments: ["--version"])
@@ -525,7 +525,7 @@ struct FixtureInfoCommand: ParsableCommand {
 
   @Argument var file: String
   @Flag(name: .long) var json = false
-  /// Selects the error `run()` throws, so the launch-layer attribution of a
+  /// Selects the error `run()` throws, so the attribution of a
   /// `ValidationError` (which carries no command stack of its own) can be
   /// exercised alongside the `ExitCode` case that already carries one.
   @Flag(name: .long) var failValidation = false

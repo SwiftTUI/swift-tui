@@ -1,7 +1,5 @@
-SwiftTUI.App
 SwiftTUI.App.main()
-SwiftTUI.App.main()
-SwiftTUI.App.swiftTUIOptions
+SwiftTUI.App.run()
 SwiftTUIAndroidHost.AndroidHostHandleRegistry
 SwiftTUIAndroidHost.AndroidHostHandleRegistry.host(for:)
 SwiftTUIAndroidHost.AndroidHostHandleRegistry.register(_:)
@@ -101,7 +99,6 @@ SwiftTUIArguments.CompletionsCommand.Print.run()
 SwiftTUIArguments.CompletionsCommand.configuration
 SwiftTUIArguments.CompletionsCommand.init()
 SwiftTUIArguments.CompletionsCommand.init(from:)
-SwiftTUIArguments.SwiftTUIApp
 SwiftTUIArguments.SwiftTUICommand
 SwiftTUIArguments.SwiftTUICommand.completionCommand(forRawArguments:)
 SwiftTUIArguments.SwiftTUICommand.completionScript(forParsedCommand:)
@@ -110,6 +107,7 @@ SwiftTUIArguments.SwiftTUICommand.init(from:)
 SwiftTUIArguments.SwiftTUICommand.installCompletionScript(forParsedCommand:)
 SwiftTUIArguments.SwiftTUICommand.parseSwiftTUIRootCommand(arguments:)
 SwiftTUIArguments.SwiftTUICommand.registeredSubcommand(forRawArguments:)
+SwiftTUIArguments.SwiftTUICommand.run()
 SwiftTUIArguments.SwiftTUICommand.runtimeConfiguration(environment:isStdoutTTY:)
 SwiftTUIArguments.SwiftTUICommand.runtimeConfiguration(environment:isStdoutTTY:)
 SwiftTUIArguments.SwiftTUICommand.swiftTUIOptions
@@ -3378,8 +3376,6 @@ SwiftTUIRuntime.WindowGroup.id
 SwiftTUIRuntime.WindowGroup.init(_:id:content:)
 SwiftTUIRuntime.WindowGroup.init(id:content:)
 SwiftTUIRuntime.WindowIdentifier
-SwiftTUITerminalCLI.App.main()
-SwiftTUITerminalCLI.App.run()
 SwiftTUITerminalCLI.RenderOnce
 SwiftTUITerminalCLI.RenderOnce.print(_:width:options:environment:isStdoutTTY:)
 SwiftTUITerminalCLI.RenderOnce.render(_:width:options:environment:isStdoutTTY:)
@@ -6057,7 +6053,6 @@ SwiftTUIViews.withAnimation(_:_:)
 SwiftTUIViews.withAnimation(_:completionCriteria:_:completion:)
 SwiftTUIViews.withTransaction(_:_:)
 SwiftTUIViews.withTransaction(_:_:_:)
-SwiftTUIWASI.App.main()
 SwiftTUIWASI.WASIRunner
 SwiftTUIWASI.WASIRunner.run(_:)
 SwiftTUIWASI.WASIRunner.run(_:)
@@ -6082,8 +6077,6 @@ SwiftTUIWebHost.WebHostRunnerError
 SwiftTUIWebHost.WebHostRunnerError.description
 SwiftTUIWebHost.WebHostRunnerError.multipleScenesUnsupported(count:)
 SwiftTUIWebHost.WebHostRunnerError.sceneNotFound(_:available:)
-SwiftTUIWebHostCLI.App.main()
-SwiftTUIWebHostCLI.App.run()
 SwiftTUIWebHostCLI.WebHostCLIRunner
 SwiftTUIWebHostCLI.WebHostCLIRunner.run(_:)
 SwiftTUIWebHostCLI.WebHostCLIRunner.run(_:)

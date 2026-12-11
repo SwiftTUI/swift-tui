@@ -24,6 +24,18 @@ public struct CompletionsCommand: ParsableCommand {
 
   public init() {}
 
+  /// The failure of a `completions` subcommand that runs on its own.
+  ///
+  /// The script describes the root command, which a subcommand cannot see. The
+  /// entry point in the `SwiftTUI` module therefore writes the script and never
+  /// calls `run()`. An app with another entry point reaches `run()`.
+  private static func missingRootCommandError() -> ValidationError {
+    ValidationError(
+      "The entry point of this app does not support `completions`. Import `SwiftTUI` and "
+        + "launch the app with `@main`, or write the result of `completionScript(forParsedCommand:)`."
+    )
+  }
+
   enum Shell: String, CaseIterable, ExpressibleByArgument, Sendable {
     case zsh
     case bash
@@ -53,10 +65,7 @@ public struct CompletionsCommand: ParsableCommand {
     public init() {}
 
     public mutating func run() throws {
-      throw CleanExit.message(
-        "completions print must run from a SwiftTUICommand root command so the generated script "
-          + "includes the app's options."
-      )
+      throw CompletionsCommand.missingRootCommandError()
     }
   }
 
@@ -78,10 +87,7 @@ public struct CompletionsCommand: ParsableCommand {
     public init() {}
 
     public mutating func run() throws {
-      throw CleanExit.message(
-        "completions install must run from a SwiftTUICommand root command so the generated script "
-          + "includes the app's options."
-      )
+      throw CompletionsCommand.missingRootCommandError()
     }
 
     func install(

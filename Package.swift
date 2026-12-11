@@ -530,45 +530,14 @@ let package = Package(
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureBare",
       swiftSettings: swiftSettings()
     ),
-    .executableTarget(
-      name: "EntryPointFixtureCLIBare",
-      dependencies: ["SwiftTUICLI", "SwiftTUIArguments"],
-      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureCLIBare",
-      swiftSettings: swiftSettings()
-    ),
-    .executableTarget(
-      name: "EntryPointFixtureWebHostCLIBare",
-      dependencies: ["SwiftTUIWebHostCLI", "SwiftTUIArguments"],
-      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureWebHostCLIBare",
-      swiftSettings: swiftSettings()
-    ),
-    .executableTarget(
-      name: "EntryPointFixtureCLIAsyncVerbDispatch",
-      dependencies: ["SwiftTUICLI", "SwiftTUIArguments"],
-      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureCLIAsyncVerbDispatch",
-      swiftSettings: swiftSettings()
-    ),
-    .executableTarget(
-      name: "EntryPointFixtureWebHostCLIAsyncVerbDispatch",
-      dependencies: ["SwiftTUIWebHostCLI", "SwiftTUIArguments"],
-      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureWebHostCLIAsyncVerbDispatch",
-      swiftSettings: swiftSettings()
-    ),
     // Verb dispatch: a root command with both a positional argument and its own
     // subcommands. Which command runs, and which command's usage a failure is
     // attributed to, are decisions made inside `App.main()`, so only a real
-    // process can observe them. The pair covers both branches of `main()`'s
-    // `usesStoredSwiftTUIOptions` test.
+    // process can observe them.
     .executableTarget(
       name: "EntryPointFixtureVerbDispatch",
       dependencies: ["SwiftTUI"],
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureVerbDispatch",
-      swiftSettings: swiftSettings()
-    ),
-    .executableTarget(
-      name: "EntryPointFixtureVerbDispatchNoOptions",
-      dependencies: ["SwiftTUI"],
-      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureVerbDispatchNoOptions",
       swiftSettings: swiftSettings()
     ),
 

@@ -26,8 +26,27 @@ public enum TerminalRunner {
   /// Constructs an app on the main actor and runs it through the terminal
   /// launcher flow.
   ///
-  /// This is the recommended API to call from a standalone `main.swift` or a
-  /// custom `static main()` implementation.
+  /// An app that imports `SwiftTUICLI` without `SwiftTUI` calls this from a
+  /// `main` of its own:
+  ///
+  /// ```swift
+  /// @main
+  /// struct MyApp: App {
+  ///   var body: some Scene { WindowGroup { ContentView() } }
+  ///   static func main() async throws {
+  ///     try await TerminalRunner.run(Self.self)
+  ///   }
+  /// }
+  /// ```
+  ///
+  /// `@main` alone does not compile there. Only `SwiftTUI` declares an
+  /// `App.main()`.
+  ///
+  /// This overload reads the runner's verbs from the command line, but no
+  /// options, and it uses the default configuration. To honor `FORCE_COLOR`
+  /// and variables such as `SWIFTTUI_REDUCE_MOTION`, pass
+  /// `RuntimeConfiguration.detect(environment:isStdoutTTY:)` to
+  /// ``run(_:configuration:)``.
   @MainActor
   public static func run<A: App>(_ appType: A.Type) async throws {
     try await run(appType.init())
@@ -454,9 +473,6 @@ private struct SceneAttachUnavailableError: Error, CustomStringConvertible {
       + "attachment need the POSIX-only attach subsystem (PTY + Unix sockets)."
   }
 }
-
-// The `App.main()` terminal launch entry points (and their `exitLaunch`
-// failure path) live in `App+TerminalLaunch.swift`.
 
 public enum TerminalRunnerError: Error, Equatable, Sendable, CustomStringConvertible {
   case webHostNotLinked

@@ -1,5 +1,6 @@
 import ArgumentParser
 import SwiftTUI
+import SwiftTUIRuntime
 import Testing
 
 struct SwiftTUIConvenienceImportTests {
@@ -45,13 +46,28 @@ struct SwiftTUIConvenienceImportTests {
   }
 
   @MainActor
-  @Test("SwiftTUI App remains source-compatible without stored option group")
-  func swiftTUIAppRemainsSourceCompatibleWithoutStoredOptionGroup() {
-    let commandType: any SwiftTUICommand.Type = PlainImportSmokeApp.self
-    #expect(commandType.configuration.subcommands.count == 1)
+  @Test("App under SwiftTUI is the runtime protocol and not a command")
+  func appUnderSwiftTUIIsTheRuntimeProtocol() {
+    let appType: any SwiftTUIRuntime.App.Type = PlainImportSmokeApp.self
+    #expect(!(appType is any SwiftTUICommand.Type))
 
     let app = PlainImportSmokeApp()
     #expect(String(describing: type(of: app.body)).contains("WindowGroup"))
+  }
+
+  @MainActor
+  @Test("the entry point runs the root command's own run()")
+  func entryPointRunsRootCommandsOwnRun() async throws {
+    var dispatched: (any ParsableCommand.Type)?
+    let error = try await #require(throws: OverriddenRun.self) {
+      try await RunOverridingApp.runParsedCommand(
+        RunOverridingApp.parseSwiftTUIRootCommand(arguments: ["--widgets", "7"]),
+        dispatchedCommandType: &dispatched
+      )
+    }
+    #expect(error.widgets == 7)
+    // The failure is the root command's, so nothing claims it for a verb.
+    #expect(dispatched == nil)
   }
 
   @MainActor
@@ -81,7 +97,26 @@ struct SwiftTUIConvenienceImportTests {
   }
 }
 
-private struct ImportSmokeCommand: App {
+private struct OverriddenRun: Error {
+  var widgets: Int
+}
+
+private struct RunOverridingApp: App, SwiftTUICommand {
+  @OptionGroup var swiftTUIOptions: SwiftTUIOptions
+  @Option var widgets: Int = 5
+
+  func run() async throws {
+    throw OverriddenRun(widgets: widgets)
+  }
+
+  var body: some Scene {
+    WindowGroup {
+      EmptyView()
+    }
+  }
+}
+
+private struct ImportSmokeCommand: App, SwiftTUICommand {
   @OptionGroup(title: "SwiftTUI Options") public var swiftTUIOptions: SwiftTUIOptions
 
   @Option(name: .shortAndLong) var widgets: Int = 5

@@ -1,5 +1,5 @@
-// The SwiftTUI target also defines `SwiftTUI.App`, the command-enabled
-// convenience overlay for apps that use `import SwiftTUI`.
+// The SwiftTUI target also supplies the entry point of an app that imports it.
+// See `App+EntryPoint.swift`.
 @_exported import SwiftTUIAnimatedImage
 // Unconditional: the command-declaration surface (SwiftTUICommand,
 // SwiftTUIOptions, ArgumentParser's property wrappers) is part of the
@@ -13,8 +13,8 @@
 
 // Exactly one launch surface is re-exported: the combined terminal/browser
 // runner on native platforms and the portable CLI on other compilation targets.
-// Exporting both would make App entry-point witnesses ambiguous. Keep this
-// platform allowlist in step with the manifest rather than testing canImport.
+// Keep this platform allowlist in step with the manifest rather than testing
+// canImport.
 #if os(macOS) || os(iOS) || os(Linux) || os(Android) || os(Windows)
   @_exported import SwiftTUIWebHostCLI
 #else

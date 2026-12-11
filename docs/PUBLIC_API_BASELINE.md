@@ -18,19 +18,19 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 | Module | Top-level | All public |
 |---|---:|---:|
-| `SwiftTUI` | 1 | 4 |
+| `SwiftTUI` | 1 | 3 |
 | `SwiftTUIRuntime` | 60 | 531 |
 | `SwiftTUIProfiling` | 9 | 52 |
 | `SwiftTUIViews` | 431 | 2662 |
 | `SwiftTUIAnimatedImage` | 5 | 36 |
-| `SwiftTUIArguments` | 5 | 61 |
+| `SwiftTUIArguments` | 4 | 61 |
 | `SwiftTUIPTYPrimitives` | 7 | 40 |
-| `SwiftTUITerminalCLI` | 6 | 25 |
+| `SwiftTUITerminalCLI` | 5 | 22 |
 | `SwiftTUICLIAttach` | 1 | 6 |
 | `SwiftTUICLI` | 0 | 0 |
-| `SwiftTUIWASI` | 3 | 9 |
+| `SwiftTUIWASI` | 2 | 7 |
 | `SwiftTUIWebHost` | 3 | 17 |
-| `SwiftTUIWebHostCLI` | 2 | 8 |
+| `SwiftTUIWebHostCLI` | 1 | 5 |
 | `SwiftTUIAndroidHost` | 20 | 49 |
 | `SwiftTUICore` | 43 | 296 |
 | `SwiftTUIPrimitives` | 198 | 1692 |
@@ -43,7 +43,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ### Canonical surface (1)
 
-- `App` — protocol — 3 members
+- `App` — extension — 2 members
 
 ## SwiftTUIRuntime
 
@@ -572,12 +572,11 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIArguments
 
-### Canonical surface (5)
+### Canonical surface (4)
 
 - `CompletionsCommand` — struct — 13 members
 - `standardOutputIsATTY()` — func
-- `SwiftTUIApp` — typealias
-- `SwiftTUICommand` — protocol — 12 members
+- `SwiftTUICommand` — protocol — 13 members
 - `SwiftTUIOptions` — struct — 31 members
 
 ## SwiftTUIPTYPrimitives
@@ -598,9 +597,8 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 > carry `public` access but do not establish a supported direct import.
 > See the module map for re-export paths and symbol classifications below.
 
-### Canonical surface (6)
+### Canonical surface (5)
 
-- `App` — extension — 2 members
 - `RenderOnce` — enum — 4 members
 - `SignalReader` — class — 3 members
 - `SwiftTUILauncher` — enum — 4 members
@@ -621,9 +619,8 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIWASI
 
-### Canonical surface (3)
+### Canonical surface (2)
 
-- `App` — extension — 1 member
 - `WASIRunner` — enum — 2 members
 - `WASIRunnerError` — enum — 3 members
 
@@ -637,9 +634,8 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIWebHostCLI
 
-### Canonical surface (2)
+### Canonical surface (1)
 
-- `App` — extension — 2 members
 - `WebHostCLIRunner` — enum — 4 members
 
 ## SwiftTUIAndroidHost
