@@ -25,7 +25,6 @@ package struct RetainedPhaseExtractionSignature: Equatable, Sendable {
     var bounds: CellRect
     var contentBounds: CellRect
     var clipBounds: CellRect?
-    var zIndex: Double
     var childCount: Int
     var semanticRole: SemanticRole
     var layoutMetadata: LayoutMetadata
@@ -80,7 +79,6 @@ package struct RetainedPhaseExtractionSignature: Equatable, Sendable {
           bounds: node.bounds,
           contentBounds: node.contentBounds,
           clipBounds: node.clipBounds,
-          zIndex: node.zIndex,
           childCount: node.children.count,
           semanticRole: node.semanticRole,
           layoutMetadata: node.layoutMetadata,

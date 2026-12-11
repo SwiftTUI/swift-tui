@@ -44,8 +44,6 @@ package struct RemovalBodyState: Sendable {
   /// The placed rect the transition root had on screen. The working tree is
   /// laid out at its origin under its size.
   package var rootRect: CellRect
-  /// The z-index the transition root was placed with.
-  package var rootZIndex: Double
   /// The frozen placed content for each stand-in of the working tree, keyed
   /// by the stand-in's identity.
   package var contents: [Identity: PlacedNode]
@@ -506,7 +504,6 @@ enum AnimationTransitionBodyRemoval {
       rootIdentity: rootIdentity,
       workingRoot: drawn.root,
       rootRect: frozenRootPlaced.bounds,
-      rootZIndex: frozenRootPlaced.zIndex,
       contents: drawn.contents,
       orderedContents: frozenContents.map(\.placed),
       contentStyles: drawn.contentStyles,
@@ -705,7 +702,6 @@ enum AnimationTransitionBodyRemoval {
           width: body.rootRect.size.width, height: body.rootRect.size.height))
       return engine.place(presented, measured: measured, origin: body.rootRect.origin)
     }
-    placed.zIndex = body.rootZIndex
     var unmatched = 0
     placed = graftingContents(of: body, into: placed, unmatched: &unmatched)
     var result = frozenTarget

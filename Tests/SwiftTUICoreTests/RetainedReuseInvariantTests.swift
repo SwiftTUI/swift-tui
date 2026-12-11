@@ -89,8 +89,7 @@ struct RetainedReuseInvariantTests {
       resolvedMetadata: makeMetadata("old-child", semanticRole: .generic, isTransient: false),
       bounds: rect(x: 4, y: 5, width: 6, height: 7),
       contentBounds: rect(x: 4, y: 5, width: 5, height: 6),
-      clipBounds: rect(x: 4, y: 5, width: 4, height: 5),
-      zIndex: 3
+      clipBounds: rect(x: 4, y: 5, width: 4, height: 5)
     )
     let oldParent = PlacedNode(
       identity: parentIdentity,
@@ -98,7 +97,6 @@ struct RetainedReuseInvariantTests {
       bounds: rect(x: 1, y: 2, width: 12, height: 14),
       contentBounds: rect(x: 2, y: 3, width: 10, height: 12),
       clipBounds: rect(x: 2, y: 3, width: 9, height: 11),
-      zIndex: 8,
       children: [oldChild]
     )
     let currentChild = makeResolvedNode(
@@ -119,11 +117,9 @@ struct RetainedReuseInvariantTests {
     #expect(refreshed.bounds == oldParent.bounds)
     #expect(refreshed.contentBounds == oldParent.contentBounds)
     #expect(refreshed.clipBounds == oldParent.clipBounds)
-    #expect(refreshed.zIndex == oldParent.zIndex)
     #expect(refreshed.children.map(\.bounds) == oldParent.children.map(\.bounds))
     #expect(refreshed.children.map(\.contentBounds) == oldParent.children.map(\.contentBounds))
     #expect(refreshed.children.map(\.clipBounds) == oldParent.children.map(\.clipBounds))
-    #expect(refreshed.children.map(\.zIndex) == oldParent.children.map(\.zIndex))
     #expect(refreshed.resolvedMetadata == projectedMetadata(from: currentParent, using: engine))
     #expect(
       refreshed.resolvedMetadata.surfaceComposition

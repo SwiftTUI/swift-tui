@@ -166,10 +166,11 @@ package struct PlacedNodePlacementMetadata: Equatable, Sendable {
 
 /// A node after layout has assigned concrete bounds.
 ///
-/// Placement owns final bounds, content bounds, clipping, z-order, child
-/// placement, and subtree counts. The resolved-derived fields are projections
-/// refreshed through `PlacedNodeResolvedMetadata`; they are not independent
-/// sources of resolved truth.
+/// Placement owns final bounds, content bounds, clipping, child placement,
+/// and subtree counts. A node has no z-index: the draw walk visits `children`
+/// in order, so a later child draws over an earlier one. The resolved-derived
+/// fields are projections refreshed through `PlacedNodeResolvedMetadata`;
+/// they are not independent sources of resolved truth.
 package struct PlacedNode: Equatable, Sendable {
   package var viewNodeID: ViewNodeID?
   package var identity: Identity
@@ -187,7 +188,6 @@ package struct PlacedNode: Equatable, Sendable {
     semanticMetadata.scrollRole == nil ? contentBounds : bounds
   }
   package var clipBounds: CellRect?
-  package var zIndex: Double
   package var children: [PlacedNode] {
     didSet {
       recomputeSubtreeAggregates()
@@ -403,7 +403,6 @@ package struct PlacedNode: Equatable, Sendable {
     bounds: CellRect,
     contentBounds: CellRect? = nil,
     clipBounds: CellRect? = nil,
-    zIndex: Double = 0,
     children: [PlacedNode] = []
   ) {
     self.init(
@@ -414,7 +413,6 @@ package struct PlacedNode: Equatable, Sendable {
       bounds: bounds,
       contentBounds: contentBounds,
       clipBounds: clipBounds,
-      zIndex: zIndex,
       children: children,
       semanticRole: resolvedMetadata.semanticRole,
       layoutMetadata: resolvedMetadata.layoutMetadata,
@@ -439,7 +437,6 @@ package struct PlacedNode: Equatable, Sendable {
     bounds: CellRect,
     contentBounds: CellRect? = nil,
     clipBounds: CellRect? = nil,
-    zIndex: Double = 0,
     children: [PlacedNode] = [],
     semanticRole: SemanticRole = .generic,
     layoutMetadata: LayoutMetadata = .init(),
@@ -460,7 +457,6 @@ package struct PlacedNode: Equatable, Sendable {
     self.bounds = bounds
     self.contentBounds = contentBounds ?? bounds
     self.clipBounds = clipBounds
-    self.zIndex = zIndex
     self.children = children
     self.semanticRole = semanticRole
     self.layoutMetadata = layoutMetadata
@@ -573,7 +569,6 @@ extension PlacedNode {
         lhs.bounds == rhs.bounds,
         lhs.contentBounds == rhs.contentBounds,
         lhs.clipBounds == rhs.clipBounds,
-        lhs.zIndex == rhs.zIndex,
         lhs.children.count == rhs.children.count,
         lhs.semanticRole == rhs.semanticRole,
         lhs.layoutMetadata == rhs.layoutMetadata,
