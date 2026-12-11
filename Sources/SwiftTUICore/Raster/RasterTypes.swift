@@ -45,16 +45,16 @@ package struct RasterSurfaceFragment: Equatable, Sendable {
   }
 }
 
-package struct RasterPresentationLayer: Equatable, Sendable {
+package struct RasterPaintLayer: Equatable, Sendable {
   package var order: Int
   package var bounds: CellRect
-  package var content: RasterPresentationLayerContent
+  package var content: RasterPaintLayerContent
   package var effects: [DrawEffect]
 
   package init(
     order: Int,
     bounds: CellRect,
-    content: RasterPresentationLayerContent,
+    content: RasterPaintLayerContent,
     effects: [DrawEffect] = []
   ) {
     self.order = order
@@ -64,7 +64,7 @@ package struct RasterPresentationLayer: Equatable, Sendable {
   }
 }
 
-package enum RasterPresentationLayerContent: Equatable, Sendable {
+package enum RasterPaintLayerContent: Equatable, Sendable {
   case cells(RasterSurfaceFragment)
   case image(RasterImageAttachment)
 }
@@ -81,7 +81,7 @@ public struct RasterSurface: Equatable, Sendable {
   public var attachments: [String]
   public var imageAttachments: [RasterImageAttachment]
   public var metadata: [String: String]
-  package var presentationLayers: [RasterPresentationLayer]
+  package var paintLayers: [RasterPaintLayer]
   // Retain the previous dependency extent for an effect that disappears on this frame.
   package var hadCellEffect = false
 
@@ -97,7 +97,7 @@ public struct RasterSurface: Equatable, Sendable {
     self.attachments = attachments
     self.imageAttachments = imageAttachments
     self.metadata = metadata
-    self.presentationLayers = []
+    self.paintLayers = []
   }
 
   package init(
@@ -106,7 +106,7 @@ public struct RasterSurface: Equatable, Sendable {
     attachments: [String] = [],
     imageAttachments: [RasterImageAttachment] = [],
     metadata: [String: String] = [:],
-    presentationLayers: [RasterPresentationLayer] = [],
+    paintLayers: [RasterPaintLayer] = [],
     hadCellEffect: Bool = false
   ) {
     self.size = size
@@ -114,7 +114,7 @@ public struct RasterSurface: Equatable, Sendable {
     self.attachments = attachments
     self.imageAttachments = imageAttachments
     self.metadata = metadata
-    self.presentationLayers = presentationLayers
+    self.paintLayers = paintLayers
     self.hadCellEffect = hadCellEffect
   }
 
@@ -134,7 +134,7 @@ public struct RasterSurface: Equatable, Sendable {
     self.attachments = attachments
     self.imageAttachments = imageAttachments
     self.metadata = metadata
-    self.presentationLayers = []
+    self.paintLayers = []
   }
 
   public static func == (lhs: RasterSurface, rhs: RasterSurface) -> Bool {

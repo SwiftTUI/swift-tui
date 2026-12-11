@@ -7,13 +7,13 @@
 // emission pass (`SemanticAccessibilityExtraction.swift`) then builds the
 // accessibility nodes parents-first from these answers.
 
-/// How a node's text reaches assistive technology.
-enum AccessibilityTextPresentation {
+/// The route by which a node's text reaches assistive technology.
+enum AccessibilityTextRoute {
   /// The text is read as content in its own right.
   case independent
   /// An ancestor's explicit label already names the text.
   case namedAncestor
-  /// The text is chrome of a control or other primitive, which presents it.
+  /// The text is chrome of a control or other primitive, which speaks for it.
   case primitiveOwned
 }
 
@@ -32,7 +32,7 @@ struct AccessibilityNamingSurvey {
   var emittedSubtrees: Set<Identity> = []
   var structures: [Identity: AccessibilityStructure] = [:]
   /// The nodes whose text is not independent; an absent node's text is.
-  var textPresentations: [Int: AccessibilityTextPresentation] = [:]
+  var textRoutes: [Int: AccessibilityTextRoute] = [:]
 }
 
 private struct AccessibilityVisualCandidate: Sendable {
@@ -125,7 +125,7 @@ private struct NamingFrame {
   /// Whether the node sits inside an authored label or value slot, whose text
   /// is gathered into the owning control's name.
   var collectingLabel: Bool
-  var textPresentation: AccessibilityTextPresentation
+  var textRoute: AccessibilityTextRoute
 }
 
 private struct NamingState {
@@ -150,7 +150,7 @@ extension SemanticExtractor {
     state.stack.append(
       NamingFrame(
         node: root, traversalOrdinal: nil, parentTraversalOrdinal: nil, collectingLabel: false,
-        textPresentation: .independent))
+        textRoute: .independent))
     while let frame = state.stack.popLast() {
       if let traversalOrdinal = frame.traversalOrdinal {
         finishNaming(
@@ -164,7 +164,7 @@ extension SemanticExtractor {
   }
 
   /// Enters a node: numbers it, decides how its own and its children's text
-  /// is presented, and schedules its children ahead of its own finish.
+  /// is routed, and schedules its children ahead of its own finish.
   private func beginNaming(_ frame: NamingFrame, state: inout NamingState) {
     let node = frame.node
     let traversalOrdinal = state.nextTraversalOrdinal
@@ -191,46 +191,46 @@ extension SemanticExtractor {
     // Read-only progress embedded in style chrome (including the circular
     // progress style's Spinner) belongs to the containing primitive.
     let ownsControl =
-      accessibilityOwnsControlPresentation(node)
-      && !(frame.textPresentation == .primitiveOwned
+      accessibilityOwnsControlChrome(node)
+      && !(frame.textRoute == .primitiveOwned
         && metadata.accessibilityRole == .progressBar)
-    let textPresentation: AccessibilityTextPresentation =
-      metadata.isAccessibilityContent || ownsControl ? .independent : frame.textPresentation
-    if textPresentation != .independent {
-      state.survey.textPresentations[traversalOrdinal] = textPresentation
+    let textRoute: AccessibilityTextRoute =
+      metadata.isAccessibilityContent || ownsControl ? .independent : frame.textRoute
+    if textRoute != .independent {
+      state.survey.textRoutes[traversalOrdinal] = textRoute
     }
-    let childPresentation = childTextPresentation(
-      under: metadata, textPresentation: textPresentation, ownsControl: ownsControl)
+    let childRoute = childTextRoute(
+      under: metadata, textRoute: textRoute, ownsControl: ownsControl)
     state.stack.append(
       NamingFrame(
         node: node, traversalOrdinal: traversalOrdinal,
         parentTraversalOrdinal: frame.parentTraversalOrdinal, collectingLabel: collectingLabel,
-        textPresentation: textPresentation))
+        textRoute: textRoute))
     for child in node.children.reversed() {
       state.stack.append(
         NamingFrame(
           node: child, traversalOrdinal: nil, parentTraversalOrdinal: traversalOrdinal,
-          collectingLabel: collectingLabel, textPresentation: childPresentation))
+          collectingLabel: collectingLabel, textRoute: childRoute))
     }
   }
 
-  /// How the children of a node present their text, given how the node
-  /// presents its own.
-  private func childTextPresentation(
+  /// The route of the text in a node's children, given the route of the
+  /// node's own text.
+  private func childTextRoute(
     under metadata: SemanticMetadata,
-    textPresentation: AccessibilityTextPresentation,
+    textRoute: AccessibilityTextRoute,
     ownsControl: Bool
-  ) -> AccessibilityTextPresentation {
+  ) -> AccessibilityTextRoute {
     if metadata.hostedCollectionContainer != nil
       || accessibilityRolePreservesContent(metadata.accessibilityRole)
       || metadata.accessibilityStructure?.children == .contain
     {
       .independent
-    } else if textPresentation == .primitiveOwned || ownsControl
+    } else if textRoute == .primitiveOwned || ownsControl
       || metadata.usesAuthoredAccessibilityLabel
     {
       .primitiveOwned
-    } else if metadata.accessibilityLabel != nil || textPresentation == .namedAncestor {
+    } else if metadata.accessibilityLabel != nil || textRoute == .namedAncestor {
       .namedAncestor
     } else {
       .independent
@@ -265,7 +265,7 @@ extension SemanticExtractor {
     // row that is only a shape (STUI-1291).
     if accessibilitySelfIsRelevant(
       node, focusIdentities: focusIdentities,
-      textPresentation: frame.textPresentation
+      textRoute: frame.textRoute
     )
       || hasEmittedChild || metadata.accessibilityStructure?.disclosureContent != nil
       || metadata.hostedCollectionItem?.selection != nil

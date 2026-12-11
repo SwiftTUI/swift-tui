@@ -4,7 +4,7 @@ import Testing
 
 /// The `@_spi(StyleFixtures)` construction surface (control-style plan
 /// 2026-08-12-002, stage B0): every shipped family's configuration, captured
-/// slot, and presentation value is constructible without a live render, and
+/// slot, and resolved style is constructible without a live render, and
 /// a style resolves against the fixture exactly as it would in production.
 ///
 /// This file deliberately imports `SwiftTUIViews` without `@testable`, the
@@ -137,22 +137,22 @@ struct StyleFixtureConstructionTests {
     #expect(rendered.contains("Two"))
   }
 
-  @Test("presentation-value families resolve against fixture configurations")
-  func presentationFamiliesResolveAgainstFixtures() {
-    let focusedList = PlainListStyle().resolvePresentation(
+  @Test("value-style families resolve against fixture configurations")
+  func valueStyleFamiliesResolveAgainstFixtures() {
+    let focusedList = PlainListStyle().resolveStyle(
       for: listConfiguration(isFocused: true)
     )
-    let idleList = PlainListStyle().resolvePresentation(
+    let idleList = PlainListStyle().resolveStyle(
       for: listConfiguration(isFocused: false)
     )
-    #expect(focusedList == idleList, "built-in list styles resolve one presentation per state")
+    #expect(focusedList == idleList, "built-in list styles resolve to one value for every state")
 
-    let outline = RoundedOutlineStyle().resolvePresentation(
+    let outline = RoundedOutlineStyle().resolveStyle(
       for: OutlineStyleConfiguration(styleEnvironment: styleEnvironment)
     )
     #expect(outline.leafConnector == "╰─ ")
 
-    let bordered = BorderedTableStyle().resolvePresentation(
+    let bordered = BorderedTableStyle().resolveStyle(
       for: TableStyleConfiguration(
         columnCount: 3,
         showsHeaders: true,
@@ -163,7 +163,7 @@ struct StyleFixtureConstructionTests {
         styleEnvironment: styleEnvironment
       )
     )
-    let inset = InsetTableStyle().resolvePresentation(
+    let inset = InsetTableStyle().resolveStyle(
       for: TableStyleConfiguration(
         columnCount: 3,
         showsHeaders: true,
@@ -176,7 +176,7 @@ struct StyleFixtureConstructionTests {
     )
     #expect(bordered != inset, "two non-automatic built-ins never alias")
 
-    let spinner = GlyphSpinnerStyle(activeFrames: ["|", "/"]).resolvePresentation(
+    let spinner = GlyphSpinnerStyle(activeFrames: ["|", "/"]).resolveStyle(
       for: SpinnerStyleConfiguration(
         stage: .active,
         accessibilityReduceMotion: false,
@@ -185,10 +185,10 @@ struct StyleFixtureConstructionTests {
     )
     #expect(spinner.activeFrames == ["|", "/"])
 
-    let baseline = SheetSurfaceStylePresentation(minimumWidth: 30)
-    let sheet = SurfaceSheetStyle().resolvePresentation(
+    let baseline = ResolvedSheetSurfaceStyle(minimumWidth: 30)
+    let sheet = SurfaceSheetStyle().resolveStyle(
       for: SheetStyleConfiguration(
-        defaultPresentation: baseline,
+        defaultResolvedStyle: baseline,
         terminalSize: CellSize(width: 80, height: 24),
         controlProminence: .standard,
         styleEnvironment: styleEnvironment
@@ -196,7 +196,7 @@ struct StyleFixtureConstructionTests {
     )
     #expect(sheet == baseline, "the surface style returns the modifier baseline unchanged")
 
-    let toast = SuccessToastStyle().resolvePresentation(
+    let toast = SuccessToastStyle().resolveStyle(
       for: ToastStyleConfiguration(
         stackIndex: 1,
         stackCount: 2,
@@ -227,15 +227,15 @@ struct StyleFixtureConstructionTests {
       availableWidth: 40,
       isOverflowMenuExpanded: false
     )
-    let presentation = UnderlineTabViewStyle().presentation(for: styleConfiguration)
+    let resolvedStyle = UnderlineTabViewStyle().resolveStyle(for: styleConfiguration)
     let configuration = TabViewStyleBodyConfiguration(
       styleConfiguration: styleConfiguration,
-      presentation: presentation,
+      resolvedStyle: resolvedStyle,
       items: items,
       overflowTrigger: nil,
       content: .init { Text("Logs content") }
     )
-    #expect(configuration.visibleItems.count == presentation.visibleOptionIndices.count)
+    #expect(configuration.visibleItems.count == resolvedStyle.visibleOptionIndices.count)
 
     let artifacts = DefaultRenderer().render(
       UnderlineTabViewStyle().makeBody(configuration: configuration),

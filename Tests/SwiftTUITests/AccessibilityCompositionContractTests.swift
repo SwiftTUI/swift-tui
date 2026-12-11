@@ -43,7 +43,7 @@ struct AccessibilityCompositionContractTests {
     choice.control = .init(
       actions: [.setValue], value: .text("opaque-choice-token"),
       selection: .init(
-        presentation: .menu,
+        pattern: .menu,
         options: [.init(id: "opaque-choice-token", label: "Quiet", isEnabled: true)]))
     var secret = AccessibilityNode(
       identity: Identity(components: ["secret"]),
@@ -56,7 +56,7 @@ struct AccessibilityCompositionContractTests {
     #expect(!output.contains("not-public"))
     choice.control = .init(
       actions: [.setValue], value: .text("stale-choice-token"),
-      selection: .init(presentation: .menu, options: []))
+      selection: .init(pattern: .menu, options: []))
     #expect(!LinearAccessibilityRenderer().render([choice]).contains("stale-choice-token"))
   }
 

@@ -4,8 +4,8 @@ public import SwiftTUICore
 /// paint an alert or a confirmation dialog renders.
 ///
 /// A ``PromptStyle`` returns this value from
-/// ``PromptStyle/resolvePresentation(for:)``, usually by transforming the
-/// ``PromptStyleConfiguration/defaultPresentation`` it is handed. The defaults
+/// ``PromptStyle/resolveStyle(for:)``, usually by transforming the
+/// ``PromptStyleConfiguration/defaultResolvedStyle`` it is handed. The defaults
 /// below are the alert's baseline; a confirmation dialog is handed a narrower,
 /// accent-headed one. The field set is the shared portal chrome vocabulary,
 /// minus the sheet family's container choice. All dimensions are terminal
@@ -18,10 +18,10 @@ public import SwiftTUICore
 /// inset, or scroll height, a `maximumWidth` that is not positive or is below
 /// `minimumWidth`, misordered scroll heights, a `backdropOpacity` outside
 /// `0...1`, or a cell count too large to add to a terminal extent reports one
-/// `style.invalidPresentation` runtime issue, and the declaration's baseline
+/// `style.invalidResolution` runtime issue, and the declaration's baseline
 /// renders for that resolve. A count larger than any terminal is still valid.
 /// Nothing traps on a style value.
-public struct PromptSurfaceStylePresentation: Sendable, Equatable {
+public struct ResolvedPromptSurfaceStyle: Sendable, Equatable {
   /// The opacity of the dim painted over the base content behind the surface,
   /// from `0` (no backdrop, the default) to `1`. Must be finite and within that
   /// range.
@@ -68,7 +68,7 @@ public struct PromptSurfaceStylePresentation: Sendable, Equatable {
   /// Constructs prompt chrome, defaulting every field to the alert baseline.
   ///
   /// A style normally transforms
-  /// ``PromptStyleConfiguration/defaultPresentation`` instead, because a
+  /// ``PromptStyleConfiguration/defaultResolvedStyle`` instead, because a
   /// confirmation dialog's baseline differs from these defaults in its header
   /// tone, width bounds, and scroll heights.
   ///
@@ -118,16 +118,16 @@ public struct PromptSurfaceStylePresentation: Sendable, Equatable {
 /// the terminal.
 ///
 /// A ``FullScreenCoverStyle`` returns this value from
-/// ``FullScreenCoverStyle/resolvePresentation(for:)``. A full-screen cover has
+/// ``FullScreenCoverStyle/resolveStyle(for:)``. A full-screen cover has
 /// no framework header, close button, or border, so there are only two fields;
 /// everything else the cover shows is authored content. Insets are terminal
 /// cells.
 ///
 /// The surface validates the value before rendering it: a negative or
-/// unrepresentable inset reports one `style.invalidPresentation` runtime issue
+/// unrepresentable inset reports one `style.invalidResolution` runtime issue
 /// and the declaration's baseline renders for that resolve. Nothing traps on a
 /// style value.
-public struct FullScreenSurfaceStylePresentation: Sendable, Equatable {
+public struct ResolvedFullScreenSurfaceStyle: Sendable, Equatable {
   /// Insets in cells between the terminal's edges and the authored content.
   /// Defaults to `.zero`, so the content starts at the edges. Edges must be
   /// non-negative and representable.
@@ -151,7 +151,7 @@ public struct FullScreenSurfaceStylePresentation: Sendable, Equatable {
   }
 }
 
-extension PromptSurfaceStylePresentation {
+extension ResolvedPromptSurfaceStyle {
   package var validationProblems: [String] {
     portalSurfaceValidationProblems(
       backdropOpacity: backdropOpacity, minimumWidth: minimumWidth, maximumWidth: maximumWidth,
@@ -160,7 +160,7 @@ extension PromptSurfaceStylePresentation {
   }
 }
 
-extension SheetSurfaceStylePresentation {
+extension ResolvedSheetSurfaceStyle {
   package var validationProblems: [String] {
     portalSurfaceValidationProblems(
       backdropOpacity: backdropOpacity, minimumWidth: minimumWidth, maximumWidth: maximumWidth,
@@ -169,9 +169,9 @@ extension SheetSurfaceStylePresentation {
   }
 }
 
-extension FullScreenSurfaceStylePresentation {
+extension ResolvedFullScreenSurfaceStyle {
   package var validationProblems: [String] {
-    AnchoredSurfaceStylePresentation(contentInsets: contentInsets).validationProblems
+    ResolvedAnchoredSurfaceStyle(contentInsets: contentInsets).validationProblems
   }
 }
 
@@ -180,7 +180,7 @@ private func portalSurfaceValidationProblems(
   scrollMinimumHeight: Int, scrollIdealHeight: Int, scrollMaximumHeight: Int,
   contentInsets: EdgeInsets
 ) -> [String] {
-  var problems = AnchoredSurfaceStylePresentation(
+  var problems = ResolvedAnchoredSurfaceStyle(
     contentInsets: contentInsets, minimumWidth: minimumWidth, maximumWidth: maximumWidth
   ).validationProblems
   if !backdropOpacity.isFinite || !(0...1).contains(backdropOpacity) {
@@ -194,7 +194,7 @@ private func portalSurfaceValidationProblems(
   // The scroll frame and the surface add insets and chrome to these bounds
   // without a check, so an unrepresentable count overflows just as an
   // unrepresentable inset does. Larger than any terminal is still valid.
-  let representable = AnchoredSurfaceStylePresentation.representableCellCount
+  let representable = ResolvedAnchoredSurfaceStyle.representableCellCount
   if max(scrollMinimumHeight, scrollIdealHeight, scrollMaximumHeight) > representable {
     problems.append("scroll heights must be representable cell counts")
   }

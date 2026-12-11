@@ -96,11 +96,11 @@ package func retainingAuthoredAccessibilitySlot<Slot: View>(
     stack.append(contentsOf: node.children)
   }
   let slotName: StaticString = isValue ? "SemanticValue" : "SemanticLabel"
-  let presentationName: StaticString =
-    isValue ? "SemanticValuePresentation" : "SemanticLabelPresentation"
+  let containerName: StaticString =
+    isValue ? "SemanticValueContainer" : "SemanticLabelContainer"
   return resolveNodeWork(slot, in: context.child(component: .named(slotName))).map { source in
     ResolvedNode(
-      identity: context.identity.child(.named(presentationName)),
+      identity: context.identity.child(.named(containerName)),
       kind: .view(.authoredAccessibilitySlot),
       children: [styled, source],
       environmentSnapshot: context.environment, transactionSnapshot: context.transaction,

@@ -152,10 +152,10 @@ public struct SemanticSnapshot: Equatable, Sendable {
   public var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect]
   public var accessibilityNodes: [AccessibilityNode]
   public var accessibilityAnnouncements: [AccessibilityAnnouncement]
-  /// Presentation-only acknowledgement; the runtime fills this after commit.
+  /// An acknowledgement for the host. The runtime fills this after commit.
   public var accessibilityActionResponse: AccessibilityActionResponse? = nil
   /// A generation-scoped app request; hosts apply it once, not on every repaint.
-  public var accessibilityFocusRequest: AccessibilityFocusPresentation? = nil
+  public var accessibilityFocusRequest: AccessibilityFocusRequest? = nil
   package var accessibilityWarnings: [AccessibilityWarning]
   /// Scope chain of the **active/visible context** — the unambiguous chain of
   /// command/chrome-hosting regions (`Panel`, `NavigationStack`, …) visible this
@@ -224,7 +224,7 @@ public struct SemanticSnapshot: Equatable, Sendable {
 
 /// A programmatic assistive-focus request. A nil target clears assistive focus.
 /// Generation is scoped to one live app session and serialized losslessly.
-public struct AccessibilityFocusPresentation: Equatable, Sendable {
+public struct AccessibilityFocusRequest: Equatable, Sendable {
   public let generation: UInt64
   public let actionTarget: AccessibilityActionTarget?
   public var target: String? { actionTarget?.rawValue }

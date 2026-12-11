@@ -67,22 +67,22 @@ struct AdversarialSetBSceneTests {
 
   // `stop()` publishes `.none` as the session's own state; the exit flush
   // that follows a key drained in the same batch must not publish a live
-  // focus presentation after it.
-  @Test func setB313NoFocusPresentationFollowsStop() async throws {
+  // focus indicator after it.
+  @Test func setB313NoFocusIndicatorFollowsStop() async throws {
     let recorder = SetBFocusRecorder()
     let session = try HostedSceneSession(
       for: SetBFocusApp(), sceneID: "primary", surface: setBHostedSurface(),
-      onFocusPresentationChange: { recorder.record($0) })
+      onFocusIndicatorChange: { recorder.record($0) })
     let task = Task { try await session.start() }
-    await recorder.updates.wait(until: { recorder.presentations.last?.semantics == .activate })
+    await recorder.updates.wait(until: { recorder.indicators.last?.semantics == .activate })
     try #require(
-      recorder.presentations.map(\.semantics) == [.activate], "\(recorder.presentations)")
+      recorder.indicators.map(\.semantics) == [.activate], "\(recorder.indicators)")
     session.sendInput([0x09])
     session.stop()
     let reason = try await task.value
-    let semantics = recorder.presentations.map(\.semantics)
+    let semantics = recorder.indicators.map(\.semantics)
     #expect(reason == .inputEnded)
-    #expect(session.currentFocusPresentation == .none)
+    #expect(session.currentFocusIndicator == .none)
     #expect(semantics.last == .some(.none), "\(semantics)")
     let afterStop = semantics.drop(while: { $0 != .none }).dropFirst()
     do {
@@ -415,11 +415,11 @@ private final class SetBHostedRecorder {
 
 @MainActor
 private final class SetBFocusRecorder {
-  private(set) var presentations: [FocusPresentation] = []
+  private(set) var indicators: [FocusIndicator] = []
   let updates = MainActorConditionSignal()
 
-  func record(_ presentation: FocusPresentation) {
-    presentations.append(presentation)
+  func record(_ indicator: FocusIndicator) {
+    indicators.append(indicator)
     updates.notify()
   }
 }

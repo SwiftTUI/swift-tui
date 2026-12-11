@@ -6,7 +6,7 @@ import Testing
 /// Pins the `surface` record against ``HostWireSchema`` in both directions:
 /// a fully-populated frame must emit exactly the manifest's key sets, so a
 /// field the encoder drops (the F19 class: `hyperlink`, accessibility
-/// `hidden`, `focusPresentation`, preferred grid size all shipped silently
+/// `hidden`, `focusIndicator`, preferred grid size all shipped silently
 /// missing on web) and a manifest entry the encoder never learned both fail.
 @Suite
 struct HostWireTotalityTests {
@@ -115,7 +115,7 @@ struct HostWireTotalityTests {
         == ["keyframe", "images"])
 
     #expect(
-      Set(FocusPresentation.Semantics.allCases.map(HostWireSchema.focusSemanticsToken))
+      Set(FocusIndicator.Semantics.allCases.map(HostWireSchema.focusSemanticsToken))
         == HostWireSchema.focusSemanticsTokens)
     #expect(
       Set(AccessibilityPoliteness.allCases.map(\.description))
@@ -524,7 +524,7 @@ struct HostWireTotalityTests {
       actions: [.focus, .setValue, .custom], value: .text("Current"),
       minimum: 0, maximum: 10, step: 1,
       selection: .init(
-        presentation: .menu, options: [.init(id: "choice-1", label: "First", isEnabled: true)]),
+        pattern: .menu, options: [.init(id: "choice-1", label: "First", isEnabled: true)]),
       customActions: ["Reset"], opensLink: true)
     controlNode.isEnabled = false
     controlNode.isAccessibilityFocused = true

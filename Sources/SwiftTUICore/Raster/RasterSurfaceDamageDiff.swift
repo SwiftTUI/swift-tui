@@ -36,7 +36,7 @@ package enum RasterSurfaceDamageDiff {
     to rowRanges: inout [Int: [Range<Int>]]
   ) {
     appendImageDiffs(previous: previous, current: current, to: &rowRanges)
-    appendPresentationLayerTopologyDiffs(previous: previous, current: current, to: &rowRanges)
+    appendPaintLayerTopologyDiffs(previous: previous, current: current, to: &rowRanges)
   }
 
   private static func appendCellDiffs(
@@ -98,24 +98,24 @@ package enum RasterSurfaceDamageDiff {
     }
   }
 
-  private static func appendPresentationLayerTopologyDiffs(
+  private static func appendPaintLayerTopologyDiffs(
     previous: RasterSurface,
     current: RasterSurface,
     to rowRanges: inout [Int: [Range<Int>]]
   ) {
     guard
       !compositingLayerTopologiesMatch(
-        previous: previous.presentationLayers,
-        current: current.presentationLayers
+        previous: previous.paintLayers,
+        current: current.paintLayers
       )
     else {
       return
     }
 
-    for layer in previous.presentationLayers where isCompositingSignificant(layer) {
+    for layer in previous.paintLayers where isCompositingSignificant(layer) {
       append(rect: layer.bounds, to: &rowRanges)
     }
-    for layer in current.presentationLayers where isCompositingSignificant(layer) {
+    for layer in current.paintLayers where isCompositingSignificant(layer) {
       append(rect: layer.bounds, to: &rowRanges)
     }
   }
@@ -129,7 +129,7 @@ package enum RasterSurfaceDamageDiff {
   /// fragments. Including every glyph fragment made the signature O(painted
   /// cells) and unioned the whole screen into damage on any mismatch (F36).
   private static func isCompositingSignificant(
-    _ layer: RasterPresentationLayer
+    _ layer: RasterPaintLayer
   ) -> Bool {
     if case .image = layer.content {
       return true
@@ -145,8 +145,8 @@ package enum RasterSurfaceDamageDiff {
   /// comparing them made every incremental frame "differ" from its visually
   /// identical predecessor (F36).
   private static func compositingLayerTopologiesMatch(
-    previous: [RasterPresentationLayer],
-    current: [RasterPresentationLayer]
+    previous: [RasterPaintLayer],
+    current: [RasterPaintLayer]
   ) -> Bool {
     var previousIndex = previous.startIndex
     var currentIndex = current.startIndex
@@ -180,8 +180,8 @@ package enum RasterSurfaceDamageDiff {
   }
 
   private static func compositingTopologyMatches(
-    _ previous: RasterPresentationLayer,
-    _ current: RasterPresentationLayer
+    _ previous: RasterPaintLayer,
+    _ current: RasterPaintLayer
   ) -> Bool {
     guard previous.bounds == current.bounds,
       previous.effects == current.effects

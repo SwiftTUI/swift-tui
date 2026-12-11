@@ -423,7 +423,7 @@ package enum AnimationPropertyValueApplication {
   /// re-projection after a late-preference pass, uses that geometry. Any
   /// other slot's sample is written as it is.
   @MainActor
-  package static func presentationValue(
+  package static func sampledValue(
     of sample: AnyAnimatable,
     for slot: AnimatableSlot
   ) -> AnyAnimatable {

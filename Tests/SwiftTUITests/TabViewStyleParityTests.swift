@@ -167,9 +167,9 @@ private struct ContentFirstConsumerTabViewStyle: TabViewStyle {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -201,9 +201,9 @@ private struct OverflowConsumerTabViewStyle: TabViewStyle {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     let overflowIndices = Array(configuration.options.indices.dropFirst())
     let selectedOverflowIndex =
       configuration.selectedIndex.flatMap { overflowIndices.contains($0) ? $0 : nil }

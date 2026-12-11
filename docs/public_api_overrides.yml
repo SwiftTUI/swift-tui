@@ -34,7 +34,7 @@ classifications:
     - SwiftTUIPrimitives.AccessibilityPreferences
     - SwiftTUIPrimitives.AccessibilityColorProfile
     - SwiftTUIViews.AccessibilityFocusState
-    - SwiftTUICore.AccessibilityFocusPresentation
+    - SwiftTUICore.AccessibilityFocusRequest
     - SwiftTUIViews.AccessibilityTraits
     - SwiftTUIViews.AccessibilityAdjustmentDirection
     - SwiftTUIGraph.AccessibilityChildBehavior
@@ -323,13 +323,13 @@ classifications:
     - SwiftTUIViews.AnyScrollViewStyle
     - SwiftTUIViews.ScrollViewStyle
     - SwiftTUIViews.ScrollViewStyleConfiguration
-    - SwiftTUIViews.ScrollViewStylePresentation
+    - SwiftTUIViews.ResolvedScrollViewStyle
     - SwiftTUIViews.AutomaticScrollViewStyle
     - SwiftTUIViews.MinimalScrollViewStyle
     - SwiftTUIViews.AnyLinkStyle
     - SwiftTUIViews.LinkStyle
     - SwiftTUIViews.LinkStyleConfiguration
-    - SwiftTUIViews.LinkStylePresentation
+    - SwiftTUIViews.ResolvedLinkStyle
     - SwiftTUIViews.LinkUnderlineStyle
     - SwiftTUIViews.AutomaticLinkStyle
     - SwiftTUIViews.UnderlinedLinkStyle
@@ -350,8 +350,8 @@ classifications:
     - SwiftTUIViews.PopoverStyle
     - SwiftTUIViews.PopoverStyleConfiguration
     - SwiftTUIViews.AutomaticPopoverStyle
-    - SwiftTUIViews.PromptSurfaceStylePresentation
-    - SwiftTUIViews.FullScreenSurfaceStylePresentation
+    - SwiftTUIViews.ResolvedPromptSurfaceStyle
+    - SwiftTUIViews.ResolvedFullScreenSurfaceStyle
     - SwiftTUIViews.AnyMenuStyle
     - SwiftTUIViews.MenuStyle
     - SwiftTUIViews.MenuStyleConfiguration
@@ -359,7 +359,7 @@ classifications:
     - SwiftTUIViews.ButtonMenuStyle
     - SwiftTUIViews.BorderlessButtonMenuStyle
     - SwiftTUIViews.InlineMenuStyle
-    - SwiftTUIViews.AnchoredSurfaceStylePresentation
+    - SwiftTUIViews.ResolvedAnchoredSurfaceStyle
     - SwiftTUIViews.AnyControlGroupStyle
     - SwiftTUIViews.ControlGroupStyle
     - SwiftTUIViews.ControlGroupStyleConfiguration
@@ -458,12 +458,12 @@ classifications:
     - SwiftTUIViews.TabViewStyleConfiguration
     - SwiftTUIViews.TabViewStyleItemConfiguration
     - SwiftTUIViews.TabViewStyleOption
-    - SwiftTUIViews.TabViewStylePresentation
+    - SwiftTUIViews.ResolvedTabViewStyle
     - SwiftTUIViews.TextFieldStyle
     - SwiftTUIViews.TextFieldStyleConfiguration
     - SwiftTUIViews.ToastStyle
     - SwiftTUIViews.ToastStyleConfiguration
-    - SwiftTUIViews.ToastStylePresentation
+    - SwiftTUIViews.ResolvedToastStyle
     - SwiftTUIViews.ToolbarStyle
     - SwiftTUIViews.UnderlineTabViewStyle
     - SwiftTUIViews.WarningToastStyle
@@ -603,11 +603,11 @@ classifications:
     - SwiftTUIViews.SheetStyle
     - SwiftTUIViews.SheetStyleConfiguration
     - SwiftTUIViews.SheetSurfaceContainer
-    - SwiftTUIViews.SheetSurfaceStylePresentation
+    - SwiftTUIViews.ResolvedSheetSurfaceStyle
     - SwiftTUIViews.SpinnerStyle
     - SwiftTUIViews.SpinnerStyleConfiguration
     - SwiftTUIViews.SurfaceSheetStyle
-    - SwiftTUIViews.SpinnerStylePresentation
+    - SwiftTUIViews.ResolvedSpinnerStyle
     - SwiftTUIViews.TableStyle
     - SwiftTUIViews.TableStyleConfiguration
     - SwiftTUIViews.MenuPickerStyle
@@ -632,7 +632,7 @@ classifications:
     # ─── View tables / lists (deeper than daily surface) ──────────────────
     - SwiftTUIViews.TableColumn
     - SwiftTUIViews.TableRow
-    - SwiftTUIViews.TabViewOverflowMenuPresentation
+    - SwiftTUIViews.ResolvedTabViewOverflowMenu
     - SwiftTUIViews.TabViewOverflowTriggerConfiguration
     - SwiftTUIViews.ScrollCellOffset
     # Extension only: the `coordinateSpace` bridge onto the SwiftTUIPrimitives
@@ -711,7 +711,7 @@ classifications:
     - SwiftTUIPrimitives.CellSize
     - SwiftTUIPrimitives.ChromaticAdaptationMethod
     - SwiftTUIPrimitives.Chromaticity
-    - SwiftTUIPrimitives.CollectionContainerChromePresentation
+    - SwiftTUIPrimitives.ResolvedCollectionContainerChrome
     - SwiftTUIPrimitives.Color
     - SwiftTUIPrimitives.ColorError
     - SwiftTUIPrimitives.ColorResolutionError
@@ -733,7 +733,7 @@ classifications:
     - SwiftTUIGraph.FocusedValueKey
     - SwiftTUIGraph.FocusedValues
     - SwiftTUIPrimitives.FocusInteractions
-    - SwiftTUICore.FocusPresentation
+    - SwiftTUICore.FocusIndicator
     - SwiftTUIGraph.FocusRegion
     - SwiftTUICore.FocusTracker
     - SwiftTUIPrimitives.ForeignGrid
@@ -792,7 +792,7 @@ classifications:
     - SwiftTUIPrimitives.LinearGradient
     - SwiftTUIPrimitives.LinkDestination
     - SwiftTUIPrimitives.ListChromeScope
-    - SwiftTUIPrimitives.ListStylePresentation
+    - SwiftTUIPrimitives.ResolvedListStyle
     - SwiftTUIPrimitives.ListItemPayload
     - SwiftTUIPrimitives.ListPayload
     - SwiftTUIPrimitives.ListSeparatorPreferences
@@ -814,7 +814,7 @@ classifications:
     - SwiftTUIGraph.NodeSemanticInfo
     - SwiftTUIPrimitives.OklabColor
     - SwiftTUIPrimitives.OklchColor
-    - SwiftTUIPrimitives.OutlineStylePresentation
+    - SwiftTUIPrimitives.ResolvedOutlineStyle
     - SwiftTUIPrimitives.Path
     - SwiftTUIPrimitives.Phase
     - SwiftTUIPrimitives.PixelPoint
@@ -886,7 +886,7 @@ classifications:
     - SwiftTUIPrimitives.StyleEnvironmentSnapshot
     - SwiftTUIGraph.TabItemLabel
     - SwiftTUIPrimitives.TableBorderGlyphs
-    - SwiftTUIPrimitives.TableStylePresentation
+    - SwiftTUIPrimitives.ResolvedTableStyle
     - SwiftTUIPrimitives.TableCellAlignment
     - SwiftTUIPrimitives.TableCellPayload
     - SwiftTUIPrimitives.TableColumnAlignment
@@ -978,8 +978,8 @@ classifications:
     # removal is carried by the flat baseline diff rather than this list.
     # Retired by the control-style A1 List/Table split (plan 2026-08-12-002):
     # ASCII outline selection moved to rasterizer fallback, and the combined
-    # collection presentation split into ListStylePresentation and
-    # TableStylePresentation.
+    # collection presentation split into ResolvedListStyle and
+    # ResolvedTableStyle.
     - SwiftTUIViews.ASCIIOutlineStyle
     - SwiftTUIPrimitives.CollectionStylePresentation
     # Retired by the control-style A4 presentation-chrome break: sheet

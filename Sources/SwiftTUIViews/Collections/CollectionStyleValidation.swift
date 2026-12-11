@@ -1,10 +1,10 @@
 import SwiftTUICore
 
-extension ListStylePresentation {
+extension ResolvedListStyle {
   package var validationProblems: [String] {
     var problems = collectionInsetProblems(contentInsets)
     if let container {
-      let maximum = AnchoredSurfaceStylePresentation.representableCellCount
+      let maximum = ResolvedAnchoredSurfaceStyle.representableCellCount
       if !(0...maximum).contains(container.insetAmount) {
         problems.append("container.insetAmount must be a nonnegative, representable cell count")
       }
@@ -24,7 +24,7 @@ extension ListStylePresentation {
   }
 }
 
-extension TableStylePresentation {
+extension ResolvedTableStyle {
   package var validationProblems: [String] {
     var problems = collectionInsetProblems(contentInsets)
     let glyphs = borderGlyphs
@@ -47,7 +47,7 @@ extension TableStylePresentation {
   }
 }
 
-extension OutlineStylePresentation {
+extension ResolvedOutlineStyle {
   package var validationProblems: [String] {
     let fields = [
       ("continuingIndenter", continuingIndenter), ("emptyIndenter", emptyIndenter),
@@ -60,7 +60,7 @@ extension OutlineStylePresentation {
 }
 
 private func collectionInsetProblems(_ insets: EdgeInsets) -> [String] {
-  let maximum = AnchoredSurfaceStylePresentation.representableCellCount
+  let maximum = ResolvedAnchoredSurfaceStyle.representableCellCount
   let values = [insets.top, insets.leading, insets.bottom, insets.trailing]
   return values.allSatisfy { (0...maximum).contains($0) }
     ? [] : ["contentInsets must be nonnegative, representable cell counts"]

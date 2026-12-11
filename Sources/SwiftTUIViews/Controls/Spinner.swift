@@ -11,9 +11,9 @@ import SwiftTUICore
 /// Use `accessibilityLabel(_:)` to name the task. It has no actions, keyboard
 /// focus stop or automatic live announcements.
 ///
-/// An invalid presentation (empty active frames, a non-positive cadence,
-/// frames of zero or mixed cell width) renders the automatic presentation instead and
-/// reports one `style.invalidPresentation` issue per spinner and issue text:
+/// An invalid resolved style (empty active frames, a non-positive cadence,
+/// frames of zero or mixed cell width) renders the automatic style instead and
+/// reports one `style.invalidResolution` issue per spinner and issue text:
 /// the fallback keeps animating, and each tick re-validates the same style,
 /// so the report repeats only when the style value changes.
 public struct Spinner: View {
@@ -33,7 +33,7 @@ public struct Spinner: View {
       EnvironmentReader(\.renderingReduceMotion) { accessibilityReduceMotion in
         EnvironmentReader(\.styleEnvironmentSnapshot) { styleEnvironment in
           spinnerBody(
-            presentation: resolvedPresentation(
+            resolvedStyle: resolvedStyle(
               style: spinnerStyle,
               accessibilityReduceMotion: accessibilityReduceMotion,
               styleEnvironment: styleEnvironment,
@@ -67,13 +67,13 @@ public struct Spinner: View {
   }
 
   @MainActor
-  private func resolvedPresentation(
+  private func resolvedStyle(
     style: AnySpinnerStyle,
     accessibilityReduceMotion: Bool,
     styleEnvironment: StyleEnvironmentSnapshot,
     owner: SwiftTUICore.ViewNode?
-  ) -> SpinnerStylePresentation {
-    let presentation = style.presentation(
+  ) -> ResolvedSpinnerStyle {
+    let resolvedStyle = style.resolveStyle(
       for: SpinnerStyleConfiguration(
         stage: stage,
         accessibilityReduceMotion: accessibilityReduceMotion,
@@ -81,13 +81,13 @@ public struct Spinner: View {
       )
     )
     var problems: [String] = []
-    if presentation.activeFrames.isEmpty {
+    if resolvedStyle.activeFrames.isEmpty {
       problems.append("active frames are empty")
     }
-    if presentation.interval <= .zero {
+    if resolvedStyle.interval <= .zero {
       problems.append("interval is not positive")
     }
-    let frameWidths = Set(presentation.activeFrames.map(Self.frameCellWidth(of:)))
+    let frameWidths = Set(resolvedStyle.activeFrames.map(Self.frameCellWidth(of:)))
     if frameWidths.contains(0) {
       problems.append("active frames have zero terminal-cell width")
     }
@@ -97,10 +97,10 @@ public struct Spinner: View {
     if problems.isEmpty {
       // A valid style clears the record, so a later regression to the same
       // invalid style is a style change and reports again.
-      Self.setReportedInvalidPresentation(nil, on: owner)
+      Self.setReportedInvalidResolution(nil, on: owner)
     }
-    return StyleMisuse.validatedPresentation(
-      presentation,
+    return StyleMisuse.validatedResolvedStyle(
+      resolvedStyle,
       problems: problems,
       family: "SpinnerStyle",
       styleLabel: style.description,
@@ -113,14 +113,14 @@ public struct Spinner: View {
         // fallback keeps ticking and every tick re-validates this style, so
         // the node remembers the issue it last reported and reports once
         // per spinner and issue text until the style value changes.
-        guard Self.reportedInvalidPresentation(on: owner) != issue.message else {
+        guard Self.reportedInvalidResolution(on: owner) != issue.message else {
           return
         }
-        Self.setReportedInvalidPresentation(issue.message, on: owner)
+        Self.setReportedInvalidResolution(issue.message, on: owner)
         ImperativeRuntimeIssueQueue.record(issue)
       },
       fallback: {
-        AnySpinnerStyle.automatic.presentation(
+        AnySpinnerStyle.automatic.resolveStyle(
           for: SpinnerStyleConfiguration(
             stage: stage,
             accessibilityReduceMotion: accessibilityReduceMotion,
@@ -133,32 +133,32 @@ public struct Spinner: View {
 
   /// Framework-reserved slot ordinal on the spinner's node, in the negative
   /// range `StateSlotOrdinals` hands out (`menuExpansion` is -12_000_000):
-  /// the issue text last reported for an invalid presentation, or `nil`.
-  private static let reportedInvalidPresentationOrdinal = -13_000_000
+  /// the issue text last reported for an invalid resolved style, or `nil`.
+  private static let reportedInvalidResolutionOrdinal = -13_000_000
 
   /// The slot is materialized only once a report happens, so a spinner with
   /// a valid style hosts no extra state.
   @MainActor
-  private static func reportedInvalidPresentation(
+  private static func reportedInvalidResolution(
     on owner: SwiftTUICore.ViewNode?
   ) -> String? {
-    guard let owner, owner.hasStateSlot(ordinal: reportedInvalidPresentationOrdinal) else {
+    guard let owner, owner.hasStateSlot(ordinal: reportedInvalidResolutionOrdinal) else {
       return nil
     }
-    return owner.primedStateSlot(ordinal: reportedInvalidPresentationOrdinal, seed: nil as String?)
+    return owner.primedStateSlot(ordinal: reportedInvalidResolutionOrdinal, seed: nil as String?)
   }
 
   /// Silent by design: the record is resolve-time bookkeeping, and an
   /// invalidating write from inside the body would schedule a needless frame.
   @MainActor
-  private static func setReportedInvalidPresentation(
+  private static func setReportedInvalidResolution(
     _ message: String?,
     on owner: SwiftTUICore.ViewNode?
   ) {
-    guard let owner, reportedInvalidPresentation(on: owner) != message else {
+    guard let owner, reportedInvalidResolution(on: owner) != message else {
       return
     }
-    owner.setStateSlotSilently(ordinal: reportedInvalidPresentationOrdinal, value: message)
+    owner.setStateSlotSilently(ordinal: reportedInvalidResolutionOrdinal, value: message)
   }
 
   private static func frameCellWidth(of frame: String) -> Int {
@@ -169,26 +169,26 @@ public struct Spinner: View {
 
   @ViewBuilder
   private func spinnerBody(
-    presentation: SpinnerStylePresentation,
+    resolvedStyle: ResolvedSpinnerStyle,
     accessibilityReduceMotion: Bool
   ) -> some View {
     if accessibilityReduceMotion {
-      spinnerText(presentation: presentation, accessibilityReduceMotion: true)
+      spinnerText(resolvedStyle: resolvedStyle, accessibilityReduceMotion: true)
     } else {
-      spinnerText(presentation: presentation, accessibilityReduceMotion: false)
+      spinnerText(resolvedStyle: resolvedStyle, accessibilityReduceMotion: false)
         .task(
           id: SpinnerTaskKey(
-            activeFrames: presentation.activeFrames,
+            activeFrames: resolvedStyle.activeFrames,
             stage: stage,
-            interval: presentation.interval
+            interval: resolvedStyle.interval
           )
         ) {
           switch stage {
           case .active:
             while !Task.isCancelled {
-              try? await SpinnerTaskClock.sleep(presentation.interval)
+              try? await SpinnerTaskClock.sleep(resolvedStyle.interval)
               guard !Task.isCancelled else { return }
-              let max = presentation.activeFrames.count
+              let max = resolvedStyle.activeFrames.count
               var newIteration = iteration + 1
               newIteration %= max
               iteration = newIteration
@@ -202,28 +202,28 @@ public struct Spinner: View {
 
   @ViewBuilder
   private func spinnerText(
-    presentation: SpinnerStylePresentation,
+    resolvedStyle: ResolvedSpinnerStyle,
     accessibilityReduceMotion: Bool
   ) -> some View {
     Group {
       switch stage {
       case .active:
         if accessibilityReduceMotion {
-          Text(presentation.activeFrames.first ?? presentation.inactiveFrame)
+          Text(resolvedStyle.activeFrames.first ?? resolvedStyle.inactiveFrame)
         } else {
           Text(
-            presentation.activeFrames[safe: iteration]
-              ?? presentation.activeFrames.first
-              ?? presentation.inactiveFrame
+            resolvedStyle.activeFrames[safe: iteration]
+              ?? resolvedStyle.activeFrames.first
+              ?? resolvedStyle.inactiveFrame
           )
         }
       case .finished:
-        Text(presentation.finishedFrame)
+        Text(resolvedStyle.finishedFrame)
       case .inactive:
-        Text(presentation.inactiveFrame)
+        Text(resolvedStyle.inactiveFrame)
       }
     }
-    .modifier(SpinnerForegroundModifier(foregroundStyle: presentation.foregroundStyle))
+    .modifier(SpinnerForegroundModifier(foregroundStyle: resolvedStyle.foregroundStyle))
   }
 
   public enum Stage: Hashable, Sendable, CustomStringConvertible {
@@ -269,7 +269,7 @@ package enum SpinnerTaskClock {
   }
 }
 
-/// Applies the presentation's paint only when one was resolved, so the
+/// Applies the resolved style's paint only when one was resolved, so the
 /// default (`nil`) path inherits the ambient foreground without adding a
 /// styling node.
 private struct SpinnerForegroundModifier: ViewModifier, Sendable {
@@ -288,7 +288,7 @@ private struct SpinnerForegroundModifier: ViewModifier, Sendable {
 ///
 /// The resolved active frame sequence, the stage, and the cadence
 /// participate, so changing any of them cancels the old tick loop cleanly.
-/// Presentation paint deliberately does not participate — a theme or
+/// Paint deliberately does not participate — a theme or
 /// contrast change restyles the glyph without resetting the spinner's
 /// phase — and replacing the style with one that resolves to the same
 /// frames, cadence, and stage does not restart the loop.

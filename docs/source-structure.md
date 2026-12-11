@@ -27,7 +27,7 @@ Physical lines include comments and blank lines. Counts are advisory, not limits
 | `Sources/SwiftTUIRuntime/Terminal/TerminalHost.swift` | SwiftTUIRuntime | 933 |
 | `Sources/SwiftTUIViews/Layout/CustomLayoutErasure.swift` | SwiftTUIViews | 931 |
 | `Sources/SwiftTUIRuntime/Rendering/DefaultRendererFrameHeadCoordinator.swift` | SwiftTUIRuntime | 917 |
-| `Sources/SwiftTUICore/Styling/CollectionStylePresentationLayout.swift` | SwiftTUICore | 905 |
+| `Sources/SwiftTUICore/Styling/ResolvedCollectionStyleLayout.swift` | SwiftTUICore | 905 |
 | `Sources/SwiftTUIViews/NavigationViews/NavigationStack.swift` | SwiftTUIViews | 879 |
 | `Sources/SwiftTUIViews/Presentation/ToastPresentation.swift` | SwiftTUIViews | 876 |
 | `Sources/SwiftTUIViews/TabViews/BuiltinTabViewStyles.swift` | SwiftTUIViews | 869 |

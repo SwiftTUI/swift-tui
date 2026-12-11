@@ -48,8 +48,8 @@ struct RasterImageOcclusionTests {
     RasterImageOcclusion.apply(
       to: &attachments,
       layers: [
-        RasterPresentationLayer(order: 0, bounds: image, content: .image(attachment)),
-        RasterPresentationLayer(
+        RasterPaintLayer(order: 0, bounds: image, content: .image(attachment)),
+        RasterPaintLayer(
           order: 1, bounds: occluder, content: .cells(.init(bounds: occluder, cells: []))),
       ])
     let trimmed = try #require(attachments.first?.unoccludedVisibleBounds)
@@ -152,7 +152,7 @@ struct RasterImageOcclusionTests {
     // it also keys next frame's retained-layer matching, so it must keep the
     // pristine value the recorder captured.
     let imageLayer = try #require(
-      surface.presentationLayers.first { layer in
+      surface.paintLayers.first { layer in
         if case .image = layer.content { return true }
         return false
       }
@@ -296,7 +296,7 @@ struct RasterImageOcclusionTests {
     )
     let layers = (0...layerCount).map { order in
       if order == imageIndex {
-        return RasterPresentationLayer(
+        return RasterPaintLayer(
           order: order,
           bounds: imageBounds,
           content: .image(image)
@@ -310,7 +310,7 @@ struct RasterImageOcclusionTests {
         } else {
           imageBounds
         }
-      return RasterPresentationLayer(
+      return RasterPaintLayer(
         order: order,
         bounds: bounds,
         content: .cells(RasterSurfaceFragment(bounds: bounds, cells: []))
@@ -318,7 +318,7 @@ struct RasterImageOcclusionTests {
     }
 
     let closure = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
-      .presentationOrderDamageClosure(
+      .paintOrderDamageClosure(
         [surfaceHeight / 2],
         previousLayers: layers,
         surfaceHeight: surfaceHeight

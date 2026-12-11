@@ -48,11 +48,11 @@ extension HostWireFrameEncoder {
     fallbackBackground: Color,
     knownImageIDs: inout Set<ImageWireID>,
     contentRepository: ImageContentRepository = .shared,
-    presentationLayers: [RasterPresentationLayer] = []
+    paintLayers: [RasterPaintLayer] = []
   ) -> [String] {
     (try? encodeImagesBounded(
       attachments, fallbackBackground: fallbackBackground, knownImageIDs: &knownImageIDs,
-      contentRepository: contentRepository, presentationLayers: presentationLayers
+      contentRepository: contentRepository, paintLayers: paintLayers
     )) ?? []
   }
 
@@ -61,11 +61,11 @@ extension HostWireFrameEncoder {
     fallbackBackground: Color,
     knownImageIDs: inout Set<ImageWireID>,
     contentRepository: ImageContentRepository = .shared,
-    presentationLayers: [RasterPresentationLayer] = []
+    paintLayers: [RasterPaintLayer] = []
   ) throws -> [String] {
     guard attachments.count <= HostWireBudget.images else { throw HostWireBudget.Exceeded.limit }
     var surface = RasterSurface(size: .zero, cells: [], imageAttachments: attachments)
-    surface.presentationLayers = presentationLayers
+    surface.paintLayers = paintLayers
     let prepared = hostWireImageBlendCompositor.orderedAttachments(
       in: surface, fallbackBackground: fallbackBackground)
     var placements: [(attachment: RasterImageAttachment, payload: ImagePayload)] = []

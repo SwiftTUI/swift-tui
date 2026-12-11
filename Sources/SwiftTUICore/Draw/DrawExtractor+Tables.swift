@@ -244,7 +244,7 @@ extension DrawExtractor {
   ///
   /// Scroll routing publishes this as the collection's viewport instead of the
   /// node's full bounds, for the same reason
-  /// ``ListStylePresentation/viewportBackedListContentBounds(for:in:)``
+  /// ``ResolvedListStyle/viewportBackedListContentBounds(for:in:)``
   /// does: publishing the full bounds makes every scroll consumer believe two
   /// to four more rows are visible than are drawn — a table's chrome is
   /// thicker than a list's — so reveal-shaped decisions fire while the target
@@ -291,7 +291,7 @@ extension DrawExtractor {
   /// Supplying it is what makes measure, place, draw, and semantics agree on
   /// where a tall row's borders and separators go (register item D19).
   /// `rowWindow` bounds line GENERATION to a band of rows, on the same terms as
-  /// ``ListStylePresentation/visibleListLayout(for:in:rowHeights:rowWindow:)``:
+  /// ``ResolvedListStyle/visibleListLayout(for:in:rowHeights:rowWindow:)``:
   /// inside a `ScrollView` the table is laid out against its own full content
   /// height, so generating "the visible lines" over those bounds builds a line
   /// per row of the whole dataset even though only a window was realized. The

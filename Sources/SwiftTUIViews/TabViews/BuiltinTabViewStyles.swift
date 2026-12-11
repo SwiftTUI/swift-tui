@@ -10,12 +10,12 @@ extension AutomaticTabViewStyle: TabViewStyle {
   /// Resolves a two-row strip with every option visible and no overflow menu.
   ///
   /// - Parameter configuration: The tab state; only its option count is read.
-  /// - Returns: A presentation with `stripHeight` 2 and every option index
+  /// - Returns: A resolved style with `stripHeight` 2 and every option index
   ///   visible.
   @MainActor
-  public func presentation(
+  public func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 2,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -25,7 +25,7 @@ extension AutomaticTabViewStyle: TabViewStyle {
 
   /// Renders the underline strip above the active tab's content.
   ///
-  /// - Parameter configuration: The items, presentation, and content slot for
+  /// - Parameter configuration: The items, resolved style, and content slot for
   ///   this resolve.
   /// - Returns: A vertical stack of the tab labels with their rules, then
   ///   ``TabViewStyleBodyConfiguration/content``.
@@ -47,12 +47,12 @@ extension UnderlineTabViewStyle: TabViewStyle {
   /// Resolves a two-row strip with every option visible and no overflow menu.
   ///
   /// - Parameter configuration: The tab state; only its option count is read.
-  /// - Returns: A presentation with `stripHeight` 2 and every option index
+  /// - Returns: A resolved style with `stripHeight` 2 and every option index
   ///   visible.
   @MainActor
-  public func presentation(
+  public func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 2,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -66,7 +66,7 @@ extension UnderlineTabViewStyle: TabViewStyle {
   /// one row and a block rule on the next, and the focused item is drawn on an
   /// accent surface.
   ///
-  /// - Parameter configuration: The items, presentation, and content slot for
+  /// - Parameter configuration: The items, resolved style, and content slot for
   ///   this resolve.
   /// - Returns: A vertical stack of the tab labels with their rules, then
   ///   ``TabViewStyleBodyConfiguration/content``.
@@ -96,12 +96,12 @@ extension LiteralTabsTabViewStyle: TabViewStyle {
   ///
   /// - Parameter configuration: The tab state, including the available width,
   ///   the selection, the focused option, and whether the menu is expanded.
-  /// - Returns: A presentation with `stripHeight` 3 and, when the tabs do not
+  /// - Returns: A resolved style with `stripHeight` 3 and, when the tabs do not
   ///   fit, an overflow menu.
   @MainActor
-  public func presentation(
+  public func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     let stripHeight = 3
     guard configuration.options.count > 1 else {
       return .init(
@@ -164,7 +164,7 @@ extension LiteralTabsTabViewStyle: TabViewStyle {
         nil
       }
 
-    let overflowMenu = TabViewOverflowMenuPresentation(
+    let overflowMenu = ResolvedTabViewOverflowMenu(
       triggerLeadingWidth: usedWidth,
       overflowIndices: overflowIndices,
       isExpanded: configuration.isOverflowMenuExpanded,
@@ -195,7 +195,7 @@ extension LiteralTabsTabViewStyle: TabViewStyle {
   /// Renders the literal-tab strip, its overflow trigger, and, while the menu
   /// is expanded, the overflow menu over the content.
   ///
-  /// - Parameter configuration: The items, presentation, overflow trigger, and
+  /// - Parameter configuration: The items, resolved style, overflow trigger, and
   ///   content slot for this resolve.
   /// - Returns: The strip above ``TabViewStyleBodyConfiguration/content``, with
   ///   an expanded overflow menu overlaid beneath the trigger when there is one.
@@ -217,12 +217,12 @@ extension PowerlineTabViewStyle: TabViewStyle {
   /// Resolves a one-row strip with every option visible and no overflow menu.
   ///
   /// - Parameter configuration: The tab state; only its option count is read.
-  /// - Returns: A presentation with `stripHeight` 1 and every option index
+  /// - Returns: A resolved style with `stripHeight` 1 and every option index
   ///   visible.
   @MainActor
-  public func presentation(
+  public func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -236,7 +236,7 @@ extension PowerlineTabViewStyle: TabViewStyle {
   /// followed by a separator, which is `◤` on the selected tab, `◢` on the tab
   /// before it, and a dimmed `╱` elsewhere.
   ///
-  /// - Parameter configuration: The items, presentation, and content slot for
+  /// - Parameter configuration: The items, resolved style, and content slot for
   ///   this resolve.
   /// - Returns: The one-row segment strip, then
   ///   ``TabViewStyleBodyConfiguration/content``.
@@ -262,7 +262,7 @@ private struct UnderlineTabStyleBody: View {
         }
         Spacer(minLength: 0)
       }
-      .frame(height: configuration.presentation.stripHeight, alignment: .leading)
+      .frame(height: configuration.resolvedStyle.stripHeight, alignment: .leading)
 
       configuration.content
     }
@@ -291,7 +291,7 @@ private struct PowerlineTabStyleBody: View {
         }
         Spacer(minLength: 0)
       }
-      .frame(height: configuration.presentation.stripHeight, alignment: .leading)
+      .frame(height: configuration.resolvedStyle.stripHeight, alignment: .leading)
 
       configuration.content
     }
@@ -320,9 +320,9 @@ private struct LiteralTabsTabStyleBody: View {
 
           Spacer(minLength: 0)
         }
-        .frame(height: configuration.presentation.stripHeight, alignment: .leading)
+        .frame(height: configuration.resolvedStyle.stripHeight, alignment: .leading)
         .background {
-          LiteralTabsStripBackgroundView(presentation: configuration.presentation)
+          LiteralTabsStripBackgroundView(resolvedStyle: configuration.resolvedStyle)
         }
 
         configuration.content
@@ -337,7 +337,7 @@ private struct LiteralTabsTabStyleBody: View {
         }
         .padding(
           .init(
-            top: configuration.presentation.stripHeight,
+            top: configuration.resolvedStyle.stripHeight,
             leading: 0,
             bottom: 0,
             trailing: 0
@@ -462,12 +462,12 @@ private struct LiteralTabsOverflowTriggerView: View, Equatable {
 }
 
 private struct LiteralTabsStripBackgroundView: View {
-  let presentation: TabViewStylePresentation
+  let resolvedStyle: ResolvedTabViewStyle
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Spacer(minLength: 0)
-        .frame(height: presentation.stripHeight - 1)
+        .frame(height: resolvedStyle.stripHeight - 1)
       // Single-line `─` rule that completes the box-drawing tab chrome
       // (╭─╮ │ │ ┴──┴) along the bottom of the strip. Resolved as its own
       // leaf node rather than via `Divider` so we can pin the foreground
@@ -536,7 +536,7 @@ private struct LiteralTabsOverflowMenuView: View {
   var body: some View {
     let rowMinWidth = literalTabOverflowMenuWidth(
       options: configuration.options,
-      overflowIndices: configuration.presentation.overflowMenu?.overflowIndices ?? []
+      overflowIndices: configuration.resolvedStyle.overflowMenu?.overflowIndices ?? []
     )
     return VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(configuration.overflowItems.indices), id: \.self) { index in
@@ -550,9 +550,9 @@ private struct LiteralTabsOverflowMenuView: View {
         }
       }
     }
-    .padding(configuration.presentation.overflowMenu?.resolvedContentPadding ?? .zero)
+    .padding(configuration.resolvedStyle.overflowMenu?.resolvedContentPadding ?? .zero)
     .background {
-      if let overflow = configuration.presentation.overflowMenu,
+      if let overflow = configuration.resolvedStyle.overflowMenu,
         let backgroundStyle = overflow.backgroundStyle
       {
         Rectangle()
@@ -560,7 +560,7 @@ private struct LiteralTabsOverflowMenuView: View {
       }
     }
     .overlay {
-      if let overflow = configuration.presentation.overflowMenu,
+      if let overflow = configuration.resolvedStyle.overflowMenu,
         let borderStyle = overflow.borderStyle
       {
         if let backgroundStyle = overflow.backgroundStyle {
@@ -846,7 +846,7 @@ private func literalTabsOverflowMenuLeadingWidth(
   configuration: TabViewStyleBodyConfiguration
 ) -> Int {
   guard let trigger = configuration.overflowTrigger,
-    let overflow = configuration.presentation.overflowMenu
+    let overflow = configuration.resolvedStyle.overflowMenu
   else {
     return 0
   }

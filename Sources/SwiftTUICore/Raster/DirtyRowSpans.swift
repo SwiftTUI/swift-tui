@@ -9,7 +9,7 @@
 /// in row 0 plus a spinner in the last row therefore produced a hull covering
 /// the whole screen, and every command on it re-resolved styles and re-laid out
 /// text to write ~2 cells — the writes were dropped by the exact-set clamp in
-/// ``Rasterizer/write(_:width:style:hyperlink:atX:y:cells:clip:blendMode:dirtyRows:presentationRecorder:presentationEffects:)``
+/// ``Rasterizer/write(_:width:style:hyperlink:atX:y:cells:clip:blendMode:dirtyRows:paintLayerRecorder:paintEffects:)``
 /// only *after* the compute had already happened.
 ///
 /// Spans keep both answers: O(log k) for a span test (binary search over k

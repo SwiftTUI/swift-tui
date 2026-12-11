@@ -274,7 +274,7 @@ struct StyleRouteContractTests {
         availableWidth: 40,
         isOverflowMenuExpanded: false
       ),
-      presentation: TabViewStylePresentation(
+      resolvedStyle: ResolvedTabViewStyle(
         stripHeight: 1,
         visibleOptionIndices: [0, 1],
         overflowMenu: nil
@@ -349,11 +349,11 @@ private func contractTabView(
   }
 }
 
-private struct FlatStripPresentation {
+private struct FlatStripResolvedStyle {
   @MainActor
-  static func presentation(
+  static func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -369,10 +369,10 @@ private struct DoubleRouteConsumerTabViewStyle: TabViewStyle {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    FlatStripPresentation.presentation(for: configuration)
+  ) -> ResolvedTabViewStyle {
+    FlatStripResolvedStyle.resolveStyle(for: configuration)
   }
 
   @MainActor
@@ -403,10 +403,10 @@ private struct RouteOncePerItemTabViewStyle: TabViewStyle {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    FlatStripPresentation.presentation(for: configuration)
+  ) -> ResolvedTabViewStyle {
+    FlatStripResolvedStyle.resolveStyle(for: configuration)
   }
 
   @MainActor
@@ -434,10 +434,10 @@ private struct AlternativesConsumerTabViewStyle: TabViewStyle {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    FlatStripPresentation.presentation(for: configuration)
+  ) -> ResolvedTabViewStyle {
+    FlatStripResolvedStyle.resolveStyle(for: configuration)
   }
 
   @MainActor
@@ -474,10 +474,10 @@ private struct DuplicateAroundAlternativesTabViewStyle: TabViewStyle {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    FlatStripPresentation.presentation(for: configuration)
+  ) -> ResolvedTabViewStyle {
+    FlatStripResolvedStyle.resolveStyle(for: configuration)
   }
 
   @MainActor
@@ -509,10 +509,10 @@ private struct RoutelessConsumerTabViewStyle: TabViewStyle {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    FlatStripPresentation.presentation(for: configuration)
+  ) -> ResolvedTabViewStyle {
+    FlatStripResolvedStyle.resolveStyle(for: configuration)
   }
 
   @MainActor

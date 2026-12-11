@@ -5,7 +5,7 @@ import Testing
 @_spi(Runners) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Strip-presentation state writes: a Tab/arrow key dispatched to a focused
+/// Strip-focus state writes: a Tab/arrow key dispatched to a focused
 /// `TabView` writes `storedFocusedTabIndex`, whose reader is the TabView body
 /// itself — so reader attribution invalidates the near-root container identity
 /// and conflict-denies the whole cone, recomputing the content subtree and
@@ -19,7 +19,7 @@ import Testing
 /// the liveness check and keeps today's reader-attributed broad invalidation.
 @MainActor
 @Suite(.serialized)
-struct TabStripPresentationWriteNarrowingTests {
+struct TabStripFocusWriteNarrowingTests {
   @Test("an arrow keypress in the strip spares the tab content subtree")
   func stripArrowKeypressSparesContent() throws {
     let harness = try StripWriteHarness(
@@ -48,7 +48,7 @@ struct TabStripPresentationWriteNarrowingTests {
       """
       the tab content probe re-evaluated \
       \(harness.contentCounter.count - evaluationsBefore) time(s) during an \
-      arrow-key strip focus move; the certified strip-presentation write \
+      arrow-key strip focus move; the certified strip-focus write \
       should have spared it
       """
     )
@@ -65,14 +65,14 @@ struct TabStripPresentationWriteNarrowingTests {
 
     // Space commits the focused tab through the selection binding. That is a
     // genuine data write (the content payload changes), so the content MUST
-    // recompute — the narrowing only covers the presentation slot, never the
+    // recompute — the narrowing only covers the strip-focus slot, never the
     // selection axis.
     try harness.press(KeyPress(.space))
     let frameAfterCommit = try #require(harness.lastFrame)
     #expect(frameAfterCommit.contains("second tab content"))
   }
 
-  @Test("a custom style without route stamps keeps strip presentation fresh")
+  @Test("a custom style without route stamps keeps the strip fresh")
   func customStyleWithoutRouteStampsKeepsStripFresh() throws {
     let harness = try StripWriteHarness(
       rootLabel: "StripWriteFallbackRoot"
@@ -93,7 +93,7 @@ struct TabStripPresentationWriteNarrowingTests {
       frameAfter.contains(">Two"),
       """
       the custom style's focused-item marker did not move after an arrow \
-      keypress; a certified strip-presentation write must fall back to broad \
+      keypress; a certified strip-focus write must fall back to broad \
       invalidation when its identities have no live nodes
       """
     )
@@ -158,9 +158,9 @@ private struct MarkerTabViewStyle: TabViewStyle, Equatable {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -256,7 +256,7 @@ private final class StripWriteHarness<Root: View> {
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-up frames, then render once more from the
-    // root so the steady-state frame includes the adopted focus presentation
+    // root so the steady-state frame includes the adopted focus indicator
     // (the assertions below compare focused-item markers).
     try settle()
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])

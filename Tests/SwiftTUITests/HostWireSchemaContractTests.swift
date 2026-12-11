@@ -22,8 +22,8 @@ struct HostWireSchemaContractTests {
       ),
       ("HostWireEncodingState", HostWireEncodingState(deltaEnabled: true)),
       (
-        "AccessibilityFocusPresentation",
-        AccessibilityFocusPresentation(generation: 1, target: "node")
+        "AccessibilityFocusRequest",
+        AccessibilityFocusRequest(generation: 1, target: "node")
       ),
       (
         "AccessibilityActionResponse",
@@ -77,7 +77,7 @@ struct HostWireSchemaContractTests {
           contentBounds: CellRect(origin: .zero, size: CellSize(width: 1, height: 2))
         )
       ),
-      ("FocusPresentation", FocusPresentation.none),
+      ("FocusIndicator", FocusIndicator.none),
       ("PresentationDamage", PresentationDamage()),
       ("PresentationDamage.TextRow", PresentationDamage.TextRow(row: 0)),
     ]
@@ -115,7 +115,7 @@ struct HostWireSchemaContractTests {
       "scrollRegions": ("HostWireFrameModel", "scrollRegions"),
       "dragRegions": ("HostWireFrameModel", "dragRegions"),
       "paragraphs": ("HostWireFrameModel", "paragraphs"),
-      "focusIndicator": ("HostWireFrameModel", "focusPresentation"),
+      "focusIndicator": ("HostWireFrameModel", "focusIndicator"),
       "terminalStyle": ("HostWireFrameModel", "terminalStyle"),
     ]
     let emittedKeys = HostWireSchema.WebWire.fullFrameKeys
@@ -132,7 +132,7 @@ struct HostWireSchemaContractTests {
     }
     // These nested records are emitted independently of the top-level model.
     let nestedSources: [String: Set<String>] = [
-      "AccessibilityFocusPresentation": ["generation", "actionTarget"],
+      "AccessibilityFocusRequest": ["generation", "actionTarget"],
       "AccessibilityActionResponse": ["requestID", "actionTarget", "result"],
       "TerminalRenderStyle": ["appearance"],
       "TerminalAppearance": HostWireSchema.WebWire.terminalStyleKeys,

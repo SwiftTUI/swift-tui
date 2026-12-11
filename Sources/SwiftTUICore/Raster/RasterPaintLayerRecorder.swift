@@ -1,5 +1,5 @@
-final class RasterPresentationLayerRecorder {
-  private(set) var layers: [RasterPresentationLayer]
+final class RasterPaintLayerRecorder {
+  private(set) var layers: [RasterPaintLayer]
   private var nextOrder: Int
   /// Layers carried over from a previous surface by incremental rasterization.
   /// New fragments never merge into these: a retained layer's bounds describe a
@@ -15,7 +15,7 @@ final class RasterPresentationLayerRecorder {
   var backdropImages: RasterBackdropImages?
   let attributeMemo = RasterAttributeMemo()
 
-  init(layers: [RasterPresentationLayer] = []) {
+  init(layers: [RasterPaintLayer] = []) {
     self.layers = layers
     self.nextOrder = (layers.map(\.order).max() ?? -1) + 1
     self.retainedPrefixCount = layers.count
@@ -30,8 +30,8 @@ final class RasterPresentationLayerRecorder {
   }
 
   /// A recorder that keeps no layers and only lends its attribute scratch.
-  static func scratchOnly() -> RasterPresentationLayerRecorder {
-    RasterPresentationLayerRecorder(recordsLayers: false)
+  static func scratchOnly() -> RasterPaintLayerRecorder {
+    RasterPaintLayerRecorder(recordsLayers: false)
   }
 
   func appendCellFragment(
@@ -89,7 +89,7 @@ final class RasterPresentationLayerRecorder {
     // allocated a heap array per painted glyph — ~1 per cell on a fresh raster —
     // for data nothing reads.
     layers.append(
-      RasterPresentationLayer(
+      RasterPaintLayer(
         order: consumeOrder(),
         bounds: bounds,
         content: .cells(
@@ -111,7 +111,7 @@ final class RasterPresentationLayerRecorder {
     }
 
     layers.append(
-      RasterPresentationLayer(
+      RasterPaintLayer(
         order: consumeOrder(),
         bounds: attachment.visibleBounds,
         content: .image(attachment),

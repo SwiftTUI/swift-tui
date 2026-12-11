@@ -4,7 +4,7 @@ public import SwiftTUICore
 ///
 /// A link style receives only render state: there is no captured content slot,
 /// because the link's own label stays with the primitive and the style answers
-/// with a ``LinkStylePresentation`` instead of a body.
+/// with a ``ResolvedLinkStyle`` instead of a body.
 public struct LinkStyleConfiguration: Sendable {
   /// Whether the link is interpolated into surrounding ``Text`` rather than
   /// standing on its own.
@@ -68,9 +68,9 @@ public enum LinkUnderlineStyle: Sendable, Equatable {
 ///
 /// Every field is a delta over the inherited text style: leave a field at its
 /// inheriting default and the containing text's value survives. The primitive
-/// merges the result into the link's runs, so a presentation changes appearance
+/// merges the result into the link's runs, so a resolved style changes appearance
 /// only, never the destination, the action, or the semantics.
-public struct LinkStylePresentation: Sendable, Equatable {
+public struct ResolvedLinkStyle: Sendable, Equatable {
   /// The link's text color, or `nil` to inherit the containing text's
   /// foreground.
   public var foregroundStyle: AnyShapeStyle?
@@ -87,11 +87,11 @@ public struct LinkStylePresentation: Sendable, Equatable {
   ///
   /// The value must be finite and between zero and one. An out-of-range opacity
   /// falls back to the automatic opacity for the same control state, preserving
-  /// disabled dimming, and the render is reported as a partially invalid presentation
-  /// (`style.invalidPresentation`).
+  /// disabled dimming, and the render is reported as a partially invalid resolved style
+  /// (`style.invalidResolution`).
   public var opacity: Double?
 
-  /// Creates a presentation from the fields that differ from the containing
+  /// Creates a resolved style from the fields that differ from the containing
   /// text.
   ///
   /// Every parameter defaults to its inheriting value: no foreground, no
@@ -112,9 +112,9 @@ public struct LinkStylePresentation: Sendable, Equatable {
 
 /// Styles link runs without changing their destination, action, or semantics.
 ///
-/// A link style is a presentation-value style, not a body-producing one: it
-/// answers ``LinkStyle/resolvePresentation(for:)`` with a
-/// ``LinkStylePresentation`` that the primitive merges into the link's text
+/// A link style is a value style, not a body-producing one: it
+/// answers ``LinkStyle/resolveStyle(for:)`` with a
+/// ``ResolvedLinkStyle`` that the primitive merges into the link's text
 /// runs. The focus stop, the activation route, the destination, and the
 /// accessibility semantics stay with the primitive.
 ///
@@ -129,10 +129,10 @@ public struct LinkStylePresentation: Sendable, Equatable {
 ///
 /// ```swift
 /// struct BracketLinkStyle: LinkStyle {
-///   func resolvePresentation(for configuration: LinkStyleConfiguration)
-///     -> LinkStylePresentation
+///   func resolveStyle(for configuration: LinkStyleConfiguration)
+///     -> ResolvedLinkStyle
 ///   {
-///     LinkStylePresentation(
+///     ResolvedLinkStyle(
 ///       foregroundStyle: AnyShapeStyle(.warning),
 ///       emphasis: .bold,
 ///       underline: .hidden,
@@ -156,7 +156,7 @@ public protocol LinkStyle: Sendable {
   /// - Parameter configuration: The link's render state for this pass.
   /// - Returns: The appearance merged into the link's runs.
   @MainActor
-  func resolvePresentation(for configuration: LinkStyleConfiguration) -> LinkStylePresentation
+  func resolveStyle(for configuration: LinkStyleConfiguration) -> ResolvedLinkStyle
 }
 
 extension LinkStyle {
@@ -168,14 +168,14 @@ extension LinkStyle {
 private protocol AnyLinkStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
   @MainActor
-  func presentation(for configuration: LinkStyleConfiguration) -> LinkStylePresentation
+  func resolveStyle(for configuration: LinkStyleConfiguration) -> ResolvedLinkStyle
 }
 
 extension ConcreteStyleBox: AnyLinkStyleBox where S: LinkStyle {
   var snapshotLabel: String { style.snapshotLabel }
   @MainActor
-  func presentation(for configuration: LinkStyleConfiguration) -> LinkStylePresentation {
-    style.resolvePresentation(for: configuration)
+  func resolveStyle(for configuration: LinkStyleConfiguration) -> ResolvedLinkStyle {
+    style.resolveStyle(for: configuration)
   }
 }
 
@@ -209,8 +209,8 @@ public struct AnyLinkStyle: Sendable, CustomStringConvertible, CustomDebugString
   public static var plain: Self { Self(PlainLinkStyle()) }
 
   @MainActor
-  package func presentation(for configuration: LinkStyleConfiguration) -> LinkStylePresentation {
-    box.presentation(for: configuration)
+  package func resolveStyle(for configuration: LinkStyleConfiguration) -> ResolvedLinkStyle {
+    box.resolveStyle(for: configuration)
   }
 }
 
@@ -233,15 +233,15 @@ public struct AutomaticLinkStyle: LinkStyle {
   public init() {}
   /// The label reported in snapshots and diagnostics.
   public var snapshotLabel: String { "LinkStyle.automatic" }
-  /// Resolves the theme link chrome into a presentation: link foreground, solid
+  /// Resolves the theme link chrome into a resolved style: link foreground, solid
   /// underline, a background only while focused or pressed, and the chrome's
   /// dimming opacity.
   ///
   /// - Parameter configuration: The link's render state for this pass.
   /// - Returns: The theme-derived link appearance.
   @MainActor
-  public func resolvePresentation(for configuration: LinkStyleConfiguration)
-    -> LinkStylePresentation
+  public func resolveStyle(for configuration: LinkStyleConfiguration)
+    -> ResolvedLinkStyle
   {
     let chrome = resolvedLinkButtonChrome(
       styleEnvironment: configuration.styleEnvironment, isEnabled: configuration.isEnabled,
@@ -257,7 +257,7 @@ public struct AutomaticLinkStyle: LinkStyle {
 
 /// Uses semantic link color and a solid underline.
 ///
-/// It takes the ``AutomaticLinkStyle`` presentation and forces the foreground to
+/// It takes the result of ``AutomaticLinkStyle`` and forces the foreground to
 /// the theme's link color. For an enabled link that is the color automatic
 /// already resolved, so the two are indistinguishable; the difference shows on a
 /// disabled link, which keeps the link color under the dimming opacity instead
@@ -267,18 +267,18 @@ public struct UnderlinedLinkStyle: LinkStyle {
   public init() {}
   /// The label reported in snapshots and diagnostics.
   public var snapshotLabel: String { "LinkStyle.underlined" }
-  /// Resolves the automatic presentation and replaces its foreground with the
+  /// Resolves the automatic style and replaces its foreground with the
   /// theme's link color, keeping the underline, background, and opacity.
   ///
   /// - Parameter configuration: The link's render state for this pass.
   /// - Returns: The link-colored, underlined appearance.
   @MainActor
-  public func resolvePresentation(for configuration: LinkStyleConfiguration)
-    -> LinkStylePresentation
+  public func resolveStyle(for configuration: LinkStyleConfiguration)
+    -> ResolvedLinkStyle
   {
-    var presentation = AutomaticLinkStyle().resolvePresentation(for: configuration)
-    presentation.foregroundStyle = .semantic(.link)
-    return presentation
+    var resolvedStyle = AutomaticLinkStyle().resolveStyle(for: configuration)
+    resolvedStyle.foregroundStyle = .semantic(.link)
+    return resolvedStyle
   }
 }
 
@@ -290,16 +290,16 @@ public struct PlainLinkStyle: LinkStyle {
   public init() {}
   /// The label reported in snapshots and diagnostics.
   public var snapshotLabel: String { "LinkStyle.plain" }
-  /// Resolves a presentation with no foreground of its own and a hidden
+  /// Returns a resolved style with no foreground of its own and a hidden
   /// underline, carrying over the automatic background and opacity.
   ///
   /// - Parameter configuration: The link's render state for this pass.
   /// - Returns: The inheriting, underline-free appearance.
   @MainActor
-  public func resolvePresentation(for configuration: LinkStyleConfiguration)
-    -> LinkStylePresentation
+  public func resolveStyle(for configuration: LinkStyleConfiguration)
+    -> ResolvedLinkStyle
   {
-    let automatic = AutomaticLinkStyle().resolvePresentation(for: configuration)
+    let automatic = AutomaticLinkStyle().resolveStyle(for: configuration)
     return .init(
       backgroundStyle: automatic.backgroundStyle, underline: .hidden,
       opacity: automatic.opacity)

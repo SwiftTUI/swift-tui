@@ -57,7 +57,7 @@ public protocol PickerStyle: Sendable {
   var snapshotLabel: String { get }
 
   /// The assistive selection pattern. Custom styles default to a list.
-  var accessibilityPresentation: AccessibilitySelectionPresentation { get }
+  var accessibilitySelectionPattern: AccessibilitySelectionPattern { get }
 
   /// Maps a key event to a step in the picker's selection.
   ///
@@ -121,7 +121,7 @@ extension PickerStyle where Self: AnyObject {
 }
 
 extension PickerStyle {
-  public var accessibilityPresentation: AccessibilitySelectionPresentation { .list }
+  public var accessibilitySelectionPattern: AccessibilitySelectionPattern { .list }
 
   /// The reflected name of the conforming type, used when a style does not
   /// supply a label of its own.
@@ -400,7 +400,7 @@ public struct PickerStyleConfiguration: Sendable {
 /// call site write `.segmented` where an `AnyPickerStyle` is expected.
 public struct AnyPickerStyle: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
   package let snapshotLabel: String
-  package let accessibilityPresentation: AccessibilitySelectionPresentation
+  package let accessibilitySelectionPattern: AccessibilitySelectionPattern
   private let box: any AnyPickerStyleBox
 
   /// Wraps a concrete picker style for storage in the environment.
@@ -413,7 +413,7 @@ public struct AnyPickerStyle: Sendable, CustomStringConvertible, CustomDebugStri
     _ style: S
   ) {
     snapshotLabel = style.snapshotLabel
-    accessibilityPresentation = style.accessibilityPresentation
+    accessibilitySelectionPattern = style.accessibilitySelectionPattern
     box = ConcreteStyleBox(style: style)
   }
 
@@ -601,7 +601,7 @@ public struct InlinePickerStyle: Sendable, PickerStyle {
 /// background. The container's border is stroked heavy while the focus effect is
 /// active.
 public struct SegmentedPickerStyle: Sendable, PickerStyle {
-  public var accessibilityPresentation: AccessibilitySelectionPresentation { .segmented }
+  public var accessibilitySelectionPattern: AccessibilitySelectionPattern { .segmented }
 
   /// Creates the style.
   public init() {}
@@ -651,7 +651,7 @@ public struct SegmentedPickerStyle: Sendable, PickerStyle {
 /// is active. The container's border is stroked heavy while the focus effect is
 /// active.
 public struct RadioGroupPickerStyle: Sendable, PickerStyle {
-  public var accessibilityPresentation: AccessibilitySelectionPresentation { .radioGroup }
+  public var accessibilitySelectionPattern: AccessibilitySelectionPattern { .radioGroup }
 
   /// Creates the style.
   public init() {}
@@ -708,7 +708,7 @@ public struct RadioGroupPickerStyle: Sendable, PickerStyle {
 /// ``wantsTriggerPointerRoute``, which is what installs the primitive's
 /// expansion actions and makes the trigger clickable.
 public struct MenuPickerStyle: Sendable, PickerStyle {
-  public var accessibilityPresentation: AccessibilitySelectionPresentation { .menu }
+  public var accessibilitySelectionPattern: AccessibilitySelectionPattern { .menu }
 
   /// Creates the style.
   public init() {}

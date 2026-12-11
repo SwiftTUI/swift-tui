@@ -219,13 +219,13 @@ struct AdversarialSetAReaderReviewTests {
     picker.control = .init(
       actions: [.setValue], value: .text("token-17"),
       selection: .init(
-        presentation: .menu, options: [.init(id: "token-17", label: "Azure", isEnabled: true)]))
+        pattern: .menu, options: [.init(id: "token-17", label: "Azure", isEnabled: true)]))
     _ = reader.update(frame(1, [picker]))
     #expect(reader.read().contains("Azure"))
     picker.control = .init(
       actions: [.setValue], value: .text("token-17"),
       selection: .init(
-        presentation: .menu, options: [.init(id: "token-17", label: "Cobalt", isEnabled: true)]))
+        pattern: .menu, options: [.init(id: "token-17", label: "Cobalt", isEnabled: true)]))
     _ = reader.update(frame(2, [picker]))
     let text = reader.read()
     #expect(text.contains("Cobalt") && !text.contains("Azure") && !text.contains("token-17"))

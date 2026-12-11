@@ -4,15 +4,15 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Tab-view presentations pass through the shared misuse channel: an invalid
-/// value reports one `style.invalidPresentation` issue and the automatic
-/// presentation drives that resolve, while the style's body still renders.
+/// Resolved tab view styles pass through the shared misuse channel: an invalid
+/// value reports one `style.invalidResolution` issue and the automatic
+/// style drives that resolve, while the style's body still renders.
 @MainActor
 @Suite(.serialized)
 struct TabViewStyleValidationTests {
   private struct InsetOverflowStyle: TabViewStyle {
     var inset: Int
-    func presentation(for configuration: TabViewStyleConfiguration) -> TabViewStylePresentation {
+    func resolveStyle(for configuration: TabViewStyleConfiguration) -> ResolvedTabViewStyle {
       .init(
         stripHeight: 3, visibleOptionIndices: [0],
         overflowMenu: .init(
@@ -44,18 +44,18 @@ struct TabViewStyleValidationTests {
     #expect(styleIssues(in: inset).isEmpty)
   }
 
-  /// Resolves a fixed presentation and renders it through the automatic
+  /// Resolves to a fixed value and renders it through the automatic
   /// body, so a fallback is visible as the automatic strip.
-  private struct FixedPresentationTabViewStyle: TabViewStyle {
+  private struct FixedResolutionTabViewStyle: TabViewStyle {
     let label: String
-    let fixed: TabViewStylePresentation
+    let fixed: ResolvedTabViewStyle
 
     var snapshotLabel: String { label }
 
     @MainActor
-    func presentation(
+    func resolveStyle(
       for _: TabViewStyleConfiguration
-    ) -> TabViewStylePresentation {
+    ) -> ResolvedTabViewStyle {
       fixed
     }
 
@@ -88,12 +88,12 @@ struct TabViewStyleValidationTests {
   }
 
   private func styleIssues(in artifacts: RenderSnapshot) -> [RuntimeIssue] {
-    artifacts.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidPresentation }
+    artifacts.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidResolution }
   }
 
   @Test("an out-of-range visible index renders the automatic strip and reports one issue")
   func outOfRangeVisibleIndexFallsBack() throws {
-    let style = FixedPresentationTabViewStyle(
+    let style = FixedResolutionTabViewStyle(
       label: "OutOfRangeTabs",
       fixed: .init(stripHeight: 2, visibleOptionIndices: [0, 7], overflowMenu: nil)
     )
@@ -114,7 +114,7 @@ struct TabViewStyleValidationTests {
 
   @Test("a negative strip height renders the automatic strip and reports one issue")
   func negativeStripHeightFallsBack() throws {
-    let style = FixedPresentationTabViewStyle(
+    let style = FixedResolutionTabViewStyle(
       label: "NegativeStripTabs",
       fixed: .init(stripHeight: -1, visibleOptionIndices: [0, 1], overflowMenu: nil)
     )
@@ -127,9 +127,9 @@ struct TabViewStyleValidationTests {
     #expect(issue.message.contains("stripHeight"))
   }
 
-  @Test("a valid custom presentation is honored without an issue")
-  func validCustomPresentationIsHonored() {
-    let style = FixedPresentationTabViewStyle(
+  @Test("a valid custom style is honored without an issue")
+  func validCustomStyleIsHonored() {
+    let style = FixedResolutionTabViewStyle(
       label: "SecondOnlyTabs",
       fixed: .init(stripHeight: 2, visibleOptionIndices: [1], overflowMenu: nil)
     )
@@ -142,12 +142,12 @@ struct TabViewStyleValidationTests {
 
   @Test("validation names each rule the value breaks")
   func validationProblemsCoverEachRule() {
-    func overflow(_ indices: [Int]) -> TabViewOverflowMenuPresentation {
+    func overflow(_ indices: [Int]) -> ResolvedTabViewOverflowMenu {
       .init(
         triggerLeadingWidth: 0, overflowIndices: indices, isExpanded: false,
         selectedOverflowIndex: nil, focusedOverflowIndex: nil, triggerLabel: "…")
     }
-    let valid = TabViewStylePresentation(
+    let valid = ResolvedTabViewStyle(
       stripHeight: 3, visibleOptionIndices: [0, 1], overflowMenu: overflow([2, 3]))
     #expect(valid.validationProblems(optionCount: 4).isEmpty)
     for inset in [-1, Int.max] {
@@ -158,13 +158,13 @@ struct TabViewStyleValidationTests {
           .contains { $0.contains("borderInset") })
     }
     #expect(valid.validationProblems(optionCount: 3).count == 1)
-    let repeated = TabViewStylePresentation(
+    let repeated = ResolvedTabViewStyle(
       stripHeight: 0, visibleOptionIndices: [1, 1], overflowMenu: nil)
     #expect(repeated.validationProblems(optionCount: 2).count == 1)
-    let negative = TabViewStylePresentation(
+    let negative = ResolvedTabViewStyle(
       stripHeight: -1, visibleOptionIndices: [-1], overflowMenu: nil)
     #expect(negative.validationProblems(optionCount: 2).count == 2)
-    let overlapping = TabViewStylePresentation(
+    let overlapping = ResolvedTabViewStyle(
       stripHeight: 1, visibleOptionIndices: [0, 1], overflowMenu: overflow([1, 1, 5]))
     #expect(overlapping.validationProblems(optionCount: 3).count == 3)
   }

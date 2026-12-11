@@ -378,7 +378,7 @@ extension RunLoop {
   /// Shared post-acquisition per-frame body. Both `renderPendingFramesSync` and
   /// `renderPendingFramesAsync` delegate to this once their (differing)
   /// artifact-acquisition strategy has produced a converged frame. Both drivers perform the same lifecycle
-  /// carry-forward merge, accessibility announcements, focus presentation,
+  /// carry-forward merge, accessibility announcements, the focus indicator,
   /// frame presentation, preference-observation reconciliation,
   /// animation-deadline rescheduling, observation pruning, and the full
   /// `FrameDiagnosticRecord` construction.
@@ -409,7 +409,7 @@ extension RunLoop {
     accessibilityFocusCoordinator.present(in: &artifacts.semanticSnapshot)
     routingSemanticSnapshot = artifacts.semanticSnapshot
 
-    let focusPresentation = artifacts.semanticSnapshot.focusPresentation(
+    let focusIndicator = artifacts.semanticSnapshot.focusIndicator(
       for: focusTracker.currentFocusIdentity
     )
     let scrollTranslation = scrollTranslation(
@@ -456,7 +456,7 @@ extension RunLoop {
       fireDeferredAnimationCompletions()
       hotReloadSession?.finishCommittedReplay()
       acknowledgeHotReloadCommit()
-      updateFocusPresentation(focusPresentation)
+      updateFocusIndicator(focusIndicator)
       // Record the committed focus so the next frame's reuse-safety gate can
       // detect a focus move (see ``retainedReuseSuppressionScopeForFrame()``).
       previousFrameFocusIdentity = focusTracker.currentFocusIdentity
@@ -878,7 +878,7 @@ extension RunLoop {
       if convergence.scrollPositionChanged {
         renderer.forceRootEvaluation(reason: .focusSyncRerender)
       } else if convergence.focusedValuesChanged {
-        suppressionScope.formUnionFocusPresentationMembers(
+        suppressionScope.formUnionFocusIndicatorMembers(
           renderer.focusedValuesDependentIdentities()
         )
       }
@@ -896,7 +896,7 @@ extension RunLoop {
     let currentFocusIdentity = focusTracker.currentFocusIdentity
     if currentFocusIdentity != previousFrameFocusIdentity {
       let readers = renderer.runtimeFocusStateDependentIdentities()
-      scope.formUnionFocusPresentationMembers(readers)
+      scope.formUnionFocusIndicatorMembers(readers)
       if let previousFrameFocusIdentity {
         insertFocusMoveMember(previousFrameFocusIdentity, into: &scope)
       }
@@ -915,7 +915,7 @@ extension RunLoop {
       || pointerPressedIdentity != previousFramePointerPressedIdentity
     {
       let readers = renderer.runtimeFocusStateDependentIdentities()
-      scope.formUnionFocusPresentationMembers(readers)
+      scope.formUnionFocusIndicatorMembers(readers)
       for identity in Set(
         [
           previousFramePressedIdentity, pressedIdentity,
@@ -942,7 +942,7 @@ extension RunLoop {
   /// cone NOW, re-validated against the live registries exactly like the
   /// suppression-scope legs (`insertFocusMoveMember`): an endpoint whose root
   /// path carries a runtime-focus reader and that declared no
-  /// focus-presentation-inert slots. A departed endpoint fails the reader
+  /// focus-indicator-inert slots. A departed endpoint fails the reader
   /// check (its path has no live readers) and contributes nothing — where the
   /// event-time enqueue carried its unmappable identity into the pass and the
   /// reuse door's conservative nearest-live-ancestor remap conflict-denied
@@ -959,7 +959,7 @@ extension RunLoop {
     var identities = scheduledFrame.invalidatedIdentities
     var kept = 0
     for endpoint in filter.pendingMoveEndpointsSinceLastCommit {
-      if !renderer.hasFocusPresentationInertSlots(for: endpoint),
+      if !renderer.hasFocusIndicatorInertSlots(for: endpoint),
         renderer.hasRuntimeFocusReaderOnPath(to: endpoint)
       {
         identities.insert(endpoint)
@@ -992,7 +992,7 @@ extension RunLoop {
     into scope: inout RetainedReuseSuppressionScope
   ) {
     if renderer.hasRuntimeFocusReaderOnPath(to: identity) {
-      scope.insertFocusPresentationMember(identity)
+      scope.insertFocusIndicatorMember(identity)
     } else {
       scope.insertChromeOnlyFocusMember(identity)
       if ReuseDenialTrace.isEnabled {

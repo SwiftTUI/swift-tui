@@ -1682,7 +1682,7 @@
     {
       "kind": "library",
       "lines": 905,
-      "path": "Sources/SwiftTUICore/Styling/CollectionStylePresentationLayout.swift",
+      "path": "Sources/SwiftTUICore/Styling/ResolvedCollectionStyleLayout.swift",
       "sha256": "b46584299a40248ad55ae93e62e30e7dad1c1cab25afe8934ec167d41f41088d",
       "target": "SwiftTUICore"
     },

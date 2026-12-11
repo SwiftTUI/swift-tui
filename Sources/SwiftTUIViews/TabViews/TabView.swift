@@ -88,9 +88,9 @@ extension TabView {
   }
 
   /// What the environment's tab style decided for this frame.
-  private struct ResolvedStyle {
+  private struct StyleResolution {
     var configuration: TabViewStyleConfiguration
-    var presentation: TabViewStylePresentation
+    var resolvedStyle: ResolvedTabViewStyle
     /// The strip cursor, while the tab view holds focus.
     var focusedIndex: Int?
   }
@@ -115,20 +115,20 @@ extension TabView {
     let tabStyle = context.environmentValues.tabViewStyle
     let styleConfiguration = styleConfiguration(
       for: tabs, focusedIndex: focusedIndex, inputs: inputs, ownerNode: ownerNode, in: context)
-    let style = ResolvedStyle(
+    let style = StyleResolution(
       configuration: styleConfiguration,
-      presentation: tabStyle.validatedPresentation(
+      resolvedStyle: tabStyle.validatedResolvedStyle(
         for: styleConfiguration,
         identity: context.identity
       ),
       focusedIndex: focusedIndex
     )
-    resetDepartedOverflowMenu(for: style.presentation, ownerNode: ownerNode)
-    declareFocusPresentationSlots(
-      for: style.presentation, optionIndices: tabs.options.indices, in: context)
+    resetDepartedOverflowMenu(for: style.resolvedStyle, ownerNode: ownerNode)
+    declareFocusIndicatorSlots(
+      for: style.resolvedStyle, optionIndices: tabs.options.indices, in: context)
     if inputs.isEnabled {
       registerInteractions(
-        for: tabs, presentation: style.presentation,
+        for: tabs, resolvedStyle: style.resolvedStyle,
         accessibilityTargets: semanticTabs.map(\.identity), ownerNode: ownerNode, in: context)
     }
 
@@ -219,10 +219,10 @@ extension TabView {
   }
 
   private func resetDepartedOverflowMenu(
-    for presentation: TabViewStylePresentation,
+    for resolvedStyle: ResolvedTabViewStyle,
     ownerNode: SwiftTUICore.ViewNode?
   ) {
-    if presentation.overflowMenu == nil,
+    if resolvedStyle.overflowMenu == nil,
       TabSelectionState.storedTabOverflowMenuExpanded(in: ownerNode)
     {
       // The overflow surface departed (the options now fit, or were
@@ -236,7 +236,7 @@ extension TabView {
 
   private func registerInteractions(
     for tabs: ResolvedTabs,
-    presentation: TabViewStylePresentation,
+    resolvedStyle: ResolvedTabViewStyle,
     accessibilityTargets: [Identity],
     ownerNode: SwiftTUICore.ViewNode?,
     in context: ResolveContext
@@ -249,7 +249,7 @@ extension TabView {
       // every deferred payload's authored State seeds through retained chrome.
       orderedTags: tabs.options.map(\.tag),
       selectedIndex: tabs.selectedIndex,
-      presentation: presentation
+      resolvedStyle: resolvedStyle
     )
     let intake = HandlerDescriptorIntake(
       context: context,
@@ -265,7 +265,7 @@ extension TabView {
   /// the selected option's deferred content.
   private func bodyConfiguration(
     for tabs: ResolvedTabs,
-    style: ResolvedStyle,
+    style: StyleResolution,
     showsFocus: Bool,
     ownerNode: SwiftTUICore.ViewNode?,
     in context: ResolveContext
@@ -284,7 +284,7 @@ extension TabView {
         controlIdentity: context.identity
       )
     }
-    let overflowTrigger = style.presentation.overflowMenu.map { overflow in
+    let overflowTrigger = style.resolvedStyle.overflowMenu.map { overflow in
       TabViewOverflowTriggerConfiguration(
         label: overflow.triggerLabel,
         isSelected: overflow.isTriggerSelected,
@@ -297,7 +297,7 @@ extension TabView {
     }
     return TabViewStyleBodyConfiguration(
       styleConfiguration: style.configuration,
-      presentation: style.presentation,
+      resolvedStyle: style.resolvedStyle,
       items: styleItems,
       overflowTrigger: overflowTrigger,
       content: .init(
@@ -379,7 +379,7 @@ extension TabView {
     }
   }
 
-  /// Declares the strip item routes as focus-presentation *value-verified*
+  /// Declares the strip item routes as focus-indicator *value-verified*
   /// slots.
   ///
   /// Their configurations carry every focus-derived input (`isFocused`), so
@@ -389,28 +389,28 @@ extension TabView {
   /// Mirrors the certified state-write cone
   /// (`stripFocusInvalidationIdentities`): visible items, the overflow
   /// trigger, and the expanded overflow items.
-  private func declareFocusPresentationSlots(
-    for presentation: TabViewStylePresentation,
+  private func declareFocusIndicatorSlots(
+    for resolvedStyle: ResolvedTabViewStyle,
     optionIndices: Range<Int>,
     in context: ResolveContext
   ) {
     guard let viewGraph = context.viewGraph else { return }
-    for index in presentation.visibleOptionIndices
+    for index in resolvedStyle.visibleOptionIndices
     where optionIndices.contains(index) {
-      viewGraph.declareFocusPresentationValueVerifiedSlot(
+      viewGraph.declareFocusIndicatorValueVerifiedSlot(
         tabItemIdentity(for: context.identity, index: index),
         forControl: context.identity
       )
     }
-    guard let overflow = presentation.overflowMenu else { return }
-    viewGraph.declareFocusPresentationValueVerifiedSlot(
+    guard let overflow = resolvedStyle.overflowMenu else { return }
+    viewGraph.declareFocusIndicatorValueVerifiedSlot(
       tabOverflowTriggerIdentity(for: context.identity),
       forControl: context.identity
     )
     guard overflow.isExpanded else { return }
     for index in overflow.overflowIndices
     where optionIndices.contains(index) {
-      viewGraph.declareFocusPresentationValueVerifiedSlot(
+      viewGraph.declareFocusIndicatorValueVerifiedSlot(
         tabOverflowItemIdentity(for: context.identity, index: index),
         forControl: context.identity
       )

@@ -208,8 +208,8 @@ public struct TextFieldStyleConfiguration: Sendable {
 
   /// The text the field shows for this pass, the prompt included.
   ///
-  /// It is resolved from a presentation that does not follow the caret, so for a
-  /// long value it can differ from the window ``fieldContent`` draws. Use it for
+  /// It is resolved without following the caret, so for a long value it can
+  /// differ from the window ``fieldContent`` draws. Use it for
   /// measurement or decoration, and place ``fieldContent`` for the text itself.
   public var displayText: String
   /// The editable field content, placed in the body to keep editing, the caret,

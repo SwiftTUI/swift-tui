@@ -130,7 +130,7 @@ struct TextInputCompositionTests {
     #expect(stale.composingRange == nil)
   }
 
-  // MARK: Presentation
+  // MARK: Display
 
   @Test("marked text is presented as composing runs only while focused")
   func presentsMarkedRuns() {
@@ -138,7 +138,7 @@ struct TextInputCompositionTests {
       text: "前nihao后", selection: .caret(at: TextOffset(6)),
       composingRange: TextRange(TextOffset(1)..<TextOffset(6)))
     func runs(focused: Bool) -> [TextInputDisplayRun] {
-      TextInputPresentation(
+      TextInputDisplay(
         value: value, traits: .singleLine, prompt: nil, isFocused: focused,
         cursorFollowsFocus: true, width: nil
       ).displayRuns
@@ -155,15 +155,15 @@ struct TextInputCompositionTests {
   }
 
   @Test("a secure field marks bullets, never the characters")
-  func securePresentationStaysMasked() {
+  func secureDisplayStaysMasked() {
     let value = TextInputValue(
       text: "abc", selection: .caret(at: TextOffset(3)),
       composingRange: TextRange(TextOffset(1)..<TextOffset(3)))
-    let presentation = TextInputPresentation(
+    let display = TextInputDisplay(
       value: value, traits: .secureField, prompt: nil, isFocused: true,
       cursorFollowsFocus: true, width: nil)
-    #expect(presentation.displayText == "•••")
-    #expect(presentation.displayRuns.filter(\.isComposing).map(\.text) == ["••"])
+    #expect(display.displayText == "•••")
+    #expect(display.displayRuns.filter(\.isComposing).map(\.text) == ["••"])
   }
 
   // MARK: Support

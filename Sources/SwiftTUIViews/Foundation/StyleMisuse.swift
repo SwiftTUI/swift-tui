@@ -3,11 +3,11 @@ import SwiftTUICore
 // The shared misuse rule for style-facing contracts: misuse never traps and is
 // never silent.
 //
-// A style can hand the framework an invalid presentation value — empty spinner
+// A style can hand the framework an invalid value — empty spinner
 // frames, a non-positive cadence, a multi-cell indicator glyph. The resolving
 // surface validates what it received; on any problem it emits one
-// `style.invalidPresentation` runtime issue and renders the family's automatic
-// presentation for that resolve. Nothing traps on a style-supplied value, and
+// `style.invalidResolution` runtime issue and renders the family's automatic
+// style for that resolve. Nothing traps on a style-supplied value, and
 // no invalid value reaches layout, where it could corrupt realized bounds.
 //
 // This is the channel only. Each family owns its validation predicate and its
@@ -17,12 +17,12 @@ import SwiftTUICore
 // reports both surface on the same frame.
 
 /// Constructs and routes the runtime issues shared by every style family's
-/// presentation validation.
+/// validation of a resolved style.
 enum StyleMisuse {
-  /// The one issue code every invalid-presentation emission uses. The family
+  /// The one issue code every invalid-resolution emission uses. The family
   /// and the offending style are named in the message, not the code, so
   /// issue-code filtering stays stable as families are added.
-  static let invalidPresentationCode = RuntimeIssue.Code.Style.invalidPresentation.rawValue
+  static let invalidResolutionCode = RuntimeIssue.Code.Style.invalidResolution.rawValue
 
   /// The issue code for a route wrapper installed more than once in one
   /// style-body resolve (see `StyleRouteView`).
@@ -45,23 +45,23 @@ enum StyleMisuse {
   /// menu without its portal or inline content).
   static let missingRequiredRouteCode = RuntimeIssue.Code.Style.missingRequiredRoute.rawValue
 
-  /// Returns `presentation` unchanged when `problems` is empty; otherwise
+  /// Returns `resolvedStyle` unchanged when `problems` is empty; otherwise
   /// reports one issue describing every problem and returns `fallback()` —
-  /// the family's automatic presentation — for this resolve.
-  static func validatedPresentation<Presentation>(
-    _ presentation: Presentation,
+  /// the family's automatic style — for this resolve.
+  static func validatedResolvedStyle<ResolvedStyle>(
+    _ resolvedStyle: ResolvedStyle,
     problems: [String],
     family: String,
     styleLabel: String,
     identity: Identity?,
     report: (RuntimeIssue) -> Void,
-    fallback: () -> Presentation
-  ) -> Presentation {
+    fallback: () -> ResolvedStyle
+  ) -> ResolvedStyle {
     guard !problems.isEmpty else {
-      return presentation
+      return resolvedStyle
     }
     report(
-      invalidPresentationIssue(
+      invalidResolutionIssue(
         family: family,
         styleLabel: styleLabel,
         problems: problems,
@@ -73,7 +73,7 @@ enum StyleMisuse {
 
   /// One warning naming what the style resolved, what the runtime rendered
   /// instead, and where to fix it.
-  static func invalidPresentationIssue(
+  static func invalidResolutionIssue(
     family: String,
     styleLabel: String,
     problems: [String],
@@ -81,22 +81,22 @@ enum StyleMisuse {
   ) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: invalidPresentationCode,
+      code: invalidResolutionCode,
       message:
-        "\(family) \(styleLabel) resolved an invalid presentation: "
+        "\(family) \(styleLabel) resolved an invalid style: "
         + problems.joined(separator: "; ")
-        + ". The automatic presentation was rendered for this resolve. "
-        + "Supply valid presentation values from the style.",
+        + ". The automatic style was rendered for this resolve. "
+        + "Supply valid values from the style.",
       identity: identity,
       source: family
     )
   }
 
-  /// One warning for a presentation whose invalid fields fell back
+  /// One warning for a resolved style whose invalid fields fell back
   /// individually while the valid fields were kept — the per-field form
   /// families use when a value carries independent fields (scroll glyphs,
   /// link opacity).
-  static func partiallyInvalidPresentationIssue(
+  static func partiallyInvalidResolutionIssue(
     family: String,
     styleLabel: String,
     problems: [String],
@@ -104,12 +104,12 @@ enum StyleMisuse {
   ) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: invalidPresentationCode,
+      code: invalidResolutionCode,
       message:
-        "\(family) \(styleLabel) resolved an invalid presentation: "
+        "\(family) \(styleLabel) resolved an invalid style: "
         + problems.joined(separator: "; ")
         + ". Invalid fields use their automatic values for this resolve. "
-        + "Supply valid presentation values from the style.",
+        + "Supply valid values from the style.",
       identity: identity,
       source: family
     )

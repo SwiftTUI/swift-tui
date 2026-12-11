@@ -313,7 +313,7 @@ private struct KeyboardParityTabStyle: TabViewStyle {
   var snapshotLabel: String { "KeyboardParityTabStyle" }
 
   @MainActor
-  func presentation(for configuration: TabViewStyleConfiguration) -> TabViewStylePresentation {
+  func resolveStyle(for configuration: TabViewStyleConfiguration) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1, visibleOptionIndices: Array(configuration.options.indices), overflowMenu: nil)
   }

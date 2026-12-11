@@ -35,7 +35,7 @@ private func promptPresentationSpec(
   alignment: Alignment,
   accessibilityRole: AccessibilityRole,
   defaultDismissTitle: String,
-  baseline: PromptSurfaceStylePresentation,
+  baseline: ResolvedPromptSurfaceStyle,
   reconcile:
     @escaping @MainActor @Sendable (
       PresentationCoordinatorRegistry, Identity, PromptPresentationItem
@@ -48,20 +48,20 @@ private func promptPresentationSpec(
       let style = context.environmentValues.promptStyle
       let inputs = PortalStyleResolveInputs(context)
       return PreparedPortalSurface { hasMessage, hasActions in
-        let presentation = inputs.resolvedPromptPresentation(
+        let resolvedStyle = inputs.resolvedPromptStyle(
           style: style, baseline: baseline, hasMessage: hasMessage, hasActions: hasActions)
         return PortalSurfacePresentation(
-          alignment: alignment, backdropOpacity: presentation.backdropOpacity,
+          alignment: alignment, backdropOpacity: resolvedStyle.backdropOpacity,
           hostInsets: .init(horizontal: 1, vertical: 1), accessibilityRole: accessibilityRole
         ) { item in
-          PromptActionPortalSurface(item: item, presentation: presentation)
+          PromptActionPortalSurface(item: item, resolvedStyle: resolvedStyle)
         }
       }
     }, reconcile: reconcile)
 }
 
 package func menuPromptPresentationSpec(
-  presentation: AnchoredSurfaceStylePresentation = .init()
+  resolvedStyle: ResolvedAnchoredSurfaceStyle = .init()
 ) -> PromptPresentationSpec {
   .init(
     token: .menu, defaultDismissTitle: "Close",
@@ -69,7 +69,7 @@ package func menuPromptPresentationSpec(
     prepareSurface: { _ in
       PreparedPortalSurface { _, _ in
         anchoredSurfacePresentation(
-          presentation, accessibilityRole: .group,
+          resolvedStyle, accessibilityRole: .group,
           hostInsets: .init(top: 0, leading: 1, bottom: 0, trailing: 0))
       }
     },
@@ -82,7 +82,7 @@ package func sheetPromptPresentationSpec(
   backdropOpacity: Double = 0,
   container: SheetSurfaceContainer = .standard
 ) -> PromptPresentationSpec {
-  let baseline = SheetSurfaceStylePresentation(
+  let baseline = ResolvedSheetSurfaceStyle(
     container: container, backdropOpacity: backdropOpacity,
     minimumWidth: container == .dropdown ? 0 : 20)
   return .init(
@@ -92,7 +92,7 @@ package func sheetPromptPresentationSpec(
       let style = context.environmentValues.sheetStyle
       let inputs = PortalStyleResolveInputs(context)
       return PreparedPortalSurface { _, _ in
-        sheetSurfacePresentation(inputs.resolvedSheetPresentation(style: style, baseline: baseline))
+        sheetSurfacePresentation(inputs.resolvedSheetStyle(style: style, baseline: baseline))
       }
     },
     reconcile: { registry, identity, item in
@@ -101,7 +101,7 @@ package func sheetPromptPresentationSpec(
 }
 
 /// Palette declarations keep their fixed dropdown surface until their own
-/// data-driven style supplies its presentation; SheetStyle does not govern them.
+/// data-driven style resolves one; SheetStyle does not govern them.
 package func palettePromptPresentationSpec() -> PromptPresentationSpec {
   .init(
     token: .sheet, defaultDismissTitle: "Close",
@@ -110,7 +110,7 @@ package func palettePromptPresentationSpec() -> PromptPresentationSpec {
       PreparedPortalSurface { _, _ in
         PortalSurfacePresentation(alignment: .topLeading, accessibilityRole: .sheet) { item in
           DropdownContentPortalSurface(
-            item: item, presentation: .init(container: .dropdown, minimumWidth: 0))
+            item: item, resolvedStyle: .init(container: .dropdown, minimumWidth: 0))
         }
       }
     },
@@ -120,20 +120,20 @@ package func palettePromptPresentationSpec() -> PromptPresentationSpec {
 }
 
 @MainActor
-private func sheetSurfacePresentation(_ presentation: SheetSurfaceStylePresentation)
+private func sheetSurfacePresentation(_ resolvedStyle: ResolvedSheetSurfaceStyle)
   -> PortalSurfacePresentation
 {
-  switch presentation.container {
+  switch resolvedStyle.container {
   case .standard:
     PortalSurfacePresentation(
-      alignment: .center, backdropOpacity: presentation.backdropOpacity,
+      alignment: .center, backdropOpacity: resolvedStyle.backdropOpacity,
       hostInsets: .init(horizontal: 1, vertical: 1), accessibilityRole: .sheet
-    ) { item in StandardContentPortalSurface(item: item, presentation: presentation) }
+    ) { item in StandardContentPortalSurface(item: item, resolvedStyle: resolvedStyle) }
   case .dropdown:
     PortalSurfacePresentation(
-      alignment: .topLeading, backdropOpacity: presentation.backdropOpacity,
+      alignment: .topLeading, backdropOpacity: resolvedStyle.backdropOpacity,
       accessibilityRole: .sheet
-    ) { item in DropdownContentPortalSurface(item: item, presentation: presentation) }
+    ) { item in DropdownContentPortalSurface(item: item, resolvedStyle: resolvedStyle) }
   }
 }
 
@@ -145,11 +145,11 @@ package func fullScreenCoverPromptPresentationSpec() -> PromptPresentationSpec {
       let style = context.environmentValues.fullScreenCoverStyle
       let inputs = PortalStyleResolveInputs(context)
       return PreparedPortalSurface { _, _ in
-        let presentation = inputs.resolvedFullScreenCoverPresentation(
-          style: style, baseline: FullScreenSurfaceStylePresentation())
+        let resolvedStyle = inputs.resolvedFullScreenCoverStyle(
+          style: style, baseline: ResolvedFullScreenSurfaceStyle())
         return PortalSurfacePresentation(alignment: .topLeading, accessibilityRole: .sheet) {
           item in
-          FullScreenContentPortalSurface(item: item, presentation: presentation)
+          FullScreenContentPortalSurface(item: item, resolvedStyle: resolvedStyle)
         }
       }
     },
@@ -160,7 +160,7 @@ package func fullScreenCoverPromptPresentationSpec() -> PromptPresentationSpec {
 
 @MainActor
 package func anchoredSurfacePresentation(
-  _ presentation: AnchoredSurfaceStylePresentation,
+  _ resolvedStyle: ResolvedAnchoredSurfaceStyle,
   accessibilityRole: AccessibilityRole,
   createsFocusScope: Bool = true,
   hostInsets: EdgeInsets = .zero
@@ -172,7 +172,7 @@ package func anchoredSurfacePresentation(
     AnchoredContentPortalSurface(
       content: VStack(alignment: .leading, spacing: 0) {
         PortalAttachmentSequenceView(payloads: item.contentPayloads)
-      }, presentation: presentation, semanticMetadata: item.semanticMetadata)
+      }, resolvedStyle: resolvedStyle, semanticMetadata: item.semanticMetadata)
   }
 }
 

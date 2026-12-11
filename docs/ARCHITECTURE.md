@@ -402,8 +402,8 @@ modifiers remain in `Environment/StyleEnvironment.swift` and
 `Modifiers/StyleModifiers.swift`.
 All 28 erasers use `ConcreteStyleBox` for storage and reuse comparison.
 `Controls/PickerOption.swift` supplies the explicit text-and-tag metadata
-declaration. `Collections/CollectionStyleValidation.swift` validates List,
-Table, and Outline presentations before they reach layout and draw.
+declaration. `Collections/CollectionStyleValidation.swift` validates resolved
+list, table, and outline styles before they reach layout and draw.
 A control that registers many input handlers during resolve keeps them beside
 its view file: `Collections/ListInteractions.swift`,
 `Collections/TableInteractions.swift`, `Controls/PickerInteractions.swift` and
@@ -471,7 +471,7 @@ panning. `ScrollViewReader` evaluates its content during resolution after
 configuring the scope's proxy. Constructing a candidate that the graph reuses
 cannot publish an unconfigured proxy over the live one. Reserved tracks are outside the content clip; overlay indicators paint
 after content. `Controls/LinkStyles.swift` supplies rich-text appearance to
-`Link.swift`, which merges inherited text, style presentation, and label styling
+`Link.swift`, which merges inherited text, the resolved link style, and label styling
 before stamping link identity and destination. Existing link action and focus
 routing consume that same payload.
 Custom placement records the chosen viewport on its content child. Core
@@ -485,7 +485,7 @@ portal wrappers. `Menu.swift` owns activation and expansion on a dedicated child
 node, so replacing a compact menu with inline content retires its expansion.
 Captured menu content has a declaration-owned entity host, preserving state
 and running tasks across inline/floating style changes.
-`Presentation/AnchoredSurfaceStylePresentation.swift` supplies insets, bounds,
+`Presentation/ResolvedAnchoredSurfaceStyle.swift` supplies insets, bounds,
 and paints to the shared presentation host. A finite viewport uses one scroll
 content host and keeps short content intrinsic.
 
@@ -604,7 +604,7 @@ fixed surfaces: prompt actions, standard sheet content, dropdown content,
 full-screen content, or anchored content. A prepared typed resolver carries
 that selection into the coordinator host. No surface-kind or body-mode switch
 crosses the host boundary. Alert and confirmation share PromptStyle; cover and
-popover have independent presentation-value families. Boolean and item sheet
+popover have independent value-style families. Boolean and item sheet
 declarations both resolve SheetStyle. Coordinators retain focus, modal policy,
 stacking, Escape, action scopes, and committed dismissal observers.
 Painting and Escape share cross-family visible activation order, and the topmost
@@ -734,7 +734,7 @@ displacement while the layout reuse baseline stays unchanged.
 
 The same main-actor seam after layout enrolls numeric text and tint from realized
 collection rows in the animation ledger and reprojects the head's current
-samples onto eager rows. `PlacedNodeResolvedMetadata.presentationAnimationTransaction`
+samples onto eager rows. `PlacedNodeResolvedMetadata.realizedAnimationTransaction`
 carries text transitions' and tinted painting nodes' authored intent through
 sparse placed metadata storage. Layout reuse keeps destination values and geometry; the placed
 overlay snapshot owns each frame's text roll and tint sample. Eviction drops
@@ -1059,7 +1059,7 @@ not a general replay of every interleaved cell paint event. Terminal graphics
 preserve attachment order instead of sorting overlapping placements by identity.
 
 Authored paragraph boundaries originate in `SwiftTUIViews/Primitives/TextParagraph.swift`.
-`SwiftTUIGraph/Semantics/ParagraphRegion.swift` carries presentation-only bounds;
+`SwiftTUIGraph/Semantics/ParagraphRegion.swift` carries display-only bounds;
 the Core semantic extractor keeps them independent of accessibility visibility.
 The runtime captures host-requested paragraph spacing with geometry, and the
 shared wire encoder publishes clipped, unambiguous bounds without copying text.

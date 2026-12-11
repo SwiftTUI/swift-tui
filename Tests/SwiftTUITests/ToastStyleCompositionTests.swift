@@ -15,10 +15,10 @@ struct ToastStyleCompositionTests {
   private struct StackReportingToastStyle: ToastStyle {
     var snapshotLabel: String { "StackReportingToastStyle" }
 
-    func resolvePresentation(
+    func resolveStyle(
       for configuration: ToastStyleConfiguration
-    ) -> ToastStylePresentation {
-      ToastStylePresentation(
+    ) -> ResolvedToastStyle {
+      ResolvedToastStyle(
         icon: "\(configuration.stackIndex)of\(configuration.stackCount)",
         minWidth: 24,
         maxWidth: 48

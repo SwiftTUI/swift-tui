@@ -34,8 +34,7 @@ import SwiftTUIViews
   @_spi(Runners) public var runtimeIssueSink: RuntimeIssueSink?
   @_spi(Runners) public let runtimeConfiguration: RuntimeConfiguration
   @_spi(Runners) public let renderMode: RuntimeRenderMode?
-  @_spi(Runners) public let focusPresentationHandler:
-    (@MainActor @Sendable (FocusPresentation) -> Void)?
+  @_spi(Runners) public let focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)?
 
   @_spi(Runners) public init(
     presentationSurface: any PresentationSurfaceMetricsProvider,
@@ -48,7 +47,7 @@ import SwiftTUIViews
     progressProbe: RunLoopProgressProbe?,
     runtimeConfiguration: RuntimeConfiguration = .default,
     renderMode: RuntimeRenderMode?,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     self.presentationSurface = presentationSurface
     self.terminalInputReader = terminalInputReader
@@ -61,7 +60,7 @@ import SwiftTUIViews
     self.runtimeIssueSink = nil
     self.runtimeConfiguration = runtimeConfiguration
     self.renderMode = renderMode
-    self.focusPresentationHandler = focusPresentationHandler
+    self.focusIndicatorHandler = focusIndicatorHandler
   }
 
   @_spi(Runners) public convenience init(
@@ -74,7 +73,7 @@ import SwiftTUIViews
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
     runtimeConfiguration: RuntimeConfiguration = .default,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     self.init(
       presentationSurface: presentationSurface,
@@ -87,7 +86,7 @@ import SwiftTUIViews
       progressProbe: progressProbe,
       runtimeConfiguration: runtimeConfiguration,
       renderMode: nil,
-      focusPresentationHandler: focusPresentationHandler
+      focusIndicatorHandler: focusIndicatorHandler
     )
   }
 
@@ -101,7 +100,7 @@ import SwiftTUIViews
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
     renderMode: RuntimeRenderMode?,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     self.init(
       presentationSurface: presentationSurface,
@@ -114,7 +113,7 @@ import SwiftTUIViews
       progressProbe: nil,
       runtimeConfiguration: runtimeConfiguration,
       renderMode: renderMode,
-      focusPresentationHandler: focusPresentationHandler
+      focusIndicatorHandler: focusIndicatorHandler
     )
   }
 
@@ -127,7 +126,7 @@ import SwiftTUIViews
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     self.init(
       presentationSurface: presentationSurface,
@@ -140,7 +139,7 @@ import SwiftTUIViews
       progressProbe: nil,
       runtimeConfiguration: runtimeConfiguration,
       renderMode: nil,
-      focusPresentationHandler: focusPresentationHandler
+      focusIndicatorHandler: focusIndicatorHandler
     )
   }
 
@@ -155,7 +154,7 @@ import SwiftTUIViews
     progressProbe: RunLoopProgressProbe?,
     runtimeConfiguration: RuntimeConfiguration = .default,
     renderMode: RuntimeRenderMode?,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
     self.init(
@@ -169,7 +168,7 @@ import SwiftTUIViews
       progressProbe: progressProbe,
       runtimeConfiguration: runtimeConfiguration,
       renderMode: renderMode,
-      focusPresentationHandler: focusPresentationHandler
+      focusIndicatorHandler: focusIndicatorHandler
     )
   }
 
@@ -183,7 +182,7 @@ import SwiftTUIViews
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
     runtimeConfiguration: RuntimeConfiguration = .default,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
     self.init(
@@ -197,7 +196,7 @@ import SwiftTUIViews
       progressProbe: progressProbe,
       runtimeConfiguration: runtimeConfiguration,
       renderMode: nil,
-      focusPresentationHandler: focusPresentationHandler
+      focusIndicatorHandler: focusIndicatorHandler
     )
   }
 
@@ -211,7 +210,7 @@ import SwiftTUIViews
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
     renderMode: RuntimeRenderMode?,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
     self.init(
@@ -225,7 +224,7 @@ import SwiftTUIViews
       progressProbe: nil,
       runtimeConfiguration: runtimeConfiguration,
       renderMode: renderMode,
-      focusPresentationHandler: focusPresentationHandler
+      focusIndicatorHandler: focusIndicatorHandler
     )
   }
 
@@ -238,7 +237,7 @@ import SwiftTUIViews
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
     self.init(
@@ -252,7 +251,7 @@ import SwiftTUIViews
       progressProbe: nil,
       runtimeConfiguration: runtimeConfiguration,
       renderMode: nil,
-      focusPresentationHandler: focusPresentationHandler
+      focusIndicatorHandler: focusIndicatorHandler
     )
   }
 }
@@ -319,7 +318,7 @@ import SwiftTUIViews
       scheduler: resources.scheduler,
       stateContainer: stateContainer,
       focusTracker: focusTracker,
-      focusPresentationHandler: resources.focusPresentationHandler,
+      focusIndicatorHandler: resources.focusIndicatorHandler,
       environment: environmentSnapshot,
       environmentValues: environmentValues,
       runtimeConfiguration: resources.runtimeConfiguration,

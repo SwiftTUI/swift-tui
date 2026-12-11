@@ -213,8 +213,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = []
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = []
   ) {
     let glyphWidth = max(1, width)
     guard
@@ -224,7 +224,7 @@ extension Rasterizer {
       return
     }
     let overlay =
-      if let memo = presentationRecorder?.attributeMemo {
+      if let memo = paintLayerRecorder?.attributeMemo {
         memo.attributes(style: style, hyperlink: hyperlink)
       } else {
         RasterCellAttributes.make(style: style, hyperlink: hyperlink)
@@ -237,8 +237,8 @@ extension Rasterizer {
       y: y,
       cells: &cells,
       blendMode: blendMode,
-      presentationRecorder: presentationRecorder,
-      presentationEffects: presentationEffects
+      paintLayerRecorder: paintLayerRecorder,
+      paintEffects: paintEffects
     )
   }
 
@@ -255,8 +255,8 @@ extension Rasterizer {
     clip: CellRect?,
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = []
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = []
   ) {
     let glyphWidth = max(1, width)
     guard
@@ -273,8 +273,8 @@ extension Rasterizer {
       y: y,
       cells: &cells,
       blendMode: blendMode,
-      presentationRecorder: presentationRecorder,
-      presentationEffects: presentationEffects
+      paintLayerRecorder: paintLayerRecorder,
+      paintEffects: paintEffects
     )
   }
 
@@ -326,12 +326,12 @@ extension Rasterizer {
     y: Int,
     cells: inout [[RasterCell]],
     blendMode: BlendMode?,
-    presentationRecorder: RasterPresentationLayerRecorder?,
-    presentationEffects: [DrawEffect]
+    paintLayerRecorder: RasterPaintLayerRecorder?,
+    paintEffects: [DrawEffect]
   ) {
     let underlayCell = cells[y][x]
     let underlay = underlayCell.attributes
-    let memo = presentationRecorder?.attributeMemo
+    let memo = paintLayerRecorder?.attributeMemo
     var finalCharacter = character
     let finalAttributes: RasterCellAttributes?
 
@@ -393,11 +393,11 @@ extension Rasterizer {
       let existing = targetX == x ? underlayCell : cells[y][targetX]
       if existing.isContinuation || existing.spanWidth > 1 {
         clearExistingGlyph(
-          atX: targetX, y: y, cells: &cells, capture: presentationRecorder?.cellCapture)
+          atX: targetX, y: y, cells: &cells, capture: paintLayerRecorder?.cellCapture)
       }
     }
 
-    presentationRecorder?.cellCapture?.mark(x: x, y: y, width: glyphWidth)
+    paintLayerRecorder?.cellCapture?.mark(x: x, y: y, width: glyphWidth)
     cells[y][x] = RasterCell(
       character: finalCharacter,
       spanWidth: glyphWidth,
@@ -418,12 +418,12 @@ extension Rasterizer {
     if glyphCoversBackdrop(character, spanWidth: glyphWidth)
       || (overlay?.style?.backgroundColor?.alpha ?? 0) > 0
     {
-      presentationRecorder?.appendCellFragment(
+      paintLayerRecorder?.appendCellFragment(
         from: cells,
         x: x,
         y: y,
         width: glyphWidth,
-        effects: presentationEffects
+        effects: paintEffects
       )
     }
   }

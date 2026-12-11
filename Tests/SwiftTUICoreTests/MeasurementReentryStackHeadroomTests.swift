@@ -29,8 +29,8 @@ import Testing
 ///
 /// The half-stack ratchet is defined on the plain `-Onone` build. Under the
 /// sanitizer lane the worker-size tests are the contract; the hosted
-/// collections' half-stack tests are skipped there because the list
-/// presentation's line materialization at the tip (`ListStylePresentation`,
+/// collections' half-stack tests are skipped there because the
+/// materialization of the list's lines at the tip (`ResolvedListStyle`,
 /// outside the re-entry chain) inflates past the ratchet under
 /// AddressSanitizer while still fitting the worker.
 @Suite("Measurement re-entry stack headroom", .serialized)

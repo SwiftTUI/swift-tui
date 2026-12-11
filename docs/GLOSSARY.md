@@ -241,11 +241,20 @@ behind a `Binding`. Each of the five has its own scope.
   the frame's animation samples to a copy of it. That copy is the sampled tree
   (`sampledResolved`). Measure, place and draw read the sampled tree. Work
   that writes back to the view graph reads the canonical tree.
+  `SampledTreeProjection` keeps the samples of the tick. When late-preference
+  reconciliation makes a new canonical tree, the same samples are written into
+  it, so no curve is evaluated twice. Rows that only layout realizes are not in
+  the resolved tree. `processRealizedSamples` samples them after layout.
 - **Baseline and effective placed tree** — Layout places the sampled tree. The
   result is the baseline placed tree (`baselinePlaced`). It is kept for layout
   reuse and for animation capture. The raster stage puts the frame's transient
   animation overlays on a copy of it. That copy is the effective placed tree
   (`effectivePlaced`). Semantics, draw, raster and commit read it.
+- **Paint layer** — A `RasterPaintLayer` is one thing that the raster stage
+  painted, in paint order: a run of cells or an image, with its bounds and its
+  effects. `RasterSurface.paintLayers` keeps the list. A host that shows images
+  beside the cells uses it to find what covers an image, and the damage
+  computation uses it to find what an erased layer uncovers.
 - **Frame ID** — `ViewGraph.beginFrame()` gives each frame head a frame ID.
   Node stamps, the reuse cache and the `onChange` baselines compare against
   it. The current ID is part of the checkpointed graph state: a restore puts
@@ -338,6 +347,24 @@ The graph's frame ID is a different number again; see **Frame ID**.
   virtual control, a hosted collection item or a disabled control. It is never
   a keyboard stop. Both carry the owner and the modal scope that an action
   request is checked against.
+- **Focus indicator** — `FocusIndicator` says what a host can show about focus
+  after a committed frame: the identity of the focused element, and whether the
+  element activates or edits. A touch host opens its software keyboard from it.
+  The run loop derives it from the focus regions. A *focus-indicator-inert*
+  child slot of a control gets no value that depends on the control's focus, so
+  a focus move reuses the slot's subtree. A *value-verified* slot gets such a
+  value, and the subtree is reused when the value is equal.
+- **Accessibility text route** — `AccessibilityTextRoute` is the route by which
+  the text of a node reaches assistive technology. Either the text is read as
+  content, or an ancestor's label already names it, or a control speaks for it.
+  The naming pass of accessibility extraction decides it for each node.
+- **Selection pattern** — `AccessibilitySelectionPattern` is the way in which
+  assistive technology offers the choices of a picker: `menu`, `list`,
+  `radioGroup` or `segmented`. A picker style names it. It does not say how the
+  picker is drawn.
+- **Text input display** — `TextInputDisplay` is what a text control shows for a
+  value: the text with its prompt or its mask, the runs, the caret and the
+  selection. `TextInputValue` is the value itself.
 - **Route key and route ID** — A `RouteKey` is the logical address of a route:
   the control's identity and the route's kind. A `RouteID` adds the view node
   that minted the route, and its equality includes that node. When a control's
@@ -438,6 +465,11 @@ The graph's frame ID is a different number again; see **Frame ID**.
   identity, so only the leaf resolves again. A toast has no trigger leaf: its
   dismiss invalidates its background. An imperative presentation has a source
   identity and no background.
+- **Presentation** — A sheet, an alert, a dialog, a popover, a menu or a toast,
+  together with the portal that shows it. The noun has no other meaning. The
+  value that a style returns is its resolved style, and the resolved tree with
+  its animation samples is the sampled tree. The verb is an ordinary word: the
+  run loop presents a frame to the host.
 - **Presentation kind** — `PresentationKind` names what a presentation is:
   `alert`, `confirmationDialog`, `menu`, `sheet`, `fullScreenCover`,
   `popover`, `popoverTip` or `toast`. A `PresentationToken` has the kind that
@@ -537,6 +569,24 @@ The graph's frame ID is a different number again; see **Frame ID**.
   highlight behind them. Lists, menus, pickers, and tab strips call it.
   `ControlStyleRow` is a different thing. It is a view that composes a row
   from public style values for the bodies of the built-in control styles.
+- **Focus flags of a style configuration** — `isFocused` says that the control
+  has keyboard focus. `showsFocusEffect` says that a style may show it.
+  `focusEffectDisabled()` makes that flag false, and the control still has focus
+  and still takes keys. `focusActive` is true when both are true, so a style
+  draws its focus treatment from `focusActive` only. The configurations of the
+  button, text field, text editor, picker, toggle, slider, stepper, menu, link
+  and disclosure group have all three. Those of the list, the table and the tab
+  view have the first two, and their styles combine them. That of the scroll
+  view has `showsFocusEffect` only. These flags are for drawing. What a host
+  shows about focus is the focus indicator.
+- **Value style, body style, resolved style** — A style protocol has one or
+  both of two requirements. A value style implements `resolveStyle(for:)`. It
+  returns a `Resolved…Style`, such as `ResolvedListStyle`, and the primitive
+  draws that value. A body style implements `makeBody(configuration:)` and
+  builds a view. `TabViewStyle` is both. The resolved style is plain data: it
+  holds no view and no binding. The framework validates it. An invalid one
+  reports `style.invalidResolution`, and the fallback of the family is used for
+  that resolve.
 
 ## Support types
 

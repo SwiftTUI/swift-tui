@@ -29,10 +29,10 @@ platform qualification in addition to the complete macOS census.
 
 ## Native host values and ownership
 
-`AccessibilityNode.presentationIdentity` distinguishes repeated presentation
-occurrences. `runtimeFocusIdentity` is the runtime keyboard-focus comparison
+`AccessibilityNode.hostElementIdentity` distinguishes the occurrences of a
+repeated element on the host. `runtimeFocusIdentity` is the runtime keyboard-focus comparison
 identity, which can be a row's selection control rather than its reported
-identity. `Identity.hasPresentationOccurrence` is the typed occurrence query.
+identity. `Identity.hasEntityOccurrence` is the typed occurrence query.
 Hosts compare these values; they do not parse rendered identity paths. Neither
 value substitutes for an opaque action target, request correlation ID or focus
 generation. A removed target cannot be made live by retaining an old node.

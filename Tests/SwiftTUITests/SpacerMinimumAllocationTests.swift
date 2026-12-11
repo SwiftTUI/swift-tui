@@ -90,8 +90,8 @@ struct SpacerMinimumAllocationTests {
   }
 
   private struct BareListStyle: ListStyle {
-    func resolvePresentation(for configuration: ListStyleConfiguration) -> ListStylePresentation {
-      ListStylePresentation(
+    func resolveStyle(for configuration: ListStyleConfiguration) -> ResolvedListStyle {
+      ResolvedListStyle(
         contentInsets: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1),
         showsRowSeparators: false,
         showsSectionSeparators: false

@@ -341,7 +341,7 @@ struct LayoutReuseInvariantTests {
         "layoutBehavior",
         "isTransient",
         "matchedGeometry",
-        "presentationAnimationTransaction",
+        "realizedAnimationTransaction",
       ])
   }
 
@@ -356,19 +356,19 @@ struct LayoutReuseInvariantTests {
     var placed = PlacedNode(
       identity: text.identity, resolvedMetadata: metadata,
       bounds: .init(origin: .zero, size: .init(width: 1, height: 1)))
-    #expect(placed.presentationAnimationTransaction?.animationRequest == .disabled)
+    #expect(placed.realizedAnimationTransaction?.animationRequest == .disabled)
     text.transactionSnapshot.animationRequest = .inherit
     placed.synchronizeResolvedPhaseMetadata(from: text, semanticRole: .generic)
-    #expect(placed.presentationAnimationTransaction?.animationRequest == .inherit)
+    #expect(placed.realizedAnimationTransaction?.animationRequest == .inherit)
     text.drawMetadata.contentTransition = nil
     placed.synchronizeResolvedPhaseMetadata(from: text, semanticRole: .generic)
-    #expect(placed.presentationAnimationTransaction == nil)
+    #expect(placed.realizedAnimationTransaction == nil)
     text.environmentSnapshot.style.tintStyle = AnyShapeStyle(Color.red)
     placed.synchronizeResolvedPhaseMetadata(from: text, semanticRole: .generic)
-    #expect(placed.presentationAnimationTransaction?.animationRequest == .inherit)
+    #expect(placed.realizedAnimationTransaction?.animationRequest == .inherit)
     text.drawPayload = .none
     placed.synchronizeResolvedPhaseMetadata(from: text, semanticRole: .generic)
-    #expect(placed.presentationAnimationTransaction == nil)
+    #expect(placed.realizedAnimationTransaction == nil)
   }
 }
 

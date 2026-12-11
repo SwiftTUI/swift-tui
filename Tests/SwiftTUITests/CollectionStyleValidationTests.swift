@@ -4,7 +4,7 @@ import Testing
 @testable import SwiftTUIViews
 
 @MainActor
-@Suite("Collection presentation validation", .serialized)
+@Suite("Collection style validation", .serialized)
 struct CollectionStyleValidationTests {
 
   @Test("custom table headers inherit foreground when their paint is nil")
@@ -30,12 +30,12 @@ struct CollectionStyleValidationTests {
   ) {
     #expect(actual.rasterSurface.lines == baseline.rasterSurface.lines)
     let issues = actual.diagnostics.runtime.issues.filter {
-      $0.typedCode == .Style.invalidPresentation
+      $0.typedCode == .Style.invalidResolution
     }
     #expect(issues.count == resolves)
     #expect(issues.first?.source == family)
     #expect(issues.first?.message.contains("invalid-test") == true)
-    #expect(issues.first?.message.contains("automatic presentation") == true)
+    #expect(issues.first?.message.contains("automatic style") == true)
   }
 
   @Test("invalid List geometry falls back before reaching layout")
@@ -45,12 +45,12 @@ struct CollectionStyleValidationTests {
       Text("Beta")
     }
     let baseline = render(view)
-    var invalid: [ListStylePresentation] = []
+    var invalid: [ResolvedListStyle] = []
     for inset in [-1, Int.max] {
-      var value = ListStylePresentation.plain
+      var value = ResolvedListStyle.plain
       value.contentInsets.leading = inset
       invalid.append(value)
-      var chrome = CollectionContainerChromePresentation.insetGrouped
+      var chrome = ResolvedCollectionContainerChrome.insetGrouped
       chrome.insetAmount = inset
       value = .plain
       value.container = chrome
@@ -65,7 +65,7 @@ struct CollectionStyleValidationTests {
       invalid.append(value)
     }
     for width in [0, Int.max] {
-      var value = ListStylePresentation.insetGrouped
+      var value = ResolvedListStyle.insetGrouped
       value.container?.strokeStyle.legacyLineWidth = width
       invalid.append(value)
     }
@@ -85,24 +85,24 @@ struct CollectionStyleValidationTests {
     ]
     for key in keys {
       for glyph in ["", "ab", "界", "\n", "\u{1B}", "\u{2028}"] {
-        var value = TableStylePresentation.bordered
+        var value = ResolvedTableStyle.bordered
         value.borderGlyphs[keyPath: key] = glyph
         expectFallback(
           render(view.tableStyle(FixedTable(value: value))), baseline, family: "TableStyle")
       }
     }
     for inset in [-1, Int.max] {
-      var value = TableStylePresentation.bordered
+      var value = ResolvedTableStyle.bordered
       value.contentInsets.trailing = inset
       expectFallback(
         render(view.tableStyle(FixedTable(value: value))), baseline, family: "TableStyle")
     }
-    var valid = TableStylePresentation.bordered
+    var valid = ResolvedTableStyle.bordered
     valid.borderGlyphs.top = " "
     valid.borderGlyphs.bottom = "e\u{301}"
     let custom = render(view.tableStyle(FixedTable(value: valid)))
     #expect(
-      !custom.diagnostics.runtime.issues.contains { $0.typedCode == .Style.invalidPresentation })
+      !custom.diagnostics.runtime.issues.contains { $0.typedCode == .Style.invalidResolution })
     #expect(custom.rasterSurface.lines != baseline.rasterSurface.lines)
   }
 
@@ -118,46 +118,45 @@ struct CollectionStyleValidationTests {
       id: \.id, children: \.children
     ) { Text("Row \($0.id)") }
     let baseline = render(view)
-    let keys: [WritableKeyPath<OutlineStylePresentation, String>] = [
+    let keys: [WritableKeyPath<ResolvedOutlineStyle, String>] = [
       \.continuingIndenter, \.emptyIndenter, \.branchConnector, \.leafConnector,
     ]
     for key in keys {
       for text in ["\n", "a\tb", "\u{85}", "\u{2029}", "\u{1B}[0m"] {
-        var value = OutlineStylePresentation.plain
+        var value = ResolvedOutlineStyle.plain
         value[keyPath: key] = text
         expectFallback(
           render(view.outlineStyle(FixedOutline(value: value))), baseline, family: "OutlineStyle",
           resolves: 2)
       }
     }
-    let valid = OutlineStylePresentation(
+    let valid = ResolvedOutlineStyle(
       continuingIndenter: "界 ", emptyIndenter: "", branchConnector: "-- ", leafConnector: ">")
     let custom = render(view.outlineStyle(FixedOutline(value: valid)))
     #expect(
-      !custom.diagnostics.runtime.issues.contains { $0.typedCode == .Style.invalidPresentation })
+      !custom.diagnostics.runtime.issues.contains { $0.typedCode == .Style.invalidResolution })
     #expect(custom.rasterSurface.lines.joined().contains(">Row 2"))
   }
 }
 
 private struct FixedList: ListStyle {
-  var value: ListStylePresentation
+  var value: ResolvedListStyle
   var snapshotLabel: String { "invalid-test" }
-  func resolvePresentation(for configuration: ListStyleConfiguration) -> ListStylePresentation {
+  func resolveStyle(for configuration: ListStyleConfiguration) -> ResolvedListStyle {
     value
   }
 }
 
 private struct FixedTable: TableStyle {
-  var value: TableStylePresentation
+  var value: ResolvedTableStyle
   var snapshotLabel: String { "invalid-test" }
-  func resolvePresentation(for configuration: TableStyleConfiguration) -> TableStylePresentation {
+  func resolveStyle(for configuration: TableStyleConfiguration) -> ResolvedTableStyle {
     value
   }
 }
 
 private struct FixedOutline: OutlineStyle {
-  var value: OutlineStylePresentation
+  var value: ResolvedOutlineStyle
   var snapshotLabel: String { "invalid-test" }
-  func resolvePresentation(for configuration: OutlineStyleConfiguration) -> OutlineStylePresentation
-  { value }
+  func resolveStyle(for configuration: OutlineStyleConfiguration) -> ResolvedOutlineStyle { value }
 }

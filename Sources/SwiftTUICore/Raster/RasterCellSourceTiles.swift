@@ -134,7 +134,7 @@ extension Rasterizer {
     let scratchOrigin = tile.origin
     let scratchSize = tile.size
     let origin = node.bounds.origin
-    let scratch = RasterPresentationLayerRecorder.scratchOnly()
+    let scratch = RasterPaintLayerRecorder.scratchOnly()
     let sourceNode = node.rebasedForCapture(at: scratchOrigin)
     let lowerInScratch = CellLayer(
       bounds: viewport.relative(to: scratchOrigin),
@@ -164,7 +164,7 @@ extension Rasterizer {
       node: sourceNode, cells: &sourceCells, imageAttachments: &attachments,
       clip: nil,
       dirtyRows: nil, dirtySpans: nil, visibleIdentities: &visibleIdentities,
-      presentationRecorder: scratch, lineArms: strokeArms ?? LineArmsTable())
+      paintLayerRecorder: scratch, lineArms: strokeArms ?? LineArmsTable())
     return cellLayer(
       cells: sourceCells, capture: scratch.cellCapture,
       absoluteBounds: sourceBounds.relative(to: scratchOrigin),

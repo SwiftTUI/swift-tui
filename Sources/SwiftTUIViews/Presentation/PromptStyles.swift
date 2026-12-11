@@ -2,7 +2,7 @@ public import SwiftTUICore
 
 /// The state an alert or confirmation-dialog style resolves against.
 ///
-/// `defaultPresentation` is the declaring modifier's own baseline, so a style
+/// `defaultResolvedStyle` is the declaring modifier's own baseline, so a style
 /// transforms the declaration's constants rather than restating them; the two
 /// declarations do not share one baseline, and `.automatic` returns whichever
 /// it is handed unchanged. `hasMessage` and `hasActions` report what the
@@ -21,11 +21,11 @@ public struct PromptStyleConfiguration: Sendable {
   public var hasActions: Bool
   /// The chrome this declaration renders without a style. The two prompt
   /// declarations differ: an alert starts from the defaults of
-  /// ``PromptSurfaceStylePresentation``, and a confirmation dialog starts from
+  /// ``ResolvedPromptSurfaceStyle``, and a confirmation dialog starts from
   /// an accent header tone, a minimum width of 20 cells, no maximum width, and
   /// scroll heights of 3, 4, and 6 cells. Return it unchanged to keep the
   /// framework look, or copy and adjust it.
-  public var defaultPresentation: PromptSurfaceStylePresentation
+  public var defaultResolvedStyle: ResolvedPromptSurfaceStyle
   /// The terminal's size in cells when the surface resolved, for sizing
   /// relative to the terminal rather than to a fixed width.
   public var terminalSize: CellSize
@@ -43,14 +43,14 @@ public struct PromptStyleConfiguration: Sendable {
   public init(
     hasMessage: Bool,
     hasActions: Bool,
-    defaultPresentation: PromptSurfaceStylePresentation,
+    defaultResolvedStyle: ResolvedPromptSurfaceStyle,
     terminalSize: CellSize,
     controlProminence: ControlProminence,
     styleEnvironment: StyleEnvironmentSnapshot
   ) {
     self.hasMessage = hasMessage
     self.hasActions = hasActions
-    self.defaultPresentation = defaultPresentation
+    self.defaultResolvedStyle = defaultResolvedStyle
     self.terminalSize = terminalSize
     self.controlProminence = controlProminence
     self.styleEnvironment = styleEnvironment
@@ -59,9 +59,9 @@ public struct PromptStyleConfiguration: Sendable {
 
 /// Defines the chrome an alert or a confirmation dialog renders.
 ///
-/// A prompt style is a presentation-value style:
-/// ``PromptStyle/resolvePresentation(for:)`` returns a
-/// ``PromptSurfaceStylePresentation`` rather than a view body. One style serves
+/// A prompt style is a value style:
+/// ``PromptStyle/resolveStyle(for:)`` returns a
+/// ``ResolvedPromptSurfaceStyle`` rather than a view body. One style serves
 /// both surfaces, so the same conformance applies to every `alert(...)` and
 /// every `confirmationDialog(...)` in the subtree; the
 /// ``PromptStyleConfiguration`` hands it that declaration's own baseline plus
@@ -79,7 +79,7 @@ public struct PromptStyleConfiguration: Sendable {
 /// The declaring modifier reads the style from the environment while the prompt
 /// is closed, so a change made then applies on the next opening, but it calls
 /// and validates the style only when the surface presents. An invalid value
-/// reports one `style.invalidPresentation` runtime issue and the baseline
+/// reports one `style.invalidResolution` runtime issue and the baseline
 /// renders for that resolve; a closed declaration reports nothing.
 ///
 /// The only built-in, ``AnyPromptStyle/automatic``, returns the baseline
@@ -88,14 +88,14 @@ public struct PromptStyleConfiguration: Sendable {
 ///
 /// ```swift
 /// struct CompactPromptStyle: PromptStyle {
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: PromptStyleConfiguration
-///   ) -> PromptSurfaceStylePresentation {
-///     var presentation = configuration.defaultPresentation
-///     presentation.maximumWidth = 32
-///     presentation.scrollMinimumHeight = 1
-///     presentation.scrollIdealHeight = configuration.hasMessage ? 4 : 1
-///     return presentation
+///   ) -> ResolvedPromptSurfaceStyle {
+///     var resolvedStyle = configuration.defaultResolvedStyle
+///     resolvedStyle.maximumWidth = 32
+///     resolvedStyle.scrollMinimumHeight = 1
+///     resolvedStyle.scrollIdealHeight = configuration.hasMessage ? 4 : 1
+///     return resolvedStyle
 ///   }
 /// }
 /// ```
@@ -109,7 +109,7 @@ public protocol PromptStyle: Sendable {
   ///
   /// Called on the main actor each time the presenting declaration resolves
   /// while the prompt is presented, never while it is closed. Start from
-  /// ``PromptStyleConfiguration/defaultPresentation`` so fields the style does
+  /// ``PromptStyleConfiguration/defaultResolvedStyle`` so fields the style does
   /// not touch keep the declaration's constants, which differ between the two
   /// surfaces.
   ///
@@ -118,9 +118,9 @@ public protocol PromptStyle: Sendable {
   /// - Returns: The chrome for this resolve; an invalid value falls back to the
   ///   baseline after reporting.
   @MainActor
-  func resolvePresentation(
+  func resolveStyle(
     for configuration: PromptStyleConfiguration
-  ) -> PromptSurfaceStylePresentation
+  ) -> ResolvedPromptSurfaceStyle
 }
 
 extension PromptStyle {
@@ -131,15 +131,15 @@ extension PromptStyle {
 private protocol AnyPromptStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
   @MainActor
-  func presentation(for configuration: PromptStyleConfiguration) -> PromptSurfaceStylePresentation
+  func resolveStyle(for configuration: PromptStyleConfiguration) -> ResolvedPromptSurfaceStyle
 }
 
 extension ConcreteStyleBox: AnyPromptStyleBox where S: PromptStyle {
   var snapshotLabel: String { style.snapshotLabel }
 
   @MainActor
-  func presentation(for configuration: PromptStyleConfiguration) -> PromptSurfaceStylePresentation {
-    style.resolvePresentation(for: configuration)
+  func resolveStyle(for configuration: PromptStyleConfiguration) -> ResolvedPromptSurfaceStyle {
+    style.resolveStyle(for: configuration)
   }
 
 }
@@ -170,10 +170,10 @@ public struct AnyPromptStyle: Sendable, CustomStringConvertible, CustomDebugStri
   public var debugDescription: String { description }
 
   @MainActor
-  package func presentation(for configuration: PromptStyleConfiguration)
-    -> PromptSurfaceStylePresentation
+  package func resolveStyle(for configuration: PromptStyleConfiguration)
+    -> ResolvedPromptSurfaceStyle
   {
-    box.presentation(for: configuration)
+    box.resolveStyle(for: configuration)
   }
 }
 
@@ -198,12 +198,12 @@ public struct AutomaticPromptStyle: PromptStyle {
   /// The label reported in snapshots and diagnostics, `"PromptStyle.automatic"`.
   public var snapshotLabel: String { "PromptStyle.automatic" }
 
-  /// Returns ``PromptStyleConfiguration/defaultPresentation`` unchanged.
+  /// Returns ``PromptStyleConfiguration/defaultResolvedStyle`` unchanged.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: PromptStyleConfiguration
-  ) -> PromptSurfaceStylePresentation {
-    configuration.defaultPresentation
+  ) -> ResolvedPromptSurfaceStyle {
+    configuration.defaultResolvedStyle
   }
 }
 

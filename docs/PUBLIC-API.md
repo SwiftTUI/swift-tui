@@ -21,7 +21,7 @@ hosted-frame test synchronization and the run-loop test harness
 [Testing on the run loop](#testing-on-the-run-loop)). `@_spi(StyleFixtures)` is the
 style-library testing contract (the
 fixture initializers on every style configuration and captured slot;
-presentation values keep ordinary public initializers because styles
+resolved styles keep ordinary public initializers because styles
 construct them). Thus, an SPI
 break creates a reviewable diff instead of a silent downstream failure. The inventory script generates and compares all
 three symbol files and the [product and module map](PUBLIC_MODULE_MAP.md):
@@ -199,7 +199,7 @@ extensible style protocols rather than closed public enums.
 - Built-in styles are concrete values conforming to those protocols.
 - `TabViewStyle` is a full-body container style. Styles receive routeable tab
   item configurations, a routeable overflow trigger, routeable overflow item
-  configurations, presentation metadata, and an active-content placeholder.
+  configurations, the resolved style, and an active-content placeholder.
   Built-in tab styles are implemented through those same public hooks.
 - New public enum-backed authoring `*Style` surfaces should not be added. Do not
   restore removed enum-backed style families as shims.

@@ -26,7 +26,7 @@ package struct ReuseDecisionInputs {
   /// The run loop suppresses retained reuse for focus/press runtime readers
   /// and the old/new focus or press identities.
   package var suppressesRetainedReuse: Bool
-  /// Memo reuse's narrower variant: below a focus-presentation
+  /// Memo reuse's narrower variant: below a focus-indicator
   /// value-verified slot the memo compare itself proves the handed-down value
   /// unchanged (suppresses-value-verified ⊆ suppresses-retained).
   package var suppressesValueVerifiedReuse: Bool

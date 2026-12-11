@@ -90,7 +90,7 @@ struct RadialGradientRenderingTests {
 
   /// Full-surface comparison of overlapping screen-blended ripples over text
   /// (STUI-618): the support walk and the reference walk must agree on every
-  /// cell and every presentation-record fragment through the composed
+  /// cell and every paint-layer fragment through the composed
   /// renderer, not only through the bare rasterizer.
   @Test("Overlapping screen-blended radial fills over text raster identically on both walks")
   func screenBlendedRipplesMatchReferenceWalk() {
@@ -128,7 +128,7 @@ struct RadialGradientRenderingTests {
     let reference = Rasterizer.$forceReferenceRadialWalk.withValue(true) { render() }
     let optimized = render()
     #expect(reference.cells == optimized.cells)
-    #expect(reference.presentationLayers == optimized.presentationLayers)
+    #expect(reference.paintLayers == optimized.paintLayers)
     #expect(reference == optimized)
     // The blend actually happened: a cell under two rings differs from a
     // cell under one, and the text survives underneath.

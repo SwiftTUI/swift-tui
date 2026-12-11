@@ -15,7 +15,7 @@ private func menuIsExpanded(in ownerNode: SwiftTUICore.ViewNode?) -> Bool {
 /// When active, a nonmodal portal entry hosts the user-supplied `content`.
 /// The automatic entry is a compact bordered box with intrinsic width at the
 /// source control; a ``MenuStyle`` supplies its own
-/// ``AnchoredSurfaceStylePresentation`` (insets, bounds, border, paint) or
+/// ``ResolvedAnchoredSurfaceStyle`` (insets, bounds, border, paint) or
 /// composes the content inline instead.
 ///
 /// **Current presentation behavior:**

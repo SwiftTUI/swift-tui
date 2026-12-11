@@ -385,7 +385,7 @@ extension View {
   /// ``AnyMenuStyle/borderlessButton``, and ``AnyMenuStyle/inline``.
   ///
   /// The style composes the trigger and the menu content, marking them with
-  /// the configuration's `trigger` and `portal(presentation:)` wrappers. While
+  /// the configuration's `trigger` and `portal(resolvedStyle:)` wrappers. While
   /// the menu is presented, the body must either place the content inline or
   /// install the portal wrapper. A body that does neither reports
   /// `style.missingRequiredRoute` and ``AnyMenuStyle/automatic`` renders for
@@ -604,7 +604,7 @@ extension View {
   /// Built-ins: ``AnyListStyle/automatic`` (a fixed alias of
   /// ``AnyListStyle/insetGrouped``) and ``AnyListStyle/plain``.
   ///
-  /// ``ListStyle`` is a presentation-value family: the style returns the
+  /// ``ListStyle`` is a value-style family: the style returns the
   /// container chrome, the scope it is painted at, the content insets, and
   /// whether row and section separators are drawn. The ``List`` primitive
   /// keeps row identity, selection, focus, and scrolling. Per-row overrides
@@ -643,7 +643,7 @@ extension View {
   /// Built-ins: ``AnyTableStyle/automatic`` (a fixed alias of
   /// ``AnyTableStyle/inset``) and ``AnyTableStyle/bordered``.
   ///
-  /// ``TableStyle`` is a presentation-value family: the style sees the column
+  /// ``TableStyle`` is a value-style family: the style sees the column
   /// count, whether headers show, and the selection and focus state, and
   /// returns rules, insets, and paints. Header visibility itself is set with
   /// `tableHeaders(_:)`.
@@ -681,10 +681,10 @@ extension View {
   /// ``AnySpinnerStyle/barRise``, ``AnySpinnerStyle/clockFace``, and
   /// ``AnySpinnerStyle/moonPhase``.
   ///
-  /// ``SpinnerStyle`` is a presentation-value family: the style maps the
+  /// ``SpinnerStyle`` is a value-style family: the style maps the
   /// spinner's stage and the reduce-motion setting to frames, a frame
-  /// interval, and a paint. An invalid presentation reports
-  /// `style.invalidPresentation` and the automatic presentation renders
+  /// interval, and a paint. An invalid resolved style reports
+  /// `style.invalidResolution` and the automatic style renders
   /// instead of trapping: invalid means an empty frame list, a non-positive
   /// interval, or frames that mix terminal-cell widths.
   ///
@@ -721,10 +721,10 @@ extension View {
   ///
   /// A `sheet(...)` declaration reads the nearest value when it presents, so
   /// this may sit on the declaration or on any ancestor. ``SheetStyle`` is a
-  /// presentation-value family: the style adjusts insets, alignment, chrome,
-  /// and backdrop from a baseline presentation, the terminal size, and the
-  /// ambient control prominence. An invalid presentation reports
-  /// `style.invalidPresentation` and the baseline is used instead.
+  /// value-style family: the style adjusts insets, alignment, chrome,
+  /// and backdrop from a baseline style, the terminal size, and the
+  /// ambient control prominence. An invalid resolved style reports
+  /// `style.invalidResolution` and the baseline is used instead.
   ///
   /// ```swift
   /// ContentView()
@@ -757,9 +757,9 @@ extension View {
   /// Built-ins: ``AnyPromptStyle/automatic``.
   ///
   /// An `alert(...)` or `confirmationDialog(...)` declaration reads the
-  /// nearest value when it presents. ``PromptStyle`` is a presentation-value
+  /// nearest value when it presents. ``PromptStyle`` is a value-style
   /// family: the style sees whether the prompt has a message and actions, plus
-  /// a baseline presentation, and returns insets, alignment, and backdrop
+  /// a baseline style, and returns insets, alignment, and backdrop
   /// opacity. Action ordering, dismissal, and the default dismiss button stay
   /// with the declaration.
   ///
@@ -791,9 +791,9 @@ extension View {
   /// Built-ins: ``AnyFullScreenCoverStyle/automatic``.
   ///
   /// A `fullScreenCover(...)` declaration reads the nearest value when it
-  /// presents. ``FullScreenCoverStyle`` is a presentation-value family: the
+  /// presents. ``FullScreenCoverStyle`` is a value-style family: the
   /// style returns the cover's insets and background paint. An invalid
-  /// presentation reports `style.invalidPresentation` and the baseline is used
+  /// resolved style reports `style.invalidResolution` and the baseline is used
   /// instead.
   ///
   /// ```swift
@@ -823,8 +823,8 @@ extension View {
   /// Built-ins: ``AnyPopoverStyle/automatic``.
   ///
   /// A `popover(...)` declaration reads the nearest value when it presents.
-  /// ``PopoverStyle`` is a presentation-value family returning an
-  /// ``AnchoredSurfaceStylePresentation``: surface chrome plus the anchoring
+  /// ``PopoverStyle`` is a value-style family returning an
+  /// ``ResolvedAnchoredSurfaceStyle``: surface chrome plus the anchoring
   /// and arrow treatment. Anchor geometry and dismissal stay with the
   /// declaration.
   ///
@@ -896,7 +896,7 @@ extension View {
   /// ``AnyTabViewStyle/underline``), ``AnyTabViewStyle/literalTabs``, and
   /// ``AnyTabViewStyle/powerline``.
   ///
-  /// The style both composes a body and supplies a presentation: it first
+  /// The style both composes a body and supplies a resolved style: it first
   /// returns strip metadata (strip height, the visible tab indices, and
   /// overflow), then composes the items, the overflow trigger, and the
   /// selected page. Pointer targets come from the item, overflow, and trigger
@@ -934,7 +934,7 @@ extension View {
   /// Built-ins: ``AnyOutlineStyle/automatic`` (a fixed alias of
   /// ``AnyOutlineStyle/rounded``) and ``AnyOutlineStyle/plain``.
   ///
-  /// ``OutlineStyle`` is a presentation-value family: the style sees only the
+  /// ``OutlineStyle`` is a value-style family: the style sees only the
   /// `StyleEnvironmentSnapshot` and returns the connector glyphs and
   /// indentation used to draw the hierarchy. Expansion state, row identity,
   /// and selection stay with the ``OutlineGroup`` primitive.
@@ -1499,7 +1499,7 @@ extension View {
   ///
   /// Attached to the row rather than the container: it travels with the row's
   /// draw metadata, so the nearest value on a given row wins over the value
-  /// the ``ListStyle`` or ``TableStyle`` presentation supplies. Edges not
+  /// the resolved ``ListStyle`` or ``TableStyle`` supplies. Edges not
   /// named in `edges` keep the style's value.
   ///
   /// ```swift
@@ -1529,7 +1529,7 @@ extension View {
   /// Overrides the background paint of the list or table row this view is in.
   ///
   /// Travels with the row's draw metadata, so it wins over the row surface the
-  /// ``ListStyle`` or ``TableStyle`` presentation supplies. Selection and
+  /// resolved ``ListStyle`` or ``TableStyle`` supplies. Selection and
   /// focus chrome still draw over it.
   ///
   /// ```swift
@@ -1549,7 +1549,7 @@ extension View {
   /// Overrides the foreground paint of the list or table row this view is in.
   ///
   /// Travels with the row's draw metadata, so it wins over the row foreground
-  /// the ``ListStyle`` or ``TableStyle`` presentation supplies, for that row
+  /// the resolved ``ListStyle`` or ``TableStyle`` supplies, for that row
   /// only.
   ///
   /// ```swift
@@ -1570,7 +1570,7 @@ extension View {
   /// view is in.
   ///
   /// The section counterpart of `listRowSeparator(_:edges:)`: it travels with
-  /// draw metadata and wins over the ``ListStyle`` presentation for the named
+  /// draw metadata and wins over the resolved ``ListStyle`` for the named
   /// edges only.
   ///
   /// ```swift

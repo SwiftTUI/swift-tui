@@ -192,7 +192,7 @@ package struct StyleRouteView<Content: View>: PrimitiveView, IterativeResolvable
     {
       // Style bodies resolve in composed context, so the issue rides the
       // imperative queue and surfaces at this frame's head merge — the
-      // same channel `Spinner` uses for an invalid presentation.
+      // same channel `Spinner` uses for an invalid resolved style.
       ImperativeRuntimeIssueQueue.record(
         StyleMisuse.duplicateRouteIssue(
           family: target.family,

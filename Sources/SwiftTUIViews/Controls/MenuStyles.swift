@@ -14,7 +14,7 @@ public import SwiftTUICore
 /// dismissal while presented, the accessibility role, and the portal's
 /// lifetime. A style composes around them through two route wrappers,
 /// ``MenuStyleConfiguration/trigger(content:)`` for the pointer target and
-/// ``MenuStyleConfiguration/portal(presentation:content:)`` for the floating
+/// ``MenuStyleConfiguration/portal(resolvedStyle:content:)`` for the floating
 /// surface.
 ///
 /// A presented menu must reach its commands: place the portal wrapper, or place
@@ -40,7 +40,7 @@ public import SwiftTUICore
 /// ```swift
 /// struct SizedMenuStyle: MenuStyle {
 ///   func makeBody(configuration: MenuStyleConfiguration) -> some View {
-///     configuration.portal(presentation: .init(maximumWidth: 18, maximumHeight: 6)) {
+///     configuration.portal(resolvedStyle: .init(maximumWidth: 18, maximumHeight: 6)) {
 ///       configuration.trigger {
 ///         HStack(spacing: 1) {
 ///           configuration.label
@@ -112,7 +112,7 @@ extension MenuStyle where Self: AnyObject {
 /// and the remaining values (`isEnabled`, `isFocused`, `showsFocusEffect`,
 /// `isPressed`, `focusActive`, `styleEnvironment`) are read-only render state.
 /// ``MenuStyleConfiguration/trigger(content:)`` and
-/// ``MenuStyleConfiguration/portal(presentation:content:)`` are the route
+/// ``MenuStyleConfiguration/portal(resolvedStyle:content:)`` are the route
 /// wrappers a style composes around the views it builds.
 ///
 /// The content slot is retained by the declaring menu, so moving it between an
@@ -156,7 +156,7 @@ public struct MenuStyleConfiguration: Sendable {
   /// children.
   ///
   /// Place this view where the commands should appear: it is the floating body
-  /// of ``MenuStyleConfiguration/portal(presentation:content:)`` automatically,
+  /// of ``MenuStyleConfiguration/portal(resolvedStyle:content:)`` automatically,
   /// and an inline style composes it directly while
   /// ``MenuStyleConfiguration/isPresented`` is true. Placing it, or the portal
   /// wrapper, is what satisfies the presented menu's route requirement.
@@ -312,28 +312,28 @@ public struct MenuStyleConfiguration: Sendable {
   /// The closure's view stays in normal layout at the menu's site; the captured
   /// commands are hosted in a portal above the surrounding views while
   /// ``MenuStyleConfiguration/isPresented`` is true, so opening and closing
-  /// does not reflow siblings. `presentation` bounds the surface's outer width
+  /// does not reflow siblings. `resolvedStyle` bounds the surface's outer width
   /// and its content viewport height before insets, and supplies the insets,
   /// background, and border; an invalid value reports
-  /// `style.invalidPresentation` and the automatic presentation renders for
+  /// `style.invalidResolution` and the automatic style renders for
   /// that resolve. Installing the wrapper twice in one body reports
   /// `style.duplicateRoute` and the later installation renders its anchor with
   /// no portal. On a fixture configuration the wrapper is inert and returns the
   /// anchor unchanged.
   ///
   /// - Parameters:
-  ///   - presentation: The bounds, insets, and paints for the floating
+  ///   - resolvedStyle: The bounds, insets, and paints for the floating
   ///     surface.
   ///   - content: The inline anchor, which usually wraps the trigger.
   /// - Returns: The anchor, with the menu's portal attached to it.
   @ViewBuilder @MainActor
   public func portal<PortalContent: View>(
-    presentation: AnchoredSurfaceStylePresentation,
+    resolvedStyle: ResolvedAnchoredSurfaceStyle,
     @ViewBuilder content: () -> PortalContent
   ) -> some View {
     if let controlIdentity, let presentationBinding {
       MenuStylePortalView(
-        controlIdentity: controlIdentity, presentation: presentation,
+        controlIdentity: controlIdentity, resolvedStyle: resolvedStyle,
         isPresented: presentationBinding, menuContent: self.content, anchor: content())
     } else {
       content()
@@ -429,7 +429,7 @@ extension ConcreteStyleBox: AnyMenuStyleBox where S: MenuStyle {
 /// spacer, and a caret that reads `▾` while closed and `▴` while presented,
 /// painted from the snapshot's control chrome. The commands render in the
 /// configuration's portal with the default
-/// ``AnchoredSurfaceStylePresentation``, so opening the menu does not reflow
+/// ``ResolvedAnchoredSurfaceStyle``, so opening the menu does not reflow
 /// the surrounding views.
 public struct AutomaticMenuStyle: MenuStyle {
   /// Creates the style.
@@ -556,7 +556,7 @@ private struct FloatingMenuStyleBody<Trigger: View>: View {
   }
 
   var body: some View {
-    configuration.portal(presentation: .init()) {
+    configuration.portal(resolvedStyle: .init()) {
       configuration.trigger { trigger }
     }
   }
@@ -639,7 +639,7 @@ private struct MenuStyleUsageMarker: View {
 
 private struct MenuStylePortalView<Anchor: View>: PrimitiveView, ResolvableView {
   let controlIdentity: Identity
-  let presentation: AnchoredSurfaceStylePresentation
+  let resolvedStyle: ResolvedAnchoredSurfaceStyle
   let isPresented: Binding<Bool>
   let menuContent: MenuStyleConfiguration.Content
   let anchor: Anchor
@@ -658,8 +658,8 @@ private struct MenuStylePortalView<Anchor: View>: PrimitiveView, ResolvableView 
           identity: portalIdentity))
       return anchor.resolveWork(in: context).map { [$0] }
     }
-    let presentation = StyleMisuse.validatedPresentation(
-      presentation, problems: presentation.validationProblems, family: "MenuStyle",
+    let resolvedStyle = StyleMisuse.validatedResolvedStyle(
+      resolvedStyle, problems: resolvedStyle.validationProblems, family: "MenuStyle",
       styleLabel: ledger?.styleLabel ?? "MenuStyle", identity: controlIdentity,
       report: ImperativeRuntimeIssueQueue.record, fallback: { .init() })
     return anchor.modifier(
@@ -667,7 +667,7 @@ private struct MenuStylePortalView<Anchor: View>: PrimitiveView, ResolvableView 
         isPresented: isPresented, menuContent: menuContent,
         menuContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
-        presentation: presentation)
+        resolvedStyle: resolvedStyle)
     )
     .background { MenuStyleUsageMarker(identity: controlIdentity) }
     .resolveElementsWork(in: context)

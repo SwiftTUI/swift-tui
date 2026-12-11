@@ -150,7 +150,7 @@ struct AdversarialSetBControlTests {
       unlabelled.measuredTree.measuredSize.height == 3, "\(unlabelled.measuredTree.measuredSize)")
   }
 
-  // Empty spinner frames are an invalid presentation: the style reports it
+  // Empty spinner frames are an invalid resolved style: the spinner reports it
   // and the automatic frames are shown instead of a blank cell.
   @Test func setB246EmptySpinnerFramesAreRejected() {
     let snapshot = DefaultRenderer().render(
@@ -160,14 +160,14 @@ struct AdversarialSetBControlTests {
     let codes = snapshot.diagnostics.runtime.issues.map(\.code)
     let line = snapshot.rasterSurface.lines.first ?? ""
     do {
-      #expect(codes.contains("style.invalidPresentation"), "\(codes)")
+      #expect(codes.contains("style.invalidResolution"), "\(codes)")
       #expect(!line.isEmpty, "\(snapshot.rasterSurface.lines)")
     }
     let mixed = DefaultRenderer().render(
       Spinner().spinnerStyle(GlyphSpinnerStyle(activeFrames: ["a", "界"])),
       context: .init(identity: testIdentity("SetBControl", "mixedFrames")),
       proposal: .init(width: 10, height: 1))
-    #expect(mixed.diagnostics.runtime.issues.map(\.code).contains("style.invalidPresentation"))
+    #expect(mixed.diagnostics.runtime.issues.map(\.code).contains("style.invalidResolution"))
   }
 
   // Down on a collapsed menu picker opens it without changing the selection.

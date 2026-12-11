@@ -26,7 +26,7 @@ package typealias HostedSceneRunner =
 public final class HostedSceneSession {
   public let descriptor: SceneDescriptor
   public let surface: HostedRasterSurface
-  public private(set) var currentFocusPresentation: FocusPresentation = .none
+  public private(set) var currentFocusIndicator: FocusIndicator = .none
 
   private let sessionName: String
   private var inputReader: InjectedTerminalInputReader
@@ -36,9 +36,9 @@ public final class HostedSceneSession {
   private let focusTracker: FocusTracker
   private let runScene: HostedSceneRunner
   private let renderMode: RuntimeRenderMode?
-  private let onFocusPresentationChange: (@MainActor @Sendable (FocusPresentation) -> Void)?
+  private let onFocusIndicatorChange: (@MainActor @Sendable (FocusIndicator) -> Void)?
   private let runtimeIssueSink: RuntimeIssueSink?
-  private var acceptsFocusPresentation = false
+  private var acceptsFocusIndicator = false
   private var runGeneration: UInt64 = 0
   private var runTask: Task<RunLoopExitReason, any Error>?
   private var activeRunGeneration: UInt64?
@@ -48,8 +48,8 @@ public final class HostedSceneSession {
     sceneID: WindowIdentifier,
     surface: HostedRasterSurface,
     runtimeIssueSink: RuntimeIssueSink? = nil,
-    onFocusPresentationChange:
-      (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    onFocusIndicatorChange:
+      (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) throws {
     let sessionName = "\(String(reflecting: A.self)).\(sceneID.rawValue)"
     let selections = collectWindowSceneSelections(from: app.body)
@@ -78,7 +78,7 @@ public final class HostedSceneSession {
       },
       renderMode: nil,
       runtimeIssueSink: runtimeIssueSink,
-      onFocusPresentationChange: onFocusPresentationChange
+      onFocusIndicatorChange: onFocusIndicatorChange
     )
   }
 
@@ -89,8 +89,8 @@ public final class HostedSceneSession {
     surface: HostedRasterSurface,
     renderMode: RuntimeRenderMode?,
     runtimeIssueSink: RuntimeIssueSink? = nil,
-    onFocusPresentationChange:
-      (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    onFocusIndicatorChange:
+      (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) throws {
     let sessionName = "\(String(reflecting: A.self)).\(sceneID.rawValue)"
     let selections = collectWindowSceneSelections(from: app.body)
@@ -119,7 +119,7 @@ public final class HostedSceneSession {
       },
       renderMode: renderMode,
       runtimeIssueSink: runtimeIssueSink,
-      onFocusPresentationChange: onFocusPresentationChange
+      onFocusIndicatorChange: onFocusIndicatorChange
     )
   }
 
@@ -131,8 +131,8 @@ public final class HostedSceneSession {
     runScene: @escaping HostedSceneRunner,
     renderMode: RuntimeRenderMode? = nil,
     runtimeIssueSink: RuntimeIssueSink? = nil,
-    onFocusPresentationChange:
-      (@MainActor @Sendable (FocusPresentation) -> Void)? = nil
+    onFocusIndicatorChange:
+      (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {
     self.descriptor = descriptor
     self.sessionName = sessionName
@@ -150,7 +150,7 @@ public final class HostedSceneSession {
       invalidationIdentities: [rootIdentity]
     )
     self.runtimeIssueSink = runtimeIssueSink
-    self.onFocusPresentationChange = onFocusPresentationChange
+    self.onFocusIndicatorChange = onFocusIndicatorChange
   }
 
   public func start() async throws -> RunLoopExitReason {
@@ -162,7 +162,7 @@ public final class HostedSceneSession {
     runGeneration &+= 1
     let generation = runGeneration
     activeRunGeneration = generation
-    acceptsFocusPresentation = true
+    acceptsFocusIndicator = true
     let resources = SceneSessionResources(
       presentationSurface: surface,
       terminalInputReader: inputReader,
@@ -170,11 +170,11 @@ public final class HostedSceneSession {
       scheduler: scheduler,
       sceneSurface: .hosted(descriptor.id),
       renderMode: renderMode,
-      focusPresentationHandler: { [weak self] presentation in
-        guard let self, self.acceptsFocusPresentation, self.runGeneration == generation else {
+      focusIndicatorHandler: { [weak self] indicator in
+        guard let self, self.acceptsFocusIndicator, self.runGeneration == generation else {
           return
         }
-        self.updateCurrentFocusPresentation(presentation)
+        self.updateCurrentFocusIndicator(indicator)
       }
     )
     resources.runtimeIssueSink = runtimeIssueSink
@@ -257,10 +257,10 @@ public final class HostedSceneSession {
 
 extension HostedSceneSession {
   private func beginStop() -> Task<RunLoopExitReason, any Error>? {
-    acceptsFocusPresentation = false
+    acceptsFocusIndicator = false
     inputReader.finish()
     signalReader.finish()
-    updateCurrentFocusPresentation(.none)
+    updateCurrentFocusIndicator(.none)
     guard let runTask else {
       finishRun(generation: nil)
       return nil
@@ -287,23 +287,23 @@ extension HostedSceneSession {
   private func finishRun(generation: UInt64?) {
     guard activeRunGeneration == generation else { return }
     activeRunGeneration = nil
-    acceptsFocusPresentation = false
+    acceptsFocusIndicator = false
     inputReader.finish()
     signalReader.finish()
     signalReader = InProcessSignalReader()
     inputReader = Self.makeInputReader(signalReader: signalReader, surface: surface)
     runTask = nil
-    updateCurrentFocusPresentation(.none)
+    updateCurrentFocusIndicator(.none)
   }
 
-  private func updateCurrentFocusPresentation(
-    _ presentation: FocusPresentation
+  private func updateCurrentFocusIndicator(
+    _ indicator: FocusIndicator
   ) {
-    guard currentFocusPresentation != presentation else {
+    guard currentFocusIndicator != indicator else {
       return
     }
 
-    currentFocusPresentation = presentation
-    onFocusPresentationChange?(presentation)
+    currentFocusIndicator = indicator
+    onFocusIndicatorChange?(indicator)
   }
 }

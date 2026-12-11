@@ -4,7 +4,7 @@ extension Rasterizer {
     // A shape mask paints disjoint rectangles. Effects see one logical clip across them.
     var maskFrame: CellRect?
     var activeBlendMode: BlendMode?
-    var presentationEffects: [DrawEffect]
+    var paintEffects: [DrawEffect]
     var dirtyRows: Set<Int>?
     var dirtySpans: DirtyRowSpans?
   }
@@ -87,7 +87,7 @@ extension Rasterizer {
     dirtyRows: Set<Int>?,
     dirtySpans: DirtyRowSpans?,
     visibleIdentities: inout Set<Identity>,
-    presentationRecorder: RasterPresentationLayerRecorder?,
+    paintLayerRecorder: RasterPaintLayerRecorder?,
     lineArms: LineArmsTable? = nil,
     maskFrame: CellRect? = nil
   ) {
@@ -110,7 +110,7 @@ extension Rasterizer {
     let initialContext = PaintContext(
       clip: clip, maskFrame: maskFrame,
       activeBlendMode: nil,
-      presentationEffects: [],
+      paintEffects: [],
       dirtyRows: dirtyRows,
       dirtySpans: dirtySpans
     )
@@ -128,8 +128,8 @@ extension Rasterizer {
           blendMode: context.activeBlendMode,
           dirtyRows: context.dirtyRows,
           dirtySpans: context.dirtySpans,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: context.presentationEffects,
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: context.paintEffects,
           lineArms: lineArms
         )
       case .visit(let node, let context):
@@ -241,10 +241,10 @@ extension Rasterizer {
           let outputContext = applyingUngroupedEffects(outside, to: nodeContext)
           paintCellLayer(
             source, pass: pass, clip: outputContext.clip, maskFrame: outputContext.maskFrame,
-            blendMode: outputContext.activeBlendMode, effects: outputContext.presentationEffects,
+            blendMode: outputContext.activeBlendMode, effects: outputContext.paintEffects,
             dirtyRows: outputContext.dirtyRows, cells: &cells,
             visibleIdentities: &visibleIdentities,
-            recorder: presentationRecorder, lineArms: lineArms)
+            recorder: paintLayerRecorder, lineArms: lineArms)
           if pass.targetsBackdrop {
             stack.append(.visit(node: source, context: outputContext))
           }
@@ -267,7 +267,7 @@ extension Rasterizer {
             cells: &cells,
             imageAttachments: &imageAttachments,
             visibleIdentities: &visibleIdentities,
-            presentationRecorder: presentationRecorder
+            paintLayerRecorder: paintLayerRecorder
           )
           continue
         }
@@ -283,8 +283,8 @@ extension Rasterizer {
           blendMode: nodeContext.activeBlendMode,
           dirtyRows: nodeContext.dirtyRows,
           dirtySpans: nodeContext.dirtySpans,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: nodeContext.presentationEffects,
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: nodeContext.paintEffects,
           lineArms: lineArms
         )
 
@@ -346,13 +346,13 @@ extension Rasterizer {
       switch effect {
       case .blendMode(let blendMode):
         updated.activeBlendMode = blendMode
-        updated.presentationEffects.removeAll { effect in
+        updated.paintEffects.removeAll { effect in
           if case .blendMode = effect {
             return true
           }
           return false
         }
-        updated.presentationEffects.append(.blendMode(blendMode))
+        updated.paintEffects.append(.blendMode(blendMode))
       case .cellLayer, .compositingGroup:
         // Callers normally split groups before this helper. If a future
         // segment still contains a group marker, it has no streaming effect
@@ -405,7 +405,7 @@ extension Rasterizer {
     cells: inout [[RasterCell]],
     imageAttachments: inout [RasterImageAttachment],
     visibleIdentities: inout Set<Identity>,
-    presentationRecorder: RasterPresentationLayerRecorder?
+    paintLayerRecorder: RasterPaintLayerRecorder?
   ) {
     guard visibleBounds.size.width > 0, visibleBounds.size.height > 0 else {
       return
@@ -419,15 +419,15 @@ extension Rasterizer {
       imageAttachments: []
     )
 
-    let scratch = RasterPresentationLayerRecorder.scratchOnly()
-    scratch.backdropImages = presentationRecorder?.backdropImages
-    if presentationRecorder?.cellCapture != nil {
+    let scratch = RasterPaintLayerRecorder.scratchOnly()
+    scratch.backdropImages = paintLayerRecorder?.backdropImages
+    if paintLayerRecorder?.cellCapture != nil {
       scratch.cellCapture = RasterCellCapture(
         size: .init(width: cells.first?.count ?? 0, height: cells.count),
-        originInRoot: presentationRecorder?.cellCapture?.originInRoot ?? .zero,
-        projectsImages: presentationRecorder?.cellCapture?.projectsImages == true,
-        viewport: presentationRecorder?.cellCapture?.viewport,
-        paintDomain: presentationRecorder?.cellCapture?.paintDomain)
+        originInRoot: paintLayerRecorder?.cellCapture?.originInRoot ?? .zero,
+        projectsImages: paintLayerRecorder?.cellCapture?.projectsImages == true,
+        viewport: paintLayerRecorder?.cellCapture?.viewport,
+        paintDomain: paintLayerRecorder?.cellCapture?.paintDomain)
     }
     paint(
       node: isolatedNode,
@@ -438,14 +438,14 @@ extension Rasterizer {
       dirtySpans: context.dirtySpans,
       visibleIdentities: &visibleIdentities,
       // A layer's writes are not paint events of the destination surface.
-      presentationRecorder: scratch,
+      paintLayerRecorder: scratch,
       // A layer paints into its own cells, so its strokes merge with each
       // other and not with the strokes beneath the layer.
       lineArms: LineArmsTable(), maskFrame: context.maskFrame
     )
     layer.capture =
       (isolatedNode.subtreeHasCellEffect
-        || presentationRecorder?.cellCapture?.projectsImages == true)
+        || paintLayerRecorder?.cellCapture?.projectsImages == true)
       ? scratch.cellCapture : nil
     compositeLayer(
       layer,
@@ -453,7 +453,7 @@ extension Rasterizer {
       context: context,
       cells: &cells,
       imageAttachments: &imageAttachments,
-      presentationRecorder: presentationRecorder
+      paintLayerRecorder: paintLayerRecorder
     )
   }
 
@@ -463,7 +463,7 @@ extension Rasterizer {
     context: PaintContext,
     cells: inout [[RasterCell]],
     imageAttachments: inout [RasterImageAttachment],
-    presentationRecorder: RasterPresentationLayerRecorder?
+    paintLayerRecorder: RasterPaintLayerRecorder?
   ) {
     if let nestedGroup = splitAtFirstCompositingGroup(effects) {
       var intermediate = RasterLayer(
@@ -476,12 +476,12 @@ extension Rasterizer {
         to: PaintContext(
           clip: layer.bounds,
           activeBlendMode: nil,
-          presentationEffects: [],
+          paintEffects: [],
           dirtyRows: context.dirtyRows,
           dirtySpans: context.dirtySpans
         )
       )
-      let scratch = RasterPresentationLayerRecorder.scratchOnly()
+      let scratch = RasterPaintLayerRecorder.scratchOnly()
       if let capture = layer.capture {
         scratch.cellCapture = RasterCellCapture(
           size: .init(width: layer.cells.first?.count ?? 0, height: layer.cells.count),
@@ -492,7 +492,7 @@ extension Rasterizer {
         from: layer,
         into: &intermediate.cells,
         context: innerContext,
-        presentationRecorder: scratch
+        paintLayerRecorder: scratch
       )
       intermediate.capture = scratch.cellCapture
       compositeLayer(
@@ -501,7 +501,7 @@ extension Rasterizer {
         context: context,
         cells: &cells,
         imageAttachments: &imageAttachments,
-        presentationRecorder: presentationRecorder
+        paintLayerRecorder: paintLayerRecorder
       )
       return
     }
@@ -513,7 +513,7 @@ extension Rasterizer {
       from: layer,
       into: &cells,
       context: outputContext,
-      presentationRecorder: presentationRecorder
+      paintLayerRecorder: paintLayerRecorder
     )
     let carriedAttachments =
       if let blendMode = outputContext.activeBlendMode {
@@ -530,9 +530,9 @@ extension Rasterizer {
       }
     for attachment in carriedAttachments {
       imageAttachments.append(attachment)
-      presentationRecorder?.appendImageAttachment(
+      paintLayerRecorder?.appendImageAttachment(
         attachment,
-        effects: outputContext.presentationEffects
+        effects: outputContext.paintEffects
       )
     }
   }
@@ -541,7 +541,7 @@ extension Rasterizer {
     from layer: RasterLayer,
     into cells: inout [[RasterCell]],
     context: PaintContext,
-    presentationRecorder: RasterPresentationLayerRecorder?
+    paintLayerRecorder: RasterPaintLayerRecorder?
   ) {
     let startY = layer.bounds.origin.y
     let endY = startY + layer.bounds.size.height
@@ -572,8 +572,8 @@ extension Rasterizer {
           clip: context.clip,
           blendMode: context.activeBlendMode,
           dirtyRows: context.dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: context.presentationEffects
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: context.paintEffects
         )
       }
     }
@@ -598,8 +598,8 @@ extension Rasterizer {
     blendMode: BlendMode? = nil,
     dirtyRows: Set<Int>? = nil,
     dirtySpans: DirtyRowSpans? = nil,
-    presentationRecorder: RasterPresentationLayerRecorder? = nil,
-    presentationEffects: [DrawEffect] = [],
+    paintLayerRecorder: RasterPaintLayerRecorder? = nil,
+    paintEffects: [DrawEffect] = [],
     lineArms: LineArmsTable? = nil
   ) {
     struct Frame {
@@ -729,7 +729,7 @@ extension Rasterizer {
               y: bounds.origin.y + lineIndex,
               width: cluster.cellWidth,
               cells: cells,
-              presentationRecorder: presentationRecorder
+              paintLayerRecorder: paintLayerRecorder
             )
 
             write(
@@ -742,8 +742,8 @@ extension Rasterizer {
               clip: frame.clip,
               blendMode: blendMode,
               dirtyRows: dirtyRows,
-              presentationRecorder: presentationRecorder,
-              presentationEffects: presentationEffects
+              paintLayerRecorder: paintLayerRecorder,
+              paintEffects: paintEffects
             )
             x += cluster.cellWidth
             if x >= bounds.maxX {
@@ -818,7 +818,7 @@ extension Rasterizer {
               y: bounds.origin.y + lineIndex,
               width: cluster.cellWidth,
               cells: cells,
-              presentationRecorder: presentationRecorder
+              paintLayerRecorder: paintLayerRecorder
             )
 
             write(
@@ -831,8 +831,8 @@ extension Rasterizer {
               clip: frame.clip,
               blendMode: blendMode,
               dirtyRows: dirtyRows,
-              presentationRecorder: presentationRecorder,
-              presentationEffects: presentationEffects
+              paintLayerRecorder: paintLayerRecorder,
+              paintEffects: paintEffects
             )
             x += cluster.cellWidth
           }
@@ -909,7 +909,7 @@ extension Rasterizer {
                 y: bounds.origin.y + lineIndex,
                 width: cluster.cellWidth,
                 cells: cells,
-                presentationRecorder: presentationRecorder
+                paintLayerRecorder: paintLayerRecorder
               )
 
               write(
@@ -922,8 +922,8 @@ extension Rasterizer {
                 clip: frame.clip,
                 blendMode: blendMode,
                 dirtyRows: dirtyRows,
-                presentationRecorder: presentationRecorder,
-                presentationEffects: presentationEffects
+                paintLayerRecorder: paintLayerRecorder,
+                paintEffects: paintEffects
               )
               x += cluster.cellWidth
             }
@@ -1036,7 +1036,7 @@ extension Rasterizer {
               y: bounds.origin.y + lineIndex,
               width: cluster.cellWidth,
               cells: cells,
-              presentationRecorder: presentationRecorder
+              paintLayerRecorder: paintLayerRecorder
             )
 
             write(
@@ -1049,8 +1049,8 @@ extension Rasterizer {
               clip: frame.clip,
               blendMode: blendMode,
               dirtyRows: dirtyRows,
-              presentationRecorder: presentationRecorder,
-              presentationEffects: presentationEffects
+              paintLayerRecorder: paintLayerRecorder,
+              paintEffects: paintEffects
             )
             x += cluster.cellWidth
             if x >= bounds.maxX {
@@ -1103,32 +1103,32 @@ extension Rasterizer {
           opacity: payload.opacity,
           compositing: compositing
         )
-        if presentationRecorder?.cellCapture?.projectsImages == true {
+        if paintLayerRecorder?.cellCapture?.projectsImages == true {
           paintEffectImage(
             attachment, appearance: environment.appearance, cells: &cells,
-            recorder: presentationRecorder, effects: presentationEffects)
+            recorder: paintLayerRecorder, effects: paintEffects)
           continue
         }
-        if let partition = presentationRecorder?.backdropImages?.next(attachment) {
+        if let partition = paintLayerRecorder?.backdropImages?.next(attachment) {
           for rect in partition.projected {
             var part = attachment
             part.visibleBounds = rect
             paintEffectImage(
               part, appearance: environment.appearance, cells: &cells,
-              recorder: presentationRecorder, effects: presentationEffects)
+              recorder: paintLayerRecorder, effects: paintEffects)
           }
           for rect in partition.native {
             var part = attachment
             part.visibleBounds = rect
             imageAttachments.append(part)
-            presentationRecorder?.appendImageAttachment(part, effects: presentationEffects)
+            paintLayerRecorder?.appendImageAttachment(part, effects: paintEffects)
           }
           continue
         }
         imageAttachments.append(attachment)
-        presentationRecorder?.appendImageAttachment(
+        paintLayerRecorder?.appendImageAttachment(
           attachment,
-          effects: presentationEffects
+          effects: paintEffects
         )
       case .fill(let bounds, let geometry, let insetAmount, let style, let mode):
         paintFill(
@@ -1142,8 +1142,8 @@ extension Rasterizer {
           clip: frame.clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects
         )
       case .stroke(
         let bounds, let geometry, let insetAmount, let style, let strokeStyle, let strokeBorder,
@@ -1161,8 +1161,8 @@ extension Rasterizer {
           clip: frame.clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects,
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects,
           lineArms: lineArms
         )
       case .rule(let bounds, let style, let strokeStyle, let stackAxis):
@@ -1176,8 +1176,8 @@ extension Rasterizer {
           clip: frame.clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects,
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects,
           lineArms: lineArms
         )
       case .border(
@@ -1202,8 +1202,8 @@ extension Rasterizer {
           clip: frame.clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects,
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects,
           lineArms: lineArms
         )
       case .canvas(let bounds, let payload, let foregroundStyle):
@@ -1216,8 +1216,8 @@ extension Rasterizer {
           clip: frame.clip,
           blendMode: blendMode,
           dirtyRows: dirtyRows,
-          presentationRecorder: presentationRecorder,
-          presentationEffects: presentationEffects
+          paintLayerRecorder: paintLayerRecorder,
+          paintEffects: paintEffects
         )
       case .foreignSurface(let bounds, let payload):
         guard bounds.size.width > 0, bounds.size.height > 0 else {
@@ -1291,20 +1291,20 @@ extension Rasterizer {
                 clip: frame.clip,
                 blendMode: blendMode,
                 dirtyRows: dirtyRows,
-                presentationRecorder: presentationRecorder,
-                presentationEffects: presentationEffects
+                paintLayerRecorder: paintLayerRecorder,
+                paintEffects: paintEffects
               )
             } else {
               clearExistingGlyph(
-                atX: x, y: y, cells: &cells, capture: presentationRecorder?.cellCapture)
+                atX: x, y: y, cells: &cells, capture: paintLayerRecorder?.cellCapture)
               cells[y][x] = copied
-              presentationRecorder?.cellCapture?.mark(x: x, y: y, width: 1)
-              presentationRecorder?.appendCellFragment(
+              paintLayerRecorder?.cellCapture?.mark(x: x, y: y, width: 1)
+              paintLayerRecorder?.appendCellFragment(
                 from: cells,
                 x: x,
                 y: y,
                 width: max(1, copied.spanWidth),
-                effects: presentationEffects
+                effects: paintEffects
               )
             }
           }
@@ -1334,7 +1334,7 @@ extension Rasterizer {
     y: Int,
     width: Int,
     cells: [[RasterCell]],
-    presentationRecorder: RasterPresentationLayerRecorder?
+    paintLayerRecorder: RasterPaintLayerRecorder?
   ) -> RasterCellAttributes? {
     let underlay: RasterCellAttributes? =
       y >= 0 && y < cells.count && x >= 0 && x < cells[y].count ? cells[y][x].attributes : nil
@@ -1354,7 +1354,7 @@ extension Rasterizer {
     )
     let style = resolvedStyle.isDefault ? nil : resolvedStyle
     let attributes =
-      if let attributeMemo = presentationRecorder?.attributeMemo {
+      if let attributeMemo = paintLayerRecorder?.attributeMemo {
         attributeMemo.attributes(style: style, hyperlink: hyperlink)
       } else {
         RasterCellAttributes.make(style: style, hyperlink: hyperlink)

@@ -63,7 +63,7 @@ private struct DynamicStyleBody<S: Sendable, Configuration: Sendable, Body: View
 //
 // Every style family stores a concrete style behind a per-family existential
 // box. What the boxes forward genuinely differs (prominence, selection deltas,
-// pointer routing, strip presentation, presentation values), but the reuse
+// pointer routing, strip focus, resolved styles), but the reuse
 // rule and the body-resolve rule are the same for all of them, so they live
 // here rather than being rediscovered per family.
 

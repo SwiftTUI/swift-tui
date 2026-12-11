@@ -73,7 +73,7 @@ extension SecureField {
       authoringScope: authoringScope,
       in: context
     )
-    let presentation = TextInputPresentation(
+    let display = TextInputDisplay(
       value: synchronizedValue,
       traits: .secureField,
       prompt: prompt?.content,
@@ -81,7 +81,7 @@ extension SecureField {
       cursorFollowsFocus: cursorFollowsFocus,
       width: nil
     )
-    let fallbackPresentation = TextInputPresentation(
+    let fallbackDisplay = TextInputDisplay(
       value: synchronizedValue,
       traits: .secureField,
       prompt: prompt?.content,
@@ -90,15 +90,15 @@ extension SecureField {
       width: nil
     )
     let configuration = TextFieldStyleConfiguration(
-      displayText: fallbackPresentation.displayText,
+      displayText: fallbackDisplay.displayText,
       fieldContent: .init(
-        displayText: presentation.displayText,
-        displayRuns: presentation.displayRuns,
+        displayText: display.displayText,
+        displayRuns: display.displayRuns,
         ownerIdentity: context.identity,
-        caretAnchor: presentation.caretAnchor,
+        caretAnchor: display.caretAnchor,
         scrollsToCaret: isFocused
       ),
-      isShowingPrompt: presentation.isShowingPrompt,
+      isShowingPrompt: display.isShowingPrompt,
       label: .init(
         stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },

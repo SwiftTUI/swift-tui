@@ -226,9 +226,9 @@ struct DefaultRendererFrameHeadCoordinator {
       draft.frameTailInput.canonicalResolved = canonical
       let controller = draft.animationDraft.controller
       controller.snapshotIndexedRemovalSourcesForWorker()
-      var presented = canonical
-      controller.reapplyCurrentResolvedPresentation(to: &presented)
-      draft.sampledResolved = presented
+      var sampled = canonical
+      controller.reapplyCurrentSampledTree(to: &sampled)
+      draft.sampledResolved = sampled
       draft.transaction.recordPreparedGraphState()
       draft.transaction.suspendPreparedState()
     }
@@ -452,7 +452,7 @@ struct DefaultRendererFrameHeadCoordinator {
     }
     viewGraph.scheduleEvaluationOfDescendants(
       of: scope.identities,
-      focusPresentationMembers: scope.focusPresentationMembers
+      focusIndicatorMembers: scope.focusIndicatorMembers
     )
   }
 

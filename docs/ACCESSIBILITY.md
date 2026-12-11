@@ -109,7 +109,7 @@ bounds exclude the Picker's label, border and padding and remain available for
 disabled options. Missing or clipped-out routes omit `rect`; older producers
 also omit it. Hosts must not infer exact option geometry by dividing the whole
 Picker rectangle. Selection commands still echo the opaque option ID through
-text `setValue`; geometry is presentation metadata, never an action token.
+text `setValue`; geometry is display metadata, never an action token.
 
 The shared WASI/WebSocket input parser accepts newline-terminated records
 introduced by RS (`0x1e`):
@@ -274,6 +274,6 @@ controls refuse the record, because their text was never published to mirror.
 Accessibility request IDs admit one through twenty ASCII decimal digits within
 UInt64, including bounded legacy zero padding. Signs, separators, non-ASCII
 digits and overflow are rejected before dispatch. An opaque nonempty action
-target is independent of the presentation ID and request ID. Text and targets
+target is independent of the host element's identity and the request ID. Text and targets
 are percent-encoded so LF and RS cannot split a valid command. The WASI stream
 parser preserves exactly one action across arbitrary input fragmentation.

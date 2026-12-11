@@ -183,7 +183,7 @@ struct AccessibilityRuntimePolicyTests {
     // Without a text caret there is no cursor to show, on the focusing
     // frame or after it.
     #expect(focusTracker.currentFocusIdentity == focusedID)
-    #expect(runLoop.currentFocusPresentation.prefersTextInput == !authoredCursorAnchor)
+    #expect(runLoop.currentFocusIndicator.prefersTextInput == !authoredCursorAnchor)
     #expect(terminal.movedCursorPoints.isEmpty)
     #expect(!terminal.writes.contains("\u{001B}[?25h"))
     #expect(!terminal.writes.contains("\u{001B}[?25l"))

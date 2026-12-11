@@ -66,7 +66,7 @@ struct OrderedImageCompositionTests {
     let lower = try attachment("lower", color: Color(red: 1, green: 0, blue: 0))
     let upper = try attachment("upper", color: Color(red: 0, green: 0, blue: 1), mode: .multiply)
     var surface = RasterSurface(imageAttachments: [upper, lower])
-    surface.presentationLayers = [
+    surface.paintLayers = [
       .init(order: 0, bounds: lower.bounds, content: .image(lower), effects: []),
       .init(
         order: 1, bounds: lower.bounds, content: .cells(.init(bounds: lower.bounds, cells: [])),
@@ -78,7 +78,7 @@ struct OrderedImageCompositionTests {
     let occluded = compositor.orderedAttachments(in: surface, fallbackBackground: .white)
     #expect(occluded[0] == lower)
     #expect(try pixels(occluded[1]) == [rgbaPixel(red: 0, green: 0, blue: 255)])
-    surface.presentationLayers.remove(at: 1)
+    surface.paintLayers.remove(at: 1)
     #expect(
       try pixels(compositor.orderedAttachments(in: surface, fallbackBackground: .white)[1]) == [
         rgbaPixel(red: 0, green: 0, blue: 0)
@@ -91,7 +91,7 @@ struct OrderedImageCompositionTests {
     let upper = try attachment("upper", color: Color(red: 0, green: 0, blue: 1), mode: .multiply)
     var surface = RasterSurface(
       size: .init(width: 1, height: 1), cells: [[.empty]], imageAttachments: [lower, upper])
-    surface.presentationLayers = [
+    surface.paintLayers = [
       .init(order: 0, bounds: lower.bounds, content: .image(lower), effects: []),
       .init(
         order: 1, bounds: lower.bounds, content: .cells(.init(bounds: lower.bounds, cells: [])),

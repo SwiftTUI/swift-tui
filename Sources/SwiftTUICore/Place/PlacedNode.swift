@@ -43,8 +43,9 @@ package struct PlacedNodeResolvedMetadata: Equatable, Sendable {
   package var layoutBehavior: LayoutBehavior
   package var isTransient: Bool
   package var matchedGeometry: MatchedGeometryConfig?
-  /// Layout-realized presentation properties retain their authored animation intent after layout.
-  package var presentationAnimationTransaction: TransactionSnapshot?
+  /// The transaction under which a property was written that layout realizes
+  /// and the frame tail animates.
+  package var realizedAnimationTransaction: TransactionSnapshot?
 
   package init(
     viewNodeID: ViewNodeID? = nil,
@@ -62,7 +63,7 @@ package struct PlacedNodeResolvedMetadata: Equatable, Sendable {
     layoutBehavior: LayoutBehavior = .intrinsic,
     isTransient: Bool = false,
     matchedGeometry: MatchedGeometryConfig? = nil,
-    presentationAnimationTransaction: TransactionSnapshot? = nil
+    realizedAnimationTransaction: TransactionSnapshot? = nil
   ) {
     self.viewNodeID = viewNodeID
     self.identity = identity
@@ -79,7 +80,7 @@ package struct PlacedNodeResolvedMetadata: Equatable, Sendable {
     self.layoutBehavior = layoutBehavior
     self.isTransient = isTransient
     self.matchedGeometry = matchedGeometry
-    self.presentationAnimationTransaction = presentationAnimationTransaction
+    self.realizedAnimationTransaction = realizedAnimationTransaction
   }
 
   package init(
@@ -102,7 +103,7 @@ package struct PlacedNodeResolvedMetadata: Equatable, Sendable {
       layoutBehavior: resolved.layoutBehavior,
       isTransient: resolved.isTransient,
       matchedGeometry: resolved.matchedGeometry,
-      presentationAnimationTransaction: resolved.drawEffects.hasPlacement
+      realizedAnimationTransaction: resolved.drawEffects.hasPlacement
         || resolved.drawMetadata.baseStyle.explicitOpacity != nil
         || resolved.kind == .view(.offset)
         || resolved.drawMetadata.contentTransition != nil
@@ -150,7 +151,7 @@ package struct PlacedNodePlacementMetadata: Equatable, Sendable {
   package var parentScrollViewportRect: CellRect?
   package var hostedListVisibleLayout: ListVisibleLayout?
   package var hostedTableVisibleLayout: TableVisibleLayout?
-  package var presentationAnimationTransaction: TransactionSnapshot?
+  package var realizedAnimationTransaction: TransactionSnapshot?
 
   package var isEmpty: Bool {
     lazyChildScrollEstimates == nil && lazyStackAllocationSnapshot == nil
@@ -160,7 +161,7 @@ package struct PlacedNodePlacementMetadata: Equatable, Sendable {
       && scrollViewportRect == nil && parentScrollViewportRect == nil
       && hostedListVisibleLayout == nil
       && hostedTableVisibleLayout == nil
-      && presentationAnimationTransaction == nil
+      && realizedAnimationTransaction == nil
   }
 }
 
@@ -297,11 +298,11 @@ package struct PlacedNode: Equatable, Sendable {
       _placementMetadata = newValue.isEmpty ? nil : Boxed(newValue)
     }
   }
-  package var presentationAnimationTransaction: TransactionSnapshot? {
-    get { placementMetadata.presentationAnimationTransaction }
+  package var realizedAnimationTransaction: TransactionSnapshot? {
+    get { placementMetadata.realizedAnimationTransaction }
     set {
       var metadata = placementMetadata
-      metadata.presentationAnimationTransaction = newValue
+      metadata.realizedAnimationTransaction = newValue
       placementMetadata = metadata
     }
   }
@@ -388,7 +389,7 @@ package struct PlacedNode: Equatable, Sendable {
         layoutBehavior: layoutBehavior,
         isTransient: isTransient,
         matchedGeometry: matchedGeometry,
-        presentationAnimationTransaction: presentationAnimationTransaction
+        realizedAnimationTransaction: realizedAnimationTransaction
       )
     }
     set {
@@ -426,7 +427,7 @@ package struct PlacedNode: Equatable, Sendable {
       isTransient: resolvedMetadata.isTransient,
       matchedGeometry: resolvedMetadata.matchedGeometry
     )
-    presentationAnimationTransaction = resolvedMetadata.presentationAnimationTransaction
+    realizedAnimationTransaction = resolvedMetadata.realizedAnimationTransaction
   }
 
   package init(
@@ -499,7 +500,7 @@ package struct PlacedNode: Equatable, Sendable {
     layoutBehavior = metadata.layoutBehavior
     isTransient = metadata.isTransient
     matchedGeometry = metadata.matchedGeometry
-    presentationAnimationTransaction = metadata.presentationAnimationTransaction
+    realizedAnimationTransaction = metadata.realizedAnimationTransaction
   }
 
   private mutating func recomputeSubtreeAggregates() {

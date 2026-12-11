@@ -5,9 +5,9 @@ import Testing
 @_spi(Runners) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Focus-presentation-inert slots: a focusable container control (`TabView`)
+/// Focus-indicator-inert slots: a focusable container control (`TabView`)
 /// declares that the values it hands its content slot cannot vary with its own
-/// focus/press presentation, so a focus move onto/off the container no longer
+/// focus/press appearance, so a focus move onto/off the container no longer
 /// pulls the whole content subtree into the retained-reuse suppression cone —
 /// only the container's chrome (the tab strip) recomputes.
 ///
@@ -15,9 +15,9 @@ import Testing
 /// paired. Only the declaring control's own scope membership skips descendant
 /// matching below its slot; a cascade from any OTHER ancestor member (whose
 /// recompute may change the authored tabs the promise is conditioned on) keeps
-/// full-cone suppression. See `EvaluationState.focusPresentationInertSlotIdentities`.
+/// full-cone suppression. See `EvaluationState.focusIndicatorInertSlotIdentities`.
 @MainActor
-struct FocusPresentationInertSlotScopeTests {
+struct FocusIndicatorInertSlotScopeTests {
   private let member = testIdentity("Scope", "Control")
   private let slot = testIdentity("Scope", "Control", "Body", "ContentSlot")
   private let contentChild = testIdentity(
@@ -36,45 +36,45 @@ struct FocusPresentationInertSlotScopeTests {
   @Test("focus member matches self, ancestors, and descendants without an exemption")
   func focusMemberConservativeMatching() {
     var scope = RetainedReuseSuppressionScope()
-    scope.insertFocusPresentationMember(member)
+    scope.insertFocusIndicatorMember(member)
     let noExempt: (Identity, Identity) -> Bool = { _, _ in false }
-    #expect(scope.suppresses(identity: member, isFocusPresentationDescendantExempt: noExempt))
-    #expect(scope.suppresses(identity: ancestor, isFocusPresentationDescendantExempt: noExempt))
-    #expect(scope.suppresses(identity: chromeChild, isFocusPresentationDescendantExempt: noExempt))
-    #expect(scope.suppresses(identity: contentChild, isFocusPresentationDescendantExempt: noExempt))
+    #expect(scope.suppresses(identity: member, isFocusIndicatorDescendantExempt: noExempt))
+    #expect(scope.suppresses(identity: ancestor, isFocusIndicatorDescendantExempt: noExempt))
+    #expect(scope.suppresses(identity: chromeChild, isFocusIndicatorDescendantExempt: noExempt))
+    #expect(scope.suppresses(identity: contentChild, isFocusIndicatorDescendantExempt: noExempt))
     #expect(
       !scope.suppresses(
-        identity: testIdentity("Elsewhere"), isFocusPresentationDescendantExempt: noExempt))
+        identity: testIdentity("Elsewhere"), isFocusIndicatorDescendantExempt: noExempt))
   }
 
   @Test("a declared inert slot exempts descendant-only matches of the declaring member")
   func inertSlotExemptsDeclaringMemberDescendants() {
     var scope = RetainedReuseSuppressionScope()
-    scope.insertFocusPresentationMember(member)
+    scope.insertFocusIndicatorMember(member)
     // Chrome outside the slot stays in the cone; the slot subtree is exempt.
     #expect(
       scope.suppresses(
-        identity: chromeChild, isFocusPresentationDescendantExempt: exemptingBelowSlot))
+        identity: chromeChild, isFocusIndicatorDescendantExempt: exemptingBelowSlot))
     #expect(
       !scope.suppresses(
-        identity: contentChild, isFocusPresentationDescendantExempt: exemptingBelowSlot))
+        identity: contentChild, isFocusIndicatorDescendantExempt: exemptingBelowSlot))
     // Self and ancestor matches never consult the exemption.
     #expect(
-      scope.suppresses(identity: member, isFocusPresentationDescendantExempt: { _, _ in true }))
+      scope.suppresses(identity: member, isFocusIndicatorDescendantExempt: { _, _ in true }))
     #expect(
-      scope.suppresses(identity: ancestor, isFocusPresentationDescendantExempt: { _, _ in true }))
+      scope.suppresses(identity: ancestor, isFocusIndicatorDescendantExempt: { _, _ in true }))
   }
 
   @Test("one non-exempting matching member keeps the identity suppressed")
   func nonExemptingMemberWins() {
     var scope = RetainedReuseSuppressionScope()
-    scope.insertFocusPresentationMember(member)
+    scope.insertFocusIndicatorMember(member)
     // A second member above the slot (an ancestor container) also covers the
     // content child; the exemption is member-paired, so it must not clear it.
-    scope.insertFocusPresentationMember(ancestor)
+    scope.insertFocusIndicatorMember(ancestor)
     #expect(
       scope.suppresses(
-        identity: contentChild, isFocusPresentationDescendantExempt: exemptingBelowSlot))
+        identity: contentChild, isFocusIndicatorDescendantExempt: exemptingBelowSlot))
   }
 
   @Test("cone members (animation legs) never consult the exemption")
@@ -82,14 +82,14 @@ struct FocusPresentationInertSlotScopeTests {
     let scope = RetainedReuseSuppressionScope(identities: [member])
     #expect(
       scope.suppresses(
-        identity: contentChild, isFocusPresentationDescendantExempt: { _, _ in true }))
+        identity: contentChild, isFocusIndicatorDescendantExempt: { _, _ in true }))
   }
 
   @Test("focus members alone make the scope non-empty (finite focus/press coverage)")
   func focusMembersCountTowardIsEmpty() {
     var scope = RetainedReuseSuppressionScope()
     #expect(scope.isEmpty)
-    scope.insertFocusPresentationMember(member)
+    scope.insertFocusIndicatorMember(member)
     #expect(!scope.isEmpty)
     #expect(!scope.suppressesAll)
   }
@@ -100,7 +100,7 @@ struct FocusPresentationInertSlotScopeTests {
 /// ancestor focusable container (not the declaring control) still recompute it.
 @MainActor
 @Suite(.serialized)
-struct FocusPresentationInertSlotRuntimeTests {
+struct FocusIndicatorInertSlotRuntimeTests {
   @Test("a focus move off the tab strip spares the tab content subtree")
   func stripFocusMoveSparesContent() throws {
     let harness = try InertSlotHarness(
@@ -122,7 +122,7 @@ struct FocusPresentationInertSlotRuntimeTests {
     // Move focus from the content target onto the TabView strip. The arriving
     // member (the TabView identity, whose descendant cone is the whole app)
     // must not recompute the content: its content slot is declared
-    // focus-presentation-inert, and the tracker's move notification for it is
+    // focus-indicator-inert, and the tracker's move notification for it is
     // filtered at the source.
     try harness.moveFocusNext()
     #expect(harness.focusedIdentity != contentIdentity)

@@ -329,7 +329,7 @@ package enum HostWireFrameEncoder {
       model.imageAttachments,
       fallbackBackground: fallbackBackground,
       knownImageIDs: &knownImageIDs,
-      presentationLayers: model.surface.presentationLayers
+      paintLayers: model.surface.paintLayers
     ).joined(separator: ",")
     json += "]"
     if let damage = model.damage {
@@ -437,7 +437,7 @@ package enum HostWireFrameEncoder {
       model.imageAttachments,
       fallbackBackground: fallbackBackground,
       knownImageIDs: &candidate.knownImageIDs,
-      presentationLayers: model.surface.presentationLayers
+      paintLayers: model.surface.paintLayers
     ).joined(separator: ",")
     json += "]"
     json += ",\"damage\":"
@@ -497,10 +497,10 @@ package enum HostWireFrameEncoder {
       json += ",\"links\":[\(links.rows)]"
       json += ",\"linkTargets\":[\(links.targets)]"
     }
-    if let presentation = model.focusPresentation,
-      presentation.focusedIdentity != nil
+    if let focusIndicator = model.focusIndicator,
+      focusIndicator.focusedIdentity != nil
     {
-      json += ",\"focusIndicator\":\(encodeFocusPresentation(presentation))"
+      json += ",\"focusIndicator\":\(encodeFocusIndicator(focusIndicator))"
     }
     if let preferredLayoutSize = model.preferredLayoutSize {
       json += ",\"preferredGridWidth\":\(preferredLayoutSize.width)"
@@ -550,17 +550,17 @@ package enum HostWireFrameEncoder {
     )
   }
 
-  private static func encodeFocusPresentation(
-    _ presentation: FocusPresentation
+  private static func encodeFocusIndicator(
+    _ focusIndicator: FocusIndicator
   ) -> String {
     var fields: [String] = []
-    if let focusedIdentity = presentation.focusedIdentity {
+    if let focusedIdentity = focusIndicator.focusedIdentity {
       fields.append("\"focusedIdentity\":\(jsonString(focusedIdentity.path))")
     }
     fields.append(
-      "\"semantics\":\(jsonString(HostWireSchema.focusSemanticsToken(presentation.semantics)))")
-    fields.append("\"prefersTextInput\":\(presentation.prefersTextInput ? "true" : "false")")
-    fields.append("\"hasFocusedRegion\":\(presentation.hasFocusedRegion ? "true" : "false")")
+      "\"semantics\":\(jsonString(HostWireSchema.focusSemanticsToken(focusIndicator.semantics)))")
+    fields.append("\"prefersTextInput\":\(focusIndicator.prefersTextInput ? "true" : "false")")
+    fields.append("\"hasFocusedRegion\":\(focusIndicator.hasFocusedRegion ? "true" : "false")")
     return "{" + fields.joined(separator: ",") + "}"
   }
 
@@ -784,7 +784,7 @@ package enum HostWireFrameEncoder {
                 + "\"isEnabled\":\(option.isEnabled ? "true" : "false")\(rect)}"
             }.joined(separator: ",")
             fields.append(
-              "\"selection\":{\"pattern\":\(jsonString(selection.presentation.rawValue)),"
+              "\"selection\":{\"pattern\":\(jsonString(selection.pattern.rawValue)),"
                 + "\"options\":[\(options)]}")
           }
           if let selection = node.textSelection, node.roleToken != "secureField" {

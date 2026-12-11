@@ -16,7 +16,7 @@ extension AnimationController {
     var bodyInsertions: TransitionBodyInsertionRecords
     package var activeAnimations: [AnimationKey: ActiveAnimation]
     package var removingNodes: [ViewNodeID: RemovalEntry]
-    package var currentResolvedPresentationProjection: ResolvedPresentationProjection
+    package var currentSampledTreeProjection: SampledTreeProjection
     package var lastTickResult: AnimationTickResult
     package var resolvedTreeProcessingSkipCount: Int
     package var lastResolvedTreeProcessedNodeCount: Int

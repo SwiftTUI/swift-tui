@@ -119,7 +119,7 @@ extension RuntimeIssue {
     public enum Style {
       public static let duplicateContent = Code(rawValue: "style.duplicateContent")
       public static let duplicateRoute = Code(rawValue: "style.duplicateRoute")
-      public static let invalidPresentation = Code(rawValue: "style.invalidPresentation")
+      public static let invalidResolution = Code(rawValue: "style.invalidResolution")
       public static let missingRequiredRoute = Code(rawValue: "style.missingRequiredRoute")
     }
 

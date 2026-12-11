@@ -693,7 +693,7 @@ public struct ResolveContext: Equatable, Sendable {
   /// the old/new focus or press identities. Animation deadline ticks do not
   /// enter the scope because the controller advances them without evaluating
   /// authored views. Focus/press members honor
-  /// focus-presentation-inert slot declarations recorded on the member's own
+  /// focus-indicator-inert slot declarations recorded on the member's own
   /// graph node (a `TabView`'s content slot), so a near-root focused container
   /// does not put its whole content subtree into the recompute cone.
   @MainActor
@@ -706,7 +706,7 @@ public struct ResolveContext: Equatable, Sendable {
       return false
     }
     return scope.suppresses(identity: identity) { member, identity in
-      viewGraph?.focusPresentationInertSlotExempts(
+      viewGraph?.focusIndicatorInertSlotExempts(
         member: member,
         identity: identity
       ) ?? false
@@ -715,9 +715,9 @@ public struct ResolveContext: Equatable, Sendable {
 
   /// Like ``effectiveSuppressesRetainedReuse(at:)`` but for memo reuse
   /// (value-verified): descendant-only matches below a
-  /// focus-presentation **value-verified** slot the matched member itself
+  /// focus-indicator **value-verified** slot the matched member itself
   /// declared are additionally exempt. A value-verified slot's handed-down
-  /// value may flip with the member's focus presentation, so value-blind
+  /// value may flip with the member's focus indicator, so value-blind
   /// retained reuse must stay denied there — but memo reuse proves the
   /// value unchanged before reusing, which covers exactly that hazard.
   /// Ancestor-of-member and exact-member matches are never exempted: a
@@ -737,11 +737,11 @@ public struct ResolveContext: Equatable, Sendable {
       guard let viewGraph else {
         return false
       }
-      return viewGraph.focusPresentationInertSlotExempts(
+      return viewGraph.focusIndicatorInertSlotExempts(
         member: member,
         identity: identity
       )
-        || viewGraph.focusPresentationValueVerifiedSlotExempts(
+        || viewGraph.focusIndicatorValueVerifiedSlotExempts(
           member: member,
           identity: identity
         )

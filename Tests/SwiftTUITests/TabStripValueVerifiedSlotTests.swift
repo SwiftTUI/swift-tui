@@ -5,7 +5,7 @@ import Testing
 @_spi(Runners) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Focus-presentation value-verified slots: a focus move onto/off a `TabView`
+/// Focus-indicator value-verified slots: a focus move onto/off a `TabView`
 /// makes the container a full suppression-scope member (it is a genuine
 /// runtime-focus reader), and its body re-run recomputes every strip item —
 /// although only the arriving/departing focused item's configuration changed.
@@ -93,7 +93,7 @@ struct TabStripValueVerifiedSlotTests {
     #expect(topology.payloadRoot.isDescendant(of: topology.routedSlot))
 
     // Both the style-owned slot and the actual entity-routed payload root are
-    // declared below the TabView's focus-presentation member. Focus arrival
+    // declared below the TabView's focus-indicator member. Focus arrival
     // and departure must therefore reuse the descriptor-empty probe body.
     let contentEvaluationsBefore = harness.counters.contentCount
     try harness.moveFocusNext()
@@ -303,9 +303,9 @@ private struct ProbeTabViewStyle: TabViewStyle, Equatable {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -336,7 +336,7 @@ private struct ProbeTabStyleBody: View {
         }
         Spacer(minLength: 0)
       }
-      .frame(height: configuration.presentation.stripHeight, alignment: .leading)
+      .frame(height: configuration.resolvedStyle.stripHeight, alignment: .leading)
 
       configuration.content
     }
@@ -375,9 +375,9 @@ private struct BakeReaderTabViewStyle: TabViewStyle, Equatable {
   }
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
+  ) -> ResolvedTabViewStyle {
     .init(
       stripHeight: 1,
       visibleOptionIndices: Array(configuration.options.indices),
@@ -408,7 +408,7 @@ private struct BakeReaderTabStyleBody: View {
         }
         Spacer(minLength: 0)
       }
-      .frame(height: configuration.presentation.stripHeight, alignment: .leading)
+      .frame(height: configuration.resolvedStyle.stripHeight, alignment: .leading)
 
       configuration.content
     }
@@ -486,7 +486,7 @@ private final class ValueVerifiedSlotHarness<Root: View> {
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-ups, then render once more from the root
-    // so the steady-state frame includes the adopted focus presentation.
+    // so the steady-state frame includes the adopted focus indicator.
     try settle()
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
     try settle()
@@ -508,10 +508,10 @@ private final class ValueVerifiedSlotHarness<Root: View> {
     let nodes = runLoop.renderer.viewGraph.debugTotalStateSnapshot().nodesByNodeID.values
     guard
       let control = nodes.first(where: { $0.committed.kind == .view(.tabView) }),
-      let authoredSlot = control.focusPresentationInertSlotIdentities.first(where: {
+      let authoredSlot = control.focusIndicatorInertSlotIdentities.first(where: {
         $0.path.hasSuffix("/TabBody/VStack[1]")
       }),
-      let routedSlot = control.focusPresentationInertSlotIdentities.first(where: {
+      let routedSlot = control.focusIndicatorInertSlotIdentities.first(where: {
         $0.path.hasSuffix("/TabContentPayload")
       }),
       let payloadRoot = nodes.first(where: {

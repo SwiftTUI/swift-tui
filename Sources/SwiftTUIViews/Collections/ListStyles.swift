@@ -2,8 +2,8 @@ public import SwiftTUICore
 
 /// Resolves the chrome, insets, and separators a list renders with.
 ///
-/// A list style is a presentation-value style: it implements
-/// ``ListStyle/resolvePresentation(for:)`` and returns a `ListStylePresentation`
+/// A list style is a value style: it implements
+/// ``ListStyle/resolveStyle(for:)`` and returns a `ResolvedListStyle`
 /// describing the container chrome, the scope that chrome is painted at, the
 /// content insets, and whether row and section separators are drawn. It never
 /// builds a body, so the list primitive keeps row virtualization, selection,
@@ -18,16 +18,16 @@ public import SwiftTUICore
 /// `.insetGrouped`.
 ///
 /// A conforming type must be a value type and `Sendable`, because the
-/// environment carries it across resolves. The resolved presentation is not
+/// environment carries it across resolves. The resolved style is not
 /// validated and has no per-field fallback: every field is used as returned.
 ///
 /// ```swift
 /// struct BareListStyle: ListStyle {
 ///   var snapshotLabel: String { "BareListStyle" }
 ///
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: ListStyleConfiguration
-///   ) -> ListStylePresentation {
+///   ) -> ResolvedListStyle {
 ///     .init(showsRowSeparators: false, showsSectionSeparators: false)
 ///   }
 /// }
@@ -36,12 +36,12 @@ public protocol ListStyle: Sendable {
   /// The label reported in snapshots and diagnostics.
   ///
   /// Diagnostic text, not identity: do not branch on it. ``AnyListStyle`` stamps
-  /// this label onto the resolved presentation's `snapshotLabel`, replacing the
-  /// variant label the presentation carried, so a list snapshot reports the
-  /// style rather than the presentation constant it returned.
+  /// this label onto the resolved style's `snapshotLabel`, replacing the
+  /// variant label the resolved style carried, so a list snapshot reports the
+  /// style rather than the constant it returned.
   var snapshotLabel: String { get }
 
-  /// Resolves the presentation a list renders with for the given render state.
+  /// Resolves the style that a list renders with for the given render state.
   ///
   /// Called on the main actor once per list resolve. The returned value is used
   /// as returned; nothing about it is clamped or replaced.
@@ -51,9 +51,9 @@ public protocol ListStyle: Sendable {
   /// - Returns: The container chrome, insets, and separator visibility for the
   ///   list.
   @MainActor
-  func resolvePresentation(
+  func resolveStyle(
     for configuration: ListStyleConfiguration
-  ) -> ListStylePresentation
+  ) -> ResolvedListStyle
 }
 
 extension ListStyle {
@@ -68,7 +68,7 @@ extension ListStyle {
 /// Every member is read-only render state: there is no authored view slot and no
 /// binding here, because a list style resolves a value rather than building a
 /// body. List chrome is focus- and enabled-sensitive; built-in styles currently
-/// resolve the same presentation for every state, and the state is supplied so
+/// return the same resolved style for every state, and the state is supplied so
 /// custom styles can do better without a second resolution path.
 public struct ListStyleConfiguration: Sendable {
   /// Whether the list was declared with a selection binding, so rows can take
@@ -113,7 +113,7 @@ private protocol AnyListStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
 
   @MainActor
-  func presentation(for configuration: ListStyleConfiguration) -> ListStylePresentation
+  func resolveStyle(for configuration: ListStyleConfiguration) -> ResolvedListStyle
 }
 
 extension ConcreteStyleBox: AnyListStyleBox where S: ListStyle {
@@ -123,20 +123,20 @@ extension ConcreteStyleBox: AnyListStyleBox where S: ListStyle {
   }
 
   @MainActor
-  func presentation(for configuration: ListStyleConfiguration) -> ListStylePresentation {
-    var presentation = style.resolvePresentation(for: configuration)
-    presentation.snapshotLabel = style.snapshotLabel
-    return presentation
+  func resolveStyle(for configuration: ListStyleConfiguration) -> ResolvedListStyle {
+    var resolvedStyle = style.resolveStyle(for: configuration)
+    resolvedStyle.snapshotLabel = style.snapshotLabel
+    return resolvedStyle
   }
 
 }
 
 /// Type-erased storage for a list style, the value the environment carries.
 ///
-/// Resolving through the eraser overwrites the presentation's `snapshotLabel`
-/// with the wrapped style's label, so a presentation variant label such as
-/// `"ListStylePresentation.plain"` survives only when
-/// ``ListStyle/resolvePresentation(for:)`` is called directly.
+/// Resolving through the eraser overwrites the resolved style's `snapshotLabel`
+/// with the wrapped style's label, so a variant label such as
+/// `"ResolvedListStyle.plain"` survives only when
+/// ``ListStyle/resolveStyle(for:)`` is called directly.
 public struct AnyListStyle: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
   private let box: any AnyListStyleBox
 
@@ -180,13 +180,13 @@ public struct AnyListStyle: Sendable, CustomStringConvertible, CustomDebugString
   }
 
   @MainActor
-  package func presentation(for configuration: ListStyleConfiguration) -> ListStylePresentation {
-    let resolved = box.presentation(for: configuration)
-    return StyleMisuse.validatedPresentation(
+  package func resolveStyle(for configuration: ListStyleConfiguration) -> ResolvedListStyle {
+    let resolved = box.resolveStyle(for: configuration)
+    return StyleMisuse.validatedResolvedStyle(
       resolved, problems: resolved.validationProblems, family: "ListStyle",
       styleLabel: description, identity: ViewNodeContext.current?.identity,
       report: { ImperativeRuntimeIssueQueue.record($0) },
-      fallback: { Self.automatic.box.presentation(for: configuration) }
+      fallback: { Self.automatic.box.resolveStyle(for: configuration) }
     )
   }
 }
@@ -213,15 +213,15 @@ public struct AutomaticListStyle: ListStyle, Sendable {
     "ListStyle.automatic"
   }
 
-  /// Resolves the inset-grouped presentation for every render state.
+  /// Returns the inset-grouped resolved style for every render state.
   ///
   /// - Parameter configuration: The list's render state, which this style
   ///   ignores.
-  /// - Returns: `ListStylePresentation.insetGrouped`.
+  /// - Returns: `ResolvedListStyle.insetGrouped`.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: ListStyleConfiguration
-  ) -> ListStylePresentation {
+  ) -> ResolvedListStyle {
     .insetGrouped
   }
 }
@@ -239,15 +239,15 @@ public struct PlainListStyle: ListStyle, Sendable {
     "ListStyle.plain"
   }
 
-  /// Resolves the separator-driven presentation for every render state.
+  /// Returns the separator-driven resolved style for every render state.
   ///
   /// - Parameter configuration: The list's render state, which this style
   ///   ignores.
-  /// - Returns: `ListStylePresentation.plain`.
+  /// - Returns: `ResolvedListStyle.plain`.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: ListStyleConfiguration
-  ) -> ListStylePresentation {
+  ) -> ResolvedListStyle {
     .plain
   }
 }
@@ -267,15 +267,15 @@ public struct InsetGroupedListStyle: ListStyle, Sendable {
     "ListStyle.insetGrouped"
   }
 
-  /// Resolves the rounded per-section presentation for every render state.
+  /// Returns the rounded per-section resolved style for every render state.
   ///
   /// - Parameter configuration: The list's render state, which this style
   ///   ignores.
-  /// - Returns: `ListStylePresentation.insetGrouped`.
+  /// - Returns: `ResolvedListStyle.insetGrouped`.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: ListStyleConfiguration
-  ) -> ListStylePresentation {
+  ) -> ResolvedListStyle {
     .insetGrouped
   }
 }

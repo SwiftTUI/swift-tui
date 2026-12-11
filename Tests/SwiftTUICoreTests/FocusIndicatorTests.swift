@@ -4,9 +4,9 @@ import Testing
 @testable import SwiftTUIGraph
 
 @Suite
-struct FocusPresentationTests {
-  @Test("semantic snapshot reports no focus presentation without a focused identity")
-  func noFocusPresentationWithoutFocusedIdentity() {
+struct FocusIndicatorTests {
+  @Test("semantic snapshot reports no focus indicator without a focused identity")
+  func noFocusIndicatorWithoutFocusedIdentity() {
     let snapshot = SemanticSnapshot(
       focusRegions: [
         makeFocusRegion(
@@ -16,10 +16,10 @@ struct FocusPresentationTests {
       ]
     )
 
-    #expect(snapshot.focusPresentation(for: nil) == .none)
+    #expect(snapshot.focusIndicator(for: nil) == .none)
   }
 
-  @Test("semantic snapshot maps focused region interactions into focus presentation semantics")
+  @Test("semantic snapshot maps focused region interactions into focus indicator semantics")
   func mapsFocusedRegionInteractions() {
     let activateIdentity = testIdentity("button")
     let automaticIdentity = testIdentity("label")
@@ -41,23 +41,23 @@ struct FocusPresentationTests {
       ]
     )
 
-    let activatePresentation = snapshot.focusPresentation(for: activateIdentity)
-    #expect(activatePresentation.focusedIdentity == activateIdentity)
-    #expect(activatePresentation.semantics == .activate)
-    #expect(activatePresentation.prefersTextInput == false)
+    let activateIndicator = snapshot.focusIndicator(for: activateIdentity)
+    #expect(activateIndicator.focusedIdentity == activateIdentity)
+    #expect(activateIndicator.semantics == .activate)
+    #expect(activateIndicator.prefersTextInput == false)
 
-    let editPresentation = snapshot.focusPresentation(for: editIdentity)
-    #expect(editPresentation.focusedIdentity == editIdentity)
-    #expect(editPresentation.semantics == .edit)
-    #expect(editPresentation.prefersTextInput)
+    let editIndicator = snapshot.focusIndicator(for: editIdentity)
+    #expect(editIndicator.focusedIdentity == editIdentity)
+    #expect(editIndicator.semantics == .edit)
+    #expect(editIndicator.prefersTextInput)
 
-    let automaticPresentation = snapshot.focusPresentation(for: automaticIdentity)
-    #expect(automaticPresentation.focusedIdentity == automaticIdentity)
-    #expect(automaticPresentation.semantics == .automatic)
-    #expect(automaticPresentation.prefersTextInput == false)
+    let automaticIndicator = snapshot.focusIndicator(for: automaticIdentity)
+    #expect(automaticIndicator.focusedIdentity == automaticIdentity)
+    #expect(automaticIndicator.semantics == .automatic)
+    #expect(automaticIndicator.prefersTextInput == false)
   }
 
-  @Test("semantic snapshot reports no focus presentation when the focused identity is absent")
+  @Test("semantic snapshot reports no focus indicator when the focused identity is absent")
   func missingFocusedIdentityFallsBackToNoFocus() {
     let snapshot = SemanticSnapshot(
       focusRegions: [
@@ -69,7 +69,7 @@ struct FocusPresentationTests {
     )
 
     #expect(
-      snapshot.focusPresentation(for: testIdentity("missing")) == .none
+      snapshot.focusIndicator(for: testIdentity("missing")) == .none
     )
   }
 }

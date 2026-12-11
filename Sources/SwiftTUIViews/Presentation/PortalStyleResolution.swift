@@ -24,83 +24,83 @@ package struct PortalStyleResolveInputs: Sendable {
   }
 
   @MainActor
-  package func resolvedSheetPresentation(
-    style: AnySheetStyle, baseline: SheetSurfaceStylePresentation
-  ) -> SheetSurfaceStylePresentation {
+  package func resolvedSheetStyle(
+    style: AnySheetStyle, baseline: ResolvedSheetSurfaceStyle
+  ) -> ResolvedSheetSurfaceStyle {
     validated(family: "SheetStyle", style: style, baseline: baseline) {
-      style.presentation(
+      style.resolveStyle(
         for: .init(
-          defaultPresentation: baseline, terminalSize: terminalSize,
+          defaultResolvedStyle: baseline, terminalSize: terminalSize,
           controlProminence: controlProminence, styleEnvironment: styleEnvironment))
     }
   }
 
   @MainActor
-  package func resolvedPromptPresentation(
-    style: AnyPromptStyle, baseline: PromptSurfaceStylePresentation,
+  package func resolvedPromptStyle(
+    style: AnyPromptStyle, baseline: ResolvedPromptSurfaceStyle,
     hasMessage: Bool, hasActions: Bool
-  ) -> PromptSurfaceStylePresentation {
+  ) -> ResolvedPromptSurfaceStyle {
     validated(family: "PromptStyle", style: style, baseline: baseline) {
-      style.presentation(
+      style.resolveStyle(
         for: .init(
-          hasMessage: hasMessage, hasActions: hasActions, defaultPresentation: baseline,
+          hasMessage: hasMessage, hasActions: hasActions, defaultResolvedStyle: baseline,
           terminalSize: terminalSize, controlProminence: controlProminence,
           styleEnvironment: styleEnvironment))
     }
   }
 
   @MainActor
-  package func resolvedFullScreenCoverPresentation(
-    style: AnyFullScreenCoverStyle, baseline: FullScreenSurfaceStylePresentation
-  ) -> FullScreenSurfaceStylePresentation {
+  package func resolvedFullScreenCoverStyle(
+    style: AnyFullScreenCoverStyle, baseline: ResolvedFullScreenSurfaceStyle
+  ) -> ResolvedFullScreenSurfaceStyle {
     validated(family: "FullScreenCoverStyle", style: style, baseline: baseline) {
-      style.presentation(
+      style.resolveStyle(
         for: .init(
-          defaultPresentation: baseline, terminalSize: terminalSize,
+          defaultResolvedStyle: baseline, terminalSize: terminalSize,
           controlProminence: controlProminence, styleEnvironment: styleEnvironment))
     }
   }
 
   @MainActor
-  package func resolvedPopoverPresentation(
+  package func resolvedPopoverStyle(
     style: AnyPopoverStyle
-  ) -> AnchoredSurfaceStylePresentation {
-    let baseline = AnchoredSurfaceStylePresentation.popoverBaseline
+  ) -> ResolvedAnchoredSurfaceStyle {
+    let baseline = ResolvedAnchoredSurfaceStyle.popoverBaseline
     return validated(family: "PopoverStyle", style: style, baseline: baseline) {
-      style.presentation(
+      style.resolveStyle(
         for: .init(
-          defaultPresentation: baseline, terminalSize: terminalSize,
+          defaultResolvedStyle: baseline, terminalSize: terminalSize,
           controlProminence: controlProminence, styleEnvironment: styleEnvironment))
     }
   }
 
-  /// The rule every portal family shares: an invalid presentation reports
+  /// The rule every portal family shares: an invalid resolved style reports
   /// once through the misuse channel and the declaration's baseline renders
   /// for this resolve.
   @MainActor
-  private func validated<Presentation: PortalStylePresentation>(
+  private func validated<Presentation: ResolvedPortalStyle>(
     family: String, style: some CustomStringConvertible, baseline: Presentation,
     resolve: () -> Presentation
   ) -> Presentation {
     let resolved = resolve()
-    return StyleMisuse.validatedPresentation(
+    return StyleMisuse.validatedResolvedStyle(
       resolved, problems: resolved.validationProblems, family: family,
       styleLabel: style.description, identity: identity,
       report: ImperativeRuntimeIssueQueue.record, fallback: { baseline })
   }
 }
 
-/// A portal presentation value that can report why it is invalid.
-package protocol PortalStylePresentation: Sendable {
+/// A resolved portal style that can report why it is invalid.
+package protocol ResolvedPortalStyle: Sendable {
   var validationProblems: [String] { get }
 }
 
-extension SheetSurfaceStylePresentation: PortalStylePresentation {}
-extension PromptSurfaceStylePresentation: PortalStylePresentation {}
-extension FullScreenSurfaceStylePresentation: PortalStylePresentation {}
-extension AnchoredSurfaceStylePresentation: PortalStylePresentation {}
+extension ResolvedSheetSurfaceStyle: ResolvedPortalStyle {}
+extension ResolvedPromptSurfaceStyle: ResolvedPortalStyle {}
+extension ResolvedFullScreenSurfaceStyle: ResolvedPortalStyle {}
+extension ResolvedAnchoredSurfaceStyle: ResolvedPortalStyle {}
 
-extension AnchoredSurfaceStylePresentation {
+extension ResolvedAnchoredSurfaceStyle {
   /// Popovers keep their rounded stroke; Menu's shared value has its own baseline.
   package static var popoverBaseline: Self { .init(borderStroke: .rounded) }
 }

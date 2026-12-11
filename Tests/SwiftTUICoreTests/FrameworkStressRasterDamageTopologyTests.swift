@@ -314,7 +314,7 @@ struct FrameworkStressRasterDamageTopologyTests {
 
   @Test("stress raster damage topology 019 overlapping recorder fragments merge their union")
   func rasterDamageTopology019OverlappingRecorderFragmentsMergeUnion() throws {
-    let recorder = RasterPresentationLayerRecorder()
+    let recorder = RasterPaintLayerRecorder()
     let cells = rasterRecorderCells(width: 10)
     recorder.appendCellFragment(from: cells, x: 1, y: 0, width: 5, effects: [])
     recorder.appendCellFragment(from: cells, x: 4, y: 0, width: 4, effects: [])
@@ -326,7 +326,7 @@ struct FrameworkStressRasterDamageTopologyTests {
 
   @Test("stress raster damage topology 020 contained recorder fragments stay one layer")
   func rasterDamageTopology020ContainedRecorderFragmentsStayOneLayer() throws {
-    let recorder = RasterPresentationLayerRecorder()
+    let recorder = RasterPaintLayerRecorder()
     let cells = rasterRecorderCells(width: 10)
     recorder.appendCellFragment(from: cells, x: 1, y: 0, width: 8, effects: [])
     recorder.appendCellFragment(from: cells, x: 3, y: 0, width: 2, effects: [])
@@ -338,7 +338,7 @@ struct FrameworkStressRasterDamageTopologyTests {
 
   @Test("stress raster damage topology 021 negative recorder X clamps to the row")
   func rasterDamageTopology021NegativeRecorderXClampsToRow() throws {
-    let recorder = RasterPresentationLayerRecorder()
+    let recorder = RasterPaintLayerRecorder()
     recorder.appendCellFragment(
       from: rasterRecorderCells(width: 8),
       x: -2,
@@ -352,7 +352,7 @@ struct FrameworkStressRasterDamageTopologyTests {
 
   @Test("stress raster damage topology 022 recorder right overflow truncates exactly")
   func rasterDamageTopology022RecorderRightOverflowTruncatesExactly() throws {
-    let recorder = RasterPresentationLayerRecorder()
+    let recorder = RasterPaintLayerRecorder()
     recorder.appendCellFragment(
       from: rasterRecorderCells(width: 8),
       x: 6,
@@ -366,7 +366,7 @@ struct FrameworkStressRasterDamageTopologyTests {
 
   @Test("stress raster damage topology 023 recorder skips rows outside its matrix")
   func rasterDamageTopology023RecorderSkipsRowsOutsideMatrix() {
-    let recorder = RasterPresentationLayerRecorder()
+    let recorder = RasterPaintLayerRecorder()
     let cells = rasterRecorderCells(width: 8)
     recorder.appendCellFragment(from: cells, x: 0, y: -1, width: 2, effects: [])
     recorder.appendCellFragment(from: cells, x: 0, y: 1, width: 2, effects: [])
@@ -376,7 +376,7 @@ struct FrameworkStressRasterDamageTopologyTests {
 
   @Test("stress raster damage topology 024 recorder omits invisible images")
   func rasterDamageTopology024RecorderOmitsInvisibleImages() {
-    let recorder = RasterPresentationLayerRecorder()
+    let recorder = RasterPaintLayerRecorder()
     recorder.appendImageAttachment(
       rasterImage("024-width", visible: .init(x: 1, y: 1, width: 0, height: 2)),
       effects: []
@@ -395,7 +395,7 @@ struct FrameworkStressRasterDamageTopologyTests {
       rasterCellLayer(order: 2, rect: .init(x: 0, y: 0, width: 1, height: 1)),
       rasterCellLayer(order: 9, rect: .init(x: 1, y: 0, width: 1, height: 1)),
     ]
-    let recorder = RasterPresentationLayerRecorder(layers: retained)
+    let recorder = RasterPaintLayerRecorder(layers: retained)
     recorder.appendCellFragment(
       from: rasterRecorderCells(width: 8),
       x: 2,
@@ -428,13 +428,13 @@ private func rasterImageSurface(
 }
 
 private func rasterTopologySurface(
-  layers: [RasterPresentationLayer]
+  layers: [RasterPaintLayer]
 ) -> RasterSurface {
   var surface = RasterSurface(
     size: .init(width: 8, height: 4),
     lines: ["........", "........", "........", "........"]
   )
-  surface.presentationLayers = layers
+  surface.paintLayers = layers
   return surface
 }
 
@@ -469,8 +469,8 @@ private func rasterImage(
 private func rasterImageLayer(
   order: Int,
   image: RasterImageAttachment
-) -> RasterPresentationLayer {
-  RasterPresentationLayer(
+) -> RasterPaintLayer {
+  RasterPaintLayer(
     order: order,
     bounds: image.visibleBounds,
     content: .image(image)
@@ -481,8 +481,8 @@ private func rasterCellLayer(
   order: Int,
   rect: CellRect,
   effects: [DrawEffect] = []
-) -> RasterPresentationLayer {
-  RasterPresentationLayer(
+) -> RasterPaintLayer {
+  RasterPaintLayer(
     order: order,
     bounds: rect,
     content: .cells(RasterSurfaceFragment(bounds: rect, cells: [])),

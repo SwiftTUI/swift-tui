@@ -2,9 +2,9 @@ public import SwiftTUICore
 
 /// Resolves the border glyphs, header paints, and insets a table renders with.
 ///
-/// A table style is a presentation-value style: it implements
-/// ``TableStyle/resolvePresentation(for:)`` and returns a
-/// `TableStylePresentation` holding the border glyph set, the header foreground
+/// A table style is a value style: it implements
+/// ``TableStyle/resolveStyle(for:)`` and returns a
+/// `ResolvedTableStyle` holding the border glyph set, the header foreground
 /// and background paints, the content insets, and the border paint. It never
 /// builds a body, so the table primitive keeps virtualization, selection, header
 /// semantics, cell layout, pointer routes, and scroll currency; a style cannot
@@ -16,16 +16,16 @@ public import SwiftTUICore
 /// ``AnyTableStyle/bordered``; `.automatic` is a fixed alias of `.inset`.
 ///
 /// A conforming type must be a value type and `Sendable`, because the
-/// environment carries it across resolves. The resolved presentation is not
+/// environment carries it across resolves. The resolved style is not
 /// validated and has no per-field fallback: every field is used as returned.
 ///
 /// ```swift
 /// struct AlertTableStyle: TableStyle {
 ///   var snapshotLabel: String { "AlertTableStyle" }
 ///
-///   func resolvePresentation(
+///   func resolveStyle(
 ///     for configuration: TableStyleConfiguration
-///   ) -> TableStylePresentation {
+///   ) -> ResolvedTableStyle {
 ///     .init(
 ///       borderGlyphs: .plain,
 ///       headerForegroundStyle: .semantic(.warning),
@@ -38,11 +38,11 @@ public protocol TableStyle: Sendable {
   /// The label reported in snapshots and diagnostics.
   ///
   /// Diagnostic text, not identity: do not branch on it. ``AnyTableStyle`` stamps
-  /// this label onto the resolved presentation's `snapshotLabel`, replacing the
-  /// variant label the presentation carried.
+  /// this label onto the resolved style's `snapshotLabel`, replacing the
+  /// variant label the resolved style carried.
   var snapshotLabel: String { get }
 
-  /// Resolves the presentation a table renders with for the given render state.
+  /// Resolves the style that a table renders with for the given render state.
   ///
   /// Called on the main actor once per table resolve. The returned value is used
   /// as returned; nothing about it is clamped or replaced.
@@ -52,9 +52,9 @@ public protocol TableStyle: Sendable {
   /// - Returns: The border glyphs, header paints, insets, and border paint for
   ///   the table.
   @MainActor
-  func resolvePresentation(
+  func resolveStyle(
     for configuration: TableStyleConfiguration
-  ) -> TableStylePresentation
+  ) -> ResolvedTableStyle
 }
 
 extension TableStyle {
@@ -68,7 +68,7 @@ extension TableStyle {
 ///
 /// Every member is read-only render state: there is no authored view slot and no
 /// binding here, because a table style resolves a value rather than building a
-/// body. The built-in styles resolve the same presentation for every state; the
+/// body. The built-in styles return the same resolved style for every state; the
 /// state is supplied so a custom style can vary its result without a second
 /// resolution path.
 public struct TableStyleConfiguration: Sendable {
@@ -77,7 +77,7 @@ public struct TableStyleConfiguration: Sendable {
   public var columnCount: Int
 
   /// Whether a header row is drawn, from the nearest `tableHeaderVisibility`
-  /// value. When it is `false`, the header paints in the presentation go unused.
+  /// value. When it is `false`, the header paints in the resolved style go unused.
   public var showsHeaders: Bool
 
   /// Whether the table was declared with a selection binding, so rows can take
@@ -126,7 +126,7 @@ private protocol AnyTableStyleBox: AnyStyleBox {
   var snapshotLabel: String { get }
 
   @MainActor
-  func presentation(for configuration: TableStyleConfiguration) -> TableStylePresentation
+  func resolveStyle(for configuration: TableStyleConfiguration) -> ResolvedTableStyle
 }
 
 extension ConcreteStyleBox: AnyTableStyleBox where S: TableStyle {
@@ -136,20 +136,20 @@ extension ConcreteStyleBox: AnyTableStyleBox where S: TableStyle {
   }
 
   @MainActor
-  func presentation(for configuration: TableStyleConfiguration) -> TableStylePresentation {
-    var presentation = style.resolvePresentation(for: configuration)
-    presentation.snapshotLabel = style.snapshotLabel
-    return presentation
+  func resolveStyle(for configuration: TableStyleConfiguration) -> ResolvedTableStyle {
+    var resolvedStyle = style.resolveStyle(for: configuration)
+    resolvedStyle.snapshotLabel = style.snapshotLabel
+    return resolvedStyle
   }
 
 }
 
 /// Type-erased storage for a table style, the value the environment carries.
 ///
-/// Resolving through the eraser overwrites the presentation's `snapshotLabel`
-/// with the wrapped style's label, so a presentation variant label such as
-/// `"TableStylePresentation.inset"` survives only when
-/// ``TableStyle/resolvePresentation(for:)`` is called directly.
+/// Resolving through the eraser overwrites the resolved style's `snapshotLabel`
+/// with the wrapped style's label, so a variant label such as
+/// `"ResolvedTableStyle.inset"` survives only when
+/// ``TableStyle/resolveStyle(for:)`` is called directly.
 public struct AnyTableStyle: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
   private let box: any AnyTableStyleBox
 
@@ -191,13 +191,13 @@ public struct AnyTableStyle: Sendable, CustomStringConvertible, CustomDebugStrin
   }
 
   @MainActor
-  package func presentation(for configuration: TableStyleConfiguration) -> TableStylePresentation {
-    let resolved = box.presentation(for: configuration)
-    return StyleMisuse.validatedPresentation(
+  package func resolveStyle(for configuration: TableStyleConfiguration) -> ResolvedTableStyle {
+    let resolved = box.resolveStyle(for: configuration)
+    return StyleMisuse.validatedResolvedStyle(
       resolved, problems: resolved.validationProblems, family: "TableStyle",
       styleLabel: description, identity: ViewNodeContext.current?.identity,
       report: { ImperativeRuntimeIssueQueue.record($0) },
-      fallback: { Self.automatic.box.presentation(for: configuration) }
+      fallback: { Self.automatic.box.resolveStyle(for: configuration) }
     )
   }
 }
@@ -225,15 +225,15 @@ public struct AutomaticTableStyle: TableStyle, Sendable {
     "TableStyle.automatic"
   }
 
-  /// Resolves the rounded inset presentation for every render state.
+  /// Returns the rounded inset resolved style for every render state.
   ///
   /// - Parameter configuration: The table's render state, which this style
   ///   ignores.
-  /// - Returns: `TableStylePresentation.inset`.
+  /// - Returns: `ResolvedTableStyle.inset`.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: TableStyleConfiguration
-  ) -> TableStylePresentation {
+  ) -> ResolvedTableStyle {
     .inset
   }
 }
@@ -252,15 +252,15 @@ public struct InsetTableStyle: TableStyle, Sendable {
     "TableStyle.inset"
   }
 
-  /// Resolves the rounded inset presentation for every render state.
+  /// Returns the rounded inset resolved style for every render state.
   ///
   /// - Parameter configuration: The table's render state, which this style
   ///   ignores.
-  /// - Returns: `TableStylePresentation.inset`.
+  /// - Returns: `ResolvedTableStyle.inset`.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: TableStyleConfiguration
-  ) -> TableStylePresentation {
+  ) -> ResolvedTableStyle {
     .inset
   }
 }
@@ -279,15 +279,15 @@ public struct BorderedTableStyle: TableStyle, Sendable {
     "TableStyle.bordered"
   }
 
-  /// Resolves the square-bordered presentation for every render state.
+  /// Returns the square-bordered resolved style for every render state.
   ///
   /// - Parameter configuration: The table's render state, which this style
   ///   ignores.
-  /// - Returns: `TableStylePresentation.bordered`.
+  /// - Returns: `ResolvedTableStyle.bordered`.
   @MainActor
-  public func resolvePresentation(
+  public func resolveStyle(
     for configuration: TableStyleConfiguration
-  ) -> TableStylePresentation {
+  ) -> ResolvedTableStyle {
     .bordered
   }
 }

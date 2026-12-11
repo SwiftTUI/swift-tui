@@ -4,7 +4,7 @@ struct ConsumerLinkStyle: LinkStyle, Equatable {
   var underline: LinkUnderlineStyle = .inherited
   var foreground: AnyShapeStyle? = nil
   var opacity: Double? = nil
-  func resolvePresentation(for configuration: LinkStyleConfiguration) -> LinkStylePresentation {
+  func resolveStyle(for configuration: LinkStyleConfiguration) -> ResolvedLinkStyle {
     .init(foregroundStyle: foreground, emphasis: .italic, underline: underline, opacity: opacity)
   }
 }
@@ -14,8 +14,8 @@ struct ConsumerScrollViewStyle: ScrollViewStyle, Equatable {
   var reservesSpace = false
   var verticalGlyph = "|"
   var horizontalGlyph = "-"
-  func resolvePresentation(for configuration: ScrollViewStyleConfiguration)
-    -> ScrollViewStylePresentation
+  func resolveStyle(for configuration: ScrollViewStyleConfiguration)
+    -> ResolvedScrollViewStyle
   {
     .init(
       snapshotLabel: "consumer", contentInsets: insets,

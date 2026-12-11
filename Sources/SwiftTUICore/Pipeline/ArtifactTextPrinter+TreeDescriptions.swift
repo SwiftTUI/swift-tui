@@ -322,7 +322,7 @@ extension ArtifactTextPrinter {
       "attachment[id=\(attachment.identity.path) \(describe(attachment.bounds)) source=\(describe(attachment.source)) ref=\(attachment.resolvedReference.map(describe) ?? "nil")\(compositing)]"
   }
 
-  func describe(_ layer: RasterPresentationLayer) -> String {
+  func describe(_ layer: RasterPaintLayer) -> String {
     let effectDescription =
       layer.effects.isEmpty
       ? ""

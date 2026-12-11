@@ -3,9 +3,9 @@
 protocol AnyTabViewStyleBox: AnyStyleBox {
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation
+  ) -> ResolvedTabViewStyle
 
   @MainActor
   func resolveBody(
@@ -17,10 +17,10 @@ protocol AnyTabViewStyleBox: AnyStyleBox {
 extension ConcreteStyleBox: AnyTabViewStyleBox where S: TabViewStyle {
 
   @MainActor
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    style.presentation(for: configuration)
+  ) -> ResolvedTabViewStyle {
+    style.resolveStyle(for: configuration)
   }
 
   @MainActor

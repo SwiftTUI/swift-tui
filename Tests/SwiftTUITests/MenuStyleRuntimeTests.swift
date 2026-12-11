@@ -210,24 +210,24 @@ struct MenuStyleRuntimeTests {
     #expect(!harness.frame.contains("Run command"))
   }
 
-  @Test("invalid anchored sizing falls back to the automatic presentation")
-  func invalidPresentation() {
+  @Test("invalid anchored sizing falls back to the automatic style")
+  func invalidResolution() {
     let actions = ActionRegistry()
     let renderer = DefaultRenderer()
     let id = testIdentity("Menu")
     let view = Menu("Commands") { Text("Presented child") }
-      .menuStyle(ConsumerMenuStyle(presentation: .init(minimumWidth: -1))).id(id)
+      .menuStyle(ConsumerMenuStyle(resolvedStyle: .init(minimumWidth: -1))).id(id)
     let context = ResolveContext(
       identity: testIdentity("Root"), draftActionRegistry: actions,
       applyEnvironmentValues: true)
     let closed = renderer.render(view, context: context, proposal: .init(width: 40, height: 12))
     #expect(
-      closed.diagnostics.runtime.issues.contains { $0.typedCode == .Style.invalidPresentation })
+      closed.diagnostics.runtime.issues.contains { $0.typedCode == .Style.invalidResolution })
     #expect(actions.dispatch(identity: id))
     let opened = renderer.render(view, context: context, proposal: .init(width: 40, height: 12))
     #expect(opened.rasterSurface.lines.joined().contains("Presented child"))
     #expect(
-      opened.diagnostics.runtime.issues.contains { $0.typedCode == .Style.invalidPresentation })
+      opened.diagnostics.runtime.issues.contains { $0.typedCode == .Style.invalidResolution })
   }
 
   @Test("fixture trigger and portal wrappers are inert")
@@ -236,7 +236,7 @@ struct MenuStyleRuntimeTests {
       label: .init { Text("Fixture anchor") }, content: .init { Text("Secret content") },
       isPresented: .constant(true), isEnabled: true, isFocused: false,
       showsFocusEffect: true, isPressed: false, styleEnvironment: .init())
-    let view = configuration.portal(presentation: .init()) {
+    let view = configuration.portal(resolvedStyle: .init()) {
       VStack {
         configuration.trigger { configuration.label }
         configuration.trigger { Text("Repeated") }
@@ -286,18 +286,18 @@ private func menuRouteCount(_ node: ResolvedNode, identity: Identity) -> Int {
 
 private struct ConsumerMenuStyle: MenuStyle {
   var omitTrigger = false
-  var presentation = AnchoredSurfaceStylePresentation()
+  var resolvedStyle = ResolvedAnchoredSurfaceStyle()
   func makeBody(configuration: MenuStyleConfiguration) -> some View {
     ConsumerMenuBody(
-      configuration: configuration, omitTrigger: omitTrigger, presentation: presentation)
+      configuration: configuration, omitTrigger: omitTrigger, resolvedStyle: resolvedStyle)
   }
 }
 private struct ConsumerMenuBody: View {
   let configuration: MenuStyleConfiguration
   let omitTrigger: Bool
-  let presentation: AnchoredSurfaceStylePresentation
+  let resolvedStyle: ResolvedAnchoredSurfaceStyle
   var body: some View {
-    configuration.portal(presentation: presentation) {
+    configuration.portal(resolvedStyle: resolvedStyle) {
       if omitTrigger { configuration.label } else { configuration.trigger { configuration.label } }
     }
   }
@@ -313,7 +313,7 @@ private struct InspectMenuBody: View {
   let probe: MenuConfigurationProbe
   var body: some View {
     probe.configuration = configuration
-    return configuration.portal(presentation: .init()) {
+    return configuration.portal(resolvedStyle: .init()) {
       configuration.trigger { configuration.label }
     }
   }
@@ -336,13 +336,13 @@ private struct DuplicateMenuBody: View {
   let configuration: MenuStyleConfiguration
   var body: some View {
     VStack {
-      configuration.portal(presentation: .init()) {
+      configuration.portal(resolvedStyle: .init()) {
         VStack {
           configuration.trigger { configuration.label }
           configuration.trigger { Text("Repeated trigger") }
         }
       }
-      configuration.portal(presentation: .init()) { Text("Repeated portal") }
+      configuration.portal(resolvedStyle: .init()) { Text("Repeated portal") }
     }
   }
 }

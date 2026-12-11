@@ -3,10 +3,10 @@ public import SwiftTUICore
 /// Resolved chrome for a surface anchored to a source view: the insets, width
 /// bounds, viewport height cap, and paint a menu popup or a popover renders.
 ///
-/// ``PopoverStyle/resolvePresentation(for:)`` and the menu family both return
+/// ``PopoverStyle/resolveStyle(for:)`` and the menu family both return
 /// this one value, and the defaults below are the menu look. The popover
 /// baseline overrides `borderStroke` with the rounded stroke, so a popover
-/// style that transforms ``PopoverStyleConfiguration/defaultPresentation``
+/// style that transforms ``PopoverStyleConfiguration/defaultResolvedStyle``
 /// keeps rounded corners while one that builds a value from `init()` gets menu
 /// chrome. All dimensions are terminal cells; the anchor, the placement search,
 /// focus, modal policy, and dismissal belong to the declaration.
@@ -14,11 +14,11 @@ public import SwiftTUICore
 /// The surface validates the value before rendering it. A negative inset or
 /// minimum width, a `maximumWidth` that is not positive or is below
 /// `minimumWidth`, a `maximumHeight` that is not positive, or a cell count too
-/// large to add to a terminal extent reports one `style.invalidPresentation`
+/// large to add to a terminal extent reports one `style.invalidResolution`
 /// runtime issue, and the declaration's baseline renders for that resolve. The
 /// size bound is representability, not the terminal: a count larger than any
 /// terminal is still valid. Nothing traps on a style value.
-public struct AnchoredSurfaceStylePresentation: Sendable, Equatable {
+public struct ResolvedAnchoredSurfaceStyle: Sendable, Equatable {
   /// Insets in cells between the surface's border and its content. Defaults to
   /// one cell on every edge. Edges must be non-negative and representable.
   public var contentInsets: EdgeInsets
@@ -49,7 +49,7 @@ public struct AnchoredSurfaceStylePresentation: Sendable, Equatable {
   /// Constructs anchored chrome, defaulting every field to the menu baseline.
   ///
   /// A popover style should transform
-  /// ``PopoverStyleConfiguration/defaultPresentation`` rather than call this
+  /// ``PopoverStyleConfiguration/defaultResolvedStyle`` rather than call this
   /// initializer, because the popover baseline differs from these defaults in
   /// `borderStroke`.
   ///
@@ -83,8 +83,8 @@ public struct AnchoredSurfaceStylePresentation: Sendable, Equatable {
   }
 }
 
-extension AnchoredSurfaceStylePresentation {
-  /// The largest cell count a presentation field may carry and still add to
+extension ResolvedAnchoredSurfaceStyle {
+  /// The largest cell count a resolved style field may carry and still add to
   /// any terminal extent without overflowing.
   package static let representableCellCount = Int.max / 4
 

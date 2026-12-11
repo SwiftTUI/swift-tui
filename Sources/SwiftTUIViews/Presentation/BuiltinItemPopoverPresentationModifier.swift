@@ -35,7 +35,7 @@ package struct BuiltinItemPopoverPresentationModifier<
       item: itemBinding,
       in: context
     ) { background, triggerIdentity, currentItem in
-      let presentation = styleInputs.resolvedPopoverPresentation(style: popoverStyle)
+      let resolvedStyle = styleInputs.resolvedPopoverStyle(style: popoverStyle)
       let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(
         for: background,
@@ -47,7 +47,7 @@ package struct BuiltinItemPopoverPresentationModifier<
         attachmentAnchor: attachmentAnchor,
         arrowEdge: arrowEdge,
         modalPolicy: .disablesBaseInteraction,
-        presentation: presentation,
+        resolvedStyle: resolvedStyle,
         contentPayloads: withStateOwnerScope(popoverContentStateOwnerScope) {
           portalDeclaredBuilderChildren(from: popoverContent(currentItem))
         },
@@ -138,7 +138,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
       guard !suppressed, let tip else {
         return .init(declarations: [])
       }
-      let presentation = styleInputs.resolvedPopoverPresentation(style: popoverStyle)
+      let resolvedStyle = styleInputs.resolvedPopoverStyle(style: popoverStyle)
       let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(
         for: background,
@@ -173,7 +173,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
         attachmentAnchor: attachmentAnchor,
         arrowEdge: arrowEdge,
         modalPolicy: tipActions.isEmpty ? .nonModal : .disablesBaseInteraction,
-        presentation: presentation,
+        resolvedStyle: resolvedStyle,
         contentPayloads: portalDeclaredBuilderChildren(
           from: PopoverTipContent(
             title: tip.title,
@@ -317,7 +317,7 @@ func popoverPresentationItem(
   attachmentAnchor: PopoverAttachmentAnchor,
   arrowEdge: Edge?,
   modalPolicy: PortalModalPolicy,
-  presentation: AnchoredSurfaceStylePresentation,
+  resolvedStyle: ResolvedAnchoredSurfaceStyle,
   contentPayloads: [PortalAttachmentPayload],
   dismiss: @escaping @MainActor @Sendable () -> Void,
   onDismiss: (@MainActor @Sendable () -> Void)? = nil
@@ -327,7 +327,7 @@ func popoverPresentationItem(
     title: "",
     surface: PreparedPortalSurface { _, _ in
       anchoredSurfacePresentation(
-        presentation, accessibilityRole: .popover,
+        resolvedStyle, accessibilityRole: .popover,
         createsFocusScope: modalPolicy == .disablesBaseInteraction)
     },
     actionPayloads: [],

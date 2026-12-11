@@ -111,7 +111,7 @@ struct HostedSceneSessionTests {
     }
   }
 
-  private struct FocusPresentationApp: App {
+  private struct FocusIndicatorApp: App {
     var body: some Scene {
       WindowGroup("Primary", id: WindowIdentifier("primary")) {
         VStack {
@@ -553,15 +553,15 @@ struct HostedSceneSessionTests {
     #expect(exitReason == .inputEnded)
   }
 
-  @Test("hosted scene session publishes committed focus presentation changes")
-  func hostedSceneSessionPublishesFocusPresentationChanges() async throws {
-    let recorder = FocusPresentationRecorder()
+  @Test("hosted scene session publishes committed focus indicator changes")
+  func hostedSceneSessionPublishesFocusIndicatorChanges() async throws {
+    let recorder = FocusIndicatorRecorder()
     let session = try HostedSceneSession(
-      for: FocusPresentationApp(),
+      for: FocusIndicatorApp(),
       sceneID: WindowIdentifier("primary"),
       surface: hostedSurface(),
-      onFocusPresentationChange: { presentation in
-        recorder.record(presentation)
+      onFocusIndicatorChange: { indicator in
+        recorder.record(indicator)
       }
     )
 
@@ -569,21 +569,21 @@ struct HostedSceneSessionTests {
       try await session.start()
     }
 
-    await recorder.updates.wait { recorder.presentations.last?.semantics == .activate }
-    #expect(session.currentFocusPresentation.prefersTextInput == false)
+    await recorder.updates.wait { recorder.indicators.last?.semantics == .activate }
+    #expect(session.currentFocusIndicator.prefersTextInput == false)
 
     session.sendInput([0x09])
 
-    await recorder.updates.wait { recorder.presentations.last?.semantics == .edit }
-    #expect(session.currentFocusPresentation.prefersTextInput)
+    await recorder.updates.wait { recorder.indicators.last?.semantics == .edit }
+    #expect(session.currentFocusIndicator.prefersTextInput)
 
     let stopExitReason = try await session.stopAndWait()
     let taskExitReason = try await task.value
 
     #expect(stopExitReason == .inputEnded)
     #expect(taskExitReason == .inputEnded)
-    #expect(session.currentFocusPresentation == .none)
-    #expect(recorder.presentations.map(\.semantics) == [.activate, .edit, .none])
+    #expect(session.currentFocusIndicator == .none)
+    #expect(recorder.indicators.map(\.semantics) == [.activate, .edit, .none])
   }
 
   @Test("hosted scene session stopAndWait returns nil when the session was never started")
@@ -597,7 +597,7 @@ struct HostedSceneSessionTests {
     let exitReason = try await session.stopAndWait()
 
     #expect(exitReason == nil)
-    #expect(session.currentFocusPresentation == .none)
+    #expect(session.currentFocusIndicator == .none)
   }
 
   @Test(
@@ -718,14 +718,14 @@ private final class SemanticFrameRecorder {
 }
 
 @MainActor
-private final class FocusPresentationRecorder {
-  private(set) var presentations: [FocusPresentation] = []
+private final class FocusIndicatorRecorder {
+  private(set) var indicators: [FocusIndicator] = []
   let updates = MainActorConditionSignal()
 
   func record(
-    _ presentation: FocusPresentation
+    _ indicator: FocusIndicator
   ) {
-    presentations.append(presentation)
+    indicators.append(indicator)
     updates.notify()
   }
 }

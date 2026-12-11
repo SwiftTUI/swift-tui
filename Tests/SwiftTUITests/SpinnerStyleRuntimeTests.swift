@@ -5,7 +5,7 @@ import Testing
 @testable import SwiftTUIViews
 
 /// The A2 spinner-style runtime battery (control-style plan 2026-08-12-002):
-/// invalid presentations fall back to automatic through the shared misuse
+/// invalid resolved styles fall back to automatic through the shared misuse
 /// channel, and the animation task's identity is scoped to the resolved
 /// frames, cadence, and stage — never to paint or to the style value that
 /// produced them.
@@ -51,7 +51,7 @@ struct SpinnerStyleRuntimeTests {
   }
 
   private func styleIssues(in artifacts: RenderSnapshot) -> [RuntimeIssue] {
-    artifacts.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidPresentation }
+    artifacts.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidResolution }
   }
 
   private func surface(of artifacts: RenderSnapshot) -> String {
@@ -81,7 +81,7 @@ struct SpinnerStyleRuntimeTests {
     return try #require(registrations.first?.descriptor)
   }
 
-  @Test("an empty-frames presentation falls back to automatic and reports one issue")
+  @Test("a style with empty frames falls back to automatic and reports one issue")
   func emptyFramesFallBackAndReport() throws {
     let artifacts = render(
       style: GlyphSpinnerStyle(activeFrames: []),
@@ -117,8 +117,8 @@ struct SpinnerStyleRuntimeTests {
     #expect(issue.message.contains("mix terminal-cell widths"))
   }
 
-  @Test("a valid custom presentation reports no issue and renders its frame")
-  func validPresentationReportsNoIssue() {
+  @Test("a valid custom style reports no issue and renders its frame")
+  func validResolvedStyleReportsNoIssue() {
     let artifacts = render(
       style: GlyphSpinnerStyle(activeFrames: ["▚", "▞"]),
       identity: testIdentity("SpinnerValid")

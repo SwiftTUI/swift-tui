@@ -75,7 +75,7 @@ extension List {
     var isFocused: Bool
     var isEnabled: Bool
     var showsFocusEffect: Bool
-    var listStyle: ListStylePresentation
+    var listStyle: ResolvedListStyle
     var showsIndicators: Bool
   }
 
@@ -93,7 +93,7 @@ extension List {
     let isFocused = context.environmentValues.focusedIdentity == context.identity
     let isEnabled = context.environmentValues.isEnabled
     let showsFocusEffect = context.environmentValues.isFocusEffectEnabled
-    let listStyle = context.environmentValues.listStyle.presentation(
+    let listStyle = context.environmentValues.listStyle.resolveStyle(
       for: ListStyleConfiguration(
         isSelectable: selectionPolicy.isSelectable,
         isEnabled: isEnabled,

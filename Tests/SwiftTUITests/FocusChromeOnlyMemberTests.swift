@@ -9,7 +9,7 @@ import Testing
 /// root-path has NO evaluation-time runtime-focus reader (a metadata-only
 /// `.focusable()` container — nothing at or above it consults
 /// `focusedIdentity`/`pressedIdentity`/`isFocused` while resolving) needs no
-/// recompute cone at all. Its focus presentation is host-side chrome derived
+/// recompute cone at all. Its focus indicator is host-side chrome derived
 /// from the committed semantic snapshot, and descendants compare focus
 /// against their own identities, which did not change.
 ///
@@ -74,7 +74,7 @@ struct FocusChromeOnlyMemberTests {
     // consults `focusedIdentity` self-equality), so it must stay a FULL
     // suppression-scope member: moving focus off it re-runs its body, and
     // the label interior (where the probe lives) recomputes with the fresh
-    // presentation. This is the flagged-reader boundary of the chrome-only
+    // focus chrome. This is the flagged-reader boundary of the chrome-only
     // narrowing — if the side-field read attribution ever missed `Button`,
     // this probe would stop recomputing.
     let evaluationsBefore = harness.contentCounter.count
@@ -103,7 +103,7 @@ struct FocusChromeOnlyMemberTests {
     // carry no reader.
     let frameBefore = try #require(harness.lastFrame)
     // Tab treats this List as one stop. Exercise row focus directly so the
-    // test continues to isolate focus presentation from selection writes.
+    // test continues to isolate the focus indicator from selection writes.
     try harness.moveFocusDown()
     let frameAfter = try #require(harness.lastFrame)
     #expect(
@@ -230,7 +230,7 @@ private final class ChromeOnlyHarness<Root: View> {
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-ups, then render once more from the root
-    // so the steady-state frame includes the adopted focus presentation.
+    // so the steady-state frame includes the adopted focus indicator.
     try settle()
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
     try settle()

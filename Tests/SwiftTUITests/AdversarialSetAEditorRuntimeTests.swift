@@ -225,7 +225,7 @@ struct AdversarialSetAEditorRuntimeTests {
 
   @Test func setA491SecureProjectionCountsGraphemesInsteadOfSourceCellWidths() {
     // Hypothesis: masking keeps the original emoji/wide-cell widths and leaks source geometry through the caret.
-    let p = presentation("🦊界a", traits: .secureField)
+    let p = display("🦊界a", traits: .secureField)
     #expect(p.displayText == "•••")
     #expect(p.caretAnchor == CellPoint(x: 3, y: 0))
     #expect(p.layoutMap.contentSize.width == 3)
@@ -234,7 +234,7 @@ struct AdversarialSetAEditorRuntimeTests {
   @Test func setA492UnfocusedEditorDoesNotPaintItsRetainedSelection() {
     // Hypothesis: selection highlighting remains visible after the owning editor loses focus.
     let value = TextInputValue(text: "abcd", selection: .init(anchor: .init(1), head: .init(3)))
-    let p = TextInputPresentation(
+    let p = TextInputDisplay(
       value: value, traits: .singleLine, prompt: nil,
       isFocused: false, cursorFollowsFocus: false, width: 12)
     #expect(p.displayText == "abcd")
@@ -244,7 +244,7 @@ struct AdversarialSetAEditorRuntimeTests {
 
   @Test func setA493PromptGlyphsNeverAcquireEditableSourceOffsets() {
     // Hypothesis: a long prompt advances the empty field's source caret or creates selectable source text.
-    let p = TextInputPresentation(
+    let p = TextInputDisplay(
       value: .init(), traits: .singleLine, prompt: "Wide 界 prompt",
       isFocused: false, cursorFollowsFocus: false, width: nil)
     #expect(p.isShowingPrompt && p.displayText == "Wide 界 prompt")
@@ -254,7 +254,7 @@ struct AdversarialSetAEditorRuntimeTests {
 
   @Test func setA494WrappedSelectionExcludesSyntheticMarkerCells() {
     // Hypothesis: selecting an entire long word highlights synthesized wrap markers as source characters.
-    let p = presentation("abcdefghijk", width: 5)
+    let p = display("abcdefghijk", width: 5)
     let rectangles = p.layoutMap.selectionRects(for: .init(TextOffset(0)..<TextOffset(11)))
     #expect(p.layoutMap.lines.count > 1)
     #expect(rectangles.count == p.layoutMap.lines.count)
@@ -266,14 +266,14 @@ struct AdversarialSetAEditorRuntimeTests {
 
   @Test func setA495SwallowedWrapWhitespaceKeepsThePreviousRowsCaret() {
     // Hypothesis: a source offset in discarded wrapping whitespace jumps to the next visual row.
-    let p = presentation("A  B", width: 2)
+    let p = display("A  B", width: 2)
     #expect(p.layoutMap.lines.count == 2)
     #expect(p.layoutMap.caretPoint(for: .init(2)) == CellPoint(x: 1, y: 0))
   }
 
   @Test func setA496VerticalTravelRecoversThePreferredColumnAfterAShortRow() {
     // Hypothesis: clamping to a short intermediate line destroys the preferred column for the next line.
-    let p = presentation("abcd\nx\nabcdef")
+    let p = display("abcd\nx\nabcdef")
     let short = p.layoutMap.verticalOffset(from: .init(3), delta: 1, preferredVisualColumn: nil)
     let long = p.layoutMap.verticalOffset(
       from: short.offset, delta: 1,
@@ -284,7 +284,7 @@ struct AdversarialSetAEditorRuntimeTests {
 
   @Test func setA497WideGlyphHitTestingUsesItsCellMidpoint() {
     // Hypothesis: cell hit testing treats a wide grapheme as two editable characters.
-    let map = presentation("界x").layoutMap
+    let map = display("界x").layoutMap
     #expect(map.nearestOffset(to: .init(x: 0, y: 0)) == TextOffset(0))
     #expect(map.nearestOffset(to: .init(x: 1, y: 0)) == TextOffset(1))
     #expect(map.nearestOffset(to: .init(x: 2, y: 0)) == TextOffset(1))
@@ -292,7 +292,7 @@ struct AdversarialSetAEditorRuntimeTests {
 
   @Test func setA498TrailingNewlineRetainsAnEmptyEditableRow() {
     // Hypothesis: layout omits the final empty row and returns a caret before the document's final newline.
-    let p = presentation("ab\n")
+    let p = display("ab\n")
     #expect(p.layoutMap.lines.count == 2)
     #expect(p.caretAnchor == CellPoint(x: 0, y: 1))
     #expect(p.layoutMap.nearestOffset(to: .init(x: 20, y: 50)) == TextOffset(3))
@@ -318,10 +318,10 @@ struct AdversarialSetAEditorRuntimeTests {
     #expect(metadata.insertionOffset == 5 && metadata.selection == 0..<5)
   }
 
-  private func presentation(_ text: String, traits: TextInputTraits = .multiline, width: Int? = nil)
-    -> TextInputPresentation
+  private func display(_ text: String, traits: TextInputTraits = .multiline, width: Int? = nil)
+    -> TextInputDisplay
   {
-    TextInputPresentation(
+    TextInputDisplay(
       value: .init(text: text), traits: traits, prompt: nil,
       isFocused: true, cursorFollowsFocus: true, width: width)
   }

@@ -62,9 +62,9 @@ package struct ArtifactTextPrinter {
         "images=\(surface.imageAttachments.map(describe).joined(separator: ", "))"
       )
     }
-    if !surface.presentationLayers.isEmpty {
+    if !surface.paintLayers.isEmpty {
       lines.append(
-        "layers=\(surface.presentationLayers.map(describe).joined(separator: ", "))"
+        "layers=\(surface.paintLayers.map(describe).joined(separator: ", "))"
       )
     }
     if surface.lines.isEmpty {

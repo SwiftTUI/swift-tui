@@ -6,7 +6,7 @@ import SwiftTUICore
 ///
 /// One instance describes one resolve pass. Every handler it registers keeps
 /// the instance alive, so a handler that fires after the pass still acts on
-/// the tags, selection and style presentation of the frame that registered it.
+/// the tags, selection and resolved style of the frame that registered it.
 /// The strip cursor and the overflow menu's expanded flag live in the owner
 /// node's state slots, which the handlers read and write through
 /// `TabSelectionState`.
@@ -27,7 +27,7 @@ final class TabViewInteractions<SelectionValue: Hashable> {
   /// deferred payload's authored State seeds through retained chrome.
   private let orderedTags: [SelectionTag]
   private let selectedIndex: Int?
-  private let presentation: TabViewStylePresentation
+  private let resolvedStyle: ResolvedTabViewStyle
 
   init(
     context: ResolveContext,
@@ -35,14 +35,14 @@ final class TabViewInteractions<SelectionValue: Hashable> {
     ownerNode: SwiftTUICore.ViewNode?,
     orderedTags: [SelectionTag],
     selectedIndex: Int?,
-    presentation: TabViewStylePresentation
+    resolvedStyle: ResolvedTabViewStyle
   ) {
     self.context = context
     self.binding = binding
     self.ownerNode = ownerNode
     self.orderedTags = orderedTags
     self.selectedIndex = selectedIndex
-    self.presentation = presentation
+    self.resolvedStyle = resolvedStyle
   }
 
   /// Registers the keyboard and assistive handlers of an enabled tab view.
@@ -82,7 +82,7 @@ final class TabViewInteractions<SelectionValue: Hashable> {
       }
     }
 
-    guard let overflowPresentation = presentation.overflowMenu else {
+    guard let overflowMenu = resolvedStyle.overflowMenu else {
       return
     }
 
@@ -91,7 +91,7 @@ final class TabViewInteractions<SelectionValue: Hashable> {
     ) { [self] in
       let nextExpanded = !isOverflowMenuExpanded
       setOverflowMenuExpanded(nextExpanded)
-      if nextExpanded, let focusIndex = overflowPresentation.preferredOverflowFocusIndex {
+      if nextExpanded, let focusIndex = overflowMenu.preferredOverflowFocusIndex {
         setFocusedTab(focusIndex)
       }
     }
@@ -140,7 +140,7 @@ final class TabViewInteractions<SelectionValue: Hashable> {
       selectedIndex: selectedIndex,
       orderedTags: orderedTags,
       delta: delta,
-      presentation: presentation,
+      resolvedStyle: resolvedStyle,
       invalidationIdentity: identity
     )
   }
@@ -152,7 +152,7 @@ final class TabViewInteractions<SelectionValue: Hashable> {
       ownerNode: ownerNode,
       selectedIndex: selectedIndex,
       orderedTags: orderedTags,
-      presentation: presentation,
+      resolvedStyle: resolvedStyle,
       invalidationIdentity: identity
     )
   }
@@ -163,7 +163,7 @@ final class TabViewInteractions<SelectionValue: Hashable> {
       selectedIndex: selectedIndex,
       orderedTags: orderedTags,
       delta: delta,
-      presentation: presentation,
+      resolvedStyle: resolvedStyle,
       invalidationIdentity: identity
     )
   }
@@ -223,7 +223,7 @@ final class TabViewInteractions<SelectionValue: Hashable> {
       focusedIndexOwnerNode: ownerNode,
       orderedTags: orderedTags,
       selectedIndex: selectedIndex,
-      presentation: presentation,
+      resolvedStyle: resolvedStyle,
       invalidationIdentity: identity
     )
   }

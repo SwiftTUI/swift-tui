@@ -104,7 +104,7 @@ package func resolvedRichTextPayload(
     rootIdentity: context.identity
   )
   // A standalone link is its own rich-text root, so it seeds the ambient
-  // decorations the same way `Text` does; the link presentation then merges
+  // decorations the same way `Text` does; the resolved link style then merges
   // over them and the label's own clears still win.
   let decorations = ambientTextDecorations(in: context)
   var inheritedStyle = TextStyle()
@@ -284,23 +284,23 @@ private func linkTextStyle(
     isInline: isInline, isEnabled: context.environmentValues.isEnabled,
     isFocused: isFocused, showsFocusEffect: showsFocusEffect, isPressed: isPressed,
     styleEnvironment: styleEnvironment)
-  var presentation = linkStyle.presentation(for: configuration)
+  var resolvedStyle = linkStyle.resolveStyle(for: configuration)
   // The only field the run merge would pass through unchecked: an opacity
   // outside the unit range bakes an unbounded factor into the cell color.
-  if let opacity = presentation.opacity, !opacity.isFinite || !(0...1).contains(opacity) {
+  if let opacity = resolvedStyle.opacity, !opacity.isFinite || !(0...1).contains(opacity) {
     ImperativeRuntimeIssueQueue.record(
-      StyleMisuse.partiallyInvalidPresentationIssue(
+      StyleMisuse.partiallyInvalidResolutionIssue(
         family: "LinkStyle", styleLabel: linkStyle.description,
         problems: ["opacity must be finite and between zero and one"], identity: identity))
-    presentation.opacity = AutomaticLinkStyle().resolvePresentation(for: configuration).opacity
+    resolvedStyle.opacity = AutomaticLinkStyle().resolveStyle(for: configuration).opacity
   }
   var style = inheritedStyle.merging(
     TextStyle(
-      foregroundStyle: presentation.foregroundStyle,
-      backgroundStyle: presentation.backgroundStyle,
-      emphasis: presentation.emphasis, opacity: presentation.opacity)
+      foregroundStyle: resolvedStyle.foregroundStyle,
+      backgroundStyle: resolvedStyle.backgroundStyle,
+      emphasis: resolvedStyle.emphasis, opacity: resolvedStyle.opacity)
   )
-  switch presentation.underline {
+  switch resolvedStyle.underline {
   case .inherited: break
   case .hidden: style.underlineStyle = nil
   case .visible(let underline): style.underlineStyle = underline

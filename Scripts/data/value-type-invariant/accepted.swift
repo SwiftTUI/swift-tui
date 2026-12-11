@@ -145,10 +145,10 @@ struct AcceptedTextFieldStyle: TextFieldStyle {
 }
 
 struct AcceptedTabViewStyle: TabViewStyle {
-  func presentation(
+  func resolveStyle(
     for configuration: TabViewStyleConfiguration
-  ) -> TabViewStylePresentation {
-    TabViewStylePresentation(
+  ) -> ResolvedTabViewStyle {
+    ResolvedTabViewStyle(
       stripHeight: 1,
       visibleOptionIndices: [],
       overflowMenu: nil

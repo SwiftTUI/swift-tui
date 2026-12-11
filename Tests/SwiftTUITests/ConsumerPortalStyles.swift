@@ -4,57 +4,57 @@ import SwiftTUIViews
 struct ConsumerPromptStyle: PromptStyle, Equatable {
   var inset: Int = 2
   var invalid = false
-  func resolvePresentation(for configuration: PromptStyleConfiguration)
-    -> PromptSurfaceStylePresentation
+  func resolveStyle(for configuration: PromptStyleConfiguration)
+    -> ResolvedPromptSurfaceStyle
   {
-    var presentation = configuration.defaultPresentation
-    presentation.contentInsets = .init(horizontal: inset, vertical: 1)
-    presentation.backgroundStyle = AnyShapeStyle(.blue)
-    presentation.borderStyle = AnyShapeStyle(.yellow)
-    if invalid { presentation.scrollMaximumHeight = -1 }
-    return presentation
+    var resolvedStyle = configuration.defaultResolvedStyle
+    resolvedStyle.contentInsets = .init(horizontal: inset, vertical: 1)
+    resolvedStyle.backgroundStyle = AnyShapeStyle(.blue)
+    resolvedStyle.borderStyle = AnyShapeStyle(.yellow)
+    if invalid { resolvedStyle.scrollMaximumHeight = -1 }
+    return resolvedStyle
   }
 }
 
 struct ConsumerFullScreenCoverStyle: FullScreenCoverStyle, Equatable {
   var inset: Int = 2
-  func resolvePresentation(for configuration: FullScreenCoverStyleConfiguration)
-    -> FullScreenSurfaceStylePresentation
+  func resolveStyle(for configuration: FullScreenCoverStyleConfiguration)
+    -> ResolvedFullScreenSurfaceStyle
   {
-    var presentation = configuration.defaultPresentation
-    presentation.contentInsets = .init(horizontal: inset, vertical: inset)
-    presentation.backgroundStyle = AnyShapeStyle(.blue)
-    return presentation
+    var resolvedStyle = configuration.defaultResolvedStyle
+    resolvedStyle.contentInsets = .init(horizontal: inset, vertical: inset)
+    resolvedStyle.backgroundStyle = AnyShapeStyle(.blue)
+    return resolvedStyle
   }
 }
 
 struct ConsumerPopoverStyle: PopoverStyle, Equatable {
   var inset: Int = 2
   var invalid = false
-  func resolvePresentation(for configuration: PopoverStyleConfiguration)
-    -> AnchoredSurfaceStylePresentation
+  func resolveStyle(for configuration: PopoverStyleConfiguration)
+    -> ResolvedAnchoredSurfaceStyle
   {
-    var presentation = configuration.defaultPresentation
-    presentation.contentInsets = .init(horizontal: inset, vertical: 1)
-    presentation.backgroundStyle = AnyShapeStyle(.blue)
-    presentation.borderStyle = AnyShapeStyle(.yellow)
-    if invalid { presentation.maximumHeight = 0 }
-    return presentation
+    var resolvedStyle = configuration.defaultResolvedStyle
+    resolvedStyle.contentInsets = .init(horizontal: inset, vertical: 1)
+    resolvedStyle.backgroundStyle = AnyShapeStyle(.blue)
+    resolvedStyle.borderStyle = AnyShapeStyle(.yellow)
+    if invalid { resolvedStyle.maximumHeight = 0 }
+    return resolvedStyle
   }
 }
 
 struct ConsumerPortalSheetStyle: SheetStyle, Equatable {
   var dropdown = false
   var invalid = false
-  func resolvePresentation(for configuration: SheetStyleConfiguration)
-    -> SheetSurfaceStylePresentation
+  func resolveStyle(for configuration: SheetStyleConfiguration)
+    -> ResolvedSheetSurfaceStyle
   {
-    var presentation = configuration.defaultPresentation
-    presentation.container = dropdown ? .dropdown : .standard
-    presentation.contentInsets = .init(horizontal: 2, vertical: 1)
-    presentation.backgroundStyle = AnyShapeStyle(.blue)
-    presentation.borderStyle = AnyShapeStyle(.yellow)
-    if invalid { presentation.backdropOpacity = .nan }
-    return presentation
+    var resolvedStyle = configuration.defaultResolvedStyle
+    resolvedStyle.container = dropdown ? .dropdown : .standard
+    resolvedStyle.contentInsets = .init(horizontal: 2, vertical: 1)
+    resolvedStyle.backgroundStyle = AnyShapeStyle(.blue)
+    resolvedStyle.borderStyle = AnyShapeStyle(.yellow)
+    if invalid { resolvedStyle.backdropOpacity = .nan }
+    return resolvedStyle
   }
 }

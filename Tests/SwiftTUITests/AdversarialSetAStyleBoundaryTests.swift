@@ -393,7 +393,7 @@ struct AdversarialSetAStyleBoundaryTests {
   }
 
   @Test func setA874LinkPresentationCannotReplaceThePrimitiveDestination() throws {
-    // Hypothesis: custom presentation merging drops the hyperlink target or installs a second style-owned activation.
+    // Hypothesis: custom link style merging drops the hyperlink target or installs a second style-owned activation.
     let probe = StyleBoundaryProbe()
     let h = try harness(874) {
       Link("Styled guide", destination: "https://example.invalid/guide?q=one")
@@ -647,7 +647,7 @@ private struct StyleBoundaryHostingLabel: LabelStyle {
   }
 }
 private struct StyleBoundaryLink: LinkStyle {
-  func resolvePresentation(for configuration: LinkStyleConfiguration) -> LinkStylePresentation {
+  func resolveStyle(for configuration: LinkStyleConfiguration) -> ResolvedLinkStyle {
     .init(foregroundStyle: AnyShapeStyle(.red), emphasis: .italic, underline: .hidden, opacity: 0.6)
   }
 }

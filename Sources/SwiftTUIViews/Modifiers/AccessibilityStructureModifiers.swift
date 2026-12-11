@@ -97,7 +97,7 @@ private struct AccessibilityRepresentationModifier<Representation: View>:
   }
 }
 
-/// Mark every resolved node so retained children preserve the presentation boundary.
+/// Marks every resolved node, so that a retained child stays accessibility-only.
 package func markingVirtualAccessibility(_ root: ResolvedNode, labelOnly: Bool = false)
   -> ResolvedNode
 {

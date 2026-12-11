@@ -37,15 +37,15 @@ struct PortalStyleRuntimeTests {
   }
 
   @Test(
-    "invalid portal presentations report and use the automatic baseline",
+    "invalid resolved portal styles report and use the automatic baseline",
     arguments: [PortalTestFamily.alert, .confirmation, .sheet, .cover, .popover])
-  func invalidPresentations(family: PortalTestFamily) {
+  func invalidResolvedStyles(family: PortalTestFamily) {
     let baseline = portalStyleFrame(family: family, invalid: false)
     let invalid = portalStyleFrame(family: family, invalid: true)
     let equal = baseline.rasterSurface == invalid.rasterSurface
     #expect(equal)
     let issues = invalid.diagnostics.runtime.issues.filter {
-      $0.typedCode == .Style.invalidPresentation
+      $0.typedCode == .Style.invalidResolution
     }
     #expect(issues.count == 1)
     #expect(issues.first?.message.contains("invalid-fixture") == true)
@@ -60,11 +60,11 @@ struct PortalStyleRuntimeTests {
     // that never renders can fall back or warn.
     let closed = portalStyleFrame(family: family, invalid: true, presented: false)
     #expect(
-      closed.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidPresentation }
+      closed.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidResolution }
         .isEmpty)
     let open = portalStyleFrame(family: family, invalid: true, presented: true)
     #expect(
-      open.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidPresentation }.count
+      open.diagnostics.runtime.issues.filter { $0.typedCode == .Style.invalidResolution }.count
         == 1)
   }
 
@@ -238,32 +238,32 @@ private struct PortalStyleSwapFixture: View {
 private struct InvalidPortalStyle: PromptStyle, SheetStyle, FullScreenCoverStyle, PopoverStyle {
   let invalid: Bool
   var snapshotLabel: String { "invalid-fixture" }
-  func resolvePresentation(for configuration: PromptStyleConfiguration)
-    -> PromptSurfaceStylePresentation
+  func resolveStyle(for configuration: PromptStyleConfiguration)
+    -> ResolvedPromptSurfaceStyle
   {
-    var presentation = configuration.defaultPresentation
-    if invalid { presentation.backdropOpacity = .infinity }
-    return presentation
+    var resolvedStyle = configuration.defaultResolvedStyle
+    if invalid { resolvedStyle.backdropOpacity = .infinity }
+    return resolvedStyle
   }
-  func resolvePresentation(for configuration: SheetStyleConfiguration)
-    -> SheetSurfaceStylePresentation
+  func resolveStyle(for configuration: SheetStyleConfiguration)
+    -> ResolvedSheetSurfaceStyle
   {
-    var presentation = configuration.defaultPresentation
-    if invalid { presentation.scrollIdealHeight = -1 }
-    return presentation
+    var resolvedStyle = configuration.defaultResolvedStyle
+    if invalid { resolvedStyle.scrollIdealHeight = -1 }
+    return resolvedStyle
   }
-  func resolvePresentation(for configuration: FullScreenCoverStyleConfiguration)
-    -> FullScreenSurfaceStylePresentation
+  func resolveStyle(for configuration: FullScreenCoverStyleConfiguration)
+    -> ResolvedFullScreenSurfaceStyle
   {
-    var presentation = configuration.defaultPresentation
-    if invalid { presentation.contentInsets.leading = -1 }
-    return presentation
+    var resolvedStyle = configuration.defaultResolvedStyle
+    if invalid { resolvedStyle.contentInsets.leading = -1 }
+    return resolvedStyle
   }
-  func resolvePresentation(for configuration: PopoverStyleConfiguration)
-    -> AnchoredSurfaceStylePresentation
+  func resolveStyle(for configuration: PopoverStyleConfiguration)
+    -> ResolvedAnchoredSurfaceStyle
   {
-    var presentation = configuration.defaultPresentation
-    if invalid { presentation.maximumWidth = -1 }
-    return presentation
+    var resolvedStyle = configuration.defaultResolvedStyle
+    if invalid { resolvedStyle.maximumWidth = -1 }
+    return resolvedStyle
   }
 }

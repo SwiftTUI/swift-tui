@@ -247,8 +247,8 @@ struct AdversarialSetASceneBoundaryTests {
     second.send(.key(.init(.return)))
     try await wait(on: right.changed) { right.frames.last?.contains("First=1") == true }
     #expect(left.first == 0 && right.first == 1)
-    #expect(first.currentFocusPresentation == .none)
-    #expect(second.currentFocusPresentation.semantics == .activate)
+    #expect(first.currentFocusIndicator == .none)
+    #expect(second.currentFocusIndicator.semantics == .activate)
     _ = try await second.stopAndWait()
     #expect(try await firstTask.value == .inputEnded)
     #expect(try await secondTask.value == .inputEnded)
@@ -303,11 +303,11 @@ struct AdversarialSetASceneBoundaryTests {
     try await wait(on: probe.changed) { !probe.frames.isEmpty }
     session.send([.key(.init(.tab)), .key(.init(.return))])
     try await wait(on: probe.changed) { probe.frames.last?.contains("Second=1") == true }
-    let focus = session.currentFocusPresentation.focusedIdentity
+    let focus = session.currentFocusIndicator.focusedIdentity
     session.surface.updateSurfaceSize(.init(width: 38, height: 12))
     session.requestSurfaceRefresh()
     try await wait(on: probe.changed) { probe.sizes.last == .init(width: 38, height: 12) }
-    #expect(session.currentFocusPresentation.focusedIdentity == focus)
+    #expect(session.currentFocusIndicator.focusedIdentity == focus)
     session.send(.key(.init(.return)))
     try await wait(on: probe.changed) { probe.frames.last?.contains("Second=2") == true }
     #expect(probe.first == 0 && probe.second == 2)
@@ -401,7 +401,7 @@ struct AdversarialSetASceneBoundaryTests {
       terminalInputReader: SceneBoundaryInput(keys: []),
       sceneSurface: .custom("owner"), environmentValues: ["marker": "retained"],
       runtimeConfiguration: .init(debug: true), renderMode: .sync,
-      focusPresentationHandler: { _ in probe.first += 1 })
+      focusIndicatorHandler: { _ in probe.first += 1 })
     original.runtimeIssueSink = .init { issue in probe.issueCodes.append(issue.code) }
     let endpoint = SharedSceneEndpoint(
       descriptor: .init(id: "secondary", title: nil, isDefault: false),
@@ -411,7 +411,7 @@ struct AdversarialSetASceneBoundaryTests {
     #expect(endpoint.resources.environmentValues["marker"] == "retained")
     #expect(endpoint.resources.runtimeConfiguration.debug)
     #expect(endpoint.resources.renderMode == .sync)
-    endpoint.resources.focusPresentationHandler?(.none)
+    endpoint.resources.focusIndicatorHandler?(.none)
     endpoint.resources.runtimeIssueSink?.report(
       .init(severity: .warning, code: "probe", message: "probe"))
     #expect(probe.first == 1)
