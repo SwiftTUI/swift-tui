@@ -19,9 +19,10 @@ import SwiftTUICore
 /// A bundle is one directory that collects every armed diagnostic under a
 /// fixed name (`frames.tsv`, `diagnostics.tsv`, `memo.log`, `reuse.log`,
 /// `inval.log`, `soundness.log`, `measure-cutoff.log`, `changes.log`, `changes.jsonl`,
-/// `runtime-issues.log`, `cell-effects.log`, `profile.tsv` / `profile.jsonl`) plus a
-/// `manifest.txt` recording what was armed, so "collect debug output" is one
-/// variable and the whole directory is the support artifact.
+/// `node-bodies.log`, `runtime-issues.log`, `cell-effects.log`, `profile.tsv` /
+/// `profile.jsonl`) plus a `manifest.txt` recording what was armed, so "collect
+/// debug output" is one variable and the whole directory is the support
+/// artifact.
 ///
 /// `SWIFTTUI_DEBUG_DIR` names the directory explicitly. With `--debug` /
 /// `SWIFTTUI_DEBUG=1` and no explicit directory, ``prepareIfNeeded(configuration:)``
@@ -114,6 +115,8 @@ import SwiftTUICore
     lines.append(
       "body-changes: opt-in per body; changes.log (text), changes.jsonl (schema 1); DEBUG builds only"
     )
+    lines.append(
+      "node-bodies: node-bodies.log; the body types each node evaluates; DEBUG builds only")
     lines.append("runtime-issues: runtime-issues.log; bundle precedes redirected stderr")
     return lines.joined(separator: "\n") + "\n"
   }

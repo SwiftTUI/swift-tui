@@ -2358,7 +2358,10 @@ package final class ViewGraph {
     }
 
     #if DEBUG
-      debugBodyChanges.finishOwner(node.ownerLifetimeID)
+      if let bodies = debugBodyChanges.finishOwner(node.ownerLifetimeID) {
+        NodeBodiesTrace.report(
+          bodies, on: node, graph: stateGraphScopeID.rawValue, tracker: debugBodyChanges)
+      }
     #endif
     let resolved = resolvedPreservingLayoutRealizedChildren(
       resolved,

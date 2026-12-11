@@ -155,5 +155,66 @@ import Testing
       tracker.reused(owner)
       #expect(tracker.snapshot.pending.isEmpty)
     }
+
+    @Test("a node's label lists the body types of one evaluation and is news only on a change")
+    func nodeBodiesLabel() throws {
+      let graph = ViewGraph()
+      let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("DebugLabel"))
+      let tracker = graph.debugBodyChanges
+      let owner = node.ownerLifetimeID
+
+      tracker.beginOwner(owner, initial: true)
+      _ = tracker.makeScope(type: Int.self, kind: .view, node: node)
+      _ = tracker.makeScope(type: String.self, kind: .modifier, node: node)
+      _ = tracker.makeScope(type: Int.self, kind: .view, node: node)
+      let first = try #require(tracker.finishOwner(owner))
+      #expect(
+        NodeBodiesTrace.line(first, on: node, graph: 9)
+          == "[NODE-BODIES] graph=9 owner=\(owner.rawValue) node=\(node.viewNodeID.rawValue)"
+          + " bodies=[Swift.Int, Swift.String] path=DebugLabel\n")
+      #expect(tracker.noteReported(first, owner: owner))
+      #expect(!tracker.noteReported(first, owner: owner), "the same label is not news")
+
+      // Each evaluation starts a new list.
+      tracker.beginOwner(owner, initial: false)
+      _ = tracker.makeScope(type: String.self, kind: .view, node: node)
+      let second = try #require(tracker.finishOwner(owner))
+      #expect(second.types.count == 1)
+      #expect(tracker.noteReported(second, owner: owner), "a changed label is news")
+
+      // A removed node forgets what was written for it.
+      tracker.remove(owner)
+      #expect(tracker.noteReported(second, owner: owner))
+
+      // No evaluation in progress, so no label.
+      #expect(tracker.finishOwner(owner) == nil)
+    }
+
+    @Test("a node label is bounded and stays one line")
+    func nodeBodiesLabelIsBounded() throws {
+      let graph = ViewGraph()
+      let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("Debug\nLabel"))
+      let tracker = graph.debugBodyChanges
+      let owner = node.ownerLifetimeID
+      let types: [Any.Type] = [
+        Int.self, Int8.self, Int16.self, Int32.self, Int64.self, UInt.self, UInt8.self,
+        UInt16.self, UInt32.self, UInt64.self, Float.self, Double.self, Bool.self, String.self,
+        Character.self, Substring.self, Unicode.Scalar.self,
+      ]
+      #expect(types.count == BodyChangeTracker.NodeBodies.maximumTypes + 1)
+
+      tracker.beginOwner(owner, initial: true)
+      for type in types {
+        _ = tracker.makeScope(type: type, kind: .view, node: node)
+      }
+      let bodies = try #require(tracker.finishOwner(owner))
+      #expect(bodies.types.count == BodyChangeTracker.NodeBodies.maximumTypes)
+      #expect(bodies.isTruncated)
+
+      let line = NodeBodiesTrace.line(bodies, on: node, graph: 1)
+      #expect(line.contains("] truncated=true path=Debug\\nLabel"))
+      #expect(line.filter { $0 == "\n" }.count == 1)
+      #expect(line.hasSuffix("\n"))
+    }
   }
 #endif

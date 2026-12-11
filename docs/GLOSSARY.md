@@ -128,6 +128,11 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   evaluates a `View.body`. `resolveElementsWork` calls it. For a
   `ResolvableView` it runs the lowering of the type. For any other view it
   evaluates `body` and resolves the result.
+- **Node bodies label** — The list of the body types that one node evaluates,
+  in the order of their first evaluation. A view with a body adds no node, so
+  the identity path of a node names none of them. In a `DEBUG` build,
+  `NodeBodiesTrace` writes the label of a node to `node-bodies.log` in the
+  debug bundle when the label is first known and when it changes.
 - **StateOwnerScope** — This task-local value says on whose behalf code runs.
   It names the view that is authoring, its structural position, the focused
   values in scope, and the live `ViewNode` that owns its state. `@State`

@@ -198,6 +198,10 @@ the owning module remains unchanged.
   production dependencies. Synchronous getter scopes cannot escape into tasks;
   diagnostic attempt IDs never rewind when a frame is discarded. The inert
   record vocabulary lives in `SwiftTUIPrimitives/Support/BodyChangeRecord.swift`.
+  A view with a body adds no node: its body runs on the node that resolves
+  it. The tracker therefore also lists the body types each node evaluates, and
+  `NodeBodiesTrace` in the same file writes that list to `node-bodies.log` in
+  the debug bundle when it is first known and when it changes.
   It owns the retained `ViewGraph`/`ViewNode`/`ResolvedNode` graph, state slots,
   dependency tracking, invalidation planning, dirty-evaluation planning, reuse
   gates, checkpoints, entity routing, and lifecycle planning. It also owns the
