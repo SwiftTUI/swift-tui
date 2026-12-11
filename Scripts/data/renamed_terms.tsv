@@ -24,3 +24,7 @@ Sources/SwiftTUICore/Commit/CommitPlanner.swift	Sources/SwiftTUICore/Commit/Comm
 Tests/SwiftTUICoreTests/Phase2CommitPlannerTests.swift	Tests/SwiftTUICoreTests/Phase2CommitEffectsBuilderTests.swift	file	internal	all	F6
 previousLifecycleHandlers	retainedLifecycleHandlers	member	internal	all	L3
 beginShutdown	cancelTasksForShutdown	member	internal	all	L4
+RetainedSubviewState	HostlessContentState	type	internal	all	L8
+captureRetainedSubviewState	captureHostlessContentState	member	internal	all	L8
+restoreRetainedSubviewState	restoreHostlessContentState	member	internal	all	L8
+Sources/SwiftTUIGraph/Resolve/RetainedSubviewState.swift	Sources/SwiftTUIGraph/Resolve/HostlessContentState.swift	file	internal	all	L8

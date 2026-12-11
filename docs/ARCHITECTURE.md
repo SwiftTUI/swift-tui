@@ -485,7 +485,7 @@ content host and keeps short content intrinsic.
 `Primitives/ControlGroupStyles.swift` composes horizontal, vertical, and compact
 menu hosts. `Foundation/CapturedSubviewSequenceView.swift` expands authored
 children separately while `CapturedSubviewRetention.swift` keeps their logical
-identity under the declaring group. Graph's `Resolve/RetainedSubviewState.swift`
+identity under the declaring group. Graph's `Resolve/HostlessContentState.swift`
 retains persistent slots, including authored reference values, for omitted
 content. Runtime captures those slots before departure and publishes them only
 with an accepted commit. Runtime registrations and presentation hosts depart

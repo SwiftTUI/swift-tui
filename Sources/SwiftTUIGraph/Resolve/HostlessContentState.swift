@@ -2,8 +2,12 @@
 /// has no presentation host. Like a lazy tab's authored-state archive,
 /// this keeps model references alive for the container's lifetime.
 /// It retains no graph node, evaluator, dependency, or runtime registration.
+///
+/// The records hold live state slots. A ``DormantStateArchive`` holds detached
+/// copies of slots instead; ``dormantStateProjection()`` makes this value hold
+/// such copies.
 @MainActor
-package struct RetainedSubviewState {
+package struct HostlessContentState {
   package struct Record {
     package var identity: Identity
     package var entityIdentity: EntityIdentity?
@@ -25,7 +29,7 @@ package struct RetainedSubviewState {
   }
 }
 
-extension RetainedSubviewState: DormantStateProjecting {
+extension HostlessContentState: DormantStateProjecting {
   package func dormantStateProjection() -> Self? {
     if dormantArchive != nil { return self }
     var projected: [DormantStateArchive.NodeRecord] = []
@@ -48,10 +52,10 @@ extension RetainedSubviewState: DormantStateProjecting {
 }
 
 extension ViewGraph {
-  package func captureRetainedSubviewState(
+  package func captureHostlessContentState(
     using locator: DormantStateArchiveLocator
-  ) -> RetainedSubviewState {
-    let records = locator.nodeIDs.compactMap { nodeID -> RetainedSubviewState.Record? in
+  ) -> HostlessContentState {
+    let records = locator.nodeIDs.compactMap { nodeID -> HostlessContentState.Record? in
       guard let node = nodeForViewNodeID(nodeID) else { return nil }
       let slots = node.stateSlots.filter { $0.value.dormantPolicy.survivesDormancy }
       let entity = node.committed.entityIdentity ?? node.lastHomedEntityIdentity
@@ -64,7 +68,7 @@ extension ViewGraph {
   /// Prepare routes without displacing another owner at a co-resident
   /// structural identity. Authored resolution claims the matching entity;
   /// normal frame teardown reclaims records no longer present in the content.
-  package func restoreRetainedSubviewState(_ state: RetainedSubviewState) {
+  package func restoreHostlessContentState(_ state: HostlessContentState) {
     for record in state.restorationRecords {
       let node: ViewNode
       if let entity = record.entityIdentity {

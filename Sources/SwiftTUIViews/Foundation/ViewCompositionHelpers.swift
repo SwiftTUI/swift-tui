@@ -174,7 +174,7 @@ package struct CapturedSubviewPayload: Sendable {
     let previous = graph?.nodeForIdentity(identity)
     let restoration = previous.flatMap { node in
       graph.map {
-        $0.captureRetainedSubviewState(
+        $0.captureHostlessContentState(
           using: $0.dormantStateArchiveLocator(rootedAt: node.snapshot()))
       }
     }
@@ -188,7 +188,7 @@ package struct CapturedSubviewPayload: Sendable {
         let routedIdentity =
           occurrence == 0 ? identity : identity.child(.indexed("Copy", index: occurrence))
         if occurrence == 0, let state = handoff.take(), let graph = context.viewGraph {
-          graph.restoreRetainedSubviewState(state)
+          graph.restoreHostlessContentState(state)
         }
         return original.payload.resolveInEntityRoutedHostWork(
           in: context.replacingIdentity(with: routedIdentity),
@@ -402,9 +402,9 @@ extension LazySubviewPayload {
 /// A one-resolution handoff carries persistent state, never a graph owner or an action.
 @MainActor
 private final class AuthoredSlotHandoff {
-  private var state: RetainedSubviewState?
-  init(_ state: RetainedSubviewState?) { self.state = state }
-  func take() -> RetainedSubviewState? {
+  private var state: HostlessContentState?
+  init(_ state: HostlessContentState?) { self.state = state }
+  func take() -> HostlessContentState? {
     defer { state = nil }
     return state
   }

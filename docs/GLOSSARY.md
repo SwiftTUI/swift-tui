@@ -87,6 +87,13 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   refuses later task starts. The retained handlers stay, so the last frames of
   a quitting app still dispatch their handlers. `shutdown()` does the same and
   then clears the retained handlers and task registrations.
+- **Hostless content state** — `HostlessContentState` holds the persistent
+  state slots of captured content while no host shows that content, for
+  example a label that a style omits. The declaring container owns it. Its
+  records hold live slots, and it keeps no graph node, evaluator, dependency or
+  runtime registration. A `DormantStateArchive` is a different thing: detached
+  copies of the persistent slots of a dormant lazy payload, such as an
+  unselected tab.
 
 ## Cross-host wire
 

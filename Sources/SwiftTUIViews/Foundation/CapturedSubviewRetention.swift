@@ -25,7 +25,7 @@ package struct CapturedSubviewRetention: Sendable {
     }
     let consumedArchive = ownerNode.flatMap { capturedSubviewArchive(in: $0) }
     if let ownerNode, let archive = consumedArchive {
-      context.viewGraph?.restoreRetainedSubviewState(archive)
+      context.viewGraph?.restoreHostlessContentState(archive)
       storeCapturedSubviewArchive(nil, in: ownerNode)
     }
 
@@ -72,7 +72,7 @@ package enum ActiveCapturedSubviewOwnersPreferenceKey: PreferenceKey {
 @MainActor
 package struct CapturedSubviewArchiveCommitRefresh {
   package var owner: StateOwnerHandle
-  package var archive: RetainedSubviewState
+  package var archive: HostlessContentState
 }
 
 /// One-shot heads cannot rewind to an outgoing graph after resolution. Save
@@ -90,7 +90,7 @@ package func captureCapturedSubviewHeadFallbacks(
       let locator = node.stateSlotStorage(ordinal: StateSlotOrdinals.capturedSubviewLocator)?
         .value(as: DormantStateArchiveLocator.self), !locator.nodeIDs.isEmpty
     else { return nil }
-    return .init(owner: owner, archive: graph.captureRetainedSubviewState(using: locator))
+    return .init(owner: owner, archive: graph.captureHostlessContentState(using: locator))
   }
 }
 
@@ -118,7 +118,7 @@ package func captureCapturedSubviewArchiveCommitRefreshes(
     else {
       return fallbacks.first { $0.owner == owner }
     }
-    return .init(owner: owner, archive: graph.captureRetainedSubviewState(using: locator))
+    return .init(owner: owner, archive: graph.captureHostlessContentState(using: locator))
   }
 }
 
@@ -142,14 +142,14 @@ package func applyCapturedSubviewArchiveCommitRefreshes(
 }
 
 @MainActor
-private func capturedSubviewArchive(in node: SwiftTUICore.ViewNode) -> RetainedSubviewState? {
+private func capturedSubviewArchive(in node: SwiftTUICore.ViewNode) -> HostlessContentState? {
   node.stateSlotStorage(ordinal: StateSlotOrdinals.capturedSubviewArchive)?
-    .value(as: Optional<RetainedSubviewState>.self) ?? nil
+    .value(as: Optional<HostlessContentState>.self) ?? nil
 }
 
 @MainActor
 private func storeCapturedSubviewArchive(
-  _ archive: RetainedSubviewState?, in node: SwiftTUICore.ViewNode
+  _ archive: HostlessContentState?, in node: SwiftTUICore.ViewNode
 ) {
   withPersistentDormantStateSlot {
     node.setStateSlotSilently(ordinal: StateSlotOrdinals.capturedSubviewArchive, value: archive)
