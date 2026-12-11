@@ -67,6 +67,11 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   stay suspended while the tail runs, and it can be discarded when the frame
   does not commit. Both asynchronous strategies use `checkpointed`: the one
   that can cancel a queued tail and the one that cannot.
+- **Completed-frame policy** — `CompletedFramePolicy` says what the renderer
+  does with a frame whose tail completed while a newer render intent was
+  already waiting. `orderedCommitOnly` commits it. `dropCompletedVisualOnly`
+  drops it when it is visual-only, for at most two frames in a row. Every
+  caller states the policy: there is no default.
 
 ## Lifetimes & teardown
 

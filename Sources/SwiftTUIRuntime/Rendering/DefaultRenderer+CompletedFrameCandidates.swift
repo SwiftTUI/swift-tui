@@ -7,7 +7,7 @@ extension DefaultRenderer {
     draft: FrameHeadDraft,
     tailOutput: AsyncFrameTailDraftOutput,
     newestDesiredGeneration: RenderGeneration,
-    completedFramePolicy: CompletedFramePolicy? = nil,
+    completedFramePolicy: CompletedFramePolicy,
     additionalBlockers:
       @MainActor @Sendable (FrameArtifacts) -> Set<FrameDropEligibility.Blocker> = { _ in [] },
     redundantHandlerInstallationsAreVisualOnly:
@@ -57,7 +57,7 @@ extension DefaultRenderer {
       previewLifecyclePlan: preview.lifecyclePlan,
       eligibility: eligibility,
       newestDesiredGeneration: newestDesiredGeneration,
-      dropDecision: (completedFramePolicy ?? .dropCompletedVisualOnly).decide(
+      dropDecision: completedFramePolicy.decide(
         candidateGeneration: draft.renderGeneration,
         newestDesiredGeneration: newestDesiredGeneration,
         eligibility: eligibility,
@@ -71,7 +71,7 @@ extension DefaultRenderer {
     draft: FrameHeadDraft,
     tailOutput: AsyncFrameTailDraftOutput,
     newestDesiredGeneration: RenderGeneration,
-    completedFramePolicy: CompletedFramePolicy? = nil,
+    completedFramePolicy: CompletedFramePolicy,
     additionalBlockers:
       @MainActor @Sendable (FrameArtifacts) -> Set<FrameDropEligibility.Blocker> = { _ in [] },
     redundantHandlerInstallationsAreVisualOnly:

@@ -349,7 +349,7 @@ public struct DefaultRenderer {
     proposal: ProposedSize,
     frameInstant: MonotonicInstant = .now(),
     hasNewerRenderIntent: @escaping @MainActor @Sendable () -> Bool = { false },
-    completedFramePolicy: CompletedFramePolicy? = nil,
+    completedFramePolicy: CompletedFramePolicy,
     completedFrameAdditionalBlockers:
       @escaping @MainActor @Sendable (FrameArtifacts) -> Set<FrameDropEligibility.Blocker> = {
         _ in []
@@ -396,7 +396,7 @@ public struct DefaultRenderer {
     elisionCauses: Set<WakeCause>,
     elisionHasExplicitAnimationTransactions: Bool,
     hasNewerRenderIntent: @escaping @MainActor @Sendable () -> Bool = { false },
-    completedFramePolicy: CompletedFramePolicy? = nil,
+    completedFramePolicy: CompletedFramePolicy,
     completedFrameAdditionalBlockers:
       @escaping @MainActor @Sendable (FrameArtifacts) -> Set<FrameDropEligibility.Blocker> = {
         _ in []
@@ -432,7 +432,7 @@ public struct DefaultRenderer {
     elisionCauses: Set<WakeCause>,
     elisionHasExplicitAnimationTransactions: Bool,
     hasNewerRenderIntent: @escaping @MainActor @Sendable () -> Bool,
-    completedFramePolicy: CompletedFramePolicy?,
+    completedFramePolicy: CompletedFramePolicy,
     completedFrameAdditionalBlockers:
       @escaping @MainActor @Sendable (FrameArtifacts) -> Set<FrameDropEligibility.Blocker>,
     redundantHandlerInstallationsAreVisualOnly:
@@ -867,10 +867,14 @@ public struct DefaultRenderer {
           )
         },
         commit: { draft, tailOutput in
+          // This path has no newer render intent to compare with: the newest
+          // desired generation is the frame's own, so a completed frame
+          // always commits in order.
           switch renderer.resolveCompletedFrameCandidate(
             draft: draft,
             tailOutput: tailOutput,
-            newestDesiredGeneration: draft.renderGeneration
+            newestDesiredGeneration: draft.renderGeneration,
+            completedFramePolicy: .orderedCommitOnly
           ) {
           case .committed(let artifacts, _):
             return artifacts

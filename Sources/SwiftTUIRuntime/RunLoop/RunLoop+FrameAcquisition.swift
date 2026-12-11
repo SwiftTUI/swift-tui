@@ -177,7 +177,7 @@ extension RunLoop {
         self.scheduler.hasPendingFrame(at: frameInstant)
       },
       completedFramePolicy: (renderMode == .asyncNoCancel || renderMode == .asyncNoDrop)
-        ? .orderedCommitOnly : nil,
+        ? .orderedCommitOnly : .dropCompletedVisualOnly,
       completedFrameAdditionalBlockers: { artifacts in
         self.completedFrameAdditionalDropBlockers(
           artifacts: artifacts,

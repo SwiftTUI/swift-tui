@@ -63,7 +63,8 @@ extension DefaultRenderer {
     let candidate = makeCompletedFrameCandidate(
       draft: draft,
       tailOutput: tailOutput,
-      newestDesiredGeneration: draft.renderGeneration
+      newestDesiredGeneration: draft.renderGeneration,
+      completedFramePolicy: .orderedCommitOnly
     )
     discardCompletedFrameCandidate(
       candidate,
@@ -83,7 +84,8 @@ extension DefaultRenderer {
     switch resolveCompletedFrameCandidate(
       draft: draft,
       tailOutput: tailOutput,
-      newestDesiredGeneration: draft.renderGeneration
+      newestDesiredGeneration: draft.renderGeneration,
+      completedFramePolicy: .orderedCommitOnly
     ) {
     case .skippedStaleBaseline:
       return true
@@ -100,7 +102,8 @@ extension DefaultRenderer {
     let candidate = makeCompletedFrameCandidate(
       draft: draft,
       tailOutput: tailOutput,
-      newestDesiredGeneration: draft.renderGeneration
+      newestDesiredGeneration: draft.renderGeneration,
+      completedFramePolicy: .orderedCommitOnly
     )
     return candidate.dropDecision
   }
@@ -113,7 +116,8 @@ extension DefaultRenderer {
     let candidate = makeCompletedFrameCandidate(
       draft: draft,
       tailOutput: tailOutput,
-      newestDesiredGeneration: draft.renderGeneration
+      newestDesiredGeneration: draft.renderGeneration,
+      completedFramePolicy: .orderedCommitOnly
     )
     let artifacts = commitCompletedFrameCandidate(candidate)
     return CompletedFrameCandidateCommitEffectsComparison(

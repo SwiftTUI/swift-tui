@@ -3605,6 +3605,7 @@ struct AsyncFrameTailRenderingTests {
       Text("ordered"),
       context: .init(identity: rootIdentity),
       proposal: .init(width: 16, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       shouldCancelQueued: { false }
     )
 

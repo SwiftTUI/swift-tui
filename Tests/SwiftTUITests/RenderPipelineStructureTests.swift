@@ -140,6 +140,27 @@ struct RenderPipelineStructureTests {
     #expect(asyncBody.contains("resolveCompletedFrameCandidate("))
   }
 
+  /// Each caller states the completed-frame policy. A default gives an absent
+  /// policy a meaning, and two defaults need not agree: an optional parameter
+  /// that reads `nil` as "drop" beside an initializer that defaults to
+  /// "ordered commit" is the pair this guards against.
+  @Test("the completed-frame policy is always stated")
+  func completedFramePolicyIsAlwaysStated() throws {
+    let sources = try [
+      "Sources/SwiftTUIRuntime/DefaultRenderer.swift",
+      "Sources/SwiftTUIRuntime/Rendering/DefaultRenderer+CompletedFrameCandidates.swift",
+      "Sources/SwiftTUIRuntime/Rendering/DefaultRenderer+TestingHooks.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/RunLoop+FrameAcquisition.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/SkippedFrameReconciliation.swift",
+    ].map { try String(contentsOf: Self.sourceURL($0), encoding: .utf8) }
+      .joined(separator: "\n")
+
+    #expect(!sources.contains("CompletedFramePolicy?"))
+    #expect(!sources.contains("completedFramePolicy ??"))
+    #expect(!sources.contains("init(mode: Mode ="))
+    #expect(sources.contains("package init(mode: Mode)"))
+  }
+
   /// Wall-clock budget assertions are inherently flaky on shared CI runners:
   /// a starved core inflates the measured time with no real regression. This
   /// blunder-detector is therefore opt-in — set `SWIFTTUI_RUN_WALLCLOCK_PERF` to

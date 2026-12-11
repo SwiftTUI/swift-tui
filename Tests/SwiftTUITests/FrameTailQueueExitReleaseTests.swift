@@ -116,6 +116,7 @@ struct FrameTailQueueExitReleaseTests {
       Text("release-driven"),
       context: .init(identity: testIdentity("FrameTailQueueExitReleaseRoot")),
       proposal: .init(width: 20, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       awaitQueuedCancellationSignal: { release in
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
           release.onRelease {
@@ -142,6 +143,7 @@ struct FrameTailQueueExitReleaseTests {
       Text("cancelled-before-start"),
       context: .init(identity: testIdentity("FrameTailQueueExitCancelRoot")),
       proposal: .init(width: 20, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       awaitQueuedCancellationSignal: { _ in },
       shouldCancelQueued: { true }
     )
@@ -168,6 +170,7 @@ struct FrameTailQueueExitReleaseTests {
       },
       context: .init(identity: testIdentity("FrameTailPreparedGraphCancelRoot")),
       proposal: .init(width: 20, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       awaitQueuedCancellationSignal: { _ in },
       shouldCancelQueued: { true }
     )
@@ -186,6 +189,7 @@ struct FrameTailQueueExitReleaseTests {
       },
       context: .init(identity: testIdentity("FrameTailPreparedGraphCancelRoot")),
       proposal: .init(width: 20, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       awaitQueuedCancellationSignal: { release in
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
           release.onRelease {
