@@ -130,8 +130,6 @@ package enum SurfaceCompositionRole: Equatable, Sendable {
   }
 }
 
-package typealias StructuralEdgeRole = SurfaceCompositionRole
-
 package enum SurfaceInvalidationScope: Equatable, Sendable {
   case localBounds
   case compositedBounds

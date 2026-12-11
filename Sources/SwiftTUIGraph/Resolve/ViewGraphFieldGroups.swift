@@ -78,18 +78,18 @@ extension ViewGraph {
     // this set so a re-evaluated node that dropped its `.transition()` modifier
     // is unregistered, while a reused node's registration is preserved.
     package var evaluatedNodeIDsThisFrame: Set<ViewNodeID> = []
-    package var stableTaskCancelEvents: [LifecycleEvent] = []
-    package var stableTaskStartEvents: [LifecycleEvent] = []
-    package var structuralAppearEvents: [LifecycleEvent] = []
-    package var structuralTaskCancelEvents: [LifecycleEvent] = []
-    package var structuralDisappearEvents: [LifecycleEvent] = []
+    package var stableTaskCancelEvents: [LifecycleCommitEntry] = []
+    package var stableTaskStartEvents: [LifecycleCommitEntry] = []
+    package var structuralAppearEvents: [LifecycleCommitEntry] = []
+    package var structuralTaskCancelEvents: [LifecycleCommitEntry] = []
+    package var structuralDisappearEvents: [LifecycleCommitEntry] = []
     // Nodes whose identity index entry was overwritten by another node's
     // re-rooted resolved identity this frame (a transparent chain collapse
     // absorbed their output). The finalize barrier reclaims the ones that end
     // the frame parentless and un-routed — nothing can reach them again. See
     // `pruneAbsorbedShadowedNodes`.
     package var teardownBarrierWork: TeardownBarrierWork = .init()
-    package var latestLifecycleEvents: [LifecycleEvent] = []
+    package var latestLifecycleEvents: [LifecycleCommitEntry] = []
   }
 
   /// The dirty rails: what must be re-evaluated, and the state-mutation keys

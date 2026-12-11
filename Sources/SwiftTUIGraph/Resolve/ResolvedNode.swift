@@ -20,7 +20,7 @@ package struct ResolvedNode: Equatable, Sendable {
   package var viewNodeID: ViewNodeID?
   package var identity: Identity
   package var structuralPath: StructuralPath
-  package var structuralEdgeRole: StructuralEdgeRole
+  package var structuralEdgeRole: SurfaceCompositionRole
   package var entityIdentity: EntityIdentity?
   package var entityStructuralPath: StructuralPath?
   // Only portal entries have a declaration owner. Keep the typed token and
@@ -232,7 +232,7 @@ package struct ResolvedNode: Equatable, Sendable {
     viewNodeID: ViewNodeID? = nil,
     identity: Identity,
     structuralPath: StructuralPath? = nil,
-    structuralEdgeRole: StructuralEdgeRole? = nil,
+    structuralEdgeRole: SurfaceCompositionRole? = nil,
     kind: NodeKind,
     children: [ResolvedNode] = [],
     environmentSnapshot: EnvironmentSnapshot = .init(),
@@ -295,7 +295,7 @@ package struct ResolvedNode: Equatable, Sendable {
     viewNodeID: ViewNodeID? = nil,
     identity: Identity,
     structuralPath: StructuralPath? = nil,
-    structuralEdgeRole: StructuralEdgeRole? = nil,
+    structuralEdgeRole: SurfaceCompositionRole? = nil,
     kind: NodeKind,
     typeDiscriminator: ObjectIdentifier? = nil,
     children: [ResolvedNode] = [],
@@ -536,7 +536,7 @@ package struct ResolvedNode: Equatable, Sendable {
   private static func computeSupportsRetainedReuse(
     layoutBehavior: LayoutBehavior,
     children: [ResolvedNode],
-    structuralEdgeRole: StructuralEdgeRole,
+    structuralEdgeRole: SurfaceCompositionRole,
     layoutRealizedContent: LayoutRealizedContentBoundary?,
     subtreeDynamicPropertyReuseCertified: Bool
   ) -> Bool {

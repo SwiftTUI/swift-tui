@@ -36,3 +36,5 @@ liveNodeIDs	visitedNodeIDs	member	internal	manual	G10
 liveNodeIDSnapshot	visitedNodeIDSnapshot	member	internal	all	G10
 liveIdentitySnapshot	visitedIdentitySnapshot	member	internal	all	G10
 runtimeRegistrationLiveNodeCount	runtimeRegistrationVisitedNodeCount	member	internal	all	G10
+LifecycleEvent	LifecycleCommitEntry	type	internal	all	G11
+StructuralEdgeRole	SurfaceCompositionRole	type	internal	all	G11

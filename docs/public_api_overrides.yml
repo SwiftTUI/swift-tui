@@ -1016,7 +1016,6 @@ classifications:
     - SwiftTUICore.LazyStackAllocationSnapshot
     - SwiftTUICore.LifecycleCommitEntry
     - SwiftTUICore.LifecycleCommitOperation
-    - SwiftTUICore.LifecycleEvent
     - SwiftTUICore.LifecycleOperation
     - SwiftTUICore.MeasuredNode
     - SwiftTUICore.MeasurementCache

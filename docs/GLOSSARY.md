@@ -35,6 +35,15 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   restore of runtime registrations and the pruning of registries read this
   set. The set records visitation and not liveness. A lifetime anchor decides
   liveness (see "Lifetime anchor").
+- **Lifecycle commit entry** — `LifecycleCommitEntry` is one lifecycle operation
+  that a frame emits for one identity: an appear, a disappear, a change, or a
+  task start, cancel or transfer. The graph plans the entries of a frame, and
+  `CommitEffects` carries them to the run loop. The type has one name. The
+  graph members that hold entries keep the word "events" in their names, such
+  as `latestLifecycleEvents`.
+- **Surface composition role** — `SurfaceCompositionRole` says how a node takes
+  part in the composition of the final surface. `ResolvedNode.structuralEdgeRole`
+  holds a value of this type. The type has one name.
 - **Rail** — A rail is one of the two ledgers of dirty work in
   `ViewGraph.DirtyState`: `invalidatedNodeIDs` and `graphLocalDirtyNodeIDs`.
   The graph reconciles the rails before it plans a selective frame.

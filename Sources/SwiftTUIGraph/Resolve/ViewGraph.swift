@@ -339,27 +339,27 @@ package final class ViewGraph {
     set { eventBuffers.evaluatedNodeIDsThisFrame = newValue }
     _modify { yield &eventBuffers.evaluatedNodeIDsThisFrame }
   }
-  private var stableTaskCancelEvents: [LifecycleEvent] {
+  private var stableTaskCancelEvents: [LifecycleCommitEntry] {
     get { eventBuffers.stableTaskCancelEvents }
     set { eventBuffers.stableTaskCancelEvents = newValue }
     _modify { yield &eventBuffers.stableTaskCancelEvents }
   }
-  private var stableTaskStartEvents: [LifecycleEvent] {
+  private var stableTaskStartEvents: [LifecycleCommitEntry] {
     get { eventBuffers.stableTaskStartEvents }
     set { eventBuffers.stableTaskStartEvents = newValue }
     _modify { yield &eventBuffers.stableTaskStartEvents }
   }
-  private var structuralAppearEvents: [LifecycleEvent] {
+  private var structuralAppearEvents: [LifecycleCommitEntry] {
     get { eventBuffers.structuralAppearEvents }
     set { eventBuffers.structuralAppearEvents = newValue }
     _modify { yield &eventBuffers.structuralAppearEvents }
   }
-  private var structuralTaskCancelEvents: [LifecycleEvent] {
+  private var structuralTaskCancelEvents: [LifecycleCommitEntry] {
     get { eventBuffers.structuralTaskCancelEvents }
     set { eventBuffers.structuralTaskCancelEvents = newValue }
     _modify { yield &eventBuffers.structuralTaskCancelEvents }
   }
-  var structuralDisappearEvents: [LifecycleEvent] {
+  var structuralDisappearEvents: [LifecycleCommitEntry] {
     get { eventBuffers.structuralDisappearEvents }
     set { eventBuffers.structuralDisappearEvents = newValue }
     _modify { yield &eventBuffers.structuralDisappearEvents }
@@ -369,7 +369,7 @@ package final class ViewGraph {
     set { eventBuffers.teardownBarrierWork = newValue }
     _modify { yield &eventBuffers.teardownBarrierWork }
   }
-  private var latestLifecycleEvents: [LifecycleEvent] {
+  private var latestLifecycleEvents: [LifecycleCommitEntry] {
     get { eventBuffers.latestLifecycleEvents }
     set { eventBuffers.latestLifecycleEvents = newValue }
     _modify { yield &eventBuffers.latestLifecycleEvents }
@@ -2483,7 +2483,7 @@ package final class ViewGraph {
       return
     }
     structuralAppearEvents.append(
-      LifecycleEvent(identity: identity, operation: operation)
+      LifecycleCommitEntry(identity: identity, operation: operation)
     )
   }
 
@@ -3250,7 +3250,7 @@ package final class ViewGraph {
     applying resolved: ResolvedNode,
     placed: ViewportVisibilitySummary? = nil,
     invalidator: (any Invalidating)? = nil
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     beginFrame()
     recordReusedSubtree(
       resolved,
@@ -3264,7 +3264,7 @@ package final class ViewGraph {
 
   package func finalizeFrame(
     rootIdentity: Identity
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     guard let root else {
       self.root = nodeIfExists(for: rootIdentity)
       return []
@@ -3278,7 +3278,7 @@ package final class ViewGraph {
   package func finalizeFrame(
     resolved: ResolvedNode,
     placed: ViewportVisibilitySummary?
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     return finalizeFrame(
       rootIdentity: resolved.identity,
       resolved: resolved,
@@ -3622,7 +3622,7 @@ package final class ViewGraph {
     resolved: ResolvedNode,
     placed: ViewportVisibilitySummary?,
     previewedPlan: ViewGraphFrameLifecycleEventPlan? = nil
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     finalizeFrame(
       rootIdentity: rootIdentity,
       resolved: resolved,
@@ -3638,7 +3638,7 @@ package final class ViewGraph {
     placed: ViewportVisibilitySummary?,
     previewedPlan: ViewGraphFrameLifecycleEventPlan? = nil,
     debugTeardownTrace: TeardownBarrierTraceRecorder?
-  ) -> [LifecycleEvent] {
+  ) -> [LifecycleCommitEntry] {
     root = nodeIfExists(for: rootIdentity)
     guard let candidateRootID = root?.viewNodeID else {
       preconditionFailure("frame finalization requires a stored candidate root")

@@ -1,5 +1,5 @@
 private struct ViewGraphViewportLifecycleEventPlan {
-  var events: [LifecycleEvent]
+  var events: [LifecycleCommitEntry]
   var nodesByKey: [ViewportLifecycleKey: LifecycleStateNode]
   var order: [ViewportLifecycleKey]
 }
@@ -28,7 +28,7 @@ enum ViewGraphLifecyclePlanner {
     ) =
       partitionLifecycleEvents(viewportPlan.events)
     let changeEvents = input.changeHandlerIDsByIdentity.map { identity, handlerIDs in
-      LifecycleEvent(
+      LifecycleCommitEntry(
         viewNodeID: input.nodeIDByIdentity[identity],
         identity: identity,
         operation: .change(handlerIDs: handlerIDs)
@@ -62,10 +62,10 @@ enum ViewGraphLifecyclePlanner {
     order: inout [ViewportLifecycleKey],
     nodeIDByIdentity: [Identity: ViewNodeID],
     previousKeyByIdentity: [Identity: ViewportLifecycleKey],
-    taskTransfers: inout [LifecycleEvent],
-    taskCancels: inout [LifecycleEvent],
-    appears: inout [LifecycleEvent],
-    taskStarts: inout [LifecycleEvent]
+    taskTransfers: inout [LifecycleCommitEntry],
+    taskCancels: inout [LifecycleCommitEntry],
+    appears: inout [LifecycleCommitEntry],
+    taskStarts: inout [LifecycleCommitEntry]
   ) {
     if resolved.usesIndexedChildSource,
       let placed
@@ -126,11 +126,11 @@ enum ViewGraphLifecyclePlanner {
     var nodesByKey = previousViewportLifecycleNodesByKey
     var seenKeys: Set<ViewportLifecycleKey> = []
     var order: [ViewportLifecycleKey] = []
-    var taskTransfers: [LifecycleEvent] = []
-    var taskCancels: [LifecycleEvent] = []
-    var disappears: [LifecycleEvent] = []
-    var appears: [LifecycleEvent] = []
-    var taskStarts: [LifecycleEvent] = []
+    var taskTransfers: [LifecycleCommitEntry] = []
+    var taskCancels: [LifecycleCommitEntry] = []
+    var disappears: [LifecycleCommitEntry] = []
+    var appears: [LifecycleCommitEntry] = []
+    var taskStarts: [LifecycleCommitEntry] = []
 
     collectViewportLifecycleEvents(
       from: resolved,
@@ -179,21 +179,21 @@ enum ViewGraphLifecyclePlanner {
   }
 
   private static func partitionLifecycleEvents(
-    _ events: [LifecycleEvent]
+    _ events: [LifecycleCommitEntry]
   ) -> (
-    taskCancels: [LifecycleEvent],
-    taskTransfers: [LifecycleEvent],
-    disappears: [LifecycleEvent],
-    appears: [LifecycleEvent],
-    changes: [LifecycleEvent],
-    taskStarts: [LifecycleEvent]
+    taskCancels: [LifecycleCommitEntry],
+    taskTransfers: [LifecycleCommitEntry],
+    disappears: [LifecycleCommitEntry],
+    appears: [LifecycleCommitEntry],
+    changes: [LifecycleCommitEntry],
+    taskStarts: [LifecycleCommitEntry]
   ) {
-    var taskTransfers: [LifecycleEvent] = []
-    var taskCancels: [LifecycleEvent] = []
-    var disappears: [LifecycleEvent] = []
-    var appears: [LifecycleEvent] = []
-    var changes: [LifecycleEvent] = []
-    var taskStarts: [LifecycleEvent] = []
+    var taskTransfers: [LifecycleCommitEntry] = []
+    var taskCancels: [LifecycleCommitEntry] = []
+    var disappears: [LifecycleCommitEntry] = []
+    var appears: [LifecycleCommitEntry] = []
+    var changes: [LifecycleCommitEntry] = []
+    var taskStarts: [LifecycleCommitEntry] = []
 
     for event in events {
       switch event.operation {
@@ -229,10 +229,10 @@ enum ViewGraphLifecyclePlanner {
     nodeIDByIdentity: [Identity: ViewNodeID],
     order: inout [ViewportLifecycleKey],
     previousKeyByIdentity: [Identity: ViewportLifecycleKey],
-    taskTransfers: inout [LifecycleEvent],
-    taskCancels: inout [LifecycleEvent],
-    appears: inout [LifecycleEvent],
-    taskStarts: inout [LifecycleEvent]
+    taskTransfers: inout [LifecycleCommitEntry],
+    taskCancels: inout [LifecycleCommitEntry],
+    appears: inout [LifecycleCommitEntry],
+    taskStarts: inout [LifecycleCommitEntry]
   ) {
     if !node.lifecycleMetadata.isEmpty {
       let key: ViewportLifecycleKey =

@@ -11,7 +11,7 @@ enum ViewGraphLifecycleEventCollector {
     isStructural: Bool,
     buffers: inout ViewGraph.LifecycleEventBuffers
   ) {
-    let event = LifecycleEvent(
+    let event = LifecycleCommitEntry(
       viewNodeID: viewNodeID,
       identity: identity,
       operation: .taskCancel(task)
@@ -51,7 +51,7 @@ enum ViewGraphLifecycleEventCollector {
     viewNodeID: ViewNodeID?,
     identity: Identity,
     task: TaskDescriptor,
-    stableTaskStartEvents: inout [LifecycleEvent]
+    stableTaskStartEvents: inout [LifecycleCommitEntry]
   ) {
     if let existingIndex = stableTaskStartEvents.firstIndex(where: {
       $0.identity == identity && $0.operation == .taskStart(task)
@@ -62,7 +62,7 @@ enum ViewGraphLifecycleEventCollector {
       return
     }
     stableTaskStartEvents.append(
-      LifecycleEvent(
+      LifecycleCommitEntry(
         viewNodeID: viewNodeID,
         identity: identity,
         operation: .taskStart(task)
@@ -95,11 +95,11 @@ enum ViewGraphLifecycleEventCollector {
     frameOrder: [ViewNodeID],
     viewportLifecycleNodesByKey: [ViewportLifecycleKey: LifecycleStateNode],
     viewportLifecycleOrder: [ViewportLifecycleKey],
-    stableTaskCancelEvents: [LifecycleEvent],
-    stableTaskStartEvents: [LifecycleEvent],
-    structuralAppearEvents: [LifecycleEvent],
-    structuralTaskCancelEvents: [LifecycleEvent],
-    structuralDisappearEvents: [LifecycleEvent]
+    stableTaskCancelEvents: [LifecycleCommitEntry],
+    stableTaskStartEvents: [LifecycleCommitEntry],
+    structuralAppearEvents: [LifecycleCommitEntry],
+    structuralTaskCancelEvents: [LifecycleCommitEntry],
+    structuralDisappearEvents: [LifecycleCommitEntry]
   ) -> ViewGraphFrameLifecycleEventPlan {
     ViewGraphLifecyclePlanner.plan(
       resolved: resolved,
@@ -129,10 +129,10 @@ enum ViewGraphLifecycleEventCollector {
   }
 
   private static func taskLifecycleEventExists(
-    _ event: LifecycleEvent,
-    stableTaskCancelEvents: [LifecycleEvent],
-    structuralTaskCancelEvents: [LifecycleEvent],
-    stableTaskStartEvents: [LifecycleEvent]
+    _ event: LifecycleCommitEntry,
+    stableTaskCancelEvents: [LifecycleCommitEntry],
+    structuralTaskCancelEvents: [LifecycleCommitEntry],
+    stableTaskStartEvents: [LifecycleCommitEntry]
   ) -> Bool {
     stableTaskCancelEvents.contains(event)
       || structuralTaskCancelEvents.contains(event)

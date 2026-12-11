@@ -25,16 +25,16 @@ extension ViewGraph {
     package var viewportLifecycleOrder: [ViewportLifecycleKey]
     package var frameOrder: [ViewNodeID]
     package var evaluatedNodeIDsThisFrame: Set<ViewNodeID>
-    package var stableTaskCancelEvents: [LifecycleEvent]
-    package var stableTaskStartEvents: [LifecycleEvent]
-    package var structuralAppearEvents: [LifecycleEvent]
-    package var structuralTaskCancelEvents: [LifecycleEvent]
-    package var structuralDisappearEvents: [LifecycleEvent]
+    package var stableTaskCancelEvents: [LifecycleCommitEntry]
+    package var stableTaskStartEvents: [LifecycleCommitEntry]
+    package var structuralAppearEvents: [LifecycleCommitEntry]
+    package var structuralTaskCancelEvents: [LifecycleCommitEntry]
+    package var structuralDisappearEvents: [LifecycleCommitEntry]
     package var teardownBarrierWork: TeardownBarrierWork
     package var invalidationAncestry: InvalidationAncestry?
     package var invalidatedNodeIDs: Set<ViewNodeID>
     package var graphLocalDirtyNodeIDs: Set<ViewNodeID>
-    package var latestLifecycleEvents: [LifecycleEvent]
+    package var latestLifecycleEvents: [LifecycleCommitEntry]
     package var stateMutationKeys: Set<StateSlotKey>
     package var stateMutationOwnerLifetimeIDsByKey: [StateSlotKey: Set<NodeOwnerLifetimeID>]
     package var lifecycleEvaluationOwnersByNodeID: [ViewNodeID: ViewNodeID]

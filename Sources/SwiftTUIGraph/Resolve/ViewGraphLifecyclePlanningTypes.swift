@@ -13,7 +13,7 @@
 /// once per committed frame instead of twice (F61). The runtime carries the
 /// value opaquely between those two calls.
 package struct ViewGraphFrameLifecycleEventPlan {
-  package var events: [LifecycleEvent]
+  package var events: [LifecycleCommitEntry]
   var viewportLifecycleNodesByKey: [ViewportLifecycleKey: LifecycleStateNode]
   var viewportLifecycleOrder: [ViewportLifecycleKey]
 }
@@ -26,9 +26,9 @@ struct ViewGraphLifecyclePlanningInput {
   var viewportLifecycleOrder: [ViewportLifecycleKey]
   var nodeIDByIdentity: [Identity: ViewNodeID]
   var changeHandlerIDsByIdentity: [(identity: Identity, handlerIDs: [LifecycleHandlerID])]
-  var stableTaskCancelEvents: [LifecycleEvent]
-  var stableTaskStartEvents: [LifecycleEvent]
-  var structuralAppearEvents: [LifecycleEvent]
-  var structuralTaskCancelEvents: [LifecycleEvent]
-  var structuralDisappearEvents: [LifecycleEvent]
+  var stableTaskCancelEvents: [LifecycleCommitEntry]
+  var stableTaskStartEvents: [LifecycleCommitEntry]
+  var structuralAppearEvents: [LifecycleCommitEntry]
+  var structuralTaskCancelEvents: [LifecycleCommitEntry]
+  var structuralDisappearEvents: [LifecycleCommitEntry]
 }
