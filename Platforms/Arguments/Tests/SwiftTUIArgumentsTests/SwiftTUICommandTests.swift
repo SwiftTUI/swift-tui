@@ -35,6 +35,16 @@ struct SwiftTUICommandTests {
     #expect(configuration.debug == true)  // forced on by override
   }
 
+  @Test("A command with no launch fails with a message that names the runner")
+  func commandWithoutLaunchFails() async throws {
+    let error = try await #require(throws: MissingLaunchError.self) {
+      try await runDispatchedRootSubcommand(TestSwiftTUICommand.parse([]))
+    }
+    let message = error.description
+    #expect(message.contains("`TestSwiftTUICommand` has no `run()` that launches it"))
+    #expect(message.contains("TerminalRunner.run(self, configuration: runtimeConfiguration())"))
+  }
+
   @Test("--help output includes SWIFTTUI OPTIONS section")
   func helpIncludesSwiftTUIOptionsSection() {
     let helpText = TestSwiftTUICommand.helpMessage()

@@ -275,9 +275,10 @@ represented.
 
 - **`SwiftTUI`** — the batteries-included convenience product. It re-exports
   the combined terminal/WebHost CLI surface and `SwiftTUIAnimatedImage`. An
-  ordinary app writes only `import SwiftTUI`. It gets standard flags, default
-  terminal `App.main()`, `--web` localhost launch, and animated GIF/image
-  support.
+  ordinary app writes only `import SwiftTUI`. It gets `App.main()`, standard
+  flags, `--web` localhost launch, and animated GIF/image support. No other
+  product declares an entry point. See
+  [Entry points](PUBLIC-API.md#entry-points).
 - **`SwiftTUIRuntime`**, **`SwiftTUIViews`** — usable directly by hosts and
   custom launchers that do not want the convenience product.
 - **`SwiftTUICharts`** (external) — `LineChart`, `CalendarHeatmap`,

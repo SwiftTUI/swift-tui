@@ -1,7 +1,8 @@
 #if !canImport(WASILibc)
   internal import ArgumentParser
 
-  /// Runner-internal subcommand surface used by the bare-mode `App.main()`.
+  /// Runner-internal subcommand surface of an app that declares no command
+  /// line of its own.
   ///
   /// Not exposed to `SwiftTUICommand` consumers — they own their own argv and
   /// route through their own `ParsableCommand`.

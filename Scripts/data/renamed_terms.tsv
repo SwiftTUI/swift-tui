@@ -257,3 +257,6 @@ ScrollPositionRegistrationSnapshot	ScrollPositionRegistration	type	internal	all	
 WorkerCustomLayoutSnapshot	ClosureWorkerCustomLayoutProxy	type	internal	all	G3
 FocusStateSnapshot	FocusStateRecord	type	internal	all	G3
 ReconciledLayoutStage.layout	ReconciledLayoutStage.laidOut	case	internal	manual	F1
+SwiftTUIApp	SwiftTUICommand	type	public	all	H1
+SwiftTUI.App	SwiftTUIRuntime.App	type	public	manual	H1
+Sources/SwiftTUI/App.swift	Sources/SwiftTUI/App+EntryPoint.swift	file	internal	all	H1

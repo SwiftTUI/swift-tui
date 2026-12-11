@@ -511,6 +511,13 @@ jobs:
             --swift-sdk "swift-${SWIFT_VERSION}-RELEASE_wasm" \
             --target SwiftTUIWASI
 
+      # An app outside the package that calls WASIRunner.run must build, and
+      # one that relies on @main alone must not. The native gate builds the same
+      # two apps for the host.
+      - name: Build the WASI entry-point consumers
+        shell: bash
+        run: bash Scripts/check_entry_point_consumers.sh --wasi
+
   # Cross-compiles the Android host on every push/PR. No other lane builds
   # `#if os(Android)` code: the Linux and macOS lanes compile SwiftTUIAndroidHost
   # for the host, and the swift-tui-android gate runs Kotlin JVM tests without a

@@ -60,6 +60,20 @@ struct CompletionsCommandTests {
     #expect(fishURL.path == "/tmp/swifttui-home/.config/fish/completions/myapp.fish")
   }
 
+  @Test(
+    "a completions subcommand that runs without its root fails",
+    arguments: [["print", "zsh"], ["install", "zsh"]])
+  func completionsSubcommandFailsWithoutRoot(arguments: [String]) throws {
+    var command = try CompletionsCommand.parseAsRoot(arguments)
+    let error = try #require(throws: ValidationError.self) {
+      try command.run()
+    }
+    #expect(error.message.contains("does not support `completions`"))
+    // A clean exit would write the message into the file that the user
+    // redirects the script to.
+    #expect(CompletionsCommand.exitCode(for: error) != .success)
+  }
+
   @Test("SwiftTUICommand default configuration exposes completions print")
   func swiftTUICommandDefaultConfigurationExposesCompletionsPrint() throws {
     let command = try TestSwiftTUICommand.parseAsRoot(["completions", "print", "zsh"])

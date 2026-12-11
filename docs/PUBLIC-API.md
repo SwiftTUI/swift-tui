@@ -307,6 +307,40 @@ uses `RenderSnapshot`, `RasterSurface`, `SemanticSnapshot`, and
 `SemanticHostFrame`. Resolved/measured/placed/draw/commit phase IR stays
 package-only.
 
+### Entry points
+
+An app that imports `SwiftTUI` gets its entry point from `@main`. An app on one
+host product calls that product's runner.
+
+`App` is the `SwiftTUIRuntime` protocol under every import. `SwiftTUI` is the
+only module that declares an `App.main()`:
+
+- `struct MyApp: App` declares no command line of its own. Its launch reads the
+  `SwiftTUIOptions` flags and the runner's verbs: `run`, `instances`, `scenes`
+  and `attach`.
+- `struct MyApp: App, SwiftTUICommand` declares arguments or subcommands, and
+  answers `completions`. It stores `@OptionGroup var swiftTUIOptions`. The launch
+  parses the command line into the app and calls its `run()`, which `SwiftTUI`
+  also supplies.
+
+The file that holds `@main` imports `SwiftTUI`. On an app that imports only
+`SwiftTUIRuntime` or one host product, the compiler reports that the type "must
+provide a main static function".
+
+An app that stores an `@Option` and does not conform to `SwiftTUICommand` still
+compiles. In a debug build its launch stops and names the conformance to add.
+
+| Product | The app's `main()` calls |
+| --- | --- |
+| `SwiftTUICLI` | `TerminalRunner.run(_:)` |
+| `SwiftTUIWebHostCLI` | `WebHostCLIRunner.run(_:)` |
+| `SwiftTUIWASI` | `WASIRunner.run(_:)` |
+
+On `SwiftTUICLI` or `SwiftTUIWebHostCLI` alone, an app with arguments can
+implement `run()` instead and call the runner there.
+`Scripts/check_entry_point_consumers.sh` builds an app for each of these cases
+from outside the package.
+
 ### `SwiftTUIProfiling`
 
 `SwiftTUIProfiling` is the optional, opt-in profiling product. Nothing in the

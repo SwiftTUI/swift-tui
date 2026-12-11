@@ -949,6 +949,12 @@ if lane_runs_core; then
     bash Scripts/check_public_import_consumers.sh
 
   run_step \
+    "Check which apps get an entry point (external consumers)" \
+    "$repo_root" \
+    "bash Scripts/check_entry_point_consumers.sh" \
+    bash Scripts/check_entry_point_consumers.sh
+
+  run_step \
     "Check View.transition overload selection (typecheck)" \
     "$repo_root" \
     "Scripts/check_transition_overloads.sh" \
@@ -1232,12 +1238,7 @@ build_entry_point_launch_fixtures() {
   for fixture in \
     EntryPointFixtureAtMain \
     EntryPointFixtureBare \
-    EntryPointFixtureCLIBare \
-    EntryPointFixtureWebHostCLIBare \
-    EntryPointFixtureCLIAsyncVerbDispatch \
-    EntryPointFixtureWebHostCLIAsyncVerbDispatch \
-    EntryPointFixtureVerbDispatch \
-    EntryPointFixtureVerbDispatchNoOptions; do
+    EntryPointFixtureVerbDispatch; do
     run_swift build --target "$fixture"
   done
 }
@@ -1245,7 +1246,7 @@ build_entry_point_launch_fixtures() {
 if lane_runs_core; then
   run_function_step \
     "Build entry-point launch fixtures" \
-    "$(swift_command_text build --target 'EntryPointFixture{AtMain,Bare,CLIBare,WebHostCLIBare,CLIAsyncVerbDispatch,WebHostCLIAsyncVerbDispatch,VerbDispatch,VerbDispatchNoOptions}')" \
+    "$(swift_command_text build --target 'EntryPointFixture{AtMain,Bare,VerbDispatch}')" \
     build_entry_point_launch_fixtures
 
   run_function_step \

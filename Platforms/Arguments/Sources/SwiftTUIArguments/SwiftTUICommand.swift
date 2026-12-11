@@ -48,7 +48,10 @@ public func standardOutputIsATTY() -> Bool {
 /// A command owns its positional arguments, including `instances`, `scenes`, and `attach`.
 /// To expose the built-in runner verbs from a custom entry point, explicitly route their
 /// invocations to the bare `SwiftTUILauncher.run(_:)` before parsing app arguments.
-/// Runner products such as `SwiftTUICLI` and `SwiftTUIWebHostCLI` own the launch behavior.
+///
+/// The `SwiftTUI` module supplies the launch: `main()` for `@main`, and the `run()` that
+/// starts the app. An app on one host product, such as `SwiftTUICLI`, implements `run()` and
+/// calls that product's runner.
 @MainActor
 public protocol SwiftTUICommand: AsyncParsableCommand {
   /// The framework option group. Conformers must declare:
@@ -123,10 +126,16 @@ public protocol SwiftTUICommand: AsyncParsableCommand {
   nonisolated init(from decoder: any Decoder) throws
 }
 
-@available(*, deprecated, renamed: "SwiftTUICommand")
-public typealias SwiftTUIApp = SwiftTUICommand
-
 extension SwiftTUICommand {
+  /// Fails with a message that says how to launch the app.
+  ///
+  /// `SwiftTUI` supplies the `run()` that launches an `App`. Without that module
+  /// nothing here knows which runner to start, and swift-argument-parser's own
+  /// default prints the usage screen as if the command line were at fault.
+  public func run() async throws {
+    throw MissingLaunchError(commandTypeName: String(describing: Self.self))
+  }
+
   public nonisolated static var configuration: CommandConfiguration {
     CommandConfiguration(subcommands: [CompletionsCommand.self])
   }
@@ -189,6 +198,22 @@ extension SwiftTUICommand {
   }
 }
 
+/// The failure of a command that was parsed and has nothing to launch it.
+struct MissingLaunchError: Error, CustomStringConvertible {
+  var commandTypeName: String
+
+  var description: String {
+    """
+    `\(commandTypeName)` has no `run()` that launches it. `SwiftTUI` supplies one to an app \
+    whose file imports it. An app on one host product calls that product's runner:
+
+        mutating func run() async throws {
+          try await TerminalRunner.run(self, configuration: runtimeConfiguration())
+        }
+    """
+  }
+}
+
 /// The synchronous-launch diagnostic text for a command type named `name`.
 ///
 /// Factored out of `failSynchronousLaunch(commandType:)` so the wording can be
@@ -207,7 +232,8 @@ package func synchronousLaunchDiagnosticMessage(commandTypeName name: String) ->
   Launch the app with `@main` and remove any explicit `main()` call:
 
       @main
-      struct \(name): App {
+      struct \(name): App, SwiftTUICommand {
+        @OptionGroup var swiftTUIOptions: SwiftTUIOptions
         var body: some Scene { /* ... */ }
       }
 
@@ -216,15 +242,20 @@ package func synchronousLaunchDiagnosticMessage(commandTypeName name: String) ->
 
 /// Writes the synchronous-launch diagnostic to standard error and exits.
 ///
-/// Shared by the `static func main() -> Never` diagnostic shims that each
-/// launch layer co-locates with its async `main()` (see `SwiftTUI.App`,
-/// `SwiftTUICLI`, and `SwiftTUIWebHostCLI`). Kept free of `ArgumentParser`'s own
+/// Called by the `static func main() -> Never` overload beside the async
+/// `main()` in the `SwiftTUI` module. Kept free of `ArgumentParser`'s own
 /// (`#if DEBUG`-only) configuration-failure path so the message is identical and
 /// present in DEBUG and release builds alike.
 package func failSynchronousLaunch(commandType: Any.Type) -> Never {
-  let message = synchronousLaunchDiagnosticMessage(
-    commandTypeName: String(describing: commandType)
+  failLaunch(
+    withMessage: synchronousLaunchDiagnosticMessage(
+      commandTypeName: String(describing: commandType)
+    )
   )
+}
+
+/// Writes a launch diagnostic to standard error and exits with a failure.
+func failLaunch(withMessage message: String) -> Never {
   writeToStandardError(message)
   #if canImport(Darwin)
     Darwin.exit(EXIT_FAILURE)

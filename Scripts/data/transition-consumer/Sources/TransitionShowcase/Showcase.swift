@@ -53,7 +53,7 @@ enum Demonstration: String, CaseIterable, ExpressibleByArgument {
 }
 
 @main
-struct TransitionShowcaseApp: App {
+struct TransitionShowcaseApp: App, SwiftTUICommand {
   nonisolated static let configuration = CommandConfiguration(
     commandName: "transition-showcase",
     abstract: "Plays one demonstration transition on a panel. Space toggles the panel.",

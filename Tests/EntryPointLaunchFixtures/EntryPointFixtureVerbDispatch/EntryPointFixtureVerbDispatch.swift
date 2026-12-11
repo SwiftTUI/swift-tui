@@ -5,8 +5,7 @@ import SwiftTUI
 //
 // The interesting behavior lives entirely in `App.main()` — which command gets
 // run, and which command's usage a failure is attributed to — so it is only
-// observable by running a real binary. This fixture declares a stored
-// `swiftTUIOptions`, so it takes the `parseSwiftTUIRootCommand` path.
+// observable by running a real binary.
 
 /// A headless verb, shaped like the ones a real consumer registers.
 struct ProbeCommand: ParsableCommand {
@@ -17,8 +16,8 @@ struct ProbeCommand: ParsableCommand {
 
   @Argument var value: String
   /// Selects a `ValidationError` from `run()`. That error carries no command
-  /// stack of its own, so it is the case that proves the launch layer
-  /// attributes a dispatched failure to the verb rather than to the root.
+  /// stack of its own, so it is the case that proves `App.main()` attributes a
+  /// dispatched failure to the verb rather than to the root.
   @Flag(name: .long) var failValidation = false
 
   func run() throws {
@@ -41,7 +40,7 @@ struct AsyncProbeCommand: AsyncParsableCommand {
 }
 
 @main
-struct EntryPointFixtureVerbDispatch: App {
+struct EntryPointFixtureVerbDispatch: App, SwiftTUICommand {
   nonisolated static let configuration = CommandConfiguration(
     commandName: "verbdispatch",
     abstract: "Verb-dispatch launch fixture.",

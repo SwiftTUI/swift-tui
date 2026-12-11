@@ -1,14 +1,6 @@
-import Foundation
-import SwiftTUIArguments
 public import SwiftTUIRuntime
 import SwiftTUITerminalCLI
 import SwiftTUIWebHost
-
-#if canImport(Darwin)
-  import Darwin
-#elseif canImport(Glibc)
-  import Glibc
-#endif
 
 /// Installs the web-launch arm into the portable launcher's registry.
 ///
@@ -28,9 +20,9 @@ package func installWebHostRunner() {
 /// Routes a SwiftTUI app between terminal-native and localhost WebHost launch.
 ///
 /// Installs the web backend before delegating to `SwiftTUILauncher`.
-/// Use this entry point from a custom main that needs web launch support.
-/// Calling the portable launcher directly requires a backend to have
-/// already been installed by a combined launch entry point.
+/// An app that imports `SwiftTUIWebHostCLI` without `SwiftTUI` calls this from
+/// a `main` of its own. Calling the portable launcher directly requires a
+/// backend that this type or `SwiftTUI`'s `App.main()` has already installed.
 public enum WebHostCLIRunner {
   /// Constructs an app on the main actor and launches it using parsed CLI options.
   @MainActor
@@ -92,79 +84,4 @@ public enum WebHostCLIRunner {
       isStdoutTTY: isStdoutTTY
     )
   }
-}
-
-extension App {
-  /// Default entry point for apps that opt into the combined terminal/WebHost
-  /// runner without defining app-specific command parsing.
-  public static func main() async {
-    do {
-      try await WebHostCLIRunner.run(Self.self)
-    } catch {
-      exitLaunch(withError: error)
-    }
-  }
-}
-
-extension App where Self: SwiftTUICommand {
-  @MainActor public func run() async throws {
-    let configuration = runtimeConfiguration()
-    try await WebHostCLIRunner.run(self, configuration: configuration)
-  }
-
-  /// Default entry point for apps that opt into both `SwiftTUICommand`
-  /// argument parsing and the combined terminal/WebHost runner.
-  public static func main() async {
-    var dispatchedCommandType: (any ParsableCommand.Type)?
-    do {
-      let command = try parseSwiftTUIRootCommand()
-      if let script = completionScript(forParsedCommand: command) {
-        FileHandle.standardOutput.write(Data(script.utf8))
-        return
-      }
-      if let installedPath = try installCompletionScript(forParsedCommand: command) {
-        let message = "Installed completion script at \(installedPath)\n"
-        FileHandle.standardOutput.write(Data(message.utf8))
-        return
-      }
-      if let appCommand = command as? Self {
-        try await appCommand.run()
-        return
-      }
-      // Not the root app: a verb the hook claimed, or swift-argument-parser's
-      // own help command. Record it before running so a failure is rendered
-      // with that command's usage rather than the app's.
-      dispatchedCommandType = type(of: command)
-      try await runDispatchedRootSubcommand(command)
-    } catch {
-      exitAttributingDispatchedSubcommand(
-        error,
-        dispatchedCommandType: dispatchedCommandType,
-        root: Self.self
-      )
-    }
-  }
-
-  /// Diagnostic shim for the synchronous-`main()` launch trap.
-  /// This shim is next to the asynchronous `main()` method above.
-  /// See `SwiftTUI.App.main() -> Never` for the full rationale.
-  /// Otherwise, a bare `MyApp.main()` or `await MyApp.main()` selects the synchronous `ParsableCommand.main()` overload.
-  /// That overload does not start the runtime.
-  /// This `-> Never` overload is the most-derived synchronous `main()` for terminal/WebHost commands.
-  /// Thus, a bare call selects this overload and gives an accurate failure.
-  /// The overload remains invisible to `@main` synthesis.
-  public static func main() -> Never {
-    failSynchronousLaunch(commandType: self)
-  }
-}
-
-private func exitLaunch(withError error: any Error) -> Never {
-  FileHandle.standardError.write(Data("\(error)\n".utf8))
-  #if canImport(Darwin)
-    Darwin.exit(1)
-  #elseif canImport(Glibc)
-    Glibc.exit(1)
-  #else
-    fatalError(String(describing: error))
-  #endif
 }

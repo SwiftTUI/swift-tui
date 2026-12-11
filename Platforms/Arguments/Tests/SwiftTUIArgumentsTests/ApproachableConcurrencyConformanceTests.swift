@@ -23,10 +23,10 @@ import Testing
 
 @MainActor
 struct ApproachableConcurrencyConformanceTests {
-  @Test("A plain App with no declared options parses as a root command")
-  func plainAppParses() throws {
-    _ = try PlainApproachableApp.parse([])
-    #expect(PlainApproachableApp.helpMessage().contains("USAGE"))
+  @Test("App.init() stays nonisolated for an app without declared options")
+  func plainAppConstructsOffMainActor() async {
+    let app = await Task.detached { PlainApproachableApp() }.value
+    #expect(String(describing: type(of: app.body)).contains("WindowGroup"))
   }
 
   @Test("Framework and app options decode through the synthesized init(from:)")
@@ -58,8 +58,8 @@ struct ApproachableConcurrencyConformanceTests {
   }
 }
 
-// Fixtures mirror the consumer shape exactly: `import SwiftTUI` and a bare
-// `: App` conformance, with and without declared options.
+// Fixtures mirror the consumer shape exactly: `import SwiftTUI`, with a bare
+// `: App` conformance and with declared options.
 struct PlainApproachableApp: App {
   init() {}
   var body: some Scene {
@@ -69,7 +69,7 @@ struct PlainApproachableApp: App {
   }
 }
 
-struct OptionsApproachableApp: App {
+struct OptionsApproachableApp: App, SwiftTUICommand {
   @OptionGroup(title: "SwiftTUI Options") var swiftTUIOptions: SwiftTUIOptions
   @Option var widgets: Int = 10
   @Flag var verbose = false

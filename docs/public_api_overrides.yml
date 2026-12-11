@@ -218,7 +218,6 @@ classifications:
 
     # ─── Explicit shipped-product surfaces ─────────────────────────────────
     - SwiftTUIArguments.CompletionsCommand
-    - SwiftTUIArguments.SwiftTUIApp
     - SwiftTUIArguments.SwiftTUICommand
     - SwiftTUIArguments.SwiftTUIOptions
     # Public because it serves as the isStdoutTTY default argument on the
@@ -237,7 +236,6 @@ classifications:
     # The CLI split (Stage 2 of the Windows plan): the portable launch half
     # is SwiftTUITerminalCLI, the POSIX-only attach half SwiftTUICLIAttach;
     # SwiftTUICLI re-exports both, so the consumer surface is unchanged.
-    - SwiftTUITerminalCLI.App
     - SwiftTUITerminalCLI.RenderOnce
     - SwiftTUICLIAttach.ScenePty
     - SwiftTUITerminalCLI.SignalReader
@@ -246,13 +244,11 @@ classifications:
     - SwiftTUITerminalCLI.SwiftTUILauncher
     - SwiftTUITerminalCLI.TerminalRunner
     - SwiftTUITerminalCLI.TerminalRunnerError
-    - SwiftTUIWASI.App
     - SwiftTUIWASI.WASIRunner
     - SwiftTUIWASI.WASIRunnerError
     - SwiftTUIWebHost.WebHostConfig
     - SwiftTUIWebHost.WebHostRunner
     - SwiftTUIWebHost.WebHostRunnerError
-    - SwiftTUIWebHostCLI.App
     - SwiftTUIWebHostCLI.WebHostCLIRunner
     - SwiftTUIAndroidHost.AndroidHostHandleRegistry
     - SwiftTUIAndroidHost.AndroidHostSceneHost
