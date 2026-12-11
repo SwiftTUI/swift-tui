@@ -179,7 +179,7 @@ struct PreStartCancelForwardProgressTests {
 extension RunLoopProgressEvent {
   fileprivate var isPreStartCancel: Bool {
     kind == .frameSkipped
-      && tailJobState == FrameTailJobState.cancelledBeforeStart.rawValue
+      && tailJobState == FrameEnding.cancelledBeforeStart.tailJobStateColumn
   }
 }
 

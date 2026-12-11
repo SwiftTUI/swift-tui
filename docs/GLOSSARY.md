@@ -139,6 +139,66 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   takes them. Frame diagnostics name the carrier: `context_force_root` for the
   first, and `frame_state_force_root` with the requested reasons for the
   second.
+- **Canonical and sampled resolved tree** — The frame head resolves the
+  canonical tree (`canonicalResolved`). The animation-injection stage applies
+  the frame's animation samples to a copy of it. That copy is the sampled tree
+  (`sampledResolved`). Measure, place and draw read the sampled tree. Work
+  that writes back to the view graph reads the canonical tree.
+- **Baseline and effective placed tree** — Layout places the sampled tree. The
+  result is the baseline placed tree (`baselinePlaced`). It is kept for layout
+  reuse and for animation capture. The raster stage puts the frame's transient
+  animation overlays on a copy of it. That copy is the effective placed tree
+  (`effectivePlaced`). Semantics, draw, raster and commit read it.
+- **Frame ID** — `ViewGraph.beginFrame()` gives each frame head a frame ID.
+  Node stamps, the reuse cache and the `onChange` baselines compare against
+  it. The current ID is part of the checkpointed graph state: a restore puts
+  it back to the frame that the state belongs to. The allocator is outside the
+  checkpoint, so the ID of a discarded frame is not issued again.
+- **Head mode** — `FrameHeadMode` selects what the frame head captures.
+  `oneShot` takes no checkpoints: the frame runs synchronously to its commit.
+  `checkpointed` takes the graph and resolve checkpoints. The head can then
+  stay suspended while the tail runs, and it can be discarded when the frame
+  does not commit. Both asynchronous strategies use `checkpointed`: the one
+  that can cancel a queued tail and the one that cannot.
+- **Artifact text printer** — `ArtifactTextPrinter` prints frame artifacts
+  (the resolved, measured, placed and draw trees, the semantic snapshot, the
+  raster surface) as readable text for fixtures and diagnostics. It renders
+  nothing. The renderer is `DefaultRenderer`.
+- **Frame ending** — `FrameEnding` names the five ways a frame ends.
+  `committed`: the frame ran through its commit stage. `elided`: the
+  off-screen elision gate fired, the reduced commit ran, and nothing was
+  presented. `cancelledBeforeStart`: a newer render intent cancelled the tail
+  job while it was queued. `droppedCompleted`: the tail completed, and the
+  completed-frame policy dropped the frame. `skippedStaleBaseline`: the tail
+  completed, but a sibling frame had committed after the head was prepared, so
+  the head was discarded without a restore. `FrameTailJobState` is a different
+  thing: it is the state of one tail job's cancellation token. The diagnostics
+  columns `tail_job_state` and `tail_cancel_reason` print the ending; a
+  stale-baseline skip prints `cancelled_before_start` with the reason
+  `stale_baseline`.
+- **Completed-frame policy** — `CompletedFramePolicy` says what the renderer
+  does with a frame whose tail completed while a newer render intent was
+  already waiting. `orderedCommitOnly` commits it. `dropCompletedVisualOnly`
+  drops it when it is visual-only, for at most two frames in a row. Every
+  caller states the policy: there is no default.
+
+### Frame counters
+
+Six counters number different things about a frame. Each one except the frame
+sequence has a type of its own, so the compiler refuses to compare one of them
+with another or to assign one to another. The frame sequence is a public
+`UInt64` member.
+
+| Counter | Type | Who advances it | What one value names |
+| --- | --- | --- | --- |
+| Render generation | `RenderGeneration` (public) | The renderer, for each render pass | One pass of the renderer. One frame intent can take more than one pass. |
+| Scheduler intent ordinal | `RenderIntentOrdinal` | The run loop, for each frame that it acquires from the scheduler | One acquired frame intent. The `desired_generation` diagnostics column prints it. |
+| Commit sequence | `FrameCommitSequence.Reading` | The frame head transaction, for each commit to live state | A point between two commits. A frame head keeps the reading of its baseline. A different reading later means that a sibling frame committed. |
+| Frame sequence | `UInt64`, the public `SemanticHostFrame.sequence` | The producer of host frames, for each frame that it presents | One frame that a host receives. |
+| Wire epoch and generation | `HostWireEpochID` and `HostWireGeneration` | The encoding state: a new epoch for each negotiated state, a new generation for each encoded record | One record on a host wire. The record keys are `epoch`, `gen` and `baselineGen`. |
+| Geometry revision | `HostGeometryRevision` | The host, with each geometry request | The geometry that a frame was laid out for. The record key is `geometryRevision`. |
+
+The graph's frame ID is a different number again; see **Frame ID**.
 
 ## Lifetimes & teardown
 

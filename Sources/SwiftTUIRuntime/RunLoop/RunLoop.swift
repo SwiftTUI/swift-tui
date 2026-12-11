@@ -153,20 +153,22 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// scoped retained-reuse safety gate as focus.
   package var previousFramePressedIdentity: Identity?
   package var previousFramePointerPressedIdentity: Identity?
-  package var nextRenderIntentGeneration: UInt64 = 1
+  package var nextRenderIntentGeneration: RenderIntentOrdinal = 1
   /// `nextRenderIntentGeneration` as it was when the run loop last asked the
-  /// event pump for a wake at once. The generation moves on with each frame
+  /// event pump for a wake at once. The ordinal moves on with each frame
   /// the frame driver acquires, so an equal value means that none was
   /// acquired since. See `requestNextWake(using:)`.
-  package var renderIntentGenerationAtLastImmediateWake: UInt64?
+  package var renderIntentGenerationAtLastImmediateWake: RenderIntentOrdinal?
   /// Puts a wake into the event pump of the session that is running, so the
   /// run loop looks at the scheduler again. `nil` outside `run()`.
   package var eventPumpWake: (@Sendable () -> Void)?
   package var pendingCoalescedEventBatches = 0
   package var pendingCoalescedWakeCauses: Set<WakeCause> = []
   package var cancelledRenderCount = 0
-  /// Consecutive `cancelled_before_start` outcomes caused by a newer render
-  /// intent. The forward-progress bound for the pre-start cancel path: once
+  /// Consecutive frames that ended `FrameEnding.cancelledBeforeStart`: a newer
+  /// render intent cancelled the queued tail. A stale-baseline skip is another
+  /// ending and does not count. The forward-progress bound for the pre-start
+  /// cancel path: once
   /// this reaches ``maxConsecutivePreStartCancels``, the next queued tail is
   /// not cancellable and runs to its commit-or-drop decision. Without the
   /// bound, a prepared frame whose commit would stop an invalidation source

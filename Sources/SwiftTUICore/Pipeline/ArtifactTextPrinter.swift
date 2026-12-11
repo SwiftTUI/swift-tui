@@ -1,7 +1,8 @@
 @_spi(Testing) import SwiftTUIPrimitives
 
-/// Renders internal frame artifacts into readable text fixtures.
-package struct SnapshotRenderer {
+/// Prints internal frame artifacts as readable text, for fixtures and
+/// diagnostics. It renders nothing: the renderer made the artifacts.
+package struct ArtifactTextPrinter {
   package init() {}
 
   package func resolvedTree(_ node: ResolvedNode) -> String {
@@ -92,7 +93,7 @@ package struct SnapshotRenderer {
   }
 }
 
-extension SnapshotRenderer {
+extension ArtifactTextPrinter {
   private func renderResolved(
     _ node: ResolvedNode,
     depth: Int
@@ -136,5 +137,5 @@ extension SnapshotRenderer {
 }
 
 // Tree-structural `describe(_:)` value formatters live in
-// `SnapshotRenderer+TreeDescriptions.swift`; style formatters live in
-// `SnapshotRenderer+StyleDescriptions.swift`.
+// `ArtifactTextPrinter+TreeDescriptions.swift`; style formatters live in
+// `ArtifactTextPrinter+StyleDescriptions.swift`.

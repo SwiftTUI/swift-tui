@@ -57,7 +57,7 @@ import Testing
       Issue.record("record order changed")
       return
     }
-    #expect(request.revision == HostGeometryRequest.maximumRevision)
+    #expect(request.revision.rawValue == HostGeometryRequest.maximumRevision)
     #expect(down.hostGeometryStamp == .init(session: 31, revision: request.revision))
     #expect(up.hostGeometryStamp == down.hostGeometryStamp)
     #expect(up.location == down.location)
@@ -114,7 +114,8 @@ extension WebSurfaceInputBudgetTests {
       }
       #expect(
         event.hostGeometryStamp
-          == .init(session: 7, revision: UInt64(revision), viewportRevision: 4))
+          == .init(
+            session: 7, revision: .init(rawValue: UInt64(revision)), viewportRevision: 4))
     }
     for revision in ["0", "-1", "1.5", "9007199254740992"] {
       var parser = WebSurfaceInputParser(session: 7)

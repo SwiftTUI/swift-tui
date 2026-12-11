@@ -140,19 +140,28 @@ package struct CompletedFrameDropDecision: Equatable, Sendable {
   }
 }
 
+/// What the renderer does with a completed frame when a newer render intent
+/// is already waiting.
+///
+/// Every caller states the policy. There is no default mode and no optional
+/// policy parameter: a default gives an absent policy a meaning, and two
+/// defaults can disagree.
 package struct CompletedFramePolicy: Equatable, Sendable {
   package enum Mode: Equatable, Sendable {
+    /// Commit every completed frame, in order.
     case orderedCommitOnly
+    /// Drop a completed frame that is visual-only when a newer intent waits,
+    /// up to ``CompletedFramePolicy/maxConsecutiveVisualOnlyDrops`` in a row.
     case dropCompletedVisualOnly
   }
 
   package var mode: Mode
 
-  package init(mode: Mode = .orderedCommitOnly) {
+  package init(mode: Mode) {
     self.mode = mode
   }
 
-  package static let orderedCommitOnly = Self()
+  package static let orderedCommitOnly = Self(mode: .orderedCommitOnly)
   package static let dropCompletedVisualOnly = Self(mode: .dropCompletedVisualOnly)
 
   /// The maximum run of consecutive visual-only drops before the guard forces

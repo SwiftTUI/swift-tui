@@ -1,4 +1,4 @@
-extension SnapshotRenderer {
+extension ArtifactTextPrinter {
   func describe(_ style: TextStyle) -> String {
     var parts: [String] = []
     if let foregroundStyle = style.foregroundStyle {

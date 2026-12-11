@@ -16,12 +16,27 @@ import SwiftTUIViews
 /// state box, leaving a permanent empty-frame invalidation loop).
 @MainActor
 package final class FrameCommitSequence {
-  package private(set) var value: UInt64 = 0
+  /// One reading of the sequence. A reading can only be compared with another
+  /// reading: two readings are equal exactly when no frame committed between
+  /// them. The number inside is not exposed, so a reading cannot be mixed with
+  /// a render generation or with any other frame counter.
+  package struct Reading: Equatable, Sendable {
+    private var commitCount: UInt64 = 0
+
+    /// The reading after one more commit. Wraps at the top of the range.
+    func afterCommit() -> Reading {
+      var reading = self
+      reading.commitCount &+= 1
+      return reading
+    }
+  }
+
+  package private(set) var value = Reading()
 
   package init() {}
 
   package func bump() {
-    value &+= 1
+    value = value.afterCommit()
   }
 }
 
@@ -44,19 +59,21 @@ final class VisualOnlyDropRunCounter {
 /// Selects execution-strategy-specific work when preparing a frame head.
 package enum FrameHeadMode {
   /// Synchronous one-shot render: captures no checkpoints and no worker-safe
-  /// indexed-child snapshot, because a one-shot head is never aborted and its
-  /// frame tail runs synchronously on the main actor.
+  /// indexed-child snapshot, because a one-shot head is never discarded and
+  /// its frame tail runs synchronously on the main actor.
   case oneShot
-  /// Asynchronous render whose head may be aborted before tail work starts.
-  /// Captures the remaining live-state checkpoint bundle and the worker-safe
-  /// indexed-child snapshot.
-  case abortable
+  /// Asynchronous render: captures the live-state checkpoint bundle and the
+  /// worker-safe indexed-child snapshot. Both asynchronous strategies use this
+  /// mode, the one that can cancel a queued tail and the one that cannot. The
+  /// checkpoints let the head stay suspended while the tail runs, and let it
+  /// be discarded when its frame does not commit.
+  case checkpointed
 }
 
-/// The non-graph checkpoint bundle captured for an abortable frame head.
+/// The non-graph checkpoint bundle captured for a checkpointed frame head.
 ///
-/// Present only on drafts prepared with `FrameHeadMode.abortable`; a one-shot
-/// draft carries `nil`. The graph checkpoint is owned by
+/// Present only on drafts prepared with `FrameHeadMode.checkpointed`; a
+/// one-shot draft carries `nil`. The graph checkpoint is owned by
 /// ``ViewGraphFrameDraft``.
 package struct FrameHeadCheckpoints {
   /// Previous-frame selector memory only. Current-frame resolve inputs are
@@ -87,7 +104,7 @@ package final class FrameHeadTransaction {
   private let frameState: FrameResolveState
   private let frameInputs: FrameResolveInputBox
   private let commitSequence: FrameCommitSequence
-  private let baselineCommitSequence: UInt64
+  private let baselineCommitSequence: FrameCommitSequence.Reading
   private var didCommit = false
   private var didDiscard = false
   // After the first rollback to baseline, live @State writes may happen while
@@ -374,18 +391,19 @@ package struct FrameHeadDraft {
   var resolveDuration: Duration
   var capturedSubviewFallbacks: [CapturedSubviewArchiveCommitRefresh]
 
-  /// This frame's resolved tree.
+  /// This frame's sampled tree: the resolved tree with the animation samples
+  /// applied. The canonical tree is `frameTailInput.canonicalResolved`.
   ///
   /// Projected onto the tail input rather than stored alongside it. The two
   /// were separate stored properties holding the same value, seeded from one
   /// source at construction and then hand-synced — animation injection wrote
   /// the pair three times in one function, and a worker snapshot rewrote both
   /// again. Nothing checked they agreed, and consumers read whichever was
-  /// nearer: the tail coordinator reads `draft.resolved` and
+  /// nearer: the tail coordinator reads `draft.sampledResolved` and
   /// `draft.frameTailInput` in adjacent arguments of the same call.
-  var resolved: ResolvedNode {
-    get { frameTailInput.resolved }
-    set { frameTailInput.resolved = newValue }
+  var sampledResolved: ResolvedNode {
+    get { frameTailInput.sampledResolved }
+    set { frameTailInput.sampledResolved = newValue }
   }
 
   var graphDraft: ViewGraphFrameDraft { transaction.graphDraft }

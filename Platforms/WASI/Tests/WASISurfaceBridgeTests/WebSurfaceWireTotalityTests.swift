@@ -25,7 +25,7 @@ struct WebSurfaceWireTotalityTests {
     var frame = Self.fullyPopulatedFrame()
     var cases: [[String: Any]] = []
     func append(_ name: String, revision: UInt64, expected: String = "surface") {
-      frame.hostGeometryStamp = .init(session: 1, revision: revision)
+      frame.hostGeometryStamp = .init(session: 1, revision: .init(rawValue: revision))
       let record = WebSurfaceFrameEncoder.encode(frame, state: &state)
       cases.append([
         "name": name, "record": record, "expected": expected, "geometryRevision": revision,

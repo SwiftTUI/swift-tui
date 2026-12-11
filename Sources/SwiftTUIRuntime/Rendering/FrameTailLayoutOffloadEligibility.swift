@@ -46,8 +46,8 @@ extension FrameTailRenderer {
   func canOffloadLayout(
     _ input: FrameTailInput
   ) -> Bool {
-    let summary = input.resolved.customLayoutFallbackSummary
-    assertOffloadSummaryMatchesScans(input.resolved)
+    let summary = input.sampledResolved.customLayoutFallbackSummary
+    assertOffloadSummaryMatchesScans(input.sampledResolved)
     return summary.count == 0
       && summary.mainActorOnlyIndexedChildSourceCount == 0
       && summary.layoutRealizedContentCount == 0
@@ -57,8 +57,8 @@ extension FrameTailRenderer {
   func needsIndexedChildSourceWorkerSnapshot(
     _ input: FrameTailInput
   ) -> Bool {
-    let summary = input.resolved.customLayoutFallbackSummary
-    assertOffloadSummaryMatchesScans(input.resolved)
+    let summary = input.sampledResolved.customLayoutFallbackSummary
+    assertOffloadSummaryMatchesScans(input.sampledResolved)
     return summary.count == 0
       && summary.mainActorOnlyIndexedChildSourceCount > 0
       && summary.layoutRealizedContentCount == 0
@@ -106,8 +106,8 @@ extension FrameTailRenderer {
   func needsPreparedGraphDuringLayout(
     _ input: FrameTailInput
   ) -> Bool {
-    assertOffloadSummaryMatchesScans(input.resolved)
-    let summary = input.resolved.customLayoutFallbackSummary
+    assertOffloadSummaryMatchesScans(input.sampledResolved)
+    let summary = input.sampledResolved.customLayoutFallbackSummary
     // A live indexed source also realizes graph nodes during layout. Large
     // sources deliberately skip the worker snapshot; their viewport's node
     // records must join the prepared checkpoint just like layout-realized

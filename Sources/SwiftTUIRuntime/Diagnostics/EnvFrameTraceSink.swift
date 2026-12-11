@@ -108,7 +108,7 @@ import Synchronization
       writeLine(
         row(
           seq: n, kind: "COMMIT", frame: s.frameNumber, causes: s.scheduledFrame.causes,
-          tail: s.tailJobState.rawValue,
+          tail: FrameEnding.committed.tailJobStateColumn,
           animActive: s.animationControllerActiveAnimationCount,
           animPending: s.animationControllerHasPendingWork,
           focusRerenders: "\(s.focusSyncRerenders)",
@@ -121,20 +121,20 @@ import Synchronization
       writeLine(
         row(
           seq: n, kind: "ZEROART", frame: s.frameNumber, causes: s.scheduledFrame.causes,
-          tail: s.tailJobState,
+          tail: s.ending.tailJobStateColumn,
           animActive: s.animationControllerActiveAnimationCount,
           animPending: s.animationControllerHasPendingWork,
           focusRerenders: "-",
           drop: s.dropDecision,
           blockers: s.dropEligibilityBlockers.map(\.rawValue),
           extra:
-            "policy=\(s.staleFramePolicy);cancel=\(s.tailCancelReason?.rawValue ?? "-");recon=\(s.dropReconciliationMode)"
+            "policy=\(s.staleFramePolicy);cancel=\(s.ending.tailCancelReasonColumn);recon=\(s.dropReconciliationMode)"
         ))
     case .elided(let s):
       writeLine(
         row(
           seq: n, kind: "ELIDE", frame: s.frameNumber, causes: s.scheduledFrame.causes,
-          tail: "-",
+          tail: FrameEnding.elided.tailJobStateColumn,
           animActive: s.animationControllerActiveAnimationCount,
           animPending: s.animationControllerHasPendingWork,
           focusRerenders: "-", drop: "-", blockers: [],

@@ -20,7 +20,7 @@ struct LatePreferenceReconciliationPolicy: Sendable {
   /// stability. A non-converging author cycle therefore scales with the current
   /// tree instead of a historical toolbar constant.
   func relayoutPassBudget(for input: FrameTailInput) -> Int {
-    max(1, input.resolved.subtreeNodeCount + 1)
+    max(1, input.sampledResolved.subtreeNodeCount + 1)
   }
 }
 
@@ -48,8 +48,9 @@ struct LatePreferenceReconciliationStage {
     @MainActor (() -> LatePreferenceReconciliationOutput) -> LatePreferenceReconciliationOutput?
 
   var policy: LatePreferenceReconciliationPolicy
-  /// Purely reapplies presentation values already sampled by the animation
-  /// stage. It must not advance curves or mutate animation bookkeeping.
+  /// Makes the sampled tree from a canonical tree: purely reapplies the
+  /// values the animation stage already sampled. It must not advance curves
+  /// or mutate animation bookkeeping.
   var projectResolvedPresentation: @MainActor (ResolvedNode) -> ResolvedNode
   /// Reconciling resolves views into the graph, so it must run against the
   /// graph this frame commits. The default runs in place: right for the
@@ -234,12 +235,12 @@ struct LatePreferenceReconciliationStage {
 
     var finalInput = input
     finalInput.canonicalResolved = reconciliation.resolved
-    finalInput.resolved = presented
+    finalInput.sampledResolved = presented
     return .finished(
       ReconciledFrameTailLayout(
         input: finalInput,
         layout: layout,
-        resolved: presented,
+        sampledResolved: presented,
         runtimeIssues: runtimeIssues
       )
     )
@@ -260,11 +261,11 @@ struct LatePreferenceReconciliationStage {
     if !reconciliation.requiresRelayout {
       var finalInput = input
       finalInput.canonicalResolved = reconciliation.resolved
-      finalInput.resolved = presented
+      finalInput.sampledResolved = presented
       return ReconciledFrameTailLayout(
         input: finalInput,
         layout: layout,
-        resolved: presented,
+        sampledResolved: presented,
         runtimeIssues: layoutRuntimeIssues(input: input, resolved: presented)
       )
     }
@@ -300,12 +301,12 @@ struct LatePreferenceReconciliationStage {
     if !reconciliation.requiresRelayout {
       var finalInput = input
       finalInput.canonicalResolved = reconciliation.resolved
-      finalInput.resolved = presented
+      finalInput.sampledResolved = presented
       return .init(
         layout: ReconciledFrameTailLayout(
           input: finalInput,
           layout: layout,
-          resolved: presented,
+          sampledResolved: presented,
           runtimeIssues: layoutRuntimeIssues(input: input, resolved: presented)
         ),
         suspensionDuration: .zero
@@ -344,11 +345,11 @@ struct LatePreferenceReconciliationStage {
     let presented = projectResolvedPresentation(reconciliation.resolved)
     var finalInput = input
     finalInput.canonicalResolved = reconciliation.resolved
-    finalInput.resolved = presented
+    finalInput.sampledResolved = presented
     return ReconciledFrameTailLayout(
       input: finalInput,
       layout: layout,
-      resolved: presented,
+      sampledResolved: presented,
       runtimeIssues: layoutRuntimeIssues(input: input, resolved: presented) + [
         latePreferenceReconciliationLimitIssue(
           rootIdentity: input.rootIdentity,
@@ -379,7 +380,7 @@ struct LatePreferenceReconciliationStage {
     return FrameTailInput(
       generation: input.generation,
       canonicalResolved: canonicalResolved,
-      resolved: presented,
+      sampledResolved: presented,
       proposal: input.proposal,
       rootIdentity: input.rootIdentity,
       retained: input.retained,

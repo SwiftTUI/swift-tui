@@ -24,7 +24,7 @@ extension CommittedFrameArtifactBuilder {
     var diagnostics = FrameDiagnostics.fromCachedPhaseProducts(
       resolved: input.resolved,
       measured: input.tail.measured,
-      placed: input.tail.placed,
+      placed: input.tail.effectivePlaced,
       semantics: input.tail.semantics,
       draw: input.tail.draw,
       invalidatedIdentities: input.draft.frameContext.invalidatedIdentities,

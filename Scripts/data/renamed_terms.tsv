@@ -135,3 +135,12 @@ controlFocusRow	makeControlFocusRow	member	internal	all	V25
 measureChildren	preMeasureChildren	member	internal	all	V17
 MeasureChildrenHandler	PreMeasureChildrenHandler	type	internal	all	V17
 measureChildrenHandler	preMeasureChildrenHandler	member	internal	all	V17
+abortable	checkpointed	case	internal	manual	F12
+SnapshotRenderer	ArtifactTextPrinter	type	internal	all	F15
+Sources/SwiftTUICore/Pipeline/Snapshots.swift	Sources/SwiftTUICore/Pipeline/ArtifactTextPrinter.swift	file	internal	all	F15
+Sources/SwiftTUICore/Pipeline/SnapshotRenderer+CanonicalDraw.swift	Sources/SwiftTUICore/Pipeline/ArtifactTextPrinter+CanonicalDraw.swift	file	internal	all	F15
+Sources/SwiftTUICore/Pipeline/SnapshotRenderer+Diagnostics.swift	Sources/SwiftTUICore/Pipeline/ArtifactTextPrinter+Diagnostics.swift	file	internal	all	F15
+Sources/SwiftTUICore/Pipeline/SnapshotRenderer+StyleDescriptions.swift	Sources/SwiftTUICore/Pipeline/ArtifactTextPrinter+StyleDescriptions.swift	file	internal	all	F15
+Sources/SwiftTUICore/Pipeline/SnapshotRenderer+TreeDescriptions.swift	Sources/SwiftTUICore/Pipeline/ArtifactTextPrinter+TreeDescriptions.swift	file	internal	all	F15
+resolved	sampledResolved	member	internal	manual	F16
+placed	effectivePlaced	member	internal	manual	F16

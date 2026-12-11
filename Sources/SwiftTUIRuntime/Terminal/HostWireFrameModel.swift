@@ -3,8 +3,59 @@ import Synchronization
 
 private let hostWireEpochCounter = Atomic<UInt32>(0)
 
-private func nextHostWireEpochID() -> UInt32 {
-  hostWireEpochCounter.wrappingAdd(1, ordering: .relaxed).newValue
+private func nextHostWireEpochID() -> HostWireEpochID {
+  HostWireEpochID(rawValue: hostWireEpochCounter.wrappingAdd(1, ordering: .relaxed).newValue)
+}
+
+/// Identifies one encoding epoch of a host wire. Each negotiated encoding
+/// state gets a new one. The record key `epoch` carries the number.
+///
+/// A type of its own, so that an epoch is not mixed with a record generation
+/// or a geometry revision.
+package struct HostWireEpochID: Hashable, Sendable {
+  package var rawValue: UInt32
+
+  package init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+}
+
+extension HostWireEpochID: ExpressibleByIntegerLiteral {
+  package init(integerLiteral value: UInt32) {
+    rawValue = value
+  }
+}
+
+extension HostWireEpochID: CustomStringConvertible {
+  package var description: String {
+    String(rawValue)
+  }
+}
+
+/// The number of one record within its encoding epoch. The first record of an
+/// epoch is 1. The record keys `gen` and `baselineGen` carry the number.
+package struct HostWireGeneration: Comparable, Hashable, Sendable {
+  package var rawValue: UInt64
+
+  package init(rawValue: UInt64) {
+    self.rawValue = rawValue
+  }
+
+  package static func < (lhs: Self, rhs: Self) -> Bool {
+    lhs.rawValue < rhs.rawValue
+  }
+}
+
+extension HostWireGeneration: ExpressibleByIntegerLiteral {
+  package init(integerLiteral value: UInt64) {
+    rawValue = value
+  }
+}
+
+extension HostWireGeneration: CustomStringConvertible {
+  package var description: String {
+    String(rawValue)
+  }
 }
 
 /// The shared cross-host wire model: every semantic value the host encoders
@@ -22,7 +73,7 @@ private func nextHostWireEpochID() -> UInt32 {
 package struct HostWireFrameModel {
   // MARK: - Frame-level values
 
-  package let geometryRevision: UInt64?
+  package let geometryRevision: HostGeometryRevision?
   package let viewportRevision: UInt64?
   package let sequence: UInt64?
   package let gridSize: CellSize
@@ -193,7 +244,7 @@ package struct HostWireFrameModel {
     damage: PresentationDamage?,
     preferredLayoutSize: CellSize?,
     terminalStyle: TerminalRenderStyle? = nil,
-    geometryRevision: UInt64? = nil,
+    geometryRevision: HostGeometryRevision? = nil,
     viewportRevision: UInt64? = nil
   ) {
     self.geometryRevision = geometryRevision
@@ -402,7 +453,7 @@ package struct HostWireFrameModel {
 /// instantiate the same machinery instead of re-implementing it;
 /// `WebSurfaceFrameEncodingState` is the web instantiation.
 package struct HostWireEncodingState: Sendable {
-  package let epochID: UInt32
+  package let epochID: HostWireEpochID
   package var recordsEncoded: UInt64
   package var geometryRevisionsEnabled: Bool
   package var sharedViewportEnabled: Bool
@@ -426,7 +477,7 @@ package struct HostWireEncodingState: Sendable {
     knownImageIDs: Set<ImageWireID> = [],
     hasBaseline: Bool = false,
     baselineSize: CellSize? = nil,
-    epochID: UInt32? = nil
+    epochID: HostWireEpochID? = nil
   ) {
     self.epochID = epochID ?? nextHostWireEpochID()
     recordsEncoded = 0
@@ -471,9 +522,9 @@ extension HostWireFrameModel {
 extension HostWireEncodingState {
   /// Advances and returns the generation for the next emitted record in this
   /// encoding epoch.
-  package mutating func nextGen() -> UInt64 {
+  package mutating func nextGen() -> HostWireGeneration {
     recordsEncoded &+= 1
-    return recordsEncoded
+    return HostWireGeneration(rawValue: recordsEncoded)
   }
 
   package mutating func requestResync(

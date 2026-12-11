@@ -140,6 +140,110 @@ struct RenderPipelineStructureTests {
     #expect(asyncBody.contains("resolveCompletedFrameCandidate("))
   }
 
+  /// Each caller states the completed-frame policy. A default gives an absent
+  /// policy a meaning, and two defaults need not agree: an optional parameter
+  /// that reads `nil` as "drop" beside an initializer that defaults to
+  /// "ordered commit" is the pair this guards against.
+  @Test("the completed-frame policy is always stated")
+  func completedFramePolicyIsAlwaysStated() throws {
+    let sources = try [
+      "Sources/SwiftTUIRuntime/DefaultRenderer.swift",
+      "Sources/SwiftTUIRuntime/Rendering/DefaultRenderer+CompletedFrameCandidates.swift",
+      "Sources/SwiftTUIRuntime/Rendering/DefaultRenderer+TestingHooks.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/RunLoop+FrameAcquisition.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/SkippedFrameReconciliation.swift",
+    ].map { try String(contentsOf: Self.sourceURL($0), encoding: .utf8) }
+      .joined(separator: "\n")
+
+    #expect(!sources.contains("CompletedFramePolicy?"))
+    #expect(!sources.contains("completedFramePolicy ??"))
+    #expect(!sources.contains("init(mode: Mode ="))
+    #expect(sources.contains("package init(mode: Mode)"))
+  }
+
+  /// F11: how a frame ended (`FrameEnding`) and the state of a tail job's
+  /// cancellation token (`FrameTailJobState`) are two things. The diagnostics
+  /// print the ending. When they printed the token's state, a stale-baseline
+  /// skip had to travel as a cancel before start with a reason beside it.
+  @Test("the diagnostics print the frame's ending, not the token's state")
+  func diagnosticsPrintTheFrameEnding() throws {
+    let sources = try [
+      "Sources/SwiftTUIRuntime/Diagnostics/RuntimeFrameSample.swift",
+      "Sources/SwiftTUIRuntime/Diagnostics/FrameRecordDerivation.swift",
+      "Sources/SwiftTUIRuntime/Diagnostics/EnvFrameTraceSink.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/RunLoopProgressProbe.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/RunLoop+FrameDiagnostics.swift",
+      "Sources/SwiftTUIRuntime/RunLoop/RunLoop+FrameAcquisitionOutcome.swift",
+    ].map { try String(contentsOf: Self.sourceURL($0), encoding: .utf8) }
+      .joined(separator: "\n")
+
+    #expect(!sources.contains("FrameTailJobState"))
+    #expect(sources.contains("FrameEnding"))
+
+    // The token has no state for an ending that only the commit stage decides.
+    let token = try String(
+      contentsOf: Self.sourceURL(
+        "Sources/SwiftTUIRuntime/Rendering/FrameTailJobCancellation.swift"),
+      encoding: .utf8)
+    let tokenStates = try #require(
+      token.range(of: "package enum FrameTailJobState").map { start in
+        token[start.lowerBound...].prefix { $0 != "}" }
+      })
+    #expect(!tokenStates.contains("droppedCompleted"))
+    #expect(!tokenStates.contains("staleBaseline"))
+  }
+
+  /// Each internal frame counter is stored as a type of its own, so the
+  /// compiler refuses to compare one counter with another or to assign one to
+  /// another. A bare integer in one of these declarations would let two
+  /// counters mix again.
+  @Test("each internal frame counter is stored as its own type")
+  func frameCountersHaveTheirOwnTypes() throws {
+    func source(_ path: String) throws -> String {
+      try String(contentsOf: Self.sourceURL(path), encoding: .utf8)
+    }
+    let runLoop = try source("Sources/SwiftTUIRuntime/RunLoop/RunLoop.swift")
+    #expect(runLoop.contains("var nextRenderIntentGeneration: RenderIntentOrdinal"))
+    let driver = try source("Sources/SwiftTUIRuntime/RunLoop/RunLoop+RenderDriverSupport.swift")
+    #expect(driver.contains("package var desiredGeneration: RenderIntentOrdinal"))
+    let head = try source("Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift")
+    #expect(head.contains("baselineCommitSequence: FrameCommitSequence.Reading"))
+    let geometry = try source("Sources/SwiftTUIRuntime/Terminal/HostGeometry.swift")
+    #expect(geometry.contains("package let revision: HostGeometryRevision"))
+    #expect(!geometry.contains("revision: UInt64"))
+    let wire = try source("Sources/SwiftTUIRuntime/Terminal/HostWireFrameModel.swift")
+    #expect(wire.contains("package let epochID: HostWireEpochID"))
+    #expect(wire.contains("package let geometryRevision: HostGeometryRevision?"))
+    #expect(wire.contains("func nextGen() -> HostWireGeneration"))
+  }
+
+  /// The wire counters go into record text. Each prints as its bare number,
+  /// so an interpolation of the wrapper cannot change the bytes on the wire.
+  @Test("the counter types print as their number")
+  func counterTypesPrintAsTheirNumber() {
+    #expect("\(HostWireEpochID(rawValue: 7))" == "7")
+    #expect("\(HostWireGeneration(rawValue: 8))" == "8")
+    #expect("\(HostGeometryRevision(rawValue: 9))" == "9")
+    #expect("\(RenderIntentOrdinal(rawValue: 10))" == "10")
+    #expect(RenderIntentOrdinal(rawValue: 1).next == 2)
+    #expect(RenderIntentOrdinal(rawValue: .max).next == 0)
+  }
+
+  /// A reading of the commit sequence changes with each commit and with
+  /// nothing else.
+  @Test("a commit sequence reading changes only when a frame commits")
+  func commitSequenceReadingChangesOnCommit() {
+    let sequence = FrameCommitSequence()
+    let baseline = sequence.value
+    #expect(sequence.value == baseline)
+    sequence.bump()
+    #expect(sequence.value != baseline)
+    let afterOne = sequence.value
+    sequence.bump()
+    #expect(sequence.value != afterOne)
+    #expect(sequence.value != baseline)
+  }
+
   /// Wall-clock budget assertions are inherently flaky on shared CI runners:
   /// a starved core inflates the measured time with no real regression. This
   /// blunder-detector is therefore opt-in — set `SWIFTTUI_RUN_WALLCLOCK_PERF` to

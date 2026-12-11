@@ -57,7 +57,7 @@ struct DefaultRendererFrameHeadCoordinator {
     switch mode {
     case .oneShot:
       graphCheckpoint = nil
-    case .abortable:
+    case .checkpointed:
       graphCheckpoint = elidedFrameTimingRecorder.measure(
         .graphCheckpointCreate
       ) {
@@ -148,7 +148,7 @@ struct DefaultRendererFrameHeadCoordinator {
       checkpoints: checkpoints,
       commitSequence: frameCommitSequence
     )
-    if mode == .abortable {
+    if mode == .checkpointed {
       transaction.suspendPreparedState()
     }
 
@@ -182,7 +182,7 @@ struct DefaultRendererFrameHeadCoordinator {
     mode: FrameHeadMode
   ) -> FrameHeadDraft {
     var draft = draft
-    var resolved = draft.resolved
+    var resolved = draft.sampledResolved
     // The head already carries this frame's instant; injection animates to the
     // same one rather than re-reading the clock. Sampling here used to
     // overwrite `draft.animationTimestamp`, so a single frame stamped two
@@ -207,7 +207,7 @@ struct DefaultRendererFrameHeadCoordinator {
       )
     }
 
-    draft.resolved = resolved
+    draft.sampledResolved = resolved
     // Injection rewrites already-resolved values, so the tail cannot infer
     // these from `invalidatedIdentities`. Carry them so the raster reuse
     // resolver can refuse to claim damage completeness on an animating frame.
@@ -215,11 +215,11 @@ struct DefaultRendererFrameHeadCoordinator {
     // Worker-safe snapshotting of lazy indexed child sources is only needed
     // when the frame tail runs off-main. One-shot renders run the tail
     // synchronously on the main actor, so they skip it.
-    if mode == .abortable,
+    if mode == .checkpointed,
       frameTailRenderer.needsIndexedChildSourceWorkerSnapshot(draft.frameTailInput)
     {
       draft.transaction.materializePreparedState()
-      // Late preferences rebuild the presentation from the canonical tree.
+      // Late preferences rebuild the sampled tree from the canonical tree.
       // Freeze its sources once so reconciliation and any subsequent layout
       // pass retain the same rows that made this frame eligible for the worker.
       let canonical = indexedChildSourceWorkerSnapshot(of: draft.frameTailInput.canonicalResolved)
@@ -228,7 +228,7 @@ struct DefaultRendererFrameHeadCoordinator {
       controller.snapshotIndexedRemovalSourcesForWorker()
       var presented = canonical
       controller.reapplyCurrentResolvedPresentation(to: &presented)
-      draft.resolved = presented
+      draft.sampledResolved = presented
       draft.transaction.recordPreparedGraphState()
       draft.transaction.suspendPreparedState()
     }
@@ -253,11 +253,11 @@ struct DefaultRendererFrameHeadCoordinator {
       context: context,
       proposal: proposal,
       frameInstant: frameInstant,
-      mode: .abortable
+      mode: .checkpointed
     )
     return injectAnimations(
       into: draft,
-      mode: .abortable
+      mode: .checkpointed
     )
   }
 
@@ -274,7 +274,7 @@ struct DefaultRendererFrameHeadCoordinator {
     switch mode {
     case .oneShot:
       nil
-    case .abortable:
+    case .checkpointed:
       FrameHeadBaselineCheckpoints(
         frameState: frameState.makeCheckpoint(),
         frameInputs: frameInputs.makeCheckpoint()
@@ -866,7 +866,7 @@ struct DefaultRendererFrameHeadCoordinator {
     let frameTailInput = FrameTailInput(
       generation: renderGeneration,
       canonicalResolved: resolved,
-      resolved: resolved,
+      sampledResolved: resolved,
       proposal: resolveInputs.proposal,
       rootIdentity: resolveContext.identity,
       retained: frameTailRetainedInput,
@@ -894,9 +894,9 @@ struct DefaultRendererFrameHeadCoordinator {
     switch mode {
     case .oneShot:
       return nil
-    case .abortable:
+    case .checkpointed:
       guard let baseline else {
-        preconditionFailure("Abortable frame heads require baseline checkpoints.")
+        preconditionFailure("Checkpointed frame heads require baseline checkpoints.")
       }
       elidedFrameTimingRecorder.measure(.graphCheckpointCreate) {
         frameHeadTimingRecorder.measure(.graphCheckpointCreate) {

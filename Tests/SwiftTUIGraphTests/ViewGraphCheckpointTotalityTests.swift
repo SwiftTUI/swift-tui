@@ -133,7 +133,10 @@ struct ViewGraphCheckpointTotalityTests {
     // `nextNodeOwnerLifetimeRawValue`, which form the lifetime-addressing
     // domain and must never rewind — plus `nextAnimationInputMutationToken`,
     // the ABA-safe monotonic allocator whose current content token is
-    // checkpointed in frame commit state — plus `resolveDiagnostics`, the
+    // checkpointed in frame commit state — plus `nextFrameID`, the monotonic
+    // frame-ID allocator of the same shape: `currentFrameID` is checkpointed
+    // in frame commit state, the allocator is not, so a discarded frame's ID
+    // is never issued again — plus `resolveDiagnostics`, the
     // per-frame anchor-projection tally box (serve-path plan 2026-08-12-003
     // counters): frame diagnostics, not graph state, drained once per frame
     // head and deliberately not rewound by restore — plus the T173
@@ -168,6 +171,7 @@ struct ViewGraphCheckpointTotalityTests {
           "frameRuntimeIssues",
           "stateGraphScopeID", "nextNodeOwnerLifetimeRawValue",
           "nextAnimationInputMutationToken",
+          "nextFrameID",
           "debugReachabilityContextBuildCount",
           "debugSignatureCacheEvictionFlushCount",
           "resolveDiagnostics", "debugBodyChanges",

@@ -1807,6 +1807,53 @@ struct ViewGraphTests {
     #expect(originalCounter.count == 1)
     #expect(draftCounter.count == 0)
   }
+
+  @Test("a frame ID is not issued again after its frame was discarded")
+  func frameIDDoesNotRepeatAfterADiscardedFrame() {
+    let graph = ViewGraph()
+    graph.beginFrame()
+    let committedFrameID = graph.resolvePassID
+    let checkpoint = graph.makeCheckpoint()
+
+    // A frame head starts the next frame, and the frame is then discarded: the
+    // checkpoint restore puts the graph back to the committed frame.
+    graph.beginFrame()
+    let discardedFrameID = graph.resolvePassID
+    #expect(discardedFrameID != committedFrameID)
+    graph.restoreCheckpoint(checkpoint)
+
+    // The value is checkpointed: between frames the graph names the frame its
+    // state belongs to.
+    #expect(graph.resolvePassID == committedFrameID)
+
+    // The next frame must not get the discarded frame's ID. Anything the
+    // discarded frame stamped with its ID would otherwise match this frame.
+    graph.beginFrame()
+    #expect(graph.resolvePassID != discardedFrameID)
+    #expect(graph.resolvePassID > discardedFrameID)
+  }
+
+  @Test("frame IDs keep rising across repeated discards and a commit")
+  func frameIDsRiseAcrossRepeatedDiscards() {
+    let graph = ViewGraph()
+    graph.beginFrame()
+    var issued: [UInt64] = [graph.resolvePassID]
+    let checkpoint = graph.makeCheckpoint()
+
+    for _ in 0..<3 {
+      graph.beginFrame()
+      issued.append(graph.resolvePassID)
+      graph.restoreCheckpoint(checkpoint)
+    }
+    // A frame that is kept, not discarded.
+    graph.beginFrame()
+    issued.append(graph.resolvePassID)
+    graph.beginFrame()
+    issued.append(graph.resolvePassID)
+
+    #expect(Set(issued).count == issued.count)
+    #expect(issued == issued.sorted())
+  }
 }
 
 private enum DependencyKeyA {}

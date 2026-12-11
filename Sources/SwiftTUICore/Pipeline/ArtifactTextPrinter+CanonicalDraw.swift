@@ -1,6 +1,6 @@
 @_spi(Testing) import SwiftTUIPrimitives
 
-extension SnapshotRenderer {
+extension ArtifactTextPrinter {
   package enum CanonicalDrawError: Error, Equatable {
     case unsupportedValue(String)
   }

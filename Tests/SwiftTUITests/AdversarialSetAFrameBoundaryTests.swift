@@ -149,7 +149,7 @@ struct AdversarialSetAFrameBoundaryTests {
   }
 
   @Test func setA558AbortedTaskRegistrationCannotStartBeforeARealCommit() async throws {
-    // Hypothesis: preparing an abortable head publishes a newly authored task
+    // Hypothesis: preparing a checkpointed head publishes a newly authored task
     // descriptor to the live lifecycle owner before its frame commits.
     let probe = FrameBoundaryProbe()
     let h = try FrameBoundaryHarness(558) { phase in

@@ -38,7 +38,8 @@ struct PipelineDriverParityTests {
     let sync = DefaultRenderer().render(root, context: context, proposal: proposal)
     let async = await DefaultRenderer().renderAsync(root, context: context, proposal: proposal)
     let outcome = await DefaultRenderer().renderAsyncCancellable(
-      root, context: context, proposal: proposal, shouldCancelQueued: { false })
+      root, context: context, proposal: proposal,
+      completedFramePolicy: .dropCompletedVisualOnly, shouldCancelQueued: { false })
     let cancellable = try #require(outcome.artifacts)
     #expect(async.placedTree == sync.placedTree)
     #expect(cancellable.placedTree == sync.placedTree)

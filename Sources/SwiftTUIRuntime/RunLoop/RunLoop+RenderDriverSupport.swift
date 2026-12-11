@@ -102,7 +102,7 @@ extension RunLoop {
   }
 
   package struct RenderIntentCoalescingDiagnostics: Equatable, Sendable {
-    package var desiredGeneration: UInt64
+    package var desiredGeneration: RenderIntentOrdinal
     package var coalescedEventBatches: Int
     package var coalescedWakeCauses: Set<WakeCause>
     /// Number of scheduler requests coalesced into the active frame. Values
@@ -120,12 +120,11 @@ extension RunLoop {
     static var minimumLeadTime: Duration { .milliseconds(1) }
   }
 
-  /// Strategy state describing how the async path acquired a frame; the
-  /// synchronous path always supplies `.completed` / `nil`.
+  /// Strategy state describing how the async path acquired a committed frame;
+  /// the synchronous path supplies `nil` for the tail result and the decision.
   struct FrameAcquisitionState {
     var geometry: HostGeometryStamp?
-    var tailJobState: FrameTailJobState = .completed
-    var newestDesiredAtTailResult: UInt64?
+    var newestDesiredAtTailResult: RenderGeneration?
     var completedFrameDropDecision: CompletedFrameDropDecision?
   }
 
@@ -133,7 +132,7 @@ extension RunLoop {
     for scheduledFrame: ScheduledFrame
   ) -> RenderIntentCoalescingDiagnostics {
     defer {
-      nextRenderIntentGeneration &+= 1
+      nextRenderIntentGeneration = nextRenderIntentGeneration.next
       pendingCoalescedEventBatches = 0
       pendingCoalescedWakeCauses.removeAll(keepingCapacity: true)
     }

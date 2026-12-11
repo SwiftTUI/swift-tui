@@ -32,16 +32,16 @@ struct FrameInstantSamplingTests {
     let intent = loop.nextRenderIntentDiagnostics(for: scheduled)
     let sink = CancelledGenerationSink()
     loop.frameSink = sink
-    _ = loop.recordSkippedCancellableFrame(
-      .init(
-        artifacts: nil, runtimeIssues: [], renderGeneration: RenderGeneration(9),
-        newestDesiredGeneration: RenderGeneration(10),
-        tailJobState: .cancelledBeforeStart, tailCancelReason: .staleBaseline,
-        completedFrameDropDecision: nil),
+    _ = loop.recordCancellableFrameEnding(
+      .skippedStaleBaseline(
+        .init(
+          runtimeIssues: [], renderGeneration: RenderGeneration(9),
+          newestDesiredGeneration: RenderGeneration(10))),
       scheduledFrame: scheduled, renderIntentDiagnostics: intent, renderedFrames: 1,
-      convergence: .init())
+      convergence: .init(), geometry: nil)
     #expect(sink.sample?.newestDesiredAtTailResult == 10)
-    #expect(loop.nextRenderIntentGeneration == intent.desiredGeneration + 1)
+    #expect(sink.sample?.ending == .skippedStaleBaseline)
+    #expect(loop.nextRenderIntentGeneration == intent.desiredGeneration.next)
   }
 
   @Test("bounded clock observations cannot spend additional acquisition steps")

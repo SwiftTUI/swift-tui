@@ -1,20 +1,51 @@
 import SwiftTUICore
 
-/// Geometry input is separate from transport epoch/generation. UInt64 is
-/// deliberate: the accepted JavaScript-safe range exceeds Int on wasm32.
+/// The revision of the geometry that a host reports. The host raises it with
+/// each geometry request, and a frame echoes the revision that it was laid out
+/// for. Zero means that no revisioned geometry has arrived.
+///
+/// A type of its own, so that a revision is not mixed with the geometry
+/// session, with the viewport revision, or with the transport epoch and
+/// generation. UInt64 is deliberate: the accepted JavaScript-safe range
+/// exceeds Int on wasm32.
+package struct HostGeometryRevision: Comparable, Hashable, Sendable {
+  package var rawValue: UInt64
+
+  package init(rawValue: UInt64) {
+    self.rawValue = rawValue
+  }
+
+  package static func < (lhs: Self, rhs: Self) -> Bool {
+    lhs.rawValue < rhs.rawValue
+  }
+}
+
+extension HostGeometryRevision: ExpressibleByIntegerLiteral {
+  package init(integerLiteral value: UInt64) {
+    rawValue = value
+  }
+}
+
+extension HostGeometryRevision: CustomStringConvertible {
+  package var description: String {
+    String(rawValue)
+  }
+}
+
+/// Geometry input is separate from transport epoch/generation.
 package struct HostGeometryRequest: Equatable, Sendable {
   package static let maximumRevision: UInt64 = 9_007_199_254_740_991
   package static let maximumCellPitch = 8192
-  package let revision: UInt64
+  package let revision: HostGeometryRevision
   package let size: CellSize
   package let cellPixelSize: PixelSize
   package let paragraphSpacing: Int
 
   package init?(
-    revision: UInt64, size: CellSize, cellPixelSize: PixelSize,
+    revision: HostGeometryRevision, size: CellSize, cellPixelSize: PixelSize,
     paragraphSpacing: Int = 0
   ) {
-    guard revision > 0, revision <= Self.maximumRevision,
+    guard revision.rawValue > 0, revision.rawValue <= Self.maximumRevision,
       size.width > 0, size.height > 0, HostWireBudget.admits(size),
       cellPixelSize.width > 0, cellPixelSize.height > 0,
       cellPixelSize.width <= Self.maximumCellPitch,
@@ -32,11 +63,13 @@ package struct HostGeometryRequest: Equatable, Sendable {
 /// retired WebSocket connection matching another connection's numeric revision.
 package struct HostGeometryStamp: Equatable, Sendable {
   package let session: UInt64
-  package let revision: UInt64
+  package let revision: HostGeometryRevision
   /// Producer-owned cell layout changes, including common grid and paragraph spacing.
   package let viewportRevision: UInt64?
 
-  package init(session: UInt64, revision: UInt64, viewportRevision: UInt64? = nil) {
+  package init(
+    session: UInt64, revision: HostGeometryRevision, viewportRevision: UInt64? = nil
+  ) {
     self.session = session
     self.revision = revision
     self.viewportRevision = viewportRevision

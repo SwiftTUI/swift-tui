@@ -116,6 +116,7 @@ struct FrameTailQueueExitReleaseTests {
       Text("release-driven"),
       context: .init(identity: testIdentity("FrameTailQueueExitReleaseRoot")),
       proposal: .init(width: 20, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       awaitQueuedCancellationSignal: { release in
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
           release.onRelease {
@@ -127,8 +128,7 @@ struct FrameTailQueueExitReleaseTests {
     )
 
     #expect(outcome.artifacts != nil)
-    #expect(outcome.tailJobState == .completed)
-    #expect(outcome.tailCancelReason == nil)
+    #expect(outcome.ending == .committed)
   }
 
   @Test("pre-start cancel still wins while the job is queued")
@@ -142,11 +142,12 @@ struct FrameTailQueueExitReleaseTests {
       Text("cancelled-before-start"),
       context: .init(identity: testIdentity("FrameTailQueueExitCancelRoot")),
       proposal: .init(width: 20, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       awaitQueuedCancellationSignal: { _ in },
       shouldCancelQueued: { true }
     )
 
-    #expect(outcome.tailJobState == .cancelledBeforeStart)
+    #expect(outcome.ending == .cancelledBeforeStart)
     #expect(outcome.artifacts == nil)
   }
 
@@ -168,10 +169,11 @@ struct FrameTailQueueExitReleaseTests {
       },
       context: .init(identity: testIdentity("FrameTailPreparedGraphCancelRoot")),
       proposal: .init(width: 20, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       awaitQueuedCancellationSignal: { _ in },
       shouldCancelQueued: { true }
     )
-    #expect(outcome.tailJobState == .cancelledBeforeStart)
+    #expect(outcome.ending == .cancelledBeforeStart)
     #expect(outcome.artifacts == nil)
 
     // Drain the orphaned layout task: it must bail without touching the
@@ -186,6 +188,7 @@ struct FrameTailQueueExitReleaseTests {
       },
       context: .init(identity: testIdentity("FrameTailPreparedGraphCancelRoot")),
       proposal: .init(width: 20, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       awaitQueuedCancellationSignal: { release in
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
           release.onRelease {
@@ -196,6 +199,6 @@ struct FrameTailQueueExitReleaseTests {
       shouldCancelQueued: { false }
     )
     #expect(followUp.artifacts != nil)
-    #expect(followUp.tailJobState == .completed)
+    #expect(followUp.ending == .committed)
   }
 }

@@ -209,9 +209,9 @@ extension RunLoop {
     }
   }
 
-  /// Re-arms the animation deadline after a SKIPPED async frame
-  /// (cancelled-before-start or dropped-completed) when the live controller still
-  /// has un-drained animation work.
+  /// Re-arms the animation deadline after a SKIPPED async frame (cancelled
+  /// before start, dropped completed, or skipped for a stale baseline) when the
+  /// live controller still has un-drained animation work.
   ///
   /// A skipped frame abandons its draft without committing, so — unlike the
   /// committed and elided paths — it never reschedules the next deadline. If the

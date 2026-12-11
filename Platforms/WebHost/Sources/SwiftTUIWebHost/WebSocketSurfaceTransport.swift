@@ -43,7 +43,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
 {
   private struct State: Sendable {
     var isConnected = false
-    var geometryRevision: UInt64 = 0
+    var geometryRevision: HostGeometryRevision = 0
     var paragraphSpacing: Int = 0
     var geometrySessionToken: UInt64 = 0
     var surfaceSize: CellSize

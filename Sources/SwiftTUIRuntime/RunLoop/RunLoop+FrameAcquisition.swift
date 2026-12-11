@@ -5,11 +5,11 @@ extension RunLoop {
   /// Strategy-specific artifact acquisition for the async driver. Renders
   /// one tree according to `renderMode`: a synchronous render for `.sync`,
   /// an async render for startup and the final signal flush, otherwise the
-  /// cancellable frame-tail renderer. Cancelled-before-start and dropped-completed tail
-  /// outcomes are reported, logged, have their accumulated focus-sync
-  /// lifecycle carry-forward folded back into `deferredLifecycleCarryForward`,
-  /// and are surfaced as `.skipped` here so the shared focus-sync loop and
-  /// per-frame body never see them.
+  /// cancellable frame-tail renderer. A frame that ended cancelled before
+  /// start, dropped completed, or skipped for a stale baseline is reported
+  /// and logged, has its accumulated focus-sync lifecycle carry-forward folded
+  /// back into `deferredLifecycleCarryForward`, and is surfaced as `.skipped`
+  /// here so the shared focus-sync loop and per-frame body never see it.
   ///
   /// `renderedFrames` is passed by value: cancelled/dropped tails never
   /// increment the committed frame count — only `applyAcquiredFrame` does,
@@ -53,8 +53,9 @@ extension RunLoop {
         localLifecycleRegistry.snapshot()
       )
     case .skipped:
-      // Cancelled-before-start / dropped-completed: nothing committed, the
-      // live registries are unchanged — nothing new to absorb.
+      // Cancelled before start, dropped completed, or skipped for a stale
+      // baseline: nothing committed, the live registries are unchanged —
+      // nothing new to absorb.
       break
     }
     return outcome
@@ -88,7 +89,7 @@ extension RunLoop {
           .hasExplicitAnimationTransactions
       ) {
       case .rendered(let renderedArtifacts):
-        return .rendered(renderedArtifacts, .completed, nil, hostConfiguration.geometry, nil)
+        return .rendered(renderedArtifacts, nil, hostConfiguration.geometry, nil)
       case .elided:
         return .elided
       }
@@ -110,45 +111,26 @@ extension RunLoop {
           .hasExplicitAnimationTransactions
       ) {
       case .rendered(let renderedArtifacts):
-        return .rendered(renderedArtifacts, .completed, nil, hostConfiguration.geometry, nil)
+        return .rendered(renderedArtifacts, nil, hostConfiguration.geometry, nil)
       case .elided:
         return .elided
       }
     }
 
-    let renderOutcome: CancellableRenderOutcome
-    switch await acquireCancellableFrameArtifacts(
+    let renderOutcome = await acquireCancellableFrameArtifacts(
       scheduledFrame: scheduledFrame,
       frameInstant: frameInstant,
       currentState: currentState,
       renderIntentDiagnostics: renderIntentDiagnostics,
       hostConfiguration: hostConfiguration
-    ) {
-    case .rendered(let outcome):
-      renderOutcome = outcome
-    case .elided:
-      // The elided commit published state — progress happened.
-      consecutivePreStartCancelCount = 0
-      return .elided
-    }
-    if let skippedFrame = recordSkippedCancellableFrame(
+    )
+    return recordCancellableFrameEnding(
       renderOutcome,
       scheduledFrame: scheduledFrame,
       renderIntentDiagnostics: renderIntentDiagnostics,
       renderedFrames: renderedFrames,
-      convergence: convergence
-    ) {
-      return skippedFrame
-    }
-    guard let outcomeArtifacts = renderOutcome.artifacts else {
-      preconditionFailure("Completed render outcome did not include frame artifacts.")
-    }
-    return .rendered(
-      outcomeArtifacts,
-      renderOutcome.tailJobState,
-      renderOutcome.completedFrameDropDecision,
-      hostConfiguration.geometry,
-      renderOutcome.newestDesiredGeneration?.rawValue
+      convergence: convergence,
+      geometry: hostConfiguration.geometry
     )
   }
 
@@ -158,7 +140,7 @@ extension RunLoop {
     currentState: State,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
     hostConfiguration: HostLayoutConfiguration
-  ) async -> CancellableRenderExecutionResult {
+  ) async -> CancellableRenderOutcome {
     await renderer.renderAsyncCancellableEliding(
       viewBuilder(
         (
@@ -177,7 +159,7 @@ extension RunLoop {
         self.scheduler.hasPendingFrame(at: frameInstant)
       },
       completedFramePolicy: (renderMode == .asyncNoCancel || renderMode == .asyncNoDrop)
-        ? .orderedCommitOnly : nil,
+        ? .orderedCommitOnly : .dropCompletedVisualOnly,
       completedFrameAdditionalBlockers: { artifacts in
         self.completedFrameAdditionalDropBlockers(
           artifacts: artifacts,

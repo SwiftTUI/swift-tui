@@ -26,7 +26,7 @@ struct FrameTailInlineStageRenderer: Sendable {
     beforeLayout?()
     if Self.measureCutoffEnabled,
       let prePass = layoutEngine.preMeasureCutoffPrePass(
-        resolved: input.resolved,
+        resolved: input.sampledResolved,
         passContext: input.layoutPassContext,
         animationExcludedIdentities: input.animationRedrawIdentities
           .union(input.animationSegmentTargetIdentities)
@@ -64,14 +64,14 @@ struct FrameTailInlineStageRenderer: Sendable {
     )
     let (measured, measureDuration) = measurePhase(clock: clock) {
       layoutEngine.measure(
-        input.resolved,
+        input.sampledResolved,
         proposal: input.proposal,
         passContext: input.layoutPassContext
       )
     }
     let (placed, placeDuration) = measurePhase(clock: clock) {
       layoutEngine.place(
-        input.resolved,
+        input.sampledResolved,
         measured: measured,
         passContext: input.layoutPassContext
       )
@@ -85,7 +85,7 @@ struct FrameTailInlineStageRenderer: Sendable {
     let layoutShadow: LayoutShadowComparisonSummary? =
       input.verifyLayoutShadow
       ? LayoutShadowOracle.comparisonSummary(
-        resolved: input.resolved,
+        resolved: input.sampledResolved,
         proposal: input.proposal,
         productionMeasured: measured,
         productionPlaced: placed,
@@ -218,7 +218,7 @@ struct FrameTailInlineStageRenderer: Sendable {
     return FrameTailOutput(
       generation: input.generation,
       measured: layout.measured,
-      placed: placed,
+      effectivePlaced: placed,
       baselinePlaced: layout.baselinePlaced,
       overlayHasTransientDecoration: animationOverlaySnapshot.hasTransientDecoration,
       semantics: semantics.semantics,

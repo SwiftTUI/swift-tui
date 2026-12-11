@@ -4,14 +4,14 @@ import Testing
 
 @_spi(Runners) @testable import SwiftTUIRuntime
 
-/// `FrameHeadDraft.resolved` projects onto the tail input rather than
+/// `FrameHeadDraft.sampledResolved` projects onto the tail input rather than
 /// duplicating it.
 ///
 /// The two were separate stored properties holding the same value: seeded from
 /// one source at construction, then hand-synced. Animation injection wrote the
 /// pair three times in one function and a worker snapshot rewrote both again,
 /// with nothing checking they agreed — while consumers read whichever was
-/// nearer, the tail coordinator passing `draft.resolved` and
+/// nearer, the tail coordinator passing `draft.sampledResolved` and
 /// `draft.frameTailInput` as adjacent arguments of one call.
 ///
 /// Divergence would have been invisible: each value is individually
@@ -32,7 +32,7 @@ struct FrameHeadDraftProjectionTests {
     let renderer = DefaultRenderer()
     let draft = makeDraft(renderer)
 
-    #expect(draft.resolved.identity == draft.frameTailInput.resolved.identity)
+    #expect(draft.sampledResolved.identity == draft.frameTailInput.sampledResolved.identity)
 
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
   }
@@ -47,9 +47,9 @@ struct FrameHeadDraftProjectionTests {
       children: []
     )
 
-    draft.resolved = replacement
+    draft.sampledResolved = replacement
 
-    #expect(draft.frameTailInput.resolved.identity == replacement.identity)
+    #expect(draft.frameTailInput.sampledResolved.identity == replacement.identity)
 
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
   }
@@ -66,9 +66,9 @@ struct FrameHeadDraftProjectionTests {
       children: []
     )
 
-    draft.frameTailInput.resolved = replacement
+    draft.frameTailInput.sampledResolved = replacement
 
-    #expect(draft.resolved.identity == replacement.identity)
+    #expect(draft.sampledResolved.identity == replacement.identity)
 
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
   }

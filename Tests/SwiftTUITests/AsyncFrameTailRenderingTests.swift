@@ -3605,12 +3605,13 @@ struct AsyncFrameTailRenderingTests {
       Text("ordered"),
       context: .init(identity: rootIdentity),
       proposal: .init(width: 16, height: 3),
+      completedFramePolicy: .dropCompletedVisualOnly,
       shouldCancelQueued: { false }
     )
 
     let decision = try #require(outcome.completedFrameDropDecision)
     #expect(outcome.artifacts != nil)
-    #expect(outcome.tailJobState == .completed)
+    #expect(outcome.ending == .committed)
     #expect(decision.action == .commitOrdered)
     #expect(decision.reconciliation.mode == .blocked)
     #expect(decision.reconciliation.blockReason == .orderedCommitPolicy)

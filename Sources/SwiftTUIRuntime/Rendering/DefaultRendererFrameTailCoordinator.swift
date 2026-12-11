@@ -263,7 +263,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
         AsyncFrameTailLayoutStageOutput(
           frameTailInput: reconciledLayout.input,
           layout: reconciledLayout.layout,
-          resolved: reconciledLayout.resolved,
+          sampledResolved: reconciledLayout.sampledResolved,
           runtimeIssues: reconciledLayout.runtimeIssues,
           suspensionDuration: layoutResult.suspensionDuration
         ),
@@ -282,7 +282,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
       AsyncFrameTailLayoutStageOutput(
         frameTailInput: reconciledLayout.input,
         layout: reconciledLayout.layout,
-        resolved: reconciledLayout.resolved,
+        sampledResolved: reconciledLayout.sampledResolved,
         runtimeIssues: reconciledLayout.runtimeIssues,
         suspensionDuration: layoutResult.suspensionDuration
       ),
@@ -328,7 +328,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
       frameTailInput: layoutStage.frameTailInput,
       layout: layout,
       tail: tail,
-      resolved: layoutStage.resolved,
+      sampledResolved: layoutStage.sampledResolved,
       runtimeIssues: layoutStage.runtimeIssues,
       renderSuspensionDuration: layoutStage.suspensionDuration + rasterSuspensionDuration
     )

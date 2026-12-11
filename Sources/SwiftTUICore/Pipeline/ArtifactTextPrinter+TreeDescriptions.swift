@@ -2,17 +2,18 @@
 
 // Value-formatting helpers for resolved/measured/placed/draw tree snapshots.
 //
-// `SnapshotRenderer` walks each pipeline tree (see `Snapshots.swift`) and
-// formats every node into a stable one-line description for text fixtures.
+// `ArtifactTextPrinter` walks each pipeline tree (see
+// `ArtifactTextPrinter.swift`) and formats every node into a stable one-line
+// description for text fixtures.
 // This file owns the `describe(_:)` overloads for tree-structural values —
 // node kinds, layout behaviors, draw payloads, geometry, and draw commands.
 // Style-specific `describe` overloads live in
-// `SnapshotRenderer+StyleDescriptions.swift`.
+// `ArtifactTextPrinter+StyleDescriptions.swift`.
 //
 // These are file-internal rather than `private` so the tree walkers in
-// `Snapshots.swift` can reach them, matching the cross-file convention already
-// used by the style-description overloads.
-extension SnapshotRenderer {
+// `ArtifactTextPrinter.swift` can reach them, matching the cross-file
+// convention already used by the style-description overloads.
+extension ArtifactTextPrinter {
   func describe(_ kind: NodeKind) -> String {
     switch kind {
     case .root:

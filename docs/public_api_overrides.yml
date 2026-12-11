@@ -1025,7 +1025,7 @@ classifications:
     - SwiftTUICore.ResolvedNode
     - SwiftTUICore.SemanticExtractor
     - SwiftTUICore.SemanticRole
-    - SwiftTUICore.SnapshotRenderer
+    - SwiftTUICore.ArtifactTextPrinter
     - SwiftTUIViews.HotkeyBinding
     - SwiftTUIViews.HotkeyRegistrationSnapshot
     - SwiftTUIViews.HotkeyRegistry

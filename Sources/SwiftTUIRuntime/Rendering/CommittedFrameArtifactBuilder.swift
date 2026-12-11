@@ -42,7 +42,7 @@ enum CommittedFrameArtifactBuilder {
       draft: draft,
       tailInputGeneration: reconciledTailLayout.input.generation,
       layout: reconciledTailLayout.layout,
-      resolved: reconciledTailLayout.resolved,
+      resolved: reconciledTailLayout.sampledResolved,
       tail: tail,
       commit: commit,
       phaseTimings: phaseTimings,
@@ -166,7 +166,7 @@ enum CommittedFrameArtifactBuilder {
     var artifacts = FrameArtifacts(
       resolvedTree: resolved,
       measuredTree: tail.measured,
-      placedTree: tail.placed,
+      placedTree: tail.effectivePlaced,
       semanticSnapshot: tail.semantics,
       drawTree: tail.draw,
       rasterSurface: tail.raster,
