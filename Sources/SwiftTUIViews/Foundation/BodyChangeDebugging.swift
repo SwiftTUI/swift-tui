@@ -114,7 +114,7 @@ extension ViewModifier {
               let (slot, _) = declaration.hotReloadDeclaration(path: path),
               let owner = currentStateOwnerScope()?.stateOwnerHandle
             {
-              result[.init(owner: owner.ownerLifetime, slot: slot)] = name.joined(separator: ".")
+              result[.init(owner: owner.ownerNodeID, slot: slot)] = name.joined(separator: ".")
             } else {
               visit(field, path: path.appending(index), labels: name, depth: depth + 1)
             }

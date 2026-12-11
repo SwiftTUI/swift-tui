@@ -247,9 +247,6 @@ package final class ViewGraph {
   /// finds no node rather than another one.
   private var nextViewNodeIDRawValue: UInt64 = 0
 
-  /// Monotonic allocator for owner lifetimes, of the same shape.
-  private var nextNodeOwnerLifetimeRawValue: UInt64 = 0
-
   /// Monotonic allocator for graph animation-input tokens. Deliberately not
   /// checkpointed: restoring an older graph state restores its content token,
   /// while the allocator continues forward so divergent drafts cannot reuse a
@@ -269,21 +266,10 @@ package final class ViewGraph {
     return ViewNodeID(rawValue: nextViewNodeIDRawValue)
   }
 
-  func issueNodeOwnerLifetimeID() -> NodeOwnerLifetimeID {
-    precondition(nextNodeOwnerLifetimeRawValue < .max, "NodeOwnerLifetimeID exhausted")
-    nextNodeOwnerLifetimeRawValue += 1
-    return NodeOwnerLifetimeID(rawValue: nextNodeOwnerLifetimeRawValue)
-  }
-
   var nodesByNodeID: [ViewNodeID: ViewNode] {
     get { index.nodesByNodeID }
     set { index.nodesByNodeID = newValue }
     _modify { yield &index.nodesByNodeID }
-  }
-  var nodesByOwnerLifetimeID: [NodeOwnerLifetimeID: ViewNode] {
-    get { index.nodesByOwnerLifetimeID }
-    set { index.nodesByOwnerLifetimeID = newValue }
-    _modify { yield &index.nodesByOwnerLifetimeID }
   }
   var nodeIDByIdentity: [Identity: ViewNodeID] {
     index.nodeIDByIdentity
@@ -397,10 +383,10 @@ package final class ViewGraph {
     set { dirtyState.stateMutationKeys = newValue }
     _modify { yield &dirtyState.stateMutationKeys }
   }
-  var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] {
-    get { dirtyState.stateMutationOwnerLifetimeIDsByKey }
-    set { dirtyState.stateMutationOwnerLifetimeIDsByKey = newValue }
-    _modify { yield &dirtyState.stateMutationOwnerLifetimeIDsByKey }
+  var stateMutationOwnersByKey: [GraphStateSlotKey: Set<ViewNodeID>] {
+    get { dirtyState.stateMutationOwnersByKey }
+    set { dirtyState.stateMutationOwnersByKey = newValue }
+    _modify { yield &dirtyState.stateMutationOwnersByKey }
   }
   var lifecycleEvaluationOwnersByNodeID: [ViewNodeID: ViewNodeID] {
     get { lifecycleEvaluation.lifecycleEvaluationOwnersByNodeID }
@@ -441,7 +427,7 @@ package final class ViewGraph {
     set { taskDescriptors.nextTaskDescriptorIdentityToken = newValue }
     _modify { yield &taskDescriptors.nextTaskDescriptorIdentityToken }
   }
-  private var stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] {
+  private var stateSlotDependents: [GraphStateSlotKey: Set<ViewNodeID>] {
     get { dependencyIndex.stateSlotDependents }
     set { dependencyIndex.stateSlotDependents = newValue }
     _modify { yield &dependencyIndex.stateSlotDependents }
@@ -891,7 +877,6 @@ package final class ViewGraph {
       nodesByNodeID: nodesByNodeID.mapValues { node in
         node.debugTotalStateSnapshot()
       },
-      nodesByOwnerLifetimeID: nodesByOwnerLifetimeID.mapValues(\.viewNodeID),
       nodeIDByIdentity: nodeIDByIdentity,
       identityByNodeID: identityByNodeID,
       nodeIDsByStructuralPath: nodeIDsByStructuralPath,
@@ -915,7 +900,7 @@ package final class ViewGraph {
       dirtyLedger: dirtyLedger,
       latestLifecycleEvents: latestLifecycleEvents,
       stateMutationKeys: stateMutationKeys,
-      stateMutationOwnerLifetimeIDsByKey: stateMutationOwnerLifetimeIDsByKey,
+      stateMutationOwnersByKey: stateMutationOwnersByKey,
       lifecycleEvaluationOwnersByNodeID: lifecycleEvaluationOwnersByNodeID,
       lifecycleEvaluationTargetsByOwner: lifecycleEvaluationTargetsByOwner,
       lifecycleEvaluationTargetsRecordedByOwner: lifecycleEvaluationTargetsRecordedByOwner,
@@ -927,12 +912,8 @@ package final class ViewGraph {
         }
       ),
       nextTaskDescriptorIdentityToken: nextTaskDescriptorIdentityToken,
-      stateSlotDependents: stateSlotDependents.mapValues { ownerLifetimeIDs in
-        Set(
-          ownerLifetimeIDs.compactMap {
-            nodesByOwnerLifetimeID[$0]?.viewNodeID
-          }
-        )
+      stateSlotDependents: stateSlotDependents.mapValues { nodeIDs in
+        nodeIDs.filter { nodesByNodeID[$0] != nil }
       },
       environmentDependents: debugObjectDependencySnapshot(environmentDependents),
       observableDependents: debugObjectDependencySnapshot(observableDependents),
@@ -1111,9 +1092,10 @@ package final class ViewGraph {
     return roots
   }
 
-  /// Records live nodes in the dirty ledger. An ID with no live node is
-  /// ignored: no evaluator can serve it.
-  private func recordDirty(_ viewNodeIDs: Set<ViewNodeID>) {
+  /// Schedules exact nodes for evaluation, without the aliases that an
+  /// identity can have. An ID with no live node is ignored: no evaluator can
+  /// serve it.
+  package func scheduleEvaluation(ofNodes viewNodeIDs: Set<ViewNodeID>) {
     for viewNodeID in viewNodeIDs {
       if let node = nodesByNodeID[viewNodeID] {
         dirtyLedger.record(node)
@@ -1125,7 +1107,7 @@ package final class ViewGraph {
   /// evaluation plan covers each of them. An identity with no live node
   /// schedules its nearest live ancestor instead.
   package func scheduleEvaluation(of identities: Set<Identity>) {
-    recordDirty(nodeIDsForInvalidation(identities))
+    scheduleEvaluation(ofNodes: nodeIDsForInvalidation(identities))
   }
 
   /// Names the frame's invalidation as a cause of the body changes at
@@ -1134,10 +1116,9 @@ package final class ViewGraph {
   /// nothing in a release build.
   package func noteExplicitInvalidation(of identities: Set<Identity>) {
     #if DEBUG
-      for viewNodeID in nodeIDsForInvalidation(identities) {
-        if let owner = nodesByNodeID[viewNodeID]?.ownerLifetimeID {
-          debugBodyChanges.note(.explicit, owner: owner)
-        }
+      for viewNodeID in nodeIDsForInvalidation(identities)
+      where nodesByNodeID[viewNodeID] != nil {
+        debugBodyChanges.note(.explicit, owner: viewNodeID)
       }
     #endif
   }
@@ -1152,17 +1133,11 @@ package final class ViewGraph {
     nodeIfExists(for: identity)
   }
 
+  /// The live node with this ID. A checkpoint restore swaps the node index
+  /// with the rest of the graph state, so a node that only an inactive
+  /// checkpoint holds is not found here.
   package func nodeForViewNodeID(_ viewNodeID: ViewNodeID) -> ViewNode? {
     nodeIfExists(for: viewNodeID)
-  }
-
-  /// The node currently serving an immutable authored-owner lifetime.
-  /// Checkpoint restore swaps this index atomically with the raw-node and
-  /// identity indices, so inactive checkpoint nodes never resolve here.
-  package func nodeForOwnerLifetimeID(
-    _ ownerLifetimeID: NodeOwnerLifetimeID
-  ) -> ViewNode? {
-    nodesByOwnerLifetimeID[ownerLifetimeID]
   }
 
   package func nodeForEntityIdentity(_ entityIdentity: EntityIdentity) -> ViewNode? {
@@ -1477,7 +1452,7 @@ package final class ViewGraph {
         )
       }
     }
-    recordDirty(viewNodeIDs)
+    scheduleEvaluation(ofNodes: viewNodeIDs)
   }
 
   /// Records a focus-presentation-inert slot declaration on the declaring
@@ -1585,21 +1560,11 @@ package final class ViewGraph {
   ) {
     recordStateMutation(key)
     scheduleEvaluation(
-      ofOwners: ViewGraphInvalidationPlanner.stateChangeDirtyOwnerLifetimeIDs(
+      ofNodes: ViewGraphInvalidationPlanner.stateChangeDirtyNodeIDs(
         for: key,
         stateSlotDependents: stateSlotDependents
       )
     )
-  }
-
-  /// Schedules exact live evaluation owners without consulting value-identity
-  /// aliases, which may refer to a flattening absorber instead.
-  package func scheduleEvaluation(ofOwners owners: Set<NodeOwnerLifetimeID>) {
-    for owner in owners {
-      if let node = nodesByOwnerLifetimeID[owner] {
-        dirtyLedger.record(node)
-      }
-    }
   }
 
   /// Records state-slot mutation currency for checkpoint overlays without
@@ -1614,7 +1579,7 @@ package final class ViewGraph {
       }
     #endif
     stateMutationKeys.insert(key)
-    stateMutationOwnerLifetimeIDsByKey[key, default: []].insert(key.owner)
+    stateMutationOwnersByKey[key, default: []].insert(key.owner)
   }
 
   package func stateMutationOverlay(
@@ -1628,14 +1593,14 @@ package final class ViewGraph {
     // Carrying it only trips the vanished-owner drop alarm (F93) on a write
     // that was never preservable, drowning the alarm's real signal — a
     // baseline-present owner vanishing across a restore.
-    let baselineNodes = checkpoint.index.nodesByOwnerLifetimeID
+    let baselineNodes = checkpoint.index.nodesByNodeID
     let preservableMutationKeys = stateMutationKeys.filter {
       baselineNodes[$0.owner] != nil
     }
     var stateSlots: [StateMutationSlotKey: AnyStateSlot] = [:]
     for key in preservableMutationKeys {
       guard
-        let slot = nodeForOwnerLifetimeID(key.owner)?.stateSlotStorage(
+        let slot = nodeForViewNodeID(key.owner)?.stateSlotStorage(
           key.slot
         )
       else {
@@ -1647,13 +1612,9 @@ package final class ViewGraph {
         )
       ] = slot
     }
-    let dirtyOwners = Set(
-      dirtyLedger.nodeIDs.compactMap {
-        nodesByNodeID[$0]?.ownerLifetimeID
-      }.filter { baselineNodes[$0] != nil }
-    )
-    let mutationOwnersByKey = stateMutationOwnerLifetimeIDsByKey.reduce(
-      into: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]()
+    let dirtyNodeIDs = dirtyLedger.nodeIDs.filter { baselineNodes[$0] != nil }
+    let mutationOwnersByKey = stateMutationOwnersByKey.reduce(
+      into: [GraphStateSlotKey: Set<ViewNodeID>]()
     ) { result, entry in
       guard preservableMutationKeys.contains(entry.key) else {
         return
@@ -1665,9 +1626,9 @@ package final class ViewGraph {
     }
     return StateMutationOverlay(
       stateSlots: stateSlots,
-      dirtyOwners: dirtyOwners,
+      dirtyNodeIDs: dirtyNodeIDs,
       stateMutationKeys: Set(preservableMutationKeys),
-      stateMutationOwnerLifetimeIDsByKey: mutationOwnersByKey
+      stateMutationOwnersByKey: mutationOwnersByKey
     )
   }
 
@@ -1678,7 +1639,7 @@ package final class ViewGraph {
       return
     }
     for (key, slot) in overlay.stateSlots {
-      let node = nodeForOwnerLifetimeID(key.key.owner)
+      let node = nodeForViewNodeID(key.key.owner)
       guard let node else {
         // The overlay exists to carry in-flight state writes across a
         // discarded async frame draft; a vanished owner means the write is
@@ -1692,7 +1653,7 @@ package final class ViewGraph {
       node.restoreStateSlot(key.key.slot, slot: slot)
       node.markDirty()
     }
-    scheduleEvaluation(ofOwners: overlay.dirtyOwners)
+    scheduleEvaluation(ofNodes: overlay.dirtyNodeIDs)
     #if DEBUG
       for key in overlay.stateMutationKeys {
         for owner in (stateSlotDependents[key] ?? []).union([key.owner]) {
@@ -1701,8 +1662,8 @@ package final class ViewGraph {
       }
     #endif
     stateMutationKeys.formUnion(overlay.stateMutationKeys)
-    for (key, ownerLifetimeIDs) in overlay.stateMutationOwnerLifetimeIDsByKey {
-      stateMutationOwnerLifetimeIDsByKey[key, default: []].formUnion(ownerLifetimeIDs)
+    for (key, owners) in overlay.stateMutationOwnersByKey {
+      stateMutationOwnersByKey[key, default: []].formUnion(owners)
     }
   }
 
@@ -1714,12 +1675,12 @@ package final class ViewGraph {
       return
     }
     #if DEBUG
-      if let owner = nodesByNodeID[viewNodeID]?.ownerLifetimeID {
-        debugBodyChanges.note(.observation, owner: owner)
+      if nodesByNodeID[viewNodeID] != nil {
+        debugBodyChanges.note(.observation, owner: viewNodeID)
       }
     #endif
-    recordDirty(
-      ViewGraphInvalidationPlanner.observationChangeDirtyNodeIDs(
+    scheduleEvaluation(
+      ofNodes: ViewGraphInvalidationPlanner.observationChangeDirtyNodeIDs(
         observedBy: viewNodeID
       )
     )
@@ -2003,18 +1964,18 @@ package final class ViewGraph {
   /// Resolve-local requests, drained by the frame head before publication.
   /// A discarded head cannot carry them into another attempt: beginFrame
   /// clears them before any evaluator runs.
-  private var declaredChildRecompositionOwners: Set<NodeOwnerLifetimeID> = []
+  private var declaredChildRecompositionOwners: Set<ViewNodeID> = []
 
-  package func requestDeclaredChildRecomposition(owner: NodeOwnerLifetimeID) {
-    guard let node = nodesByOwnerLifetimeID[owner], !node.isEvaluating else {
+  package func requestDeclaredChildRecomposition(owner: ViewNodeID) {
+    guard let node = nodesByNodeID[owner], !node.isEvaluating else {
       return
     }
     declaredChildRecompositionOwners.insert(owner)
   }
 
-  package func takeDeclaredChildRecompositionRequests() -> Set<NodeOwnerLifetimeID> {
+  package func takeDeclaredChildRecompositionRequests() -> Set<ViewNodeID> {
     defer { declaredChildRecompositionOwners.removeAll(keepingCapacity: true) }
-    return declaredChildRecompositionOwners.filter { nodesByOwnerLifetimeID[$0] != nil }
+    return declaredChildRecompositionOwners.filter { nodesByNodeID[$0] != nil }
   }
 
   // MARK: - Preference delta escalation (selective frames)
@@ -2151,11 +2112,11 @@ package final class ViewGraph {
     #if DEBUG
       if !node.isEvaluating {
         if node.wasPresentAtFrameStart, node.parent?.isEvaluating == true,
-          debugBodyChanges.storage.pending[node.ownerLifetimeID] == nil
+          debugBodyChanges.storage.pending[node.viewNodeID] == nil
         {
-          debugBodyChanges.note(.ancestor, owner: node.ownerLifetimeID)
+          debugBodyChanges.note(.ancestor, owner: node.viewNodeID)
         }
-        debugBodyChanges.beginOwner(node.ownerLifetimeID, initial: !node.wasPresentAtFrameStart)
+        debugBodyChanges.beginOwner(node.viewNodeID, initial: !node.wasPresentAtFrameStart)
       }
     #endif
     node.pushEvaluationDepth(
@@ -2299,7 +2260,7 @@ package final class ViewGraph {
     }
 
     #if DEBUG
-      if let bodies = debugBodyChanges.finishOwner(node.ownerLifetimeID) {
+      if let bodies = debugBodyChanges.finishOwner(node.viewNodeID) {
         NodeBodiesTrace.report(
           bodies, on: node, graph: stateGraphScopeID.rawValue, tracker: debugBodyChanges)
       }
@@ -2751,7 +2712,7 @@ package final class ViewGraph {
     #if DEBUG
       // Only inspect pending diagnostic owners, never walk a retained subtree.
       for owner in debugBodyChanges.storage.pending.keys {
-        if let pendingNode = nodesByOwnerLifetimeID[owner],
+        if let pendingNode = nodesByNodeID[owner],
           pendingNode.identity == node.identity
             || pendingNode.identity.isDescendant(of: node.identity)
         {
@@ -3084,7 +3045,7 @@ package final class ViewGraph {
           priorViewValue is any Equatable
         {
           debugBodyChanges.note(
-            .input(ObjectIdentifier(type(of: viewValue))), owner: node.ownerLifetimeID)
+            .input(ObjectIdentifier(type(of: viewValue))), owner: node.viewNodeID)
         }
       #endif
       return nil
@@ -3654,7 +3615,7 @@ package final class ViewGraph {
     pruneDepartedChangeObservationValues()
     dirtyLedger.removeAll()
     stateMutationKeys.removeAll(keepingCapacity: true)
-    stateMutationOwnerLifetimeIDsByKey.removeAll(keepingCapacity: true)
+    stateMutationOwnersByKey.removeAll(keepingCapacity: true)
     if frameSampling.soundnessOracles,
       let violation = teardownCoherenceViolation()
     {
@@ -3863,8 +3824,8 @@ package final class ViewGraph {
     for key: GraphStateSlotKey
   ) -> Set<Identity> {
     Set(
-      (stateSlotDependents[key] ?? []).compactMap { ownerLifetimeID in
-        guard let node = nodesByOwnerLifetimeID[ownerLifetimeID] else {
+      (stateSlotDependents[key] ?? []).compactMap { viewNodeID in
+        guard let node = nodesByNodeID[viewNodeID] else {
           return nil
         }
         return stateReaderIdentity(of: node)
@@ -4794,7 +4755,6 @@ package final class ViewGraph {
   ) {
     ViewGraphDependencyIndex.reindex(
       viewNodeID: node.viewNodeID,
-      ownerLifetimeID: node.ownerLifetimeID,
       previous: previous,
       current: node.dependencies,
       index: &dependencyIndex
@@ -4806,7 +4766,6 @@ package final class ViewGraph {
   ) {
     ViewGraphDependencyIndex.remove(
       viewNodeID: node.viewNodeID,
-      ownerLifetimeID: node.ownerLifetimeID,
       dependencies: node.dependencies,
       index: &dependencyIndex
     )

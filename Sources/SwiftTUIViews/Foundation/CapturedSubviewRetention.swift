@@ -21,7 +21,7 @@ package struct CapturedSubviewRetention: Sendable {
     }
     let ownerNode = context.viewGraph.flatMap { graph in
       owner.graphScope == graph.stateGraphScopeID
-        ? graph.nodeForOwnerLifetimeID(owner.ownerLifetime) : nil
+        ? graph.nodeForViewNodeID(owner.ownerNodeID) : nil
     }
     let consumedArchive = ownerNode.flatMap { capturedSubviewArchive(in: $0) }
     if let ownerNode, let archive = consumedArchive {
@@ -86,7 +86,7 @@ package func captureCapturedSubviewHeadFallbacks(
   let owners = root.committed.preferenceValues[CapturedSubviewOwnersPreferenceKey.self]
   return owners.compactMap { owner in
     guard owner.graphScope == graph.stateGraphScopeID,
-      let node = graph.nodeForOwnerLifetimeID(owner.ownerLifetime),
+      let node = graph.nodeForViewNodeID(owner.ownerNodeID),
       let locator = node.stateSlotStorage(ordinal: StateSlotOrdinals.capturedSubviewLocator)?
         .value(as: DormantStateArchiveLocator.self), !locator.nodeIDs.isEmpty
     else { return nil }
@@ -107,7 +107,7 @@ package func captureCapturedSubviewArchiveCommitRefreshes(
   let active = resolved.preferenceValues[ActiveCapturedSubviewOwnersPreferenceKey.self]
   return owners.subtracting(active).compactMap { owner in
     guard owner.graphScope == graph.stateGraphScopeID,
-      let node = graph.nodeForOwnerLifetimeID(owner.ownerLifetime)
+      let node = graph.nodeForViewNodeID(owner.ownerNodeID)
     else { return nil }
     guard
       let locator = node.stateSlotStorage(ordinal: StateSlotOrdinals.capturedSubviewLocator)?
@@ -130,7 +130,7 @@ package func applyCapturedSubviewArchiveCommitRefreshes(
 ) {
   for refresh in refreshes {
     guard refresh.owner.graphScope == graph.stateGraphScopeID,
-      let node = graph.nodeForOwnerLifetimeID(refresh.owner.ownerLifetime)
+      let node = graph.nodeForViewNodeID(refresh.owner.ownerNodeID)
     else { continue }
     storeCapturedSubviewArchive(refresh.archive, in: node)
     withTransientDormantStateSlot {

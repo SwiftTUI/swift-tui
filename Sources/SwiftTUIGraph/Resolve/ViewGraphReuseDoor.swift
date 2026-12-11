@@ -114,7 +114,7 @@ extension ViewGraph {
     case .changed:
       #if DEBUG
         if let node = nodeIfExists(for: inputs.identity) {
-          debugBodyChanges.note(.dynamicProperty, owner: node.ownerLifetimeID)
+          debugBodyChanges.note(.dynamicProperty, owner: node.viewNodeID)
         }
       #endif
       ReuseDenialTrace.record(.dynamicPropertyChanged)
@@ -122,7 +122,7 @@ extension ViewGraph {
     case .uncertified:
       #if DEBUG
         if let node = nodeIfExists(for: inputs.identity) {
-          debugBodyChanges.note(.dynamicProperty, owner: node.ownerLifetimeID)
+          debugBodyChanges.note(.dynamicProperty, owner: node.viewNodeID)
         }
       #endif
       ReuseDenialTrace.record(.dynamicPropertyUncertified)

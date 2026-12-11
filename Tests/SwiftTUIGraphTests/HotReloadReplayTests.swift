@@ -210,7 +210,7 @@ struct HotReloadReplayTests {
     try graph.installHotReloadReplay(snapshot, at: destination, owners: [schema([10])])
     let new = graph.prepareDynamicPropertyUpdate(identity: destination.child(.named("Root")))
     #expect(new.stateSlot(ordinal: 10, seed: 0) == 42)
-    #expect(new.ownerLifetimeID != old.ownerLifetimeID)
+    #expect(new.viewNodeID != old.viewNodeID)
     new.setStateSlot(ordinal: 10, value: 99)
     #expect(old.stateSlot(ordinal: 10, seed: 0) == 42)
     #expect(graph.finishHotReloadReplay().isEmpty)
@@ -355,7 +355,7 @@ struct HotReloadReplayTests {
     _ = graph.restoreCheckpoint(checkpoint)
     #expect(graph.hotReloadReplay?.restoredCount == 0)
     let second = graph.prepareDynamicPropertyUpdate(identity: absolute(owner))
-    #expect(second.ownerLifetimeID != first.ownerLifetimeID)
+    #expect(second.viewNodeID != first.viewNodeID)
     #expect(second.stateSlot(ordinal: 10, seed: 0) == 41)
     #expect(graph.finishHotReloadReplay().isEmpty)
   }

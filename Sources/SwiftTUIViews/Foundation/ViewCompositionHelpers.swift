@@ -183,7 +183,7 @@ package struct CapturedSubviewPayload: Sendable {
     return Self(
       ScopedContentPayload(resolveElementsWork: { context, _ in
         let occurrence =
-          owner.flatMap { context.viewGraph?.nodeForOwnerLifetimeID($0.ownerLifetime) }?
+          owner.flatMap { context.viewGraph?.nodeForViewNodeID($0.ownerNodeID) }?
           .claimExactIdentityOccurrence(for: identity, at: context.structuralPath) ?? 0
         let routedIdentity =
           occurrence == 0 ? identity : identity.child(.indexed("Copy", index: occurrence))

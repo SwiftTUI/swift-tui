@@ -13,27 +13,27 @@ import Testing
       let graph = ViewGraph()
       let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("DebugBody"))
       let tracker = graph.debugBodyChanges
-      let key = GraphStateSlotKey(owner: node.ownerLifetimeID, ordinal: 1)
-      tracker.beginOwner(node.ownerLifetimeID, initial: true)
+      let key = GraphStateSlotKey(owner: node.viewNodeID, ordinal: 1)
+      tracker.beginOwner(node.viewNodeID, initial: true)
       let first = tracker.makeScope(type: Body.self, kind: .view, node: node)
       first.run {
         #expect(first.record().causes.contains { $0.category == .identity })
         first.stateRead(key)
       }
-      tracker.finishOwner(node.ownerLifetimeID)
-      tracker.note(.state(key), owner: node.ownerLifetimeID)
-      tracker.note(.state(key), owner: node.ownerLifetimeID)
-      tracker.beginOwner(node.ownerLifetimeID, initial: false)
+      tracker.finishOwner(node.viewNodeID)
+      tracker.note(.state(key), owner: node.viewNodeID)
+      tracker.note(.state(key), owner: node.viewNodeID)
+      tracker.beginOwner(node.viewNodeID, initial: false)
       let next = tracker.makeScope(type: Body.self, kind: .view, node: node)
       next.run {
         let record = next.record()
         #expect(record.causes == [.init(.state, precision: .exact)])
         #expect(next.record() == record)
-        tracker.note(.observation, owner: node.ownerLifetimeID)
+        tracker.note(.observation, owner: node.viewNodeID)
         #expect(next.record() == record, "entry evidence is immutable")
       }
-      tracker.finishOwner(node.ownerLifetimeID)
-      #expect(tracker.storage.pending[node.ownerLifetimeID]?.reasons.count == 1)
+      tracker.finishOwner(node.viewNodeID)
+      #expect(tracker.storage.pending[node.viewNodeID]?.reasons.count == 1)
     }
 
     @Test("collapsed occurrences and graphs never share diagnostic history")
@@ -43,7 +43,7 @@ import Testing
       let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("DebugBody"))
       let otherNode = other.prepareDynamicPropertyUpdate(identity: testIdentity("DebugBody"))
       let tracker = graph.debugBodyChanges
-      tracker.beginOwner(node.ownerLifetimeID, initial: true)
+      tracker.beginOwner(node.viewNodeID, initial: true)
       let first = tracker.makeScope(type: Body.self, kind: .view, node: node)
       let second = tracker.makeScope(type: Body.self, kind: .modifier, node: node)
       first.run {
@@ -53,7 +53,7 @@ import Testing
       }
       #expect(BodyChangeScope.current == nil)
       #expect(first.key != second.key)
-      other.debugBodyChanges.beginOwner(otherNode.ownerLifetimeID, initial: true)
+      other.debugBodyChanges.beginOwner(otherNode.viewNodeID, initial: true)
       let foreign = other.debugBodyChanges.makeScope(type: Body.self, kind: .view, node: otherNode)
       #expect(first.graph != foreign.graph)
     }
@@ -62,16 +62,16 @@ import Testing
     func checkpointRollback() {
       let graph = ViewGraph()
       let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("DebugBody"))
-      graph.debugBodyChanges.note(.observation, owner: node.ownerLifetimeID)
+      graph.debugBodyChanges.note(.observation, owner: node.viewNodeID)
       let checkpoint = graph.makeCheckpoint()
-      graph.debugBodyChanges.beginOwner(node.ownerLifetimeID, initial: false)
+      graph.debugBodyChanges.beginOwner(node.viewNodeID, initial: false)
       let aborted = graph.debugBodyChanges.makeScope(type: Body.self, kind: .view, node: node)
       aborted.run { _ = aborted.record() }
-      graph.debugBodyChanges.finishOwner(node.ownerLifetimeID)
+      graph.debugBodyChanges.finishOwner(node.viewNodeID)
       #expect(graph.debugBodyChanges.storage.pending.isEmpty)
       graph.restoreCheckpoint(checkpoint)
       #expect(graph.debugBodyChanges.storage.histories.isEmpty)
-      graph.debugBodyChanges.beginOwner(node.ownerLifetimeID, initial: false)
+      graph.debugBodyChanges.beginOwner(node.viewNodeID, initial: false)
       let retry = graph.debugBodyChanges.makeScope(type: Body.self, kind: .view, node: node)
       #expect(retry.attempt > aborted.attempt)
       #expect(retry.record().causes.contains { $0.category == .observation })
@@ -82,14 +82,14 @@ import Testing
       let graph = ViewGraph()
       let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("DebugBody"))
       let tracker = graph.debugBodyChanges
-      tracker.beginOwner(node.ownerLifetimeID, initial: false)
+      tracker.beginOwner(node.viewNodeID, initial: false)
       let scope = tracker.makeScope(type: Body.self, kind: .view, node: node)
       scope.run {
-        scope.stateRead(.init(owner: node.ownerLifetimeID, ordinal: 1))
+        scope.stateRead(.init(owner: node.viewNodeID, ordinal: 1))
         #expect(scope.record().causes.contains { $0.category == .provenanceUnavailable })
       }
       #expect(tracker.storage.histories[scope.key]?.complete == false)
-      tracker.remove(node.ownerLifetimeID)
+      tracker.remove(node.viewNodeID)
       #expect(tracker.storage.histories.isEmpty)
       #expect(tracker.storage.entries.isEmpty)
     }
@@ -102,15 +102,14 @@ import Testing
       let identity = testIdentity("DebugRecycled")
       let old = graph.prepareDynamicPropertyUpdate(identity: identity)
       let tracker = graph.debugBodyChanges
-      tracker.beginOwner(old.ownerLifetimeID, initial: true)
+      tracker.beginOwner(old.viewNodeID, initial: true)
       let scope = tracker.makeScope(type: Body.self, kind: .view, node: old)
       scope.run { _ = scope.record() }
-      tracker.note(.observation, owner: old.ownerLifetimeID)
+      tracker.note(.observation, owner: old.viewNodeID)
       graph.restoreCheckpoint(checkpoint)
       let new = graph.prepareDynamicPropertyUpdate(identity: identity)
       #expect(new.viewNodeID != old.viewNodeID)
-      #expect(new.ownerLifetimeID != old.ownerLifetimeID)
-      tracker.beginOwner(new.ownerLifetimeID, initial: true)
+      tracker.beginOwner(new.viewNodeID, initial: true)
       let replacement = tracker.makeScope(type: Body.self, kind: .view, node: new)
       #expect(replacement.prior == nil)
       #expect(!replacement.record().causes.contains { $0.category == .observation })
@@ -122,31 +121,31 @@ import Testing
       let graph = ViewGraph()
       let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("DebugChurn"))
       let tracker = graph.debugBodyChanges
-      tracker.beginOwner(node.ownerLifetimeID, initial: false)
+      tracker.beginOwner(node.viewNodeID, initial: false)
       for _ in 0..<(BodyChangeTracker.maximumBodies + 10) {
         let scope = tracker.makeScope(type: Body.self, kind: .view, node: node)
         scope.run { _ = scope.record() }
         #expect(tracker.storage.histories.count <= BodyChangeTracker.maximumBodies)
       }
       #expect(tracker.storage.overflow)
-      tracker.remove(node.ownerLifetimeID)
+      tracker.remove(node.viewNodeID)
       #expect(tracker.storage.histories.isEmpty)
       for ordinal in 0..<64 {
         tracker.note(
-          .state(.init(owner: node.ownerLifetimeID, ordinal: ordinal)), owner: node.ownerLifetimeID)
+          .state(.init(owner: node.viewNodeID, ordinal: ordinal)), owner: node.viewNodeID)
       }
-      tracker.beginOwner(node.ownerLifetimeID, initial: false)
-      tracker.note(.observation, owner: node.ownerLifetimeID)
-      tracker.finishOwner(node.ownerLifetimeID)
+      tracker.beginOwner(node.viewNodeID, initial: false)
+      tracker.note(.observation, owner: node.viewNodeID)
+      tracker.finishOwner(node.viewNodeID)
       #expect(
-        tracker.storage.pending[node.ownerLifetimeID]?.omitted == 1,
+        tracker.storage.pending[node.viewNodeID]?.omitted == 1,
         "a dropped late write must survive entry consumption")
     }
 
     @Test("pending evidence stays bounded and reports omitted causes")
     func boundedCauses() {
       let tracker = BodyChangeTracker()
-      let owner = NodeOwnerLifetimeID(rawValue: 1)
+      let owner = ViewNodeID(rawValue: 1)
       for ordinal in 0..<100 {
         tracker.note(.state(.init(owner: owner, ordinal: ordinal)), owner: owner)
       }
@@ -161,7 +160,7 @@ import Testing
       let graph = ViewGraph()
       let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("DebugLabel"))
       let tracker = graph.debugBodyChanges
-      let owner = node.ownerLifetimeID
+      let owner = node.viewNodeID
 
       tracker.beginOwner(owner, initial: true)
       _ = tracker.makeScope(type: Int.self, kind: .view, node: node)
@@ -195,7 +194,7 @@ import Testing
       let graph = ViewGraph()
       let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("Debug\nLabel"))
       let tracker = graph.debugBodyChanges
-      let owner = node.ownerLifetimeID
+      let owner = node.viewNodeID
       let types: [Any.Type] = [
         Int.self, Int8.self, Int16.self, Int32.self, Int64.self, UInt.self, UInt8.self,
         UInt16.self, UInt32.self, UInt64.self, Float.self, Double.self, Bool.self, String.self,

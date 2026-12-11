@@ -32,7 +32,6 @@ extension ViewNode {
     }
 
     package var viewNodeID: ViewNodeID
-    package var ownerLifetimeID: NodeOwnerLifetimeID
     package var invalidatorInstalled: Bool
     package var ownerGraphInstalled: Bool
     package var parentIdentity: Identity?

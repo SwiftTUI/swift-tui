@@ -129,12 +129,9 @@ package final class ObservationBridge: Equatable {
       pass: pass
     )
     let currency = ObservationReadCurrency()
-    let owner = ViewNodeContext.current?.ownerLifetimeID
     let certificate = MemoObservationCertificate { [weak self] in
       guard currency.isCurrent, let self else { return false }
-      if let owner,
-        self.viewGraph?.nodeForOwnerLifetimeID(owner)?.viewNodeID != record.viewNodeID
-      {
+      if let owner = record.viewNodeID, self.viewGraph?.nodeForViewNodeID(owner) == nil {
         return false
       }
       return self.mailbox.withLock { mailbox in
@@ -144,9 +141,7 @@ package final class ObservationBridge: Equatable {
     #if DEBUG
       certificate.observedChangeWhileRegistered = { [weak self] in
         guard !currency.isCurrent, let self else { return false }
-        if let owner,
-          self.viewGraph?.nodeForOwnerLifetimeID(owner)?.viewNodeID != record.viewNodeID
-        {
+        if let owner = record.viewNodeID, self.viewGraph?.nodeForViewNodeID(owner) == nil {
           return false
         }
         return self.mailbox.withLock { mailbox in

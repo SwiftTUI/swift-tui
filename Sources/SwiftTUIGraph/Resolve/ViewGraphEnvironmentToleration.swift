@@ -72,7 +72,7 @@ extension ViewGraph {
           if let reader = nodesByNodeID[id],
             reader === node || reader.isDescendantBridgingIslandSeams(of: node)
           {
-            debugBodyChanges.note(.environment(key), owner: reader.ownerLifetimeID)
+            debugBodyChanges.note(.environment(key), owner: reader.viewNodeID)
           }
         }
       }

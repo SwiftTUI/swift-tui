@@ -1,9 +1,9 @@
 @MainActor
 package final class ViewNode {
+  /// The node's ID, constant for the life of the node. The graph issues it once
+  /// (`ViewNodeID`), so it also names the node as an owner of state after the
+  /// frame that created it.
   package let viewNodeID: ViewNodeID
-  /// Immutable authored-owner lifetime. Fresh graph allocations receive a
-  /// new token even when checkpoint rollback reuses `viewNodeID`.
-  package let ownerLifetimeID: NodeOwnerLifetimeID
   package let identity: Identity
   package weak var invalidator: (any Invalidating)? {
     didSet { recordCheckpointMutation() }
@@ -345,13 +345,13 @@ package final class ViewNode {
   /// delta-checkpoint machinery (and the F29 checkpoint store) relies on.
   private var checkpointMutationGeneration: UInt64 = 0
 
+  /// Nodes inserted into a `ViewGraph` must use an ID that the graph issued.
+  /// `ViewGraph.mintFreshNode` supplies it.
   package init(
     viewNodeID: ViewNodeID,
-    identity: Identity,
-    ownerLifetimeID: NodeOwnerLifetimeID
+    identity: Identity
   ) {
     self.viewNodeID = viewNodeID
-    self.ownerLifetimeID = ownerLifetimeID
     self.identity = identity
     committed = ResolvedNode(
       identity: identity,
@@ -368,19 +368,6 @@ package final class ViewNode {
     // evaluationDepth default to 0 and hasCommittedPresence/
     // suppressesStructuralLifecycle to false via EvaluationState()'s defaults.
     evaluator = nil
-  }
-
-  /// Standalone-node fixture initializer. Nodes inserted into a `ViewGraph`
-  /// must use the graph-issued owner lifetime that `mintFreshNode` supplies.
-  package convenience init(
-    viewNodeID: ViewNodeID,
-    identity: Identity
-  ) {
-    self.init(
-      viewNodeID: viewNodeID,
-      identity: identity,
-      ownerLifetimeID: NodeOwnerLifetimeID(rawValue: viewNodeID.rawValue)
-    )
   }
 
   /// Bumps the checkpoint-mutation generation. Recording is structural: the
@@ -421,13 +408,13 @@ package final class ViewNode {
   /// Callback-facing handle for this node while it belongs to a graph.
   package var stateOwnerHandle: StateOwnerHandle? {
     guard let ownerGraph,
-      ownerGraph.nodeForOwnerLifetimeID(ownerLifetimeID) === self
+      ownerGraph.nodeForViewNodeID(viewNodeID) === self
     else {
       return nil
     }
     return StateOwnerHandle(
       graphScope: ownerGraph.stateGraphScopeID,
-      ownerLifetime: ownerLifetimeID
+      ownerNodeID: viewNodeID
     )
   }
 
@@ -604,7 +591,7 @@ package final class ViewNode {
     _ identifier: StateSlotIdentifier,
     seed: @autoclosure () -> Value
   ) -> Value {
-    let readKey = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
+    let readKey = GraphStateSlotKey(owner: viewNodeID, slot: identifier)
     let value = primedStateSlot(identifier, seed: seed())
     let version = stateSlots[identifier]?.memoReadVersion
     if let reader = ViewNodeContext.current {
@@ -692,7 +679,7 @@ package final class ViewNode {
     let claim = StateSlotClaimRecord(
       claimant: claimant,
       wrapperDescription: wrapperDescription,
-      evaluatingNode: evaluatingNode.ownerLifetimeID,
+      evaluatingNode: evaluatingNode.viewNodeID,
       evaluatingNodeWindow: evaluatingNode.stateSlotClaimWindow,
       ownerWindow: isEvaluating ? stateSlotClaimWindow : nil
     )
@@ -824,7 +811,7 @@ package final class ViewNode {
     let didChange = slot.set(value)
     stateSlots[identifier] = slot
     if didChange {
-      let key = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
+      let key = GraphStateSlotKey(owner: viewNodeID, slot: identifier)
       ownerGraph?.scheduleEvaluationForStateChange(key)
       let invalidationIdentities = stateChangeInvalidationIdentities(
         for: key,
@@ -870,7 +857,7 @@ package final class ViewNode {
     stateSlots[identifier] = slot
     if didChange {
       ownerGraph?.recordStateMutation(
-        GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
+        GraphStateSlotKey(owner: viewNodeID, slot: identifier)
       )
     }
     return didChange
@@ -989,7 +976,7 @@ package final class ViewNode {
   package func resetStateSlotsSparingReadThisFrame() {
     let readSlotsOwnedBySelf = Set(
       dependencyTracker.currentDependencies.stateSlotReads.lazy
-        .filter { $0.owner == self.ownerLifetimeID }
+        .filter { $0.owner == self.viewNodeID }
         .map(\.slot)
     )
     guard !readSlotsOwnedBySelf.isEmpty else {
@@ -1112,7 +1099,7 @@ package final class ViewNode {
     _ identifier: StateSlotIdentifier,
     registrationScope: Identity?
   ) {
-    let key = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
+    let key = GraphStateSlotKey(owner: viewNodeID, slot: identifier)
     var invalidationIdentities =
       ownerGraph?.stateDependentIdentities(for: key) ?? []
     if let registrationScope {
@@ -1586,7 +1573,7 @@ package final class ViewNode {
   /// compute — so a focus reader must never be memo-reused on view-value +
   /// snapshot equality alone.
   ///
-  /// State certificates name owner lifetimes and immutable scalar replacement
+  /// State certificates name owner nodes and immutable scalar replacement
   /// tokens. Observation certificates require live, unfired registrations,
   /// including fires that have not yet reached the graph's dirty queue.
   package func hasNoMemoUncoveredDependencies(
@@ -1607,14 +1594,14 @@ package final class ViewNode {
         if dependencies.observationCertificates.contains(where: {
           $0.observedChangeWhileRegistered?() == true
         }) {
-          ownerGraph?.debugBodyChanges.note(.observation, owner: ownerLifetimeID)
+          ownerGraph?.debugBodyChanges.note(.observation, owner: viewNodeID)
         }
       #endif
       return false
     }
     for key in dependencies.stateSlotReads {
       guard let version = dependencies.stateReadCertificates[key]?.version,
-        let owner = ownerGraph?.nodeForOwnerLifetimeID(key.owner),
+        let owner = ownerGraph?.nodeForViewNodeID(key.owner),
         owner.stateSlotStorage(key.slot)?.memoReadVersion === version
       else { return false }
     }
@@ -2460,9 +2447,6 @@ package final class ViewNode {
 extension ViewNode {
   package struct Checkpoint {
     package var viewNodeID: ViewNodeID
-    /// Immutable owner currency paired with `viewNodeID`. Generation equality
-    /// is meaningful only after this token also matches.
-    package var ownerLifetimeID: NodeOwnerLifetimeID
     // The four upward references mirror the live properties' `weak` storage.
     // This matters once images persist in the F29 ``NodeCheckpointImageStore``:
     // a strong `ownerGraph`/`invalidator` here would form a permanent retain
@@ -2529,8 +2513,8 @@ extension ViewNode {
       self.checkpoint = checkpoint
     }
 
-    package var ownerLifetimeID: NodeOwnerLifetimeID {
-      checkpoint.ownerLifetimeID
+    package var viewNodeID: ViewNodeID {
+      checkpoint.viewNodeID
     }
 
     /// The node's checkpoint-mutation generation when the image was captured.
@@ -2546,7 +2530,6 @@ extension ViewNode {
   package func makeCheckpoint() -> Checkpoint {
     Checkpoint(
       viewNodeID: viewNodeID,
-      ownerLifetimeID: ownerLifetimeID,
       invalidator: invalidator,
       ownerGraph: ownerGraph,
       parent: parent,
@@ -2572,9 +2555,8 @@ extension ViewNode {
 
   package func restoreCheckpoint(_ checkpoint: Checkpoint) {
     precondition(
-      checkpoint.viewNodeID == viewNodeID && checkpoint.ownerLifetimeID == ownerLifetimeID,
-      "Cannot restore checkpoint for \(checkpoint.viewNodeID)/\(checkpoint.ownerLifetimeID) "
-        + "onto \(viewNodeID)/\(ownerLifetimeID)."
+      checkpoint.viewNodeID == viewNodeID,
+      "Cannot restore checkpoint for \(checkpoint.viewNodeID) onto \(viewNodeID)."
     )
     invalidator = checkpoint.invalidator
     ownerGraph = checkpoint.ownerGraph
@@ -2602,7 +2584,6 @@ extension ViewNode {
   package func debugTotalStateSnapshot() -> DebugTotalStateSnapshot {
     DebugTotalStateSnapshot(
       viewNodeID: viewNodeID,
-      ownerLifetimeID: ownerLifetimeID,
       invalidatorInstalled: invalidator != nil,
       ownerGraphInstalled: ownerGraph != nil,
       parentIdentity: parent?.identity,
@@ -2675,7 +2656,7 @@ package struct StateSlotClaimRecord: Sendable, Equatable {
   package var wrapperDescription: String
   /// The node whose evaluation made the claim, and that node's evaluation
   /// window at the time.
-  package var evaluatingNode: NodeOwnerLifetimeID
+  package var evaluatingNode: ViewNodeID
   package var evaluatingNodeWindow: UInt64
   /// The owning node's evaluation window, when the claim was made while the
   /// owner's own body evaluation was under way; `nil` when the owner was
@@ -2686,7 +2667,7 @@ package struct StateSlotClaimRecord: Sendable, Equatable {
   package init(
     claimant: ObjectIdentifier,
     wrapperDescription: String,
-    evaluatingNode: NodeOwnerLifetimeID,
+    evaluatingNode: ViewNodeID,
     evaluatingNodeWindow: UInt64,
     ownerWindow: UInt64?
   ) {

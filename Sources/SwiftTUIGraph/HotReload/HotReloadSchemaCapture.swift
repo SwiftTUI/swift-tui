@@ -3,10 +3,10 @@
 package final class HotReloadSchemaCapture {
   package init() {}
   package static var current: HotReloadSchemaCapture?
-  private var slots: [NodeOwnerLifetimeID: [StateSlotIdentifier: String]] = [:]
+  private var slots: [ViewNodeID: [StateSlotIdentifier: String]] = [:]
 
   package func record<Value>(_ node: ViewNode, slot: StateSlotIdentifier, type: Value.Type) {
-    slots[node.ownerLifetimeID, default: [:]][slot] = String(reflecting: type)
+    slots[node.viewNodeID, default: [:]][slot] = String(reflecting: type)
   }
 
   package func collect<Result>(_ body: () throws -> Result) rethrows -> Result {
@@ -20,7 +20,7 @@ package final class HotReloadSchemaCapture {
     graph.nodesByNodeID.values.compactMap { node in
       guard let identity = HotReloadReplay.relative(node.identity, to: root)
       else { return nil }
-      var declarations = slots[node.ownerLifetimeID] ?? [:]
+      var declarations = slots[node.viewNodeID] ?? [:]
       for (identifier, slot) in node.stateSlots where slot.dormantPolicy.survivesDormancy {
         declarations[identifier] = slot.storedTypeDescription
       }

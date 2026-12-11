@@ -45,7 +45,7 @@ struct LiveStateOwnerNodeTests {
     let registered = try #require(graph.node(at: childIdentity))
     let handle = try #require(registered.stateOwnerHandle)
 
-    #expect(graph.nodeForOwnerLifetimeID(handle.ownerLifetime) === registered)
+    #expect(graph.nodeForViewNodeID(handle.ownerNodeID) === registered)
     #expect(LiveViewGraphRegistry.node(for: handle) === registered)
   }
 
@@ -62,7 +62,6 @@ struct LiveStateOwnerNodeTests {
     let reminted = try #require(graph.node(at: childIdentity))
     #expect(reminted !== registered)
     #expect(reminted.viewNodeID != registered.viewNodeID)
-    #expect(reminted.ownerLifetimeID != registered.ownerLifetimeID)
     #expect(LiveViewGraphRegistry.node(for: registeredHandle) == nil)
     #expect(LiveViewGraphRegistry.node(for: reminted.stateOwnerHandle!) === reminted)
   }

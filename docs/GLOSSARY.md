@@ -80,11 +80,17 @@ behind a `Binding`. Each of the five has its own scope.
 | Name | What it names | What it holds |
 | --- | --- | --- |
 | `StateSlotIdentifier` | One slot within the node that owns it. | An ordinal and a `StateSlotPath`. The ordinal of an authored `@State` comes from its source line and column. The path is not empty when a composed dynamic property holds the wrapper. |
-| `GraphStateSlotKey` | One slot in the whole graph. | The `NodeOwnerLifetimeID` of the owner and the `StateSlotIdentifier`. |
-| `StateOwnerHandle` | One owner node of one graph. It names no slot. | The `StateGraphScopeID` of the graph and the `NodeOwnerLifetimeID` of the owner. |
+| `GraphStateSlotKey` | One slot in the whole graph. | The `ViewNodeID` of the owner and the `StateSlotIdentifier`. |
+| `StateOwnerHandle` | One owner node of one graph. It names no slot. | The `StateGraphScopeID` of the graph and the `ViewNodeID` of the owner. |
 | `Binding.bindingSourceID` | The storage behind a binding, on the owner that mounts it now. | For `@State`: the `StateOwnerHandle` and the `StateSlotIdentifier`. |
 | `Binding.bindingDeclarationID` | The authored declaration behind a binding, without the lifetime of its owner. | For `@State`: the `StateGraphScopeID`, the declaring file and the `StateSlotIdentifier`. |
 
+- `ViewNodeID` is the one ID of a node. A graph issues each ID once, also when
+  a checkpoint restore discards the node that had it. So a callback, a cache or
+  a registry can keep the ID after the frame that created the node: the lookup
+  finds that node or no node, and never a later one. Two graphs issue the same
+  values, so a holder that can meet more than one graph keeps the
+  `StateGraphScopeID` too.
 - The dependency set of a node and its state read certificates use
   `GraphStateSlotKey`.
 - An authored callback keeps a `StateOwnerHandle` to find its owner again.

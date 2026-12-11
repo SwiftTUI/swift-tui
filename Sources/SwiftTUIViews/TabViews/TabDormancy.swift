@@ -226,7 +226,7 @@ package func applyDormantTabArchiveCommitRefreshes(
   for refresh in refreshes {
     guard
       refresh.owner.graphScope == viewGraph.stateGraphScopeID,
-      let ownerNode = viewGraph.nodeForOwnerLifetimeID(refresh.owner.ownerLifetime)
+      let ownerNode = viewGraph.nodeForViewNodeID(refresh.owner.ownerNodeID)
     else {
       continue
     }

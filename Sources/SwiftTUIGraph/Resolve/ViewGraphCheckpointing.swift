@@ -27,8 +27,8 @@ enum ViewGraphNodeCheckpointing {
         continue
       }
       precondition(
-        nodeCheckpoint.ownerLifetimeID == node.ownerLifetimeID,
-        "Checkpoint raw node ID is occupied by a different owner lifetime"
+        nodeCheckpoint.viewNodeID == node.viewNodeID,
+        "Checkpoint image belongs to a different node"
       )
       guard
         node.currentCheckpointMutationGeneration
@@ -57,8 +57,8 @@ enum ViewGraphNodeCheckpointing {
         continue
       }
       precondition(
-        nodeCheckpoint.ownerLifetimeID == node.ownerLifetimeID,
-        "Checkpoint raw node ID is occupied by a different owner lifetime"
+        nodeCheckpoint.viewNodeID == node.viewNodeID,
+        "Checkpoint image belongs to a different node"
       )
       node.restoreCheckpoint(nodeCheckpoint.checkpoint)
     }

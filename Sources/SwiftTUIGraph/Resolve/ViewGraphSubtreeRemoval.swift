@@ -138,8 +138,7 @@ extension ViewGraph {
     walk: SubtreeRemovalWalk? = nil
   ) {
     guard let current = nodesByNodeID[node.viewNodeID],
-      current === node,
-      nodesByOwnerLifetimeID[node.ownerLifetimeID] === node
+      current === node
     else {
       return
     }
@@ -662,14 +661,9 @@ extension ViewGraph {
     identityByNodeID.removeValue(forKey: node.viewNodeID)
     invalidateAncestry(of: node.viewNodeID)
     nodesByNodeID.removeValue(forKey: node.viewNodeID)
-    // A sanctioned successor may already serve this immutable owner lifetime.
-    // Retiring an older representation must not erase the successor's route.
-    if nodesByOwnerLifetimeID[node.ownerLifetimeID] === node {
-      #if DEBUG
-        debugBodyChanges.remove(node.ownerLifetimeID)
-      #endif
-      nodesByOwnerLifetimeID.removeValue(forKey: node.ownerLifetimeID)
-    }
+    #if DEBUG
+      debugBodyChanges.remove(node.viewNodeID)
+    #endif
     // The effect-owner index mirrors `nodesByNodeID` membership exactly (its
     // only removal is here, beside the node store's). The check at
     // `removeSubtree`'s entry proves that the graph still holds this node.

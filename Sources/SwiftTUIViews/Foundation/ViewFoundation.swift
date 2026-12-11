@@ -390,7 +390,7 @@ func installViewEvaluator<V: View>(
     rebuilding.map {
       ResolveEntityRoute(identity: $0.entityIdentity, structuralPath: $0.structuralPath)
     } ?? ResolveEntityRouteStorage.current?.scopeOnly
-  let capturedOwnerLifetimeID = graphNode.ownerLifetimeID
+  let capturedOwnerNodeID = graphNode.viewNodeID
   graphNode.setEvaluator {
     withResolveEntityRoute(capturedEntityRoute) {
       let replay = {
@@ -404,7 +404,7 @@ func installViewEvaluator<V: View>(
           // Flattening can index the authored identity onto its absorber.
           // Observation belongs to the exact owner whose evaluator is firing.
           guard
-            let owner = currentContext.viewGraph?.nodeForOwnerLifetimeID(capturedOwnerLifetimeID)
+            let owner = currentContext.viewGraph?.nodeForViewNodeID(capturedOwnerNodeID)
           else {
             return
           }
@@ -431,7 +431,7 @@ func installViewEvaluator<V: View>(
           // empty/group consumption. Request that owner after this frontier
           // unwinds; the frame head expands registration publication with it.
           currentContext.viewGraph?.requestDeclaredChildRecomposition(
-            owner: boundary.ownerLifetimeID
+            owner: boundary.ownerNodeID
           )
         }
       }

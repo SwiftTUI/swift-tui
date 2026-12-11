@@ -300,8 +300,8 @@ struct ImperativeStateGraphResolutionTests {
     withImperativeStateOwnerScope(retiredLeafSnapshot) { probe.flagWriter()(true) }
 
     #expect(replacement.stateSlotStorage(ordinal: Self.flagOrdinal) == nil)
-    #expect(graph.nodeForOwnerLifetimeID(owner.ownerLifetimeID) == nil)
-    #expect(graph.nodeForOwnerLifetimeID(leaf.ownerLifetimeID) == nil)
+    #expect(graph.nodeForViewNodeID(owner.viewNodeID) == nil)
+    #expect(graph.nodeForViewNodeID(leaf.viewNodeID) == nil)
   }
 
   @Test("a remembered binding never crosses into a node that follows a restore")

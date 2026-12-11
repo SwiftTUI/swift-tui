@@ -190,7 +190,7 @@ import Testing
       #expect(!invalidated.contains(ownerIdentity))
       #expect(
         graph.debugTotalStateSnapshot().stateMutationKeys.contains {
-          $0.owner == owner.ownerLifetimeID
+          $0.owner == owner.viewNodeID
         },
         "the scoped runtime write must remain checkpoint-overlay currency"
       )
@@ -239,7 +239,7 @@ import Testing
         "an equal runtime apply must not leave a genuine value reader graph-dirty"
       )
       #expect(
-        state.stateMutationKeys.contains { $0.owner == owner.ownerLifetimeID },
+        state.stateMutationKeys.contains { $0.owner == owner.viewNodeID },
         "pending-bookkeeping mutation must remain checkpoint-overlay currency"
       )
     }

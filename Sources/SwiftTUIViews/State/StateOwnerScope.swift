@@ -36,8 +36,8 @@ package struct StateOwnerScope {
   // The graph owns live nodes and stateOwnerHandle rejects retired owners.
   weak var viewNode: SwiftTUICore.ViewNode?
   var ownerNodeID: SwiftTUICore.ViewNodeID?
-  /// Stable graph + authored-owner lifetime address for stateful property
-  /// wrappers. It never follows authored identity into a new entity lifetime.
+  /// Stable graph + owner-node address for stateful property wrappers. It
+  /// never follows authored identity into a new entity lifetime.
   var stateOwnerHandle: StateOwnerHandle?
   var stateGraphScope: StateGraphScopeID?
   var defaultFocusOrdinalTracker: DefaultFocusOrdinalTracker = .init()
@@ -179,14 +179,14 @@ package func declarationStorageOwnerHandle(
 
 /// The node evaluating the container, when it is not the owner the scope
 /// names. The common case is that the scope names the evaluating node, so
-/// the lifetimes are compared before the node is asked for its handle, which
+/// the node IDs are compared before the node is asked for its handle, which
 /// costs a graph lookup.
 @MainActor
 private func hostedDeclaringNode(
   for context: StateOwnerScope
 ) -> (node: SwiftTUICore.ViewNode, handle: StateOwnerHandle)? {
   guard let node = context.viewNode ?? ViewNodeContext.current,
-    node.ownerLifetimeID != context.stateOwnerHandle?.ownerLifetime,
+    node.viewNodeID != context.stateOwnerHandle?.ownerNodeID,
     let handle = node.stateOwnerHandle
   else {
     return nil
@@ -217,7 +217,7 @@ package func liveAuthoringOwnerNode(
     guard stateOwnerHandle.graphScope == StateGraphScopeID(currentGraph) else {
       return nil
     }
-    return currentGraph.nodeForOwnerLifetimeID(stateOwnerHandle.ownerLifetime)
+    return currentGraph.nodeForViewNodeID(stateOwnerHandle.ownerNodeID)
   }
   return LiveViewGraphRegistry.node(for: stateOwnerHandle)
 }
@@ -384,7 +384,7 @@ package func withStateOwnerScope<Result>(
 /// callback should mutate through when it fires outside a resolve pass.
 ///
 /// The snapshot does not retain the `ViewNode`; callbacks recover graph-backed
-/// state only through the captured owner-lifetime handle. Authored identity is
+/// state only through the captured owner handle. Authored identity is
 /// retained for invalidation/registration metadata, never as successor proof.
 package struct ImperativeStateOwnerScopeSnapshot: Sendable {
   package let viewIdentity: Identity

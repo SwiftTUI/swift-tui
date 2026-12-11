@@ -1,21 +1,20 @@
-/// The address of one state slot in the whole graph: the lifetime of the node
-/// that owns the slot, and the slot's identifier within that node.
+/// The address of one state slot in the whole graph: the ID of the node that
+/// owns the slot, and the slot's identifier within that node.
 ///
 /// `StateSlotIdentifier` is the smaller key: it names a slot only within its
 /// owning node. `StateOwnerHandle` names an owner and no slot.
 package struct GraphStateSlotKey: Hashable, Sendable {
-  /// The immutable lifetime of the node that owns the slot. The graph issues
-  /// it once and a checkpoint restore does not take it back, so a key that
-  /// outlives its owner never addresses the slot of another node.
-  package var owner: NodeOwnerLifetimeID
+  /// The node that owns the slot. The graph never issues a node ID again, so a
+  /// key that outlives its owner never addresses the slot of another node.
+  package var owner: ViewNodeID
   package var slot: StateSlotIdentifier
 
-  package init(owner: NodeOwnerLifetimeID, slot: StateSlotIdentifier) {
+  package init(owner: ViewNodeID, slot: StateSlotIdentifier) {
     self.owner = owner
     self.slot = slot
   }
 
-  package init(owner: NodeOwnerLifetimeID, ordinal: Int) {
+  package init(owner: ViewNodeID, ordinal: Int) {
     self.init(owner: owner, slot: StateSlotIdentifier(ordinal: ordinal))
   }
 
@@ -49,37 +48,22 @@ package struct StateGraphScopeID: Hashable, Sendable {
   }
 }
 
-/// Graph-local, immutable lifetime identity for one authored state owner.
+/// Sendable route from an authored callback to its exact graph-backed owner:
+/// the graph, and the owner node's ID in that graph.
 ///
-/// The value is meaningful only together with its graph scope. Its allocator
-/// is never checkpointed or rewound.
-package struct NodeOwnerLifetimeID: Hashable, Comparable, Sendable, CustomStringConvertible {
-  package let rawValue: UInt64
-
-  package init(rawValue: UInt64) {
-    self.rawValue = rawValue
-  }
-
-  package static func < (lhs: Self, rhs: Self) -> Bool {
-    lhs.rawValue < rhs.rawValue
-  }
-
-  package var description: String {
-    "owner-lifetime-\(rawValue)"
-  }
-}
-
-/// Sendable route from an authored callback to its exact graph-backed owner.
+/// A callback can run long after the frame that created it. The route then
+/// leads to the same node or to none, because a graph never issues a node ID
+/// again (`ViewNodeID`).
 package struct StateOwnerHandle: Hashable, Sendable {
   package let graphScope: StateGraphScopeID
-  package let ownerLifetime: NodeOwnerLifetimeID
+  package let ownerNodeID: ViewNodeID
 
   package init(
     graphScope: StateGraphScopeID,
-    ownerLifetime: NodeOwnerLifetimeID
+    ownerNodeID: ViewNodeID
   ) {
     self.graphScope = graphScope
-    self.ownerLifetime = ownerLifetime
+    self.ownerNodeID = ownerNodeID
   }
 }
 

@@ -14,10 +14,9 @@ extension ViewGraph {
   /// Node store plus the identity, structural-path, and entity-routing indices
   /// that map between identities, view-node IDs, and the live `ViewNode`s.
   package struct GraphIndex {
+    /// The nodes of this graph state. A node ID that a callback or a cache
+    /// kept finds its node here, or finds nothing.
     package var nodesByNodeID: [ViewNodeID: ViewNode] = [:]
-    /// O(1) authoritative route from a callback's immutable owner lifetime to
-    /// the node currently serving that lifetime in this checkpoint image.
-    package var nodesByOwnerLifetimeID: [NodeOwnerLifetimeID: ViewNode] = [:]
     package var nodeIDByIdentity: [Identity: ViewNodeID] = [:]
     /// Each node's name in the resolved tree. For a node that an entity route
     /// moves during a resolve, this is the identity that the node resolves at,
@@ -102,8 +101,7 @@ extension ViewGraph {
     package var invalidationAncestry: InvalidationAncestry?
     package var dirtyLedger = DirtyLedger()
     package var stateMutationKeys: Set<GraphStateSlotKey> = []
-    package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] =
-      [:]
+    package var stateMutationOwnersByKey: [GraphStateSlotKey: Set<ViewNodeID>] = [:]
   }
 
   /// Lifecycle-evaluation ownership edges: which owner re-evaluates which
@@ -126,7 +124,7 @@ extension ViewGraph {
   /// edges for reader-attributed-only environment keys (authored
   /// `.environment` sites), consumed by the reader-scoped reuse toleration.
   package struct DependencyIndex {
-    package var stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] = [:]
+    package var stateSlotDependents: [GraphStateSlotKey: Set<ViewNodeID>] = [:]
     package var environmentDependents: [ObjectIdentifier: Set<ViewNodeID>] = [:]
     package var observableDependents: [ObjectIdentifier: Set<ViewNodeID>] = [:]
     package var environmentKeyWriters: [ObjectIdentifier: Set<ViewNodeID>] = [:]

@@ -83,9 +83,9 @@ package enum SynthesizedEmptyViewMarker {}
 package enum SynthesizedGroupWrapperMarker {}
 
 /// The live declaration owner that must re-consume a producer's structural output.
-/// A lifetime identifier keeps delayed replay from retaining or targeting a replaced owner.
+/// A node ID keeps delayed replay from retaining or targeting a replaced owner.
 package struct DeclaredChildReplayBoundary: Sendable {
-  package let ownerLifetimeID: NodeOwnerLifetimeID
+  package let ownerNodeID: ViewNodeID
   package let resolvedUnder: Identity
 }
 

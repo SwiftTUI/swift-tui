@@ -542,7 +542,7 @@ struct DefaultRendererFrameHeadCoordinator {
   /// frontier has unwound, then include every additional evaluator in this
   /// draft's registration publication, just as for the initial frontier.
   private func recomposeDeclaredChildren(graphDraft: ViewGraphFrameDraft) {
-    var evaluatedOwners: Set<NodeOwnerLifetimeID> = []
+    var evaluatedOwners: Set<ViewNodeID> = []
     var rounds = 0
     while true {
       let owners = viewGraph.takeDeclaredChildRecompositionRequests()
@@ -553,9 +553,9 @@ struct DefaultRendererFrameHeadCoordinator {
       if requiresRoot, let root = viewGraph.root {
         // A repeated request cannot converge by repeating the same narrow
         // work. Let normal root descent perform every consumption once.
-        viewGraph.scheduleEvaluation(ofOwners: [root.ownerLifetimeID])
+        viewGraph.scheduleEvaluation(ofNodes: [root.viewNodeID])
       } else {
-        viewGraph.scheduleEvaluation(ofOwners: owners)
+        viewGraph.scheduleEvaluation(ofNodes: owners)
       }
       let evaluation = viewGraph.selectiveDirtyEvaluationPlanWithDiagnostics(
         invalidatedIdentities: []

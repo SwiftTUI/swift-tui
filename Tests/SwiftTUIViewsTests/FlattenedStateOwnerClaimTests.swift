@@ -23,7 +23,7 @@ import Testing
 struct FlattenedStateOwnerClaimTests {
   @MainActor
   final class DeferredReadSink {
-    var ownerLifetime: NodeOwnerLifetimeID?
+    var ownerNodeID: ViewNodeID?
     var read: (@MainActor () -> Int)?
     var binding: Binding<Int>?
   }
@@ -36,7 +36,7 @@ struct FlattenedStateOwnerClaimTests {
     let sink: DeferredReadSink
 
     var body: some View {
-      sink.ownerLifetime = ViewNodeContext.current?.ownerLifetimeID
+      sink.ownerNodeID = ViewNodeContext.current?.viewNodeID
       sink.read = { offset }
       sink.binding = $offset
       return Text("static")
@@ -92,8 +92,8 @@ struct FlattenedStateOwnerClaimTests {
       BranchingHost(showsChild: true, sink: sink),
       in: context
     )
-    let ownerLifetime = try #require(sink.ownerLifetime)
-    let authoredNode = try #require(graph.nodeForOwnerLifetimeID(ownerLifetime))
+    let ownerNodeID = try #require(sink.ownerNodeID)
+    let authoredNode = try #require(graph.nodeForViewNodeID(ownerNodeID))
     // Claimed by the update pass, never materialized by the body — the exact
     // state the flattening tiebreak used to misread as "no authored state".
     #expect(authoredNode.stateSlots.isEmpty)
@@ -102,7 +102,7 @@ struct FlattenedStateOwnerClaimTests {
     // The finalize barrier is where an absorbed shadow is reclaimed.
     _ = graph.previewLifecycleEventPlan(
       rootIdentity: resolved.identity, resolved: resolved, placed: nil)
-    #expect(graph.nodeForOwnerLifetimeID(ownerLifetime) === authoredNode)
+    #expect(graph.nodeForViewNodeID(ownerNodeID) === authoredNode)
 
     // The binding the body handed out is bound to that owner (the shape a
     // `ScrollView(position:)` registration retains). It must stay

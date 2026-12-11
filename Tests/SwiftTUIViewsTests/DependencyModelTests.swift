@@ -99,7 +99,7 @@ struct DependencyModelTests {
     let stateRead = try #require(dependencies.stateSlotReads.first)
     #expect(dependencies.stateSlotReads.count == 1)
     let ownerNodeID = try #require(snapshot.nodeIDByIdentity[testIdentity("Root")])
-    #expect(snapshot.nodesByNodeID[ownerNodeID]?.ownerLifetimeID == stateRead.owner)
+    #expect(stateRead.owner == ownerNodeID)
   }
 
   @Test("wrapper dependency manifest matches shipped axes")
