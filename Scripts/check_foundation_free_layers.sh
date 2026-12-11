@@ -38,6 +38,17 @@
 #                       gate's lanes build this way — Scripts/test_all.sh
 #                       `emit_module_trace`), so the audit costs no second
 #                       compile. <dir> is typically `.build/debug`.
+#   --confirm-with-clean-build
+#                       with --trace-dir: when the existing traces report
+#                       Foundation, build the layers into .build/foundation-audit
+#                       and audit that scratch before failing. An incremental
+#                       build does not rewrite a module's trace unless the
+#                       compile job that owns the trace runs again, so the trace
+#                       can be older than the sources: after an `import
+#                       Foundation` is removed, it still names Foundation. The
+#                       repository gate passes this flag. A stale trace can also
+#                       hide a new import; the clean build that CI makes, and
+#                       the source import check, cover that case.
 #   --dump <file>       also write the sorted list of local modules the walk
 #                       visited (used once to prove the two modes equivalent).
 
@@ -55,6 +66,7 @@ layers="SwiftTUIPrimitives SwiftTUIGraph SwiftTUICore SwiftTUIViews SwiftTUIRunt
 scratch=".build/foundation-audit"
 trace_dir=""
 dump_file=""
+confirm_with_clean_build=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -66,6 +78,9 @@ while [ "$#" -gt 0 ]; do
     fi
     trace_dir=$1
     ;;
+  --confirm-with-clean-build)
+    confirm_with_clean_build=1
+    ;;
   --dump)
     shift
     if [ "$#" -eq 0 ] || [ -z "$1" ]; then
@@ -75,42 +90,16 @@ while [ "$#" -gt 0 ]; do
     dump_file=$1
     ;;
   *)
-    >&2 echo "usage: $0 [--trace-dir <dir>] [--dump <file>]"
+    >&2 echo "usage: $0 [--trace-dir <dir> [--confirm-with-clean-build]] [--dump <file>]"
     exit 2
     ;;
   esac
   shift
 done
 
-if [ -n "$trace_dir" ]; then
-  if [ ! -d "$trace_dir" ]; then
-    >&2 echo "[check_foundation_free_layers] no such trace directory: $trace_dir"
-    >&2 echo "Build first with -Xswiftc -emit-loaded-module-trace, or run without --trace-dir."
-    exit 1
-  fi
-  scratch=$trace_dir
-  echo "[check_foundation_free_layers] Auditing existing module traces under $trace_dir..." >&2
-else
-  rm -rf "$scratch"
-  mkdir -p "$scratch"
-
-  # The two leaf targets have independent dependency graphs: SwiftTUIWASI
-  # stands on SwiftTUIRuntime, and SwiftTUIAnimatedImage stands apart. SwiftPM
-  # takes one --target per build; share the scratch directory for their common
-  # layers.
-  for target in SwiftTUIWASI SwiftTUIAnimatedImage; do
-    echo "[check_foundation_free_layers] Building $target with -emit-loaded-module-trace..." >&2
-    if ! swiftly run swift build --build-system native --scratch-path "$scratch" --target "$target" \
-      -Xswiftc -emit-loaded-module-trace >>"$scratch/build.log" 2>&1; then
-      >&2 echo "[check_foundation_free_layers] build failed:"
-      >&2 tail -40 "$scratch/build.log"
-      exit 1
-    fi
-  done
-fi
-
-violations=$(
-  SWIFTTUI_FOUNDATION_AUDIT_DUMP="$dump_file" python3 - "$scratch" $layers <<'PY'
+# Prints one line per violation found in the traces under the directory $1.
+audit_traces() {
+  SWIFTTUI_FOUNDATION_AUDIT_DUMP="$dump_file" python3 - "$1" $layers <<'PY'
 import glob
 import json
 import os
@@ -201,7 +190,50 @@ if dump_path:
 for failure in sorted(failures):
     print(failure)
 PY
-)
+}
+
+# Builds the layers into the scratch directory, with a trace for each module.
+build_clean_traces() {
+  rm -rf "$scratch"
+  mkdir -p "$scratch"
+
+  # The two leaf targets have independent dependency graphs: SwiftTUIWASI
+  # stands on SwiftTUIRuntime, and SwiftTUIAnimatedImage stands apart. SwiftPM
+  # takes one --target per build; share the scratch directory for their common
+  # layers.
+  for target in SwiftTUIWASI SwiftTUIAnimatedImage; do
+    echo "[check_foundation_free_layers] Building $target with -emit-loaded-module-trace..." >&2
+    if ! swiftly run swift build --build-system native --scratch-path "$scratch" --target "$target" \
+      -Xswiftc -emit-loaded-module-trace >>"$scratch/build.log" 2>&1; then
+      >&2 echo "[check_foundation_free_layers] build failed:"
+      >&2 tail -40 "$scratch/build.log"
+      exit 1
+    fi
+  done
+}
+
+if [ -n "$trace_dir" ]; then
+  if [ ! -d "$trace_dir" ]; then
+    >&2 echo "[check_foundation_free_layers] no such trace directory: $trace_dir"
+    >&2 echo "Build first with -Xswiftc -emit-loaded-module-trace, or run without --trace-dir."
+    exit 1
+  fi
+  echo "[check_foundation_free_layers] Auditing existing module traces under $trace_dir..." >&2
+  violations=$(audit_traces "$trace_dir")
+  if [ -n "$violations" ] && [ "$confirm_with_clean_build" -eq 1 ]; then
+    >&2 echo "[check_foundation_free_layers] The existing traces report Foundation:"
+    >&2 printf '  %s\n' "$violations"
+    >&2 echo "[check_foundation_free_layers] An incremental build can leave a trace older than its sources. Confirming with a clean build..."
+    build_clean_traces
+    violations=$(audit_traces "$scratch")
+    if [ -z "$violations" ]; then
+      >&2 echo "[check_foundation_free_layers] The existing traces were stale: a clean build of the layers loads no Foundation."
+    fi
+  fi
+else
+  build_clean_traces
+  violations=$(audit_traces "$scratch")
+fi
 
 if [ -n "$violations" ]; then
   >&2 echo "Foundation reached a Foundation-free layer through its transitive"

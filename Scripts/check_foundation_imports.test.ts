@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,6 +67,67 @@ test("the module audit rejects Foundation in a dependency of either new target",
       expect(result.stderr.toString()).toContain("Codec: imports Foundation");
       trace(layer, [swift]);
     }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the module audit confirms a violation in existing traces with a clean build", () => {
+  // The script works in the repository that holds it, so run a copy in a
+  // scratch repository, with a stand-in for the build that writes the traces
+  // a clean build would.
+  const root = mkdtempSync(join(tmpdir(), "foundation-stale-traces-"));
+  const audit = join(root, "Scripts/check_foundation_free_layers.sh");
+  const existing = join(root, "existing");
+  const marker = join(root, "clean-build-ran");
+  const layers = [...auditedLayers, ...auditedWASITargets];
+  const swift = "/sdk/Swift.swiftmodule/arm64.swiftinterface";
+  const foundation = "/sdk/Foundation.swiftmodule/arm64.swiftinterface";
+  function trace(module: string, imports: string[]) {
+    const dir = join(existing, module + ".build");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, module + ".trace.json"), JSON.stringify({ swiftmodules: imports }));
+  }
+  try {
+    mkdirSync(join(root, "Scripts"), { recursive: true });
+    mkdirSync(join(root, "bin"));
+    copyFileSync(new URL("check_foundation_free_layers.sh", import.meta.url), audit);
+    writeFileSync(join(root, "bin/swiftly"), `#!/bin/sh
+scratch=""
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "--scratch-path" ]; then scratch=$2; fi
+  shift
+done
+: > "${marker}"
+for module in ${layers.join(" ")}; do
+  mkdir -p "$scratch/$module.build"
+  printf '{"swiftmodules": ["%s"]}' "$CLEAN_BUILD_IMPORT" > "$scratch/$module.build/$module.trace.json"
+done
+`);
+    chmodSync(join(root, "bin/swiftly"), 0o755);
+    const check = (flags: string[], cleanBuildImport: string) => Bun.spawnSync(
+      ["sh", audit, "--trace-dir", existing, ...flags],
+      { env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`,
+        CLEAN_BUILD_IMPORT: cleanBuildImport } });
+
+    for (const layer of layers) trace(layer, [swift]);
+    expect(check(["--confirm-with-clean-build"], foundation).exitCode).toBe(0);
+    expect(existsSync(marker)).toBe(false);
+
+    // A trace that an incremental build left behind: it still names Foundation.
+    trace("SwiftTUIWASI", [swift, foundation]);
+    const unconfirmed = check([], swift);
+    expect(unconfirmed.exitCode).toBe(1);
+    expect(existsSync(marker)).toBe(false);
+
+    const stale = check(["--confirm-with-clean-build"], swift);
+    expect(stale.exitCode).toBe(0);
+    expect(existsSync(marker)).toBe(true);
+    expect(stale.stderr.toString()).toContain("The existing traces were stale");
+
+    const real = check(["--confirm-with-clean-build"], foundation);
+    expect(real.exitCode).toBe(1);
+    expect(real.stderr.toString()).toContain("SwiftTUIWASI: imports Foundation");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

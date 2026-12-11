@@ -927,11 +927,14 @@ if lane_needs_swift && [ "$root_test_bundle_built" = 0 ]; then
 fi
 
 if lane_runs_core; then
+  # An incremental build can leave a module's trace older than its sources, so
+  # a violation in the existing traces is confirmed with a clean build of the
+  # audited layers before the step fails (see the script's header).
   run_step \
     "Check Foundation-free layers (transitive)" \
     "$repo_root" \
-    "Scripts/check_foundation_free_layers.sh --trace-dir .build/debug" \
-    Scripts/check_foundation_free_layers.sh --trace-dir .build/debug
+    "Scripts/check_foundation_free_layers.sh --trace-dir .build/debug --confirm-with-clean-build" \
+    Scripts/check_foundation_free_layers.sh --trace-dir .build/debug --confirm-with-clean-build
 
   run_step \
     "Check the value-type authoring invariant (negative compile)" \
