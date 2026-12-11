@@ -256,3 +256,4 @@ dormantSnapshot	archivedSlot	member	internal	all	G3
 ScrollPositionRegistrationSnapshot	ScrollPositionRegistration	type	internal	all	G3
 WorkerCustomLayoutSnapshot	ClosureWorkerCustomLayoutProxy	type	internal	all	G3
 FocusStateSnapshot	FocusStateRecord	type	internal	all	G3
+ReconciledLayoutStage.layout	ReconciledLayoutStage.laidOut	case	internal	manual	F1

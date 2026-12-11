@@ -201,7 +201,7 @@ package final class ViewGraphFrameDraft {
       runtimeRegistrationPublication = .all
     }
     // In-place registration refreshes (a reused toolbar strip re-capturing its
-    // item actions in the late-preference stage) mutate node records outside
+    // item actions in the layout stage) mutate node records outside
     // any dirty plan; their refreshed records reach the live registry only
     // through this publication. Merge them in — on a plan-less frame this
     // escalates `.unchanged` to a narrow `.subtrees` publication, keeping the

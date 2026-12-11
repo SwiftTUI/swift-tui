@@ -7,7 +7,12 @@
 /// `DefaultRenderer` is the public one-shot entry point for turning a `View`
 /// into a committed-frame `RenderSnapshot` for previews, snapshot tests,
 /// diagnostics, or custom presentation.
-public struct DefaultRenderer {
+///
+/// A renderer keeps its view graph, its caches and its last committed frame
+/// between calls. Every holder of one renderer draws into that one graph.
+/// Create another renderer for a view tree that must not share them.
+@MainActor
+public final class DefaultRenderer {
   private static let latePreferenceReconciliationPolicy =
     LatePreferenceReconciliationPolicy.toolbarHostRuntimeBound
 
@@ -26,12 +31,10 @@ public struct DefaultRenderer {
   private let debugObservationBridgeTracker: DebugObservationBridgeTracker
   private let animationController: AnimationController
   private let renderGenerationSequencer: RenderGenerationSequencer
-  private let elidedFrameCounter: ElidedFrameCounter
   private let elidedFrameTimingRecorder: ElidedFrameTimingRecorder
   private let frameCommitSequence: FrameCommitSequence
   // Run of consecutive completed frames dropped visual-only; feeds the
-  // forward-progress guard in `CompletedFramePolicy.decide`. A reference box
-  // (the renderer is a struct copied into closures) shared by every copy.
+  // forward-progress guard in `CompletedFramePolicy.decide`.
   // Visibility note: internal (not `private`) so
   // `DefaultRenderer+CompletedFrameCandidates.swift` can maintain it at the
   // drop decision.
@@ -52,7 +55,6 @@ public struct DefaultRenderer {
       latePreferenceReconciliationPolicy: Self.latePreferenceReconciliationPolicy
     )
   }
-  @MainActor
   private var frameHeadCoordinator: DefaultRendererFrameHeadCoordinator {
     let observationBridgeTracker = debugObservationBridgeTracker
     return .init(
@@ -76,8 +78,7 @@ public struct DefaultRenderer {
   }
 
   /// Creates a renderer with default pipeline components.
-  @MainActor
-  public init() {
+  public convenience init() {
     self.init(
       resolver: .init(),
       layoutEngine: .init(cache: MeasurementCache()),
@@ -89,7 +90,6 @@ public struct DefaultRenderer {
   }
 
   /// Creates a renderer with the supplied pipeline components.
-  @MainActor
   package init(
     resolver: Resolver = .init(),
     layoutEngine: LayoutEngine = .init(cache: MeasurementCache()),
@@ -117,7 +117,6 @@ public struct DefaultRenderer {
     debugObservationBridgeTracker = .init()
     animationController = .init()
     renderGenerationSequencer = .init()
-    elidedFrameCounter = .init()
     elidedFrameTimingRecorder = .init()
     frameCommitSequence = .init()
     frameTailRenderer = .init(
@@ -134,7 +133,6 @@ public struct DefaultRenderer {
   /// Package-only accessor so the run loop can register animations
   /// against the renderer's controller before a `withAnimation` body
   /// executes.
-  @MainActor
   package var internalAnimationController: AnimationController {
     animationController
   }
@@ -143,7 +141,6 @@ public struct DefaultRenderer {
   /// single-key events (currently Escape) to the active presentation
   /// dismiss stack. Returns the dismiss closure of the topmost
   /// Escape-dismissible portal entry, or nil when none is active.
-  @MainActor
   package func topmostEscapeDismissAction() -> (@MainActor @Sendable () -> Void)? {
     committedPresentationDismissStack.topmostEscapeDismissAction()
   }
@@ -151,7 +148,6 @@ public struct DefaultRenderer {
   /// Package-only accessor so the run loop can route framework-reserved
   /// Escape handling to the active destination stack after modal presentation
   /// dismissal has had first claim.
-  @MainActor
   package func topmostNavigationDestinationPopAction(
     along scopePath: [Identity]
   ) -> (@MainActor @Sendable () -> Void)? {
@@ -162,7 +158,6 @@ public struct DefaultRenderer {
     )
   }
 
-  @MainActor
   package func debugRuntimeSubsystemSnapshot() -> RuntimeSubsystemSnapshot {
     let presentationEntries = presentationPortalState.overlayEntries().map {
       RuntimeSubsystemSnapshot.PresentationPortalSnapshot.EntrySnapshot(
@@ -213,7 +208,6 @@ public struct DefaultRenderer {
   /// can exceed `proposal`, up to 65,536 cells on either axis and 1,048,576
   /// cells in all; content beyond that bound is clipped. An interactive run
   /// loop instead clips its frames to the host's size.
-  @MainActor
   public func render<V: View>(
     _ root: V,
     context: ResolveContext = .init(),
@@ -230,7 +224,6 @@ public struct DefaultRenderer {
 
   /// Renders `root` into complete frame artifacts for package tests and runtime
   /// internals that intentionally inspect phase IR.
-  @MainActor
   package func renderArtifacts<V: View>(
     _ root: V,
     context: ResolveContext = .init(),
@@ -256,7 +249,6 @@ public struct DefaultRenderer {
 
   /// Renders `root` into a committed frame snapshot, suspending while the
   /// frame-tail worker computes the Sendable semantics, draw, and raster phases.
-  @MainActor
   public func renderAsync<V: View>(
     _ root: V,
     context: ResolveContext = .init(),
@@ -273,7 +265,6 @@ public struct DefaultRenderer {
 
   /// Renders `root` into complete frame artifacts for package tests and runtime
   /// internals that intentionally inspect phase IR.
-  @MainActor
   package func renderArtifactsAsync<V: View>(
     _ root: V,
     context: ResolveContext = .init(),
@@ -301,7 +292,6 @@ public struct DefaultRenderer {
   /// off-screen-only animation tick. Returns ``RenderExecutionResult/elided``
   /// when the gate fires (the reduced commit has already run); otherwise the
   /// committed artifacts.
-  @MainActor
   package func renderEliding<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -323,7 +313,6 @@ public struct DefaultRenderer {
   /// Run-loop entry point for the abortable async path that may elide an
   /// off-screen-only animation tick. See
   /// ``renderEliding(_:context:proposal:elisionCauses:elisionHasExplicitAnimationTransactions:)``.
-  @MainActor
   package func renderAsyncEliding<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -342,7 +331,6 @@ public struct DefaultRenderer {
     )
   }
 
-  @MainActor
   package func renderAsyncCancellable<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -386,7 +374,6 @@ public struct DefaultRenderer {
   /// off-screen-only animation tick. Returns
   /// ``CancellableRenderOutcome/elided`` when the gate fires (the reduced
   /// commit has already run); otherwise one of the other four endings.
-  @MainActor
   package func renderAsyncCancellableEliding<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -422,7 +409,6 @@ public struct DefaultRenderer {
     )
   }
 
-  @MainActor
   private func renderCancellableExecution<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -518,7 +504,7 @@ public struct DefaultRenderer {
             guard let cancellationToken else {
               preconditionFailure("Cancellable layout stage completed without a token.")
             }
-            return .layout(
+            return .laidOut(
               CancellableFrameTailLayoutStageOutput(
                 layoutStage: layoutStage,
                 cancellationToken: cancellationToken
@@ -606,7 +592,6 @@ public struct DefaultRenderer {
   /// freeze: a skipped SIGWINCH frame followed by an elided deadline tick
   /// left every later frame comparing proposal-equal against a size no
   /// frame ever presented).
-  @MainActor
   private func makeCommitElidedFrameIfOffscreen(
     elisionCauses: Set<WakeCause>,
     elisionHasExplicitAnimationTransactions: Bool,
@@ -641,7 +626,6 @@ public struct DefaultRenderer {
     }
   }
 
-  @MainActor
   private func elideOffscreenAnimationBeforeFrameHeadIfPossible(
     elisionCauses: Set<WakeCause>,
     elisionHasExplicitAnimationTransactions: Bool,
@@ -688,7 +672,6 @@ public struct DefaultRenderer {
     return true
   }
 
-  @MainActor
   private func renderView<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -762,7 +745,6 @@ public struct DefaultRenderer {
     )
   }
 
-  @MainActor
   private func commitOneShotFrame(
     draft: FrameHeadDraft,
     reconciledTailLayout: ReconciledFrameTailLayout,
@@ -798,7 +780,6 @@ public struct DefaultRenderer {
     return artifacts
   }
 
-  @MainActor
   private func renderViewAsync<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -857,7 +838,7 @@ public struct DefaultRenderer {
             // has nothing to cancel against.
             preconditionFailure("Non-cancellable frame tail unexpectedly cancelled.")
           case .output(let layoutStage, _):
-            return .layout(layoutStage)
+            return .laidOut(layoutStage)
           }
         },
         raster: { draft, layoutStage in
@@ -897,7 +878,6 @@ public struct DefaultRenderer {
   /// captures rollback state for the graph registrations, observation, portal,
   /// and animation drafts. `.oneShot` skips the rollback checkpoints. Worker-safe indexed
   /// child snapshotting happens after the animation-injection stage.
-  @MainActor
   private func computeFrameHead<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -914,7 +894,6 @@ public struct DefaultRenderer {
     )
   }
 
-  @MainActor
   private func injectAnimations(
     into draft: FrameHeadDraft,
     mode: FrameHeadMode
@@ -927,7 +906,6 @@ public struct DefaultRenderer {
 
   // Visibility: file-internal (see note on `frameTailCoordinator`) so the
   // test-only hooks can prepare a frame head directly.
-  @MainActor
   func prepareFrameHead<V: View>(
     _ root: V,
     context: ResolveContext,
@@ -942,7 +920,6 @@ public struct DefaultRenderer {
     )
   }
 
-  @MainActor
   func storeCommittedPresentationPortalState() {
     committedPresentationDismissStack.store(presentationPortalState.dismissStack())
   }
@@ -950,7 +927,6 @@ public struct DefaultRenderer {
   /// Bounds every later frame's raster surface by the proposal's finite
   /// dimensions; content beyond them clips (STUI-796). The interactive run
   /// loop calls this for its renderer.
-  @MainActor
   package func boundRasterSurfaceToProposal() {
     frameState.boundsRasterSurfaceToProposal = true
   }
@@ -968,7 +944,6 @@ public struct DefaultRenderer {
   /// (full-root) frame fit. Until frontier re-entry is depth-bounded, a wasm
   /// frame must never be deeper than the boot frame; there is deliberately no
   /// environment opt-in for WASI.
-  @MainActor
   package func enableSelectiveEvaluation() {
     guard !stackLeanResolveProfile else { return }
     frameState.selectiveEvaluationEnabled = true
@@ -977,7 +952,6 @@ public struct DefaultRenderer {
   /// Forces the next render to use root evaluation regardless of whether
   /// selective evaluation would otherwise apply. `reason` names the cause in
   /// the frame's diagnostics.
-  @MainActor
   package func forceRootEvaluation(reason: RootEvaluationReason) {
     frameState.requestedRootEvaluationReasons.insert(reason)
   }
@@ -986,14 +960,12 @@ public struct DefaultRenderer {
   /// render. Finite focus/press scopes may be queued as graph-local dirty work
   /// during frame head preparation; animation and identity-agnostic safety
   /// scopes are paired with root evaluation by run-loop policy.
-  @MainActor
   package func suppressRetainedReuseForNextFrame(
     _ scope: RetainedReuseSuppressionScope
   ) {
     frameState.retainedReuseSuppressionScope = scope
   }
 
-  @MainActor
   package func runtimeFocusStateDependentIdentities() -> Set<Identity> {
     viewGraph.environmentDependentIdentities(
       for: EnvironmentValues.runtimeFocusStateDependencyKeys
@@ -1002,7 +974,6 @@ public struct DefaultRenderer {
 
   /// Whether the control at `identity` declared focus-presentation-inert
   /// slots — see `ViewGraph.hasFocusPresentationInertSlots(for:)`.
-  @MainActor
   package func hasFocusPresentationInertSlots(for identity: Identity) -> Bool {
     viewGraph.hasFocusPresentationInertSlots(for: identity)
   }
@@ -1016,7 +987,6 @@ public struct DefaultRenderer {
   /// resolve output on that path can vary with the move. Target-scoped
   /// readers (`focusedIdentity(comparedAgainst:)`) count only when
   /// `identity` is among their declared comparison targets.
-  @MainActor
   package func hasRuntimeFocusReaderOnPath(to identity: Identity) -> Bool {
     viewGraph.hasRuntimeFocusReaderOnPath(
       affecting: identity,
@@ -1029,14 +999,12 @@ public struct DefaultRenderer {
   /// focused-value reader attribution recorded during resolve. Single-pass
   /// focus-sync invalidates exactly these on a pure focused-value change so the
   /// readers re-resolve next frame while sibling subtrees stay reused.
-  @MainActor
   package func focusedValuesDependentIdentities() -> Set<Identity> {
     viewGraph.environmentDependentIdentities(
       for: EnvironmentValues.focusedValuesDependencyKeys
     )
   }
 
-  @MainActor
   package func visitedIdentitySnapshot() -> Set<Identity> {
     viewGraph.visitedIdentitySnapshot()
   }
@@ -1044,7 +1012,6 @@ public struct DefaultRenderer {
   /// Whether the queue boundary can still resolve an invalidation of
   /// `identity` onto graph work (a live node, or a nearest-live-ancestor
   /// remap). See `ViewGraph.hasLiveInvalidationTarget(for:)`.
-  @MainActor
   package func hasLiveInvalidationTarget(for identity: Identity) -> Bool {
     viewGraph.hasLiveInvalidationTarget(for: identity)
   }
@@ -1060,7 +1027,6 @@ public struct DefaultRenderer {
   /// silently drop portal-translatable identities; see ``RunLoop``
   /// `rerenderScheduledFrame(from:convergence:)` for why dropping the
   /// no-live-ancestor remainder is sound there.
-  @MainActor
   package func rerenderInvalidationTargets(
     _ identities: Set<Identity>,
     contentRootIdentity: Identity
@@ -1087,7 +1053,6 @@ public struct DefaultRenderer {
   /// mid-frame activation change (a `@FocusState`-derived binding) reaches
   /// the trigger through reader attribution on that set and must re-dirty
   /// it.
-  @MainActor
   package func droppingInertPresentationTriggerLeaves(
     from identities: Set<Identity>
   ) -> Set<Identity> {
@@ -1099,19 +1064,16 @@ public struct DefaultRenderer {
     }
   }
 
-  @MainActor
   package func visitedNodeIDSnapshot() -> Set<ViewNodeID> {
     viewGraph.visitedNodeIDSnapshot()
   }
 
-  @MainActor
   package func setFrameTailRenderHooks(
     _ hooks: FrameTailRenderHooks?
   ) {
     frameTailRenderer.setRenderHooks(hooks)
   }
 
-  @MainActor
   package func setFrameRenderSuspensionHooks(
     _ hooks: FrameRenderSuspensionHooks?
   ) {
@@ -1120,24 +1082,18 @@ public struct DefaultRenderer {
 
   /// The number of frames that have been recorded as elided (off-screen).
   /// Starts at zero; incremented by ``recordElidedFrame()``.
-  @MainActor
-  package var elidedFrameCount: Int {
-    elidedFrameCounter.count
-  }
+  package private(set) var elidedFrameCount = 0
 
   /// Records one elided frame, incrementing ``elidedFrameCount``.
   /// The renderer calls this when it commits an elided frame.
-  @MainActor
   package func recordElidedFrame() {
-    elidedFrameCounter.increment()
+    elidedFrameCount += 1
   }
 
-  @MainActor
   package func setElidedFrameTimingDiagnosticsEnabled(_ isEnabled: Bool) {
     elidedFrameTimingRecorder.isEnabled = isEnabled
   }
 
-  @MainActor
   package var elidedFrameTimings: ElidedFrameTimings {
     elidedFrameTimingRecorder.snapshot
   }

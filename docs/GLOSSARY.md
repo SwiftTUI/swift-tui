@@ -204,8 +204,9 @@ behind a `Binding`. Each of the five has its own scope.
 ## The frame
 
 - **Render stages** — `RuntimeRenderPipeline` runs the stages of
-  `RuntimeRenderStageName` in order: `head`, `animationInjection`, `layout`,
-  `raster`, `commit`. The `layout` stage measures and places the tree. The
+  `RuntimeRenderStageName` in order: `animationInjection`, `layout`, `raster`,
+  `commit`. The frame head is not a stage: the renderer computes it first and
+  gives it to the pipeline. The `layout` stage measures and places the tree. The
   late-preference reconciliation loop runs inside it and can repeat the layout.
   The `raster` stage makes the semantics, draw and raster products from the
   placed tree. Together, `layout` and `raster` are the frame tail: the work that

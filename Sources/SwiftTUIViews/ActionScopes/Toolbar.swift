@@ -269,7 +269,7 @@ extension ResolvedNode {
   ) -> ResolvedNode {
     var copy = self
     let debugValue = "\(style.snapshotLabel):\(style.placement)"
-    // The reconcile below runs in the late-preference stage, off the resolve
+    // The reconcile below runs in the layout stage, off the resolve
     // stack, so `ResolveLifetimeScopeContext.current` is nil there and every
     // node it mints (`…/toolbar-scope` and its interior) is reported to no
     // scope and left with NO lifetime anchor at all — stranded and unreachable

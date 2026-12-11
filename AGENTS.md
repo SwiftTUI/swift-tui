@@ -61,13 +61,14 @@ SwiftTUIPrimitives -> SwiftTUIGraph -> SwiftTUICore -> SwiftTUIViews -> SwiftTUI
   [`SwiftTUI/swift-tui-charts`](https://github.com/SwiftTUI/swift-tui-charts),
   composed on the public `SwiftTUIViews` surface.
 
-`DefaultRenderer` runs one composed runtime stage pipeline:
+`DefaultRenderer` prepares the frame head, which resolves the tree. It then
+runs one composed runtime stage pipeline:
 
 ```
-head -> animation injection -> late-preference reconciliation -> fused frame tail -> commit
+animation injection -> layout -> raster -> commit
 ```
 
-The fused tail produces the seven typed phase products in order:
+A frame produces the seven typed phase products in order:
 
 ```
 resolve -> measure -> place -> semantics -> draw -> raster -> commit

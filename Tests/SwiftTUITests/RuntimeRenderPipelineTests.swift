@@ -13,7 +13,6 @@ struct RuntimeRenderPipelineTests {
     #expect(pipeline.stageOrder == RuntimeRenderStageName.orderedComposition)
     #expect(
       pipeline.stageOrder == [
-        .head,
         .animationInjection,
         .layout,
         .raster,
@@ -160,6 +159,110 @@ struct AsyncRenderStageWalkTests {
 
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
   }
+}
+
+/// Every stage that the enum names has a handler, and each executor runs the
+/// handlers in the enum's order. The frame head is not a stage: the caller
+/// computes it and passes it to the executor.
+@MainActor
+@Suite
+struct RenderStageHandlerOrderTests {
+  private let stageNames = RuntimeRenderStageName.orderedComposition.map(\.rawValue)
+
+  @Test("the one-shot executor runs one handler for each named stage, in order")
+  func oneShotExecutorRunsEachNamedStage() {
+    let renderer = DefaultRenderer()
+    let draft = preparedDraft(renderer, name: "StageOrderOneShot")
+    defer { renderer.abortPreparedFrameHeadForCancellationTesting(draft) }
+    let artifacts = DefaultRenderer().renderArtifacts(Text("committed"))
+    let walk = StageWalkOrder()
+
+    let result = RuntimeRenderPipeline().renderOneShot(
+      head: draft,
+      handlers: OneShotRenderStageHandlers(
+        animationInjection: { draft in
+          walk.ran.append("animationInjection")
+          return draft
+        },
+        commitElidedFrameIfOffscreen: { _ in false },
+        layout: { draft in
+          walk.ran.append("layout")
+          return renderer.frameTailCoordinator.renderLayoutResolvingLatePreferences(draft)
+        },
+        raster: { draft, layout in
+          walk.ran.append("raster")
+          return renderer.frameTailCoordinator.renderRasterStage(
+            draft: draft, reconciledTailLayout: layout)
+        },
+        commit: { _, _, _ in
+          walk.ran.append("commit")
+          return artifacts
+        }
+      )
+    )
+
+    guard case .rendered = result else {
+      Issue.record("expected the walk to reach its commit stage")
+      return
+    }
+    #expect(walk.ran == stageNames)
+  }
+
+  @Test("the async executor runs one handler for each named stage, in order")
+  func asyncExecutorRunsEachNamedStage() async {
+    let renderer = DefaultRenderer()
+    let draft = preparedDraft(renderer, name: "StageOrderAsync")
+    defer { renderer.abortPreparedFrameHeadForCancellationTesting(draft) }
+    let walk = StageWalkOrder()
+
+    let result = await RuntimeRenderPipeline().renderAsync(
+      head: draft,
+      handlers: AsyncRenderStageHandlers<AsyncFrameTailLayoutStageOutput, String>(
+        animationInjection: { draft in
+          walk.ran.append("animationInjection")
+          return draft
+        },
+        commitElidedFrameIfOffscreen: { _ in false },
+        layout: { draft in
+          walk.ran.append("layout")
+          switch await renderer.frameTailCoordinator.renderFrameTailLayoutStage(draft) {
+          case .output(let layoutStage, _):
+            return .laidOut(layoutStage)
+          case .cancelledBeforeStart:
+            return .finished("cancelled")
+          }
+        },
+        raster: { draft, layoutStage in
+          walk.ran.append("raster")
+          return await renderer.frameTailCoordinator.renderRasterStageAsync(
+            draft: draft, layoutStage: layoutStage)
+        },
+        commit: { _, _ in
+          walk.ran.append("commit")
+          return "committed"
+        }
+      )
+    )
+
+    guard case .rendered("committed") = result else {
+      Issue.record("expected the walk to reach its commit stage")
+      return
+    }
+    #expect(walk.ran == stageNames)
+  }
+
+  private func preparedDraft(_ renderer: DefaultRenderer, name: String) -> FrameHeadDraft {
+    renderer.prepareFrameHeadForCancellationTesting(
+      Text("ordered"),
+      context: .init(identity: testIdentity(name)),
+      proposal: .init(width: 8, height: 1)
+    )
+  }
+}
+
+@MainActor
+private final class StageWalkOrder {
+  var ran: [String] = []
 }
 
 private final class StageWalkReachFlags {
