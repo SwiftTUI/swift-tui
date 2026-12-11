@@ -11,6 +11,8 @@ Usage: Scripts/check_doc_cited_paths.sh [--self-test|--print-current]
 Checks stable documentation for cited repository paths that do not exist and
 for retired architecture claims. The checked-in exception ledger is exact:
 new violations and stale exception rows both fail.
+
+Retired names have their own ledger and check: Scripts/renamed_terms.py.
 EOF
 }
 

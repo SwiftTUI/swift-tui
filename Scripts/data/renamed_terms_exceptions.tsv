@@ -1,0 +1,7 @@
+# Places where a retired name may stay, in this repository.
+#
+# Each row names a labelled path, a retired name from
+# Scripts/data/renamed_terms.tsv, and the reason. The list is exact: a row
+# that excuses nothing fails Scripts/renamed_terms.py, so the list can only
+# shrink. Columns are separated by tabs.
+path	old	reason

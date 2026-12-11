@@ -137,6 +137,23 @@ run_repo_policy_phase() {
     "./Scripts/check_doc_cited_paths.sh" \
     ./Scripts/check_doc_cited_paths.sh
 
+  # The rename ledger's gate: a name that Scripts/data/renamed_terms.tsv
+  # retired must not appear again. The cited-paths check above keeps the
+  # retired claims; this keeps the retired names.
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
+    "Check retired names" \
+    "python3 Scripts/renamed_terms.py check" \
+    python3 Scripts/renamed_terms.py check
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
+    "Test the retired-names check" \
+    "python3 Scripts/renamed_terms.py --self-test" \
+    python3 Scripts/renamed_terms.py --self-test
+
   run_repo_policy_check \
     "$mode" \
     "$repo_root" \
