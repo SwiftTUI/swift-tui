@@ -569,6 +569,16 @@ The graph's frame ID is a different number again; see **Frame ID**.
   highlight behind them. Lists, menus, pickers, and tab strips call it.
   `ControlStyleRow` is a different thing. It is a view that composes a row
   from public style values for the bodies of the built-in control styles.
+- **Focus flags of a style configuration** — `isFocused` says that the control
+  has keyboard focus. `showsFocusEffect` says that a style may show it.
+  `focusEffectDisabled()` makes that flag false, and the control still has focus
+  and still takes keys. `focusActive` is true when both are true, so a style
+  draws its focus treatment from `focusActive` only. The configurations of the
+  button, text field, text editor, picker, toggle, slider, stepper, menu, link
+  and disclosure group have all three. Those of the list, the table and the tab
+  view have the first two, and their styles combine them. That of the scroll
+  view has `showsFocusEffect` only. These flags are for drawing. What a host
+  shows about focus is the focus indicator.
 - **Value style, body style, resolved style** — A style protocol has one or
   both of two requirements. A value style implements `resolveStyle(for:)`. It
   returns a `Resolved…Style`, such as `ResolvedListStyle`, and the primitive
