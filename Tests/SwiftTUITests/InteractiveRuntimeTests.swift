@@ -1621,7 +1621,9 @@ struct InteractiveRuntimeTests {
   }
 
   @MainActor
-  @Test("the progress probe tells the end of a drain pass from an idle run loop")
+  @Test(
+    "the progress probe tells the end of a drain pass from an idle run loop",
+    .timeLimit(.minutes(5)))
   func progressProbeTellsDrainPassEndFromIdle() async throws {
     let terminalSize = CellSize(width: 32, height: 8)
     let terminal = RecordingTerminalHost(surfaceSizeProvider: { terminalSize })
@@ -1648,10 +1650,8 @@ struct InteractiveRuntimeTests {
 
     // Start-up presents one frame and leaves nothing armed: a drain pass
     // ended, and then the run loop is idle.
-    try await waitUntil("the first idle event") {
-      progressProbe.events.contains { $0.kind == .runLoopIdle }
-    }
-    let firstIdle = try #require(progressProbe.events.first { $0.kind == .runLoopIdle })
+    let firstIdle = await progressProbe.idle()
+    #expect(firstIdle.kind == .runLoopIdle)
     let startUp = progressProbe.events.filter { $0.sequence < firstIdle.sequence }
     #expect(startUp.contains { $0.kind == .frameCommitted })
     #expect(startUp.contains { $0.kind == .drainPassEnded })
@@ -1665,10 +1665,8 @@ struct InteractiveRuntimeTests {
     let idleEvents = progressProbe.events.filter { $0.kind == .runLoopIdle }.count
     scheduler.requestDeadline(MonotonicInstant.now().advanced(by: .seconds(600)))
     scheduler.requestInvalidation(of: [rootIdentity])
-    try await waitUntil("the pass that renders the invalidation") {
-      progressProbe.events.contains {
-        $0.kind == .drainPassEnded && $0.sequence > firstIdle.sequence
-      }
+    _ = await progressProbe.event { event in
+      event.kind == .drainPassEnded && event.sequence > firstIdle.sequence
     }
     now = MonotonicInstant.now()
     #expect(scheduler.nextWakeInstant(after: now) != nil)
