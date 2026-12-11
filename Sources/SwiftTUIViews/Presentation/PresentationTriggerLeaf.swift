@@ -28,10 +28,10 @@ package enum PresentationTriggerLeafNode {
 /// as a preference exactly as the background did before, so nothing downstream
 /// of the portal changes.
 struct PresentationTriggerLeaf: PrimitiveView, ResolvableView {
-  /// The declaration's source identity (the resolved background's identity) —
-  /// reported with every resolve so the frame head can compare observations
-  /// against the portal registry's declared sources.
-  let sourceIdentity: Identity
+  /// The declaration's background identity (the resolved background's
+  /// identity) — reported with every resolve so the frame head can compare
+  /// observations against the portal registry's declared sources.
+  let backgroundIdentity: Identity
   /// Reads the presentation's activation state (`isPresented.wrappedValue`,
   /// `item.wrappedValue != nil`, tip eligibility + dismissal `@State`, …).
   /// Invoked only inside this leaf's resolve so every `@State`/binding read it
@@ -57,7 +57,7 @@ struct PresentationTriggerLeaf: PrimitiveView, ResolvableView {
     // force-queues the portal root on invalidation frames, so an observed
     // activation change is what escalates the frame to a portal reconcile.
     context.presentationTriggerObserver?.record(
-      sourceIdentity: sourceIdentity,
+      sourceIdentity: backgroundIdentity,
       isActive: active,
       emitterIdentity: context.identity
     )
@@ -172,7 +172,7 @@ func resolvePresentationModifier<Base: View>(
     // re-minted declaration then refreshes the overlay entry subtree.
     let sourceEnvironmentValues = context.environmentValues
     let trigger = PresentationTriggerLeaf(
-      sourceIdentity: resolvedBackground.identity,
+      backgroundIdentity: resolvedBackground.identity,
       isActive: isActive
     ) {
       var value = declaration(resolvedBackground, triggerIdentity)
@@ -201,8 +201,9 @@ func resolvePresentationModifier<Base: View>(
 /// reports the deactivation (escalating the frame to a portal reconcile) even
 /// when the dismiss's binding write is untracked and scheduled no invalidation
 /// of its own. O(1) by construction — the leaf has no descendants. The
-/// previous backstop swept the whole `sourceIdentity` background, re-resolving
-/// it on every dismissal even though nothing under it changed.
+/// previous backstop swept the whole background (the declaration's
+/// `backgroundIdentity`), re-resolving it on every dismissal even though
+/// nothing under it changed.
 @MainActor
 func requestPresentationDismissReconcile(
   _ invalidator: (any Invalidating)?,

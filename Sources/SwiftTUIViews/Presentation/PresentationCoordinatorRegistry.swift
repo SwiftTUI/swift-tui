@@ -328,15 +328,15 @@ package final class PresentationCoordinatorRegistry {
     }
 
     let generations = declarations.reduce(into: [Identity: UInt64]()) { map, declaration in
-      map[declaration.sourceIdentity] = max(
-        map[declaration.sourceIdentity] ?? 0,
+      map[declaration.backgroundIdentity] = max(
+        map[declaration.backgroundIdentity] ?? 0,
         declaration.mintGeneration
       )
     }
     sourceEnvironmentValuesBySource = declarations.reduce(
       into: [Identity: EnvironmentValues]()
     ) { map, declaration in
-      map[declaration.sourceIdentity] = declaration.sourceEnvironmentValues
+      map[declaration.backgroundIdentity] = declaration.sourceEnvironmentValues
     }
     let refreshed = generations != reconciledDeclarationGenerations
     reconciledDeclarationGenerations = generations

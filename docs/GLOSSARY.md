@@ -120,6 +120,16 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   runtime registration. A `DormantStateArchive` is a different thing: detached
   copies of the persistent slots of a dormant lazy payload, such as an
   unselected tab.
+- **Background identity, trigger identity** — A presentation modifier resolves
+  two siblings: the background, which is the view that the modifier is
+  attached to, and a zero-size trigger leaf that reads the activation state.
+  `PresentationCoordinatorDeclaration.backgroundIdentity` is the identity of
+  the background. The portal uses it as the source identity of the
+  declaration's entries (`PortalEntryID.sourceIdentity`). The trigger identity
+  is the identity of the trigger leaf. A dismiss invalidates the trigger
+  identity, so only the leaf resolves again. A toast has no trigger leaf: its
+  dismiss invalidates its background. An imperative presentation has a source
+  identity and no background.
 
 ## Cross-host wire
 

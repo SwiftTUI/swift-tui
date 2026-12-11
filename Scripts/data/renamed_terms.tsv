@@ -35,3 +35,4 @@ Tests/SwiftTUITests/ConcurrentRegistrationCarryTests.swift	Tests/SwiftTUITests/A
 viewport lifecycle carry	viewport row transfer	prose	doc	all	L2
 property	treeSlot	case	internal	manual	L7
 value	bodyData	case	internal	manual	L7
+sourceIdentity	backgroundIdentity	member	internal	manual	L10

@@ -30,7 +30,7 @@ public struct BuiltinPromptPresentationModifier<Actions: View, Message: View>:
       isPresented: isPresented,
       in: context
     ) { background, triggerIdentity in
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(for: background, token: .family(spec.token))
       let dismiss: @MainActor @Sendable () -> Void = {
         [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
@@ -62,10 +62,10 @@ public struct BuiltinPromptPresentationModifier<Actions: View, Message: View>:
 
       return .init(
         declarations: [
-          .init(sourceIdentity: sourceIdentity) { registry in
+          .init(backgroundIdentity: backgroundIdentity) { registry in
             spec.reconcile(
               registry,
-              sourceIdentity,
+              backgroundIdentity,
               item
             )
           }
@@ -101,7 +101,7 @@ public struct BuiltinSheetPresentationModifier<SheetContent: View>: IterativePri
       isPresented: isPresented,
       in: context
     ) { background, triggerIdentity in
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(for: background, token: .family(spec.token))
       let item = PromptPresentationItem(
         id: portalEntryID,
@@ -127,10 +127,10 @@ public struct BuiltinSheetPresentationModifier<SheetContent: View>: IterativePri
 
       return .init(
         declarations: [
-          .init(sourceIdentity: sourceIdentity) { registry in
+          .init(backgroundIdentity: backgroundIdentity) { registry in
             spec.reconcile(
               registry,
-              sourceIdentity,
+              backgroundIdentity,
               item
             )
           }
@@ -172,7 +172,7 @@ package struct BuiltinItemPromptPresentationModifier<
       item: itemBinding,
       in: context
     ) { background, triggerIdentity, currentItem in
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(
         for: background,
         token: .item(spec.token, AnyID(currentItem.id))
@@ -207,8 +207,8 @@ package struct BuiltinItemPromptPresentationModifier<
 
       return .init(
         declarations: [
-          .init(sourceIdentity: sourceIdentity) { registry in
-            spec.reconcile(registry, sourceIdentity, presentationItem)
+          .init(backgroundIdentity: backgroundIdentity) { registry in
+            spec.reconcile(registry, backgroundIdentity, presentationItem)
           }
         ]
       )
@@ -245,7 +245,7 @@ package struct BuiltinItemSheetPresentationModifier<
       item: itemBinding,
       in: context
     ) { background, triggerIdentity, currentItem in
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(
         for: background,
         token: .item(spec.token, AnyID(currentItem.id))
@@ -274,8 +274,8 @@ package struct BuiltinItemSheetPresentationModifier<
 
       return .init(
         declarations: [
-          .init(sourceIdentity: sourceIdentity) { registry in
-            spec.reconcile(registry, sourceIdentity, presentationItem)
+          .init(backgroundIdentity: backgroundIdentity) { registry in
+            spec.reconcile(registry, backgroundIdentity, presentationItem)
           }
         ]
       )
@@ -302,7 +302,7 @@ package struct MenuStylePresentationModifier<MenuContent: View>: IterativePrimit
       isPresented: isPresented,
       in: context
     ) { background, triggerIdentity in
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(for: background, token: .family(spec.token))
       let item = PromptPresentationItem(
         id: portalEntryID,
@@ -327,10 +327,10 @@ package struct MenuStylePresentationModifier<MenuContent: View>: IterativePrimit
 
       return .init(
         declarations: [
-          .init(sourceIdentity: sourceIdentity) { registry in
+          .init(backgroundIdentity: backgroundIdentity) { registry in
             spec.reconcile(
               registry,
-              sourceIdentity,
+              backgroundIdentity,
               item
             )
           }
@@ -399,7 +399,7 @@ public struct BuiltinPaletteSheetPresentationModifier: IterativePrimitiveViewMod
         background.preferenceValues[PaletteCommandsPreferenceKey.self] = []
       }
     ) { background, triggerIdentity in
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(for: background, token: .family(spec.token))
       let dismiss: @MainActor @Sendable () -> Void = {
         [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
@@ -432,10 +432,10 @@ public struct BuiltinPaletteSheetPresentationModifier: IterativePrimitiveViewMod
 
       return .init(
         declarations: [
-          .init(sourceIdentity: sourceIdentity) { registry in
+          .init(backgroundIdentity: backgroundIdentity) { registry in
             spec.reconcile(
               registry,
-              sourceIdentity,
+              backgroundIdentity,
               item
             )
           }

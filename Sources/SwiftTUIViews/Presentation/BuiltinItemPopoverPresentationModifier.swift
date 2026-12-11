@@ -36,14 +36,14 @@ package struct BuiltinItemPopoverPresentationModifier<
       in: context
     ) { background, triggerIdentity, currentItem in
       let presentation = styleInputs.resolvedPopoverPresentation(style: popoverStyle)
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(
         for: background,
         token: .item(.popover, AnyID(currentItem.id))
       )
       let item = popoverPresentationItem(
         id: portalEntryID,
-        sourceIdentity: sourceIdentity,
+        sourceIdentity: backgroundIdentity,
         attachmentAnchor: attachmentAnchor,
         arrowEdge: arrowEdge,
         modalPolicy: .disablesBaseInteraction,
@@ -62,7 +62,7 @@ package struct BuiltinItemPopoverPresentationModifier<
         },
         onDismiss: onDismiss
       )
-      return popoverDeclarationValue(item, sourceIdentity: sourceIdentity)
+      return popoverDeclarationValue(item, backgroundIdentity: backgroundIdentity)
     }
   }
 }
@@ -139,7 +139,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
         return .init(declarations: [])
       }
       let presentation = styleInputs.resolvedPopoverPresentation(style: popoverStyle)
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(
         for: background,
         token: .item(.popoverTip, AnyID(tip.id))
@@ -169,7 +169,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
       let tipActions = tip.actions
       var item = popoverPresentationItem(
         id: portalEntryID,
-        sourceIdentity: sourceIdentity,
+        sourceIdentity: backgroundIdentity,
         attachmentAnchor: attachmentAnchor,
         arrowEdge: arrowEdge,
         modalPolicy: tipActions.isEmpty ? .nonModal : .disablesBaseInteraction,
@@ -189,7 +189,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
       )
       item.enablementPolicy = .inheritsPresenter
       item.surfaceItem.title = tip.title.semanticMetadata.accessibilityLabel ?? tip.title.content
-      return popoverDeclarationValue(item, sourceIdentity: sourceIdentity)
+      return popoverDeclarationValue(item, backgroundIdentity: backgroundIdentity)
     }
   }
 }
@@ -349,13 +349,13 @@ func popoverPresentationItem(
 @MainActor
 func popoverDeclarationValue(
   _ item: PopoverPresentationItem,
-  sourceIdentity: Identity
+  backgroundIdentity: Identity
 ) -> PresentationCoordinatorDeclarationPreferenceValue {
   .init(
     declarations: [
-      .init(sourceIdentity: sourceIdentity) { registry in
+      .init(backgroundIdentity: backgroundIdentity) { registry in
         registry.popover.sync(
-          sourceIdentity: sourceIdentity,
+          sourceIdentity: backgroundIdentity,
           items: [item]
         )
       }

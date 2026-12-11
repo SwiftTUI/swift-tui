@@ -171,7 +171,7 @@ struct StackedPresentationTests {
     let registry = PresentationCoordinatorRegistry()
     let source = testIdentity("SimultaneousPresentations")
     let declarations: [PresentationCoordinatorDeclaration] = [
-      .init(sourceIdentity: source) { registry in
+      .init(backgroundIdentity: source) { registry in
         registry.alert.sync(
           sourceIdentity: source,
           items: [

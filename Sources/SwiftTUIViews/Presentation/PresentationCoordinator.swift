@@ -271,7 +271,12 @@ package enum PresentationDeclarationGenerationMint {
 
 @MainActor
 package struct PresentationCoordinatorDeclaration: Sendable {
-  package var sourceIdentity: Identity
+  /// The identity of the background: the resolved view that the presentation
+  /// modifier is attached to. The portal uses it as the source identity of
+  /// the declaration's entries. A dismiss invalidates the trigger leaf's
+  /// identity and not this one; only a toast, which has no trigger leaf,
+  /// invalidates its background.
+  package var backgroundIdentity: Identity
   /// Construction-time mint — see ``PresentationDeclarationGenerationMint``.
   package var mintGeneration: UInt64
   /// The presenting declaration's inherited environment, captured when the
@@ -283,10 +288,10 @@ package struct PresentationCoordinatorDeclaration: Sendable {
   package var apply: @MainActor @Sendable (PresentationCoordinatorRegistry) -> Void
 
   package init(
-    sourceIdentity: Identity,
+    backgroundIdentity: Identity,
     apply: @escaping @MainActor @Sendable (PresentationCoordinatorRegistry) -> Void
   ) {
-    self.sourceIdentity = sourceIdentity
+    self.backgroundIdentity = backgroundIdentity
     mintGeneration = PresentationDeclarationGenerationMint.next()
     self.apply = apply
   }
@@ -303,8 +308,8 @@ package struct PresentationCoordinatorDeclarationPreferenceValue: Sendable,
   }
 
   package var debugDescription: String {
-    let sourcePaths = declarations.map(\.sourceIdentity.path)
-    return "PresentationCoordinatorDeclarationPreferenceValue(\(sourcePaths))"
+    let backgroundPaths = declarations.map(\.backgroundIdentity.path)
+    return "PresentationCoordinatorDeclarationPreferenceValue(\(backgroundPaths))"
   }
 }
 
@@ -431,7 +436,7 @@ package func composePresentationPortalTree(
   composePresentationPortalTreeWork(baseNode: baseNode, portalState: portalState, in: context).run()
 }
 
-/// The (source, mint-generation) fingerprint of a declaration list — the
+/// The (background, mint-generation) fingerprint of a declaration list — the
 /// fixpoint's convergence currency. Declarations are closure payloads, so
 /// content cannot be compared; a rebuilt declaration mints a new generation.
 private func declarationMints(
@@ -439,13 +444,14 @@ private func declarationMints(
 ) -> Set<DeclarationMint> {
   Set(
     declarations.map {
-      DeclarationMint(sourceIdentity: $0.sourceIdentity, mintGeneration: $0.mintGeneration)
+      DeclarationMint(
+        backgroundIdentity: $0.backgroundIdentity, mintGeneration: $0.mintGeneration)
     }
   )
 }
 
 private struct DeclarationMint: Hashable {
-  var sourceIdentity: Identity
+  var backgroundIdentity: Identity
   var mintGeneration: UInt64
 }
 
