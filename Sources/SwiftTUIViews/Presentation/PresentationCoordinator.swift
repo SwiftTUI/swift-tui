@@ -355,7 +355,7 @@ package struct PresentationPortalRoot<Content: View>: PrimitiveView, IterativeRe
       invalidator: context.invalidationProxy?.invalidator
     )
 
-    return resolveViewWork(content, in: contentContext).flatMap { baseNode in
+    return resolveNodeWork(content, in: contentContext).flatMap { baseNode in
       composePresentationPortalTreeWork(
         baseNode: baseNode,
         portalState: portalState,

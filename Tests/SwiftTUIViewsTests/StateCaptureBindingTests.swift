@@ -517,7 +517,7 @@ struct StateCaptureBindingTests {
         log.bodyObserved.append(value)
         log.read = { value }
         log.write = { value = $0 }
-        return resolveViewElementsWork(Text(value), in: context)
+        return Text(value).resolveElementsWork(in: context)
       }
     }
   }

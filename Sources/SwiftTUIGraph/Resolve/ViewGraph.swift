@@ -2282,7 +2282,7 @@ package final class ViewGraph {
   /// Whether a claim of `entityIdentity` at `identity` would cross-identity
   /// adopt a node whose body resolution is currently on the stack. A forwarded
   /// (`EntityRouteProvidingView`) claim from a wrapper-derived interior
-  /// `resolveView` — a `.frame`/`.padding` content wrapper re-resolving the
+  /// `resolveNode` — a `.frame`/`.padding` content wrapper re-resolving the
   /// same chain one level down — must not steal the node an enclosing level of
   /// the chain claimed moments ago: re-indexing it away from the enclosing
   /// identity aliases the parent's committed child pairing (the stamp-coherence
@@ -2487,7 +2487,7 @@ package final class ViewGraph {
   }
 
   /// A value-only child (a styling-wrapper ResolvedNode with no view node —
-  /// button/text-field chrome resolved without its own `resolveView`) maps to
+  /// button/text-field chrome resolved without its own `resolveNode`) maps to
   /// a placeholder ViewNode that is never evaluated: its children array stays
   /// permanently empty, so the evaluated interior nodes beneath it
   /// (`…/ButtonBody/false/base`, `/overlay`, `/background`) are reachable only
@@ -2962,7 +2962,7 @@ package final class ViewGraph {
   /// Diagnostic-only: records WHY retained reuse was denied for `identity` this
   /// frame, categorizing into suppressed / no-node / invalidated-empty / a
   /// `canReuse` sub-reason / invalidation-conflict. Inert unless the trace is on.
-  /// Called from `resolveView` on the recompute path.
+  /// Called from `resolveNode` on the recompute path.
   @MainActor
   package func recordReuseDenialIfTracing(
     for identity: Identity,

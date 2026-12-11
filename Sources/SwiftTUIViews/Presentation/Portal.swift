@@ -13,7 +13,7 @@ package struct PortalAttachmentPayload: Sendable {
   ) {
     let output = withAuthoringContext(authoringContext) { content() }
     hasDeclaredContent = !(output is EmptyView)
-    elements = { context, _ in resolveViewWork(output, in: context).map { [$0] } }
+    elements = { context, _ in resolveNodeWork(output, in: context).map { [$0] } }
   }
 
   package init(
@@ -85,7 +85,7 @@ package struct PortalAttachmentSequenceView: PrimitiveView, IterativeResolvableV
     return resolveSequentially(Array(payloads.enumerated())) { index, payload in
       let childContext = payloadContext(index: index, root: context)
       if fixedSizeChildren {
-        return resolveViewWork(
+        return resolveNodeWork(
           PortalAttachmentView(payload: payload, placementRoot: context).fixedSize(),
           in: childContext
         ).map {
@@ -183,7 +183,7 @@ package struct PortalAttachmentSequenceView: PrimitiveView, IterativeResolvableV
     )
     nextIndex += 1
     visitor(self, sequenceContext) {
-      resolveView(self, in: sequenceContext)
+      resolveNode(self, in: sequenceContext)
     }
   }
 

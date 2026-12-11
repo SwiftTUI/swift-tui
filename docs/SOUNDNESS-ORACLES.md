@@ -327,7 +327,7 @@ elements take the host anchor the census does honour, and the RC-3 supersession
 sweep retires them once the declaring host stops re-declaring them.
 
 **A mint made off the resolve stack is anchored by nobody.** The late-preference
-toolbar reconcile (`Toolbar.swift`) runs outside any `resolveView` call, so
+toolbar reconcile (`Toolbar.swift`) runs outside any `resolveNode` call, so
 `ResolveLifetimeScopeContext.current` is nil and every node it minted —
 `…/toolbar-scope` and its interior — was reported to no scope and left with no
 anchor at all (`emptiedBy=never`). It now reinstalls its declaring host around

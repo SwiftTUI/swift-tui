@@ -906,7 +906,7 @@ extension ResolveContext {
     /// `.transaction(_:)`): the authored transaction must keep winning below
     /// its modifier, so `applyingCurrentFrameResolveInputs` skips the
     /// frame-root transaction re-stamp for the subtree (F137) — the skip is
-    /// what lets the authored request survive nested `resolveView`
+    /// what lets the authored request survive nested `resolveNode`
     /// boundaries. Inner authoring modifiers still overwrite the transaction
     /// below themselves, preserving SwiftUI's inner-edits-win semantics.
     package var authoredTransactionOverride: Bool = false

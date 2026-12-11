@@ -114,9 +114,20 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 
 ## Authoring seam
 
-- **resolveView** — This deep module owns the authoring seam. A two-argument call
-  contains frame-input refresh, reuse layers, entity routing, and lifetime
-  scope.
+- **resolveNode / resolveElements** — The authoring seam has two entries. Each
+  name says what the entry returns. `resolveNode` (work form
+  `resolveNodeWork`) resolves a view to one `ResolvedNode` at the identity of
+  its context. This deep module does the graph bookkeeping for that node. A
+  two-argument call contains frame-input refresh, reuse layers, entity
+  routing, and lifetime scope. `resolveElements` (work form
+  `resolveElementsWork`) resolves a view to a list of elements. It does no
+  graph bookkeeping. The elements belong to the node that is in evaluation,
+  so a view that is resolved this way adds no node of its own. `resolveNode`
+  gets the elements of its view from `resolveElementsWork`.
+- **lowerOrEvaluateBody** — This private function is the one place that
+  evaluates a `View.body`. `resolveElementsWork` calls it. For a
+  `ResolvableView` it runs the lowering of the type. For any other view it
+  evaluates `body` and resolves the result.
 - **ForEachIteration** — This model owns five coupled parts of collection
   iteration. They are entity scope, occurrence, explicit identity, authoring
   scope, and route attachment. These parts previously changed independently.

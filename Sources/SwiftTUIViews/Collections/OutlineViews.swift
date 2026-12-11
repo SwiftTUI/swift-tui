@@ -517,7 +517,7 @@ private struct ScopedOutlineRowContent<Content: View>: PrimitiveView, IterativeR
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Mint a per-row owner for the row content by routing through
-    // `resolveView`, so each outline row's row-local `@State` binds to its own
+    // `resolveNode`, so each outline row's row-local `@State` binds to its own
     // node keyed on `context.identity` — already the per-row explicit-ID
     // identity carried down by the outline source's `ForEach`. The generic
     // `content.resolveElements(in:)` path this replaced never called
@@ -532,7 +532,7 @@ private struct ScopedOutlineRowContent<Content: View>: PrimitiveView, IterativeR
     // `OutlineGroup`'s row producer, so a row button that mutates enclosing state
     // still routes to the enclosing owner.
     return withAuthoringContext(authoringScope) {
-      resolveViewWork(content, in: context)
+      resolveNodeWork(content, in: context)
     }.map { resolved in
       // Splicing lifts the row content's children into the enclosing outline
       // container, so the group's own minted node — this row's `@State` owner —

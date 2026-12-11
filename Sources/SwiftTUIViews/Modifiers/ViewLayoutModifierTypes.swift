@@ -418,7 +418,7 @@ private func resolveStoredModifierView<Content: View>(
   in context: ResolveContext
 ) -> ResolveWork<ResolvedNode> {
   withAuthoringContext(authoringScope.authoringContext) {
-    resolveViewWork(content, in: context)
+    resolveNodeWork(content, in: context)
   }
 }
 

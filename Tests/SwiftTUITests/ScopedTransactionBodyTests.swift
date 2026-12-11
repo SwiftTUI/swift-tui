@@ -6,7 +6,7 @@ import Testing
 
 /// Stage T0/T2 pins for the scoped `body:` forms (plan 2026-08-25-002 §6):
 /// only the modifiers applied inside `body` see the scoped transaction, and
-/// the placeholder's restore survives nested `resolveView` hops (F137).
+/// the placeholder's restore survives nested `resolveNode` hops (F137).
 @MainActor
 @Suite("Scoped transaction bodies")
 struct ScopedTransactionBodyTests {
@@ -60,7 +60,7 @@ struct ScopedTransactionBodyTests {
     )
   }
 
-  @Test("the placeholder restore and the scoped edit both survive nested resolveView hops")
+  @Test("the placeholder restore and the scoped edit both survive nested resolveNode hops")
   func placeholderRestoreSurvivesDescent() throws {
     let renderer = DefaultRenderer()
     let animation = Animation.linear(duration: .milliseconds(300))

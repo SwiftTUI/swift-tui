@@ -242,7 +242,7 @@ public struct IDModifier<ID: Hashable & Sendable>: IterativePrimitiveViewModifie
       occupant == enclosingEntity, occupant != entityIdentity
     {
       return withResolveEntityRoute(route) {
-        resolveViewWork(
+        resolveNodeWork(
           EntityRootedChainContent(
             content: content,
             entityIdentity: entityIdentity,
@@ -340,7 +340,7 @@ package struct ExactIdentityModifier: IterativePrimitiveViewModifier, Sendable, 
       occupant != entityIdentity
     {
       return withResolveEntityRoute(route) {
-        resolveViewWork(
+        resolveNodeWork(
           EntityRootedChainContent(
             content: content,
             entityIdentity: entityIdentity,

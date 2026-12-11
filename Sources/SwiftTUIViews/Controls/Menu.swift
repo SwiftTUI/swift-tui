@@ -50,7 +50,7 @@ public struct Menu<Label: View, Content: View>: PrimitiveView, IterativeResolvab
   package func makeResolveWork(
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
-    return resolveViewWork(
+    return resolveNodeWork(
       MenuStateHost(menu: self, controlIdentity: context.identity),
       in: context.child(component: .named("MenuState"))
     ).map { child in

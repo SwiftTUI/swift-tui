@@ -24,7 +24,7 @@ struct PanelTests {
     let context = ResolveContext(identity: testIdentity("Root"))
       .indexedChild(kind: .init(rawValue: "VStack"), index: 0)
 
-    let resolved = resolveView(Text("row").id("domain-id"), in: context)
+    let resolved = resolveNode(Text("row").id("domain-id"), in: context)
 
     #expect(resolved.identity != context.identity)
     #expect(resolved.structuralPath == context.structuralPath)
@@ -288,7 +288,7 @@ struct PanelTests {
 
 /// A probe view whose body constructs `Text("x").panel()` during each
 /// resolve pass. The probe runs inside `withAuthoringContext` (set up by
-/// `resolveView`), so `.panel()` takes the `scope?.viewIdentity` branch.
+/// `resolveNode`), so `.panel()` takes the `scope?.viewIdentity` branch.
 /// The probe captures the Panel's `AnyID` into `capture` so tests can
 /// assert pseudonymous-ID stability across re-resolves.
 private struct PseudonymousPanelProbe: View {

@@ -26,7 +26,7 @@ struct ViewNodeSnapshotRebuildTests {
     let siblingIdentity = testIdentity("Root", "Host", "Sibling")
 
     // Frame 1: the host body evaluates and returns a value-only child built
-    // inline (no `resolveView`, so no node evaluation) carrying interior
+    // inline (no `resolveNode`, so no node evaluation) carrying interior
     // content — the production TabBody shape. `finishEvaluation`'s child
     // mapping mints a placeholder node for it; nothing ever applies it.
     graph.beginFrame()

@@ -24,8 +24,8 @@ package import SwiftTUIGraph
 //
 // `DynamicProperty.update(in:)` is mutating (plan 2026-08-30-001). The pass
 // runs it through the container copy the *next body evaluation consumes* —
-// `resolveView` names that copy `prepared` and threads it into
-// `resolveViewElements`, where the capture-bind pass makes the final body
+// `resolveNode` names that copy `prepared` and threads it into
+// `lowerOrEvaluateBody`, where the capture-bind pass makes the final body
 // value from it. A stored mutation is therefore visible to the body and to
 // every closure the body creates.
 //
@@ -356,7 +356,7 @@ package struct AdditionalDynamicPropertyUpdateContext {
   }
 }
 
-/// One synchronous `resolveView` invocation's forwarded-preparation entries.
+/// One synchronous `resolveNode` invocation's forwarded-preparation entries.
 ///
 /// Transparent primitive modifiers prepare their base before the modifier's
 /// own reuse door. The later nested central resolve consumes that preparation
@@ -548,7 +548,7 @@ package enum ForwardedDynamicPropertyPreparationScope {
 /// Runs the update pass over the working copy `view`, in place.
 ///
 /// `inout` is the whole point: `update(in:)` is mutating, and the copy this
-/// call writes through is the one `resolveView` hands to `resolveViewElements`
+/// call writes through is the one `resolveNode` hands to `resolveElements`
 /// and therefore to the body. The *authored* value stays untouched at the
 /// caller — memo comparison, value-verified reuse, the stored evaluator, and
 /// deferred descent all keep using it.

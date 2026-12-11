@@ -171,7 +171,7 @@ private final class GeometryReaderLayoutDependentContent<Content: View>:
       context
       .child(component: .named("content"))
       .settingEnvironment(\.safeAreaInsets, to: realizationContext.safeAreaInsets)
-    let resolved = resolveView(
+    let resolved = resolveNode(
       view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading),
       in: contentContext,
       authoringContextOverride: authoringContext

@@ -181,7 +181,7 @@ func resolvePresentationModifier<Base: View>(
       }
       return value
     }
-    return resolveViewWork(trigger, in: triggerContext).map { triggerNode in
+    return resolveNodeWork(trigger, in: triggerContext).map { triggerNode in
       return [
         ResolvedNode(
           identity: context.identity,

@@ -160,7 +160,7 @@ package struct ModifierContentInputs<Base: View> {
 
   package func resolveElementsWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
     applyAuthoringContext {
-      resolveViewWork(base, in: contentResolveContext(in: context)).map {
+      resolveNodeWork(base, in: contentResolveContext(in: context)).map {
         consumeDeclaredChild(
           $0, resolvedUnder: context.identity,
           in: context.viewGraph, policy: .declaredBuilder)
@@ -213,13 +213,13 @@ package struct ModifierContentInputs<Base: View> {
 
   package func resolveWork(in context: ResolveContext) -> ResolveWork<ResolvedNode> {
     applyAuthoringContext {
-      resolveViewWork(base, in: contentResolveContext(in: context))
+      resolveNodeWork(base, in: contentResolveContext(in: context))
     }
   }
 
   package func resolveOwnedWork(in context: ResolveContext) -> ResolveWork<ResolvedNode> {
     applyOwnedAuthoringContext(in: context) {
-      resolveViewWork(base, in: contentResolveContext(in: context)).map { completed in
+      resolveNodeWork(base, in: contentResolveContext(in: context)).map { completed in
         var resolved = completed
         resolved.structuralPath = context.structuralPath
         return resolved
@@ -445,7 +445,7 @@ where Content: View, Modifier: ViewModifier {
       contentContext.structuralPath == context.resolveContext.structuralPath
     else {
       // Unknown and structural primitives are fail-closed. Their actual
-      // content edge enters resolveView with the exact child/routed context.
+      // content edge enters resolveNode with the exact child/routed context.
       return hasDynamicPropertyUpdateSurface(content)
         ? result.merging(.uncertified)
         : result

@@ -39,10 +39,10 @@ package struct ScopedBuilder<Output: View>: PrimitiveView, IterativeResolvableVi
     // subtree at its destination, not inheriting whatever task-local authoring
     // context happened to be active in the parent wrapper.
     //
-    // One route for resolvable and plain outputs alike: `resolveViewElements`
+    // One route for resolvable and plain outputs alike: `lowerOrEvaluateBody`
     // performs the resolvable dispatch, and its two branches are where the
     // capture-bind pass runs — a resolvable output forwarded here without its
-    // own `resolveView` still binds its `@State` ownership before its
+    // own `resolveNode` still binds its `@State` ownership before its
     // `resolveElements` evaluates.
     //
     // The captured scope names the view that authored the output, for the
@@ -50,7 +50,7 @@ package struct ScopedBuilder<Output: View>: PrimitiveView, IterativeResolvableVi
     // node evaluating this builder (`declarationStorageOwner(for:)`): the
     // authoring view is shared by every slot it fills.
     withAuthoringContext(effectiveAuthoringContext) {
-      resolveViewElementsWork(output, in: context)
+      output.resolveElementsWork(in: context)
     }
   }
 

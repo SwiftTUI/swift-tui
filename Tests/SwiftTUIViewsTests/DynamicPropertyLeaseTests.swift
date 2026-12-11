@@ -597,7 +597,7 @@ struct DynamicPropertyLeaseTests {
     let recorder = LeaseInvalidationRecorder()
     var graph: ViewGraph? = ViewGraph()
     graph?.beginFrame()
-    // Issue directly from a graph node rather than through `resolveView`,
+    // Issue directly from a graph node rather than through `resolveNode`,
     // whose stored dirty-frontier evaluator intentionally keeps its captured
     // resolution session alive. The lease itself must not add such a lifetime
     // edge.

@@ -5151,7 +5151,7 @@ private struct RunLoopInvalidationProbeRoot: PrimitiveView, IterativeResolvableV
       )
     )
 
-    return resolveViewWork(
+    return resolveNodeWork(
       RunLoopInvalidationProbeLeaf(
         state: state,
         recorder: recorder
@@ -5224,7 +5224,7 @@ private struct ReusedHandlerRoot: PrimitiveView, IterativeResolvableView {
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
     context.recordResolvedComputation()
-    return resolveViewWork(
+    return resolveNodeWork(
       ReusedHandlerProbe(recorder: recorder),
       in: context.indexedChild(kind: .named("Harness"), index: 0)
     ).map { interactiveChild in
@@ -5746,7 +5746,7 @@ private struct LifecycleRuntimeRoot: PrimitiveView, IterativeResolvableView {
     context.recordResolvedComputation()
     let childrenWork: ResolveWork<[ResolvedNode]> =
       state.showChild
-      ? resolveViewWork(
+      ? resolveNodeWork(
         LifecycleRuntimeProbe(recorder: recorder, focusable: focusable),
         in: context.indexedChild(kind: .named("RuntimeRoot"), index: 0)
       ).map { [$0] }

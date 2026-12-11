@@ -145,10 +145,8 @@ struct ConcreteTransitionBodyBox<T: Transition>: TransitionBodyBox {
     phase: TransitionPhase,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
-    resolveViewElementsWork(
-      TransitionBodyHost(transition: transition, content: content, phase: phase),
-      in: context
-    )
+    TransitionBodyHost(transition: transition, content: content, phase: phase)
+      .resolveElementsWork(in: context)
   }
 }
 
@@ -191,7 +189,7 @@ struct NestedTransitionBodyBox: TransitionBodyBox {
   ) -> ResolveWork<[ResolvedNode]> {
     let inner = inner
     let innerContent = TransitionContentSource { innerContext in
-      resolveViewWork(
+      resolveNodeWork(
         ErasedTransitionBody(box: inner, content: content, phase: phase),
         in: innerContext
       )

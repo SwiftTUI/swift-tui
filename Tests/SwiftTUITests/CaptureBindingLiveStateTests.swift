@@ -91,7 +91,7 @@ struct CaptureBindingLiveStateTests {
 
     // The bind pass reaches the root through the transparent forwarding
     // container seam (`ScopedBuilder` routes the wrapped body through
-    // `resolveViewElements`, never a `resolveView` of its own) — the stash
+    // `resolveElements`, never a `resolveNode` of its own) — the stash
     // observations pin that every body evaluation saw a bound copy exactly
     // when the gate was on.
     #if DEBUG

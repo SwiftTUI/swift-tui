@@ -3,7 +3,7 @@ import SwiftTUIGraph
 // The capture-bind pass (plan 2026-08-20-001 Stages 2–3).
 //
 // A sibling of the dynamic-property update pass that runs immediately before
-// user-authored code evaluates, at three seams: `resolveViewElements`'
+// user-authored code evaluates, at three seams: `lowerOrEvaluateBody`'s
 // resolvable branch (every `ResolvableView` evaluation), its plain-body tail
 // (every `body` evaluation, transparent forwarding containers included), and
 // the forwarding seams where a composed `ViewModifier` or style struct runs
@@ -136,8 +136,8 @@ package enum DynamicPropertyCaptureBindPlanCache {
 #endif
 
 /// Binds a `ResolvableView` container's fields immediately before its
-/// `resolveElements` runs — at `resolveViewElements`' resolvable branch, the
-/// one seam every resolvable evaluation funnels through: `resolveView`'s
+/// `resolveElements` runs — at `lowerOrEvaluateBody`'s resolvable branch, the
+/// one seam every resolvable evaluation funnels through: `resolveNode`'s
 /// fresh path, `ScopedBuilder`'s transparent resolvable-output closure, a
 /// body result that is itself a resolvable container, and conditional-branch
 /// content all route here. Owner selection is exactly
@@ -188,10 +188,10 @@ package func bindingForwardedDynamicPropertyCaptures<V>(_ value: V) -> V {
 }
 
 /// Binds a plain-body view immediately before its body evaluates — the one
-/// seam every body evaluation funnels through (`resolveViewElements` forms
+/// seam every body evaluation funnels through (`lowerOrEvaluateBody` forms
 /// the `{ view.body }` closure here), including transparent forwarding
 /// containers such as `ScopedBuilder` that never give their wrapped value a
-/// `resolveView` of its own. Owner selection mirrors `View.resolveBody`'s
+/// `resolveNode` of its own. Owner selection mirrors `View.resolveBody`'s
 /// ambient-wins rule exactly: an installed ambient scope names the owner the
 /// body's wrappers will bind, and only its absence falls back to a scope for
 /// the currently evaluating node.

@@ -189,7 +189,7 @@ extension PerElementViewModifier {
     _ view: V, in context: ResolveContext, authoringContextOverride: AuthoringContext?,
     rebuilding: ViewEvaluationProducer<V>?
   ) -> ResolveWork<ResolvedNode> {
-    resolveViewWork(
+    resolveNodeWork(
       view.modifier(self), in: context,
       authoringContextOverride: authoringContextOverride,
       rebuilding: rebuilding.map { producer in
@@ -204,7 +204,7 @@ extension PerElementViewModifier {
   func resolveElementList<V: View>(_ view: V, in context: ResolveContext) -> ResolveWork<
     [ResolvedNode]
   > {
-    resolveViewElementsWork(view.modifier(self), in: context)
+    resolveElementsWork(view.modifier(self), in: context)
   }
 }
 

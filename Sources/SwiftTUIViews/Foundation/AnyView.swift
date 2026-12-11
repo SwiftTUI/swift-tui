@@ -54,7 +54,7 @@ public struct AnyView: PrimitiveView, IterativeResolvableView {
 
       if declaredChildShape(content, under: contentContext.identity) == .group {
         // A multi-element erased payload normalized to a synthesized group at
-        // the content identity. Hoist the elements: the enclosing `resolveView`
+        // the content identity. Hoist the elements: the enclosing `resolveNode`
         // re-normalizes them into a group at this AnyView's own identity, which
         // the container child walk splices into its declared children — so the
         // erased content lays out exactly like the same elements authored
@@ -109,7 +109,7 @@ public struct AnyView: PrimitiveView, IterativeResolvableView {
       typeID: .init(V.self),
       authoringContext: authoringContext,
       resolve: { context in
-        resolveViewWork(
+        resolveNodeWork(
           view,
           in: context,
           authoringContextOverride: authoringContext

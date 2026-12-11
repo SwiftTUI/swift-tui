@@ -64,7 +64,7 @@ struct BuilderSlotStructuralIdentityTests {
   func declaredChildEnumerationMatchesEagerSlotIndexing() {
     let content = builderSlotMetadataContent(expanded: true)
     let context = ResolveContext(identity: testIdentity("BuilderSlotMetadata"))
-    let eager = resolveViewElements(content, in: context)
+    let eager = resolveElements(content, in: context)
     var nextIndex = 0
     var enumerated: [ResolvedNode] = []
 

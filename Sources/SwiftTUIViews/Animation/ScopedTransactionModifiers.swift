@@ -96,7 +96,7 @@ package struct ScopedTransactionContent<Base: View, Content: View>: PrimitiveVie
     childContext.transaction.tracksVelocity = transaction.tracksVelocity
     childContext.transaction.customValues[ObjectIdentifier(ScopedStyleAnimationContextKey.self)] =
       AnyHashableSendable(true)
-    // The scoped edit must survive nested `resolveView` frame-input
+    // The scoped edit must survive nested `resolveNode` frame-input
     // refreshes below this node (F137); the placeholder sets the same flag
     // on its own hop when it restores `outer`.
     childContext.propagated.authoredTransactionOverride = true
@@ -106,7 +106,7 @@ package struct ScopedTransactionContent<Base: View, Content: View>: PrimitiveVie
         content(placeholder)
       }
     }
-    return resolveViewWork(view, in: childContext).map { bodyNode in
+    return resolveNodeWork(view, in: childContext).map { bodyNode in
 
       // The scope root carries the outer transaction: the controller computes
       // this node's effective transaction the ordinary way and hands it down

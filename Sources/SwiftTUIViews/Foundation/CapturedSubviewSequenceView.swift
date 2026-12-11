@@ -83,7 +83,7 @@ package struct CapturedSubviewSequenceView: PrimitiveView, IterativeResolvableVi
     // The captured slot is an opaque declaration, as with portal sequences.
     // Resolving it must pass through the same ownership seam as bulk layout.
     visitor(self, sequenceContext) {
-      resolveView(self, in: sequenceContext)
+      resolveNode(self, in: sequenceContext)
     }
   }
 

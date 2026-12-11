@@ -17,10 +17,10 @@ package struct ScopedContentPayload: Sendable {
     let authoringContext = makeCapturedAuthoringContext(from: authoringContext)
     let builder = ScopedBuilder(authoringContext: authoringContext, content: content)
     elements = { context, _ in builder.makeResolveWork(in: context) }
-    entityElements = { context, _ in resolveViewWork(builder, in: context).map { [$0] } }
+    entityElements = { context, _ in resolveNodeWork(builder, in: context).map { [$0] } }
     declaredElements = { context, _ in
       withAuthoringContext(authoringContext) {
-        resolveViewWork(builder.build(), in: context).map { [$0] }
+        resolveNodeWork(builder.build(), in: context).map { [$0] }
       }
     }
   }
@@ -78,7 +78,7 @@ package struct ScopedContentPayload: Sendable {
   ) -> ResolveWork<ResolvedNode> {
     let route = ResolveEntityRoute(identity: entityIdentity, structuralPath: context.structuralPath)
     return withResolveEntityRoute(route) {
-      resolveViewWork(
+      resolveNodeWork(
         EntityRoutedScopedContentHost(
           payload: self, entityIdentity: entityIdentity,
           structuralIdentity: structuralIdentity), in: context)

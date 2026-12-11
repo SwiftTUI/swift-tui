@@ -243,7 +243,7 @@ the owning module remains unchanged.
   witness whose `Self: AnyObject` overload is unavailable, so a class
   conformance fails to compile (plan 2026-08-29-001). Lowering to
   primitives is package-internal. Dynamic-property access is bound at capture
-  time: a pass at the body-evaluation seams (`resolveViewElements`' two
+  time: a pass at the body-evaluation seams (`lowerOrEvaluateBody`'s two
   branches, plus the composed-modifier and style-body forwarding seams)
   writes owner or service routes into the exact container copy the body
   consumes. State keeps its same-graph identity refresh adapter; focus and

@@ -57,7 +57,7 @@ package struct ForEachIteration<Element> {
     )
     let work = withAuthoringContext(authoringContext) {
       withResolveEntityRoute(route) {
-        resolveViewWork(
+        resolveNodeWork(
           view,
           in: context,
           authoringContextOverride: nil,

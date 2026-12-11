@@ -35,7 +35,7 @@ package struct PortalSurfacePresentation: Sendable {
     self.isIntrinsic = isIntrinsic
     self.accessibilityRole = accessibilityRole
     self.createsFocusScope = createsFocusScope
-    self.resolveBody = { item, context in resolveViewWork(content(item), in: context) }
+    self.resolveBody = { item, context in resolveNodeWork(content(item), in: context) }
   }
 
   @MainActor

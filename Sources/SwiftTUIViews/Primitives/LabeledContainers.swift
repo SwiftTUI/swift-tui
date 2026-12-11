@@ -159,7 +159,7 @@ private struct LabeledAccessibilityContent<Content: View>: PrimitiveView, Iterat
   var content: Content
 
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    resolveViewElementsWork(content, in: context).map { completed in
+    content.resolveElementsWork(in: context).map { completed in
       var stack = completed
       var hasControl = false
       while let node = stack.popLast() {

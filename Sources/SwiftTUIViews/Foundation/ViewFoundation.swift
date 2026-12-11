@@ -8,7 +8,7 @@ package struct Resolver {
     _ root: V,
     in context: ResolveContext = .init()
   ) -> ResolvedNode {
-    resolveView(root, in: context)
+    resolveNode(root, in: context)
   }
 }
 
@@ -54,7 +54,7 @@ package func appendDeclaredChildNodes<V: View>(
 
   resolvingStyleRouteAlternative {
     if context.viewGraph != nil {
-      let resolvedNode = resolveView(
+      let resolvedNode = resolveNode(
         view,
         in: childContext,
         authoringContextOverride: nil
@@ -70,7 +70,7 @@ package func appendDeclaredChildNodes<V: View>(
       return
     }
 
-    let elements = resolveViewElements(view, in: childContext)
+    let elements = resolveElements(view, in: childContext)
     childContext.recordResolvedComputation(count: elements.count)
     resolved.append(contentsOf: elements)
   }
@@ -154,7 +154,7 @@ package func enumerateDeclaredChildViews<V: View>(
   nextIndex += 1
 
   visitor(view, childContext) {
-    resolveView(
+    resolveNode(
       view,
       in: childContext,
       authoringContextOverride: nil
@@ -259,8 +259,8 @@ package func lazyDeclaredBuilderChildren<V: View>(
 }
 
 @MainActor
-package func resolveViewElements<V: View>(_ view: V, in context: ResolveContext) -> [ResolvedNode] {
-  resolveViewElementsWork(view, in: context).run()
+package func resolveElements<V: View>(_ view: V, in context: ResolveContext) -> [ResolvedNode] {
+  resolveElementsWork(view, in: context).run()
 }
 
 /// Folds a composite's resolved elements into one node: none is an
@@ -268,7 +268,7 @@ package func resolveViewElements<V: View>(_ view: V, in context: ResolveContext)
 /// itself.
 ///
 /// `loneForEachElementKeepsGroup` applies to a composite's own body (the
-/// `resolveView` sites): a lone `ForEach` element then keeps the `Group` its
+/// `resolveNode` sites): a lone `ForEach` element then keeps the `Group` its
 /// siblings would share. The element's node carries the element's entity,
 /// `@State`, lifecycle handler IDs and task; handing it up as the composite's
 /// own value made the composite a "flattening absorber" that the identity
@@ -416,7 +416,7 @@ func installViewEvaluator<V: View>(
           previousResolved = nil
           currentView = view
         }
-        let resolved = resolveView(
+        let resolved = resolveNode(
           currentView,
           in: currentContext,
           authoringContextOverride: capturedOverride,
@@ -445,11 +445,11 @@ func installViewEvaluator<V: View>(
 }
 
 @MainActor
-package func resolveView<V: View>(
+package func resolveNode<V: View>(
   _ view: V,
   in context: ResolveContext
 ) -> ResolvedNode {
-  resolveView(
+  resolveNode(
     view,
     in: context,
     authoringContextOverride: nil
@@ -457,13 +457,13 @@ package func resolveView<V: View>(
 }
 
 @MainActor
-func resolveView<V: View>(
+func resolveNode<V: View>(
   _ view: V,
   in context: ResolveContext,
   authoringContextOverride: AuthoringContext?,
   rebuilding: ViewEvaluationProducer<V>? = nil
 ) -> ResolvedNode {
-  resolveViewWork(
+  resolveNodeWork(
     view, in: context,
     authoringContextOverride: authoringContextOverride, rebuilding: rebuilding
   ).run()

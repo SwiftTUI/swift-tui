@@ -81,7 +81,7 @@ struct CompositionalLazyJourneyTests {
       ForEach([4, 5], id: \.self) { Text("z\($0)") }
       Text("footer")
     }
-    let node = resolveView(
+    let node = resolveNode(
       LazyVStack(alignment: .leading) { content() },
       in: .init(identity: testIdentity("WorkerComposition")))
     let live = try #require(node.indexedChildSource)

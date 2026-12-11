@@ -110,7 +110,7 @@ package func entityRouteIdentity<V: View>(
     return nil
   }
   // A forwarded claim may re-fire at every wrapper-derived interior
-  // `resolveView` of the same chain (a `.frame` content wrapper re-resolves
+  // `resolveNode` of the same chain (a `.frame` content wrapper re-resolves
   // the chain one level down and the conformance forwards again). For a
   // host-escaping route the interior re-claim must not cross-identity adopt
   // the mid-evaluation enclosing node: the escaping re-root gives the interior
