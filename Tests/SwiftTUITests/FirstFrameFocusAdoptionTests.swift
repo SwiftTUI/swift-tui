@@ -98,7 +98,7 @@ struct FirstFrameFocusAdoptionTests {
 // MARK: - Cases
 
 enum FirstFrameDriver: String, CaseIterable, Sendable {
-  /// `renderPendingFrames`, the driver most runtime tests use.
+  /// `renderPendingFramesSync`, the driver most runtime tests use.
   case synchronous
   /// `run()`, the asynchronous session that a host starts.
   case session
@@ -380,14 +380,14 @@ final class FirstFrameHarness {
 
   func renderFirstFrameSynchronously() throws {
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   }
 
   /// Renders until no further frame commits.
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
       let before = renderedFrames
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       if renderedFrames == before {
         return
       }

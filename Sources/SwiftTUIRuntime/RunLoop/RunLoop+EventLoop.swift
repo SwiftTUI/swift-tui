@@ -43,8 +43,10 @@ extension RunLoop {
   }
 
   /// Presents the pending frames under `drainPolicy`, whatever exit reason
-  /// the drain reports. Android's synchronous render mode presents on the
-  /// caller's turn; every other configuration takes the asynchronous driver.
+  /// the drain reports. This is the entry that picks a frame driver: Android's
+  /// synchronous render mode presents on the caller's turn with
+  /// `renderPendingFramesSync`; every other configuration takes
+  /// `renderPendingFramesAsync`.
   func presentFrames(
     in session: inout EventLoopSession,
     eventPump: EventPump?,
@@ -52,7 +54,7 @@ extension RunLoop {
   ) async throws {
     #if os(Android)
       if renderMode == .sync {
-        try renderPendingFrames(
+        try renderPendingFramesSync(
           renderedFrames: &session.renderedFrames, eventPump: eventPump,
           drainPolicy: drainPolicy)
         return
@@ -172,15 +174,15 @@ extension RunLoop {
   /// result when an event ended the session, after presenting what that exit
   /// still owes.
   private func handleEvents(
-    _ events: [PumpedEvent],
+    _ events: [RuntimeEvent],
     in session: inout EventLoopSession
   ) async throws -> RunLoopResult<State>? {
     let eventPump = session.eventPump
     var handledNonExitEvent = false
-    for pumpedEvent in events {
+    for event in events {
       let owedPresentation = handledNonExitEvent || hasUnpresentedInput
       let hadReadyFrameBeforeEvent = scheduler.hasPendingFrame(at: .now())
-      guard let exitReason = handle(pumpedEvent.event, arrival: pumpedEvent.arrival) else {
+      guard let exitReason = handle(event) else {
         handledNonExitEvent = true
         continue
       }

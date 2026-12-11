@@ -689,17 +689,17 @@ struct OffscreenFrameElisionRuntimeTests {
       // committed frame's tail under heavy parallel MainActor contention; if the
       // onAppear-follow-up frame (the one whose resolve registers the
       // `repeatForever` animation) is dropped, `activeAnimationCount` stays 0 and
-      // this test flakes. `renderPendingFrames` shares the exact same
+      // this test flakes. `renderPendingFramesSync` shares the exact same
       // `applyAcquiredFrame` body but renders straight-line with no suspension and
       // no drop arm, so the registration is deterministic. The elision path under
       // test is still exercised by the ASYNC deadline tick below. See
       // swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md.
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       while scheduler.hasPendingFrame(at: frozenNow) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       #expect(
@@ -825,10 +825,10 @@ struct OffscreenFrameElisionRuntimeTests {
       // unregistered).
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       while scheduler.hasPendingFrame(at: frozenNow) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
       #expect(
         runLoop.renderer.internalAnimationController.activeAnimationCount > 0,
@@ -964,18 +964,18 @@ struct OffscreenFrameElisionRuntimeTests {
       // Synchronous setup: the async driver suspends at `acquireFrameArtifactsAsync`
       // and can drop the onAppear-follow-up frame's tail under heavy parallel
       // MainActor contention, leaving the animation unregistered
-      // (activeAnimationCount == 0) and flaking this test. `renderPendingFrames`
+      // (activeAnimationCount == 0) and flaking this test. `renderPendingFramesSync`
       // shares the exact same `applyAcquiredFrame` body but renders straight-line
       // with no suspension and no drop arm, so registration is deterministic; the
       // elision path under test is still driven via the ASYNC ticks below. See
       // swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md.
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       // Probed at the virtual instant, so the animation's own rescheduled
       // deadline (armed one cadence into the virtual future) stays invisible to
       // the settle loop and only the mount follow-up frames run.
       while scheduler.hasPendingFrame(at: clock.now) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       #expect(
@@ -1088,15 +1088,15 @@ struct OffscreenFrameElisionRuntimeTests {
       // Synchronous setup: the async driver suspends at `acquireFrameArtifactsAsync`
       // and can drop the onAppear-follow-up frame's tail under heavy parallel
       // MainActor contention, leaving the animation unregistered
-      // (activeAnimationCount == 0) and flaking this test. `renderPendingFrames`
+      // (activeAnimationCount == 0) and flaking this test. `renderPendingFramesSync`
       // shares the exact same `applyAcquiredFrame` body but renders straight-line
       // with no suspension and no drop arm, so registration is deterministic; the
       // elision path under test is still driven via the ASYNC ticks below. See
       // swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md.
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       while scheduler.hasPendingFrame(at: clock.now) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       #expect(
@@ -1176,10 +1176,10 @@ struct OffscreenFrameElisionRuntimeTests {
       // frame registers the animation and must not be dropped.
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       while scheduler.hasPendingFrame(at: clock.now) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       let controller = runLoop.renderer.internalAnimationController
@@ -1268,15 +1268,15 @@ struct OffscreenFrameElisionRuntimeTests {
       // Synchronous setup: the async driver suspends at `acquireFrameArtifactsAsync`
       // and can drop the onAppear-follow-up frame's tail under heavy parallel
       // MainActor contention, leaving the animation unregistered
-      // (activeAnimationCount == 0) and flaking this test. `renderPendingFrames`
+      // (activeAnimationCount == 0) and flaking this test. `renderPendingFramesSync`
       // shares the exact same `applyAcquiredFrame` body but renders straight-line
       // with no suspension and no drop arm, so registration is deterministic; the
       // elision path under test is still driven via the ASYNC ticks below. See
       // swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md.
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       while scheduler.hasPendingFrame(at: clock.now) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       let controller = runLoop.renderer.internalAnimationController
@@ -1406,14 +1406,14 @@ struct OffscreenFrameElisionRuntimeTests {
       // `acquireFrameArtifactsAsync` and can drop a committed frame's tail under
       // heavy parallel MainActor contention; if the onAppear-follow-up frame (the
       // one whose resolve starts the removal transition) is dropped, the removal
-      // never registers and `removingIdentities` is empty here. `renderPendingFrames`
+      // never registers and `removingIdentities` is empty here. `renderPendingFramesSync`
       // shares the exact same `applyAcquiredFrame` body but renders straight-line
       // with no suspension and no drop arm, so the removal start is deterministic.
       // The elision path under test is still exercised by the ASYNC deadline ticks
       // in Phase 1/2 below. See swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md.
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       let controller = runLoop.renderer.internalAnimationController
       runLoop.renderer.enableSelectiveEvaluation()
 
@@ -1462,7 +1462,7 @@ struct OffscreenFrameElisionRuntimeTests {
       // at the top of this test).
       var settleFrames = 0
       while scheduler.hasPendingFrame(at: clock.now) && settleFrames < maxTicks {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
         settleFrames += 1
       }
       #expect(
@@ -1580,11 +1580,11 @@ struct OffscreenFrameElisionRuntimeTests {
       let settleNow = MonotonicInstant.now()
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       var settleFrames = 0
       while scheduler.hasPendingFrame(at: settleNow) && settleFrames < 400 {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
         settleFrames += 1
       }
       #expect(
@@ -1679,10 +1679,10 @@ struct OffscreenFrameElisionRuntimeTests {
       // sibling tests document.
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       while scheduler.hasPendingFrame(at: clock.now) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       let controller = runLoop.renderer.internalAnimationController
@@ -1780,10 +1780,10 @@ struct OffscreenFrameElisionRuntimeTests {
     try await withAnimationSinks(runLoop.renderer.internalAnimationController) {
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       while scheduler.hasPendingFrame(at: clock.now) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       let controller = runLoop.renderer.internalAnimationController
@@ -2293,7 +2293,7 @@ extension OffscreenFrameElisionRuntimeTests {
     try await withAnimationSinks(runLoop.renderer.internalAnimationController) {
       scheduler.requestInvalidation(of: [root])
       var frames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
       runLoop.renderer.enableSelectiveEvaluation()
       let controller = runLoop.renderer.internalAnimationController
       #expect(

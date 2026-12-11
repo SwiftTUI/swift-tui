@@ -334,7 +334,7 @@ private final class SampledClockHarness {
   var barrierOrder: [String] { ledger.order }
 
   func render() throws {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   }
 
   func renderAsync() async throws {

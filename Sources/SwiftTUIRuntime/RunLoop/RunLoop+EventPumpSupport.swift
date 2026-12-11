@@ -76,7 +76,7 @@ extension RunLoop {
   }
 
   package struct RenderEventDrain {
-    var events: [PumpedEvent]
+    var events: [RuntimeEvent]
     var coalescedEventBatches: Int
   }
 
@@ -84,11 +84,5 @@ extension RunLoop {
     _ event: RuntimeEvent
   ) -> Bool {
     event.coalescibleMouse != nil
-  }
-
-  package func isCoalesciblePointerPumpedEvent(
-    _ pumpedEvent: PumpedEvent
-  ) -> Bool {
-    isCoalesciblePointerRuntimeEvent(pumpedEvent.event)
   }
 }

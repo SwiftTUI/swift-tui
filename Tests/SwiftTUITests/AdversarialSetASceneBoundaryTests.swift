@@ -606,7 +606,7 @@ private final class SceneBoundaryInput: TerminalInputReading {
 }
 
 private final class SceneBoundaryEmptyBrowserInput: ScopedInputReading {
-  func scopedInputEvents() -> AsyncStream<ScopedInputEvent> { AsyncStream { $0.finish() } }
+  func scopedInputEvents() -> AsyncStream<RuntimeEvent> { AsyncStream { $0.finish() } }
   func inputEvents() -> AsyncStream<InputEvent> { AsyncStream { $0.finish() } }
 }
 

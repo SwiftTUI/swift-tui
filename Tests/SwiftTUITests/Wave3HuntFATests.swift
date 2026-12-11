@@ -1797,7 +1797,7 @@ final class W3FAResizeHarness<Content: View> {
 
   var frame: String { surface.surface?.lines.joined(separator: "\n") ?? "" }
 
-  func render() throws { try loop.renderPendingFrames(renderedFrames: &rendered) }
+  func render() throws { try loop.renderPendingFramesSync(renderedFrames: &rendered) }
 
   func shutdown() { loop.lifecycleCoordinator.shutdown() }
 

@@ -1356,14 +1356,14 @@ extension FrameworkStressAccessibilityFocusTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     for generation in 1...12 {
       surface.semanticHostFrameCapabilities =
         generation.isMultiple(of: 2) ? [.accessibilityAnnouncements] : []
       let firstNewFrame = surface.frames.count
       #expect(runLoop.handleKeyPress(KeyPress(.return)) == nil)
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
       let messages = surface.frames[firstNewFrame...].flatMap {
         $0.semantics.accessibilityAnnouncements.map(\.message)

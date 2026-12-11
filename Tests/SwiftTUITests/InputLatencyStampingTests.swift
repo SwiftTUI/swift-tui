@@ -88,17 +88,17 @@ struct InputLatencyStampingTests {
     let drained = buffer.drain()
     // The three same-cell notches merged into one summed event...
     #expect(drained.count == 1)
-    if case .input(.mouse(let mouseEvent)) = drained[0].event {
+    if case .input(.mouse(let mouseEvent)) = drained[0].payload {
       #expect(mouseEvent.kind == .scrolled(deltaX: 0, deltaY: 3))
     } else {
-      Issue.record("expected a merged scroll event, got \(drained[0].event)")
+      Issue.record("expected a merged scroll event, got \(drained[0].payload)")
     }
     // ...but the envelope still stands for three raw arrivals, bracketed by
     // the true spread. Without this the coalescing rate would undercount
     // exactly the back-pressure it exists to measure.
-    #expect(drained[0].arrival.count == 3)
-    #expect(drained[0].arrival.first == firstArrival)
-    #expect(drained[0].arrival.last == lastArrival)
+    #expect(drained[0].arrival?.count == 3)
+    #expect(drained[0].arrival?.first == firstArrival)
+    #expect(drained[0].arrival?.last == lastArrival)
   }
 
   @Test("A fused three-notch cluster is answered as three inputs by one frame")
@@ -109,14 +109,14 @@ struct InputLatencyStampingTests {
     harness.clock.advance(by: .milliseconds(9))
 
     harness.runLoop.handle(
-      .input(.mouse(Self.scrollEvent(deltaY: 3))),
-      arrival: InputArrival(
-        id: 0,
-        count: 3,
-        first: firstArrival,
-        last: lastArrival
-      )
-    )
+      RuntimeEvent(
+        .input(.mouse(Self.scrollEvent(deltaY: 3))),
+        arrival: InputArrival(
+          id: 0,
+          count: 3,
+          first: firstArrival,
+          last: lastArrival
+        )))
     try harness.render()
 
     let frame = try #require(harness.sink.committedSamples.last)
@@ -150,14 +150,14 @@ struct InputLatencyStampingTests {
     // of the non-requesting class — and the register records it as the reason
     // idle pointer movement commits no frames.
     harness.runLoop.handle(
-      .input(
-        .mouse(
-          MouseEvent(
-            kind: .moved,
-            location: .cellFallback(CellPoint(x: 2, y: 2))
-          ))),
-      arrival: InputArrival(id: 0, arrival: harness.clock.now)
-    )
+      RuntimeEvent(
+        .input(
+          .mouse(
+            MouseEvent(
+              kind: .moved,
+              location: .cellFallback(CellPoint(x: 2, y: 2))
+            ))),
+        arrival: InputArrival(id: 0, arrival: harness.clock.now)))
     #expect(harness.runLoop.pendingAnsweredInputs == nil)
 
     // Drive a frame from an unrelated source. If the move had been attributed
@@ -179,9 +179,9 @@ struct InputLatencyStampingTests {
     harness.clock.advance(by: .milliseconds(12))
 
     harness.runLoop.handle(
-      .input(.key(KeyPress(.arrowDown, modifiers: []))),
-      arrival: InputArrival(id: 0, arrival: arrivedAt)
-    )
+      RuntimeEvent(
+        .input(.key(KeyPress(.arrowDown, modifiers: []))),
+        arrival: InputArrival(id: 0, arrival: arrivedAt)))
     try harness.render()
 
     let frame = try #require(harness.sink.committedSamples.last)
@@ -254,6 +254,52 @@ struct InputLatencyStampingTests {
     #expect(record.committedAt == frame.commitInstant.offset)
   }
 
+  // MARK: - One envelope, one handle
+
+  @Test("The pump stamps the arrival on the reader's event, and dispatch reads it there")
+  func oneEnvelopeCarriesProvenanceAndArrivalToDispatch() throws {
+    let harness = try LatencyHarness()
+    let arrivedAt = harness.clock.now
+    let buffer = EventPumpBuffer(clock: { arrivedAt })
+    let lease = InputConnectionLease()
+    buffer.enqueue(
+      .input(.key(KeyPress(.arrowDown, modifiers: [])), origin: .terminal, lease: lease))
+
+    // What the pump hands back is the event the reader made, with the arrival
+    // filled in: the same value goes to the run loop.
+    let event: RuntimeEvent = try #require(buffer.drain().first)
+    #expect(event.origin == .terminal)
+    #expect(event.lease === lease)
+    #expect(event.arrival == InputArrival(id: 0, arrival: arrivedAt))
+
+    harness.clock.advance(by: .milliseconds(3))
+    harness.runLoop.handle(event)
+    try harness.render()
+
+    let answered = try #require(harness.sink.committedSamples.last?.answeredInputs)
+    #expect(answered.count == 1)
+    #expect(answered.first == arrivedAt)
+    #expect(answered.last == arrivedAt)
+  }
+
+  @Test("An event with no arrival owes a presentation and is not attributed")
+  func eventWithNoArrivalIsDispatchedButNotAttributed() throws {
+    let harness = try LatencyHarness()
+
+    // An event that did not pass through the pump has no arrival. The one
+    // `handle` still dispatches it and still records that a frame is owed.
+    let event = RuntimeEvent.input(.key(KeyPress(.arrowDown, modifiers: [])))
+    #expect(event.arrival == nil)
+    harness.runLoop.handle(event)
+    #expect(harness.runLoop.pendingAnsweredInputs == nil)
+    #expect(harness.runLoop.hasUnpresentedInput)
+
+    try harness.render()
+    #expect(!harness.runLoop.hasUnpresentedInput)
+    let frame = try #require(harness.sink.committedSamples.last)
+    #expect(frame.answeredInputs == nil)
+  }
+
   private static func scrollEvent(deltaY: Int) -> MouseEvent {
     MouseEvent(
       kind: .scrolled(deltaX: 0, deltaY: deltaY),
@@ -309,25 +355,25 @@ private final class LatencyHarness {
 
     // Mount synchronously, mirroring `RunLoop.run()`'s pre-loop bootstrap.
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     sink.reset()
   }
 
   func scroll(deltaY: Int, arrivalAt arrival: MonotonicInstant) {
     runLoop.handle(
-      .input(
-        .mouse(
-          MouseEvent(
-            kind: .scrolled(deltaX: 0, deltaY: deltaY),
-            location: .cellFallback(CellPoint(x: 4, y: 3))
-          ))),
-      arrival: InputArrival(id: 0, arrival: arrival)
-    )
+      RuntimeEvent(
+        .input(
+          .mouse(
+            MouseEvent(
+              kind: .scrolled(deltaX: 0, deltaY: deltaY),
+              location: .cellFallback(CellPoint(x: 4, y: 3))
+            ))),
+        arrival: InputArrival(id: 0, arrival: arrival)))
   }
 
   func render() throws {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   }
 }
 

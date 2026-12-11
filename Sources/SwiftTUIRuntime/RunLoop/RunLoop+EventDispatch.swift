@@ -7,8 +7,12 @@ extension RunLoop {
     case exit(RunLoopExitReason)
   }
 
-  /// Dispatches one pumped event, attributing its arrival to the next
-  /// committed frame when the dispatch asked the scheduler for work.
+  /// Dispatches one event, attributing its arrival to the next committed frame
+  /// when the dispatch asked the scheduler for work.
+  ///
+  /// This is the one entry for an event. The event pump stamps
+  /// ``RuntimeEvent/arrival`` on every event it queues; an event that did not
+  /// pass through the pump has none.
   ///
   /// Attribution semantics (WP-1): a frame answers every *scheduler-affecting*
   /// input processed since the previous frame acquisition. The probe brackets
@@ -23,26 +27,22 @@ extension RunLoop {
   /// answered these inputs, not that any particular redraw was caused by any
   /// particular one. That is what a latency distribution needs, and it matches
   /// how the scheduler already coalesces causes.
+  ///
+  /// An input with no arrival, or under a scheduler that keeps no request
+  /// tally, cannot be attributed. It still owes a presentation when it left
+  /// a frame pending.
   @discardableResult
-  package func handle(
-    _ event: RuntimeEvent,
-    arrival: InputArrival?
-  ) -> RunLoopExitReason? {
-    let isInput: Bool
-    switch event {
-    case .input, .scopedInput: isInput = true
-    case .inputEnded, .signal: isInput = false
-    }
-    guard isInput else { return handle(event) }
-    guard let arrival, let tally = schedulerIntentTally else {
-      let exitReason = handle(event)
+  package func handle(_ event: RuntimeEvent) -> RunLoopExitReason? {
+    guard case .input = event.payload else { return dispatch(event) }
+    guard let arrival = event.arrival, let tally = schedulerIntentTally else {
+      let exitReason = dispatch(event)
       if exitReason == nil && scheduler.hasPendingFrame(at: .now()) {
         pendingUnattributedInput = true
       }
       return exitReason
     }
     let requestsBeforeDispatch = tally.coalescedIntentRequestCount
-    let exitReason = handle(event)
+    let exitReason = dispatch(event)
     if tally.coalescedIntentRequestCount != requestsBeforeDispatch {
       pendingAnsweredInputs.fold(arrival)
     }
@@ -63,14 +63,12 @@ extension RunLoop {
     return false
   }
 
-  package func handle(_ event: RuntimeEvent) -> RunLoopExitReason? {
+  /// Routes one event to its handler. An input whose connection has retired
+  /// is dropped here, immediately before dispatch. An input that names its
+  /// origin is dispatched with that origin bound for the handlers it reaches.
+  private func dispatch(_ event: RuntimeEvent) -> RunLoopExitReason? {
     reconcileHostGeometry(presentationSurface.hostLayoutConfiguration().geometry)
-    switch event {
-    case .scopedInput(let scoped):
-      guard scoped.isCurrent else { return nil }
-      return InputDispatchContext.$origin.withValue(scoped.origin) {
-        handle(.input(scoped.event))
-      }
+    switch event.payload {
     case .inputEnded:
       return .inputEnded
     case .signal(let name):
@@ -82,70 +80,78 @@ extension RunLoop {
         return reason
       }
     case .input(let inputEvent):
-      // Before: focus may have moved since the last event (a programmatic
-      // focus change settles in a frame). After: this event may have moved it.
-      finishTextCompositionIfFocusMoved()
-      defer { finishTextCompositionIfFocusMoved() }
-      switch inputEvent {
-      case .key(let keyPress):
+      guard event.isCurrent else { return nil }
+      guard let origin = event.origin else { return dispatchInput(inputEvent) }
+      return InputDispatchContext.$origin.withValue(origin) {
+        dispatchInput(inputEvent)
+      }
+    }
+  }
+
+  private func dispatchInput(_ inputEvent: InputEvent) -> RunLoopExitReason? {
+    // Before: focus may have moved since the last event (a programmatic
+    // focus change settles in a frame). After: this event may have moved it.
+    finishTextCompositionIfFocusMoved()
+    defer { finishTextCompositionIfFocusMoved() }
+    switch inputEvent {
+    case .key(let keyPress):
+      scheduler.requestInput()
+      return handleKeyPress(keyPress)
+    case .mouse(let mouseEvent):
+      if pointerInputOrigin != currentInputOrigin {
+        cancelPointerInteraction()
+        pointerInputOrigin = currentInputOrigin
+      }
+      guard acceptsHostPointer(mouseEvent) else { return nil }
+      let schedulesInput = shouldScheduleFrame(for: mouseEvent)
+      let bypassPacing =
+        !schedulesInput
+        && (scheduler as? any CommittedFrameCostRecording)?.mergePressurePacingEnabled == true
+      let invalidationBefore = bypassPacing ? schedulerInvalidationRequestGeneration() : nil
+      if schedulesInput {
         scheduler.requestInput()
-        return handleKeyPress(keyPress)
-      case .mouse(let mouseEvent):
-        if pointerInputOrigin != currentInputOrigin {
-          cancelPointerInteraction()
-          pointerInputOrigin = currentInputOrigin
-        }
-        guard acceptsHostPointer(mouseEvent) else { return nil }
-        let schedulesInput = shouldScheduleFrame(for: mouseEvent)
-        let bypassPacing =
-          !schedulesInput
-          && (scheduler as? any CommittedFrameCostRecording)?.mergePressurePacingEnabled == true
-        let invalidationBefore = bypassPacing ? schedulerInvalidationRequestGeneration() : nil
-        if schedulesInput {
-          scheduler.requestInput()
-        }
-        handleMouseEvent(mouseEvent)
-        // Wheel dispatch normally schedules only its precise invalidations.
-        // Preserve that no-op/edge behavior, but mark a changed wheel frame
-        // as input when pacing is enabled so it cannot enter an invalidation gap.
-        if let invalidationBefore,
-          schedulerInvalidationRequestGeneration() != invalidationBefore
-        {
-          scheduler.requestInput()
-        }
-        return nil
-      case .accessibility(let request):
-        // A request can outlive the reader's connection check in the input queue.
-        // Drop it before dispatch AND acknowledgement; request IDs restart per page.
-        if let session = request.hostSession, session != observedHostGeometry?.session {
-          return nil
-        }
-        let result = handleAccessibilityAction(request)
-        if let requestID = request.requestID {
-          let response = AccessibilityActionResponse(
-            requestID: requestID, actionTarget: request.actionTarget, result: result)
-          let consumedByReader =
-            InputDispatchContext.origin != .browser
-            && (presentationSurface as? any TerminalReaderResponseReceiving)?.receiveReaderResponse(
-              response) == true
-          if !consumedByReader {
-            latestAccessibilityActionResponse = response
-          }
-          // Even a rejected/no-op request needs an authoritative acknowledgement.
-          scheduler.requestInput()
-        } else if result != .accepted {
-          scheduler.requestInput()
-        }
-        return nil
-      case .paste(let pasteEvent):
+      }
+      handleMouseEvent(mouseEvent)
+      // Wheel dispatch normally schedules only its precise invalidations.
+      // Preserve that no-op/edge behavior, but mark a changed wheel frame
+      // as input when pacing is enabled so it cannot enter an invalidation gap.
+      if let invalidationBefore,
+        schedulerInvalidationRequestGeneration() != invalidationBefore
+      {
         scheduler.requestInput()
-        handlePaste(pasteEvent)
-        return nil
-      case .drop(let paths, let context):
-        scheduler.requestInput()
-        _ = handleDrop(paths: paths, context: context)
+      }
+      return nil
+    case .accessibility(let request):
+      // A request can outlive the reader's connection check in the input queue.
+      // Drop it before dispatch AND acknowledgement; request IDs restart per page.
+      if let session = request.hostSession, session != observedHostGeometry?.session {
         return nil
       }
+      let result = handleAccessibilityAction(request)
+      if let requestID = request.requestID {
+        let response = AccessibilityActionResponse(
+          requestID: requestID, actionTarget: request.actionTarget, result: result)
+        let consumedByReader =
+          InputDispatchContext.origin != .browser
+          && (presentationSurface as? any TerminalReaderResponseReceiving)?.receiveReaderResponse(
+            response) == true
+        if !consumedByReader {
+          latestAccessibilityActionResponse = response
+        }
+        // Even a rejected/no-op request needs an authoritative acknowledgement.
+        scheduler.requestInput()
+      } else if result != .accepted {
+        scheduler.requestInput()
+      }
+      return nil
+    case .paste(let pasteEvent):
+      scheduler.requestInput()
+      handlePaste(pasteEvent)
+      return nil
+    case .drop(let paths, let context):
+      scheduler.requestInput()
+      _ = handleDrop(paths: paths, context: context)
+      return nil
     }
   }
 

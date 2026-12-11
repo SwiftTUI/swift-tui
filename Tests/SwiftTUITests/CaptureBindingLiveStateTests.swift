@@ -78,15 +78,15 @@ struct CaptureBindingLiveStateTests {
 
     var renderedFrames = 0
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     _ = runLoop.focusTracker.setFocus(to: IDs.field)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     for character in "07" {
       #expect(runLoop.handleKeyPress(KeyPress(.character(character))) == nil)
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     }
 
     // The bind pass reaches the root through the transparent forwarding

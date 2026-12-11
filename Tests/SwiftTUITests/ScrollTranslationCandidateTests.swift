@@ -352,7 +352,7 @@ private final class ScrollTranslationHarness {
 
     // Mount synchronously, mirroring `RunLoop.run()`'s pre-loop bootstrap.
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -372,7 +372,7 @@ private final class ScrollTranslationHarness {
   }
 
   func render() throws {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   }
 }
 

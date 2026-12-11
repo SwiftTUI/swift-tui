@@ -123,14 +123,14 @@
       loop.hotReloadLoader = fixture.loader
       var frames = 0
       loop.scheduler.requestInput()
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
       _ = loop.handle(.input(.key(KeyPress(.return))))
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
       #expect(surface.frames.last?.contains("image one count=1") == true)
       try fixture.image(2, version: "two")
       _ = loop.handle(.signal(.user1))
       #expect(session.generation == 0)
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
       #expect(
         surface.frames.last?.contains("image two count=1 reference=8") == true,
         "\(surface.frames.last ?? "") \(session.lastReport)")
@@ -144,7 +144,7 @@
       #expect(status.hasPrefix("committed\t2\t"))
       try fixture.image(3, abi: 999)
       _ = loop.handle(.signal(.user1))
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
       #expect(session.generation == 1)
       #expect(surface.frames.last?.contains("image two count=1") == true)
     }

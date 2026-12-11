@@ -409,7 +409,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -462,7 +462,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -517,7 +517,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -573,7 +573,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -629,7 +629,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -706,7 +706,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -805,7 +805,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -881,7 +881,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -941,7 +941,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 
@@ -1008,7 +1008,7 @@ struct AppRuntimeTests {
 
     func render() throws -> String {
       var rendered = 0
-      try runLoop.renderPendingFrames(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
       return try #require(terminal.frames.last)
     }
 

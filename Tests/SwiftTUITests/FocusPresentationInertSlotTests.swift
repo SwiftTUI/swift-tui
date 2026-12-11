@@ -297,7 +297,7 @@ private final class InertSlotHarness<Root: View> {
     self.runLoop = runLoop
 
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-up frames so tests observe steady state.
     try settle()
@@ -318,7 +318,7 @@ private final class InertSlotHarness<Root: View> {
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
       let before = renderedFrames
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       if renderedFrames == before {
         return
       }

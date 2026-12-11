@@ -154,13 +154,13 @@ struct AdversarialSetBAccessibilityTests {
     let initial = try node()
     #expect(initial.control?.value == .boolean(false))
     var frames = 0
-    try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let settled = frames
     let target = try #require(initial.actionTarget)
     #expect(
       harness.runLoop.handleAccessibilityAction(
         .init(target: target, action: .setValue(.boolean(false)))) == .accepted)
-    try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(frames == settled)
     #expect(enabled.writes.isEmpty, "\(enabled.writes)")
 

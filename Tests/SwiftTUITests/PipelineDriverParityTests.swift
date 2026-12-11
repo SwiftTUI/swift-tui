@@ -46,7 +46,7 @@ struct PipelineDriverParityTests {
     #expect(cancellable.rasterSurface == sync.rasterSurface)
   }
 
-  /// Drives one frame through the synchronous `renderPendingFrames` entry
+  /// Drives one frame through the synchronous `renderPendingFramesSync` entry
   /// point and one through the asynchronous `renderPendingFramesAsync` entry
   /// point over equivalent `RunLoop`s. Both entry points delegate to the same
   /// shared per-frame body (ADR-0021); this pins that their observable
@@ -74,7 +74,7 @@ struct PipelineDriverParityTests {
       syncRunLoop.focusTracker.invalidator = syncRunLoop.scheduler
       syncRunLoop.scheduler.requestInvalidation(of: [syncRoot])
       var syncFrames = 0
-      try syncRunLoop.renderPendingFrames(renderedFrames: &syncFrames)
+      try syncRunLoop.renderPendingFramesSync(renderedFrames: &syncFrames)
 
       // Asynchronous entry point.
       let asyncRoot = syncRoot

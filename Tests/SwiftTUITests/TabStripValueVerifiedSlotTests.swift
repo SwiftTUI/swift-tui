@@ -483,7 +483,7 @@ private final class ValueVerifiedSlotHarness<Root: View> {
     self.runLoop = runLoop
 
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-ups, then render once more from the root
     // so the steady-state frame includes the adopted focus presentation.
@@ -537,7 +537,7 @@ private final class ValueVerifiedSlotHarness<Root: View> {
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
       let before = renderedFrames
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       if renderedFrames == before {
         return
       }

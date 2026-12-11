@@ -198,7 +198,7 @@ private final class CohortHarness {
   var frame: String { surface.frames.last ?? "" }
 
   func render() throws {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   }
 
   /// Clicks "go" under the run loop's animation sinks so every new member's

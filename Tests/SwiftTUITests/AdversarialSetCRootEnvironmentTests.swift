@@ -188,7 +188,7 @@ private enum SetCRootEnvironment {
   static func wake<V: View>(_ loop: SwiftTUIRuntime.RunLoop<Int, V>) throws {
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(renderedFrames: &rendered)
   }
 
   static func row(of text: String, in frame: String) -> Int? {

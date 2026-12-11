@@ -1095,7 +1095,7 @@ struct InteractiveRuntimeTests {
     // registry and would wipe it.
     var renderedFrames = 0
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(renderedFrames > 0)
     #expect(runLoop.renderer.hasLiveInvalidationTarget(for: ownerIdentity))
 
@@ -1976,14 +1976,14 @@ struct InteractiveRuntimeTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(box.position == .zero)
     #expect((terminal.frames.last ?? "").contains("Row 0"))
     #expect(!(terminal.frames.last ?? "").contains("Row 5"))
 
     #expect(focusTracker.setFocus(to: rowIdentity(5)))
     scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(box.position == .init(x: 0, y: 3))
     #expect(!(terminal.frames.last ?? "").contains("Row 0"))
@@ -2202,14 +2202,14 @@ struct InteractiveRuntimeTests {
     let top = topPoint(of: scrollRect)
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .down(.primary), location: bottom, timestamp: t0))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let tDrag = t0.advanced(by: .milliseconds(16))
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .dragged(.primary), location: top, timestamp: tDrag))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let tUp = t0.advanced(by: .milliseconds(24))
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: top, timestamp: tUp))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
 
     let offsetAtRelease = box.position.y
     #expect(offsetAtRelease > 0)  // the drag still pans under reduced motion
@@ -2219,7 +2219,7 @@ struct InteractiveRuntimeTests {
     clock.now = tUp
     for _ in 0..<20 {
       clock.now = clock.now.advanced(by: .milliseconds(33))
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     }
     #expect(box.position.y == offsetAtRelease)
   }
@@ -2258,20 +2258,20 @@ struct InteractiveRuntimeTests {
     runLoop.scheduler.requestDeadline(clock.now.advanced(by: .milliseconds(33)))
     var frames = 0
     clock.now = clock.now.advanced(by: .milliseconds(33))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(box.position.y > 0)
     #expect(runLoop.scrollMomentum.hasActiveMomentum)
     let stoppedPosition = box.position
     if subtree { box.reduced = true } else { terminal.accessibilityPreferences.reduceMotion = true }
     runLoop.scheduler.requestInvalidation(of: [root])
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(!runLoop.scrollMomentum.hasActiveMomentum)
     #expect(box.position == stoppedPosition)
     box.reduced = false
     terminal.accessibilityPreferences.reduceMotion = false
     runLoop.scheduler.requestInvalidation(of: [root])
     clock.now = clock.now.advanced(by: .seconds(1))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(box.position == stoppedPosition)
     #expect(!runLoop.scrollMomentum.hasActiveMomentum)
   }
@@ -2323,21 +2323,21 @@ struct InteractiveRuntimeTests {
     let center = centerPoint(of: scrollRect)
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .down(.primary), location: bottom, timestamp: t0))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let tDrag = t0.advanced(by: .milliseconds(16))
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .dragged(.primary), location: top, timestamp: tDrag))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let tUp = t0.advanced(by: .milliseconds(24))
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: top, timestamp: tUp))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(runLoop.scrollMomentum.hasActiveMomentum)
 
     // Let it glide for a few frames.
     clock.now = tUp
     for _ in 0..<3 {
       clock.now = clock.now.advanced(by: .milliseconds(33))
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     }
     #expect(runLoop.scrollMomentum.hasActiveMomentum)
     let offsetWhenPressed = box.position.y
@@ -2346,13 +2346,13 @@ struct InteractiveRuntimeTests {
     let tPress = clock.now.advanced(by: .milliseconds(16))
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .down(.primary), location: center, timestamp: tPress))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(!runLoop.scrollMomentum.hasActiveMomentum)
 
     // No further drift after the stop.
     for _ in 0..<10 {
       clock.now = clock.now.advanced(by: .milliseconds(33))
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     }
     #expect(box.position.y == offsetWhenPressed)
   }
@@ -3690,7 +3690,7 @@ struct InteractiveRuntimeTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     #expect(
@@ -3767,7 +3767,7 @@ struct InteractiveRuntimeTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     #expect(
@@ -3776,7 +3776,7 @@ struct InteractiveRuntimeTests {
           .mouse(
             .init(kind: .scrolled(deltaX: 0, deltaY: 1), location: centerPoint(of: scrollRect))
           ))) == nil)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let rendered = terminal.frames.last ?? ""
     #expect(rendered.contains("Mouse 1"))
@@ -3852,12 +3852,12 @@ struct InteractiveRuntimeTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     #expect(terminal.frames.last?.contains("Row 0") == true)
 
     #expect(runLoop.localActionRegistry.dispatch(identity: buttonIdentity))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let rendered = terminal.frames.last ?? ""
     #expect(box.position == .init(x: 0, y: 6))
@@ -4254,7 +4254,7 @@ struct InteractiveRuntimeTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     let before = terminal.frames.last ?? ""
@@ -4266,7 +4266,7 @@ struct InteractiveRuntimeTests {
           .mouse(
             .init(kind: .scrolled(deltaX: 0, deltaY: 8), location: centerPoint(of: scrollRect))
           ))) == nil)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let rendered = terminal.frames.last ?? ""
     #expect(rendered.contains("List row 1"))
@@ -4381,7 +4381,7 @@ struct InteractiveRuntimeTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     _ = runLoop.focusTracker.setFocus(to: focusIdentity)
     scheduler.reset()
 
@@ -6039,7 +6039,7 @@ private let panningPointerCapabilities = PointerInputCapabilities(
 /// clock to `clock` so deadline-driven decay frames can be stepped determinist-
 /// ically. Returns the live run loop; the caller injects pointer events via
 /// `handle(.input(.mouse(…)))` (stamping `timestamp` for deterministic velocity)
-/// and drives frames with the synchronous `renderPendingFrames`.
+/// and drives frames with the synchronous `renderPendingFramesSync`.
 @MainActor
 private func mountedMomentumRunLoop<V: View>(
   terminalSize: CellSize,
@@ -6083,7 +6083,7 @@ private func mountedMomentumRunLoop<V: View>(
   // Mount the tree synchronously (mirrors RunLoop.run()'s pre-loop bootstrap).
   runLoop.scheduler.requestInvalidation(of: [rootIdentity])
   var frames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &frames)
+  try runLoop.renderPendingFramesSync(renderedFrames: &frames)
   runLoop.renderer.enableSelectiveEvaluation()
   return runLoop
 }
@@ -7395,7 +7395,7 @@ extension InteractiveRuntimeTests {
 
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .scrolled(deltaX: 0, deltaY: 1), location: top, timestamp: t0))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(wheels.count == 1)
     #expect(!runLoop.scrollMomentum.hasActiveMomentum)
 
@@ -7406,7 +7406,7 @@ extension InteractiveRuntimeTests {
     #expect(runLoop.scrollMomentum.hasActiveMomentum)
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .down(.primary), location: top, timestamp: t0))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(!runLoop.scrollMomentum.hasActiveMomentum)
   }
 
@@ -7457,7 +7457,7 @@ extension InteractiveRuntimeTests {
     // the vertical component, so the notch is an explicit reposition.
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .scrolled(deltaX: 1, deltaY: 1), location: top, timestamp: t0))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(box.position == ScrollCellOffset(x: 0, y: 1))
     #expect(!runLoop.scrollMomentum.hasActiveMomentum)
   }
@@ -7511,7 +7511,7 @@ extension InteractiveRuntimeTests {
     _ = runLoop.handle(
       .input(
         .mouse(.init(kind: .scrolled(deltaX: 1, deltaY: 1), location: topPoint(of: innerRect)))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(box.inner == ScrollCellOffset(x: 0, y: 5))
     #expect(box.outer == ScrollCellOffset(x: 1, y: 0))
   }
@@ -7573,11 +7573,11 @@ struct ScrollMomentumJourneyTests {
     // release. The drag itself pans; the release seeds the fling.
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .down(.primary), location: bottom, timestamp: t0))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let tDrag = t0.advanced(by: .milliseconds(16))
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .dragged(.primary), location: top, timestamp: tDrag))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let tUp = t0.advanced(by: .milliseconds(24))
     clock.now = tUp
     // Time advances within a drain pass in production. An invalidation echo
@@ -7588,7 +7588,7 @@ struct ScrollMomentumJourneyTests {
       return now
     }
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: top, timestamp: tUp))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
 
     let offsetAtRelease = box.position.y
     #expect(offsetAtRelease > 0)  // the drag itself panned the content down
@@ -7601,7 +7601,7 @@ struct ScrollMomentumJourneyTests {
     while runLoop.scrollMomentum.hasActiveMomentum, step < 600 {
       #expect(runLoop.scheduler.nextWakeInstant(after: clock.now) == nextTick)
       clock.now = nextTick
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
       nextTick = nextTick.advanced(by: .milliseconds(33))
       step += 1
     }
@@ -7613,7 +7613,7 @@ struct ScrollMomentumJourneyTests {
 
     // A settled fling does not drift further.
     clock.now = clock.now.advanced(by: .milliseconds(33))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(box.position.y == settled)
   }
 
@@ -7673,14 +7673,14 @@ struct ScrollMomentumJourneyTests {
     let top = topPoint(of: scrollRect)
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .down(.primary), location: bottom, timestamp: t0))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let tDrag = t0.advanced(by: .milliseconds(16))
     _ = runLoop.handle(
       .input(.mouse(.init(kind: .dragged(.primary), location: top, timestamp: tDrag))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let tUp = t0.advanced(by: .milliseconds(24))
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: top, timestamp: tUp))))
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
 
     let offsetAtRelease = box.position.y
     #expect(runLoop.scrollMomentum.hasActiveMomentum)
@@ -7689,7 +7689,7 @@ struct ScrollMomentumJourneyTests {
     var step = 0
     while runLoop.scrollMomentum.hasActiveMomentum, step < 600 {
       clock.now = clock.now.advanced(by: .milliseconds(33))
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
       step += 1
     }
 

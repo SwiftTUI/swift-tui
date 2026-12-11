@@ -132,7 +132,7 @@ struct ListRowFocusRebuildTests {
     // Only row 3's label re-resolves; the list node is never re-evaluated.
     model.labels[2] = "Row 3 (updated)"
     var rendered = 0
-    try harness.runLoop.renderPendingFrames(renderedFrames: &rendered)
+    try harness.runLoop.renderPendingFramesSync(renderedFrames: &rendered)
 
     #expect(
       rowFocusRegionIdentities(harness) == ["ListRow[0]", "ListRow[1]", "ListRow[2]"],

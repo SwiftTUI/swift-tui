@@ -40,7 +40,7 @@ struct TerminationRequestTests {
     signals.send(.terminate)
     try #require(enqueued.wait())
     let first = try #require(pump.drainEvents().first)
-    guard case .signal(.terminate) = first.event else {
+    guard case .signal(.terminate) = first.payload else {
       Issue.record("Expected the queued SIGTERM")
       return
     }
@@ -85,7 +85,7 @@ struct TerminationRequestTests {
       }
       var frames = 0
       scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
       let buffer = EventPumpBuffer()
       _ = buffer.enqueue(.input(.key(.return)))
       _ = buffer.enqueue(.input(.key(exitKey)))
@@ -234,7 +234,7 @@ struct TerminationRequestTests {
       }
       var frames = 0
       runLoop.scheduler.requestInvalidation(of: [root])
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
       let buffer = EventPumpBuffer()
       _ = buffer.enqueue(.input(.key(KeyPress(.space))))
       _ = buffer.enqueue(.input(.key(exitKey)))
@@ -306,7 +306,7 @@ struct TerminationRequestTests {
       }
       var frames = 0
       scheduler.requestInvalidation(of: [root])
-      try runLoop.renderPendingFrames(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
       let buffer = EventPumpBuffer()
       _ = buffer.enqueue(.input(.key(.init(.return))))
       _ = buffer.enqueue(.input(.key(exitKey)))
@@ -451,7 +451,7 @@ struct TerminationRequestTests {
     defer { eventPump.cancel() }
     var renderedFrames = 0
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames, eventPump: eventPump)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames, eventPump: eventPump)
     #expect(surface.frames.last?.contains("value 0") == true)
 
     #expect(runLoop.runtimeRequestTerminationAction()())

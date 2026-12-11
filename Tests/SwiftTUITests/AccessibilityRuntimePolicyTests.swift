@@ -136,7 +136,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(focusTracker.currentFocusIdentity == buttonID)
     #expect(terminal.movedCursorPoints.isEmpty)
@@ -176,9 +176,9 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     // Without a text caret there is no cursor to show, on the focusing
     // frame or after it.
@@ -210,7 +210,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     // The secure field withholds `textInput` but still owns a text caret.
     let node = try #require(
@@ -255,14 +255,14 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(focusTracker.currentFocusIdentity == fieldID)
     #expect(terminal.writes.last == "\u{001B}[?25h")
 
     // The caret this policy showed must not linger once focus moves to a
     // control without one.
     _ = focusTracker.setFocus(to: otherID)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(focusTracker.currentFocusIdentity == otherID)
     #expect(terminal.writes.last == "\u{001B}[?25l")
 
@@ -270,7 +270,7 @@ struct AccessibilityRuntimePolicyTests {
     let writesAfterHide = terminal.writes.count
     let cursorMovesAfterHide = terminal.movedCursorPoints.count
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(terminal.writes.count == writesAfterHide)
     #expect(terminal.movedCursorPoints.count == cursorMovesAfterHide)
   }
@@ -296,7 +296,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let expected = try #require(
       AccessibilityRuntimePolicy().focusedCursorPoint(
@@ -331,7 +331,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(focusTracker.currentFocusIdentity == buttonID)
     #expect(terminal.movedCursorPoints.isEmpty)
@@ -361,7 +361,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(focusTracker.currentFocusIdentity == hiddenID)
     #expect(
@@ -393,7 +393,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(focusTracker.currentFocusIdentity == nil)
     #expect(terminal.movedCursorPoints.isEmpty)
@@ -421,9 +421,9 @@ struct AccessibilityRuntimePolicyTests {
     tracker.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     _ = loop.handle(.input(.key(.init(.tab))))
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let nodes = loop.routingSemanticSnapshot.accessibilityNodes.filter { $0.role == .textField }
     #expect(nodes.count == 2)
     let second = try #require(nodes.last)
@@ -463,12 +463,12 @@ struct AccessibilityRuntimePolicyTests {
     tracker.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let initialNode = try #require(
       loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button })
     let target = try #require(initialNode.actionTarget)
     #expect(loop.handleAccessibilityAction(.init(target: target, action: .focus)) == .accepted)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let node = try #require(
       loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button })
     #expect(tracker.currentFocusIdentity == node.actionIdentity)
@@ -503,7 +503,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let node = try #require(
       runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == textFieldID }
@@ -540,7 +540,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let node = try #require(
       runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == secureFieldID }
@@ -578,7 +578,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let node = try #require(
       runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == textEditorID }
@@ -590,7 +590,7 @@ struct AccessibilityRuntimePolicyTests {
     #expect(node.textInput?.endAnchor == cursorAnchor)
     #expect(node.textInput?.clusters.count == 4)
     _ = runLoop.handle(.input(.key(.init(.arrowLeft))))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     let moved = try #require(
       runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == textEditorID })
     #expect(moved.textInput?.selection == 3..<3)
@@ -614,7 +614,7 @@ struct AccessibilityRuntimePolicyTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let frame = try #require(surface.semanticFrames.last)
     #expect(surface.rasterOnlyPresentations == 0)
@@ -626,7 +626,7 @@ struct AccessibilityRuntimePolicyTests {
     #expect(frame.focusedIdentity == testIdentity("SemanticHostButton"))
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(surface.semanticFrames.count >= 2)
     let hasContiguousSequences = surface.semanticFrames.enumerated().allSatisfy { index, frame in
@@ -670,10 +670,10 @@ struct AccessibilityRuntimePolicyTests {
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
 
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     stateContainer.mutate { $0 = 1 }
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(surface.frames.count >= 2)
     let firstFrame = try #require(surface.frames.first)
@@ -911,13 +911,13 @@ struct AccessibilityActionRuntimeTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     func send(_ name: String, _ action: AccessibilityAction) throws {
       let target = try #require(
         loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == name }?.actionTarget)
       _ = loop.handle(
         .input(.accessibility(.init(target: target, action: action, requestID: UInt64(frames)))))
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     for name in ["Inline mode", "Menu mode", "Radio mode", "Segmented mode"] {
       try send(name, .focus)
@@ -989,7 +989,7 @@ struct AccessibilityActionRuntimeTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     func node() throws -> AccessibilityNode {
       try #require(
@@ -1070,10 +1070,10 @@ struct AccessibilityActionRuntimeTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     _ = loop.handle(
       .input(.accessibility(.init(target: "missing", action: .activate, requestID: 1))))
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(
       surface.semanticFrames.last?.semantics.accessibilityActionResponse
         == .init(requestID: 1, target: "missing", result: .staleTarget))
@@ -1082,7 +1082,7 @@ struct AccessibilityActionRuntimeTests {
         $0.role == .button
       }?.actionTarget)
     _ = loop.handle(.input(.accessibility(.init(target: target, action: .focus, requestID: 2))))
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(
       surface.semanticFrames.last?.semantics.accessibilityActionResponse
         == .init(requestID: 2, target: target, result: .accepted))
@@ -1119,7 +1119,7 @@ struct AccessibilityActionRuntimeTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let node = try #require(
       loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.role == .secureField })
     let target = try #require(node.actionTarget)
@@ -1133,7 +1133,7 @@ struct AccessibilityActionRuntimeTests {
         AccessibilityActionWire.parseCommand(
           "accessibility:\(index + 1):\(encodedTarget):selectText:text:\(guess):0:0"))
       _ = loop.handle(.input(.accessibility(request)))
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
       #expect(
         surface.semanticFrames.last?.semantics.accessibilityActionResponse
           == .init(requestID: UInt64(index + 1), target: target, result: .unsupported))
@@ -1176,7 +1176,7 @@ struct AccessibilityActionRuntimeTests {
             .accessibility(
               .init(
                 target: target, action: action, requestID: UInt64(10 + index)))))
-        try loop.renderPendingFrames(renderedFrames: &frames)
+        try loop.renderPendingFramesSync(renderedFrames: &frames)
         #expect(
           surface.semanticFrames.last?.semantics.accessibilityActionResponse?.result == .accepted)
         #expect(text == replacement)
@@ -1201,7 +1201,7 @@ struct AccessibilityActionRuntimeTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
 
     func node(_ name: String) throws -> AccessibilityNode {
       try #require(
@@ -1224,7 +1224,7 @@ struct AccessibilityActionRuntimeTests {
     #expect(try request("Count", .decrement) == .accepted)
     #expect(try request("Name", .setValue(.text("Ada"))) == .accepted)
     #expect(try request("Secret", .setValue(.text("hidden value"))) == .accepted)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(try node("Toggle").control?.value == .boolean(true))
     #expect(try node("Gain").control?.value == .number(3))
     #expect(try node("Count").control?.value == .number(4))
@@ -1235,14 +1235,14 @@ struct AccessibilityActionRuntimeTests {
     #expect(try request("Gain", .setValue(.number(8))) == .accepted)
     #expect(try request("Toggle", .setValue(.boolean(false))) == .accepted)
     #expect(try request("Name", .focus) == .accepted)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(focus.currentFocusIdentity == testIdentity("Name"))
     #expect(try node("Gain").control?.value == .number(8))
     #expect(try node("Toggle").control?.value == .boolean(false))
     let priorFrames = frames
     #expect(try request("Name", .focus) == .accepted)
     #expect(try request("Name", .setValue(.text("Ada"))) == .accepted)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(frames == priorFrames)
 
     #expect(try request("Disabled", .activate) == .disabled)
@@ -1255,22 +1255,22 @@ struct AccessibilityActionRuntimeTests {
       loop.handleAccessibilityAction(.init(target: "missing", action: .activate)) == .staleTarget)
 
     _ = try request("Visibility", .activate)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(
       loop.handleAccessibilityAction(.init(target: sliderTarget, action: .increment))
         == .staleTarget)
     _ = try request("Visibility", .activate)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(try node("Gain").actionTarget != sliderTarget)
     #expect(
       loop.handleAccessibilityAction(.init(target: sliderTarget, action: .increment))
         == .staleTarget)
     let button = try #require(node("Toggle").actionTarget)
     _ = loop.handle(.input(.accessibility(.init(target: button, action: .activate))))
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(try node("Toggle").control?.value == .boolean(true))
     _ = try request("Modal", .activate)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(
       !loop.routingSemanticSnapshot.accessibilityNodes.contains {
         $0.identity == testIdentity("Toggle")
@@ -1305,7 +1305,7 @@ struct AccessibilityActionRuntimeTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
 
     let target = try #require(
       loop.routingSemanticSnapshot.accessibilityNodes.first {
@@ -1313,7 +1313,7 @@ struct AccessibilityActionRuntimeTests {
       }?.actionTarget)
     let result = loop.handleAccessibilityAction(
       .init(target: target, action: below ? .decrement : .increment))
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
 
     #expect(result == .accepted)
     #expect(integer.value == raw)
@@ -1345,7 +1345,7 @@ struct CustomAccessibilityActionTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let link = try #require(
       loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .link })
     let target = try #require(link.actionTarget)
@@ -1375,7 +1375,7 @@ struct CustomAccessibilityActionTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let original = try #require(
       loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Original" })
     let override = try #require(
@@ -1414,7 +1414,7 @@ struct CustomAccessibilityActionTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     func rating() throws -> AccessibilityNode {
       try #require(loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
@@ -1656,7 +1656,7 @@ struct AccessibilityStructureRuntimeTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let nodes = loop.routingSemanticSnapshot.accessibilityNodes
     let virtual = try #require(nodes.first { $0.label == "Semantic rating" })
     #expect(!nodes.contains { $0.label == "Visual rating" })
@@ -1695,7 +1695,7 @@ struct AccessibilityStructureRuntimeTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let node = try #require(
       loop.routingSemanticSnapshot.accessibilityNodes.first { $0.control != nil })
     #expect(node.label == "Ada, Available, Send challenge")
@@ -1736,7 +1736,7 @@ struct AccessibilityStructureRuntimeTests {
     focus.invalidator = loop.scheduler
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let labels = loop.routingSemanticSnapshot.accessibilityNodes.compactMap(\.label).filter {
       !$0.isEmpty
     }
@@ -1777,7 +1777,7 @@ struct AccessibilityStructureRuntimeTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     func target() throws -> String {
       try #require(
@@ -1838,7 +1838,7 @@ struct AccessibilityStructureRuntimeTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     try render()
     let group = try #require(
@@ -1946,7 +1946,7 @@ struct OmittedAccessibilitySlotTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     try render()
     let nodes = loop.routingSemanticSnapshot.accessibilityNodes
@@ -2004,7 +2004,7 @@ extension OmittedAccessibilitySlotTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     func name() -> String? {
       loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?.label
@@ -2055,7 +2055,7 @@ extension OmittedAccessibilitySlotTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     try render()
     pulse = 1
@@ -2105,7 +2105,7 @@ extension OmittedAccessibilitySlotTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     try render()
     labelPulse = 1
@@ -2144,7 +2144,7 @@ extension CustomAccessibilityActionTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     }
     func rating() throws -> AccessibilityNode {
       try #require(loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
@@ -2185,7 +2185,7 @@ extension CustomAccessibilityActionTests {
     focus.invalidator = loop.scheduler
     var frames = 0
     loop.scheduler.requestInvalidation(of: [root])
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     let node = try #require(
       loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
     let issued = try #require(node.actionTarget)
@@ -2204,7 +2204,7 @@ extension CustomAccessibilityActionTests {
         != issued)
     #expect(loop.handleAccessibilityAction(.init(target: issued, action: .increment)) == .accepted)
     loop.scheduler.requestInvalidation(of: [root])
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(
       loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" }?.control?.value
         == .number(3))

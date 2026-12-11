@@ -106,7 +106,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
     try await withAnimationSinks(loop.renderer.internalAnimationController) {
       var rendered = 0
       scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(renderedFrames: &rendered)
       loop.renderer.enableSelectiveEvaluation()
       try #require(loop.renderer.internalAnimationController.activeAnimationCount > 0)
       let remove = try #require(surface.raster.flatMap { setDCell(of: "remove", in: $0) })

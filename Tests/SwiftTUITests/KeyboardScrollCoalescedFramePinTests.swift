@@ -154,7 +154,7 @@ private final class KeyboardScrollPinHarness {
     ReuseDenialTrace.isEnabled = true
 
     scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -201,7 +201,7 @@ private final class KeyboardScrollPinHarness {
       // process-global (F119), and the async tail's chunked resolve suspends
       // mid-pass — a concurrently running test's `beginFrame` would dump and
       // reset a partially accumulated histogram.
-      try runLoop.renderPendingFrames(renderedFrames: &localRenderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &localRenderedFrames)
       iterations += 1
     }
   }

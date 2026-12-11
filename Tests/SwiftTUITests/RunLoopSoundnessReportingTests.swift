@@ -40,7 +40,7 @@ struct RunLoopSoundnessReportingTests {
 
     loop.scheduler.requestInvalidation(of: [loop.rootIdentity])
     var frames = 0
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(frames > 0)
     #expect(issues.count == 1)
   }
@@ -56,13 +56,13 @@ struct RunLoopSoundnessReportingTests {
     SoundnessProbeConfiguration.recordDeltaCheckpointViolation("no pending frame")
     var frames = 0
     if synchronous {
-      try loop.renderPendingFrames(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(renderedFrames: &frames)
     } else {
       try await loop.renderPendingFramesAsync(renderedFrames: &frames)
     }
     #expect(frames == 0)
     #expect(issues.count == 1)
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(issues.count == 1)
   }
 

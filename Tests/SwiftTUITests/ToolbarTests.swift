@@ -27,7 +27,7 @@ struct ToolbarTests {
     let save = try #require(row.range(of: "Save"))
     #expect(title.lowerBound < save.lowerBound)
     var frames = 0
-    try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(frames == 0)
   }
 

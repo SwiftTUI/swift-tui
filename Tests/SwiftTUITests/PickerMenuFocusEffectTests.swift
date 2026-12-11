@@ -34,7 +34,7 @@ struct PickerMenuFocusEffectTests {
       _ = h.runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: point))))
     }
     var frames = 0
-    try h.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try h.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(h.frame.contains("▾"))
   }
 
@@ -50,7 +50,7 @@ struct PickerMenuFocusEffectTests {
       ? [KeyPress(.arrowDown), KeyPress(.arrowDown)] : [KeyPress(.escape), KeyPress(.arrowDown)]
     for key in keys { _ = harness.runLoop.handleKeyPress(key) }
     var frames = 0
-    try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(harness.frame.contains("▴"))
     #expect(harness.frame.contains(initiallyCollapsed ? "selected 1" : "selected 0"))
   }
@@ -79,7 +79,7 @@ struct PickerMenuFocusEffectTests {
           .init(target: try #require(picker.actionTarget), action: .setValue(.text(option.id))))
           == .accepted)
       var frames = 0
-      try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     }
     try select("Alpha")
     #expect(harness.frame.contains("selected 0"))

@@ -92,7 +92,7 @@ struct TabStripReuseStampCoherenceTests {
     }
 
     scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     try await drain()
 

@@ -380,7 +380,7 @@ private struct Scene {
 
   func render() throws {
     var frames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
   }
 
   func renderAfterExternalMutation() throws {

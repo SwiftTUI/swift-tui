@@ -101,7 +101,7 @@ private final class ReloadFidelityHarness {
     loop.scheduler.requestInvalidation(of: [identity])
     try drain()
   }
-  func drain() throws { try loop.renderPendingFrames(renderedFrames: &frames) }
+  func drain() throws { try loop.renderPendingFramesSync(renderedFrames: &frames) }
   func reload<Content: View>(@ViewBuilder content: @escaping @MainActor () -> Content) throws {
     try loop.replaceHotReloadGeneration(HotReloadGeneration(content: content))
     try drain()

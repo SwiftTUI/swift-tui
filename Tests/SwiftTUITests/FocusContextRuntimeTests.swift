@@ -125,7 +125,7 @@ private final class FocusContextRuntimeHarness {
 
   func renderInitial() throws {
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -151,7 +151,7 @@ private final class FocusContextRuntimeHarness {
 
   func focus(_ identity: Identity) throws {
     _ = runLoop.focusTracker.setFocus(to: identity)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   }
 
   func handleTabWithoutRendering() {
@@ -160,7 +160,7 @@ private final class FocusContextRuntimeHarness {
 
   private func press(_ keyPress: KeyPress) throws {
     #expect(runLoop.handleKeyPress(keyPress) == nil)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   }
 
   private func press(

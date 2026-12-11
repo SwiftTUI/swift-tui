@@ -96,7 +96,7 @@ struct WebHostIngressTests {
     let probe = IngressProbe()
     await channel.observeIngress { probe.record($0) }
     let reader = WebSocketInputReader(source: channel)
-    let held = Mutex<[ScopedInputEvent]>([])
+    let held = Mutex<[RuntimeEvent]>([])
     let arrivals = ConditionSignal()
     let stream = reader.scopedInputEvents()
     let pump = Task {
@@ -119,7 +119,7 @@ struct WebHostIngressTests {
     let nextOutput = await channel.attach(client: next)
     nextContinuation.yield(.data([0x72]))
     await arrivals.wait(until: {
-      held.withLock { $0.contains { $0.isCurrent && $0.event == .key(.character("r")) } }
+      held.withLock { $0.contains { $0.isCurrent && $0.input == .key(.character("r")) } }
     })
     await channel.shutdown()
     await pump.value

@@ -3243,7 +3243,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &initialFrames)
     #expect(terminal.frames.last?.contains("value 0") == true)
     #expect(runLoop.focusTracker.currentFocusIdentity != nil)
 
@@ -3278,7 +3278,7 @@ struct AsyncFrameTailRenderingTests {
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var restoredFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &restoredFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &restoredFrames)
     #expect(terminal.frames.last?.contains("value 0") == true)
     #expect(!recorder.events.contains("appear:revealed"))
     #expect(!recorder.events.contains("task:revealed"))
@@ -3289,7 +3289,7 @@ struct AsyncFrameTailRenderingTests {
     }
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var committedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &committedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &committedFrames)
     _ = runLoop.handleKeyPress(KeyPress(.character("d"), modifiers: .ctrl))
     runLoop.handlePaste(PasteEvent(content: "/tmp/committed-draft-drop.txt"))
 
@@ -3326,7 +3326,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &initialFrames)
     renderer.enableSelectiveEvaluation()
 
     let siblingABinding = KeyBinding(key: .character("a"), modifiers: .ctrl)
@@ -3384,7 +3384,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [])
     var committedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &committedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &committedFrames)
 
     #expect(
       runLoop.commandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
@@ -3430,7 +3430,7 @@ struct AsyncFrameTailRenderingTests {
     try await withAsyncFrameHeadAbortAnimationSinks(renderer) {
       runLoop.scheduler.requestInvalidation(of: [rootIdentity])
       var initialFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &initialFrames)
       focusLeafmostAsyncFrameHeadAbortScaffoldRegion(in: runLoop)
 
       recorder.reset()
@@ -3448,7 +3448,7 @@ struct AsyncFrameTailRenderingTests {
       #expect(!recorder.events.contains("animation-completion"))
       runLoop.scheduler.requestInvalidation(of: [])
       var committedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &committedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &committedFrames)
       #expect(!recorder.events.contains("animation-completion"))
     }
   }
@@ -3725,7 +3725,7 @@ struct AsyncFrameTailRenderingTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var initialFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &initialFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &initialFrames)
     let initialTerminalFrameCount = terminal.frames.count
     let initialLiveIdentities = renderer.liveIdentitySnapshot()
 
@@ -5018,7 +5018,7 @@ private func renderAsyncFrameHeadAbortScaffoldFrame<State, V: View>(
 ) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
   var renderedFrames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+  try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 }
 
 @MainActor

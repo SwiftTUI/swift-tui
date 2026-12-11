@@ -294,7 +294,7 @@ struct KeyCommandDispatchTests {
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(renderedFrames > 0)
@@ -321,12 +321,12 @@ struct KeyCommandDispatchTests {
 
     _ = runLoop.handle(.input(.key(.return)))
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
     renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -352,7 +352,7 @@ struct KeyCommandDispatchTests {
 
     _ = runLoop.handle(.input(.key(.return)))
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
     // Phase 2: a bare command-host Panel is no longer a focus target, so focus
     // clears after the route change (no focusable leaf in the detail subtree).
@@ -363,7 +363,7 @@ struct KeyCommandDispatchTests {
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
     renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -390,15 +390,15 @@ struct KeyCommandDispatchTests {
 
     _ = runLoop.handle(.input(.mouse(.init(kind: .down(.primary), location: Point(rowCenter)))))
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: Point(rowCenter)))))
     renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
     renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -426,7 +426,7 @@ struct KeyCommandDispatchTests {
     _ = runLoop.handle(.input(.mouse(.init(kind: .down(.primary), location: Point(rowCenter)))))
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: Point(rowCenter)))))
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
     #expect(!runLoop.currentFocusScopePath().isEmpty)
     let backBinding = KeyBinding(key: .character("b"), modifiers: .ctrl)
@@ -438,7 +438,7 @@ struct KeyCommandDispatchTests {
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
     renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -489,7 +489,7 @@ private func latestSurfaceText<State, V: View>(
 private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
   var renderedFrames = 0
-  try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+  try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   runLoop.renderer.enableSelectiveEvaluation()
 }
 

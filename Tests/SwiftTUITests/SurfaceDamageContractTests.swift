@@ -39,14 +39,14 @@ struct SurfaceDamageContractTests {
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     stateContainer.replace(with: .init(isPresented: true, count: 1))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     stateContainer.replace(with: .init(isPresented: false, count: 1))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     guard surface.records.count == 3 else {
       Issue.record("expected initial, open, and dismiss frames")

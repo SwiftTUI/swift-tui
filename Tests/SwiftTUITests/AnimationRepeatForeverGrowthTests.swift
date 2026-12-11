@@ -279,10 +279,10 @@ struct AnimationRepeatForeverGrowthTests {
       scheduler.requestInvalidation(of: [rootIdentity])
 
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       if scheduler.hasPendingFrame(at: .now()) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       let controller = runLoop.renderer.internalAnimationController
@@ -423,10 +423,10 @@ struct AnimationRepeatForeverGrowthTests {
       scheduler.requestInvalidation(of: [rootIdentity])
 
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       if scheduler.hasPendingFrame(at: .now()) {
-        try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+        try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       }
 
       let controller = runLoop.renderer.internalAnimationController
@@ -568,7 +568,7 @@ struct AnimationRepeatForeverGrowthTests {
       scheduler.requestInvalidation(of: [rootIdentity])
 
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
       #expect(
         renderedFrames >= 2,

@@ -105,7 +105,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   }
 
   private func scheduleIdleFlush(
-    token: UInt64, yielding yield: @escaping @Sendable (ScopedInputEvent) -> Bool
+    token: UInt64, yielding yield: @escaping @Sendable (RuntimeEvent) -> Bool
   ) {
     state.withLock { state in
       guard state.parserToken == token, state.parser.hasPendingTerminalInput else { return }
@@ -130,7 +130,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   package var admittedInputSnapshot: WebHostInputAdmissionBudget.Snapshot {
     admissionBudget.snapshot
   }
-  private let scopedQueue = WebHostIngressQueue<ScopedInputEvent>()
+  private let scopedQueue = WebHostIngressQueue<RuntimeEvent>()
   private let inputQueue = WebHostIngressQueue<InputEvent>()
 
   /// Internal because `WebSurfaceInputControlMessage` reaches this module
@@ -238,7 +238,8 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
         await self.processScoped(
           event,
           yielding: { scoped in
-            if self.inputQueue.offer(scoped.event, bytes: Self.inputByteCost(scoped.event)) {
+            guard let input = scoped.input else { return true }
+            if self.inputQueue.offer(input, bytes: Self.inputByteCost(input)) {
               return true
             }
             self.inputQueue.discardBuffered()
@@ -251,13 +252,13 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
     return inputQueue.stream(onCancel: { task.cancel() })
   }
 
-  package func scopedInputEvents() -> AsyncStream<ScopedInputEvent> {
+  package func scopedInputEvents() -> AsyncStream<RuntimeEvent> {
     let task = Task {
       for await event in self.source.inboundEvents() {
         await self.processScoped(
           event,
           yielding: { scoped in
-            if self.scopedQueue.offer(scoped, bytes: Self.inputByteCost(scoped.event)) {
+            if self.scopedQueue.offer(scoped, bytes: Self.byteCost(scoped)) {
               return true
             }
             self.scopedQueue.discardBuffered()
@@ -270,8 +271,13 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
     return scopedQueue.stream(onCancel: { task.cancel() })
   }
 
+  /// The queue cost of an event of this reader, which is always an input.
+  private static func byteCost(_ event: RuntimeEvent) -> Int {
+    event.input.map(inputByteCost) ?? MemoryLayout<RuntimeEvent>.stride
+  }
+
   private static func inputByteCost(_ event: InputEvent) -> Int {
-    let base = MemoryLayout<ScopedInputEvent>.stride
+    let base = MemoryLayout<RuntimeEvent>.stride
     switch event {
     case .key(let key):
       if case .character(let value) = key.key { return base + String(value).utf8.count }
@@ -301,7 +307,8 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
     await processScoped(
       event,
       yielding: {
-        if case .enqueued = continuation.yield($0.event) { return true }
+        guard let input = $0.input else { return true }
+        if case .enqueued = continuation.yield(input) { return true }
         return false
       },
       finish: { continuation.finish() })
@@ -309,7 +316,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
 
   private func processScoped(
     _ event: WebHostInboundEvent,
-    yielding yield: @escaping @Sendable (ScopedInputEvent) -> Bool,
+    yielding yield: @escaping @Sendable (RuntimeEvent) -> Bool,
     finish: @Sendable () -> Void
   ) async {
     switch event {
@@ -356,7 +363,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   private func processBytes(
     token: UInt64,
     bytes: [UInt8],
-    yielding yield: @escaping @Sendable (ScopedInputEvent) -> Bool
+    yielding yield: @escaping @Sendable (RuntimeEvent) -> Bool
   ) async {
     guard await source.currentConnectionToken() == token else {
       let wasCurrentOnArrival = state.withLock(\.streamToken) == token
@@ -384,7 +391,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
 
   private func apply(
     _ records: [WebSurfaceInputRecord], token: UInt64,
-    yielding yield: @escaping @Sendable (ScopedInputEvent) -> Bool
+    yielding yield: @escaping @Sendable (RuntimeEvent) -> Bool
   ) async {
     for record in records {
       switch record {
@@ -409,7 +416,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
         }
         guard
           yield(
-            ScopedInputEvent(
+            .input(
               scopedEvent, origin: .browser, lease: lease,
               admission: admission))
         else {
@@ -435,8 +442,8 @@ package final class WebHostInputAdmissionBudget: Sendable {
   package var snapshot: Snapshot { state.withLock { $0 } }
   func reserve(_ bytes: Int) -> InputAdmission? {
     let admitted = state.withLock { state in
-      guard state.records < WebHostIngressQueue<ScopedInputEvent>.recordLimit,
-        bytes <= WebHostIngressQueue<ScopedInputEvent>.byteLimit - state.bytes
+      guard state.records < WebHostIngressQueue<RuntimeEvent>.recordLimit,
+        bytes <= WebHostIngressQueue<RuntimeEvent>.byteLimit - state.bytes
       else {
         state.refused += 1
         return false

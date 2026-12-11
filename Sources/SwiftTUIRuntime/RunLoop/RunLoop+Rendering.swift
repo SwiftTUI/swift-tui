@@ -13,10 +13,13 @@ extension RunLoop {
   /// progress bounds (at most nine acquisitions to a forced commit).
   nonisolated package static var maxFramesPerDrainPass: Int { 16 }
 
-  /// Synchronous frame driver for direct event-pump re-entry and test helpers.
+  /// The synchronous frame driver, for direct event-pump re-entry and test
+  /// helpers. It runs one drain pass on the caller's turn. A session takes
+  /// the asynchronous driver, ``renderPendingFramesAsync(renderedFrames:eventPump:drainPolicy:)``,
+  /// except in Android's synchronous render mode.
   /// Signal termination limits this drain to one acquisition, just as the
   /// async driver does. This path does not perform off-screen frame elision.
-  package func renderPendingFrames(
+  package func renderPendingFramesSync(
     renderedFrames: inout Int,
     eventPump: EventPump? = nil,
     drainPolicy: FrameDrainPolicy = .normal
@@ -372,7 +375,7 @@ extension RunLoop {
     )
   }
 
-  /// Shared post-acquisition per-frame body. Both `renderPendingFrames` and
+  /// Shared post-acquisition per-frame body. Both `renderPendingFramesSync` and
   /// `renderPendingFramesAsync` delegate to this once their (differing)
   /// artifact-acquisition strategy has produced a converged frame. Both drivers perform the same lifecycle
   /// carry-forward merge, accessibility announcements, focus presentation,
@@ -577,19 +580,17 @@ extension RunLoop {
     terminalPointerHoverEnabled = shouldEnable
   }
 
-  package func renderPendingFramesAsync(renderedFrames: inout Int) async throws {
-    _ = try await renderPendingFramesAsync(
-      renderedFrames: &renderedFrames,
-      eventPump: nil
-    )
-  }
-
+  /// The asynchronous frame driver: the one a session runs. It runs one drain
+  /// pass and can suspend in a frame's tail. The synchronous driver is
+  /// ``renderPendingFramesSync(renderedFrames:eventPump:drainPolicy:)``.
+  ///
   /// The drain policy owns acquisition limits, elapsed-work budgeting and
   /// whether a presented frame's callback invalidations require another frame.
   /// Skipped and elided acquisitions never satisfy an exit presentation.
+  @discardableResult
   package func renderPendingFramesAsync(
     renderedFrames: inout Int,
-    eventPump: EventPump?,
+    eventPump: EventPump? = nil,
     drainPolicy: FrameDrainPolicy = .normal
   ) async throws -> RunLoopExitReason? {
     guard beginTerminalRenderPassIfAvailable() else {

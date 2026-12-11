@@ -260,9 +260,9 @@ struct PipelineContractTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(surface.rasterOnlyPresentations == 0)
     #expect(surface.rasterDamagePresentations == 0)
@@ -304,7 +304,7 @@ struct PipelineContractTests {
     focusTracker.invalidator = runLoop.scheduler
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(focusTracker.currentFocusIdentity == testIdentity("PipelineContractFocus", "Second"))
     #expect(
@@ -312,7 +312,7 @@ struct PipelineContractTests {
         .contains(testIdentity("PipelineContractFocus", "Second")))
 
     stateContainer.replace(with: PipelineContractFocusState(showsSecond: false))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let focusRegionIDs = runLoop.routingSemanticSnapshot.focusRegions.map(\.identity)
     #expect(focusRegionIDs.contains(testIdentity("PipelineContractFocus", "First")))

@@ -266,7 +266,7 @@ private final class SelectiveRerenderHarness<Root: View> {
 
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
     do {
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       runLoop.renderer.enableSelectiveEvaluation()
       // Drain focus-adoption follow-up frames so tests observe steady state.
       try settle()
@@ -297,7 +297,7 @@ private final class SelectiveRerenderHarness<Root: View> {
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
       let before = renderedFrames
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       if renderedFrames == before {
         return
       }

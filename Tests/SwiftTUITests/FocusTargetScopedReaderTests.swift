@@ -185,7 +185,7 @@ private final class TargetScopedHarness<Root: View> {
     self.runLoop = runLoop
 
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     try settle()
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
@@ -201,7 +201,7 @@ private final class TargetScopedHarness<Root: View> {
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
       let before = renderedFrames
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       if renderedFrames == before {
         return
       }

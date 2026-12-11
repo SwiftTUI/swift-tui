@@ -64,6 +64,20 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 
 ## Run loop, input and focus
 
+- **Runtime event** — `RuntimeEvent` is the one envelope of an event on its
+  way to the run loop. Its payload is an input (`InputEvent`, the public
+  payload type), the end of input, or a signal. The other fields are optional,
+  and each stage fills in what it knows: a reader that keeps provenance sets
+  `origin`, `lease` and `admission`, and the event pump sets `arrival` when it
+  queues the event. `RunLoop.handle(_:)` is the one entry that dispatches an
+  event.
+- **Frame drivers** — A frame driver runs one drain pass: it acquires the
+  frames that are ready, up to the limit of its drain policy, and applies and
+  presents each. There are two. `renderPendingFramesAsync` is the one a
+  session runs, and it can suspend in a frame's tail. `renderPendingFramesSync`
+  runs the pass on the caller's turn, for Android's synchronous render mode,
+  direct event-pump re-entry and test helpers. `presentFrames` is the entry
+  that picks one of the two by render mode.
 - **Routing and presented semantic snapshots** — The run loop keeps two
   `SemanticSnapshot` values. `routingSemanticSnapshot` is what input routes
   against: the snapshot of the frame being applied, or a focus-convergence

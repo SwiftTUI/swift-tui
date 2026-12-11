@@ -232,7 +232,7 @@ struct TerminalReaderTests {
     #expect(try input.process(.key(.return)).events.isEmpty)
     var events = b.input.scopedInputEvents().makeAsyncIterator()
     let event = await events.next()
-    if case .accessibility(let request) = event?.event {
+    if case .accessibility(let request) = event?.input {
       #expect(request.target == "secondary#1")
       b.surface.receiveReaderResponse(
         .init(requestID: request.requestID!, target: request.target, result: .accepted))
@@ -436,16 +436,16 @@ struct TerminalReaderTests {
     defer { loop.lifecycleCoordinator.shutdown() }
     var frames = 0
     scheduler.requestInvalidation(of: [root])
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     _ = reader.commands.command("find Increase")
     let request = try #require(reader.commands.command("activate").request)
     _ = loop.handle(
-      .scopedInput(
-        .init(
-          .accessibility(.init(target: request.target, action: .activate, requestID: 1)),
-          origin: .browser)))
-    _ = loop.handle(.scopedInput(.init(.accessibility(request), origin: .terminal)))
-    try loop.renderPendingFrames(renderedFrames: &frames)
+      .input(
+
+        .accessibility(.init(target: request.target, action: .activate, requestID: 1)),
+        origin: .browser))
+    _ = loop.handle(.input(.accessibility(request), origin: .terminal))
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(writes == 2)
     #expect(loop.latestAccessibilityActionResponse?.requestID == 1)
     #expect(reader.commands.pendingRequest == nil)

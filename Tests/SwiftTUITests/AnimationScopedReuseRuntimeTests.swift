@@ -43,7 +43,7 @@ struct AnimationScopedReuseRuntimeTests {
     try await withAnimationSinks(runLoop.renderer.internalAnimationController) {
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       let controller = runLoop.renderer.internalAnimationController
       runLoop.renderer.enableSelectiveEvaluation()
 
@@ -105,7 +105,7 @@ struct AnimationScopedReuseRuntimeTests {
       // deterministic (see OffscreenFrameElisionRuntimeTests for the rationale).
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       let controller = runLoop.renderer.internalAnimationController
       runLoop.renderer.enableSelectiveEvaluation()
 
@@ -194,7 +194,7 @@ extension AnimationScopedReuseRuntimeTests {
       // button, and eagerly rerenders.
       scheduler.requestInvalidation(of: [rootIdentity])
       var renderedFrames = 0
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
       // Frame timeline: [0] mount, [1] removal starts (panel-gone onAppear
       // requests survivor focus post-commit), [2] the request resolves and

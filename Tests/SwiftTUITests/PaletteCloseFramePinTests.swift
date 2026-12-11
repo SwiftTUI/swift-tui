@@ -200,7 +200,7 @@ private final class PaletteClosePinHarness {
     }
 
     scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -312,7 +312,7 @@ private final class PaletteClosePinHarness {
       // mid-pass -- a concurrently running test's `beginFrame` would dump and
       // reset a partially accumulated conflict count. The sync path resolves
       // without suspension, so each frame's histogram stays whole.
-      try runLoop.renderPendingFrames(renderedFrames: &localRenderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &localRenderedFrames)
       iterations += 1
     }
   }

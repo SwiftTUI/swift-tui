@@ -238,7 +238,7 @@ struct StrokeDashPhaseAnimationTests {
     runLoop.frameClock = { [clock] in clock.now }
     var renderedFrames = 0
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     let startDots = Self.brailleDots(in: surface.frames.last ?? "")
 
@@ -249,20 +249,20 @@ struct StrokeDashPhaseAnimationTests {
     let controller = runLoop.renderer.internalAnimationController
     try withAnimationSinks(controller) {
       #expect(runLoop.handle(.input(.mouse(.init(kind: .down(.primary), location: point)))) == nil)
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       #expect(runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: point)))) == nil)
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     }
     #expect(controller.activeAnimationCount > 0)
 
     // Each step lands on an overdue animation deadline, so the frame samples
     // the curve at the stepped clock.
     clock.advance(by: .milliseconds(500))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     let midpointDots = Self.brailleDots(in: surface.frames.last ?? "")
 
     clock.advance(by: .milliseconds(600))
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     let endDots = Self.brailleDots(in: surface.frames.last ?? "")
     #expect(controller.activeAnimationCount == 0)
 

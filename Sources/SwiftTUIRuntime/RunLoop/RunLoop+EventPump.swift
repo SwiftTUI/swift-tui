@@ -3,7 +3,7 @@ import SwiftTUICore
 extension RunLoop {
   package struct EventPump {
     var stream: AsyncStream<Void>
-    var drainEvents: () -> [PumpedEvent]
+    var drainEvents: () -> [RuntimeEvent]
     var hasPendingEvents: () -> Bool
     var cancel: () -> Void
     var scheduleDeadlineWake: @Sendable (Duration) -> Void
@@ -58,7 +58,7 @@ extension RunLoop {
         inputTask = Task.detached {
           for await event in inputEvents {
             renderSuspensionDiagnostics.recordInputEventQueuedIfSuspended()
-            if buffer.enqueue(.scopedInput(event)) { continuation.yield() }
+            if buffer.enqueue(event) { continuation.yield() }
             ingressDiagnostics.recordPumpEnqueue(depth: buffer.pendingBatchCount())
           }
           if buffer.enqueue(.inputEnded) { continuation.yield() }
@@ -227,13 +227,13 @@ extension RunLoop {
 
   package func drainPendingEvents(
     from eventPump: EventPump
-  ) async -> [PumpedEvent] {
+  ) async -> [RuntimeEvent] {
     // Turn-boundary pull: whatever a pulling reader's source holds is parsed
     // and enqueued here, synchronously, before this turn decides what to do.
     _ = eventPump.pullInput()
     var drainedEvents = eventPump.drainEvents()
 
-    guard drainedEvents.allSatisfy(isCoalesciblePointerPumpedEvent) else {
+    guard drainedEvents.allSatisfy(isCoalesciblePointerRuntimeEvent) else {
       return drainedEvents
     }
 
@@ -243,7 +243,7 @@ extension RunLoop {
       guard !additionalEvents.isEmpty else {
         break
       }
-      guard additionalEvents.allSatisfy(isCoalesciblePointerPumpedEvent) else {
+      guard additionalEvents.allSatisfy(isCoalesciblePointerRuntimeEvent) else {
         drainedEvents.append(contentsOf: additionalEvents)
         break
       }
@@ -255,7 +255,7 @@ extension RunLoop {
 
   package func drainPendingRenderEvents(
     from eventPump: EventPump,
-    initialEvents: [PumpedEvent]
+    initialEvents: [RuntimeEvent]
   ) -> RenderEventDrain {
     var events = initialEvents
     var coalescedEventBatches = 0
@@ -302,7 +302,7 @@ extension RunLoop {
   ) throws -> RunLoopExitReason? {
     if let exitReason = consumeProgrammaticTerminationRequest() {
       lifecycleCoordinator.beginShutdown()
-      try renderPendingFrames(
+      try renderPendingFramesSync(
         renderedFrames: &renderedFrames, eventPump: eventPump,
         drainPolicy: FrameDrainPolicy(exitReason: exitReason))
       return consumeProgrammaticTerminationRequest() ?? exitReason
@@ -311,7 +311,7 @@ extension RunLoop {
     _ = eventPump.pullInput()
     let pendingEvents = eventPump.drainEvents()
     guard !pendingEvents.isEmpty else {
-      try renderPendingFrames(renderedFrames: &renderedFrames, eventPump: eventPump)
+      try renderPendingFramesSync(renderedFrames: &renderedFrames, eventPump: eventPump)
       return consumeProgrammaticTerminationRequest()
     }
 
@@ -328,10 +328,10 @@ extension RunLoop {
     pendingCoalescedEventBatches += renderEventDrain.coalescedEventBatches
 
     var handledNonExitEvent = false
-    for pumpedEvent in renderEventDrain.events {
+    for event in renderEventDrain.events {
       let owedPresentation = handledNonExitEvent || hasUnpresentedInput
       let hadReadyFrameBeforeEvent = scheduler.hasPendingFrame(at: .now())
-      if let exitReason = handle(pumpedEvent.event, arrival: pumpedEvent.arrival) {
+      if let exitReason = handle(event) {
         let effectiveExit: RunLoopExitReason
         switch resolveExit(for: exitReason) {
         case .cancelled:
@@ -344,7 +344,7 @@ extension RunLoop {
           effectiveExit, owedPresentation: owedPresentation,
           hadReadyFrame: hadReadyFrameBeforeEvent)
         {
-          try renderPendingFrames(
+          try renderPendingFramesSync(
             renderedFrames: &renderedFrames,
             eventPump: eventPump,
             drainPolicy: FrameDrainPolicy(exitReason: effectiveExit))
@@ -357,7 +357,7 @@ extension RunLoop {
       handledNonExitEvent = true
     }
 
-    try renderPendingFrames(renderedFrames: &renderedFrames, eventPump: eventPump)
+    try renderPendingFramesSync(renderedFrames: &renderedFrames, eventPump: eventPump)
     return consumeProgrammaticTerminationRequest()
   }
 

@@ -108,7 +108,7 @@ private final class ClickDispatchHarness {
     self.scheduler = scheduler
 
     scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 

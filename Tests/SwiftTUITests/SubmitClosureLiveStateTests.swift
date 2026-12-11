@@ -71,18 +71,18 @@ struct SubmitClosureLiveStateTests {
 
     var renderedFrames = 0
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     _ = runLoop.focusTracker.setFocus(to: IDs.field)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     for character in "07" {
       #expect(runLoop.handleKeyPress(KeyPress(.character(character))) == nil)
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     }
     #expect(runLoop.handleKeyPress(KeyPress(.return)) == nil)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     // The closure must see the interactively typed value; the pre-fix
     // behavior observed the authored seed ("").

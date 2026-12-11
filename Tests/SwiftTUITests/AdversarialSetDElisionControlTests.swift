@@ -34,12 +34,12 @@ struct AdversarialSetDElisionControlTests {
     try await withAnimationSinks(loop.renderer.internalAnimationController) {
       var rendered = 0
       scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(renderedFrames: &rendered)
       loop.renderer.enableSelectiveEvaluation()
       let identity = try #require(focus.focusRegions.first?.identity)
       let moved = focus.setFocus(to: identity)
       try #require(moved || focus.currentFocusIdentity == identity)
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(renderedFrames: &rendered)
       try #require(loop.renderer.internalAnimationController.activeAnimationCount > 0)
       let elided = loop.renderer.elidedFrameCount
       let presented = surface.presentCount
@@ -50,7 +50,7 @@ struct AdversarialSetDElisionControlTests {
       #expect(focus.currentFocusIdentity == identity)
       @MainActor func key(_ key: KeyEvent) throws {
         #expect(loop.withRuntimeRegistrationScope { loop.handleKeyPress(.init(key)) } == nil)
-        try loop.renderPendingFrames(renderedFrames: &rendered)
+        try loop.renderPendingFramesSync(renderedFrames: &rendered)
       }
       switch kind {
       case 1, 10: try key(.return)

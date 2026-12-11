@@ -432,7 +432,7 @@ private final class SetAAnnouncementHarness {
       viewBuilder: { _, _ in SetAAnnouncementFixture() })
     focus.invalidator = scheduler
     scheduler.requestInvalidation(of: [root])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -446,12 +446,12 @@ private final class SetAAnnouncementHarness {
         $0.identity == node.identity
       })
     _ = runLoop.focusTracker.setFocus(to: focus.identity)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     #expect(
       runLoop.withRuntimeRegistrationScope {
         runLoop.handle(.input(.key(.init(.return))))
       } == nil)
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
   }
 
   func shutdown() { runLoop.lifecycleCoordinator.shutdown() }

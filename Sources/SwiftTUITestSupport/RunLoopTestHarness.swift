@@ -439,7 +439,7 @@ public import SwiftTUIRuntime
     // overlap an exclusive access to the stored count.
     var frames = renderedFrames
     defer { renderedFrames = frames }
-    try runLoop.renderPendingFrames(renderedFrames: &frames, drainPolicy: policy)
+    try runLoop.renderPendingFramesSync(renderedFrames: &frames, drainPolicy: policy)
   }
 }
 

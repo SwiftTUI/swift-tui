@@ -138,10 +138,10 @@ struct AdversarialSetCControlLayoutTests {
     box.visible = true
     h.runLoop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try h.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try h.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(h.runLoop.focusTracker.currentFocusIdentity == target)
     #expect(frames == 1)
-    try h.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try h.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(frames == 1)
   }
 }

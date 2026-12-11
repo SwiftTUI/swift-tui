@@ -133,7 +133,7 @@ struct RunLoopDrainFairnessTests {
       harness.state.invalidator = harness.scheduler
       harness.runLoop.focusTracker.invalidator = harness.scheduler
       harness.scheduler.requestInvalidation(of: [harness.root])
-      try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     } else {
       runTask = Task { try await harness.runLoop.run() }
     }
@@ -240,7 +240,7 @@ struct RunLoopDrainFairnessTests {
     var frames = 0
 
     if synchronous {
-      try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     } else {
       try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames)
     }
@@ -286,7 +286,7 @@ struct RunLoopDrainFairnessTests {
     // The synchronous driver applies the same budget when given the pump.
     harness.ticks.isActive = true
     var syncFrames = 0
-    try harness.runLoop.renderPendingFrames(renderedFrames: &syncFrames, eventPump: pump)
+    try harness.runLoop.renderPendingFramesSync(renderedFrames: &syncFrames, eventPump: pump)
     #expect(syncFrames == framesPerPass, "sync frames: \(syncFrames)")
   }
 
@@ -312,7 +312,7 @@ struct RunLoopDrainFairnessTests {
     var frames = 0
 
     if synchronous {
-      try harness.runLoop.renderPendingFrames(renderedFrames: &frames, drainPolicy: policy)
+      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames, drainPolicy: policy)
     } else {
       _ = try await harness.runLoop.renderPendingFramesAsync(
         renderedFrames: &frames, eventPump: nil, drainPolicy: policy)
@@ -469,10 +469,10 @@ struct RunLoopDrainFairnessTests {
     }
     var frames = 0
     harness.scheduler.requestInvalidation(of: [harness.root])
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     #expect(harness.surface.lastFrameContainsLine("input 0 tick 0"))
     // Input was dispatched on a previous turn; no frame has answered it yet.
-    #expect(loop.handle(.input(.key(.return)), arrival: nil) == nil)
+    #expect(loop.handle(.input(.key(.return))) == nil)
     #expect(loop.pendingAnsweredInputs == nil)
     harness.input.finish()
     let exit = try loop.processPendingEventsSynchronously(from: pump, renderedFrames: &frames)
@@ -673,7 +673,7 @@ struct RunLoopDrainFairnessTests {
     }
     var frames = 0
     harness.scheduler.requestInvalidation(of: [harness.root])
-    try harness.runLoop.renderPendingFrames(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
     let pump = harness.runLoop.makeEventPump()
     defer { pump.cancel() }
     harness.input.send(.key(.return))
@@ -1360,12 +1360,12 @@ private final class ScopedStartupInputReader: ScopedInputReading, Sendable {
     return AsyncStream { $0.finish() }
   }
 
-  func scopedInputEvents() -> AsyncStream<ScopedInputEvent> {
+  func scopedInputEvents() -> AsyncStream<RuntimeEvent> {
     let stream = input.inputEvents()
     return AsyncStream(unfolding: {
       var iterator = stream.makeAsyncIterator()
       guard let event = await iterator.next() else { return nil }
-      return ScopedInputEvent(event, origin: .terminal)
+      return .input(event, origin: .terminal)
     })
   }
 }

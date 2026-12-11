@@ -425,7 +425,7 @@ struct AdversarialSetBGestureTests {
     var rendered = 0
     func render() throws {
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(renderedFrames: &rendered)
     }
     try render()
     let region = try #require(

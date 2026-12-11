@@ -143,7 +143,7 @@ private final class TabOverflowLeakHarness {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     return terminal.frames.last ?? ""
   }
 

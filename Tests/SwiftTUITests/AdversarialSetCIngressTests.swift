@@ -74,37 +74,40 @@ struct AdversarialSetCIngressTests {
     }
     for event in events { buffer.enqueue(event) }
     #expect(buffer.oldestPendingArrival() == instant)
-    var drained: [PumpedEvent] = []
+    var drained: [RuntimeEvent] = []
     for _ in 0..<events.count { drained.append(contentsOf: buffer.drain()) }
     #expect(!buffer.hasPendingEvents())
     #expect(buffer.oldestPendingArrival() == nil)
-    #expect(drained.reduce(0) { $0 + $1.arrival.count } == events.count)
+    #expect(drained.reduce(0) { $0 + ($1.arrival?.count ?? 0) } == events.count)
     if id == 67 {
       try #require(drained.count == 2)
-      if case .input(.mouse(let event)) = drained[0].event {
+      if case .input(.mouse(let event)) = drained[0].payload {
         #expect(event.kind == .scrolled(deltaX: 3, deltaY: 5))
       } else {
         Issue.record("expected merged wheel event")
       }
-      if case .inputEnded = drained[1].event {} else { Issue.record("EOF must follow wheel input") }
-      #expect(drained[0].arrival.count == 2)
+      if case .inputEnded = drained[1].payload {
+      } else {
+        Issue.record("EOF must follow wheel input")
+      }
+      #expect(drained[0].arrival?.count == 2)
     } else if id == 70 {
       #expect(drained.count == 1)
       buffer.enqueue(.input(.key(.character("z"))))
       let next = try #require(buffer.drain().first)
-      #expect(next.arrival.id == 2)
-      #expect(next.arrival.count == 1)
+      #expect(next.arrival?.id == 2)
+      #expect(next.arrival?.count == 1)
       #expect(buffer.oldestPendingArrival() == nil)
     } else {
       #expect(drained.count == events.count)
       for (actual, expected) in zip(drained, events) {
-        if case .input(let a) = actual.event, case .input(let b) = expected {
+        if let a = actual.input, let b = expected.input {
           #expect(a == b)
         } else {
           Issue.record("expected an unchanged input event")
         }
       }
-      #expect(drained.map(\.arrival.id) == Array(0..<UInt64(events.count)))
+      #expect(drained.map(\.arrival?.id) == Array(0..<UInt64(events.count)))
     }
   }
 }

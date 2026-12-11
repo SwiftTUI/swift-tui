@@ -61,30 +61,30 @@ struct DefaultPaletteViewportTests {
     defer { loop.lifecycleCoordinator.shutdown() }
     var rendered = 0
     loop.scheduler.requestSignal(named: "SIGWINCH")
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(renderedFrames: &rendered)
     loop.renderer.enableSelectiveEvaluation()
     for _ in 0..<8 {
       #expect(loop.handleKeyPress(KeyPress(.arrowDown)) == nil)
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(renderedFrames: &rendered)
     }
     #expect(host.frame.contains("> Command 08"))
     for height in [12, 30, 12] {
       host.size = CellSize(width: 72, height: height)
       loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(renderedFrames: &rendered)
       #expect(host.frame.contains("> Command 08"), "height \(height):\n\(host.frame)")
     }
     loop.handlePaste(PasteEvent(content: "Command 1"))
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(renderedFrames: &rendered)
     #expect(host.frame.contains("> Command 10"), "\(host.frame)")
     for _ in 0..<9 {
       #expect(loop.handleKeyPress(KeyPress(.arrowDown)) == nil)
-      try loop.renderPendingFrames(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(renderedFrames: &rendered)
     }
     #expect(host.frame.contains("> Command 19"), "\(host.frame)")
     host.size = CellSize(width: 72, height: 30)
     loop.scheduler.requestSignal(named: "SIGWINCH")
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(renderedFrames: &rendered)
     // A cleared query with Command 19 still selected would show commands 08
     // and 09 too. Check the complete result window, not text shared by the
     // filter field and command labels. Command 01 is also a fuzzy match.
@@ -92,7 +92,7 @@ struct DefaultPaletteViewportTests {
     #expect(visibleCommands == [1] + Array(10..<20), "\(host.frame)")
     #expect(host.frame.contains("> Command 19"))
     #expect(loop.handleKeyPress(KeyPress(.return)) == nil)
-    try loop.renderPendingFrames(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(renderedFrames: &rendered)
     #expect(probe.activated == [19])
     #expect(!host.frame.contains("Command "))
   }

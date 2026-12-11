@@ -68,7 +68,7 @@ struct SynchronousReentryRegistrationScopeTests {
     // Boot frame: the probe is not mounted yet.
     var renderedFrames = 0
     scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     let eventPump = runLoop.makeEventPump()
     defer { eventPump.cancel() }

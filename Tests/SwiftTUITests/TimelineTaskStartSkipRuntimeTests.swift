@@ -140,7 +140,7 @@ private final class ShimmerSkipHarness {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     return try #require(terminal.frames.last)
   }
 

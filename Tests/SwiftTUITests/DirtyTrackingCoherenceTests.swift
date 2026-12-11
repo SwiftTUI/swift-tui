@@ -31,7 +31,7 @@ struct DirtyTrackingCoherenceTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     #expect(renderedFrames == 1)
@@ -50,7 +50,7 @@ struct DirtyTrackingCoherenceTests {
       "local @State dirties the graph, not the external RunLoop state signal"
     )
 
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
 
     #expect(renderedFrames == 2)
     #expect(!scheduler.hasPendingFrame(at: .now()))

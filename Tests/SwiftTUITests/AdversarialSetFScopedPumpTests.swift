@@ -35,11 +35,11 @@ struct AdversarialSetFScopedPumpTests {
       -> Bool
     {
       buffer.enqueue(
-        .scopedInput(
-          .init(
-            .mouse(event), origin: origin, lease: lease,
-            admission: InputAdmission(release: { released.withLock { $0.append(slot) } })
-          )))
+        .input(
+
+          .mouse(event), origin: origin, lease: lease,
+          admission: InputAdmission(release: { released.withLock { $0.append(slot) } })
+        ))
     }
     #expect(enqueue(a, lease: firstLease, origin: .terminal, slot: 0))
     #expect(!enqueue(b, lease: secondLease, origin: secondOrigin, slot: 1))
@@ -61,25 +61,23 @@ struct AdversarialSetFScopedPumpTests {
   }
 
   private func verify(
-    _ batch: [PumpedEvent], merged: Bool, wheel: Bool, a: MouseEvent, b: MouseEvent,
+    _ batch: [RuntimeEvent], merged: Bool, wheel: Bool, a: MouseEvent, b: MouseEvent,
     leases: [InputConnectionLease?], currents: [Bool], secondOrigin: InputOrigin,
     instant: MonotonicInstant
   ) throws {
     try #require(batch.count == (merged ? 1 : 2))
-    #expect(batch.map(\.arrival.id) == (merged ? [0] : [0, 1]))
-    #expect(batch.map(\.arrival.count) == (merged ? [2] : [1, 1]))
+    #expect(batch.map(\.arrival?.id) == (merged ? [0] : [0, 1]))
+    #expect(batch.map(\.arrival?.count) == (merged ? [2] : [1, 1]))
     for (index, entry) in batch.enumerated() {
-      guard case .scopedInput(let scoped) = entry.event,
-        case .mouse(let mouse) = scoped.event
-      else {
+      guard case .input(.mouse(let mouse)) = entry.payload else {
         Issue.record("The pump must retain scoped mouse provenance")
         return
       }
-      #expect(scoped.origin == (index == 0 ? .terminal : secondOrigin))
-      #expect(scoped.lease === leases[index])
-      #expect(scoped.isCurrent == currents[index])
-      #expect(entry.arrival.first == instant)
-      #expect(entry.arrival.last == instant)
+      #expect(entry.origin == (index == 0 ? .terminal : secondOrigin))
+      #expect(entry.lease === leases[index])
+      #expect(entry.isCurrent == currents[index])
+      #expect(entry.arrival?.first == instant)
+      #expect(entry.arrival?.last == instant)
       if merged {
         #expect(mouse.location == b.location)
         #expect(mouse.kind == (wheel ? .scrolled(deltaX: 4, deltaY: 6) : .moved))

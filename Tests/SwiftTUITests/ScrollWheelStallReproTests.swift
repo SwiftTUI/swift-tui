@@ -58,11 +58,11 @@ struct ScrollWheelStallReproTests {
     // Mount.
     scheduler.requestInvalidation(of: [rootIdentity])
     var renderedFrames = 0
-    try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     var guardN = 0
     while scheduler.hasPendingFrame(at: .now()) && guardN < 50 {
-      try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
       guardN += 1
     }
 

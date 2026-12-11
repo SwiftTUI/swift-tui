@@ -147,13 +147,13 @@ private final class PacingHarness: FrameDiagnosticSink {
     loop.frameClock = { [unowned self] in now }
     loop.frameSink = profiled ? self : nil
     scheduler.requestInvalidation(of: [root])
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
   }
 
   func engage() throws {
     scheduler.requestInvalidation(of: [root])
     scheduler.requestInvalidation(of: [root])
-    try loop.renderPendingFrames(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(renderedFrames: &frames)
     scheduler.recordCommittedFrame(cost: .milliseconds(40), at: now)
     scheduler.requestInvalidation(of: [root])
   }

@@ -199,9 +199,9 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// A composition belongs to keyboard focus: once focus is elsewhere,
   /// `finishTextCompositionIfFocusMoved()` commits it.
   package var textCompositionIdentity: Identity?
-  /// Arrival envelopes of inputs dispatched since the last frame acquisition
+  /// Arrivals of the inputs dispatched since the last frame acquisition
   /// whose dispatch asked the scheduler for work (see
-  /// ``handle(_:arrival:)``). Transferred into the frame at acquisition and
+  /// ``handle(_:)``). Transferred into the frame at acquisition and
   /// reported as this frame's `answered_inputs` / `input_to_commit_*`
   /// columns. Carried back when a frame is skipped or elided: nothing was
   /// presented, so those inputs are still unanswered and belong to whichever

@@ -738,7 +738,7 @@ private final class DepthHarness<Content: View> {
     loop.renderer.enableSelectiveEvaluation()
   }
   var frame: String { surface.surface?.lines.joined(separator: "\n") ?? "" }
-  func render() throws { try loop.renderPendingFrames(renderedFrames: &rendered) }
+  func render() throws { try loop.renderPendingFramesSync(renderedFrames: &rendered) }
   func refresh() throws {
     loop.scheduler.requestInvalidation(of: [root])
     try render()
