@@ -39,7 +39,8 @@ final class TaskRunner {
   private(set) var isShuttingDown = false
   package private(set) var refusedStartsAfterShutdownCount = 0
 
-  func beginShutdown() {
+  /// Cancels every active task and latches the runner: it refuses later starts.
+  func cancelTasksForShutdown() {
     guard !isShuttingDown else { return }
     isShuttingDown = true
     cancelAll()

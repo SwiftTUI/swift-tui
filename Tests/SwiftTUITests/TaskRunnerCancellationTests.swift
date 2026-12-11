@@ -34,8 +34,8 @@ struct TaskRunnerCancellationTests {
     let task = try #require(
       runner.start(
         viewNodeID: node, identity: identity, registration: registration))
-    runner.beginShutdown()
-    runner.beginShutdown()
+    runner.cancelTasksForShutdown()
+    runner.cancelTasksForShutdown()
     runner.cancel(viewNodeID: node, matching: descriptor)
     runner.transfer(
       from: node, to: ViewNodeID(rawValue: 2), identity: identity, matching: descriptor)
@@ -61,7 +61,7 @@ struct TaskRunnerCancellationTests {
       disappearances += 1
     }
     coordinator.absorbPublishedRegistrations(registry.snapshot())
-    coordinator.beginShutdown()
+    coordinator.cancelTasksForShutdown()
     let issues = coordinator.applyCommittedFrame(
       plan: .init(lifecycle: [
         .init(identity: identity, operation: .appear(handlerIDs: [appearID])),
@@ -77,7 +77,7 @@ struct TaskRunnerCancellationTests {
     coordinator.shutdown()
     #expect(runner.isShuttingDown)
     #expect(runner.activeTaskCount == 0)
-    #expect(coordinator.previousLifecycleHandlers.disappearRegistrations.isEmpty)
+    #expect(coordinator.retainedLifecycleHandlers.disappearRegistrations.isEmpty)
   }
 
   @Test("releasing the owner before actor entry skips the user operation")

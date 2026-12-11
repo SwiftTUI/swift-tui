@@ -301,7 +301,7 @@ extension RunLoop {
     renderedFrames: inout Int
   ) throws -> RunLoopExitReason? {
     if let exitReason = consumeProgrammaticTerminationRequest() {
-      lifecycleCoordinator.beginShutdown()
+      lifecycleCoordinator.cancelTasksForShutdown()
       try renderPendingFrames(
         renderedFrames: &renderedFrames, eventPump: eventPump,
         drainPolicy: FrameDrainPolicy(exitReason: exitReason))

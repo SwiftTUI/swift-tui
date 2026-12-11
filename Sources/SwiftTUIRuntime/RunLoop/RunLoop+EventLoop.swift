@@ -72,7 +72,7 @@ extension RunLoop {
     _ exitReason: RunLoopExitReason,
     in session: inout EventLoopSession
   ) async throws -> RunLoopResult<State> {
-    lifecycleCoordinator.beginShutdown()
+    lifecycleCoordinator.cancelTasksForShutdown()
     try await presentFrames(
       in: &session, eventPump: session.eventPump,
       drainPolicy: FrameDrainPolicy(exitReason: exitReason))

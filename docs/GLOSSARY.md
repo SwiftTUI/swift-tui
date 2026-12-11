@@ -75,6 +75,19 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   `SoundnessProbeConfiguration` exposes these checks. Stress tests use their
   assertions. The canonical inventory is [SOUNDNESS-ORACLES.md](SOUNDNESS-ORACLES.md).
 
+## Lifecycle & tasks
+
+- **Retained lifecycle handlers** — `LifecycleCoordinator.retainedLifecycleHandlers`
+  holds the appear, disappear and change handlers that committed frames
+  registered. The store is cumulative. It is not the handlers of the previous
+  frame: an entry stays until the disappear of its subtree dispatches or its
+  identity leaves the graph, and a newer registration replaces it.
+  `retainedTaskRegistrations` is the same store for tasks.
+- **Shutdown** — `cancelTasksForShutdown()` cancels every running task and
+  refuses later task starts. The retained handlers stay, so the last frames of
+  a quitting app still dispatch their handlers. `shutdown()` does the same and
+  then clears the retained handlers and task registrations.
+
 ## Cross-host wire
 
 - **Capability declaration** — A connected host declares the features that it
