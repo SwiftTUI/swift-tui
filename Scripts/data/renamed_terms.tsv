@@ -270,17 +270,17 @@ queueDirtyForObservationChange	scheduleEvaluationForObservationChange	member	int
 queueRetainedReuseSuppressionScope	scheduleRetainedReuseSuppressionScope	member	internal	all	G4
 hasQueuedDirtyEvaluationPath	hasScheduledEvaluationPath	member	internal	all	G4
 invalidatedNodeIDs	dirtyLedger	member	internal	manual	G4
-graphLocalDirtyNodeIDs	dirtyLedger	member	internal	path:swift-tui/**	G4
+graphLocalDirtyNodeIDs	dirtyLedger	member	internal	all	G4
 invalidatedOwnerLifetimeIDs	dirtyNodeIDs	member	internal	all	G4
 graphLocalDirtyOwnerLifetimeIDs	dirtyNodeIDs	member	internal	all	G4
 graphLocalDirtyIdentities	dirtyIdentities	member	internal	all	G4
 rail	dirty ledger	prose	doc	manual	G4
-NodeOwnerLifetimeID	ViewNodeID	type	internal	path:swift-tui/**	G6
-ownerLifetimeID	viewNodeID	member	internal	path:swift-tui/**	G6
-ownerLifetime	ownerNodeID	member	internal	path:swift-tui/**	G6
-nodeForOwnerLifetimeID	nodeForViewNodeID	member	internal	path:swift-tui/**	G6
-nodesByOwnerLifetimeID	nodesByNodeID	member	internal	path:swift-tui/**	G6
-stateMutationOwnerLifetimeIDsByKey	stateMutationOwnersByKey	member	internal	path:swift-tui/**	G6
-stateChangeDirtyOwnerLifetimeIDs	stateChangeDirtyNodeIDs	member	internal	path:swift-tui/**	G6
-issueNodeOwnerLifetimeID	issueViewNodeID	member	internal	path:swift-tui/**	G6
-nextNodeOwnerLifetimeRawValue	nextViewNodeIDRawValue	member	internal	path:swift-tui/**	G6
+NodeOwnerLifetimeID	ViewNodeID	type	internal	all	G6
+ownerLifetimeID	viewNodeID	member	internal	all	G6
+ownerLifetime	ownerNodeID	member	internal	all	G6
+nodeForOwnerLifetimeID	nodeForViewNodeID	member	internal	all	G6
+nodesByOwnerLifetimeID	nodesByNodeID	member	internal	all	G6
+stateMutationOwnerLifetimeIDsByKey	stateMutationOwnersByKey	member	internal	all	G6
+stateChangeDirtyOwnerLifetimeIDs	stateChangeDirtyNodeIDs	member	internal	all	G6
+issueNodeOwnerLifetimeID	issueViewNodeID	member	internal	all	G6
+nextNodeOwnerLifetimeRawValue	nextViewNodeIDRawValue	member	internal	all	G6
