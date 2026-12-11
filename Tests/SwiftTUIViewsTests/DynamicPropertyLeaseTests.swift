@@ -400,7 +400,7 @@ struct DynamicPropertyLeaseTests {
 
     graph.beginFrame()
     _ = Resolver().resolve(view, in: leaseContext(graph, identity: identity))
-    let firstFrame = graph.snapshot(rootIdentity: identity)
+    let firstFrame = graph.resolvedTree(rootIdentity: identity)
     _ = graph.finalizeFrame(rootIdentity: identity)
     #expect(capture.updateCount == 1)
     #expect(capture.bodyCount == 1)
@@ -476,7 +476,7 @@ struct DynamicPropertyLeaseTests {
 
     graph.beginFrame()
     _ = Resolver().resolve(view, in: leaseContext(graph, identity: identity))
-    let firstFrame = graph.snapshot(rootIdentity: identity)
+    let firstFrame = graph.resolvedTree(rootIdentity: identity)
     _ = graph.finalizeFrame(rootIdentity: identity)
     let siblingIdentity = try #require(staticSiblingIdentity(in: firstFrame))
     capture.result = result

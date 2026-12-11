@@ -155,7 +155,7 @@ public struct DefaultRenderer {
   package func topmostNavigationDestinationPopAction(
     along scopePath: [Identity]
   ) -> (@MainActor @Sendable () -> Void)? {
-    let resolved = renderPipelineTree(from: viewGraph.snapshot())
+    let resolved = renderPipelineTree(from: viewGraph.resolvedTree())
     return navigationDestinationPopAction(
       in: resolved,
       along: scopePath

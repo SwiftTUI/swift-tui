@@ -152,12 +152,12 @@ struct TeardownReachabilityBaselineTests {
       kind: .root,
       children: [ResolvedNode(identity: childIdentity, kind: .view(.init("Child")))]
     )
-    _ = graph.applySnapshot(resolved)
+    _ = graph.runFrame(applying: resolved)
 
     let IDsByIdentity = graph.debugTotalStateSnapshot().nodeIDByIdentity
     let rootNodeID = try #require(IDsByIdentity[rootIdentity])
     let childNodeID = try #require(IDsByIdentity[childIdentity])
-    let candidate = graph.snapshot(rootIdentity: rootIdentity)
+    let candidate = graph.resolvedTree(rootIdentity: rootIdentity)
     graph.beginFrame()
     graph.recordReusedSubtree(candidate, invalidator: nil)
     let checkpoint = graph.makeCheckpoint()
@@ -203,7 +203,7 @@ struct TeardownReachabilityBaselineTests {
     let rootIdentity = testIdentity("Root")
     let orphanIdentity = testIdentity("Orphan")
     let resolved = ResolvedNode(identity: rootIdentity, kind: .root)
-    _ = graph.applySnapshot(resolved)
+    _ = graph.runFrame(applying: resolved)
 
     graph.beginFrame()
     let orphan = graph.beginEvaluation(identity: orphanIdentity, invalidator: nil)
@@ -213,7 +213,7 @@ struct TeardownReachabilityBaselineTests {
       accessedStateSlots: 0
     )
 
-    let candidate = graph.snapshot(rootIdentity: rootIdentity)
+    let candidate = graph.resolvedTree(rootIdentity: rootIdentity)
     graph.beginFrame()
     graph.recordReusedSubtree(candidate, invalidator: nil)
     graph.debugEnqueueTeardownWork(

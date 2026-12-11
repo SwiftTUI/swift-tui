@@ -98,7 +98,7 @@ struct GesturePairedRouteLivenessTests {
       resolved: ResolvedNode(identity: rootIdentity, kind: .root, children: children),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let liveRegistrations = RuntimeRegistrationSet.scratch()

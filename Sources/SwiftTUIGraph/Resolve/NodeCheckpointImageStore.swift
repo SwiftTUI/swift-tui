@@ -90,8 +90,8 @@ package struct NodeCheckpointImageStore {
     nodesByNodeID: [ViewNodeID: ViewNode]
   ) {
     // The lockstep invariant (`capturedGenerations` shares `images`' key set)
-    // holds only because both arguments come from the same checkpoint
-    // snapshot; an incongruent caller would silently cache stale images or
+    // holds only because both arguments come from the same checkpoint;
+    // an incongruent caller would silently cache stale images or
     // drop live ones — one layer below where the restore-no-op oracle looks
     // (F98).
     assert(

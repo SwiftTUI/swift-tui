@@ -56,25 +56,25 @@ struct ViewGraphCheckpointTotalityTests {
       )
     }
 
-    _ = graph.applySnapshot(snapshot(color: .red))
+    _ = graph.runFrame(applying: snapshot(color: .red))
     let redToken = graph.animationInputMutationToken
     #expect(redToken > 0)
 
-    _ = graph.applySnapshot(snapshot(color: .red))
+    _ = graph.runFrame(applying: snapshot(color: .red))
     #expect(
       graph.animationInputMutationToken == redToken,
       "an equivalent graph apply must not defeat the deadline-frame fast path"
     )
 
     let redCheckpoint = graph.makeCheckpoint()
-    _ = graph.applySnapshot(snapshot(color: .green))
+    _ = graph.runFrame(applying: snapshot(color: .green))
     let greenToken = graph.animationInputMutationToken
     #expect(greenToken > redToken)
 
     _ = graph.restoreCheckpoint(redCheckpoint)
     #expect(graph.animationInputMutationToken == redToken)
 
-    _ = graph.applySnapshot(snapshot(color: .blue))
+    _ = graph.runFrame(applying: snapshot(color: .blue))
     #expect(
       graph.animationInputMutationToken > greenToken,
       "restoring an older checkpoint must not reuse a token for different canonical content"
@@ -275,8 +275,8 @@ struct ViewGraphCheckpointTotalityTests {
     let insertedIdentity = testIdentity("CheckpointRoot", "Inserted")
 
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -297,8 +297,8 @@ struct ViewGraphCheckpointTotalityTests {
     let before = graph.debugTotalStateSnapshot()
     let checkpoint = graph.makeCheckpoint()
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [

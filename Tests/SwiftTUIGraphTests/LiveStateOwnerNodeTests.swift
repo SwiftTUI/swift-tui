@@ -19,8 +19,8 @@ struct LiveStateOwnerNodeTests {
   }
 
   private func applyChild(to graph: ViewGraph) {
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -31,8 +31,8 @@ struct LiveStateOwnerNodeTests {
   }
 
   private func removeChild(from graph: ViewGraph) {
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: []

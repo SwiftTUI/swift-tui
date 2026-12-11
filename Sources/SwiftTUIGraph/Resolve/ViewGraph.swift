@@ -14,7 +14,7 @@ extension ViewGraph {
       nodeCheckpoints: nodeCheckpointImageStore.currentImages(of: nodesByNodeID)
     )
     #if DEBUG
-      checkpoint.debugBodyChanges = debugBodyChanges.snapshot
+      checkpoint.debugBodyChanges = debugBodyChanges.storage
     #endif
     // Verify the store-built checkpoint on sampled frames when the soundness
     // probe is opted in. Off-sample captures keep the fast path: no restore,
@@ -132,7 +132,7 @@ extension ViewGraph {
 
   private func restoreCheckpointGraphFields(_ checkpoint: Checkpoint) {
     #if DEBUG
-      debugBodyChanges.snapshot = checkpoint.debugBodyChanges
+      debugBodyChanges.storage = checkpoint.debugBodyChanges
     #endif
     root = checkpoint.root
     index = checkpoint.index
@@ -2241,7 +2241,7 @@ package final class ViewGraph {
     #if DEBUG
       if !node.isEvaluating {
         if node.wasPresentAtFrameStart, node.parent?.isEvaluating == true,
-          debugBodyChanges.snapshot.pending[node.ownerLifetimeID] == nil
+          debugBodyChanges.storage.pending[node.ownerLifetimeID] == nil
         {
           debugBodyChanges.note(.ancestor, owner: node.ownerLifetimeID)
         }
@@ -2837,7 +2837,7 @@ package final class ViewGraph {
     let node = nodeForResolvedNode(subtree)
     #if DEBUG
       // Only inspect pending diagnostic owners, never walk a retained subtree.
-      for owner in debugBodyChanges.snapshot.pending.keys {
+      for owner in debugBodyChanges.storage.pending.keys {
         if let pendingNode = nodesByOwnerLifetimeID[owner],
           pendingNode.identity == node.identity
             || pendingNode.identity.isDescendant(of: node.identity)
@@ -2873,7 +2873,7 @@ package final class ViewGraph {
     } else {
       // Non-retained recursion: production resolve never reaches this branch
       // (both `reusableSnapshot` returns pass `retained: true`); the only
-      // entry is `applySnapshot`, used by tests and snapshot hosting.  The
+      // entry is `runFrame(applying:)`, used by tests and snapshot hosting.  The
       // runtime-ID stamping fast path relies on that reachability fact: a
       // previously stamped tree re-applied here after descendant pruning
       // would keep its dead stamps past the `nodeForResolvedNode` identity
@@ -3242,9 +3242,12 @@ package final class ViewGraph {
     }
   #endif
 
+  /// Runs a whole frame that takes `resolved` as its result: it begins the
+  /// frame, records the tree as a reused subtree, and finalizes the frame.
+  /// Tests and snapshot hosting use it. Production resolve does not.
   @discardableResult
-  package func applySnapshot(
-    _ resolved: ResolvedNode,
+  package func runFrame(
+    applying resolved: ResolvedNode,
     placed: ViewportVisibilitySummary? = nil,
     invalidator: (any Invalidating)? = nil
   ) -> [LifecycleEvent] {
@@ -3910,7 +3913,10 @@ package final class ViewGraph {
     return parts.joined(separator: " ")
   }
 
-  package func snapshot() -> ResolvedNode {
+  /// The resolved tree of the root: the tree that the render engine consumes.
+  /// A fresh committed subtree is served as it is, and a stale ancestor is
+  /// rebuilt from its children.
+  package func resolvedTree() -> ResolvedNode {
     guard let root else {
       fatalError("View graph has no root snapshot.")
     }
@@ -3924,7 +3930,8 @@ package final class ViewGraph {
     root?.committed
   }
 
-  package func snapshot(
+  /// Makes the node at `rootIdentity` the root, then returns its resolved tree.
+  package func resolvedTree(
     rootIdentity: Identity
   ) -> ResolvedNode {
     guard let root = nodeIfExists(for: rootIdentity) else {

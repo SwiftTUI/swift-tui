@@ -25,8 +25,8 @@ struct LifecycleDiffFixture: Sendable {
     builder: CommitEffectsBuilder = .init()
   ) -> CommitEffects {
     let graph = ViewGraph()
-    _ = graph.applySnapshot(previous)
-    let lifecycleEvents = graph.applySnapshot(next)
+    _ = graph.runFrame(applying: previous)
+    let lifecycleEvents = graph.runFrame(applying: next)
 
     return builder.build(
       semantics: semantics,

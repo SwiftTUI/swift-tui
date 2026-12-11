@@ -22,7 +22,7 @@ struct ViewGraphCheckpointRestoreTests {
     let child = ResolvedNode(
       identity: testIdentity("Root", "Child"), kind: .view(.group), children: [leaf])
     let root = ResolvedNode(identity: testIdentity("Root"), kind: .root, children: [child])
-    _ = graph.applySnapshot(root)
+    _ = graph.runFrame(applying: root)
 
     let baseline = try #require(graph.root).debugTotalStateSnapshot()
     var changed = baseline
@@ -43,8 +43,8 @@ struct ViewGraphCheckpointRestoreTests {
     let childIdentity = testIdentity("Root", "Child")
     let siblingIdentity = testIdentity("Root", "Sibling")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -84,8 +84,8 @@ struct ViewGraphCheckpointRestoreTests {
     let childIdentity = testIdentity("Root", "Child")
     let siblingIdentity = testIdentity("Root", "Sibling")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -177,8 +177,8 @@ struct ViewGraphCheckpointRestoreTests {
     let childIdentity = testIdentity("Root", "Child")
     let siblingIdentity = testIdentity("Root", "Sibling")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -213,8 +213,8 @@ struct ViewGraphCheckpointRestoreTests {
     let childIdentity = testIdentity("Root", "Child")
     let insertedIdentity = testIdentity("Root", "Inserted")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -251,8 +251,8 @@ struct ViewGraphCheckpointRestoreTests {
     let childIdentity = testIdentity("Root", "Child")
     let siblingIdentity = testIdentity("Root", "Sibling")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -315,8 +315,8 @@ struct ViewGraphCheckpointRestoreTests {
       testIdentity("Root", "Child\(index)")
     }
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: childIdentities.map {
@@ -346,8 +346,8 @@ struct ViewGraphCheckpointRestoreTests {
     let rootIdentity = testIdentity("Root")
     let childIdentity = testIdentity("Root", "Child")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -385,8 +385,8 @@ struct ViewGraphCheckpointRestoreTests {
     let rootIdentity = testIdentity("Root")
     let childIdentity = testIdentity("Root", "Child")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [

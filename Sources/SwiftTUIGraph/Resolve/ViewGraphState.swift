@@ -98,7 +98,7 @@ extension ViewGraph {
   // graph-level mutation state.
   package struct Checkpoint {
     #if DEBUG
-      package var debugBodyChanges = BodyChangeTracker.Snapshot()
+      package var debugBodyChanges = BodyChangeTracker.Storage()
     #endif
     package var root: ViewNode?
     package var index: GraphIndex

@@ -540,7 +540,7 @@ struct DynamicPropertyUpdatePassTests {
 
     graph.beginFrame()
     _ = Resolver().resolve(view, in: makeContext(graph, identity: rootIdentity))
-    let firstFrame = graph.snapshot(rootIdentity: rootIdentity)
+    let firstFrame = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(resolved: firstFrame, placed: nil)
     #expect(log.events == ["update:plain", "body"])
 
@@ -662,7 +662,7 @@ struct DynamicPropertyUpdatePassTests {
 
     graph.beginFrame()
     _ = Resolver().resolve(view, in: makeContext(graph, identity: rootIdentity))
-    let firstFrame = graph.snapshot(rootIdentity: rootIdentity)
+    let firstFrame = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(resolved: firstFrame, placed: nil)
     #expect(log.events == ["update:composed-tick", "body:0"])
 
@@ -986,7 +986,7 @@ struct DynamicPropertyUpdatePassTests {
 
     graph.beginFrame()
     _ = Resolver().resolve(view, in: makeContext(graph, identity: identity))
-    let firstFrame = graph.snapshot(rootIdentity: identity)
+    let firstFrame = graph.resolvedTree(rootIdentity: identity)
     _ = graph.finalizeFrame(rootIdentity: identity)
     var leafIdentities: [Identity] = []
     var work = [firstFrame]
@@ -1035,7 +1035,7 @@ struct DynamicPropertyUpdatePassTests {
 
     graph.beginFrame()
     _ = Resolver().resolve(view, in: makeContext(graph, identity: identity))
-    let firstFrame = graph.snapshot(rootIdentity: identity)
+    let firstFrame = graph.resolvedTree(rootIdentity: identity)
     _ = graph.finalizeFrame(rootIdentity: identity)
     ReuseDenialTrace.reset()
 

@@ -274,8 +274,8 @@ struct SoundnessProbeConfigurationTests {
   /// coherently stamped committed snapshot.
   private func stampedRootAndSnapshot() throws -> (root: ViewNode, committed: ResolvedNode) {
     let graph = ViewGraph()
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: testIdentity("Root"),
         kind: .root,
         children: [
@@ -283,7 +283,7 @@ struct SoundnessProbeConfigurationTests {
         ]
       )
     )
-    let committed = graph.snapshot()
+    let committed = graph.resolvedTree()
     let rootID = try #require(committed.viewNodeID)
     let root = try #require(graph.nodeForViewNodeID(rootID))
     return (root, committed)

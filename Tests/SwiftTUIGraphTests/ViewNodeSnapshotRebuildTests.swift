@@ -90,7 +90,7 @@ struct ViewNodeSnapshotRebuildTests {
 
     // The rebuild must keep the parent's committed slice for the
     // never-applied placeholder instead of serving its hollow init value.
-    let served = graph.snapshot()
+    let served = graph.resolvedTree()
 
     let servedHost = try #require(served.children.first)
     let servedPlaceholder = try #require(servedHost.children.first)

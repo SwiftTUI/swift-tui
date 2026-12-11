@@ -148,8 +148,8 @@ struct ImperativeStateGraphResolutionTests {
     let probe = BodyNeverReadsFlagProbe(captured: captured)
     let (graph, ownerIdentity, ownerSnapshot) = try resolve(probe, captured: captured)
     let descendantIdentity = testIdentity("Root", "ForwardedButton")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: ownerIdentity,
         kind: .root,
         children: [ResolvedNode(identity: descendantIdentity, kind: .view(.button))]
@@ -237,8 +237,8 @@ struct ImperativeStateGraphResolutionTests {
     let wrapperIdentity = testIdentity("Root", "Wrapper")
     let leafIdentity = testIdentity("Root", "Wrapper", "DeepButton")
     let siblingIdentity = testIdentity("Root", "Sibling")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: ownerIdentity,
         kind: .root,
         children: [
@@ -276,8 +276,8 @@ struct ImperativeStateGraphResolutionTests {
     let rootIdentity = testIdentity("RetiredAncestorFallback")
     let ownerIdentity = testIdentity("RetiredAncestorFallback", "Owner")
     let leafIdentity = testIdentity("RetiredAncestorFallback", "Owner", "Button")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -314,10 +314,10 @@ struct ImperativeStateGraphResolutionTests {
     let successorIdentity = testIdentity("StateOwnerABARoot", "Successor")
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
 
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
     let baseline = graph.makeCheckpoint()
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [ResolvedNode(identity: ownerIdentity, kind: .view(.init("Candidate")))]
@@ -336,8 +336,8 @@ struct ImperativeStateGraphResolutionTests {
     let candidateNodeID = try #require(graph.node(at: ownerIdentity)).viewNodeID
 
     graph.restoreCheckpoint(baseline)
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -370,11 +370,11 @@ struct ImperativeStateGraphResolutionTests {
     let rootIdentity = testIdentity("StateSameIdentityABARoot")
     let ownerIdentity = testIdentity("StateSameIdentityABARoot", "Owner")
 
-    _ = graph.applySnapshot(ResolvedNode(identity: rootIdentity, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: rootIdentity, kind: .root))
     let baseline = graph.makeCheckpoint()
     func applyOwner() {
-      _ = graph.applySnapshot(
-        ResolvedNode(
+      _ = graph.runFrame(
+        applying: ResolvedNode(
           identity: rootIdentity,
           kind: .root,
           children: [ResolvedNode(identity: ownerIdentity, kind: .view(.init("Owner")))]
@@ -468,8 +468,8 @@ struct ImperativeStateGraphResolutionTests {
     let replacementIdentity = testIdentity("StateOwnerReplacementRoot", "Replacement")
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [ResolvedNode(identity: originalIdentity, kind: .view(.init("Original")))]
@@ -487,8 +487,8 @@ struct ImperativeStateGraphResolutionTests {
     #expect(withImperativeAuthoringContext(snapshot) { probe.flagReader()() } == false)
     let retiredOwner = try #require(graph.node(at: originalIdentity))
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [

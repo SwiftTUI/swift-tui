@@ -656,7 +656,7 @@ extension FrameworkStressFramePipelineTests {
     let graph = ViewGraph()
     let empty = framePipelineLifecycleTree(prefix: "FramePipeline011", includesLeaf: false)
     let live = framePipelineLifecycleTree(prefix: "FramePipeline011", includesLeaf: true)
-    _ = graph.applySnapshot(empty)
+    _ = graph.runFrame(applying: empty)
 
     let firstAppear = framePipelinePlan(graph: graph, resolved: live)
     let steady = framePipelinePlan(graph: graph, resolved: live)
@@ -716,8 +716,8 @@ private func framePipelinePlan(
   resolved: ResolvedNode,
   placed: PlacedNode? = nil
 ) -> CommitEffects {
-  let lifecycleEvents = graph.applySnapshot(
-    resolved,
+  let lifecycleEvents = graph.runFrame(
+    applying: resolved,
     placed: placed?.viewportVisibilitySummary
   )
   return CommitEffectsBuilder().build(
@@ -747,7 +747,7 @@ extension FrameworkStressFramePipelineTests {
       includesLeaf: true,
       task: taskB
     )
-    _ = graph.applySnapshot(empty)
+    _ = graph.runFrame(applying: empty)
     _ = framePipelinePlan(graph: graph, resolved: treeA)
 
     let toB = framePipelinePlan(graph: graph, resolved: treeB)
@@ -903,7 +903,7 @@ extension FrameworkStressFramePipelineTests {
       includesLeaf: false,
       siblingTask: survivorNewTask
     )
-    _ = graph.applySnapshot(previous)
+    _ = graph.runFrame(applying: previous)
 
     let plan = framePipelinePlan(graph: graph, resolved: next)
     let leafIdentity = testIdentity("FramePipeline014", "Root", "Leaf")

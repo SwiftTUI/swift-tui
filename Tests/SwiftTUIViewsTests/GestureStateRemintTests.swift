@@ -56,8 +56,8 @@ struct GestureStateRemintTests {
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
 
     func applyOwner() {
-      _ = graph.applySnapshot(
-        ResolvedNode(
+      _ = graph.runFrame(
+        applying: ResolvedNode(
           identity: rootIdentity,
           kind: .root,
           children: [
@@ -82,8 +82,8 @@ struct GestureStateRemintTests {
 
     // Leave and return: teardown evicts the owner, the next visit mints a
     // fresh node at the same identity (the lazy-tab revisit shape).
-    _ = graph.applySnapshot(
-      ResolvedNode(identity: rootIdentity, kind: .root, children: [])
+    _ = graph.runFrame(
+      applying: ResolvedNode(identity: rootIdentity, kind: .root, children: [])
     )
     applyOwner()
     let reminted = try #require(graph.node(at: ownerIdentity))

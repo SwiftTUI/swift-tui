@@ -18,8 +18,8 @@ struct LifecycleHandlerDispatchTests {
     let rootIdentity = testIdentity("DispatchRoot")
     let sharedIdentity = testIdentity("DispatchRoot", "Shared")
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -67,8 +67,8 @@ struct LifecycleHandlerDispatchTests {
     let rootIdentity = testIdentity("SnapshotRoot")
     let sharedIdentity = testIdentity("SnapshotRoot", "Shared")
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -110,8 +110,8 @@ struct LifecycleHandlerDispatchTests {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("TeardownRoot")
     graph.setRootEvaluator(rootIdentity: rootIdentity) {}
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [

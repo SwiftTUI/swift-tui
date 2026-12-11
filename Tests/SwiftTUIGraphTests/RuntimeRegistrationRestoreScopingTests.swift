@@ -66,7 +66,7 @@ struct RuntimeRegistrationRestoreScopingTests {
     graph.finishEvaluation(
       root, resolved: ResolvedNode(identity: rootIdentity, kind: .root, children: [hosted]),
       accessedStateSlots: 0)
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let live = RuntimeRegistrationSet.scratch()
@@ -111,7 +111,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: aIdentity, kind: .view(.init("A"))),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let graphDraft = ViewGraphFrameDraft(
@@ -191,7 +191,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved0 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved0 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved0, placed: nil)
 
     // The rewrite is real: the node authored at `Custom` committed the resolved
@@ -212,7 +212,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: rewritten, kind: .view(.init("Custom"))),
       accessedStateSlots: 0
     )
-    let resolved2 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved2 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved2, placed: nil)
 
     let graphDraft = ViewGraphFrameDraft(
@@ -279,7 +279,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved0 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved0 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved0, placed: nil)
 
     // Frame 1: full publish — the canonical state (one entry per registry).
@@ -297,7 +297,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: authored, kind: .view(.init("Custom"))),
       accessedStateSlots: 0
     )
-    let resolved2 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved2 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved2, placed: nil)
 
     let graphDraft = ViewGraphFrameDraft(
@@ -362,7 +362,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved0 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved0 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved0, placed: nil)
 
     let liveRegistrations = RuntimeRegistrationSet.scratch()
@@ -378,7 +378,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: authored, kind: .view(.init("Custom"))),
       accessedStateSlots: 0
     )
-    let resolved2 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved2 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved2, placed: nil)
 
     let graphDraft = ViewGraphFrameDraft(
@@ -461,7 +461,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved0 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved0 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved0, placed: nil)
 
     // The first commit through a draft is always a full publication (a fresh
@@ -489,7 +489,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: authored, kind: .view(.init("Custom"))),
       accessedStateSlots: 0
     )
-    let resolved2 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved2 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved2, placed: nil)
 
     let graphDraft = ViewGraphFrameDraft(
@@ -566,7 +566,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved0 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved0 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved0, placed: nil)
 
     // As above: the first commit establishes the registration target.
@@ -607,7 +607,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved2 = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved2 = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved2, placed: nil)
 
     let graphDraft = ViewGraphFrameDraft(
@@ -763,7 +763,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: rootIdentity, kind: .root, children: [control]),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let firstTarget = RuntimeRegistrationSet.scratch()
@@ -843,7 +843,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: rootIdentity, kind: .root, children: children),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let liveRegistrations = RuntimeRegistrationSet.scratch()
@@ -943,7 +943,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: rootIdentity, kind: .root, children: children),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     // A target with no action registry at all, while every node record carries
@@ -1038,7 +1038,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     // Frame 1: full publish; the commit records the registration fingerprint.
@@ -1150,7 +1150,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     // Frame 1: full publish; the commit records the registration fingerprint.
@@ -1253,7 +1253,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: aIdentity, kind: .view(.init("A"))),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let rootFrameDraft = ViewGraphFrameDraft(
@@ -1324,7 +1324,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: aIdentity, kind: .view(.init("A"))),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let rootFrameDraft = ViewGraphFrameDraft(
@@ -1402,7 +1402,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       namespace: namespace,
       probe: probe
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let rootFrameDraft = ViewGraphFrameDraft(
@@ -1487,7 +1487,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: portalIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: portalIdentity)
     _ = graph.finalizeFrame(rootIdentity: portalIdentity, resolved: resolved, placed: nil)
 
     let liveRegistrations = RuntimeRegistrationSet.scratch()
@@ -1577,7 +1577,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     #expect(graph.runtimeRegistrationSubtreeCoverReaches(4, rootedAt: [aIdentity]))
@@ -1633,7 +1633,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: aIdentity, kind: .view(.init("A"))),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let graphDraft = ViewGraphFrameDraft(
@@ -1706,7 +1706,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: aIdentity, kind: .view(.init("A"))),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let graphDraft = ViewGraphFrameDraft(
@@ -1889,7 +1889,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
   }
 
@@ -1978,7 +1978,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       ),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
   }
 
@@ -2225,7 +2225,7 @@ struct RuntimeRegistrationRestoreScopingTests {
       resolved: ResolvedNode(identity: rootIdentity, kind: .root, children: rootChildren),
       accessedStateSlots: 0
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
   }
 

@@ -594,7 +594,7 @@ struct DefaultRendererFrameHeadCoordinator {
       return
     }
     let resolved = wrapInContainerSafeArea(
-      renderPipelineContentTree(viewGraph.snapshot()),
+      renderPipelineContentTree(viewGraph.resolvedTree()),
       context: resolveContext
     )
     let viewGraph = viewGraph
@@ -830,7 +830,7 @@ struct DefaultRendererFrameHeadCoordinator {
     )
 
     let resolved = wrapInContainerSafeArea(
-      renderPipelineContentTree(viewGraph.snapshot()),
+      renderPipelineContentTree(viewGraph.resolvedTree()),
       context: resolveContext
     )
     return (resolved, resolveDuration)

@@ -25,7 +25,7 @@ struct ViewGraphTests {
       ]
     )
 
-    let events = graph.applySnapshot(snapshot)
+    let events = graph.runFrame(applying: snapshot)
 
     #expect(
       events == [
@@ -40,15 +40,15 @@ struct ViewGraphTests {
         ),
       ]
     )
-    #expect(graph.snapshot() == snapshot)
+    #expect(graph.resolvedTree() == snapshot)
   }
 
   @Test("removing a node emits task cancel before disappear")
   func removalEmitsTaskCancelBeforeDisappear() {
     let graph = ViewGraph()
     let task = TaskDescriptor(id: "load", priority: .medium)
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: testIdentity("Root"),
         kind: .root,
         children: [
@@ -65,8 +65,8 @@ struct ViewGraphTests {
       )
     )
 
-    let events = graph.applySnapshot(
-      ResolvedNode(
+    let events = graph.runFrame(
+      applying: ResolvedNode(
         identity: testIdentity("Root"),
         kind: .root
       )
@@ -100,7 +100,7 @@ struct ViewGraphTests {
         )
       ]
     )
-    _ = graph.applySnapshot(snapshot)
+    _ = graph.runFrame(applying: snapshot)
 
     var rootEvaluations = 0
     var leafEvaluations = 0
@@ -129,8 +129,8 @@ struct ViewGraphTests {
     let readerIdentity = testIdentity("Root", "Reader")
     let leafIdentity = testIdentity("Root", "Reader", "Leaf")
     let stableIdentity = testIdentity("Root", "Stable")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -168,7 +168,7 @@ struct ViewGraphTests {
       identity: testIdentity("Root"),
       kind: .root
     )
-    _ = graph.applySnapshot(snapshot)
+    _ = graph.runFrame(applying: snapshot)
 
     var rootEvaluatorCalls = 0
     var rootNodeEvaluatorCalls = 0
@@ -194,8 +194,8 @@ struct ViewGraphTests {
   func unmappedInvalidationFallsBackToRootEvaluation() {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root
       )
@@ -213,7 +213,7 @@ struct ViewGraphTests {
     #expect(graph.evaluateDirtyNodes() == false)
     #expect(rootEvaluations == 1)
 
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
     #expect(!graph.hasDirtyWork)
   }
@@ -255,7 +255,7 @@ struct ViewGraphTests {
     let departed = interior.child(.named("Row")).child(.named("Field"))
     let empty = graph.makeCheckpoint()
 
-    _ = graph.applySnapshot(ResolvedNode(identity: root, kind: .root))
+    _ = graph.runFrame(applying: ResolvedNode(identity: root, kind: .root))
     graph.setEvaluator(for: root) {}
     graph.beginFrame()
     let coarse = graph.makeCheckpoint()
@@ -295,9 +295,9 @@ struct ViewGraphTests {
           ResolvedNode(identity: b, kind: .view(.group), children: underA ? [] : [rebased]),
         ])
     }
-    _ = graph.applySnapshot(snapshot(underA: true))
+    _ = graph.runFrame(applying: snapshot(underA: true))
     let first = graph.makeCheckpoint()
-    _ = graph.applySnapshot(snapshot(underA: false))
+    _ = graph.runFrame(applying: snapshot(underA: false))
     let second = graph.makeCheckpoint()
     for (checkpoint, underA) in [(first, true), (second, false), (first, true)] {
       graph.restoreCheckpoint(checkpoint)
@@ -341,10 +341,10 @@ struct ViewGraphTests {
             })
       }
     }
-    _ = graph.applySnapshot(tree(first: true))
+    _ = graph.runFrame(applying: tree(first: true))
     try compare(dirty)
     let saved = graph.makeCheckpoint()
-    _ = graph.applySnapshot(tree(first: false))
+    _ = graph.runFrame(applying: tree(first: false))
     try compare(dirty)
     // The previous nearest-live remap is superseded by a new exact mapping.
     let mounted = graph.prepareDynamicPropertyUpdate(identity: missing)
@@ -375,8 +375,8 @@ struct ViewGraphTests {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     let removedIdentity = testIdentity("Root", "RemovedAlias")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root
       )
@@ -464,8 +464,8 @@ struct ViewGraphTests {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     let departedRebasedIdentity = testIdentity("DetachedSpace", "DepartedControl")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root
       )
@@ -577,8 +577,8 @@ struct ViewGraphTests {
       entryID: "missing-sheet"
     ).child(.named("StaleResolvedLeaf"))
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: portalRootIdentity,
         kind: .view(.presentationPortalRoot)
       )
@@ -627,8 +627,8 @@ struct ViewGraphTests {
       entryID: "missing-sheet"
     ).child(.named("StaleResolvedLeaf"))
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: portalRootIdentity,
         kind: .view(.presentationPortalRoot)
       )
@@ -721,7 +721,7 @@ struct ViewGraphTests {
       lifecycleCounter: lifecycleCounter,
       namespace: namespace
     )
-    let resolved = graph.snapshot(rootIdentity: portalRootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: portalRootIdentity)
     _ = graph.finalizeFrame(
       rootIdentity: portalRootIdentity,
       resolved: resolved,
@@ -769,7 +769,7 @@ struct ViewGraphTests {
       diagnostics: dirtyEvaluation.diagnostics
     )
     #expect(graph.evaluateDirtyNodes(using: dirtyEvaluation.plan))
-    let scopedResolved = graph.snapshot(rootIdentity: portalRootIdentity)
+    let scopedResolved = graph.resolvedTree(rootIdentity: portalRootIdentity)
     _ = graph.finalizeFrame(
       rootIdentity: portalRootIdentity,
       resolved: scopedResolved,
@@ -829,8 +829,8 @@ struct ViewGraphTests {
     let graph = ViewGraph()
     let rootIdentity = testIdentity("Root")
     let childIdentity = testIdentity("Root", "Child")
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -863,8 +863,8 @@ struct ViewGraphTests {
     let childIdentity = testIdentity("Root", "Child")
     let unknownIdentity = testIdentity("Detached", "Child")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -900,8 +900,8 @@ struct ViewGraphTests {
     let rootIdentity = testIdentity("Root")
     let childIdentity = testIdentity("Root", "Child")
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -920,8 +920,8 @@ struct ViewGraphTests {
     #expect(firstChildID != nil)
     #expect(firstRootID != firstChildID)
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -936,14 +936,14 @@ struct ViewGraphTests {
     #expect(reappliedIDs[rootIdentity] == firstRootID)
     #expect(reappliedIDs[childIdentity] == firstChildID)
 
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root
       )
     )
-    _ = graph.applySnapshot(
-      ResolvedNode(
+    _ = graph.runFrame(
+      applying: ResolvedNode(
         identity: rootIdentity,
         kind: .root,
         children: [
@@ -1379,7 +1379,7 @@ struct ViewGraphTests {
       ),
       accessedStateSlots: 0
     )
-    let snapshot = graph.snapshot(rootIdentity: rootIdentity)
+    let snapshot = graph.resolvedTree(rootIdentity: rootIdentity)
     let commandRegistry = CommandRegistry()
     let dropDestinationRegistry = DropDestinationRegistry()
     let registrations = RuntimeRegistrationSet(
@@ -1475,7 +1475,7 @@ struct ViewGraphTests {
       ),
       accessedStateSlots: 0
     )
-    let snapshot = graph.snapshot(rootIdentity: rootIdentity)
+    let snapshot = graph.resolvedTree(rootIdentity: rootIdentity)
     let registrations = RuntimeRegistrationSet.scratch()
 
     graph.restoreRuntimeRegistrations(
@@ -1525,7 +1525,7 @@ struct ViewGraphTests {
       description: "Original",
       counter: originalCounter
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let liveRegistrations = RuntimeRegistrationSet.scratch()
@@ -1591,7 +1591,7 @@ struct ViewGraphTests {
       counter: RegistrationCounter(),
       paddingSiblingIdentities: paddingIdentities
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
     graph.setEvaluator(for: childIdentity) {}
 
@@ -1648,7 +1648,7 @@ struct ViewGraphTests {
       description: "Original",
       counter: originalCounter
     )
-    let resolved = graph.snapshot(rootIdentity: rootIdentity)
+    let resolved = graph.resolvedTree(rootIdentity: rootIdentity)
     _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: resolved, placed: nil)
 
     let liveRegistrations = RuntimeRegistrationSet.scratch()
@@ -1749,7 +1749,7 @@ struct ViewGraphTests {
 
     graph.restoreCheckpoint(checkpoint)
 
-    let snapshot = graph.snapshot(rootIdentity: rootIdentity)
+    let snapshot = graph.resolvedTree(rootIdentity: rootIdentity)
     let registrations = RuntimeRegistrationSet.scratch()
     graph.restoreRuntimeRegistrations(
       for: snapshot,
@@ -1823,7 +1823,7 @@ struct ViewGraphTests {
 
     graph.restoreCheckpoint(checkpoint)
 
-    let snapshot = graph.snapshot(rootIdentity: rootIdentity)
+    let snapshot = graph.resolvedTree(rootIdentity: rootIdentity)
     let registrations = RuntimeRegistrationSet.scratch()
     graph.restoreRuntimeRegistrations(
       for: snapshot,
@@ -1932,7 +1932,7 @@ private func seedCommandGraph(
     ),
     accessedStateSlots: 0
   )
-  _ = graph.snapshot(rootIdentity: rootIdentity)
+  _ = graph.resolvedTree(rootIdentity: rootIdentity)
 }
 
 @MainActor
@@ -1958,7 +1958,7 @@ private func seedContainerGraph(
     ),
     accessedStateSlots: 0
   )
-  _ = graph.snapshot(rootIdentity: rootIdentity)
+  _ = graph.resolvedTree(rootIdentity: rootIdentity)
 }
 
 private func testPresentationPortalRootIdentity() -> Identity {
@@ -2093,7 +2093,7 @@ private func seedPortalGraph(
     ),
     accessedStateSlots: 0
   )
-  _ = graph.snapshot(rootIdentity: portalRootIdentity)
+  _ = graph.resolvedTree(rootIdentity: portalRootIdentity)
 }
 
 @MainActor
@@ -2256,7 +2256,7 @@ private func seedStructuralPathContributorCommandGraph(
     ),
     accessedStateSlots: 0
   )
-  _ = graph.snapshot(rootIdentity: rootIdentity)
+  _ = graph.resolvedTree(rootIdentity: rootIdentity)
 }
 
 @MainActor
@@ -2288,5 +2288,5 @@ private func seedDependencyGraph(
     ),
     accessedStateSlots: 0
   )
-  _ = graph.snapshot(rootIdentity: rootIdentity)
+  _ = graph.resolvedTree(rootIdentity: rootIdentity)
 }

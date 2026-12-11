@@ -33,7 +33,7 @@ import Testing
         #expect(next.record() == record, "entry evidence is immutable")
       }
       tracker.finishOwner(node.ownerLifetimeID)
-      #expect(tracker.snapshot.pending[node.ownerLifetimeID]?.reasons.count == 1)
+      #expect(tracker.storage.pending[node.ownerLifetimeID]?.reasons.count == 1)
     }
 
     @Test("collapsed occurrences and graphs never share diagnostic history")
@@ -68,9 +68,9 @@ import Testing
       let aborted = graph.debugBodyChanges.makeScope(type: Body.self, kind: .view, node: node)
       aborted.run { _ = aborted.record() }
       graph.debugBodyChanges.finishOwner(node.ownerLifetimeID)
-      #expect(graph.debugBodyChanges.snapshot.pending.isEmpty)
+      #expect(graph.debugBodyChanges.storage.pending.isEmpty)
       graph.restoreCheckpoint(checkpoint)
-      #expect(graph.debugBodyChanges.snapshot.histories.isEmpty)
+      #expect(graph.debugBodyChanges.storage.histories.isEmpty)
       graph.debugBodyChanges.beginOwner(node.ownerLifetimeID, initial: false)
       let retry = graph.debugBodyChanges.makeScope(type: Body.self, kind: .view, node: node)
       #expect(retry.attempt > aborted.attempt)
@@ -88,10 +88,10 @@ import Testing
         scope.stateRead(.init(owner: node.ownerLifetimeID, ordinal: 1))
         #expect(scope.record().causes.contains { $0.category == .provenanceUnavailable })
       }
-      #expect(tracker.snapshot.histories[scope.key]?.complete == false)
+      #expect(tracker.storage.histories[scope.key]?.complete == false)
       tracker.remove(node.ownerLifetimeID)
-      #expect(tracker.snapshot.histories.isEmpty)
-      #expect(tracker.snapshot.entries.isEmpty)
+      #expect(tracker.storage.histories.isEmpty)
+      #expect(tracker.storage.entries.isEmpty)
     }
 
     @Test("recycled raw node IDs never inherit a discarded body's history")
@@ -126,11 +126,11 @@ import Testing
       for _ in 0..<(BodyChangeTracker.maximumBodies + 10) {
         let scope = tracker.makeScope(type: Body.self, kind: .view, node: node)
         scope.run { _ = scope.record() }
-        #expect(tracker.snapshot.histories.count <= BodyChangeTracker.maximumBodies)
+        #expect(tracker.storage.histories.count <= BodyChangeTracker.maximumBodies)
       }
-      #expect(tracker.snapshot.overflow)
+      #expect(tracker.storage.overflow)
       tracker.remove(node.ownerLifetimeID)
-      #expect(tracker.snapshot.histories.isEmpty)
+      #expect(tracker.storage.histories.isEmpty)
       for ordinal in 0..<64 {
         tracker.note(
           .state(.init(owner: node.ownerLifetimeID, ordinal: ordinal)), owner: node.ownerLifetimeID)
@@ -139,7 +139,7 @@ import Testing
       tracker.note(.observation, owner: node.ownerLifetimeID)
       tracker.finishOwner(node.ownerLifetimeID)
       #expect(
-        tracker.snapshot.pending[node.ownerLifetimeID]?.omitted == 1,
+        tracker.storage.pending[node.ownerLifetimeID]?.omitted == 1,
         "a dropped late write must survive entry consumption")
     }
 
@@ -150,10 +150,10 @@ import Testing
       for ordinal in 0..<100 {
         tracker.note(.state(.init(owner: owner, ordinal: ordinal)), owner: owner)
       }
-      #expect(tracker.snapshot.pending[owner]?.reasons.count == BodyChangeTracker.maximumCauses)
-      #expect(tracker.snapshot.pending[owner]?.omitted == 36)
+      #expect(tracker.storage.pending[owner]?.reasons.count == BodyChangeTracker.maximumCauses)
+      #expect(tracker.storage.pending[owner]?.omitted == 36)
       tracker.reused(owner)
-      #expect(tracker.snapshot.pending.isEmpty)
+      #expect(tracker.storage.pending.isEmpty)
     }
   }
 #endif

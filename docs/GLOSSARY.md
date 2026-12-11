@@ -16,6 +16,19 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   entity. The order of the guards in this function is part of its contract.
 - **Door** — This word means the reuse door only. See "Reuse door" below. The
   find-or-create function is not a door.
+- **Snapshot** — A snapshot is an immutable `Sendable` copy of state. A type or
+  a function has "snapshot" in its name only when it is such a copy or returns
+  one. Examples are `TransactionSnapshot`, `SemanticSnapshot` and the
+  `snapshot()` function of a runtime registry. A function that does work is not
+  a snapshot. A checkpoint is not a snapshot: the graph can restore a
+  checkpoint, and a snapshot can only be read.
+- **Resolved tree** — `ViewGraph.resolvedTree()` returns the `ResolvedNode` tree
+  of the root. The render engine consumes this tree. The function serves a
+  fresh committed subtree as it is and rebuilds a stale ancestor from its
+  children.
+- **runFrame(applying:)** — This `ViewGraph` function runs a whole frame that
+  takes a given resolved tree as its result. Tests and snapshot hosting use it.
+  Production resolve does not.
 
 ## Reconciliation & reuse
 
