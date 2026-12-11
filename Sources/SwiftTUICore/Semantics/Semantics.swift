@@ -2,7 +2,7 @@
 private struct SemanticCollection {
   var interactionRegions: [InteractionRegion] = []
   var focusRegions: [FocusRegion] = []
-  var accessibilityActionRegions: [FocusRegion] = []
+  var accessibilityActionRegions: [AccessibilityActionRegion] = []
   var paragraphs: [ParagraphRegion] = []
   /// Scope chains of the command/chrome-hosting regions (Role A: `Panel`,
   /// `NavigationStack`, …) visible this frame. A host is a focus *scope* but
@@ -101,7 +101,8 @@ package struct SemanticExtractor: Sendable {
     let activeAccessibilityModal = collection.activeAccessibilityModal
     let accessibilityExtraction = accessibilityNodesAndVisualLabelRoutes(
       from: placed,
-      focusRegions: collection.focusRegions + collection.accessibilityActionRegions,
+      focusRegions: collection.focusRegions
+        + collection.accessibilityActionRegions.map(\.route),
       modalScopeIdentities: activeAccessibilityModal.map { active in
         Set(collection.modalNodes.filter { $0.scope == active }.map(\.identity))
       }
@@ -236,7 +237,7 @@ package struct SemanticExtractor: Sendable {
         let rect = interactionRect(for: node, clippedTo: context.clipRect)
       {
         collection.accessibilityActionRegions.append(
-          FocusRegion(
+          AccessibilityActionRegion(
             identity: identity, rect: rect, focusInteractions: .automatic,
             scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
             modalFocusScopePath: context.modalFocusScopePath,
@@ -249,7 +250,7 @@ package struct SemanticExtractor: Sendable {
       let rect = interactionRect(for: node, clippedTo: context.clipRect)
     {
       collection.accessibilityActionRegions.append(
-        FocusRegion(
+        AccessibilityActionRegion(
           identity: selection.actionIdentity, rect: rect, focusInteractions: .activate,
           scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
           modalFocusScopePath: context.modalFocusScopePath,
@@ -259,7 +260,7 @@ package struct SemanticExtractor: Sendable {
     if let tabs = node.semanticMetadata.accessibilityStructure?.tabs, !sealingParentOnChain {
       for tab in tabs {
         collection.accessibilityActionRegions.append(
-          FocusRegion(
+          AccessibilityActionRegion(
             identity: tab.identity, rect: semanticBounds(for: node),
             focusInteractions: .activate,
             scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
@@ -278,7 +279,7 @@ package struct SemanticExtractor: Sendable {
       !sealingParentOnChain
     {
       collection.accessibilityActionRegions.append(
-        FocusRegion(
+        AccessibilityActionRegion(
           identity: node.identity, rect: semanticBounds(for: node),
           focusInteractions: .automatic, scopePath: context.scopePath,
           sectionIdentity: context.sectionIdentity,
@@ -300,21 +301,26 @@ package struct SemanticExtractor: Sendable {
     guard availability.interactionsEnabled, !context.sealingParentOnChain else { return }
     if availability.participatesInTopLevelFocus {
       collection.accessibilityActionRegions.append(
-        FocusRegion(
+        AccessibilityActionRegion(
           identity: node.identity, rect: semanticBounds(for: node),
           focusInteractions: node.semanticMetadata.focusInteractions,
           scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
           modalFocusScopePath: context.modalFocusScopePath,
           ownerNodeID: node.viewNodeID, ownerIdentity: node.identity))
     }
+    // The payload walk makes routes in the shape of focus regions. For a
+    // virtual node they are assistive action regions, never keyboard stops.
     var ignoredPointerRegions: [InteractionRegion] = []
+    var payloadRoutes: [FocusRegion] = []
     appendPayloadSemantics(
       for: node, scopePath: context.scopePath, sectionIdentity: context.sectionIdentity,
       modalFocusScopePath: context.modalFocusScopePath, clippedTo: context.clipRect,
       sealingParentOnChain: false, allowsPointerHitTesting: false,
       interactionRegions: &ignoredPointerRegions,
-      focusRegions: &collection.accessibilityActionRegions,
+      focusRegions: &payloadRoutes,
       nextHitTestOrder: &nextHitTestOrder)
+    collection.accessibilityActionRegions.append(
+      contentsOf: payloadRoutes.map(AccessibilityActionRegion.init))
   }
 
   /// Appends the node's keyboard focus region, when it takes top-level focus.

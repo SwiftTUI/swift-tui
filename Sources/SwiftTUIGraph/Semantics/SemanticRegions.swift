@@ -91,6 +91,47 @@ public struct FocusRegion: Equatable, Sendable {
   }
 }
 
+/// A region that an assistive action can address without keyboard focus: a
+/// virtual control, a hosted collection item, a tab, or a control that keeps
+/// its actions while it is static or disabled.
+///
+/// It is not a keyboard stop. Focus traversal reads ``FocusRegion`` values
+/// only, so a region of this type never takes keyboard focus. Its `route`
+/// records the scope and the owner in the shape that a focus region has,
+/// because an action is checked against the same modal boundary and the same
+/// owner. Equality includes the `package`-level bookkeeping of the route
+/// (F120).
+package struct AccessibilityActionRegion: Equatable, Sendable {
+  /// Where the action lands, in which scope, and which node owns it.
+  package var route: FocusRegion
+
+  package init(_ route: FocusRegion) {
+    self.route = route
+  }
+
+  package init(
+    identity: Identity,
+    rect: CellRect,
+    focusInteractions: FocusInteractions = .automatic,
+    scopePath: [Identity] = [],
+    sectionIdentity: Identity? = nil,
+    modalFocusScopePath: [Identity]?,
+    ownerNodeID: ViewNodeID? = nil,
+    ownerIdentity: Identity? = nil
+  ) {
+    route = FocusRegion(
+      identity: identity, rect: rect, focusInteractions: focusInteractions,
+      scopePath: scopePath, sectionIdentity: sectionIdentity,
+      modalFocusScopePath: modalFocusScopePath,
+      ownerNodeID: ownerNodeID, ownerIdentity: ownerIdentity)
+  }
+
+  package var identity: Identity {
+    get { route.identity }
+    set { route.identity = newValue }
+  }
+}
+
 /// Scroll metadata extracted for a scrollable node.
 /// Equality deliberately includes `package`-level bookkeeping fields (F120).
 /// These types carry change detection through the frame pipeline.

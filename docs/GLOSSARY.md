@@ -92,6 +92,12 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   of the last frame that a host was given. Only the presented snapshot
   resolves an accessibility action token.
 
+- **Focus region and accessibility action region** — A `FocusRegion` is a
+  keyboard stop: focus traversal visits it. An `AccessibilityActionRegion` is a
+  place where an assistive action can land without keyboard focus, such as a
+  virtual control, a hosted collection item or a disabled control. It is never
+  a keyboard stop. Both carry the owner and the modal scope that an action
+  request is checked against.
 - **Clearing the gesture registries** — A full restore of the runtime
   registrations clears each registry, and a gesture can be in progress at that
   moment. `removeInactiveRecognizers()` on the recognizer registry keeps every

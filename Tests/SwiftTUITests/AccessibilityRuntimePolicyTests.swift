@@ -1661,6 +1661,15 @@ struct AccessibilityStructureRuntimeTests {
     let virtual = try #require(nodes.first { $0.label == "Semantic rating" })
     #expect(!nodes.contains { $0.label == "Visual rating" })
     #expect(!focus.focusRegions.contains { $0.identity == virtual.actionIdentity })
+    // The virtual control answers assistive actions through a region of its
+    // own type, which keyboard focus traversal never reads.
+    let actionRegions: [AccessibilityActionRegion] =
+      loop.routingSemanticSnapshot.accessibilityActionRegions
+    #expect(actionRegions.contains { $0.identity == virtual.actionIdentity })
+    #expect(
+      !loop.routingSemanticSnapshot.focusRegions.contains {
+        $0.identity == virtual.actionIdentity
+      })
     #expect(
       !loop.routingSemanticSnapshot.interactionRegions.contains {
         $0.identity == virtual.actionIdentity

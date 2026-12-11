@@ -131,7 +131,7 @@ package final class AccessibilityFocusCoordinator {
   }
 
   private func allowedNodes(in snapshot: SemanticSnapshot) -> [AccessibilityNode] {
-    let regions = snapshot.focusRegions + snapshot.accessibilityActionRegions
+    let regions = snapshot.focusRegions + snapshot.accessibilityActionRegions.map(\.route)
     let activeModal =
       snapshot.activeModalScopePath
       ?? regions.compactMap(\.modalFocusScopePath).max { $0.count < $1.count }

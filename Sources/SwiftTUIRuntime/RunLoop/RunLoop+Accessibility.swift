@@ -39,7 +39,8 @@ extension RunLoop {
     if let combined, !combined.enabled { return .disabled }
     if combined?.readOnly == true { return .unsupported }
     let actionRegions =
-      focusTracker.focusRegions + presentedSemanticSnapshot.accessibilityActionRegions
+      focusTracker.focusRegions
+      + presentedSemanticSnapshot.accessibilityActionRegions.map(\.route)
     guard !node.hidden,
       actionRegions.contains(where: {
         $0.identity == identity && $0.ownerNodeID == owner

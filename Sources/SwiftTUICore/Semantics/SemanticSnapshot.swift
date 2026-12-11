@@ -129,7 +129,8 @@ public struct SemanticSnapshot: Equatable, Sendable {
   /// Mounted scopes include suspended portal siblings; structural ancestry is insufficient.
   package var mountedModalScopePaths: Set<[Identity]> = []
   /// Live virtual controls have committed action scope without keyboard participation.
-  package var accessibilityActionRegions: [FocusRegion] = []
+  /// These regions are never keyboard stops; ``focusRegions`` holds those.
+  package var accessibilityActionRegions: [AccessibilityActionRegion] = []
   public var interactionRegions: [InteractionRegion]
   public var focusRegions: [FocusRegion]
   /// One route per mounted visual navigation stack, in tree order.
