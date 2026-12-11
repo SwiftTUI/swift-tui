@@ -71,6 +71,13 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   `origin`, `lease` and `admission`, and the event pump sets `arrival` when it
   queues the event. `RunLoop.handle(_:)` is the one entry that dispatches an
   event.
+- **Drain pass and run-loop idle** — A drain pass is one call of a frame driver.
+  The progress probe records `drain_pass_ended` at the end of every pass,
+  including a pass that stops at its acquisition limit, for pending input or at
+  its work budget, with a frame still ready. It records `run_loop_idle` when a
+  session is about to wait with nothing to do: no event is queued, no
+  termination request is pending, no frame is ready and no wake is armed.
+  `RunLoopProgressProbe.idle()` waits for `run_loop_idle`.
 - **Frame drivers** — A frame driver runs one drain pass: it acquires the
   frames that are ready, up to the limit of its drain policy, and applies and
   presents each. There are two. `renderPendingFramesAsync` is the one a

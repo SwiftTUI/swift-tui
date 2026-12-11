@@ -71,11 +71,20 @@ extension RunLoop {
   /// run loop (`performTerminalHandoff`). The same rule bounds a test that
   /// pins `frameClock` behind the wall clock, where this reading sees a
   /// deadline as due and the frame driver's reading does not.
+  ///
+  /// The first answer is where the run loop is idle. When the event pump
+  /// holds no event either, and no termination request is pending, the
+  /// progress probe records `run_loop_idle` with `renderedFrames` as the
+  /// frame number.
   package func requestNextWake(
-    using eventPump: EventPump
+    using eventPump: EventPump,
+    renderedFrames: Int
   ) {
     let now = MonotonicInstant.now()
     guard let nextWake = scheduler.nextWakeInstant(after: now) else {
+      if !eventPump.hasPendingEvents(), !hasPendingProgrammaticTermination {
+        progressProbe?.record(.runLoopIdle, frameNumber: renderedFrames)
+      }
       return
     }
 

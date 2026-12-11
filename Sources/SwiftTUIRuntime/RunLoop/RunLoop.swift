@@ -161,7 +161,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// `nextRenderIntentGeneration` as it was when the run loop last asked the
   /// event pump for a wake at once. The generation moves on with each frame
   /// the frame driver acquires, so an equal value means that none was
-  /// acquired since. See `requestNextWake(using:)`.
+  /// acquired since. See `requestNextWake(using:renderedFrames:)`.
   package var renderIntentGenerationAtLastImmediateWake: UInt64?
   /// Puts a wake into the event pump of the session that is running, so the
   /// run loop looks at the scheduler again. `nil` outside `run()`.
@@ -253,7 +253,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   ///
   /// So are the *between-frames* readiness probes — `run()`'s
   /// `hasPendingFrame(at:)` checks, its wake request
-  /// (`requestNextWake(using:)`) and the event pump's
+  /// (`requestNextWake(using:renderedFrames:)`) and the event pump's
   /// `hadReadyFrameBeforeEvent` — which ask "is there work at all" with no
   /// frame in hand, and predate this seam. They are consistent in production
   /// (where this closure *is* the wall clock) but not under a pinned one: a
@@ -573,7 +573,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     // This avoids full root re-evaluation when only small subtrees change.
     renderer.enableSelectiveEvaluation()
 
-    requestNextWake(using: eventPump)
+    requestNextWake(using: eventPump, renderedFrames: session.renderedFrames)
 
     if let exitReason = consumeProgrammaticTerminationRequest() {
       return try await finishProgrammaticTermination(exitReason, in: &session)

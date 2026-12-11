@@ -1621,6 +1621,67 @@ struct InteractiveRuntimeTests {
   }
 
   @MainActor
+  @Test("the progress probe tells the end of a drain pass from an idle run loop")
+  func progressProbeTellsDrainPassEndFromIdle() async throws {
+    let terminalSize = CellSize(width: 32, height: 8)
+    let terminal = RecordingTerminalHost(surfaceSizeProvider: { terminalSize })
+    let rootIdentity = testIdentity("IdleProbeRuntimeRoot")
+    let quitGate = AsyncEventGate()
+    let scheduler = FrameScheduler()
+    let progressProbe = RunLoopProgressProbe()
+    let runLoop = RunLoop(
+      rootIdentity: rootIdentity,
+      presentationSurface: terminal,
+      inputReader: GateInputReader(
+        gate: quitGate, event: KeyPress(.character("c"), modifiers: .ctrl)),
+      signalReader: EmptySignalReader(),
+      scheduler: scheduler,
+      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+      focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
+      proposal: .init(width: terminalSize.width, height: terminalSize.height),
+      viewBuilder: { _, _ in Text("Idle") }
+    )
+    runLoop.progressProbe = progressProbe
+    let runTask = Task {
+      try await runLoop.run()
+    }
+
+    // Start-up presents one frame and leaves nothing armed: a drain pass
+    // ended, and then the run loop is idle.
+    try await waitUntil("the first idle event") {
+      progressProbe.events.contains { $0.kind == .runLoopIdle }
+    }
+    let firstIdle = try #require(progressProbe.events.first { $0.kind == .runLoopIdle })
+    let startUp = progressProbe.events.filter { $0.sequence < firstIdle.sequence }
+    #expect(startUp.contains { $0.kind == .frameCommitted })
+    #expect(startUp.contains { $0.kind == .drainPassEnded })
+    var now = MonotonicInstant.now()
+    #expect(scheduler.nextWakeInstant(after: now) == nil)
+    #expect(!scheduler.hasPendingFrame(at: now))
+
+    // A frame is due now, and a deadline is armed far ahead. The pass that
+    // renders the frame ends, but the run loop is not idle: it has a wake
+    // armed.
+    let idleEvents = progressProbe.events.filter { $0.kind == .runLoopIdle }.count
+    scheduler.requestDeadline(MonotonicInstant.now().advanced(by: .seconds(600)))
+    scheduler.requestInvalidation(of: [rootIdentity])
+    try await waitUntil("the pass that renders the invalidation") {
+      progressProbe.events.contains {
+        $0.kind == .drainPassEnded && $0.sequence > firstIdle.sequence
+      }
+    }
+    now = MonotonicInstant.now()
+    #expect(scheduler.nextWakeInstant(after: now) != nil)
+    #expect(!scheduler.hasPendingFrame(at: now))
+    #expect(progressProbe.events.filter { $0.kind == .runLoopIdle }.count == idleEvents)
+
+    await quitGate.open()
+    let result = try await valueWithTimeout { try await runTask.value }
+    #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
+    #expect(progressProbe.events.filter { $0.kind == .runLoopIdle }.count == idleEvents)
+  }
+
+  @MainActor
   @Test("imperative presentation handle mutations invalidate and render on the next frame")
   func imperativePresentationHandleMutationRerendersOnNextFrame() async throws {
     let terminalSize = CellSize(width: 40, height: 10)

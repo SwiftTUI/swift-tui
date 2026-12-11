@@ -188,7 +188,7 @@ extension RunLoop {
         break
       }
     }
-    progressProbe?.record(.schedulerIdle, frameNumber: renderedFrames)
+    progressProbe?.record(.drainPassEnded, frameNumber: renderedFrames)
   }
 
   /// Captures the drain-owned deadline cut for one frame-driver pass (the F41
@@ -201,8 +201,8 @@ extension RunLoop {
   /// deadlines armed before it began; deadlines armed during the pass
   /// (animation and momentum re-arms) are withheld — not lost — and the outer
   /// loop's live `hasPendingFrame`/`nextWakeInstant` view re-enters a fresh
-  /// pass for them promptly: `requestNextWake(using:)` wakes the loop at once
-  /// for a deadline that is due when the pass has ended.
+  /// pass for them promptly: `requestNextWake(using:renderedFrames:)` wakes
+  /// the loop at once for a deadline that is due when the pass has ended.
   private func beginDeadlineDrainPass() -> (
     scheduler: any DrainPassDeadlineCutting, cut: DeadlineArmCut
   ) {
@@ -821,7 +821,7 @@ extension RunLoop {
       // The pending-input yield that used to sit here runs at the top of the
       // loop, so skipped and elided acquisitions are covered too.
     }
-    progressProbe?.record(.schedulerIdle, frameNumber: renderedFrames)
+    progressProbe?.record(.drainPassEnded, frameNumber: renderedFrames)
     return nil
   }
 

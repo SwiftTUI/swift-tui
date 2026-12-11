@@ -103,7 +103,7 @@ extension RunLoop {
     ) {
       return sessionResult(of: session, exitReason: exitReason)
     }
-    requestNextWake(using: eventPump)
+    requestNextWake(using: eventPump, renderedFrames: session.renderedFrames)
     return nil
   }
 
@@ -141,7 +141,7 @@ extension RunLoop {
         }
       }
       session.syncDirectPumpFrames()
-      requestNextWake(using: eventPump)
+      requestNextWake(using: eventPump, renderedFrames: session.renderedFrames)
       return nil
     }
     let renderEventDrain = drainPendingRenderEvents(
@@ -166,7 +166,7 @@ extension RunLoop {
       return sessionResult(of: session, exitReason: exitReason)
     }
     session.syncDirectPumpFrames()
-    requestNextWake(using: eventPump)
+    requestNextWake(using: eventPump, renderedFrames: session.renderedFrames)
     return nil
   }
 

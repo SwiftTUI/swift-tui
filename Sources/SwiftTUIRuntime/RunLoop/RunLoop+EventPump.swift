@@ -18,7 +18,7 @@ extension RunLoop {
     /// Enqueue instant of the oldest pending pump entry, if any.
     var oldestPendingArrival: () -> MonotonicInstant? = { nil }
     /// Puts a wake into `stream` now, so the run loop's next wait for an
-    /// event returns at once. See ``RunLoop/requestNextWake(using:)``.
+    /// event returns at once. See ``RunLoop/requestNextWake(using:renderedFrames:)``.
     var wakeNow: @Sendable () -> Void = {}
   }
 

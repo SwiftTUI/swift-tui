@@ -7,7 +7,17 @@ import SwiftTUICore
     case frameSkipped = "frame_skipped"
     case frameCommitted = "frame_committed"
     case eventDrain = "event_drain"
-    case schedulerIdle = "scheduler_idle"
+    /// A drain pass of a frame driver ended. It is recorded at the end of
+    /// every pass, including one that stopped at its acquisition limit, for
+    /// pending input or at its work budget, with a frame still ready. It does
+    /// not say that the run loop is idle; ``runLoopIdle`` does.
+    case drainPassEnded = "drain_pass_ended"
+    /// The run loop is about to wait with nothing to do: no event is queued,
+    /// no termination request is pending, no frame is ready and no wake is
+    /// armed. Only an input, a signal or a new request to the scheduler wakes
+    /// it. A session records it; a frame driver that a test calls directly
+    /// does not.
+    case runLoopIdle = "run_loop_idle"
     /// The pre-start cancel budget is exhausted: this queued frame tail is
     /// not cancellable and will run to its commit-or-drop decision (the
     /// forward-progress bound for the tab-leave livelock, report
@@ -47,7 +57,9 @@ import SwiftTUICore
 
 /// Run-loop **quiescence/await** primitive. Tests synchronize poll-free on
 /// run-loop progress through `idle()`/`frameCommitted(where:)`/`event(where:)`,
-/// without linking a profiling product. The retained `recordedEvents` is
+/// without linking a profiling product. `idle()` waits for the run loop to
+/// have nothing to do (``RunLoopProgressEvent/Kind/runLoopIdle``), not for
+/// the end of a drain pass. The retained `recordedEvents` is
 /// load-bearing here: it lets an `await` resolve against an event that already
 /// fired before the await was registered.
 ///
@@ -80,7 +92,7 @@ import SwiftTUICore
 
   @_spi(Runners) public func idle() async -> RunLoopProgressEvent {
     await event { event in
-      event.kind == .schedulerIdle
+      event.kind == .runLoopIdle
     }
   }
 
