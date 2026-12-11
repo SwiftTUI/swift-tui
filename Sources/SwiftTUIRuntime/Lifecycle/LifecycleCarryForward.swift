@@ -18,7 +18,7 @@ enum LifecycleCarryForward {
     var transferred: Set<TaskKey> = []
     for entry in previous + entries {
       if case .taskTransfer(_, let descriptor) = entry.operation {
-        transferred.insert(.init(identity: entry.identity, descriptorID: descriptor.typedID))
+        transferred.insert(.init(identity: entry.identity, descriptorID: descriptor.id))
       }
     }
     for entry in entries {
@@ -29,7 +29,7 @@ enum LifecycleCarryForward {
       case .taskStart(let descriptor), .taskCancel(let descriptor):
         keepsOrder = transferred.contains(
           .init(
-            identity: entry.identity, descriptorID: descriptor.typedID))
+            identity: entry.identity, descriptorID: descriptor.id))
       default:
         keepsOrder = false
       }

@@ -313,3 +313,5 @@ installWebHostRunner	installWebHost	member	internal	manual	H3
 WebHostCLIRunnerTests	SwiftTUILauncherWebHostTests	type	internal	all	H3
 Platforms/WebHost/Sources/SwiftTUIWebHostCLI/WebHostCLIRunner.swift	Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUILauncher+WebHost.swift	file	internal	all	H3
 Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostCLIRunnerTests.swift	Platforms/WebHost/Tests/SwiftTUIWebHostTests/SwiftTUILauncherWebHostTests.swift	file	internal	all	H3
+TaskDescriptor.id	TaskDescriptor.displayLabel	member	public	manual	V22
+typedID	id	member	public	all	V22

@@ -20,7 +20,7 @@ struct MultipleTaskModifiersTests {
       applyEnvironmentValues: true)
     let first = renderer.render(Inner().task {}, context: context)
     #expect(startedDescriptors(first).count == 2)
-    #expect(Set(startedDescriptors(first).map(\.typedID)).count == 2)
+    #expect(Set(startedDescriptors(first).map(\.id)).count == 2)
     let second = renderer.render(Inner().task {}, context: context)
     #expect(startedDescriptors(second).isEmpty)
     #expect(registry.snapshot().values.flatMap { $0 }.count == 2)

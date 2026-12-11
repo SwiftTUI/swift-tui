@@ -118,4 +118,50 @@ struct TaskLifecycleDiffTests {
     #expect(removal.starts.isEmpty)
     #expect(!removal.cancelsKeyToCurrentIdentity)
   }
+
+  // MARK: - What makes two descriptors equal
+
+  private func modifierTask(
+    owner: [String] = ["Root"], ordinal: Int = 0, token: UInt64? = 1,
+    priority: ViewTaskPriority = .medium
+  ) -> TaskDescriptor {
+    TaskDescriptor(
+      owner: Identity(components: owner), ordinal: ordinal, token: token, detachedType: nil,
+      priority: priority)
+  }
+
+  @Test("descriptors are equal when the owner, the id and the priority are equal")
+  func equalityComparesOwnerIDAndPriority() {
+    #expect(modifierTask() == modifierTask())
+    #expect(modifierTask() != modifierTask(owner: ["Other"]))
+    #expect(modifierTask() != modifierTask(ordinal: 1))
+    #expect(modifierTask() != modifierTask(token: 2))
+    #expect(modifierTask() != modifierTask(priority: .high))
+  }
+
+  @Test("the display label takes no part in equality")
+  func equalityIgnoresTheDisplayLabel() {
+    let made = modifierTask()
+    let authored = task(made.displayLabel)
+
+    #expect(made.displayLabel == "Root#task[id:1]")
+    #expect(authored.displayLabel == made.displayLabel)
+    #expect(authored != made)
+
+    let diff = TaskLifecycleDiff.between(previous: [made], current: [authored])
+    #expect(diff.cancels == [made])
+    #expect(diff.starts == [authored])
+  }
+
+  @Test("a task without a graph is told apart by the type of its task ID")
+  func equalityComparesDetachedTypes() {
+    func descriptor(_ type: Any.Type) -> TaskDescriptor {
+      TaskDescriptor(
+        owner: Identity(components: ["Root"]), ordinal: 0, token: nil, detachedType: type,
+        priority: .medium)
+    }
+    #expect(descriptor(Int.self) == descriptor(Int.self))
+    #expect(descriptor(Int.self) != descriptor(String.self))
+    #expect(descriptor(Int.self).displayLabel == "Root#task[id:Swift.Int]")
+  }
 }

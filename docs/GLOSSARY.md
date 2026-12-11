@@ -416,6 +416,10 @@ The graph's frame ID is a different number again; see **Frame ID**.
   frame: an entry stays until the disappear of its subtree dispatches or its
   identity leaves the graph, and a newer registration replaces it.
   `retainedTaskRegistrations` is the same store for tasks.
+- **Task descriptor** — `TaskDescriptor` names a task that a view owns. Its
+  `id` is the key of the task among the tasks of its owner. Two descriptors are
+  equal when owner, `id` and priority are equal: the lifecycle diff then keeps
+  the running task. `displayLabel` is text for a message and takes no part.
 - **Shutdown** — `cancelTasksForShutdown()` cancels every running task and
   refuses later task starts. The retained handlers stay, so the last frames of
   a quitting app still dispatch their handlers. `shutdown()` does the same and

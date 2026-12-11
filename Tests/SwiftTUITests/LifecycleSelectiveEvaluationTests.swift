@@ -33,11 +33,10 @@ struct LifecycleSelectiveEvaluationTests {
     let initialNode = try #require(
       initialArtifacts.resolvedTree.descendant(withText: "Count 0")
     )
-    let expectedTask = TaskDescriptor(
-      id: "\(initialNode.identity)#task[id:1]",
-      priority: .userInitiated
-    )
-    #expect(initialNode.lifecycleMetadata.tasks == [expectedTask])
+    let expectedTask = try #require(initialNode.lifecycleMetadata.tasks.first)
+    #expect(initialNode.lifecycleMetadata.tasks.count == 1)
+    #expect(expectedTask.displayLabel == "\(initialNode.identity)#task[id:1]")
+    #expect(expectedTask.priority == .userInitiated)
     #expect(taskRegistry.registration(for: initialNode.identity)?.descriptor == expectedTask)
 
     invalidator.clear()
@@ -146,7 +145,7 @@ struct LifecycleSelectiveEvaluationTests {
         testIdentity("Root", "Group[0]"),
       ])
     #expect(
-      updated.commitEffects.lifecycle.map(\.operation) == [
+      updated.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .taskCancel(
           .init(id: "Root/Group[0]#task[id:1]", priority: .userInitiated)
         ),
@@ -176,7 +175,7 @@ struct LifecycleSelectiveEvaluationTests {
         testIdentity("Root", "Group[0]"),
       ])
     #expect(
-      updated.commitEffects.lifecycle.map(\.operation) == [
+      updated.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .taskCancel(
           .init(id: "Root/Group[0]#task[id:1]", priority: .userInitiated)
         ),
@@ -205,7 +204,7 @@ struct LifecycleSelectiveEvaluationTests {
         testIdentity("Root", "false", "Group[0]")
       ])
     #expect(
-      updated.commitEffects.lifecycle.map(\.operation) == [
+      updated.commitEffects.lifecycle.map(\.operation.displayLabels) == [
         .taskCancel(
           .init(id: "Root/true/Group[0]#task[id:1]", priority: .userInitiated)
         )

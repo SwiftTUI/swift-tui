@@ -1015,10 +1015,10 @@ SwiftTUIGraph.TabItemLabel.title
 SwiftTUIGraph.TaskDescriptor
 SwiftTUIGraph.TaskDescriptor.==(_:_:)
 SwiftTUIGraph.TaskDescriptor.ID
+SwiftTUIGraph.TaskDescriptor.displayLabel
 SwiftTUIGraph.TaskDescriptor.id
 SwiftTUIGraph.TaskDescriptor.init(id:priority:)
 SwiftTUIGraph.TaskDescriptor.priority
-SwiftTUIGraph.TaskDescriptor.typedID
 SwiftTUIGraph.TerminationDisposition
 SwiftTUIGraph.TerminationDisposition.allow
 SwiftTUIGraph.TerminationDisposition.cancel

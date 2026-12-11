@@ -154,7 +154,7 @@ struct TaskRunnerTransferTests {
       matching: descriptor)
     runner.transfer(
       from: source, to: destination, identity: identity,
-      matching: TaskDescriptor(id: descriptor.id, priority: .high))
+      matching: TaskDescriptor(id: descriptor.displayLabel, priority: .high))
     runner.cancel(viewNodeID: destination)
     #expect(!first.isCancelled)
     runner.transfer(from: source, to: destination, identity: identity, matching: descriptor)
@@ -197,7 +197,7 @@ struct TaskRunnerTransferTests {
       runner.start(
         viewNodeID: source, identity: identity,
         registration: TaskRegistration(
-          descriptor: TaskDescriptor(id: descriptor.id, priority: .high)
+          descriptor: TaskDescriptor(id: descriptor.displayLabel, priority: .high)
         ) {}))
     #expect(first.isCancelled)
     #expect(!replacement.isCancelled)

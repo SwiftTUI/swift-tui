@@ -32,9 +32,9 @@ struct TimelineTaskStartSkipRuntimeTests {
     )
     #expect(
       harness.activeTaskCount == 1,
-      "the timeline task must be running after the first committed frame; count=\(harness.activeTaskCount) descriptors=\(harness.activeDescriptorIDs) registry=\(harness.registeredDescriptorIDs)"
+      "the timeline task must be running after the first committed frame; count=\(harness.activeTaskCount) descriptors=\(harness.activeDescriptorLabels) registry=\(harness.registeredDescriptorLabels)"
     )
-    let firstFrameDescriptors = harness.activeDescriptorIDs
+    let firstFrameDescriptors = harness.activeDescriptorLabels
 
     // A warm re-resolve of the same chain must keep the SAME task descriptor
     // and the same running task — a changed descriptor label would plan a
@@ -48,11 +48,11 @@ struct TimelineTaskStartSkipRuntimeTests {
     )
     #expect(
       harness.activeTaskCount == 1,
-      "the timeline task must survive a warm re-resolve; count=\(harness.activeTaskCount) descriptors=\(harness.activeDescriptorIDs)"
+      "the timeline task must survive a warm re-resolve; count=\(harness.activeTaskCount) descriptors=\(harness.activeDescriptorLabels)"
     )
     #expect(
-      harness.activeDescriptorIDs == firstFrameDescriptors,
-      "a stable .task(id:) must keep its descriptor across re-resolves; was \(firstFrameDescriptors), now \(harness.activeDescriptorIDs)"
+      harness.activeDescriptorLabels == firstFrameDescriptors,
+      "a stable .task(id:) must keep its descriptor across re-resolves; was \(firstFrameDescriptors), now \(harness.activeDescriptorLabels)"
     )
     // F163 zero-oracle: the handler legs share the task path's contract — no
     // committed appear/disappear/change handler may be dropped at commit.
@@ -126,15 +126,15 @@ private final class ShimmerSkipHarness {
 
   var activeTaskCount: Int { runLoop.lifecycleCoordinator.activeTaskCount }
 
-  var activeDescriptorIDs: [String] {
+  var activeDescriptorLabels: [String] {
     runLoop.lifecycleCoordinator.activeTaskDescriptors.values
-      .flatMap { $0.map(\.id) }
+      .flatMap { $0.map(\.displayLabel) }
       .sorted()
   }
 
-  var registeredDescriptorIDs: [String] {
+  var registeredDescriptorLabels: [String] {
     runLoop.liveTaskRegistry.snapshot().values
-      .flatMap { $0.map(\.descriptor.id) }
+      .flatMap { $0.map(\.descriptor.displayLabel) }
       .sorted()
   }
 

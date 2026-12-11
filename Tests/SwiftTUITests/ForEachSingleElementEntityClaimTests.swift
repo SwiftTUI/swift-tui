@@ -210,12 +210,12 @@ struct ForEachSingleElementEntityClaimTests {
       TaskedElementsFixture(ledger: ledger)
     }
     defer { harness.shutdown() }
-    func activeTaskIDs() -> [String] {
+    func activeTaskLabels() -> [String] {
       harness.runLoop.lifecycleCoordinator.activeTaskDescriptors.values
-        .flatMap { $0.map(\.id) }
+        .flatMap { $0.map(\.displayLabel) }
         .sorted()
     }
-    let initial = activeTaskIDs()
+    let initial = activeTaskLabels()
     #expect(
       initial.count == 1 && initial.first?.contains("/ID[0]#task[") == true,
       "the lone element's task did not start: \(initial)"
@@ -224,7 +224,7 @@ struct ForEachSingleElementEntityClaimTests {
     let setCount = try #require(ledger.setCount)
     setCount(2)
     _ = try harness.render()
-    let grown = activeTaskIDs()
+    let grown = activeTaskLabels()
     #expect(
       grown.contains { $0.contains("/ID[1]#task[") },
       "the second element's task did not start: \(grown)"
