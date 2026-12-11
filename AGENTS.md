@@ -152,10 +152,13 @@ Full policy in [docs/PUBLIC-API.md](docs/PUBLIC-API.md#anyview-policy).
   CI does not lint formatting.
 - **no-foundation-in-library-products** — blocks Foundation imports in Primitives,
   Graph, Core, Views, Runtime, AnimatedImage, the `SwiftTUI` convenience layer,
-  and the two vendored Figlet library targets. The repository gate runs
-  `Scripts/check_foundation_imports.sh` and checks compiler module traces with
-  `Scripts/check_foundation_free_layers.sh`. The trace audit covers the full
-  dependency graphs of `SwiftTUIRuntime` and `SwiftTUIAnimatedImage`.
+  the WASI runner targets, and the two vendored Figlet library targets. The
+  repository gate runs `Scripts/check_foundation_imports.sh` and checks compiler
+  module traces with `Scripts/check_foundation_free_layers.sh`. The trace audit
+  covers the full dependency graphs of `SwiftTUIWASI` (which includes
+  `SwiftTUIRuntime`) and `SwiftTUIAnimatedImage`. The reason is the size of a
+  WASI app: one Foundation call on its path takes the shipped binary from
+  20 MB to 62 MB. The audit script's header has the measurement.
 - **public-surface-policies** — enforces the guardrails documented in
   [docs/PUBLIC-API.md](docs/PUBLIC-API.md).
 - **structured-concurrency-escape-hatches** — blocks `@unchecked Sendable` and

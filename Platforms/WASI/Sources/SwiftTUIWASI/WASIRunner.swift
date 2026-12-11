@@ -1,4 +1,3 @@
-import Foundation
 @_spi(Runners) import SwiftTUIRuntime
 import SwiftTUIWASISurfaceBridge
 

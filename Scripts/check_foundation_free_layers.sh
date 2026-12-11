@@ -11,9 +11,20 @@
 # each module emit a `<Module>.trace.json` listing every `.swiftmodule` it
 # actually loaded transitively. We then assert no Foundation module appears.
 #
-# Audit the library layers and their resolved dependencies, including vendored
-# modules. The SwiftTUI convenience product re-exports host runners and is
-# covered by the source import check only.
+# Audit the library layers, the WASI runner and their resolved dependencies,
+# including vendored modules. The SwiftTUI convenience product re-exports host
+# runners and is covered by the source import check only.
+#
+# Why the rule exists: a WASI app is one WebAssembly binary that the browser
+# downloads, and a single Foundation call in any module on its path links the
+# Foundation libraries and their ICU data into it. Measured on Swift 6.4.3 with
+# the shipping flags (a release build with -Osize, then wasm-opt -Os and a
+# strip), the smallest app on SwiftTUIWASI is 20.3 MB (4.2 MB with Brotli);
+# with one `ProcessInfo` or `trimmingCharacters(in:)` call in SwiftTUIRuntime
+# it is 61.7 MB (15.0 MB with Brotli). The linker takes a library member only
+# when a symbol needs it, so an unused `import Foundation` adds nothing to the
+# binary. The import is banned all the same: it is what the compiler can check,
+# and it leaves that cost one call away.
 #
 # `_DarwinFoundation1/2/3` are stdlib Darwin overlays present even in pure-stdlib
 # code; they are deliberately not treated as Foundation here.
@@ -40,7 +51,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-layers="SwiftTUIPrimitives SwiftTUIGraph SwiftTUICore SwiftTUIViews SwiftTUIRuntime SwiftTUIAnimatedImage"
+layers="SwiftTUIPrimitives SwiftTUIGraph SwiftTUICore SwiftTUIViews SwiftTUIRuntime SwiftTUIAnimatedImage SwiftTUIWASISurfaceBridge SwiftTUIWASI"
 scratch=".build/foundation-audit"
 trace_dir=""
 dump_file=""
@@ -83,9 +94,11 @@ else
   rm -rf "$scratch"
   mkdir -p "$scratch"
 
-  # The two leaf targets have independent dependency graphs. SwiftPM takes
-  # one --target per build; share the scratch directory for their common layers.
-  for target in SwiftTUIRuntime SwiftTUIAnimatedImage; do
+  # The two leaf targets have independent dependency graphs: SwiftTUIWASI
+  # stands on SwiftTUIRuntime, and SwiftTUIAnimatedImage stands apart. SwiftPM
+  # takes one --target per build; share the scratch directory for their common
+  # layers.
+  for target in SwiftTUIWASI SwiftTUIAnimatedImage; do
     echo "[check_foundation_free_layers] Building $target with -emit-loaded-module-trace..." >&2
     if ! swiftly run swift build --build-system native --scratch-path "$scratch" --target "$target" \
       -Xswiftc -emit-loaded-module-trace >>"$scratch/build.log" 2>&1; then
@@ -191,14 +204,16 @@ PY
 )
 
 if [ -n "$violations" ]; then
-  >&2 echo "Foundation reached a Foundation-free engine layer through its transitive"
+  >&2 echo "Foundation reached a Foundation-free layer through its transitive"
   >&2 echo "module graph:"
   >&2 echo ""
   >&2 printf '  %s\n' "$violations"
   >&2 echo ""
-  >&2 echo "The audited library layers ($layers) and their dependencies"
+  >&2 echo "The audited layers ($layers) and their dependencies"
   >&2 echo "must stay Foundation-free through the entire dependency graph. Find the"
-  >&2 echo "dependency that imports Foundation and remove or replace it."
+  >&2 echo "dependency that imports Foundation and remove or replace it. One Foundation"
+  >&2 echo "call on a WASI app's path triples its download; this script's header has"
+  >&2 echo "the measurement."
   exit 1
 fi
 

@@ -8,11 +8,13 @@ const auditedLayers = [
   "SwiftTUIPrimitives", "SwiftTUIGraph", "SwiftTUICore", "SwiftTUIViews",
   "SwiftTUIRuntime", "SwiftTUIAnimatedImage",
 ];
+const auditedWASITargets = ["SwiftTUIWASISurfaceBridge", "SwiftTUIWASI"];
 
 test("the source policy and pre-commit hook cover each Foundation-free library", () => {
   const root = mkdtempSync(join(tmpdir(), "foundation-policy-"));
   const layers = [...auditedLayers, "SwiftTUI"];
   const directories = [...layers.map((name) => `Sources/${name}`),
+    ...auditedWASITargets.map((name) => `Platforms/WASI/Sources/${name}`),
     "Vendor/swift-figlet/Sources/EmbeddedFonts", "Vendor/swift-figlet/Sources/SwiftFiglet"];
   try {
     for (const dir of ["Scripts", ...directories]) mkdirSync(join(root, dir), { recursive: true });
@@ -52,10 +54,10 @@ test("the module audit rejects Foundation in a dependency of either new target",
   }
   try {
     const swift = "/sdk/Swift.swiftmodule/arm64.swiftinterface";
-    for (const layer of auditedLayers) trace(layer, [swift]);
+    for (const layer of [...auditedLayers, ...auditedWASITargets]) trace(layer, [swift]);
     const check = () => Bun.spawnSync(["sh", audit, "--trace-dir", root]);
     expect(check().exitCode).toBe(0);
-    for (const layer of ["SwiftTUIRuntime", "SwiftTUIAnimatedImage"]) {
+    for (const layer of ["SwiftTUIRuntime", "SwiftTUIAnimatedImage", "SwiftTUIWASI"]) {
       trace(layer, [join(root, "Modules/Codec.swiftmodule")]);
       trace("Codec", ["/sdk/Foundation.swiftmodule/arm64.swiftinterface"]);
       const result = check();
