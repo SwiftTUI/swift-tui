@@ -1966,7 +1966,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/ImperativeAuthoringContextDispatchTests.swift": {
+    "Tests/SwiftTUITests/ImperativeStateOwnerScopeDispatchTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -3354,7 +3354,7 @@
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
-    "Tests/SwiftTUIViewsTests/ImperativeAuthoringContextPreservationTests.swift": {
+    "Tests/SwiftTUIViewsTests/ImperativeStateOwnerScopePreservationTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },

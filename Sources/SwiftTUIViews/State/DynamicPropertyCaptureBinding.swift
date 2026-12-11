@@ -141,7 +141,7 @@ package enum DynamicPropertyCaptureBindPlanCache {
 /// fresh path, `ScopedBuilder`'s transparent resolvable-output closure, a
 /// body result that is itself a resolvable container, and conditional-branch
 /// content all route here. Owner selection is exactly
-/// `dynamicPropertyAuthoringContext(for:current:viewNode:)` — the same
+/// `dynamicPropertyStateOwnerScope(for:current:viewNode:)` — the same
 /// function `withDynamicPropertyUpdateScope` applies inside every
 /// resolvable's `resolveElements` — so the capture and the update pass's box
 /// binding can never disagree: a same-node ambient scope (a body-result
@@ -158,9 +158,9 @@ package func bindingResolvableDynamicPropertyCaptures<V>(
     return view
   }
   return boundCopy(view) {
-    let scope = dynamicPropertyAuthoringContext(
+    let scope = dynamicPropertyStateOwnerScope(
       for: context,
-      current: currentAuthoringContext(),
+      current: currentStateOwnerScope(),
       viewNode: ViewNodeContext.current
     )
     return rootCaptureBinding(for: scope, environment: context.environmentValues)
@@ -182,7 +182,7 @@ package func bindingForwardedDynamicPropertyCaptures<V>(_ value: V) -> V {
   }
   return boundCopy(value) {
     rootCaptureBinding(
-      for: currentAuthoringContext(),
+      for: currentStateOwnerScope(),
       environment: EnvironmentValuesStorage.current ?? EnvironmentValues())
   }
 }
@@ -205,8 +205,8 @@ package func bindingBodyDynamicPropertyCaptures<V: View>(
   }
   return boundCopy(view) {
     let scope =
-      currentAuthoringContext()
-      ?? makeAuthoringContext(
+      currentStateOwnerScope()
+      ?? makeStateOwnerScope(
         for: context,
         viewNode: ViewNodeContext.current
       )
@@ -226,7 +226,7 @@ package func bindingBodyDynamicPropertyCaptures<V: View>(
 /// recorded now, because a write after the snapshot graph is gone cannot ask.
 @MainActor
 private func rootCaptureBinding(
-  for scope: AuthoringContext?, environment: EnvironmentValues
+  for scope: StateOwnerScope?, environment: EnvironmentValues
 ) -> DynamicPropertyCaptureContext {
   let slot = scope.flatMap { scope -> StateCaptureBinding? in
     guard let declaration = declarationStorageOwner(for: scope) else { return nil }

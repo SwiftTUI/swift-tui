@@ -32,7 +32,7 @@ private struct LeaseBackedProperty: DynamicProperty {
   func update(in context: DynamicPropertyContext) -> DynamicPropertyUpdateResult {
     capture.updateCount += 1
     capture.lease = context.invalidationLease
-    capture.ownerIdentity = currentAuthoringContext()?.viewIdentity
+    capture.ownerIdentity = currentStateOwnerScope()?.viewIdentity
     capture.observedIsEnabled.append(isEnabled)
     return capture.result
   }

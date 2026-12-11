@@ -18,8 +18,8 @@ import Testing
 @MainActor
 @Suite("Ambient environment fallback probe", .serialized)
 struct AmbientEnvironmentFallbackProbeTests {
-  private func makeAuthoringContext(_ name: String) -> AuthoringContext {
-    AuthoringContext(
+  private func makeStateOwnerScope(_ name: String) -> StateOwnerScope {
+    StateOwnerScope(
       viewIdentity: Identity(components: [IdentityComponent(rawValue: name)]),
       focusedValues: FocusedValues()
     )
@@ -27,7 +27,7 @@ struct AmbientEnvironmentFallbackProbeTests {
 
   @Test("an @Environment read inside a dispatch scope without environment counts")
   func inScopeFallbackReadCounts() {
-    let snapshot = ImperativeAuthoringContextSnapshot(makeAuthoringContext("owner"))
+    let snapshot = ImperativeStateOwnerScopeSnapshot(makeStateOwnerScope("owner"))
     #expect(snapshot?.environmentValues == nil)
 
     let baseline = SoundnessProbeConfiguration.ambientEnvironmentFallbackReadCount
@@ -41,7 +41,7 @@ struct AmbientEnvironmentFallbackProbeTests {
       SoundnessProbeConfiguration.lastViolationDetailByKind = detailsByKind
     }
     SoundnessProbeConfiguration.isTraceEnabled = false
-    let roots = withImperativeAuthoringContext(snapshot) {
+    let roots = withImperativeStateOwnerScope(snapshot) {
       Environment(\.imageResourceRoots).wrappedValue
     }
     #expect(roots == [])
@@ -57,7 +57,7 @@ struct AmbientEnvironmentFallbackProbeTests {
 
   @Test("an @Environment read outside any authoring scope does not count")
   func outOfScopeFallbackReadDoesNotCount() {
-    #expect(currentAuthoringContext() == nil)
+    #expect(currentStateOwnerScope() == nil)
     let baseline = SoundnessProbeConfiguration.ambientEnvironmentFallbackReadCount
     let roots = Environment(\.imageResourceRoots).wrappedValue
     #expect(roots == [])
@@ -71,7 +71,7 @@ struct AmbientEnvironmentFallbackProbeTests {
     let context = ResolveContext(environmentValues: environmentValues)
     let intake = HandlerDescriptorIntake(
       context: context,
-      preferringAuthoringScope: makeAuthoringContext("owner")
+      preferringAuthoringScope: makeStateOwnerScope("owner")
     )
 
     let baseline = SoundnessProbeConfiguration.ambientEnvironmentFallbackReadCount
@@ -101,12 +101,12 @@ struct HandlerDescriptorIntakeOrderTests {
     return ResolveContext(environmentValues: environmentValues)
   }
 
-  private func authoringContext(_ identity: Identity) -> AuthoringContext {
-    AuthoringContext(viewIdentity: identity, focusedValues: FocusedValues())
+  private func stateOwnerScope(_ identity: Identity) -> StateOwnerScope {
+    StateOwnerScope(viewIdentity: identity, focusedValues: FocusedValues())
   }
 
   private func withAmbientScope<Result>(_ body: () -> Result) -> Result {
-    withAuthoringContext(authoringContext(ambientIdentity)) {
+    withStateOwnerScope(stateOwnerScope(ambientIdentity)) {
       body()
     }
   }
@@ -164,7 +164,7 @@ struct HandlerDescriptorIntakeOrderTests {
     let intake = withAmbientScope {
       HandlerDescriptorIntake(
         context: context,
-        preferringAuthoringScope: authoringContext(ownerIdentity)
+        preferringAuthoringScope: stateOwnerScope(ownerIdentity)
       )
     }
     #expect(intake.dispatchScope?.viewIdentity == ownerIdentity)
@@ -180,21 +180,21 @@ struct HandlerDescriptorIntakeOrderTests {
     let intake = withAmbientScope {
       HandlerDescriptorIntake(
         context: context,
-        fallbackAuthoringScope: authoringContext(ownerIdentity)
+        fallbackAuthoringScope: stateOwnerScope(ownerIdentity)
       )
     }
     #expect(intake.dispatchScope?.viewIdentity == ambientIdentity)
 
     let fallback = HandlerDescriptorIntake(
       context: context,
-      fallbackAuthoringScope: authoringContext(ownerIdentity)
+      fallbackAuthoringScope: stateOwnerScope(ownerIdentity)
     )
     #expect(fallback.dispatchScope?.viewIdentity == ownerIdentity)
   }
 
   @Test("preferringSnapshot: the stored snapshot beats the ambient")
   func preferringSnapshotOrder() {
-    let snapshot = ImperativeAuthoringContextSnapshot(authoringContext(ownerIdentity))
+    let snapshot = ImperativeStateOwnerScopeSnapshot(stateOwnerScope(ownerIdentity))
     let intake = withAmbientScope {
       HandlerDescriptorIntake(context: context, preferringSnapshot: snapshot)
     }
@@ -209,8 +209,8 @@ struct HandlerDescriptorIntakeOrderTests {
   @Test("every initializer stamps the resolve context's environment over the winner")
   func everyInitializerStampsTheContextEnvironment() {
     let context = context
-    let owner = authoringContext(ownerIdentity)
-    let snapshot = ImperativeAuthoringContextSnapshot(owner)
+    let owner = stateOwnerScope(ownerIdentity)
+    let snapshot = ImperativeStateOwnerScopeSnapshot(owner)
     let intakes: [HandlerDescriptorIntake] = withAmbientScope {
       [
         HandlerDescriptorIntake(context: context, preferringAuthoringScope: owner),

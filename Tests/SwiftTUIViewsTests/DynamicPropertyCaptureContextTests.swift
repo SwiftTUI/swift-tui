@@ -40,9 +40,9 @@ struct DynamicPropertyCaptureContextTests {
 
     let graph = ViewGraph()
     let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("capture-context"))
-    let scope = AuthoringContext(
+    let scope = StateOwnerScope(
       viewIdentity: node.identity, focusedValues: .init(), viewNode: node)
-    let mounted = withAuthoringContext(scope) {
+    let mounted = withStateOwnerScope(scope) {
       bindingForwardedDynamicPropertyCaptures(prepared)
     }
     #expect(mounted.direct.capture?.ownedSlot?.owner == node.stateOwnerHandle)

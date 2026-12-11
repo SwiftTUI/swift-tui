@@ -34,7 +34,7 @@ extension View {
   ) -> some View {
     modifier(
       ScrollWheelModifier(
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -43,14 +43,14 @@ extension View {
 
 @MainActor
 public struct ScrollWheelModifier: IterativePrimitiveViewModifier, Sendable {
-  let authoringContext: ImperativeAuthoringContextSnapshot?
+  let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   let action: @MainActor @Sendable (ScrollWheelEvent) -> ScrollWheelResult
 
   package init(
-    authoringContext: ImperativeAuthoringContextSnapshot? = nil,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot? = nil,
     action: @escaping @MainActor @Sendable (ScrollWheelEvent) -> ScrollWheelResult
   ) {
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
@@ -66,7 +66,7 @@ public struct ScrollWheelModifier: IterativePrimitiveViewModifier, Sendable {
       let routeID = runtimePrimaryRouteID(for: routeIdentity)
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       intake.registerPointerWheelHandler(routeID: routeID, structuralKey: node.identity) { event in
         guard case .scrolled(let deltaX, let deltaY) = event.kind else {

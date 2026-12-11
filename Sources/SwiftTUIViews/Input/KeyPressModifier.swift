@@ -54,7 +54,7 @@ extension View {
     modifier(
       KeyPressModifier(
         match: match,
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -74,16 +74,16 @@ extension View {
 
 public struct KeyPressModifier: IterativePrimitiveViewModifier, Sendable {
   package let match: KeyPressMatch
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   package let action: @MainActor @Sendable (KeyPress) -> KeyPressResult
 
   package init(
     match: KeyPressMatch,
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor @Sendable (KeyPress) -> KeyPressResult
   ) {
     self.match = match
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
@@ -103,7 +103,7 @@ public struct KeyPressModifier: IterativePrimitiveViewModifier, Sendable {
       }
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       intake.registerKeyPressHandler(identity: node.identity, phase: .interception) { keyPress in
         guard match.matches(keyPress) else {

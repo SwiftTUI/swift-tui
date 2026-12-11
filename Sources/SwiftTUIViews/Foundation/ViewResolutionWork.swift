@@ -4,14 +4,14 @@ import SwiftTUICore
 func resolveNodeWork<V: View>(
   _ view: V,
   in context: ResolveContext,
-  authoringContextOverride: AuthoringContext? = nil,
+  stateOwnerScopeOverride: StateOwnerScope? = nil,
   rebuilding: ViewEvaluationProducer<V>? = nil
 ) -> ResolveWork<ResolvedNode> {
   // A per-element modifier reaches the same resolve and replay entry points
   // as a modifier written directly on the declared child.
   if context.elementModifier != nil, let element = takingElementModifier(V.self, in: context) {
     return element.modifier.resolveElement(
-      view, in: element.context, authoringContextOverride: authoringContextOverride,
+      view, in: element.context, stateOwnerScopeOverride: stateOwnerScopeOverride,
       rebuilding: rebuilding)
   }
   return .deferred {
@@ -32,7 +32,7 @@ func resolveNodeWork<V: View>(
       of: &working,
       in: context,
       routeIdentity: routeIdentity,
-      authoringContextOverride: authoringContextOverride
+      stateOwnerScopeOverride: stateOwnerScopeOverride
     )
     // Immutable from here so `resolveFresh` captures it by value rather than
     // boxing a mutable capture.
@@ -87,7 +87,7 @@ func resolveNodeWork<V: View>(
           for: view,
           in: context,
           on: graphNode,
-          authoringContextOverride: authoringContextOverride,
+          stateOwnerScopeOverride: stateOwnerScopeOverride,
           rebuilding: rebuilding
         )
       }
@@ -116,7 +116,7 @@ func resolveNodeWork<V: View>(
         for: view,
         in: context,
         on: graphNode,
-        authoringContextOverride: authoringContextOverride,
+        stateOwnerScopeOverride: stateOwnerScopeOverride,
         rebuilding: rebuilding
       )
     }
@@ -151,29 +151,29 @@ func resolveNodeWork<V: View>(
                 }
               }
 
-              guard let authoringContextOverride else {
+              guard let stateOwnerScopeOverride else {
                 return resolve()
               }
 
-              let authoringContext = rebasedAuthoringContext(
-                authoringContextOverride,
+              let stateOwnerScope = rebasedStateOwnerScope(
+                stateOwnerScopeOverride,
                 viewNode: graphNode
               )
-              return withAuthoringContext(authoringContext) {
+              return withStateOwnerScope(stateOwnerScope) {
                 resolve()
               }
             }
 
-            let authoringContext =
-              authoringContextOverride.map {
-                rebasedAuthoringContext($0, viewNode: graphNode)
+            let stateOwnerScope =
+              stateOwnerScopeOverride.map {
+                rebasedStateOwnerScope($0, viewNode: graphNode)
               }
-              ?? makeAuthoringContext(
+              ?? makeStateOwnerScope(
                 for: context,
                 viewNode: graphNode
               )
-            return withAuthoringContext(authoringContext) {
-              ordinalTracker = authoringContext.ordinalTracker
+            return withStateOwnerScope(stateOwnerScope) {
+              ordinalTracker = stateOwnerScope.ordinalTracker
               return resolveElementsWork(prepared, in: evaluationContext).map {
                 normalizeResolvedElements($0, in: context, loneForEachElementKeepsGroup: true)
               }
@@ -328,10 +328,10 @@ private func resolveBodyElements<V: View>(
   // mounted at several identities sharing one state owner) is handled at
   // the chain-content seam instead: an identity modifier's per-mount
   // rebase survives the inner chains' capture reinstall via
-  // `AuthoringContext.rebasedFromOwnerNodeID` (see
-  // `ModifierContentInputs.applyAuthoringContext`).
-  let authoring = currentAuthoringContext() ?? makeAuthoringContext(for: context)
-  return withAuthoringContext(authoring) {
+  // `StateOwnerScope.rebasedFromOwnerNodeID` (see
+  // `ModifierContentInputs.applyStateOwnerScope`).
+  let authoring = currentStateOwnerScope() ?? makeStateOwnerScope(for: context)
+  return withStateOwnerScope(authoring) {
     #if DEBUG
       let body = withBodyChangeScope(bound, kind: .view) {
         context.trackingObservableAccess { bound.body }

@@ -381,7 +381,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   private let identityArtifacts: ForEachSourceIdentityArtifacts<ID>
   private let content: @MainActor (Data.Element) -> Content
   private let childContext: ResolveContext
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
   /// The node mid-evaluation when the lazy container declared this source.
   /// Realization runs later, from layout, where `ViewNodeContext.current` is
   /// nil — so element mints anchor to this captured host instead (weak: a
@@ -402,7 +402,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
     self.id = id
     self.content = content
     self.childContext = childContext
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     let host = ViewNodeContext.current
     mintHost = host
     identityRootStorage = childContext.identity

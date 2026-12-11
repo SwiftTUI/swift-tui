@@ -6,18 +6,18 @@ public struct Button<Label: View>: PrimitiveView, IterativeResolvableView {
   package var systemHintText: String?
   private var action: (@MainActor @Sendable () -> Void)?
   private var label: Label
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     _ title: String,
     role: ButtonRole? = nil,
     action: @escaping @MainActor @Sendable () -> Void
   ) where Label == Text {
-    let authoringContext = currentAuthoringContext()
+    let stateOwnerScope = currentStateOwnerScope()
     self.role = role
     self.action = action
     label = Text(title)
-    authoringScope = authoringContext
+    authoringScope = stateOwnerScope
   }
 
   public init(
@@ -25,11 +25,11 @@ public struct Button<Label: View>: PrimitiveView, IterativeResolvableView {
     action: @escaping @MainActor @Sendable () -> Void,
     @ViewBuilder label: () -> Label
   ) {
-    let authoringContext = currentAuthoringContext()
+    let stateOwnerScope = currentStateOwnerScope()
     self.role = role
     self.action = action
     self.label = label()
-    authoringScope = authoringContext
+    authoringScope = stateOwnerScope
   }
 
   package func makeResolveWork(
@@ -112,7 +112,7 @@ extension Button {
     let originalLabel = label
     let configuration = ButtonStyleConfiguration(
       label: .init(
-        authoringContext: authoringScope,
+        stateOwnerScope: authoringScope,
         accessibilityContext: label is Text ? nil : context
       ) {
         if let hint = resolvedHint {

@@ -9,7 +9,7 @@ public struct Slider<Label: View>: PrimitiveView, IterativeResolvableView {
 
   private var valueStorage: ValueStorage
   private var label: Label
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init<S: StringProtocol>(
     _ title: S,
@@ -23,7 +23,7 @@ public struct Slider<Label: View>: PrimitiveView, IterativeResolvableView {
       step: Int.sanitizedControlStep(step)
     )
     label = Text(String(title))
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   public init<S: StringProtocol>(
@@ -38,7 +38,7 @@ public struct Slider<Label: View>: PrimitiveView, IterativeResolvableView {
       step: step.map(Double.sanitizedControlStep)
     )
     label = Text(String(title))
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   public init(
@@ -53,7 +53,7 @@ public struct Slider<Label: View>: PrimitiveView, IterativeResolvableView {
       step: Int.sanitizedControlStep(step)
     )
     self.label = label()
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   public init(
@@ -68,7 +68,7 @@ public struct Slider<Label: View>: PrimitiveView, IterativeResolvableView {
       step: step.map(Double.sanitizedControlStep)
     )
     self.label = label()
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(
@@ -172,9 +172,9 @@ extension Slider {
     let formatted = formattedControlValue(currentValue, bounds: bounds, step: trackStep)
     var configuration = SliderStyleConfiguration(
       label: .init(
-        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },
-      valueLabel: .init(authoringContext: authoringScope) { Text(formatted) },
+      valueLabel: .init(stateOwnerScope: authoringScope) { Text(formatted) },
       fractionCompleted: sliderFraction(value: currentValue, bounds: bounds),
       trackCellCount: 8,
       isEnabled: isEnabled,

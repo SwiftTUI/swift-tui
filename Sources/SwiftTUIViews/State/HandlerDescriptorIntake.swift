@@ -1,15 +1,15 @@
 import SwiftTUICore
 
-// F16 — the single authoring-context capture point for runtime handler
+// F16 — the single state-owner-scope capture point for runtime handler
 // registration.
 //
 // Before this seam existed, every registration site hand-rolled three steps:
-// capture an `ImperativeAuthoringContextSnapshot`, stamp the authoritative
+// capture an `ImperativeStateOwnerScopeSnapshot`, stamp the authoritative
 // `ResolveContext.environmentValues` over the ambient task-local, and bake
-// `withImperativeAuthoringContext` into the stored closure. Five divergent
+// `withImperativeStateOwnerScope` into the stored closure. Five divergent
 // patterns had accumulated (see docs/plans/2026-07-06-010 in the org root):
 // sites that skipped the environment stamp read default `@Environment` values
-// at dispatch, and the legacy full-`AuthoringContext` sites additionally
+// at dispatch, and the legacy full-`StateOwnerScope` sites additionally
 // retained the resolve-time `ViewNode` and never recovered live focused
 // values. A missed capture is the stale-`@State`-binding bug family
 // (`7e17a984`, `678cc78e`, `c32bf74a`).
@@ -18,7 +18,7 @@ import SwiftTUICore
 // A registration site constructs the intake from its `ResolveContext` and
 // hands over the *raw* user closure; the intake wraps it so dispatch always
 // runs under the registration-time authoring scope and environment. Sites
-// never call `withImperativeAuthoringContext` or a registry `register`
+// never call `withImperativeStateOwnerScope` or a registry `register`
 // directly — the totality guard in `HandlerDescriptorIntakeTotalityTests`
 // enforces that by source scrape.
 //
@@ -45,30 +45,30 @@ package struct HandlerDescriptorIntake {
   /// value instead of registering directly: gesture recognizer decorators
   /// (the closure fires from recognizer state machines, not a registry
   /// dispatch) and toolbar item configs (pre-wrapped at construction).
-  package let dispatchScope: ImperativeAuthoringContextSnapshot?
+  package let dispatchScope: ImperativeStateOwnerScopeSnapshot?
 
   private let context: ResolveContext
 
   package init(
     context: ResolveContext,
-    preferringAuthoringScope authoringScope: AuthoringContext?
+    preferringAuthoringScope authoringScope: StateOwnerScope?
   ) {
     self.context = context
-    let scope = authoringScope ?? currentAuthoringContext()
+    let scope = authoringScope ?? currentStateOwnerScope()
     dispatchScope =
-      (ImperativeAuthoringContextSnapshot(scope)
-      ?? currentImperativeAuthoringContextSnapshot())?
+      (ImperativeStateOwnerScopeSnapshot(scope)
+      ?? currentImperativeStateOwnerScopeSnapshot())?
       .withRegistrationEnvironment(context)
   }
 
   package init(
     context: ResolveContext,
-    fallbackAuthoringScope authoringScope: AuthoringContext? = nil
+    fallbackAuthoringScope authoringScope: StateOwnerScope? = nil
   ) {
     self.context = context
     dispatchScope =
-      (currentImperativeAuthoringContextSnapshot()
-      ?? ImperativeAuthoringContextSnapshot(authoringScope))?
+      (currentImperativeStateOwnerScopeSnapshot()
+      ?? ImperativeStateOwnerScopeSnapshot(authoringScope))?
       .withRegistrationEnvironment(context)
   }
 
@@ -81,11 +81,11 @@ package struct HandlerDescriptorIntake {
   /// boundary is NOT the closure's owner (the stale-`@State` family).
   package init(
     context: ResolveContext,
-    preferringSnapshot snapshot: ImperativeAuthoringContextSnapshot?
+    preferringSnapshot snapshot: ImperativeStateOwnerScopeSnapshot?
   ) {
     self.context = context
     dispatchScope =
-      (snapshot ?? currentImperativeAuthoringContextSnapshot())?
+      (snapshot ?? currentImperativeStateOwnerScopeSnapshot())?
       .withRegistrationEnvironment(context)
   }
 
@@ -102,7 +102,7 @@ package struct HandlerDescriptorIntake {
   ) -> @MainActor () -> Result {
     let scope = dispatchScope
     return {
-      withImperativeAuthoringContext(scope) {
+      withImperativeStateOwnerScope(scope) {
         body()
       }
     }
@@ -113,7 +113,7 @@ package struct HandlerDescriptorIntake {
   ) -> @MainActor @Sendable () -> Result {
     let scope = dispatchScope
     return {
-      withImperativeAuthoringContext(scope) {
+      withImperativeStateOwnerScope(scope) {
         body()
       }
     }
@@ -150,13 +150,13 @@ package struct HandlerDescriptorIntake {
     var wrappedAccessibility: LocalActionRegistry.AccessibilityHandler?
     if let accessibilityHandler {
       wrappedAccessibility = { action in
-        withImperativeAuthoringContext(scope) { accessibilityHandler(action) }
+        withImperativeStateOwnerScope(scope) { accessibilityHandler(action) }
       }
     }
     context.localActionRegistry?.register(
       identity: identity,
       handler: {
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler()
         }
       },
@@ -176,7 +176,7 @@ package struct HandlerDescriptorIntake {
       identity: identity, preservingExisting: preservingExisting,
       followUpInvalidationIdentity: followUpInvalidationIdentity
     ) { action in
-      withImperativeAuthoringContext(scope) { contribution(action) }
+      withImperativeStateOwnerScope(scope) { contribution(action) }
     }
   }
 
@@ -192,7 +192,7 @@ package struct HandlerDescriptorIntake {
       phase: phase,
       requiresFocusedTarget: requiresFocusedTarget,
       keyPressHandler: { press in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler(press)
         }
       }
@@ -207,7 +207,7 @@ package struct HandlerDescriptorIntake {
     context.localKeyHandlerRegistry?.register(
       identity: identity,
       focusedKeyPressHandler: { press, focus in
-        withImperativeAuthoringContext(scope) { handler(press, focus) }
+        withImperativeStateOwnerScope(scope) { handler(press, focus) }
       }
     )
   }
@@ -220,7 +220,7 @@ package struct HandlerDescriptorIntake {
     context.localKeyHandlerRegistry?.register(
       identity: identity,
       pasteHandler: { content in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler(content)
         }
       }
@@ -239,7 +239,7 @@ package struct HandlerDescriptorIntake {
       routeID: routeID,
       structuralKey: structuralKey,
       handler: { event in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler(event)
         }
       }
@@ -256,7 +256,7 @@ package struct HandlerDescriptorIntake {
       routeID: routeID,
       structuralKey: structuralKey,
       handler: { event in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler(event)
         }
       }
@@ -273,7 +273,7 @@ package struct HandlerDescriptorIntake {
       routeID: routeID,
       structuralKey: structuralKey,
       handler: { phase in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler(phase)
         }
       }
@@ -290,7 +290,7 @@ package struct HandlerDescriptorIntake {
     context.localTerminationRegistry?.register(
       identity: identity,
       handler: { request in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler(request)
         }
       }
@@ -313,7 +313,7 @@ package struct HandlerDescriptorIntake {
       description: description,
       isEnabled: isEnabled,
       action: {
-        withImperativeAuthoringContext(dispatchScope) {
+        withImperativeStateOwnerScope(dispatchScope) {
           action()
         }
       }
@@ -330,7 +330,7 @@ package struct HandlerDescriptorIntake {
     context.dropDestinationRegistry?.register(
       at: scope,
       handler: { paths, dropContext in
-        withImperativeAuthoringContext(dispatchScope) {
+        withImperativeStateOwnerScope(dispatchScope) {
           handler(paths, dropContext)
         }
       }
@@ -357,7 +357,7 @@ package struct HandlerDescriptorIntake {
     var wrappedReveal: (@MainActor (ScrollTargetQuery, UnitPoint?) -> Bool?)?
     if let revealTarget {
       wrappedReveal = { query, anchor in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           revealTarget(query, anchor)
         }
       }
@@ -365,7 +365,7 @@ package struct HandlerDescriptorIntake {
     var wrappedEdge: (@MainActor (Edge) -> Bool)?
     if let scrollToEdge {
       wrappedEdge = { edge in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           scrollToEdge(edge)
         }
       }
@@ -379,7 +379,7 @@ package struct HandlerDescriptorIntake {
         axes: axes,
         currentOffset: currentOffset,
         applyOffset: { offset in
-          withImperativeAuthoringContext(scope) {
+          withImperativeStateOwnerScope(scope) {
             applyOffset(offset)
           }
         },
@@ -404,7 +404,7 @@ package struct HandlerDescriptorIntake {
       identity: identity,
       ordinal: ordinal,
       handler: {
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler()
         }
       }
@@ -421,7 +421,7 @@ package struct HandlerDescriptorIntake {
       identity: identity,
       ordinal: ordinal,
       handler: {
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler()
         }
       }
@@ -438,7 +438,7 @@ package struct HandlerDescriptorIntake {
       identity: identity,
       ordinal: ordinal,
       handler: {
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           handler()
         }
       }
@@ -458,7 +458,7 @@ package struct HandlerDescriptorIntake {
       registration: .init(
         descriptor: descriptor,
         operation: {
-          await withImperativeAuthoringContext(scope) {
+          await withImperativeStateOwnerScope(scope) {
             await operation()
           }
         }
@@ -482,7 +482,7 @@ package struct HandlerDescriptorIntake {
       value: value,
       observedSubtree: observedSubtree,
       action: { newValue in
-        withImperativeAuthoringContext(scope) {
+        withImperativeStateOwnerScope(scope) {
           action(newValue)
         }
       }

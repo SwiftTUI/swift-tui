@@ -178,14 +178,14 @@ struct GestureTransactionTests {
     let snapshot = try #require(captured.snapshot)
 
     try withAnimationSinks(controller) {
-      withImperativeAuthoringContext(snapshot) {
+      withImperativeStateOwnerScope(snapshot) {
         box.setValue(Vector(dx: 6, dy: 0))
       }
       _ = try harness.render()
       #expect(harness.frame.contains("dragging"), "the slot write must land")
 
       // Resolve-time path (teardown / registry drain): never animates.
-      withImperativeAuthoringContext(snapshot) {
+      withImperativeStateOwnerScope(snapshot) {
         box.resetToSeed()
       }
       _ = try harness.render()
@@ -197,11 +197,11 @@ struct GestureTransactionTests {
 
       // End-of-gesture path: the same box, the same reset transaction —
       // this one animates.
-      withImperativeAuthoringContext(snapshot) {
+      withImperativeStateOwnerScope(snapshot) {
         box.setValue(Vector(dx: 6, dy: 0))
       }
       _ = try harness.render()
-      withImperativeAuthoringContext(snapshot) {
+      withImperativeStateOwnerScope(snapshot) {
         box.resetToSeedApplyingResetTransaction()
       }
       _ = try harness.render()
@@ -316,7 +316,7 @@ private struct ResetClosureProbe: View {
 @MainActor
 private final class CapturedGestureStateBox {
   var box: GestureStateBox<Vector>?
-  var snapshot: ImperativeAuthoringContextSnapshot?
+  var snapshot: ImperativeStateOwnerScopeSnapshot?
 }
 
 private struct TeardownResetProbe: View {
@@ -334,7 +334,7 @@ private struct TeardownResetProbe: View {
     // Capture what a recognizer captures: the box behind the projected
     // binding and the authoring snapshot its callbacks run under.
     captured.box = $drag.box
-    captured.snapshot = currentImperativeAuthoringContextSnapshot()
+    captured.snapshot = currentImperativeStateOwnerScopeSnapshot()
     return Text(drag.dx == 0 ? "idle" : "dragging")
       .opacity(drag.dx == 0 ? 1.0 : 0.25)
   }

@@ -5,7 +5,7 @@ package import SwiftTUIGraph
 // Views (and dynamic properties) declare wrappers as stored properties; the
 // framework discovers the ones conforming to `DynamicProperty` with a
 // reflect-once-per-type descriptor and runs `update(in:)` on each before the
-// body evaluates, under the same ambient authoring context the body will
+// body evaluates, under the same ambient state owner scope the body will
 // observe. Wrapper-free types pay one dictionary lookup per evaluation and no
 // reflection after the first (the `.empty`-plan fast path).
 //
@@ -351,8 +351,8 @@ package struct AdditionalDynamicPropertyUpdateContext {
   package let resolveContext: ResolveContext
   package let graphNode: SwiftTUICore.ViewNode?
 
-  package var destinationAuthoringContext: AuthoringContext {
-    makeAuthoringContext(for: resolveContext, viewNode: graphNode)
+  package var destinationStateOwnerScope: StateOwnerScope {
+    makeStateOwnerScope(for: resolveContext, viewNode: graphNode)
   }
 }
 
@@ -557,7 +557,7 @@ package func prepareDynamicProperties<V>(
   of view: inout V,
   in context: ResolveContext,
   routeIdentity: EntityIdentity?,
-  authoringContextOverride: AuthoringContext?
+  stateOwnerScopeOverride: StateOwnerScope?
 ) -> DynamicPropertyUpdateResult {
   let existingGraphNode: SwiftTUICore.ViewNode?
   if let routeIdentity,
@@ -592,10 +592,10 @@ package func prepareDynamicProperties<V>(
     return .unchanged
   }
   let scope =
-    authoringContextOverride.map { rebasedAuthoringContext($0, viewNode: graphNode) }
-    ?? dynamicPropertyAuthoringContext(
+    stateOwnerScopeOverride.map { rebasedStateOwnerScope($0, viewNode: graphNode) }
+    ?? dynamicPropertyStateOwnerScope(
       for: context,
-      current: currentAuthoringContext(),
+      current: currentStateOwnerScope(),
       viewNode: graphNode
     )
   let additionalContext = AdditionalDynamicPropertyUpdateContext(
@@ -605,7 +605,7 @@ package func prepareDynamicProperties<V>(
 
   return EnvironmentValuesStorage.binding(context.environmentValues) {
     ViewNodeContext.withCurrentValue(graphNode) {
-      withAuthoringContext(scope) {
+      withStateOwnerScope(scope) {
         runDynamicPropertyUpdates(on: &view, in: additionalContext)
       }
     }
@@ -903,7 +903,7 @@ package enum DynamicPropertyPathScope {
 }
 
 /// Runs the dynamic-property update pass over `view`'s discovered stored
-/// properties. Call under the ambient authoring context the body will
+/// properties. Call under the ambient state owner scope the body will
 /// observe — the pass must see exactly the scope the body's own wrapper
 /// accesses will bind against (the ambient-wins rule).
 @MainActor
@@ -950,7 +950,7 @@ private func runDynamicPropertyUpdatePass<V>(
 
 /// Installs the primitive dynamic-property authoring scope for `view`'s
 /// resolve and runs the update pass inside it. The `ResolvableView` surfaces
-/// that build their own scopes via `dynamicPropertyAuthoringContext(for:)`
+/// that build their own scopes via `dynamicPropertyStateOwnerScope(for:)`
 /// route through this so the pass runs under the exact context their stored
 /// wrappers bind against.
 @MainActor
@@ -959,8 +959,8 @@ package func withDynamicPropertyUpdateScope<V, Result>(
   for context: ResolveContext,
   _ apply: () -> Result
 ) -> Result {
-  let scope = dynamicPropertyAuthoringContext(for: context)
-  return withAuthoringContext(scope) {
+  let scope = dynamicPropertyStateOwnerScope(for: context)
+  return withStateOwnerScope(scope) {
     return apply()
   }
 }
@@ -1051,7 +1051,7 @@ private func updateDynamicPropertyValue<T: DynamicProperty>(
     } else {
       context = DynamicPropertyContext.current(
         containerType: containerType,
-        structuralPath: currentAuthoringContext()?.structuralPath.description ?? "",
+        structuralPath: currentStateOwnerScope()?.structuralPath.description ?? "",
         fieldPath: propertyPath.description
       )
     }

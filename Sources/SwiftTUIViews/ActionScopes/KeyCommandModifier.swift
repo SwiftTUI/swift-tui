@@ -26,7 +26,7 @@ extension ActionScope where Self: View & Sendable {
         binding: KeyBinding(key: key, modifiers: modifiers),
         description: description,
         isEnabled: isEnabled,
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -37,20 +37,20 @@ public struct KeyCommandRegistrationModifier: IterativePrimitiveViewModifier, Se
   package let binding: KeyBinding
   package let description: String
   package let isEnabled: Bool
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   package let action: @MainActor @Sendable () -> Void
 
   package init(
     binding: KeyBinding,
     description: String,
     isEnabled: Bool,
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor @Sendable () -> Void
   ) {
     self.binding = binding
     self.description = description
     self.isEnabled = isEnabled
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
@@ -104,7 +104,7 @@ public struct KeyCommandRegistrationModifier: IterativePrimitiveViewModifier, Se
       }
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       intake.registerKeyCommand(
         at: node.identity,

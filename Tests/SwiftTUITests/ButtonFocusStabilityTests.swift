@@ -627,10 +627,10 @@ private struct DeepButtonStateOwnerFixture: View {
   @State private var count = 0
 
   var body: some View {
-    trace.authoredOwner = currentImperativeAuthoringContextSnapshot()?.stateOwnerHandle
+    trace.authoredOwner = currentImperativeStateOwnerScopeSnapshot()?.stateOwnerHandle
     DeepButtonTree.root(counterValue: count) {
       trace.actionCount += 1
-      trace.actionOwner = currentImperativeAuthoringContextSnapshot()?.stateOwnerHandle
+      trace.actionOwner = currentImperativeStateOwnerScopeSnapshot()?.stateOwnerHandle
       count += 1
     }
   }

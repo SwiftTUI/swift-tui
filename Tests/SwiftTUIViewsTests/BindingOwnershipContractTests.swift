@@ -56,9 +56,9 @@ struct BindingOwnershipContractTests {
     let sources = ExplicitSources(binding: state.projectedValue, bindable: Bindable(model))
     let graph = ViewGraph()
     let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("consumer"))
-    let scope = AuthoringContext(
+    let scope = StateOwnerScope(
       viewIdentity: node.identity, focusedValues: .init(), viewNode: node)
-    let prepared = withAuthoringContext(scope) {
+    let prepared = withStateOwnerScope(scope) {
       bindingForwardedDynamicPropertyCaptures(sources)
     }
     #expect(prepared.binding.bindingSourceID == sources.binding.bindingSourceID)

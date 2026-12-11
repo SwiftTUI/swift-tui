@@ -155,7 +155,7 @@ struct ReaderScopedEnvironmentReuseTests {
       @Environment(\.readerScopedTheme) var theme
       let probe: Probe
       var body: some View {
-        let _ = { probe.reader = currentAuthoringContext()?.viewIdentity }()
+        let _ = { probe.reader = currentStateOwnerScope()?.viewIdentity }()
         Text("value:\(theme)")
       }
     }

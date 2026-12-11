@@ -128,7 +128,7 @@ private struct PR60PreferenceOwnerView: View {
   }
 
   var body: some View {
-    let declarationOwner = currentAuthoringContext()?.stateOwnerHandle
+    let declarationOwner = currentStateOwnerScope()?.stateOwnerHandle
     return ScrollViewReader { _ in
       observingOtherChanges(
         contents
@@ -138,7 +138,7 @@ private struct PR60PreferenceOwnerView: View {
               PR60PreferenceOwnerProbe.Reading(
                 newValue: current, focus: focus,
                 ownerMatches: declarationOwner != nil
-                  && currentAuthoringContext()?.stateOwnerHandle == declarationOwner))
+                  && currentStateOwnerScope()?.stateOwnerHandle == declarationOwner))
             observation = "Callback \(probe.readings.count)"
           })
     }

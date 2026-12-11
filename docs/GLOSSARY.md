@@ -128,6 +128,12 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   evaluates a `View.body`. `resolveElementsWork` calls it. For a
   `ResolvableView` it runs the lowering of the type. For any other view it
   evaluates `body` and resolves the result.
+- **StateOwnerScope** — This task-local value says on whose behalf code runs.
+  It names the view that is authoring, its structural position, the focused
+  values in scope, and the live `ViewNode` that owns its state. `@State`
+  storage, bindings, and imperative callbacks use it to find their owner.
+  `ResolveContext` is a different value. It says where in the tree a resolve
+  is.
 - **ForEachIteration** — This model owns five coupled parts of collection
   iteration. They are entity scope, occurrence, explicit identity, authoring
   scope, and route attachment. These parts previously changed independently.

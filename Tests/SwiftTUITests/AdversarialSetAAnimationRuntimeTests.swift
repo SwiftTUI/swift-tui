@@ -79,7 +79,7 @@ struct AdversarialSetAAnimationRuntimeTests {
   }
 
   @Test func setA531CompletionCanStartASecondAnimationInItsOriginalOwner() throws {
-    // Hypothesis: callback dispatch loses authoring context or drains a newly registered batch as the old one ends.
+    // Hypothesis: callback dispatch loses state owner scope or drains a newly registered batch as the old one ends.
     let p = SetAAnimationProbe()
     let h = try harness(531) { SetACompletionFixture(probe: p, mode: .chained) }
     defer { h.shutdown() }

@@ -19,18 +19,18 @@ import Testing
 /// }
 /// ```
 ///
-/// `activeLocation()` returns nil when `AuthoringContextStorage.current` is
+/// `activeLocation()` returns nil when `StateOwnerScopeStorage.current` is
 /// nil, so a write executed outside any authoring scope silently updates the
 /// *seed* — the value a fresh node would start from — instead of the live slot.
 /// Nothing invalidates and the visible state never changes, which is
 /// indistinguishable from the write not happening. This is the same class
-/// `AuthoringContextStorage.current`'s own comment describes for `.task`
+/// `StateOwnerScopeStorage.current`'s own comment describes for `.task`
 /// closures ("the WASI Game-of-Life freeze").
 ///
 /// `AnimationController.fireOrDeferCompletion` and its deferred drain both
 /// invoke the registered closure **bare**, with no authoring scope restored,
 /// so the wrapping has to happen at registration time — which is what
-/// `ImperativeAuthoringContextSnapshot` exists for and what toolbar and key
+/// `ImperativeStateOwnerScopeSnapshot` exists for and what toolbar and key
 /// handlers already do.
 ///
 /// Reduced from the counter example's historical completion-state regression,
@@ -93,7 +93,7 @@ struct AnimationCompletionStateWriteTests {
 
   /// Guards the diagnosis rather than the symptom: the same write performed
   /// *inside* an authoring scope must land. If this ever fails too, the cause
-  /// is not the missing authoring context and the analysis above is wrong.
+  /// is not the missing state owner scope and the analysis above is wrong.
   @Test("the same write inside an authoring scope does land")
   func sameWriteInsideAuthoringScopeLands() throws {
     let harness = try StressRuntimeHarness(

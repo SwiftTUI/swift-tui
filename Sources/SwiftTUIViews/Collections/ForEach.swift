@@ -6,7 +6,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   public var data: Data
   public var id: KeyPath<Data.Element, ID>
   package let content: @MainActor (Data.Element) -> Content
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     _ data: Data,
@@ -16,12 +16,12 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
     self.data = data
     self.id = id
     self.content = content
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
     let result = DeclaredChildrenWorkState()
-    let dynamicPropertyScope = currentAuthoringContext() ?? authoringScope
+    let dynamicPropertyScope = currentStateOwnerScope() ?? authoringScope
     // Adopt the retained identity artifacts the lazy containers already
     // cache, so an eager re-resolve over unchanged data reuses the
     // per-element identities instead of re-reflecting them.
@@ -87,7 +87,7 @@ extension ForEach: DeclaredChildrenView {
     nextIndex += 1
     let ids = data.map { $0[keyPath: id] }
     let occurrences = makeForEachOccurrences(ids: ids)
-    let iterationAuthoringScope = currentAuthoringContext() ?? authoringScope
+    let iterationAuthoringScope = currentStateOwnerScope() ?? authoringScope
 
     var offset = 0
     for element in data {
@@ -128,7 +128,7 @@ extension ForEach: DeclaredChildrenView {
     nextIndex += 1
     let ids = data.map { $0[keyPath: id] }
     let occurrences = makeForEachOccurrences(ids: ids)
-    let iterationAuthoringScope = currentAuthoringContext() ?? authoringScope
+    let iterationAuthoringScope = currentStateOwnerScope() ?? authoringScope
 
     var offset = 0
     for element in data {
@@ -182,7 +182,7 @@ extension ForEach: DeclaredChildrenView {
       data: data,
       id: id,
       in: childContext,
-      authoringScope: currentAuthoringContext() ?? authoringScope,
+      authoringScope: currentStateOwnerScope() ?? authoringScope,
       ids: ids,
       entityIdentities: artifacts.entityIdentities,
       elementIdentities: artifacts.elementIdentities

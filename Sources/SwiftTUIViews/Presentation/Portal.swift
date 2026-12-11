@@ -8,10 +8,10 @@ package struct PortalAttachmentPayload: Sendable {
     @MainActor @Sendable (ResolveContext, ResolveContext) -> ResolveWork<[ResolvedNode]>
 
   package init<V: View>(
-    authoringContext: AuthoringContext? = currentAuthoringContext(),
+    stateOwnerScope: StateOwnerScope? = currentStateOwnerScope(),
     @ViewBuilder content: @escaping @MainActor () -> V
   ) {
-    let output = withAuthoringContext(authoringContext) { content() }
+    let output = withStateOwnerScope(stateOwnerScope) { content() }
     hasDeclaredContent = !(output is EmptyView)
     elements = { context, _ in resolveNodeWork(output, in: context).map { [$0] } }
   }

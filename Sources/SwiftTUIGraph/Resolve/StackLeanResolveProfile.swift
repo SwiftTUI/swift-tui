@@ -11,7 +11,7 @@ import SwiftTUIPrimitives
 /// measurement), so every call frame the resolve descent spends per view
 /// level is scarce there. The profile swaps the resolve pass's per-level
 /// `TaskLocal` bindings for plain MainActor save/restore slots (three binds
-/// per level — ambient environment, authoring context, and view-node
+/// per level — ambient environment, state owner scope, and view-node
 /// context — cost several frames each through `TaskLocal.withValue`), and
 /// disables the retained-reuse/memo gates plus selective evaluation so every
 /// frame keeps the boot frame's (known-fitting) stack shape. Retained reuse

@@ -18,10 +18,10 @@ extension View {
         attachmentAnchor: attachmentAnchor,
         arrowEdge: arrowEdge,
         popoverContent: popoverContent(),
-        popoverContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        popoverContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -40,10 +40,10 @@ extension View {
         attachmentAnchor: attachmentAnchor,
         arrowEdge: arrowEdge,
         popoverContent: popoverContent,
-        popoverContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        popoverContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -64,10 +64,10 @@ extension View {
         attachmentAnchor: attachmentAnchor,
         arrowEdge: arrowEdge,
         action: action,
-        actionAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        actionStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -80,10 +80,10 @@ package struct BuiltinPopoverPresentationModifier<PopoverContent: View>:
   package var attachmentAnchor: PopoverAttachmentAnchor
   package var arrowEdge: Edge?
   package var popoverContent: PopoverContent
-  package var popoverContentAuthoringContext: AuthoringContext?
-  package var dismissAuthoringContext: AuthoringContext?
+  package var popoverContentStateOwnerScope: StateOwnerScope?
+  package var dismissStateOwnerScope: StateOwnerScope?
   package var onDismiss: (@MainActor @Sendable () -> Void)? = nil
-  package var onDismissAuthoringContext: AuthoringContext? = nil
+  package var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
     content: ModifierContentInputs<Base>,
@@ -96,11 +96,11 @@ package struct BuiltinPopoverPresentationModifier<PopoverContent: View>:
     let attachmentAnchor = attachmentAnchor
     let arrowEdge = arrowEdge
     let popoverContent = popoverContent
-    let popoverContentAuthoringContext = popoverContentAuthoringContext
-    let dismissAuthoringContext = dismissAuthoringContext
+    let popoverContentStateOwnerScope = popoverContentStateOwnerScope
+    let dismissStateOwnerScope = dismissStateOwnerScope
     let onDismiss = presentationDismissObserver(
       onDismiss,
-      authoringContext: onDismissAuthoringContext
+      stateOwnerScope: onDismissStateOwnerScope
     )
     let dismissInvalidator = context.invalidationProxy?.invalidator
     let popoverStyle = context.environmentValues.popoverStyle
@@ -120,11 +120,11 @@ package struct BuiltinPopoverPresentationModifier<PopoverContent: View>:
         arrowEdge: arrowEdge,
         modalPolicy: .disablesBaseInteraction,
         presentation: presentation,
-        contentPayloads: withAuthoringContext(popoverContentAuthoringContext) {
+        contentPayloads: withStateOwnerScope(popoverContentStateOwnerScope) {
           portalDeclaredBuilderChildren(from: popoverContent)
         },
-        dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
-          withAuthoringContext(dismissAuthoringContext) {
+        dismiss: { [isPresented, dismissStateOwnerScope, dismissInvalidator, triggerIdentity] in
+          withStateOwnerScope(dismissStateOwnerScope) {
             isPresented.wrappedValue = false
           }
           requestPresentationDismissReconcile(

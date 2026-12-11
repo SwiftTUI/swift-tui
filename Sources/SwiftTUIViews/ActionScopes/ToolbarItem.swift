@@ -30,16 +30,16 @@ public struct ToolbarItemConfig: Sendable {
     systemHint: String? = nil,
     action: @escaping @MainActor @Sendable () -> Void
   ) {
-    let authoringContext = currentImperativeAuthoringContextSnapshot()
+    let stateOwnerScope = currentImperativeStateOwnerScopeSnapshot()
     self.title = title
     self.icon = icon
     self.position = position
     self.isEnabled = isEnabled
     self.systemHint = Button<Text>.normalizeSystemHint(systemHint)
     sourceIdentity = nil
-    if let authoringContext {
+    if let stateOwnerScope {
       self.action = {
-        withImperativeAuthoringContext(authoringContext) {
+        withImperativeStateOwnerScope(stateOwnerScope) {
           action()
         }
       }
@@ -180,7 +180,7 @@ extension View {
     modifier(
       ToolbarItemContributionModifier(
         config: config,
-        authoringContext: currentImperativeAuthoringContextSnapshot()
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot()
       )
     )
   }
@@ -188,7 +188,7 @@ extension View {
 
 public struct ToolbarItemContributionModifier: IterativePrimitiveViewModifier, Sendable {
   package let config: ToolbarItemConfig
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
 
   package func makeResolveWork<Content: View>(
     content: ModifierContentInputs<Content>,
@@ -198,14 +198,14 @@ public struct ToolbarItemContributionModifier: IterativePrimitiveViewModifier, S
       var node = completed
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       var wrappedConfig = config
       wrappedConfig.sourceIdentity = node.identity
       wrappedConfig.isEnabled = config.isEnabled && context.environmentValues.isEnabled
       // Nested wrap: the config's own construction-time capture (if any) stays
       // innermost and wins at dispatch; this attachment-scope wrap is the
-      // fallback for configs constructed outside any authoring context. The
+      // fallback for configs constructed outside any state owner scope. The
       // attachment itself is authored in the enclosing body, so that captured
       // owner wins over the lower node where this contribution resolves.
       wrappedConfig.action = intake.wrappingSendable(config.action)

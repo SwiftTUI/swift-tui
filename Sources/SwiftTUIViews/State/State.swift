@@ -506,7 +506,7 @@ public struct State<Value> {
 
   private func activeLocation(retainingRemovedOwner: Bool = false) -> DynamicStateLocation<Value>? {
     if resolvesInBodyScope {
-      guard let context = AuthoringContextStorage.current,
+      guard let context = StateOwnerScopeStorage.current,
         let storageOwner = stateStorageOwner(for: context)
       else {
         return nil
@@ -558,7 +558,7 @@ public struct State<Value> {
     // Stage 5): body-created closures carry their owner as captures, and an
     // access neither a capture nor an exact bound location can serve reads
     // the authored seed loudly instead of another owner's slot silently.
-    guard let context = AuthoringContextStorage.current,
+    guard let context = StateOwnerScopeStorage.current,
       let storageOwner = stateStorageOwner(for: context),
       let location = box.rememberedLocation(for: storageOwner)
     else {
@@ -665,7 +665,7 @@ public struct State<Value> {
   }
 
   private func makeLocation(
-    for context: AuthoringContext,
+    for context: StateOwnerScope,
     storageOwner: StateStorageOwner,
     path: StateSlotPath = .root
   ) -> DynamicStateLocation<Value> {
@@ -948,7 +948,7 @@ extension State: DynamicProperty {
     let path = DynamicPropertyPathScope.current
     guard
       ViewNodeContext.current != nil,
-      let context = AuthoringContextStorage.current,
+      let context = StateOwnerScopeStorage.current,
       let storageOwner = declarationStorageOwnerHandle(for: context)
     else {
       return .unchanged
@@ -969,7 +969,7 @@ extension State: DynamicProperty {
 #if DEBUG
   extension State: BodyDebugStateDeclaring {
     package func bodyDebugStateSlot(path: StateSlotPath) -> StateSlotKey? {
-      guard let owner = capture?.owner ?? currentAuthoringContext()?.stateOwnerHandle else {
+      guard let owner = capture?.owner ?? currentStateOwnerScope()?.stateOwnerHandle else {
         return nil
       }
       return StateSlotKey(

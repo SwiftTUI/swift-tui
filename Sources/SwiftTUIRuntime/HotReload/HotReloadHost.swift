@@ -11,7 +11,7 @@ package final class HotReloadGeneration {
 
   package init<Content: View>(@ViewBuilder content: @escaping @MainActor () -> Content) {
     resolve = { context in
-      scopedAnyView(authoringContext: nil, content).makeResolveWork(
+      scopedAnyView(stateOwnerScope: nil, content).makeResolveWork(
         in: context, payloadIdentity: .named("ReloadContent"))
     }
   }
@@ -143,7 +143,7 @@ package struct HotReloadHost: PrimitiveView, IterativeResolvableView {
     context.viewGraph?.tracksHotReloadDeclarations = true
     let root = context.identity.child(.init(rawValue: "Generation[\(generation)]"))
     session.attach(context: context, generationRoot: root)
-    return withAuthoringContext(nil) {
+    return withStateOwnerScope(nil) {
       session.content.makeResolveWork(
         in: context.child(
           component: .init(
@@ -157,7 +157,7 @@ private struct HotReloadProbeRoot: PrimitiveView, IterativeResolvableView {
   let rootIdentity: Identity
   var body: Never { fatalError("HotReloadProbeRoot is a primitive view.") }
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    withAuthoringContext(nil) {
+    withStateOwnerScope(nil) {
       content.makeResolveWork(in: context.replacingIdentity(with: rootIdentity))
     }
   }

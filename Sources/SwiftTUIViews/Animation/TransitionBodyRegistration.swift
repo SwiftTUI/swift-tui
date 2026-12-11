@@ -72,7 +72,7 @@ package struct TransitionBodyRegistration: Sendable {
   /// observers register nowhere. The task-local animation sinks are unbound
   /// for the duration, so a `.transition` or an `.animation(_:value:)` inside
   /// the body registers nothing with the animation controller. The ambient
-  /// view node and authoring context are cleared, so a dynamic property
+  /// view node and state owner scope are cleared, so a dynamic property
   /// cannot find the node of whatever was evaluating when this was called.
   ///
   /// A view or a modifier of the body that conforms to `Animatable` asks
@@ -111,7 +111,7 @@ package struct TransitionBodyRegistration: Sendable {
           // nothing of this resolve.
           AnimatableValueStorage.withSink(valueSink) {
             ViewNodeContext.withCurrentValue(nil) {
-              withAuthoringContext(nil) {
+              withStateOwnerScope(nil) {
                 TransitionPhaseScratchScope.$isActive.withValue(true) {
                   box.resolveElementsWork(content: standIn, phase: phase, in: context).run()
                 }

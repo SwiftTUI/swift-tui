@@ -131,11 +131,11 @@ public struct MenuStyleConfiguration: Sendable {
     package let payload: CapturedSubviewPayload
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       accessibilityContext: ResolveContext? = nil,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
+      payload = CapturedSubviewPayload(stateOwnerScope: stateOwnerScope, content: content)
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
 
@@ -171,10 +171,10 @@ public struct MenuStyleConfiguration: Sendable {
     package var retention: CapturedSubviewRetention? = nil
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payloads = withAuthoringContext(makeCapturedAuthoringContext(from: authoringContext)) {
+      payloads = withStateOwnerScope(makeCapturedStateOwnerScope(from: stateOwnerScope)) {
         scopedDeclaredBuilderChildren(from: content())
       }
     }
@@ -188,7 +188,7 @@ public struct MenuStyleConfiguration: Sendable {
     ///   commands.
     @_spi(StyleFixtures)
     public init<V: View>(@ViewBuilder content: @escaping @MainActor () -> V) {
-      self.init(authoringContext: currentAuthoringContext(), content: content)
+      self.init(stateOwnerScope: currentStateOwnerScope(), content: content)
     }
 
     /// The captured authored commands.
@@ -665,8 +665,8 @@ private struct MenuStylePortalView<Anchor: View>: PrimitiveView, ResolvableView 
     return anchor.modifier(
       MenuStylePresentationModifier(
         isPresented: isPresented, menuContent: menuContent,
-        menuContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        menuContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         presentation: presentation)
     )
     .background { MenuStyleUsageMarker(identity: controlIdentity) }

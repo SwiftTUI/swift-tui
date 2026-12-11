@@ -64,7 +64,7 @@ struct AdversarialSetCScopedServicesTests {
       SetCServiceLeaf(log: log).environment(\.imageResourceRoots, ["other"]),
       graph: second, id: 23)
     let other = try #require(log.entries.last)
-    withImperativeAuthoringContext(other.scope) {
+    withImperativeStateOwnerScope(other.scope) {
       #expect(own.roots() == ["other"])
       #expect(own.title() == "own")
     }
@@ -82,9 +82,9 @@ struct AdversarialSetCScopedServicesTests {
     var inner = EnvironmentValues()
     outer.imageResourceRoots = ["outer"]
     inner.imageResourceRoots = ["inner"]
-    withImperativeAuthoringContext(scope.withEnvironmentValues(outer)) {
+    withImperativeStateOwnerScope(scope.withEnvironmentValues(outer)) {
       let result: Result<Void, SetCServiceError> =
-        withImperativeAuthoringContext(scope.withEnvironmentValues(inner)) {
+        withImperativeStateOwnerScope(scope.withEnvironmentValues(inner)) {
           #expect(entry.roots() == ["inner"])
           return .failure(.expected)
         }
@@ -201,7 +201,7 @@ private final class SetCServiceLog {
     var title: () -> String?
     var binding: () -> Binding<Int>?
     var write: (Int) -> Void
-    var scope: ImperativeAuthoringContextSnapshot?
+    var scope: ImperativeStateOwnerScopeSnapshot?
   }
   var entries: [Entry] = []
 }
@@ -215,7 +215,7 @@ private struct SetCServiceLeaf: View {
     log.entries.append(
       .init(
         roots: { roots }, title: { title }, binding: { $number },
-        write: { number = $0 }, scope: currentImperativeAuthoringContextSnapshot()))
+        write: { number = $0 }, scope: currentImperativeStateOwnerScopeSnapshot()))
     return Text("services")
   }
 }

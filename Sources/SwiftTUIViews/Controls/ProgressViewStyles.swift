@@ -105,11 +105,11 @@ public struct ProgressViewStyleConfiguration: Sendable {
     package let payload: CapturedSubviewPayload
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       accessibilityContext: ResolveContext? = nil,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
+      payload = CapturedSubviewPayload(stateOwnerScope: stateOwnerScope, content: content)
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
 
@@ -132,11 +132,11 @@ public struct ProgressViewStyleConfiguration: Sendable {
     package let payload: CapturedSubviewPayload
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       accessibilityContext: ResolveContext? = nil,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
+      payload = CapturedSubviewPayload(stateOwnerScope: stateOwnerScope, content: content)
         .anchored(in: accessibilityContext, slotName: "AuthoredValue")
     }
 

@@ -159,7 +159,7 @@ public struct NavigationStack<Root: View>: PrimitiveView, ActionScope, Iterative
 
 @MainActor
 private func implicitNavigationStackID() -> AnyID {
-  if let scope = currentAuthoringContext() {
+  if let scope = currentStateOwnerScope() {
     return AnyID(scope.structuralPath)
   }
   return AnyID("NavigationStack")
@@ -173,16 +173,16 @@ private struct NavigationPathBinding {
   var popLast: @MainActor @Sendable () -> Void
 
   init<Element: Hashable & Sendable>(_ binding: Binding<[Element]>) {
-    let authoringContext = makeLazySubviewAuthoringContext()
+    let stateOwnerScope = makeLazySubviewStateOwnerScope()
     valueTypeID = ObjectIdentifier(Element.self)
     valueTypeName = String(reflecting: Element.self)
     values = {
-      withAuthoringContext(authoringContext) {
+      withStateOwnerScope(stateOwnerScope) {
         binding.wrappedValue.map(AnyHashableSendable.init)
       }
     }
     popLast = {
-      withAuthoringContext(authoringContext) {
+      withStateOwnerScope(stateOwnerScope) {
         var path = binding.wrappedValue
         guard !path.isEmpty else { return }
         path.removeLast()
@@ -202,8 +202,8 @@ extension View {
       BooleanNavigationDestinationModifier(
         isPresented: isPresented,
         destination: destination(),
-        destinationAuthoringContext: makeLazySubviewAuthoringContext(),
-        dismissAuthoringContext: makeLazySubviewAuthoringContext()
+        destinationStateOwnerScope: makeLazySubviewStateOwnerScope(),
+        dismissStateOwnerScope: makeLazySubviewStateOwnerScope()
       )
     )
   }
@@ -217,8 +217,8 @@ extension View {
       ItemNavigationDestinationModifier(
         item: item,
         destination: destination,
-        destinationAuthoringContext: makeLazySubviewAuthoringContext(),
-        dismissAuthoringContext: makeLazySubviewAuthoringContext()
+        destinationStateOwnerScope: makeLazySubviewStateOwnerScope(),
+        dismissStateOwnerScope: makeLazySubviewStateOwnerScope()
       )
     )
   }
@@ -233,7 +233,7 @@ extension View {
       ValueNavigationDestinationModifier(
         data: data,
         destination: destination,
-        destinationAuthoringContext: makeLazySubviewAuthoringContext()
+        destinationStateOwnerScope: makeLazySubviewStateOwnerScope()
       )
     )
   }
@@ -244,8 +244,8 @@ public struct BooleanNavigationDestinationModifier<Destination: View>:
 {
   var isPresented: Binding<Bool>
   var destination: Destination
-  var destinationAuthoringContext: AuthoringContext?
-  var dismissAuthoringContext: AuthoringContext?
+  var destinationStateOwnerScope: StateOwnerScope?
+  var dismissStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
     content: ModifierContentInputs<Base>,
@@ -275,13 +275,13 @@ public struct BooleanNavigationDestinationModifier<Destination: View>:
         NavigationDestinationInstance(
           identity: declarationIdentity.child(.init(rawValue: "Activation[\(ordinal)]")),
           payload: NavigationDestinationPayload(
-            navigationDestinationAuthoringContext: destinationAuthoringContext,
+            navigationDestinationStateOwnerScope: destinationStateOwnerScope,
             declarationIdentity: declarationIdentity
           ) {
             destination
           },
-          dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, sourceIdentity] in
-            withAuthoringContext(dismissAuthoringContext) {
+          dismiss: { [isPresented, dismissStateOwnerScope, dismissInvalidator, sourceIdentity] in
+            withStateOwnerScope(dismissStateOwnerScope) {
               isPresented.wrappedValue = false
             }
             dismissInvalidator?.requestInvalidation(of: [sourceIdentity])
@@ -312,8 +312,8 @@ public struct ItemNavigationDestinationModifier<Item: Identifiable & Sendable, D
 where Item.ID: Sendable {
   var item: Binding<Item?>
   var destination: @MainActor (Item) -> Destination
-  var destinationAuthoringContext: AuthoringContext?
-  var dismissAuthoringContext: AuthoringContext?
+  var destinationStateOwnerScope: StateOwnerScope?
+  var dismissStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
     content: ModifierContentInputs<Base>,
@@ -350,13 +350,13 @@ where Item.ID: Sendable {
               .explicitID(currentItem.id)
               .child(.init(rawValue: "Activation[\(activationOrdinal)]")),
             payload: NavigationDestinationPayload(
-              navigationDestinationAuthoringContext: destinationAuthoringContext,
+              navigationDestinationStateOwnerScope: destinationStateOwnerScope,
               declarationIdentity: declarationIdentity
             ) {
               destination(currentItem)
             },
-            dismiss: { [item, dismissAuthoringContext, dismissInvalidator, sourceIdentity] in
-              withAuthoringContext(dismissAuthoringContext) {
+            dismiss: { [item, dismissStateOwnerScope, dismissInvalidator, sourceIdentity] in
+              withStateOwnerScope(dismissStateOwnerScope) {
                 item.wrappedValue = nil
               }
               dismissInvalidator?.requestInvalidation(of: [sourceIdentity])
@@ -391,7 +391,7 @@ public struct ValueNavigationDestinationModifier<Data: Hashable & Sendable, Dest
 {
   var data: Data.Type
   var destination: @MainActor @Sendable (Data) -> Destination
-  var destinationAuthoringContext: AuthoringContext?
+  var destinationStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
     content: ModifierContentInputs<Base>,
@@ -417,12 +417,12 @@ public struct ValueNavigationDestinationModifier<Data: Hashable & Sendable, Dest
               declarationIdentity: declarationIdentity,
               valueTypeID: ObjectIdentifier(data),
               valueTypeName: String(reflecting: data),
-              makePayload: { [destination, destinationAuthoringContext] value in
+              makePayload: { [destination, destinationStateOwnerScope] value in
                 guard let value = value.unwrap(as: Data.self) else {
                   return nil
                 }
                 return NavigationDestinationPayload(
-                  navigationDestinationAuthoringContext: destinationAuthoringContext,
+                  navigationDestinationStateOwnerScope: destinationStateOwnerScope,
                   declarationIdentity: declarationIdentity
                 ) {
                   destination(value)

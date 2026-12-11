@@ -7,7 +7,7 @@ extension View {
   ) -> some View {
     modifier(
       PointerHoverModifier(
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -16,14 +16,14 @@ extension View {
 
 @MainActor
 public struct PointerHoverModifier: IterativePrimitiveViewModifier, Sendable {
-  let authoringContext: ImperativeAuthoringContextSnapshot?
+  let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   let action: @MainActor @Sendable (HoverPhase) -> Void
 
   package init(
-    authoringContext: ImperativeAuthoringContextSnapshot? = nil,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot? = nil,
     action: @escaping @MainActor @Sendable (HoverPhase) -> Void
   ) {
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
@@ -45,7 +45,7 @@ public struct PointerHoverModifier: IterativePrimitiveViewModifier, Sendable {
       // and the hover-driven state change is not rendered.
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       intake.registerPointerHoverHandler(
         routeID: routeID,

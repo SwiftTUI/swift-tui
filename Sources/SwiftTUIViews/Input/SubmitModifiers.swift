@@ -27,7 +27,7 @@ extension View {
   ) -> ModifiedContent<Self, SubmitActionModifier> {
     modifier(
       SubmitActionModifier(
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -44,14 +44,14 @@ extension View {
 }
 
 public struct SubmitActionModifier: IterativePrimitiveViewModifier, Sendable {
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   package let action: @MainActor @Sendable () -> Void
 
   package init(
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor @Sendable () -> Void
   ) {
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
@@ -70,7 +70,7 @@ public struct SubmitActionModifier: IterativePrimitiveViewModifier, Sendable {
     in context: ResolveContext
   ) -> ResolveContext? {
     let composed = SubmitAction(
-      authoringContext: authoringContext,
+      stateOwnerScope: stateOwnerScope,
       action: action,
       inherited: context.environmentValues.submitAction
     )

@@ -299,13 +299,13 @@ private struct SetCObserverLeaf: View {
 
   var body: some View {
     let name = roots.first ?? "a"
-    let owner = currentAuthoringContext()?.stateOwnerHandle
+    let owner = currentStateOwnerScope()?.stateOwnerHandle
     let _ = { log.entries[name] = .init(value: $value, sibling: $sibling) }()
     let record: (String, Int, Int) -> Void = { kind, old, new in
       log.notes.append(
         .init(
           name: name, kind: kind, old: old, new: new, read: value,
-          ownerMatches: owner != nil && owner == currentAuthoringContext()?.stateOwnerHandle))
+          ownerMatches: owner != nil && owner == currentStateOwnerScope()?.stateOwnerHandle))
     }
     if [31, 32, 38, 39, 40].contains(mode) {
       ScrollViewReader { _ in

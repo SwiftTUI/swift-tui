@@ -134,9 +134,9 @@ public struct BoolDefaultFocusModifier: IterativePrimitiveViewModifier {
     in context: ResolveContext
   ) -> (isFresh: Bool, ownerIdentity: Identity?) {
     guard
-      let authoringContext = currentAuthoringContext(),
-      let modifierOrdinal = authoringContext.ordinalTracker.claimOrdinal(),
-      let viewNode = authoringContext.viewNode
+      let stateOwnerScope = currentStateOwnerScope(),
+      let modifierOrdinal = stateOwnerScope.ordinalTracker.claimOrdinal(),
+      let viewNode = stateOwnerScope.viewNode
     else {
       return (true, nil)
     }
@@ -194,9 +194,9 @@ public struct OptionalDefaultFocusModifier<Value: Hashable>: IterativePrimitiveV
     in context: ResolveContext
   ) -> (isFresh: Bool, ownerIdentity: Identity?) {
     guard
-      let authoringContext = currentAuthoringContext(),
-      let modifierOrdinal = authoringContext.ordinalTracker.claimOrdinal(),
-      let viewNode = authoringContext.viewNode
+      let stateOwnerScope = currentStateOwnerScope(),
+      let modifierOrdinal = stateOwnerScope.ordinalTracker.claimOrdinal(),
+      let viewNode = stateOwnerScope.viewNode
     else {
       return (true, nil)
     }
@@ -232,7 +232,7 @@ private func recordArrivalDefault<Value: Equatable>(
 ) {
   let lifetime = DefaultFocusArrivalLifetime(
     graph: context.viewGraph,
-    ownerNodeID: currentAuthoringContext()?.viewNode?.viewNodeID,
+    ownerNodeID: currentStateOwnerScope()?.viewNode?.viewNodeID,
     contextIdentity: context.identity)
   context.focusArrivalRegistry?.recordArrivalDefault(
     DefaultFocusArrivalSnapshot(

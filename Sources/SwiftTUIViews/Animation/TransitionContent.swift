@@ -87,7 +87,7 @@ public struct TransitionContent<T: Transition>: PrimitiveView, IterativeResolvab
 }
 
 /// Evaluates one transition body as a view body, so it runs under the same
-/// authoring context, observation tracking and body-evaluation funnel as any
+/// state owner scope, observation tracking and body-evaluation funnel as any
 /// composite view.
 struct TransitionBodyHost<T: Transition>: View {
   let transition: T

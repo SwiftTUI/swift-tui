@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 @Suite
-struct ImperativeAuthoringContextDispatchTests {
+struct ImperativeStateOwnerScopeDispatchTests {
   @Test(
     "keyCommand mutates the graph that dispatched it when the same view instance is hosted twice")
   func keyCommandTargetsDispatchingGraph() throws {
@@ -146,7 +146,7 @@ struct ImperativeAuthoringContextDispatchTests {
   // F08 step-4 follow-up re-tests (2026-07-04). Both were documented as
   // dispatch-time imperative-context gaps; F10 slice 4 fixed the suspected
   // mechanism for the first (FocusState.makeLocation fell back to a detached
-  // local box when the authoring context carried the owner by ID only) and
+  // local box when the state owner scope carried the owner by ID only) and
   // 5cdfde32 fixed the async-tail request clobber behind it.
 
   @Test("@FocusState write from a keyCommand action lands and moves focus")
@@ -195,7 +195,7 @@ struct ImperativeAuthoringContextDispatchTests {
   // F16 capture-parity tests (2026-07-06). Each pins that a handler family's
   // dispatch re-establishes the registration-time environment. The gesture and
   // hover captures predate the c32bf74a ResolveContext stamping, and the
-  // preference-change path ran the legacy full-AuthoringContext wrap (no
+  // preference-change path ran the legacy full-StateOwnerScope wrap (no
   // environment restore at all) — red until the shared descriptor-intake
   // capture (F16) routes every family through one stamped capture point.
 
@@ -854,7 +854,7 @@ private struct ToolbarNilConstructionContextFixture: View {
   @State private var value = "idle"
 
   var body: some View {
-    let config = withAuthoringContext(nil) {
+    let config = withStateOwnerScope(nil) {
       ToolbarItemConfig(
         title: "Mutate",
         action: { value = "mutated" }

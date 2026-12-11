@@ -6,7 +6,7 @@ import Testing
 
 // DynamicProperty contract pins: update(in:) runs once per discovered property
 // before the enclosing reuse decision and body evaluation, under the ambient
-// authoring context the body observes. Composed built-ins keep their dependency
+// state owner scope the body observes. Composed built-ins keep their dependency
 // wiring, while an uncertified direct or descendant property denies reuse.
 //
 // Frozen against real SwiftUI (scratch probe, 2026-08-04): SwiftUI calls
@@ -218,7 +218,7 @@ private struct ScopeOwnerRecorder: DynamicProperty {
   let capture: ScopeOwnerCapture
 
   func update(in context: DynamicPropertyContext) -> DynamicPropertyUpdateResult {
-    capture.updateOwner = currentAuthoringContext()?.ownerNodeID
+    capture.updateOwner = currentStateOwnerScope()?.ownerNodeID
     return .unchanged
   }
 
@@ -236,7 +236,7 @@ private struct ScopeOwnerHost: View {
   }
 
   var body: some View {
-    capture.bodyOwner = currentAuthoringContext()?.ownerNodeID
+    capture.bodyOwner = currentStateOwnerScope()?.ownerNodeID
     return Text("owner \(value)")
   }
 }
@@ -257,7 +257,7 @@ private struct ScopeOwnerPrimitive: PrimitiveView, ResolvableView {
 
   func resolveElements(in context: ResolveContext) -> [ResolvedNode] {
     withDynamicPropertyUpdateScope(self, for: context) {
-      capture.bodyOwner = currentAuthoringContext()?.ownerNodeID
+      capture.bodyOwner = currentStateOwnerScope()?.ownerNodeID
       return [
         ResolvedNode(
           identity: context.identity,
@@ -345,12 +345,12 @@ private struct OwnerCapturingDynamicPropertyOutput: View, DynamicProperty {
   let capture: ScopeOwnerCapture
 
   func update(in context: DynamicPropertyContext) -> DynamicPropertyUpdateResult {
-    capture.updateOwner = currentAuthoringContext()?.ownerNodeID
+    capture.updateOwner = currentStateOwnerScope()?.ownerNodeID
     return .unchanged
   }
 
   var body: some View {
-    capture.bodyOwner = currentAuthoringContext()?.ownerNodeID
+    capture.bodyOwner = currentStateOwnerScope()?.ownerNodeID
     return Text("owner-output")
   }
 }
@@ -633,7 +633,7 @@ struct DynamicPropertyUpdatePassTests {
     var body: some View {
       log.append("body:\(tick)")
       capture.write = { [_tick] value in _tick.write(value) }
-      capture.snapshot = currentImperativeAuthoringContextSnapshot()
+      capture.snapshot = currentImperativeStateOwnerScopeSnapshot()
       return Text("tick \(tick)")
     }
   }
@@ -641,7 +641,7 @@ struct DynamicPropertyUpdatePassTests {
   @MainActor
   private final class ComposedTickCapture {
     var write: ((Int) -> Void)?
-    var snapshot: ImperativeAuthoringContextSnapshot?
+    var snapshot: ImperativeStateOwnerScopeSnapshot?
   }
 
   private final class RecordingInvalidator: Invalidating {
@@ -671,7 +671,7 @@ struct DynamicPropertyUpdatePassTests {
     ownerNode.invalidator = spy
 
     let snapshot = try #require(capture.snapshot)
-    withImperativeAuthoringContext(snapshot) {
+    withImperativeStateOwnerScope(snapshot) {
       capture.write?(3)
     }
 
@@ -803,22 +803,22 @@ struct DynamicPropertyUpdatePassTests {
 
     let authoredNode = graph.prepareDynamicPropertyUpdate(identity: authoredIdentity)
     let ambientNode = graph.prepareDynamicPropertyUpdate(identity: ambientIdentity)
-    let authoredScope = AuthoringContext(
+    let authoredScope = StateOwnerScope(
       viewIdentity: authoredIdentity,
       focusedValues: .init(),
       viewNode: authoredNode
     )
-    let ambientScope = AuthoringContext(
+    let ambientScope = StateOwnerScope(
       viewIdentity: ambientIdentity,
       focusedValues: .init(),
       viewNode: ambientNode
     )
     let capture = ScopeOwnerCapture()
-    let erased = scopedAnyView(authoringContext: authoredScope) {
+    let erased = scopedAnyView(stateOwnerScope: authoredScope) {
       ScopeOwnerHost(capture: capture)
     }
 
-    withAuthoringContext(ambientScope) {
+    withStateOwnerScope(ambientScope) {
       _ = Resolver().resolve(erased, in: makeContext(graph, identity: hostIdentity))
     }
 
@@ -833,14 +833,14 @@ struct DynamicPropertyUpdatePassTests {
     let hostIdentity = testIdentity("DynamicPropertyScope", "primitive-host")
     graph.beginFrame()
     let foreignNode = graph.prepareDynamicPropertyUpdate(identity: foreignIdentity)
-    let foreignScope = AuthoringContext(
+    let foreignScope = StateOwnerScope(
       viewIdentity: foreignIdentity,
       focusedValues: .init(),
       viewNode: foreignNode
     )
     let capture = ScopeOwnerCapture()
 
-    withAuthoringContext(foreignScope) {
+    withStateOwnerScope(foreignScope) {
       _ = Resolver().resolve(
         ScopeOwnerPrimitive(capture: capture),
         in: makeContext(graph, identity: hostIdentity)
@@ -860,7 +860,7 @@ struct DynamicPropertyUpdatePassTests {
     let hostIdentity = testIdentity("DynamicPropertyScope", "builder-host")
     graph.beginFrame()
     let foreignNode = graph.prepareDynamicPropertyUpdate(identity: foreignIdentity)
-    let foreignScope = AuthoringContext(
+    let foreignScope = StateOwnerScope(
       viewIdentity: foreignIdentity,
       focusedValues: .init(),
       viewNode: foreignNode
@@ -868,10 +868,10 @@ struct DynamicPropertyUpdatePassTests {
     let capture = ScopeOwnerCapture()
     let builder = ScopedBuilder(
       scoped: ScopeOwnerHost(capture: capture),
-      authoringContext: nil
+      stateOwnerScope: nil
     )
 
-    withAuthoringContext(foreignScope) {
+    withStateOwnerScope(foreignScope) {
       _ = Resolver().resolve(builder, in: makeContext(graph, identity: hostIdentity))
     }
 
@@ -888,7 +888,7 @@ struct DynamicPropertyUpdatePassTests {
     let identity = testIdentity("DynamicPropertyTraversal", "builder-output")
     let builder = ScopedBuilder(
       scoped: DynamicPropertyOutput(log: log),
-      authoringContext: nil
+      stateOwnerScope: nil
     )
 
     graph.beginFrame()
@@ -1028,7 +1028,7 @@ struct DynamicPropertyUpdatePassTests {
       Text("composed")
         .modifier(ComposedPassthroughModifier())
         .padding()
-      ScopedBuilder(scoped: Text("scoped"), authoringContext: nil)
+      ScopedBuilder(scoped: Text("scoped"), stateOwnerScope: nil)
         .padding()
       Text("static sibling")
     }
@@ -1070,7 +1070,7 @@ struct DynamicPropertyUpdatePassTests {
     let hostIdentity = testIdentity("DynamicPropertyScope", "captured-output-host")
     graph.beginFrame()
     let authoredNode = graph.prepareDynamicPropertyUpdate(identity: authoredIdentity)
-    let authoredScope = AuthoringContext(
+    let authoredScope = StateOwnerScope(
       viewIdentity: authoredIdentity,
       focusedValues: .init(),
       viewNode: authoredNode
@@ -1078,7 +1078,7 @@ struct DynamicPropertyUpdatePassTests {
     let capture = ScopeOwnerCapture()
     let builder = ScopedBuilder(
       scoped: OwnerCapturingDynamicPropertyOutput(capture: capture),
-      authoringContext: authoredScope
+      stateOwnerScope: authoredScope
     )
 
     _ = Resolver().resolve(builder, in: makeContext(graph, identity: hostIdentity))
@@ -1094,7 +1094,7 @@ struct DynamicPropertyUpdatePassTests {
     let hostIdentity = testIdentity("DynamicPropertyScope", "nested-nil-builder-host")
     graph.beginFrame()
     let authoredNode = graph.prepareDynamicPropertyUpdate(identity: authoredIdentity)
-    let authoredScope = AuthoringContext(
+    let authoredScope = StateOwnerScope(
       viewIdentity: authoredIdentity,
       focusedValues: .init(),
       viewNode: authoredNode
@@ -1102,9 +1102,9 @@ struct DynamicPropertyUpdatePassTests {
     let capture = ScopeOwnerCapture()
     let inner = ScopedBuilder(
       scoped: OwnerCapturingDynamicPropertyOutput(capture: capture),
-      authoringContext: nil
+      stateOwnerScope: nil
     )
-    let outer = ScopedBuilder(scoped: inner, authoringContext: authoredScope)
+    let outer = ScopedBuilder(scoped: inner, stateOwnerScope: authoredScope)
 
     _ = Resolver().resolve(outer, in: makeContext(graph, identity: hostIdentity))
 
@@ -1125,7 +1125,7 @@ struct DynamicPropertyUpdatePassTests {
       _ = Resolver().resolve(
         ScopedBuilder(
           scoped: StatefulDynamicPropertyOutput(log: log),
-          authoringContext: nil
+          stateOwnerScope: nil
         ),
         in: makeContext(graph, identity: identity)
       )
@@ -1159,7 +1159,7 @@ struct DynamicPropertyUpdatePassTests {
       _ = Resolver().resolve(
         ScopedBuilder(
           scoped: StatefulDynamicPropertyOutput(log: log).id(exactIdentity),
-          authoringContext: nil
+          stateOwnerScope: nil
         ),
         in: makeContext(graph, identity: identity)
       )

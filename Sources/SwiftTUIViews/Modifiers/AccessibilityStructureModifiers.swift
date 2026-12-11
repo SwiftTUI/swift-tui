@@ -63,7 +63,7 @@ private struct AccessibilityRepresentationModifier<Representation: View>:
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context.child(component: .named("visual"))).flatMap { completed in
       let virtualContext = context.child(component: .named("accessibility"))
-      return withAuthoringContext(scope.authoringContext) {
+      return withStateOwnerScope(scope.stateOwnerScope) {
         resolveNodeWork(representation, in: virtualContext)
       }.map { representationNode in
         let replacesElement = self.replacesElement

@@ -12,7 +12,7 @@ extension View {
   ) -> ModifiedContent<Self, TerminationRequestModifier> {
     modifier(
       TerminationRequestModifier(
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -20,14 +20,14 @@ extension View {
 }
 
 public struct TerminationRequestModifier: IterativePrimitiveViewModifier, Sendable {
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   package let action: @MainActor @Sendable (TerminationRequest) -> TerminationDisposition
 
   package init(
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor @Sendable (TerminationRequest) -> TerminationDisposition
   ) {
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
@@ -39,7 +39,7 @@ public struct TerminationRequestModifier: IterativePrimitiveViewModifier, Sendab
       let node = completed
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       intake.registerTerminationHandler(
         identity: node.identity,

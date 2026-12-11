@@ -7,7 +7,7 @@ public struct TabView<SelectionValue: Hashable, Content: View>: PrimitiveView,
 {
   public var selection: Binding<SelectionValue>
   private var content: Content
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     selection: Binding<SelectionValue>,
@@ -15,7 +15,7 @@ public struct TabView<SelectionValue: Hashable, Content: View>: PrimitiveView,
   ) {
     self.selection = selection
     self.content = content()
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(
@@ -346,7 +346,7 @@ extension TabView {
     // An authored Binding(get:set:) may read the enclosing view's State.
     // Resolve that read in its authoring scope while retaining this tab's
     // reader attribution; the tab node does not own the enclosing State.
-    let selectedValue = withAuthoringContext(authoringScope ?? currentAuthoringContext()) {
+    let selectedValue = withStateOwnerScope(authoringScope ?? currentStateOwnerScope()) {
       selection.wrappedValue
     }
     return options.firstIndex { option in

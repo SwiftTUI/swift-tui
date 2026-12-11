@@ -371,7 +371,7 @@ public struct FocusState<Value: Equatable> {
       return capturedLocation
     }
     StateCaptureCensus.record(.focusUnprepared)
-    if let context = currentAuthoringContext(),
+    if let context = currentStateOwnerScope(),
       let owner = stateStorageOwner(for: context)
     {
       // A path-qualified binding made by this evaluation's update pass wins
@@ -621,7 +621,7 @@ extension FocusState: DynamicProperty {
     let path = DynamicPropertyPathScope.current
     guard
       ViewNodeContext.current != nil,
-      let context = currentAuthoringContext(),
+      let context = currentStateOwnerScope(),
       let declaration = declarationStorageOwner(for: context)
     else {
       return .unchanged

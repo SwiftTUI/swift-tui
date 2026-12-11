@@ -9,11 +9,11 @@ public struct BuiltinPromptPresentationModifier<Actions: View, Message: View>:
   var spec: PromptPresentationSpec
   var actions: Actions
   var message: Message
-  var actionsAuthoringContext: AuthoringContext?
-  var messageAuthoringContext: AuthoringContext?
-  var dismissAuthoringContext: AuthoringContext?
+  var actionsStateOwnerScope: StateOwnerScope?
+  var messageStateOwnerScope: StateOwnerScope?
+  var dismissStateOwnerScope: StateOwnerScope?
   var onDismiss: (@MainActor @Sendable () -> Void)? = nil
-  var onDismissAuthoringContext: AuthoringContext? = nil
+  var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
     content: ModifierContentInputs<Base>,
@@ -22,7 +22,7 @@ public struct BuiltinPromptPresentationModifier<Actions: View, Message: View>:
     let dismissInvalidator = context.invalidationProxy?.invalidator
     let onDismiss = presentationDismissObserver(
       onDismiss,
-      authoringContext: onDismissAuthoringContext
+      stateOwnerScope: onDismissStateOwnerScope
     )
     let surface = spec.prepareSurface(context)
     return resolvePresentationModifier(
@@ -33,8 +33,8 @@ public struct BuiltinPromptPresentationModifier<Actions: View, Message: View>:
       let sourceIdentity = background.identity
       let portalEntryID = presentationAttachment(for: background, token: .family(spec.token))
       let dismiss: @MainActor @Sendable () -> Void = {
-        [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
-        withAuthoringContext(dismissAuthoringContext) {
+        [isPresented, dismissStateOwnerScope, dismissInvalidator, triggerIdentity] in
+        withStateOwnerScope(dismissStateOwnerScope) {
           isPresented.wrappedValue = false
         }
         requestPresentationDismissReconcile(
@@ -47,10 +47,10 @@ public struct BuiltinPromptPresentationModifier<Actions: View, Message: View>:
         enablementPolicy: spec.enablementPolicy,
         title: title,
         surface: surface,
-        actionPayloads: withAuthoringContext(actionsAuthoringContext) {
+        actionPayloads: withStateOwnerScope(actionsStateOwnerScope) {
           portalDeclaredBuilderChildren(from: actions)
         },
-        messagePayloads: withAuthoringContext(messageAuthoringContext) {
+        messagePayloads: withStateOwnerScope(messageStateOwnerScope) {
           portalDeclaredBuilderChildren(from: message)
         },
         contentPayloads: [],
@@ -81,10 +81,10 @@ public struct BuiltinSheetPresentationModifier<SheetContent: View>: IterativePri
   var isPresented: Binding<Bool>
   var spec: PromptPresentationSpec
   var sheetContent: SheetContent
-  var sheetContentAuthoringContext: AuthoringContext?
-  var dismissAuthoringContext: AuthoringContext?
+  var sheetContentStateOwnerScope: StateOwnerScope?
+  var dismissStateOwnerScope: StateOwnerScope?
   var onDismiss: (@MainActor @Sendable () -> Void)? = nil
-  var onDismissAuthoringContext: AuthoringContext? = nil
+  var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
     content: ModifierContentInputs<Base>,
@@ -93,7 +93,7 @@ public struct BuiltinSheetPresentationModifier<SheetContent: View>: IterativePri
     let dismissInvalidator = context.invalidationProxy?.invalidator
     let onDismiss = presentationDismissObserver(
       onDismiss,
-      authoringContext: onDismissAuthoringContext
+      stateOwnerScope: onDismissStateOwnerScope
     )
     let surface = spec.prepareSurface(context)
     return resolvePresentationModifier(
@@ -110,11 +110,11 @@ public struct BuiltinSheetPresentationModifier<SheetContent: View>: IterativePri
         surface: surface,
         actionPayloads: [],
         messagePayloads: [],
-        contentPayloads: withAuthoringContext(sheetContentAuthoringContext) {
+        contentPayloads: withStateOwnerScope(sheetContentStateOwnerScope) {
           portalDeclaredBuilderChildren(from: sheetContent)
         },
-        dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
-          withAuthoringContext(dismissAuthoringContext) {
+        dismiss: { [isPresented, dismissStateOwnerScope, dismissInvalidator, triggerIdentity] in
+          withStateOwnerScope(dismissStateOwnerScope) {
             isPresented.wrappedValue = false
           }
           requestPresentationDismissReconcile(
@@ -150,11 +150,11 @@ package struct BuiltinItemPromptPresentationModifier<
   var spec: PromptPresentationSpec
   var actions: @MainActor (Item) -> Actions
   var message: @MainActor (Item) -> Message
-  var actionsAuthoringContext: AuthoringContext?
-  var messageAuthoringContext: AuthoringContext?
-  var dismissAuthoringContext: AuthoringContext?
+  var actionsStateOwnerScope: StateOwnerScope?
+  var messageStateOwnerScope: StateOwnerScope?
+  var dismissStateOwnerScope: StateOwnerScope?
   var onDismiss: (@MainActor @Sendable () -> Void)?
-  var onDismissAuthoringContext: AuthoringContext?
+  var onDismissStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
     content: ModifierContentInputs<Base>,
@@ -164,7 +164,7 @@ package struct BuiltinItemPromptPresentationModifier<
     let dismissInvalidator = context.invalidationProxy?.invalidator
     let onDismiss = presentationDismissObserver(
       onDismiss,
-      authoringContext: onDismissAuthoringContext
+      stateOwnerScope: onDismissStateOwnerScope
     )
     let surface = spec.prepareSurface(context)
     return resolveItemPresentationModifier(
@@ -178,8 +178,8 @@ package struct BuiltinItemPromptPresentationModifier<
         token: .item(spec.token, AnyID(currentItem.id))
       )
       let dismiss: @MainActor @Sendable () -> Void = {
-        [itemBinding, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
-        withAuthoringContext(dismissAuthoringContext) {
+        [itemBinding, dismissStateOwnerScope, dismissInvalidator, triggerIdentity] in
+        withStateOwnerScope(dismissStateOwnerScope) {
           itemBinding.wrappedValue = nil
         }
         requestPresentationDismissReconcile(
@@ -192,10 +192,10 @@ package struct BuiltinItemPromptPresentationModifier<
         enablementPolicy: spec.enablementPolicy,
         title: title,
         surface: surface,
-        actionPayloads: withAuthoringContext(actionsAuthoringContext) {
+        actionPayloads: withStateOwnerScope(actionsStateOwnerScope) {
           portalDeclaredBuilderChildren(from: actions(currentItem))
         },
-        messagePayloads: withAuthoringContext(messageAuthoringContext) {
+        messagePayloads: withStateOwnerScope(messageStateOwnerScope) {
           portalDeclaredBuilderChildren(from: message(currentItem))
         },
         contentPayloads: [],
@@ -224,10 +224,10 @@ package struct BuiltinItemSheetPresentationModifier<
   var item: Binding<Item?>
   var spec: PromptPresentationSpec
   var sheetContent: @MainActor (Item) -> SheetContent
-  var sheetContentAuthoringContext: AuthoringContext?
-  var dismissAuthoringContext: AuthoringContext?
+  var sheetContentStateOwnerScope: StateOwnerScope?
+  var dismissStateOwnerScope: StateOwnerScope?
   var onDismiss: (@MainActor @Sendable () -> Void)?
-  var onDismissAuthoringContext: AuthoringContext?
+  var onDismissStateOwnerScope: StateOwnerScope?
 
   package func makeResolveWork<Base: View>(
     content: ModifierContentInputs<Base>,
@@ -237,7 +237,7 @@ package struct BuiltinItemSheetPresentationModifier<
     let dismissInvalidator = context.invalidationProxy?.invalidator
     let onDismiss = presentationDismissObserver(
       onDismiss,
-      authoringContext: onDismissAuthoringContext
+      stateOwnerScope: onDismissStateOwnerScope
     )
     let surface = spec.prepareSurface(context)
     return resolveItemPresentationModifier(
@@ -257,11 +257,11 @@ package struct BuiltinItemSheetPresentationModifier<
         surface: surface,
         actionPayloads: [],
         messagePayloads: [],
-        contentPayloads: withAuthoringContext(sheetContentAuthoringContext) {
+        contentPayloads: withStateOwnerScope(sheetContentStateOwnerScope) {
           portalDeclaredBuilderChildren(from: sheetContent(currentItem))
         },
-        dismiss: { [itemBinding, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
-          withAuthoringContext(dismissAuthoringContext) {
+        dismiss: { [itemBinding, dismissStateOwnerScope, dismissInvalidator, triggerIdentity] in
+          withStateOwnerScope(dismissStateOwnerScope) {
             itemBinding.wrappedValue = nil
           }
           requestPresentationDismissReconcile(
@@ -286,8 +286,8 @@ package struct BuiltinItemSheetPresentationModifier<
 package struct MenuStylePresentationModifier<MenuContent: View>: IterativePrimitiveViewModifier {
   var isPresented: Binding<Bool>
   var menuContent: MenuContent
-  var menuContentAuthoringContext: AuthoringContext?
-  var dismissAuthoringContext: AuthoringContext?
+  var menuContentStateOwnerScope: StateOwnerScope?
+  var dismissStateOwnerScope: StateOwnerScope?
   var presentation: AnchoredSurfaceStylePresentation
 
   package func makeResolveWork<Base: View>(
@@ -311,11 +311,11 @@ package struct MenuStylePresentationModifier<MenuContent: View>: IterativePrimit
         surface: surface,
         actionPayloads: [],
         messagePayloads: [],
-        contentPayloads: withAuthoringContext(menuContentAuthoringContext) {
+        contentPayloads: withStateOwnerScope(menuContentStateOwnerScope) {
           portalDeclaredBuilderChildren(from: menuContent)
         },
-        dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
-          withAuthoringContext(dismissAuthoringContext) {
+        dismiss: { [isPresented, dismissStateOwnerScope, dismissInvalidator, triggerIdentity] in
+          withStateOwnerScope(dismissStateOwnerScope) {
             isPresented.wrappedValue = false
           }
           requestPresentationDismissReconcile(
@@ -347,25 +347,25 @@ package struct MenuStylePresentationModifier<MenuContent: View>: IterativePrimit
 public struct BuiltinPaletteSheetPresentationModifier: IterativePrimitiveViewModifier {
   package let title: String
   package let isPresented: Binding<Bool>
-  package let sheetContentAuthoringContext: AuthoringContext?
-  package let dismissAuthoringContext: AuthoringContext?
+  package let sheetContentStateOwnerScope: StateOwnerScope?
+  package let dismissStateOwnerScope: StateOwnerScope?
   package let onDismiss: (@MainActor @Sendable () -> Void)?
-  package let onDismissAuthoringContext: AuthoringContext?
+  package let onDismissStateOwnerScope: StateOwnerScope?
 
   package init(
     title: String,
     isPresented: Binding<Bool>,
-    sheetContentAuthoringContext: AuthoringContext?,
-    dismissAuthoringContext: AuthoringContext?,
+    sheetContentStateOwnerScope: StateOwnerScope?,
+    dismissStateOwnerScope: StateOwnerScope?,
     onDismiss: (@MainActor @Sendable () -> Void)?,
-    onDismissAuthoringContext: AuthoringContext?
+    onDismissStateOwnerScope: StateOwnerScope?
   ) {
     self.title = title
     self.isPresented = isPresented
-    self.sheetContentAuthoringContext = sheetContentAuthoringContext
-    self.dismissAuthoringContext = dismissAuthoringContext
+    self.sheetContentStateOwnerScope = sheetContentStateOwnerScope
+    self.dismissStateOwnerScope = dismissStateOwnerScope
     self.onDismiss = onDismiss
-    self.onDismissAuthoringContext = onDismissAuthoringContext
+    self.onDismissStateOwnerScope = onDismissStateOwnerScope
   }
 
   package func makeResolveWork<Base: View>(
@@ -375,7 +375,7 @@ public struct BuiltinPaletteSheetPresentationModifier: IterativePrimitiveViewMod
     let dismissInvalidator = context.invalidationProxy?.invalidator
     let onDismiss = presentationDismissObserver(
       onDismiss,
-      authoringContext: onDismissAuthoringContext
+      stateOwnerScope: onDismissStateOwnerScope
     )
     let spec = palettePromptPresentationSpec()
     // Read while closed too, so a retained declaration observes style changes
@@ -402,8 +402,8 @@ public struct BuiltinPaletteSheetPresentationModifier: IterativePrimitiveViewMod
       let sourceIdentity = background.identity
       let portalEntryID = presentationAttachment(for: background, token: .family(spec.token))
       let dismiss: @MainActor @Sendable () -> Void = {
-        [isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
-        withAuthoringContext(dismissAuthoringContext) {
+        [isPresented, dismissStateOwnerScope, dismissInvalidator, triggerIdentity] in
+        withStateOwnerScope(dismissStateOwnerScope) {
           isPresented.wrappedValue = false
         }
         requestPresentationDismissReconcile(dismissInvalidator, triggerIdentity: triggerIdentity)
@@ -415,14 +415,14 @@ public struct BuiltinPaletteSheetPresentationModifier: IterativePrimitiveViewMod
         surface: surface,
         actionPayloads: [],
         messagePayloads: [],
-        contentPayloads: withAuthoringContext(sheetContentAuthoringContext) {
+        contentPayloads: withStateOwnerScope(sheetContentStateOwnerScope) {
           portalDeclaredBuilderChildren(
             from: PaletteStyleHost(
               style: style, title: title, commands: absorbed,
               terminalSize: terminalSize, prominence: prominence,
               styleEnvironment: styleEnvironment,
-              isPresented: { [isPresented, dismissAuthoringContext] in
-                withAuthoringContext(dismissAuthoringContext) { isPresented.wrappedValue }
+              isPresented: { [isPresented, dismissStateOwnerScope] in
+                withStateOwnerScope(dismissStateOwnerScope) { isPresented.wrappedValue }
               }, dismiss: dismiss)
           )
         },
@@ -464,10 +464,10 @@ extension ActionScope where Self: View {
       BuiltinPaletteSheetPresentationModifier(
         title: String(title),
         isPresented: isPresented,
-        sheetContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        sheetContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }

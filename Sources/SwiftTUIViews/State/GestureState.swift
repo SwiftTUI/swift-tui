@@ -154,7 +154,7 @@ public final class GestureStateBox<Value> {
   fileprivate var rememberedLocationCount: Int { locations.count }
 
   fileprivate func scopedLocation() -> GestureStateLocation<Value>? {
-    guard let context = AuthoringContextStorage.current else {
+    guard let context = StateOwnerScopeStorage.current else {
       return nil
     }
     guard let storageOwner = stateStorageOwner(for: context) else {
@@ -364,7 +364,7 @@ public struct GestureState<Value> {
       return capturedLocation
     }
     StateCaptureCensus.record(.gestureUnprepared)
-    guard let context = AuthoringContextStorage.current else {
+    guard let context = StateOwnerScopeStorage.current else {
       return nil
     }
     guard let storageOwner = stateStorageOwner(for: context) else {
@@ -483,7 +483,7 @@ extension GestureState: DynamicProperty {
     }
     guard
       ViewNodeContext.current != nil,
-      let context = AuthoringContextStorage.current,
+      let context = StateOwnerScopeStorage.current,
       let storageOwner = declarationStorageOwnerHandle(for: context)
     else {
       return .unchanged

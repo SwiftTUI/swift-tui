@@ -22,7 +22,7 @@ struct RendererOwnershipLifetimeTests {
 
     let firstOwner = SwiftTUICore.ViewNode(identity: testIdentity("FirstOwner"))
     let secondOwner = SwiftTUICore.ViewNode(identity: testIdentity("SecondOwner"))
-    let firstScope = AuthoringContext(
+    let firstScope = StateOwnerScope(
       viewIdentity: firstOwner.identity, focusedValues: .init(), viewNode: firstOwner
     )
     var secondScope = firstScope

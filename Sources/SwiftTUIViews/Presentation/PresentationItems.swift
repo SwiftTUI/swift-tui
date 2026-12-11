@@ -317,13 +317,13 @@ package struct ToastPresentationItem: PortalPresentationItem {
 @MainActor
 package func presentationDismissObserver(
   _ onDismiss: (@MainActor @Sendable () -> Void)?,
-  authoringContext: AuthoringContext?
+  stateOwnerScope: StateOwnerScope?
 ) -> (@MainActor @Sendable () -> Void)? {
   guard let onDismiss else {
     return nil
   }
-  return { [authoringContext] in
-    withAuthoringContext(authoringContext) {
+  return { [stateOwnerScope] in
+    withStateOwnerScope(stateOwnerScope) {
       onDismiss()
     }
   }

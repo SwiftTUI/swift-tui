@@ -11,11 +11,11 @@ public struct TextEditor: PrimitiveView, IterativeResolvableView {
   // reference nor report it as unsupported state.
   @State(dormantPolicy: .transient) private var measuredContentWidth =
     TextEditorMeasuredContentWidth()
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(text: Binding<String>) {
     self.text = text
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(
@@ -86,7 +86,7 @@ extension TextEditor {
     let ownerIdentity = context.identity
     let position = $scrollPosition
     let configuration = TextEditorStyleConfiguration(
-      editorContent: .init(authoringContext: authoringScope) {
+      editorContent: .init(stateOwnerScope: authoringScope) {
         ScrollView(.vertical, position: position) {
           VStack(alignment: .leading, spacing: 0) {
             TextInputContent(

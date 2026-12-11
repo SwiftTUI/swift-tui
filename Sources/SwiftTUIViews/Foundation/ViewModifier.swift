@@ -56,7 +56,7 @@ package struct ModifierContentInputs<Base: View> {
     self.authoringScope = authoringScope
   }
 
-  private func applyAuthoringContext<Result>(
+  private func applyStateOwnerScope<Result>(
     _ body: () -> Result
   ) -> Result {
     // An ambient context carrying a per-mount rebase of THIS chain's captured
@@ -66,19 +66,19 @@ package struct ModifierContentInputs<Base: View> {
     // mount's `@State` onto the one captured owner (stress state identity
     // 004). The origin check keeps this narrow — an ambient rebased from a
     // DIFFERENT scope (foreign capture hosting) still yields to the capture.
-    if let captured = authoringScope?.authoringContext {
-      if let ambient = currentAuthoringContext(),
+    if let captured = authoringScope?.stateOwnerScope {
+      if let ambient = currentStateOwnerScope(),
         let origin = ambient.rebasedFromOwnerNodeID,
         origin == captured.ownerNodeID,
         ambient.ownerNodeID != captured.ownerNodeID
       {
         return body()
       }
-      return withAuthoringContext(captured) {
+      return withStateOwnerScope(captured) {
         body()
       }
     }
-    return withAuthoringContext(nil) {
+    return withStateOwnerScope(nil) {
       body()
     }
   }
@@ -88,13 +88,13 @@ package struct ModifierContentInputs<Base: View> {
     graphNode: SwiftTUICore.ViewNode?,
     _ body: () -> Result
   ) -> Result {
-    applyAuthoringContext {
-      let scope = dynamicPropertyAuthoringContext(
+    applyStateOwnerScope {
+      let scope = dynamicPropertyStateOwnerScope(
         for: context,
-        current: currentAuthoringContext(),
+        current: currentStateOwnerScope(),
         viewNode: graphNode
       )
-      return withAuthoringContext(scope, body)
+      return withStateOwnerScope(scope, body)
     }
   }
 
@@ -134,12 +134,12 @@ package struct ModifierContentInputs<Base: View> {
     return context
   }
 
-  private func applyOwnedAuthoringContext<Result>(
+  private func applyOwnedStateOwnerScope<Result>(
     in context: ResolveContext,
     _ body: () -> Result
   ) -> Result {
-    let rebased = authoringScope?.authoringContext.map { scope in
-      AuthoringContext(
+    let rebased = authoringScope?.stateOwnerScope.map { scope in
+      StateOwnerScope(
         viewIdentity: context.identity,
         structuralIdentity: context.structuralPath.identityProjection,
         structuralPath: context.structuralPath,
@@ -153,13 +153,13 @@ package struct ModifierContentInputs<Base: View> {
         rebasedFromOwnerNodeID: scope.ownerNodeID
       )
     }
-    return withAuthoringContext(rebased) {
+    return withStateOwnerScope(rebased) {
       body()
     }
   }
 
   package func resolveElementsWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    applyAuthoringContext {
+    applyStateOwnerScope {
       resolveNodeWork(base, in: contentResolveContext(in: context)).map {
         consumeDeclaredChild(
           $0, resolvedUnder: context.identity,
@@ -183,7 +183,7 @@ package struct ModifierContentInputs<Base: View> {
     guard base is any DeclaredChildrenView else {
       return resolveElementsWork(in: context)
     }
-    return applyAuthoringContext {
+    return applyStateOwnerScope {
       resolveDeclaredChildrenWork(
         base, in: contentResolveContext(in: context), kindName: .group)
     }
@@ -203,22 +203,22 @@ package struct ModifierContentInputs<Base: View> {
   package func withAuthoredClosureScope<Result>(
     _ body: () -> Result
   ) -> Result {
-    guard let scope = authoringScope?.authoringContext else {
+    guard let scope = authoringScope?.stateOwnerScope else {
       return body()
     }
-    return withAuthoringContext(scope) {
+    return withStateOwnerScope(scope) {
       body()
     }
   }
 
   package func resolveWork(in context: ResolveContext) -> ResolveWork<ResolvedNode> {
-    applyAuthoringContext {
+    applyStateOwnerScope {
       resolveNodeWork(base, in: contentResolveContext(in: context))
     }
   }
 
   package func resolveOwnedWork(in context: ResolveContext) -> ResolveWork<ResolvedNode> {
-    applyOwnedAuthoringContext(in: context) {
+    applyOwnedStateOwnerScope(in: context) {
       resolveNodeWork(base, in: contentResolveContext(in: context)).map { completed in
         var resolved = completed
         resolved.structuralPath = context.structuralPath

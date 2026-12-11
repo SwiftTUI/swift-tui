@@ -112,7 +112,7 @@ extension ViewModifier {
               result[slot] = name.joined(separator: ".")
             } else if let declaration = field as? any HotReloadSlotDeclaring,
               let (slot, _) = declaration.hotReloadDeclaration(path: path),
-              let owner = currentAuthoringContext()?.stateOwnerHandle
+              let owner = currentStateOwnerScope()?.stateOwnerHandle
             {
               result[.init(owner: owner.ownerLifetime, slot: slot)] = name.joined(separator: ".")
             } else {

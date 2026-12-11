@@ -97,7 +97,7 @@ public struct ScrollViewReader<Content: View>: PrimitiveView, IterativeResolvabl
     // Build only after this reader is actually resolved and its proxy is
     // configured. A parent may construct a candidate that the graph reuses
     // without resolving; that must not publish a fresh, unbound proxy.
-    return withAuthoringContext(contentAuthoringScope.authoringContext) {
+    return withStateOwnerScope(contentAuthoringScope.stateOwnerScope) {
       let view = context.trackingObservableAccess { content(ScrollViewProxy(bridge: bridge)) }
       return view.resolveElementsWork(in: contentContext)
     }

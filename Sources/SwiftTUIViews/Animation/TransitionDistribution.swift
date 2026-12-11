@@ -186,12 +186,12 @@ extension PerElementViewModifier {
 
   @MainActor
   func resolveElement<V: View>(
-    _ view: V, in context: ResolveContext, authoringContextOverride: AuthoringContext?,
+    _ view: V, in context: ResolveContext, stateOwnerScopeOverride: StateOwnerScope?,
     rebuilding: ViewEvaluationProducer<V>?
   ) -> ResolveWork<ResolvedNode> {
     resolveNodeWork(
       view.modifier(self), in: context,
-      authoringContextOverride: authoringContextOverride,
+      stateOwnerScopeOverride: stateOwnerScopeOverride,
       rebuilding: rebuilding.map { producer in
         ViewEvaluationProducer(
           entityIdentity: producer.entityIdentity, structuralPath: producer.structuralPath,

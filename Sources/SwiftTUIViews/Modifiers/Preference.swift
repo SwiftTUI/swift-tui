@@ -61,7 +61,7 @@ extension View {
   ) -> some View where Key.Value: Equatable {
     modifier(
       PreferenceChangeModifier<Key>(
-        callbackScope: currentImperativeAuthoringContextSnapshot(),
+        callbackScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -198,7 +198,7 @@ public struct PreferenceChangeModifier<Key: PreferenceKey>: IterativePrimitiveVi
 where
   Key.Value: Equatable
 {
-  let callbackScope: ImperativeAuthoringContextSnapshot?
+  let callbackScope: ImperativeStateOwnerScopeSnapshot?
   let action: @MainActor (Key.Value) -> Void
 
   package func makeResolveWork<Base: View>(
@@ -227,7 +227,7 @@ public struct PreferenceOverlayValueModifier<Key: PreferenceKey, Overlay: View>:
 {
   var alignment: Alignment
   private let transform: (Key.Value) -> Overlay
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   init(
     alignment: Alignment,
@@ -235,7 +235,7 @@ public struct PreferenceOverlayValueModifier<Key: PreferenceKey, Overlay: View>:
   ) {
     self.alignment = alignment
     self.transform = transform
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork<Base: View>(
@@ -244,7 +244,7 @@ public struct PreferenceOverlayValueModifier<Key: PreferenceKey, Overlay: View>:
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context.child(component: .named("base"))).flatMap { completed in
       let baseNode = completed
-      let overlayView = withAuthoringContext(authoringScope) {
+      let overlayView = withStateOwnerScope(authoringScope) {
         context.trackingObservableAccess {
           transform(baseNode.preferenceValues[Key.self])
         }
@@ -262,7 +262,7 @@ public struct PreferenceOverlayValueModifier<Key: PreferenceKey, Overlay: View>:
       // an unwrapped resolve would hand their dynamic-property reads to the
       // evaluating node's owner instead of the authoring body's (the
       // stale-`@State`-binding family).
-      return withAuthoringContext(authoringScope) {
+      return withStateOwnerScope(authoringScope) {
         overlayView.resolveWork(in: overlayContext)
       }.map { overlayNode in
         return [
@@ -286,7 +286,7 @@ public struct PreferenceBackgroundValueModifier<Key: PreferenceKey, Background: 
 {
   var alignment: Alignment
   private let transform: (Key.Value) -> Background
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   init(
     alignment: Alignment,
@@ -294,7 +294,7 @@ public struct PreferenceBackgroundValueModifier<Key: PreferenceKey, Background: 
   ) {
     self.alignment = alignment
     self.transform = transform
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork<Base: View>(
@@ -303,7 +303,7 @@ public struct PreferenceBackgroundValueModifier<Key: PreferenceKey, Background: 
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context.child(component: .named("base"))).flatMap { completed in
       let baseNode = completed
-      let backgroundView = withAuthoringContext(authoringScope) {
+      let backgroundView = withStateOwnerScope(authoringScope) {
         context.trackingObservableAccess {
           transform(baseNode.preferenceValues[Key.self])
         }
@@ -314,7 +314,7 @@ public struct PreferenceBackgroundValueModifier<Key: PreferenceKey, Background: 
       // closures bind their dynamic properties to the authoring body's owner.
       var backgroundContext = context.child(component: .named("background"))
       backgroundContext.withinChurnedSubtree = true
-      return withAuthoringContext(authoringScope) {
+      return withStateOwnerScope(authoringScope) {
         backgroundView.resolveWork(in: backgroundContext)
       }.map { backgroundNode in
         return [

@@ -29,11 +29,11 @@ public struct _EndedGesture<Child: Gesture>: Gesture {
     context: GestureRecognizerBuildContext
   ) -> AnyGestureRecognizer {
     let inner = child._makeRecognizer(context: context)
-    let authoringContext = currentImperativeAuthoringContextSnapshot()
+    let stateOwnerScope = currentImperativeStateOwnerScopeSnapshot()
     return AnyGestureRecognizer(
       OnEndedDecorator<Child.Value>(
         inner: inner,
-        authoringContext: authoringContext,
+        stateOwnerScope: stateOwnerScope,
         action: action
       )
     )
@@ -73,11 +73,11 @@ public struct _ChangedGesture<Child: Gesture>: Gesture where Child.Value: Equata
     context: GestureRecognizerBuildContext
   ) -> AnyGestureRecognizer {
     let inner = child._makeRecognizer(context: context)
-    let authoringContext = currentImperativeAuthoringContextSnapshot()
+    let stateOwnerScope = currentImperativeStateOwnerScopeSnapshot()
     return AnyGestureRecognizer(
       OnChangedDecorator<Child.Value>(
         inner: inner,
-        authoringContext: authoringContext,
+        stateOwnerScope: stateOwnerScope,
         action: action
       )
     )
@@ -117,11 +117,11 @@ public struct _MapGesture<Child: Gesture, NewValue>: Gesture {
     context: GestureRecognizerBuildContext
   ) -> AnyGestureRecognizer {
     let inner = child._makeRecognizer(context: context)
-    let authoringContext = currentImperativeAuthoringContextSnapshot()
+    let stateOwnerScope = currentImperativeStateOwnerScopeSnapshot()
     return AnyGestureRecognizer(
       MapDecorator<Child.Value, NewValue>(
         inner: inner,
-        authoringContext: authoringContext,
+        stateOwnerScope: stateOwnerScope,
         transform: transform
       )
     )
@@ -170,7 +170,7 @@ public struct GestureStateGesture<Child: Gesture, State>: Gesture {
     context: GestureRecognizerBuildContext
   ) -> AnyGestureRecognizer {
     let inner = child._makeRecognizer(context: context)
-    let authoringContext = currentImperativeAuthoringContextSnapshot()
+    let stateOwnerScope = currentImperativeStateOwnerScopeSnapshot()
 
     // Register this @GestureState with the runtime so the registry can
     // reset on subtree teardown.
@@ -183,7 +183,7 @@ public struct GestureStateGesture<Child: Gesture, State>: Gesture {
       UpdatingDecorator<Child.Value, State>(
         inner: inner,
         binding: state,
-        authoringContext: authoringContext,
+        stateOwnerScope: stateOwnerScope,
         updater: updater
       )
     )

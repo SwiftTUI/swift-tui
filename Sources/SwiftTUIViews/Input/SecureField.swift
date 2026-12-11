@@ -8,7 +8,7 @@ public struct SecureField<Label: View>: PrimitiveView, IterativeResolvableView {
   private var label: Label
   private var showsLabel: Bool
   private var titleAccessibilityLabel: String?
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init<S: StringProtocol>(
     _ title: S,
@@ -23,7 +23,7 @@ public struct SecureField<Label: View>: PrimitiveView, IterativeResolvableView {
     titleAccessibilityLabel = titleText
     label = EmptyView()
     showsLabel = false
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   public init(
@@ -35,7 +35,7 @@ public struct SecureField<Label: View>: PrimitiveView, IterativeResolvableView {
     self.prompt = prompt
     self.label = label()
     showsLabel = true
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(
@@ -100,7 +100,7 @@ extension SecureField {
       ),
       isShowingPrompt: presentation.isShowingPrompt,
       label: .init(
-        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },
       showsLabel: showsLabel,
       chrome: chrome,

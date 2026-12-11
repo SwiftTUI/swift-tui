@@ -3,7 +3,7 @@ import SwiftTUICore
 /// Live focused-values lookup for imperative callbacks, keyed by graph scope
 /// (the ``LiveViewGraphRegistry`` pattern).
 ///
-/// An ``ImperativeAuthoringContextSnapshot`` captures registration-time
+/// An ``ImperativeStateOwnerScopeSnapshot`` captures registration-time
 /// focused values, but the callback fires later — after focus moved or the
 /// focused subtree republished. The portal force-queue narrowing removed the
 /// every-invalidation-frame root re-resolve that used to refresh such

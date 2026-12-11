@@ -22,13 +22,13 @@ package struct ForEachIteration<Element> {
   package let offset: Int
   package let entityIdentity: EntityIdentity
   package let context: ResolveContext
-  package let authoringContext: AuthoringContext?
+  package let stateOwnerScope: StateOwnerScope?
 
   package func makeView<Content: View>(
     _ content: @MainActor (Element) -> Content,
     in currentContext: ResolveContext? = nil
   ) -> Content {
-    withAuthoringContext(authoringContext) {
+    withStateOwnerScope(stateOwnerScope) {
       (currentContext ?? context).trackingObservableAccess {
         content(element)
       }
@@ -55,12 +55,12 @@ package struct ForEachIteration<Element> {
       identity: entityIdentity,
       structuralPath: context.structuralPath
     )
-    let work = withAuthoringContext(authoringContext) {
+    let work = withStateOwnerScope(stateOwnerScope) {
       withResolveEntityRoute(route) {
         resolveNodeWork(
           view,
           in: context,
-          authoringContextOverride: nil,
+          stateOwnerScopeOverride: nil,
           rebuilding: ViewEvaluationProducer(
             entityIdentity: entityIdentity,
             structuralPath: context.structuralPath,
@@ -143,7 +143,7 @@ package func makeForEachIterations<Data, ID>(
   data: Data,
   id: KeyPath<Data.Element, ID>,
   in context: ResolveContext,
-  authoringScope: AuthoringContext?,
+  authoringScope: StateOwnerScope?,
   ids precomputedIDs: [ID]? = nil,
   entityIdentities suppliedEntityIdentities: [EntityIdentity]? = nil,
   elementIdentities suppliedElementIdentities: [Identity]? = nil,
@@ -198,7 +198,7 @@ package func makeForEachIteration<Element, ID>(
   entityIdentity suppliedEntityIdentity: EntityIdentity? = nil,
   elementIdentity suppliedElementIdentity: Identity? = nil,
   in context: ResolveContext,
-  authoringScope: AuthoringContext?,
+  authoringScope: StateOwnerScope?,
   suppressStructuralLifecycle: Bool = false
 ) -> ForEachIteration<Element>
 where ID: Hashable & Sendable {
@@ -236,7 +236,7 @@ where ID: Hashable & Sendable {
     offset: offset,
     entityIdentity: entityIdentity,
     context: elementContext,
-    authoringContext: forEachIterationAuthoringContext(
+    stateOwnerScope: forEachIterationStateOwnerScope(
       authoringScope,
       elementContext: elementContext
     )
@@ -250,12 +250,12 @@ package func forEachEntityScope(
 }
 
 @MainActor
-private func forEachIterationAuthoringContext(
-  _ scope: AuthoringContext?,
+private func forEachIterationStateOwnerScope(
+  _ scope: StateOwnerScope?,
   elementContext: ResolveContext
-) -> AuthoringContext? {
+) -> StateOwnerScope? {
   scope.map { scope in
-    AuthoringContext(
+    StateOwnerScope(
       viewIdentity: scope.viewIdentity,
       structuralIdentity: elementContext.identity,
       structuralPath: elementContext.structuralPath,

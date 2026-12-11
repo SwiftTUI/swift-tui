@@ -136,7 +136,7 @@ func resolveStyleBody<Body: View>(
     resolveNodeWork(
       body,
       in: context,
-      authoringContextOverride: currentAuthoringContext()
+      stateOwnerScopeOverride: currentStateOwnerScope()
     )
   }
 }

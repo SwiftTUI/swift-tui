@@ -250,7 +250,7 @@ struct DependencyModelTests {
 
     let expectedEnvironmentRead = ObjectIdentifier(DependencyObservableModelKey.self)
     let expectedObservableReads = Set([ObjectIdentifier(model)])
-    // `@Environment` currently also carries authoring-context environment reads.
+    // `@Environment` currently also carries state-owner-scope environment reads.
     // The parity invariant here is that the authored environment key and the
     // observable object token remain separate axes.
     #expect(nameDependencies.environmentReads.contains(expectedEnvironmentRead))

@@ -276,7 +276,7 @@ struct DynamicPropertyWorkingCopyTests {
     let graph = ViewGraph()
     graph.beginFrame()
     _ = Resolver().resolve(
-      ScopedBuilder(scoped: TickingBodyHost(log: log), authoringContext: nil),
+      ScopedBuilder(scoped: TickingBodyHost(log: log), stateOwnerScope: nil),
       in: makeContext(graph, identity: testIdentity("WorkingCopyScopedBuilder"))
     )
     #expect(log.events == ["body:1"])
