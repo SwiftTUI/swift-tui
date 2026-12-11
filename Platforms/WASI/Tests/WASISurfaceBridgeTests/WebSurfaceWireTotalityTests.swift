@@ -30,7 +30,7 @@ struct WebSurfaceWireTotalityTests {
       cases.append([
         "name": name, "record": record, "expected": expected, "geometryRevision": revision,
       ])
-      frame.sequence += 1
+      frame.sequence = frame.sequence.next
       frame.rasterDamage = PresentationDamage()
     }
     append("acknowledgement", revision: 0)
@@ -474,7 +474,7 @@ struct WebSurfaceWireTotalityTests {
   /// hidden accessibility node, an `.edit` focus region, and a preferred
   /// layout size.
   private static func fullyPopulatedFrame(
-    sequence: UInt64 = 99,
+    sequence: SemanticFrameSequence = 99,
     damage: PresentationDamage? = PresentationDamage(
       textRows: [PresentationDamage.TextRow(row: 1, columnRanges: [0..<2])]
     )

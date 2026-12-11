@@ -135,7 +135,7 @@
         )
         _ = try host.rasterHost.present(
           SemanticFrame(
-            sequence: UInt64(sequence),
+            sequence: .init(rawValue: UInt64(sequence)),
             raster: try rasterSurface(width: width, height: height, rows: rows, context: context),
             semantics: SemanticSnapshot(),
             focusedIdentity: nil,

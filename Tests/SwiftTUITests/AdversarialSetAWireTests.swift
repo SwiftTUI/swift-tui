@@ -449,7 +449,7 @@ struct AdversarialSetAWireTests {
   ) throws -> [String: Any] {
     try object(
       WebSurfaceFrameEncoder.encode(
-        raster, sequence: state.recordsEncoded + 1,
+        raster, sequence: .init(rawValue: state.recordsEncoded + 1),
         semanticSnapshot: semantics ?? .init(accessibilityNodes: nodes),
         focusedIdentity: focusedIdentity, damage: damage, state: &state))
   }

@@ -3278,6 +3278,13 @@ SwiftTUIRuntime.SemanticFrame.raster
 SwiftTUIRuntime.SemanticFrame.rasterDamage
 SwiftTUIRuntime.SemanticFrame.semantics
 SwiftTUIRuntime.SemanticFrame.sequence
+SwiftTUIRuntime.SemanticFrameSequence
+SwiftTUIRuntime.SemanticFrameSequence.<(_:_:)
+SwiftTUIRuntime.SemanticFrameSequence.description
+SwiftTUIRuntime.SemanticFrameSequence.init(integerLiteral:)
+SwiftTUIRuntime.SemanticFrameSequence.init(rawValue:)
+SwiftTUIRuntime.SemanticFrameSequence.next
+SwiftTUIRuntime.SemanticFrameSequence.rawValue
 SwiftTUIRuntime.SignalReading
 SwiftTUIRuntime.SignalReading.events()
 SwiftTUIRuntime.SignalReading.runtimeSignals()

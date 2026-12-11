@@ -98,7 +98,7 @@ struct TerminalReaderTests {
       rect: .init(origin: .zero, size: .init(width: 20, height: 1)), role: role, label: name)
   }
   private func frame(
-    _ sequence: UInt64, _ nodes: [AccessibilityNode],
+    _ sequence: SemanticFrameSequence, _ nodes: [AccessibilityNode],
     announcements: [AccessibilityAnnouncement] = []
   ) -> SemanticFrame {
     .init(
@@ -161,7 +161,7 @@ struct TerminalReaderTests {
       progress.control = .init(actions: [], value: .number(Double(index)), minimum: 0, maximum: 3)
       _ = model.update(
         frame(
-          UInt64(index + 1), [progress],
+          .init(rawValue: UInt64(index + 1)), [progress],
           announcements: [
             .init(message: "Saved 😀"), .init(message: "Check error", politeness: .assertive),
           ]))

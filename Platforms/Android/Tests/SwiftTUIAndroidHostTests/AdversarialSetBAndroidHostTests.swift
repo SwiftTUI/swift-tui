@@ -143,7 +143,7 @@
           rect: .init(origin: .zero, size: .init(width: 1, height: 1)), role: .group, label: label)
         _ = try host.rasterHost.present(
           SemanticFrame(
-            sequence: UInt64(index + 1),
+            sequence: .init(rawValue: UInt64(index + 1)),
             raster: RasterSurface(size: .init(width: 1, height: 1), cells: setBCells(["A"])),
             semantics: SemanticSnapshot(accessibilityNodes: [node]), focusedIdentity: nil,
             rasterDamage: setBRowDamage(0, [0..<1])))
@@ -166,7 +166,7 @@
       for sequence in 1...3 {
         _ = try host.rasterHost.present(
           SemanticFrame(
-            sequence: UInt64(sequence),
+            sequence: .init(rawValue: UInt64(sequence)),
             raster: RasterSurface(size: .init(width: 1, height: 1), cells: setBCells(["A"])),
             semantics: SemanticSnapshot(accessibilityNodes: [node]), focusedIdentity: nil))
         let required = setBSizeQuery(handle)
@@ -394,7 +394,7 @@
   @MainActor
   private func setBPresent(
     _ host: AndroidHostSceneHost,
-    sequence: UInt64,
+    sequence: SemanticFrameSequence,
     cells: [[RasterCell]],
     damage: PresentationDamage? = nil
   ) async throws {

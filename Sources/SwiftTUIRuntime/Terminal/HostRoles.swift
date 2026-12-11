@@ -234,6 +234,41 @@ public struct HostFrameOptions: OptionSet, Sendable {
   ]
 }
 
+/// The number of one ``SemanticFrame`` in the order in which its producer gave
+/// the frames to the host.
+///
+/// A number only means something next to another number of the same producer.
+/// It is not a render generation, and it is not the generation of a record on
+/// a host wire. A type of its own keeps the counters apart.
+public struct SemanticFrameSequence: Comparable, Hashable, Sendable {
+  public var rawValue: UInt64
+
+  public init(rawValue: UInt64) {
+    self.rawValue = rawValue
+  }
+
+  /// The number of the next frame. Wraps at the top of the range.
+  public var next: Self {
+    Self(rawValue: rawValue &+ 1)
+  }
+
+  public static func < (lhs: Self, rhs: Self) -> Bool {
+    lhs.rawValue < rhs.rawValue
+  }
+}
+
+extension SemanticFrameSequence: ExpressibleByIntegerLiteral {
+  public init(integerLiteral value: UInt64) {
+    rawValue = value
+  }
+}
+
+extension SemanticFrameSequence: CustomStringConvertible {
+  public var description: String {
+    String(rawValue)
+  }
+}
+
 /// A committed raster frame plus the semantic data needed by non-terminal hosts.
 ///
 /// ``sequence`` is monotonically increasing for each runtime producer. Hosts
@@ -248,7 +283,7 @@ public struct HostFrameOptions: OptionSet, Sendable {
 /// ideal size when negotiating with an outer layout system.
 public struct SemanticFrame: Equatable, Sendable {
   package var hostGeometryStamp: HostGeometryStamp?
-  public var sequence: UInt64
+  public var sequence: SemanticFrameSequence
   public var raster: RasterSurface
   public var semantics: SemanticSnapshot
   public var focusedIdentity: Identity?
@@ -256,7 +291,7 @@ public struct SemanticFrame: Equatable, Sendable {
   public var preferredLayoutSize: CellSize?
 
   public init(
-    sequence: UInt64,
+    sequence: SemanticFrameSequence,
     raster: RasterSurface,
     semantics: SemanticSnapshot,
     focusedIdentity: Identity?,

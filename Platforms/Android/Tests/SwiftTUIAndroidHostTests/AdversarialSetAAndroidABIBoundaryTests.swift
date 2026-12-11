@@ -273,7 +273,8 @@
     }
 
     private func present(
-      _ host: AndroidHostSceneHost, sequence: UInt64, lines: [String], damageRow: Int? = nil
+      _ host: AndroidHostSceneHost, sequence: SemanticFrameSequence, lines: [String],
+      damageRow: Int? = nil
     ) throws {
       _ = try host.rasterHost.present(
         SemanticFrame(

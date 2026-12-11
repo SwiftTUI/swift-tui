@@ -261,7 +261,7 @@
     )
 
     func present(
-      _ sequence: UInt64,
+      _ sequence: SemanticFrameSequence,
       lines: [String],
       damageRow: Int?
     ) throws {
@@ -332,7 +332,7 @@
     )
 
     func present(
-      _ sequence: UInt64,
+      _ sequence: SemanticFrameSequence,
       character: Character,
       damage: PresentationDamage?
     ) throws {
@@ -371,7 +371,7 @@
     )
     for offset in 0..<unpolledCommitCount {
       try present(
-        UInt64(offset + 2),
+        SemanticFrameSequence(rawValue: UInt64(offset + 2)),
         character: offset.isMultiple(of: 2) ? "B" : "C",
         damage: oneCellDamage
       )

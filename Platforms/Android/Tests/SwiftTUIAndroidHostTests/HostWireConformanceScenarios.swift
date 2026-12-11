@@ -942,7 +942,7 @@
 
     private static func encode(
       surface: RasterSurface,
-      sequence: UInt64,
+      sequence: SemanticFrameSequence,
       damage: PresentationDamage?,
       state: inout HostWireEncodingState,
       terminalStyle: TerminalRenderStyle? = nil

@@ -354,7 +354,7 @@ extension FrameworkStressSceneHostTests {
   func sceneHost009MixedSurfaceSubmissionsPreserveGeneratedSequenceMonotonicity() throws {
     // Hypothesis: an explicit semantic-frame submission can advance frame
     // history without advancing the sequence used by later raster submissions.
-    var observedSequences: [UInt64] = []
+    var observedSequences: [SemanticFrameSequence] = []
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
@@ -366,7 +366,7 @@ extension FrameworkStressSceneHostTests {
     #expect(observedSequences == [0])
 
     for generation in 0..<16 {
-      let explicitSequence = UInt64(100 + generation * 3)
+      let explicitSequence = SemanticFrameSequence(rawValue: UInt64(100 + generation * 3))
       _ = try surface.present(
         SemanticFrame(
           sequence: explicitSequence,
@@ -377,7 +377,7 @@ extension FrameworkStressSceneHostTests {
       )
       _ = try surface.present(sceneHostRaster(marker: "generated \(generation)"))
 
-      #expect(observedSequences.suffix(2) == [explicitSequence, explicitSequence + 1])
+      #expect(observedSequences.suffix(2) == [explicitSequence, explicitSequence.next])
     }
   }
 }
@@ -405,7 +405,7 @@ extension FrameworkStressSceneHostTests {
     for sequence in 0..<64 {
       _ = try surface.present(
         SemanticFrame(
-          sequence: UInt64(sequence),
+          sequence: .init(rawValue: UInt64(sequence)),
           raster: sceneHostRaster(marker: "frame \(sequence)"),
           semantics: .init(),
           focusedIdentity: nil
@@ -414,7 +414,7 @@ extension FrameworkStressSceneHostTests {
     }
 
     await recorder.updates.wait { recorder.frames.count == 64 }
-    #expect(recorder.frames.map(\.sequence) == (0..<64).map(UInt64.init))
+    #expect(recorder.frames.map(\.sequence.rawValue) == (0..<64).map(UInt64.init))
   }
 }
 
@@ -449,7 +449,7 @@ extension FrameworkStressSceneHostTests {
     for sequence in 0..<300 {
       _ = try surface.present(
         SemanticFrame(
-          sequence: UInt64(sequence),
+          sequence: .init(rawValue: UInt64(sequence)),
           raster: sceneHostRaster(marker: "frame \(sequence)"),
           semantics: .init(),
           focusedIdentity: nil
@@ -461,7 +461,7 @@ extension FrameworkStressSceneHostTests {
     #expect(frames.count == 256)
     #expect(frames.first?.sequence == 44)
     #expect(frames.last?.sequence == 299)
-    #expect(frames.map(\.sequence) == (44..<300).map(UInt64.init))
+    #expect(frames.map(\.sequence.rawValue) == (44..<300).map(UInt64.init))
   }
 }
 
@@ -483,7 +483,7 @@ extension FrameworkStressSceneHostTests {
     for sequence in 0..<300 {
       _ = try surface.present(
         SemanticFrame(
-          sequence: UInt64(sequence),
+          sequence: .init(rawValue: UInt64(sequence)),
           raster: sceneHostRaster(marker: "frame \(sequence)"),
           semantics: .init(),
           focusedIdentity: nil
@@ -492,13 +492,13 @@ extension FrameworkStressSceneHostTests {
     }
 
     let retained = await surface.waitForFrames { $0.count == 256 }
-    let targets: [UInt64] = [44, 45, 63, 127, 191, 255, 298, 299]
+    let targets: [SemanticFrameSequence] = [44, 45, 63, 127, 191, 255, 298, 299]
     #expect(targets.allSatisfy { target in retained.contains { $0.sequence == target } })
 
     let observers = targets.map { target in
       Task { await surface.waitForFrame { $0.sequence == target } }
     }
-    var resumed: [UInt64] = []
+    var resumed: [SemanticFrameSequence] = []
     for observer in observers {
       resumed.append(await observer.value.sequence)
     }
@@ -520,8 +520,8 @@ extension FrameworkStressSceneHostTests {
       frameHistoryLimit: 256,
       onFrame: { _ in }
     )
-    var firstSequences: [UInt64] = []
-    var retainedSequences: [UInt64] = []
+    var firstSequences: [SemanticFrameSequence] = []
+    var retainedSequences: [SemanticFrameSequence] = []
 
     for _ in 0..<8 {
       let baselineCount = retainedSequences.count
@@ -1049,7 +1049,7 @@ extension FrameworkStressSceneHostTests {
         ? .init(textRows: [.init(row: generation % 4, columnRanges: [0..<(1 + generation % 6)])])
         : nil
       let frame = SemanticFrame(
-        sequence: UInt64(generation),
+        sequence: .init(rawValue: UInt64(generation)),
         raster: sceneHostRaster(marker: "projection \(generation)"),
         semantics: .init(
           accessibilityAnnouncements: [
@@ -1062,12 +1062,12 @@ extension FrameworkStressSceneHostTests {
       )
       let projection = frame.hostProjection
 
-      #expect(projection.sequence == UInt64(generation))
+      #expect(projection.sequence.rawValue == UInt64(generation))
       #expect(projection.raster == frame.raster)
       #expect(projection.preferredLayoutSize == preferred)
       #expect(projection.rasterDamage == damage)
       if let previousProjection {
-        #expect(previousProjection.sequence == UInt64(generation - 1))
+        #expect(previousProjection.sequence.rawValue == UInt64(generation - 1))
         #expect(
           previousProjection.preferredLayoutSize
             == ((generation - 1).isMultiple(of: 2)

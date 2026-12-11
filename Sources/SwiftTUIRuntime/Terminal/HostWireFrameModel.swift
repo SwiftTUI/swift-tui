@@ -75,7 +75,7 @@ package struct HostWireFrameModel {
 
   package let geometryRevision: HostGeometryRevision?
   package let viewportRevision: UInt64?
-  package let sequence: UInt64?
+  package let sequence: SemanticFrameSequence?
   package let gridSize: CellSize
   package let preferredLayoutSize: CellSize?
   package let focusedIdentity: Identity?
@@ -238,7 +238,7 @@ package struct HostWireFrameModel {
 
   package init(
     surface: RasterSurface,
-    sequence: UInt64?,
+    sequence: SemanticFrameSequence?,
     semanticSnapshot: SemanticSnapshot?,
     focusedIdentity: Identity?,
     damage: PresentationDamage?,

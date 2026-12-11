@@ -679,7 +679,7 @@ private final class SurfaceRecorder {
 private final class SemanticFrameRecorder {
   private(set) var frames:
     [(
-      sequence: UInt64,
+      sequence: SemanticFrameSequence,
       surface: RasterSurface,
       snapshot: SemanticSnapshot,
       focused: Identity?,

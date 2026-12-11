@@ -142,7 +142,7 @@ package enum WebSurfaceFrameEncoder {
 
   package static func encode(
     _ surface: RasterSurface,
-    sequence: UInt64?,
+    sequence: SemanticFrameSequence?,
     semanticSnapshot: SemanticSnapshot?,
     focusedIdentity: Identity?,
     damage: PresentationDamage?,
@@ -320,7 +320,7 @@ package enum WebSurfaceFrameEncoder {
       json += ",\"viewportRevision\":\(revision)"
     }
     if let sequence = model.sequence {
-      json += ",\"sequence\":\(sequence)"
+      json += ",\"sequence\":\(sequence.rawValue)"
     }
     json += ",\"width\":\(max(0, model.gridSize.width))"
     json += ",\"height\":\(max(0, model.gridSize.height))"
@@ -416,7 +416,7 @@ package enum WebSurfaceFrameEncoder {
       json += ",\"viewportRevision\":\(revision)"
     }
     if let sequence = model.sequence {
-      json += ",\"sequence\":\(sequence)"
+      json += ",\"sequence\":\(sequence.rawValue)"
     }
     json += ",\"width\":\(max(0, model.gridSize.width))"
     json += ",\"height\":\(max(0, model.gridSize.height))"

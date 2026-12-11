@@ -474,7 +474,7 @@ private func setBHostedSurface(_ recorder: SetBHostedRecorder? = nil) -> NativeR
 }
 
 private enum SetBFrames {
-  static func frame(sequence: UInt64, text: String) -> SemanticFrame {
+  static func frame(sequence: SemanticFrameSequence, text: String) -> SemanticFrame {
     SemanticFrame(
       sequence: sequence,
       raster: RasterSurface(size: .init(width: text.count, height: 1), lines: [text]),
@@ -519,7 +519,7 @@ private final class SetBCompanionSurface: SemanticFrameHost {
   let capabilityProfile = TerminalCapabilityProfile.trueColor
   let appearance = TerminalAppearance.fallback
   let fails: Bool
-  private(set) var presented: [UInt64] = []
+  private(set) var presented: [SemanticFrameSequence] = []
 
   init(fails: Bool) {
     self.fails = fails

@@ -585,7 +585,7 @@
       for frameIndex in 0..<300 {
         let output = WebSurfaceFrameEncoder.encode(
           Self.animatedStyleSurface(frameIndex: frameIndex, size: size),
-          sequence: UInt64(frameIndex + 1),
+          sequence: .init(rawValue: UInt64(frameIndex + 1)),
           semanticSnapshot: nil,
           focusedIdentity: nil,
           damage: damage,
@@ -630,7 +630,7 @@
             styledCellCount: styledCellCount,
             size: size
           ),
-          sequence: UInt64(frameIndex + 1),
+          sequence: .init(rawValue: UInt64(frameIndex + 1)),
           semanticSnapshot: nil,
           focusedIdentity: nil,
           damage: damage,

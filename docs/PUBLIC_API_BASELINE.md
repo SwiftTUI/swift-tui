@@ -19,7 +19,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | Module | Top-level | All public |
 |---|---:|---:|
 | `SwiftTUI` | 1 | 3 |
-| `SwiftTUIRuntime` | 59 | 530 |
+| `SwiftTUIRuntime` | 60 | 537 |
 | `SwiftTUIProfiling` | 9 | 52 |
 | `SwiftTUIViews` | 431 | 2662 |
 | `SwiftTUIAnimatedImage` | 5 | 36 |
@@ -47,7 +47,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIRuntime
 
-### Canonical surface (59)
+### Canonical surface (60)
 
 - `AnyScene` — struct — 3 members
 - `App` — protocol — 3 members
@@ -93,6 +93,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `SceneDescriptor` — struct — 5 members
 - `SceneManifest` — struct — 6 members
 - `SemanticFrame` — struct — 7 members
+- `SemanticFrameSequence` — struct — 6 members
 - `SignalReading` — protocol — 3 members
 - `StateKeyHandler` — typealias
 - `TerminalCapabilityProfile` — struct — 24 members

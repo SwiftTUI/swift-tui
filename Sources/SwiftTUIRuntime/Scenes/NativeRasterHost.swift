@@ -281,7 +281,7 @@ public final class NativeRasterHost:
   ) throws -> HostOutputMetrics {
     let sequence = state.withLock { state in
       let sequence = state.nextFrameSequence
-      state.nextFrameSequence &+= 1
+      state.nextFrameSequence = sequence.next
       return sequence
     }
     return try present(
@@ -299,7 +299,7 @@ public final class NativeRasterHost:
   ) {
     let (frameContinuations, sequenceContinuations, framesSnapshot) = state.withLock { state in
       if frame.sequence >= state.nextFrameSequence {
-        state.nextFrameSequence = frame.sequence &+ 1
+        state.nextFrameSequence = frame.sequence.next
       }
       state.frames.append(frame)
       if state.frames.count > frameHistoryLimit {

@@ -189,7 +189,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// forced tail that is genuinely visual-only and superseded is dropped,
   /// itself bounded by `progress_starvation`).
   package static var maxConsecutivePreStartCancels: Int { 2 }
-  package var nextSemanticFrameSequence: UInt64 = 0
+  package var nextSemanticFrameSequence: SemanticFrameSequence = 0
   /// Whether the terminal cursor focus policy's last write showed the
   /// hardware cursor, so the default policy hides only a cursor it showed.
   package var terminalCursorFocusShowsCursor = false

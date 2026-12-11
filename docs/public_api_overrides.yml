@@ -196,6 +196,7 @@ classifications:
     - SwiftTUIRuntime.SceneDescriptor
     - SwiftTUIRuntime.SceneManifest
     - SwiftTUIRuntime.SemanticFrame
+    - SwiftTUIRuntime.SemanticFrameSequence
     - SwiftTUIRuntime.SignalReading
     - SwiftTUIPrimitives.RuntimeSignal
     - SwiftTUIRuntime.StateKeyHandler

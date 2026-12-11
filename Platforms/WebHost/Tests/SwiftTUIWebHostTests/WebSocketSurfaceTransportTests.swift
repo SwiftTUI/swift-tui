@@ -69,7 +69,8 @@ struct WebSocketSurfaceTransportTests {
   func reconnectDropsThePreviousSessionsAccessibilityAcknowledgement() async throws {
     let sink = RecordingByteSink()
     let host = WebSocketSurfaceTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
-    func frame(sequence: UInt64, session: UInt64, requestID: UInt64) -> SemanticFrame {
+    func frame(sequence: SemanticFrameSequence, session: UInt64, requestID: UInt64) -> SemanticFrame
+    {
       var frame = Self.steadyFrame(sequence: sequence)
       frame.hostGeometryStamp = .init(session: session, revision: 0)
       frame.semantics.accessibilityActionResponse = .init(
@@ -124,8 +125,8 @@ struct WebSocketSurfaceTransportTests {
     // The consumer completes one write for every two new frames. Every send
     // makes progress, so a per-send timeout cannot bound this imbalance.
     for step in 0..<16 {
-      try transport.present(Self.steadyFrame(sequence: UInt64(2 + step * 2)))
-      try transport.present(Self.steadyFrame(sequence: UInt64(3 + step * 2)))
+      try transport.present(Self.steadyFrame(sequence: .init(rawValue: UInt64(2 + step * 2))))
+      try transport.present(Self.steadyFrame(sequence: .init(rawValue: UInt64(3 + step * 2))))
       #expect(transport.outboundBacklog.records <= WebHostOutboundBudget.recordLimit)
       #expect(transport.outboundBacklog.bytes <= WebHostOutboundBudget.byteLimit)
       await channel.completeOutput(token: token, byteCount: current.count, succeeded: true)
@@ -135,7 +136,7 @@ struct WebSocketSurfaceTransportTests {
       lastGeneration = try #require(frame["gen"] as? Int)
     }
     for sequence in 34...200 {
-      try transport.present(Self.imageFrame(sequence: UInt64(sequence)))
+      try transport.present(Self.imageFrame(sequence: .init(rawValue: UInt64(sequence))))
       #expect(transport.outboundBacklog.records <= WebHostOutboundBudget.recordLimit)
       #expect(transport.outboundBacklog.bytes <= WebHostOutboundBudget.byteLimit)
     }
@@ -330,7 +331,7 @@ struct WebSocketSurfaceTransportTests {
     for sequence in 1...2 {
       try transport.present(
         SemanticFrame(
-          sequence: UInt64(sequence),
+          sequence: .init(rawValue: UInt64(sequence)),
           raster: Self.basicSurface("OK"),
           semantics: SemanticSnapshot(accessibilityNodes: [node]),
           focusedIdentity: nil))
@@ -460,7 +461,7 @@ struct WebSocketSurfaceTransportTests {
   }
 
   private static func steadyFrame(
-    sequence: UInt64
+    sequence: SemanticFrameSequence
   ) -> SemanticFrame {
     SemanticFrame(
       sequence: sequence,
@@ -477,7 +478,7 @@ struct WebSocketSurfaceTransportTests {
   }
 
   private static func imageFrame(
-    sequence: UInt64
+    sequence: SemanticFrameSequence
   ) -> SemanticFrame {
     let pngBytes: [UInt8] = Array(
       Data(

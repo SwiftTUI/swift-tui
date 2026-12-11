@@ -43,7 +43,7 @@
       for offset in 0..<commitCount {
         try presentCheckerboardFrame(
           on: host,
-          sequence: UInt64(offset + 2),
+          sequence: .init(rawValue: UInt64(offset + 2)),
           width: width,
           height: height,
           character: offset.isMultiple(of: 2) ? "B" : "C",
@@ -94,7 +94,7 @@
   @MainActor
   private func presentCheckerboardFrame(
     on host: AndroidHostSceneHost,
-    sequence: UInt64,
+    sequence: SemanticFrameSequence,
     width: Int,
     height: Int,
     character: Character,

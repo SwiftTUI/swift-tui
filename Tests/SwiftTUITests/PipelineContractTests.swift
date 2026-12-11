@@ -264,7 +264,7 @@ struct PipelineContractTests {
     #expect(surface.semanticFrames.count == 2)
     #expect(
       surface.semanticFrames.enumerated().allSatisfy { index, frame in
-        frame.sequence == UInt64(index)
+        frame.sequence.rawValue == UInt64(index)
       })
     for frame in surface.semanticFrames {
       #expect(frame.raster.lines.joined(separator: "\n").contains("Run"))

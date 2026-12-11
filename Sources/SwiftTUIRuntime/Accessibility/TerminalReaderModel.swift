@@ -22,7 +22,7 @@ package struct TerminalReaderModel {
   package private(set) var pending: [String] = []
   package private(set) var historyEvicted = false
   package private(set) var updatesEvicted = false
-  private var sequence: UInt64?
+  private var sequence: SemanticFrameSequence?
   private var focusGeneration: UInt64?
   private var modal: Identity?
   private var modalReturns: [(scope: Identity, previous: ReviewIdentity?)] = []

@@ -257,7 +257,7 @@ struct WebSocketInputReaderTests {
   }
 
   private static func twoImageFrame(
-    sequence: UInt64
+    sequence: SemanticFrameSequence
   ) -> SemanticFrame {
     let firstBytes: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x01]
     let secondBytes: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x02]

@@ -15,7 +15,7 @@ package struct NativeRasterHostState: Sendable {
   var renderStyle: TerminalRenderStyle
   var graphicsCapabilities: TerminalGraphicsCapabilities
   var pointerInputCapabilities: PointerInputCapabilities
-  var nextFrameSequence: UInt64
+  var nextFrameSequence: SemanticFrameSequence
   var frames: [SemanticFrame] = []
   var frameWaiters: [HostedFrameWaiter] = []
   var frameSequenceWaiters: [HostedFrameSequenceWaiter] = []

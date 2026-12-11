@@ -503,7 +503,7 @@ struct AdversarialSetASceneBoundaryTests {
     try Task.checkCancellation()
   }
 
-  private func frame(sequence: UInt64) -> SemanticFrame {
+  private func frame(sequence: SemanticFrameSequence) -> SemanticFrame {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 3, height: 1), lines: ["abc"]),
       semantics: .init(), focusedIdentity: nil, rasterDamage: .init(dirtyRows: [0]))
@@ -636,7 +636,8 @@ private final class SceneBoundaryTerminal: TerminalHost, SemanticFrameHost {
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     try present(
       .init(
-        sequence: UInt64(frames.count), raster: surface, semantics: .init(), focusedIdentity: nil))
+        sequence: .init(rawValue: UInt64(frames.count)), raster: surface, semantics: .init(),
+        focusedIdentity: nil))
   }
   func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     presentationAttempts += 1

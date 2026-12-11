@@ -30,7 +30,7 @@ import SwiftTUICore
 package struct HostFrameProjection: Equatable, Sendable {
   package var hostGeometryStamp: HostGeometryStamp?
   /// Monotonic producer sequence; hosts use it to detect stale async work.
-  package var sequence: UInt64
+  package var sequence: SemanticFrameSequence
 
   /// The committed raster surface (size, cells, image attachments).
   package var raster: RasterSurface

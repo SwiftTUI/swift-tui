@@ -654,12 +654,14 @@ private final class HostedCollectionFrameRecorder {
     updates.notify()
   }
 
-  func firstFrame(after sequence: UInt64, containing token: String) throws -> SemanticFrame {
+  func firstFrame(after sequence: SemanticFrameSequence, containing token: String) throws
+    -> SemanticFrame
+  {
     try #require(history.first { $0.sequence > sequence && $0.containsHostedToken(token) })
   }
 
   func wait(
-    after sequence: UInt64? = nil,
+    after sequence: SemanticFrameSequence? = nil,
     description: String,
     matching predicate: @escaping @MainActor @Sendable (SemanticFrame) -> Bool
   ) async throws -> SemanticFrame {

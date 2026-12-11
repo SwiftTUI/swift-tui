@@ -630,7 +630,7 @@ struct AccessibilityRuntimePolicyTests {
 
     #expect(surface.semanticFrames.count >= 2)
     let hasContiguousSequences = surface.semanticFrames.enumerated().allSatisfy { index, frame in
-      frame.sequence == UInt64(index)
+      frame.sequence.rawValue == UInt64(index)
     }
     #expect(hasContiguousSequences)
   }
@@ -679,7 +679,7 @@ struct AccessibilityRuntimePolicyTests {
     let firstFrame = try #require(surface.frames.first)
     let secondFrame = try #require(surface.frames.last)
     #expect(firstFrame.sequence == 0)
-    #expect(secondFrame.sequence == UInt64(surface.frames.count - 1))
+    #expect(secondFrame.sequence.rawValue == UInt64(surface.frames.count - 1))
     #expect(secondFrame.raster.lines.joined(separator: "\n").contains("Value 1"))
     #expect(
       secondFrame.semantics.focusRegions.map(\.identity).contains(valueIdentity)

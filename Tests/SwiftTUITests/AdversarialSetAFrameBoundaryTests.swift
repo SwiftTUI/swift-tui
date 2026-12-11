@@ -689,7 +689,8 @@ private final class FrameBoundaryHost: TerminalHost, SemanticFrameHost {
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     try present(
       .init(
-        sequence: UInt64(frames.count), raster: surface, semantics: .init(), focusedIdentity: nil))
+        sequence: .init(rawValue: UInt64(frames.count)), raster: surface, semantics: .init(),
+        focusedIdentity: nil))
   }
   func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     frames.append(frame)
@@ -799,7 +800,7 @@ private struct FrameBoundaryMetricsReader: View {
 @MainActor
 private final class FrameBoundarySurfaceHolder {
   var surface: NativeRasterHost?
-  var sequences: [UInt64] = []
+  var sequences: [SemanticFrameSequence] = []
 }
 
 private struct FrameBoundaryDisappearWriter: View {

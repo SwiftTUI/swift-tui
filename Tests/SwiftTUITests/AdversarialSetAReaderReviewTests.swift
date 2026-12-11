@@ -394,7 +394,7 @@ struct AdversarialSetAReaderReviewTests {
   }
 
   private func frame(
-    _ sequence: UInt64, _ nodes: [AccessibilityNode],
+    _ sequence: SemanticFrameSequence, _ nodes: [AccessibilityNode],
     announcements: [AccessibilityAnnouncement] = []
   ) -> SemanticFrame {
     .init(
@@ -403,7 +403,9 @@ struct AdversarialSetAReaderReviewTests {
       focusedIdentity: nil)
   }
 
-  private func runtimeFrame<V: View>(_ sequence: UInt64, _ h: StressRuntimeHarness<V>)
+  private func runtimeFrame<V: View>(
+    _ sequence: SemanticFrameSequence, _ h: StressRuntimeHarness<V>
+  )
     -> SemanticFrame
   {
     .init(

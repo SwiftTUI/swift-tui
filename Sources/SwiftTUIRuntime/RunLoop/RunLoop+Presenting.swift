@@ -52,7 +52,7 @@ extension RunLoop {
       host as? any SemanticFrameHost
     {
       let sequence = nextSemanticFrameSequence
-      nextSemanticFrameSequence &+= 1
+      nextSemanticFrameSequence = sequence.next
       var frame = SemanticFrame(
         sequence: sequence,
         raster: artifacts.rasterSurface,
