@@ -31,10 +31,10 @@ extension RunLoop {
         event: .init(kind: .cancelled, location: location, targetRect: region.rect)
       )
     }
-    for (identity, recognizer) in localGestureRegistry.activeRecognizers()
+    for (identity, recognizer) in liveGestureRegistry.activeRecognizers()
     where recognizer.isActive {
       recognizer.tearDown()
-      localGestureStateRegistry.resetAll(for: identity)
+      liveGestureStateRegistry.resetAll(for: identity)
     }
     pointerInteraction.reset()
     setPressedIdentity(nil, transient: false)

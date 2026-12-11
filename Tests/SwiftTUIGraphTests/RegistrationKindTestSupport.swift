@@ -131,7 +131,7 @@ enum RegistrationKindDriver {
       // Registering against a throwaway registry mirrors the snapshot into
       // the current node context; the snapshot's observation box is not
       // constructible outside its file.
-      let registry = LocalPreferenceObservationRegistry()
+      let registry = PreferenceObservationRegistry()
       registry.register(
         identity: identity,
         key: TotalityProbePreferenceKey.self,

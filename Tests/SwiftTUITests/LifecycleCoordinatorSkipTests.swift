@@ -60,8 +60,8 @@ struct LifecycleCoordinatorSkipTests {
       return try #require(graph.nodeForIdentity(id))
     }
     let old = try mount(identity)
-    let registry = LocalLifecycleRegistry()
-    let tasks = LocalTaskRegistry()
+    let registry = LifecycleRegistry()
+    let tasks = TaskRegistry()
     let descriptor = TaskDescriptor(id: "adopted-task", priority: .medium)
     tasks.register(identity: identity, registration: TaskRegistration(descriptor: descriptor) {})
     let oldID = ViewNodeContext.withCurrentValue(old) {
@@ -136,8 +136,8 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = coordinator.applyCommittedFrame(
       plan: plan,
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
-      currentTaskRegistry: LocalTaskRegistry()
+      currentLifecycleRegistry: LifecycleRegistry(),
+      currentTaskRegistry: TaskRegistry()
     )
 
     #expect(coordinator.taskStartSkipCount == 1)
@@ -154,7 +154,7 @@ struct LifecycleCoordinatorSkipTests {
     let coordinator = LifecycleCoordinator(assertsOnTaskStartSkip: false)
     let identity = testIdentity("Root", "task-holder")
     let descriptor = TaskDescriptor(id: "unrouted-start", priority: .medium)
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     taskRegistry.register(
       identity: identity,
       registration: TaskRegistration(descriptor: descriptor) {}
@@ -167,7 +167,7 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = coordinator.applyCommittedFrame(
       plan: plan,
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
+      currentLifecycleRegistry: LifecycleRegistry(),
       currentTaskRegistry: taskRegistry
     )
 
@@ -191,8 +191,8 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = coordinator.applyCommittedFrame(
       plan: plan,
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
-      currentTaskRegistry: LocalTaskRegistry()
+      currentLifecycleRegistry: LifecycleRegistry(),
+      currentTaskRegistry: TaskRegistry()
     )
 
     #expect(coordinator.taskCancelSkipCount == 1)
@@ -212,7 +212,7 @@ struct LifecycleCoordinatorSkipTests {
     let identity = testIdentity("Root", "tab-payload")
     let stale = TaskDescriptor(id: "\(identity)#task[id:1]", priority: .medium)
     let replacement = TaskDescriptor(id: "\(identity)#task[id:2]", priority: .medium)
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     taskRegistry.register(
       identity: identity,
       registration: TaskRegistration(descriptor: replacement) {}
@@ -241,7 +241,7 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = coordinator.applyCommittedFrame(
       plan: plan,
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
+      currentLifecycleRegistry: LifecycleRegistry(),
       currentTaskRegistry: taskRegistry
     )
 
@@ -258,7 +258,7 @@ struct LifecycleCoordinatorSkipTests {
     let identity = testIdentity("Root", "tab-payload")
     let stale = TaskDescriptor(id: "\(identity)#task[id:1]", priority: .medium)
     let replacement = TaskDescriptor(id: "\(identity)#task[id:2]", priority: .medium)
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     taskRegistry.register(
       identity: identity,
       registration: TaskRegistration(descriptor: replacement) {}
@@ -294,7 +294,7 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = coordinator.applyCommittedFrame(
       plan: plan,
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
+      currentLifecycleRegistry: LifecycleRegistry(),
       currentTaskRegistry: taskRegistry
     )
 
@@ -310,7 +310,7 @@ struct LifecycleCoordinatorSkipTests {
     let coordinator = LifecycleCoordinator(assertsOnTaskStartSkip: true)
     let identity = testIdentity("Root", "restarting")
     let descriptor = TaskDescriptor(id: "\(identity)#task[id:1]", priority: .medium)
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     taskRegistry.register(
       identity: identity,
       registration: TaskRegistration(descriptor: descriptor) {}
@@ -332,7 +332,7 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = coordinator.applyCommittedFrame(
       plan: plan,
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
+      currentLifecycleRegistry: LifecycleRegistry(),
       currentTaskRegistry: taskRegistry
     )
 
@@ -357,7 +357,7 @@ struct LifecycleCoordinatorSkipTests {
       TaskDescriptor(id: "\(identity)#task[1]", priority: .medium),
       TaskDescriptor(id: "\(identity)#task[2:id:9]", priority: .medium),
     ]
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     for descriptor in descriptors {
       taskRegistry.register(
         identity: identity,
@@ -376,7 +376,7 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = coordinator.applyCommittedFrame(
       plan: plan,
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
+      currentLifecycleRegistry: LifecycleRegistry(),
       currentTaskRegistry: taskRegistry
     )
 
@@ -401,8 +401,8 @@ struct LifecycleCoordinatorSkipTests {
     let issues = withoutSoundnessTrace {
       coordinator.applyCommittedFrame(
         plan: plan,
-        currentLifecycleRegistry: LocalLifecycleRegistry(),
-        currentTaskRegistry: LocalTaskRegistry()
+        currentLifecycleRegistry: LifecycleRegistry(),
+        currentTaskRegistry: TaskRegistry()
       )
     }
 
@@ -429,8 +429,8 @@ struct LifecycleCoordinatorSkipTests {
     let issues = withoutSoundnessTrace {
       coordinator.applyCommittedFrame(
         plan: plan,
-        currentLifecycleRegistry: LocalLifecycleRegistry(),
-        currentTaskRegistry: LocalTaskRegistry()
+        currentLifecycleRegistry: LifecycleRegistry(),
+        currentTaskRegistry: TaskRegistry()
       )
     }
 
@@ -455,8 +455,8 @@ struct LifecycleCoordinatorSkipTests {
     let issues = withoutSoundnessTrace {
       coordinator.applyCommittedFrame(
         plan: plan,
-        currentLifecycleRegistry: LocalLifecycleRegistry(),
-        currentTaskRegistry: LocalTaskRegistry()
+        currentLifecycleRegistry: LifecycleRegistry(),
+        currentTaskRegistry: TaskRegistry()
       )
     }
 
@@ -478,7 +478,7 @@ struct LifecycleCoordinatorSkipTests {
     let identity = testIdentity("Root", "reused")
     var changeFired = 0
 
-    let firstRegistry = LocalLifecycleRegistry()
+    let firstRegistry = LifecycleRegistry()
     let changeID = firstRegistry.registerChange(identity: identity, ordinal: 0) {
       changeFired += 1
     }
@@ -493,7 +493,7 @@ struct LifecycleCoordinatorSkipTests {
         ]
       ),
       currentLifecycleRegistry: firstRegistry,
-      currentTaskRegistry: LocalTaskRegistry()
+      currentTaskRegistry: TaskRegistry()
     )
     #expect(changeFired == 1)
 
@@ -510,8 +510,8 @@ struct LifecycleCoordinatorSkipTests {
           )
         ]
       ),
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
-      currentTaskRegistry: LocalTaskRegistry()
+      currentLifecycleRegistry: LifecycleRegistry(),
+      currentTaskRegistry: TaskRegistry()
     )
 
     #expect(changeFired == 2, "the committed change handler must fire from the snapshot")
@@ -524,8 +524,8 @@ struct LifecycleCoordinatorSkipTests {
     // intervening commits that carry no lifecycle entries at all.
     _ = coordinator.applyCommittedFrame(
       plan: CommitEffects(lifecycle: []),
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
-      currentTaskRegistry: LocalTaskRegistry()
+      currentLifecycleRegistry: LifecycleRegistry(),
+      currentTaskRegistry: TaskRegistry()
     )
     let lateIssues = coordinator.applyCommittedFrame(
       plan: CommitEffects(
@@ -537,8 +537,8 @@ struct LifecycleCoordinatorSkipTests {
           )
         ]
       ),
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
-      currentTaskRegistry: LocalTaskRegistry()
+      currentLifecycleRegistry: LifecycleRegistry(),
+      currentTaskRegistry: TaskRegistry()
     )
     #expect(changeFired == 3, "retention must survive commits that republish nothing")
     #expect(lateIssues.isEmpty)
@@ -553,14 +553,14 @@ struct LifecycleCoordinatorSkipTests {
     let identity = testIdentity("Root", "departing")
     var changeFired = 0
 
-    let firstRegistry = LocalLifecycleRegistry()
+    let firstRegistry = LifecycleRegistry()
     let changeID = firstRegistry.registerChange(identity: identity, ordinal: 0) {
       changeFired += 1
     }
     _ = coordinator.applyCommittedFrame(
       plan: CommitEffects(lifecycle: []),
       currentLifecycleRegistry: firstRegistry,
-      currentTaskRegistry: LocalTaskRegistry()
+      currentTaskRegistry: TaskRegistry()
     )
 
     _ = coordinator.applyCommittedFrame(
@@ -573,8 +573,8 @@ struct LifecycleCoordinatorSkipTests {
           )
         ]
       ),
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
-      currentTaskRegistry: LocalTaskRegistry()
+      currentLifecycleRegistry: LifecycleRegistry(),
+      currentTaskRegistry: TaskRegistry()
     )
 
     let issues = withoutSoundnessTrace {
@@ -588,8 +588,8 @@ struct LifecycleCoordinatorSkipTests {
             )
           ]
         ),
-        currentLifecycleRegistry: LocalLifecycleRegistry(),
-        currentTaskRegistry: LocalTaskRegistry()
+        currentLifecycleRegistry: LifecycleRegistry(),
+        currentTaskRegistry: TaskRegistry()
       )
     }
 
@@ -614,7 +614,7 @@ struct LifecycleCoordinatorSkipTests {
     let identity = testIdentity("Root", "sheet", "Group")
     var changeFired = 0
 
-    let registry = LocalLifecycleRegistry()
+    let registry = LifecycleRegistry()
     let changeID = registry.registerChange(identity: identity, ordinal: 0) {
       changeFired += 1
     }
@@ -638,7 +638,7 @@ struct LifecycleCoordinatorSkipTests {
         ]
       ),
       currentLifecycleRegistry: registry,
-      currentTaskRegistry: LocalTaskRegistry()
+      currentTaskRegistry: TaskRegistry()
     )
 
     #expect(changeFired == 1, "the committed change handler must fire from the retained store")
@@ -657,7 +657,7 @@ struct LifecycleCoordinatorSkipTests {
 
     // Frame 1: appear + change fire from the current registry; the same
     // registry's disappear handler is snapshotted for the next frame.
-    let firstRegistry = LocalLifecycleRegistry()
+    let firstRegistry = LifecycleRegistry()
     let appearID = firstRegistry.registerAppear(identity: identity, ordinal: 0) {
       appearFired += 1
     }
@@ -683,7 +683,7 @@ struct LifecycleCoordinatorSkipTests {
         ]
       ),
       currentLifecycleRegistry: firstRegistry,
-      currentTaskRegistry: LocalTaskRegistry()
+      currentTaskRegistry: TaskRegistry()
     )
 
     // Frame 2: the node departed; its disappear handler resolves through the
@@ -698,8 +698,8 @@ struct LifecycleCoordinatorSkipTests {
           )
         ]
       ),
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
-      currentTaskRegistry: LocalTaskRegistry()
+      currentLifecycleRegistry: LifecycleRegistry(),
+      currentTaskRegistry: TaskRegistry()
     )
 
     #expect(appearFired == 1)
@@ -717,7 +717,7 @@ struct LifecycleCoordinatorSkipTests {
     let coordinator = LifecycleCoordinator(assertsOnTaskStartSkip: false)
     let identity = testIdentity("Root", "task-holder")
     let descriptor = TaskDescriptor(id: "healthy-start", priority: .medium)
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     taskRegistry.register(
       identity: identity,
       registration: TaskRegistration(descriptor: descriptor) {
@@ -739,7 +739,7 @@ struct LifecycleCoordinatorSkipTests {
 
     let issues = coordinator.applyCommittedFrame(
       plan: plan,
-      currentLifecycleRegistry: LocalLifecycleRegistry(),
+      currentLifecycleRegistry: LifecycleRegistry(),
       currentTaskRegistry: taskRegistry
     )
 

@@ -15,7 +15,7 @@ struct TextInputSubmitTests {
   private func renderField(
     _ log: SubmitLog,
     identity: Identity,
-    registry: LocalKeyHandlerRegistry,
+    registry: KeyHandlerRegistry,
     @ViewBuilder content: @MainActor (Binding<String>) -> some View
   ) -> DefaultRenderer {
     var environmentValues = EnvironmentValues()
@@ -31,7 +31,7 @@ struct TextInputSubmitTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -42,7 +42,7 @@ struct TextInputSubmitTests {
   func textFieldReturnRunsOnSubmitAndIsConsumed() {
     let log = SubmitLog()
     let identity = testIdentity("SubmitTextField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let renderer = renderField(log, identity: identity, registry: registry) { text in
       TextField("Name", text: text)
         .id(identity)
@@ -63,7 +63,7 @@ struct TextInputSubmitTests {
   func nestedOnSubmitActionsRunInnermostFirst() {
     let log = SubmitLog()
     let identity = testIdentity("NestedSubmitField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let renderer = renderField(log, identity: identity, registry: registry) { text in
       VStack {
         TextField("Name", text: text)
@@ -83,7 +83,7 @@ struct TextInputSubmitTests {
   func submitScopeBlocksOuterActions() {
     let log = SubmitLog()
     let identity = testIdentity("ScopedSubmitField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let renderer = renderField(log, identity: identity, registry: registry) { text in
       VStack {
         TextField("Name", text: text)
@@ -104,7 +104,7 @@ struct TextInputSubmitTests {
   func nonBlockingSubmitScopeLeavesChainIntact() {
     let log = SubmitLog()
     let identity = testIdentity("PassthroughScopeField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let renderer = renderField(log, identity: identity, registry: registry) { text in
       VStack {
         TextField("Name", text: text)
@@ -124,7 +124,7 @@ struct TextInputSubmitTests {
   func secureFieldReturnSubmits() {
     let log = SubmitLog()
     let identity = testIdentity("SubmitSecureField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let renderer = renderField(log, identity: identity, registry: registry) { text in
       SecureField("Password", text: text)
         .id(identity)
@@ -142,7 +142,7 @@ struct TextInputSubmitTests {
     let log = SubmitLog()
     log.text = "line"
     let identity = testIdentity("SubmitTextEditor")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let renderer = renderField(log, identity: identity, registry: registry) { text in
       TextEditor(text: text)
         .id(identity)
@@ -159,7 +159,7 @@ struct TextInputSubmitTests {
   func returnWithoutOnSubmitKeepsDefaultRouting() {
     let log = SubmitLog()
     let identity = testIdentity("PlainTextField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let renderer = renderField(log, identity: identity, registry: registry) { text in
       TextField("Name", text: text)
         .id(identity)
@@ -174,7 +174,7 @@ struct TextInputSubmitTests {
   func modifiedReturnDoesNotSubmit() {
     let log = SubmitLog()
     let identity = testIdentity("ModifiedReturnField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let renderer = renderField(log, identity: identity, registry: registry) { text in
       TextField("Name", text: text)
         .id(identity)

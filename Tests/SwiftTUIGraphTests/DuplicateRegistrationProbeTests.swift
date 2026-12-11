@@ -45,7 +45,7 @@ struct DuplicateRegistrationProbeTests {
   func composedActionsDoNotOverwriteContributions() {
     let identity = testIdentity("Root", "Custom")
     let node = RegistrationKindDriver.makeRecordingNode(identity: identity)
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     var calls = 0
     withArmedProbe {
       let before = alarmCount
@@ -97,7 +97,7 @@ struct DuplicateRegistrationProbeTests {
       #expect(calls == 1111)
       #expect(!registry.hasActivationHandler(identity: identity))
       #expect(node.registeredHandlers.action.registrations[identity]?.hasActivationHandler == false)
-      let restored = LocalActionRegistry()
+      let restored = ActionRegistry()
       restored.restore(node.registeredHandlers.action.registrations)
       #expect(!restored.hasActivationHandler(identity: identity))
       #expect(restored.dispatchAccessibility(identity: identity, action: .decrement) == .changed)

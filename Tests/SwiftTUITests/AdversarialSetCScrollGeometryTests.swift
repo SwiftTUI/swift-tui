@@ -67,7 +67,7 @@ struct AdversarialSetCScrollGeometryTests {
       _ = try h.scrollPointer(at: .init(x: 5.5, y: 5.5), deltaY: 30)
       #expect(h.frame.contains("vrow \(burst * 30)"), "\(h.frame)")
       let route = try #require(
-        h.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
+        h.runLoop.liveScrollPositionRegistry.routesWithCurrentOffsets(
           h.runLoop.routingSemanticSnapshot.scrollRoutes
         ).first)
       #expect(route.contentOffset.y == min(burst * 30, 178))

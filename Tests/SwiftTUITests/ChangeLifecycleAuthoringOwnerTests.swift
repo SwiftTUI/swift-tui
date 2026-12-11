@@ -59,10 +59,10 @@ struct ChangeLifecycleAuthoringOwnerTests {
   @Test("Stacked same-type observers preserve their baselines when resolved twice in one pass")
   func samePassStackedObservationBaselines() {
     let graph = ViewGraph()
-    let registry = LocalLifecycleRegistry()
+    let registry = LifecycleRegistry()
     let probe = StackedChangeProbe()
     var context = ResolveContext(
-      identity: testIdentity("ChangeSamePass"), localLifecycleRegistry: registry,
+      identity: testIdentity("ChangeSamePass"), draftLifecycleRegistry: registry,
       applyEnvironmentValues: true)
     context.viewGraph = graph
 

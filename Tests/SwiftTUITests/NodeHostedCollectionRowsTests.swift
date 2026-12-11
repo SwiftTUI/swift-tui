@@ -91,7 +91,7 @@ struct NodeHostedCollectionRowsTests {
     final class SelectionBox { var value: Set<String> = ["alpha"] }
 
     let box = SelectionBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("MetricsTable")
 
@@ -118,7 +118,7 @@ struct NodeHostedCollectionRowsTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -186,7 +186,7 @@ struct NodeHostedCollectionRowsTests {
     }
 
     let box = Box()
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let renderer = DefaultRenderer()
     defer { withExtendedLifetime(renderer) {} }
     let artifacts = renderer.render(
@@ -198,7 +198,7 @@ struct NodeHostedCollectionRowsTests {
       },
       context: .init(
         identity: testIdentity("ListButtonRoot"),
-        localActionRegistry: actions,
+        draftActionRegistry: actions,
         applyEnvironmentValues: false
       )
     )
@@ -216,7 +216,7 @@ struct NodeHostedCollectionRowsTests {
     }
 
     let box = Box()
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let renderer = DefaultRenderer()
     defer { withExtendedLifetime(renderer) {} }
     let artifacts = renderer.render(
@@ -230,7 +230,7 @@ struct NodeHostedCollectionRowsTests {
       },
       context: .init(
         identity: testIdentity("TableButtonRoot"),
-        localActionRegistry: actions,
+        draftActionRegistry: actions,
         applyEnvironmentValues: false
       )
     )
@@ -294,7 +294,7 @@ struct NodeHostedCollectionRowsTests {
     }
 
     let box = Box()
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let renderer = DefaultRenderer()
     defer { withExtendedLifetime(renderer) {} }
     _ = renderer.render(
@@ -308,7 +308,7 @@ struct NodeHostedCollectionRowsTests {
       },
       context: .init(
         identity: testIdentity("OptionalList"),
-        localActionRegistry: actions,
+        draftActionRegistry: actions,
         applyEnvironmentValues: false
       )
     )
@@ -329,7 +329,7 @@ struct NodeHostedCollectionRowsTests {
     }
 
     let box = Box()
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let renderer = DefaultRenderer()
     defer { withExtendedLifetime(renderer) {} }
     _ = renderer.render(
@@ -344,7 +344,7 @@ struct NodeHostedCollectionRowsTests {
       },
       context: .init(
         identity: testIdentity("MultipleList"),
-        localActionRegistry: actions,
+        draftActionRegistry: actions,
         applyEnvironmentValues: false
       )
     )
@@ -462,8 +462,8 @@ struct NodeHostedCollectionRowsTests {
     }
 
     let box = Box()
-    let actions = LocalActionRegistry()
-    let keys = LocalKeyHandlerRegistry()
+    let actions = ActionRegistry()
+    let keys = KeyHandlerRegistry()
     let fieldIdentity = testIdentity("HostedListControls", "Field")
     var environment = EnvironmentValues()
     environment.focusedIdentity = fieldIdentity
@@ -487,8 +487,8 @@ struct NodeHostedCollectionRowsTests {
       context: .init(
         identity: testIdentity("HostedListControls"),
         environmentValues: environment,
-        localActionRegistry: actions,
-        localKeyHandlerRegistry: keys,
+        draftActionRegistry: actions,
+        draftKeyHandlerRegistry: keys,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: .finite(40), height: .finite(5))
@@ -509,7 +509,7 @@ struct NodeHostedCollectionRowsTests {
     }
 
     let box = Box()
-    let lifecycle = LocalLifecycleRegistry()
+    let lifecycle = LifecycleRegistry()
     let root = VStack {
       List(selection: .constant(1)) {
         Text("List life")
@@ -532,7 +532,7 @@ struct NodeHostedCollectionRowsTests {
       root,
       context: .init(
         identity: testIdentity("HostedCollectionLifecycle"),
-        localLifecycleRegistry: lifecycle,
+        draftLifecycleRegistry: lifecycle,
         applyEnvironmentValues: true
       )
     )

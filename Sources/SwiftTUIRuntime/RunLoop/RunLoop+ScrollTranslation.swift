@@ -161,7 +161,7 @@ extension RunLoop {
       return (nil, nil)
     }
 
-    let enrichedRoutes = localScrollPositionRegistry.routesWithCurrentOffsets(scrollRoutes)
+    let enrichedRoutes = liveScrollPositionRegistry.routesWithCurrentOffsets(scrollRoutes)
     var routes: [Identity: ScrollTranslationFrameLedger.RouteState] = [:]
     routes.reserveCapacity(enrichedRoutes.count)
     for route in enrichedRoutes {

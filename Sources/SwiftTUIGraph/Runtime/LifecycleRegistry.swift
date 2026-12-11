@@ -44,10 +44,10 @@ package enum LifecycleHandlerID: Hashable, Sendable, CustomStringConvertible,
 package struct LifecycleHandlerRegistration: Sendable {
   package let identity: Identity
   package let handlerID: LifecycleHandlerID
-  package let handler: LocalLifecycleRegistry.Handler
+  package let handler: LifecycleRegistry.Handler
 
   package init(
-    identity: Identity, key: LifecycleHandlerKey, handler: @escaping LocalLifecycleRegistry.Handler
+    identity: Identity, key: LifecycleHandlerKey, handler: @escaping LifecycleRegistry.Handler
   ) {
     self.identity = identity
     self.handlerID = .registered(identity: identity, key: key)
@@ -140,7 +140,7 @@ package struct LifecycleHandlerSnapshot: Sendable {
   fileprivate static func handler(
     for id: LifecycleHandlerID,
     in registrations: [LifecycleHandlerID: LifecycleHandlerRegistration]
-  ) -> LocalLifecycleRegistry.Handler? {
+  ) -> LifecycleRegistry.Handler? {
     if case .legacy(let label) = id {
       var matches = registrations.values.lazy.filter { $0.handlerID.description == label }
         .makeIterator()
@@ -150,20 +150,20 @@ package struct LifecycleHandlerSnapshot: Sendable {
     return registrations[id]?.handler
   }
 
-  package func appearHandler(for id: LifecycleHandlerID) -> LocalLifecycleRegistry.Handler? {
+  package func appearHandler(for id: LifecycleHandlerID) -> LifecycleRegistry.Handler? {
     Self.handler(for: id, in: appearRegistrations)
   }
-  package func disappearHandler(for id: LifecycleHandlerID) -> LocalLifecycleRegistry.Handler? {
+  package func disappearHandler(for id: LifecycleHandlerID) -> LifecycleRegistry.Handler? {
     Self.handler(for: id, in: disappearRegistrations)
   }
-  package func changeHandler(for id: LifecycleHandlerID) -> LocalLifecycleRegistry.Handler? {
+  package func changeHandler(for id: LifecycleHandlerID) -> LifecycleRegistry.Handler? {
     Self.handler(for: id, in: changeRegistrations)
   }
 
 }
 
 @MainActor
-package final class LocalLifecycleRegistry: Equatable {
+package final class LifecycleRegistry: Equatable {
   package typealias Handler = @MainActor @Sendable () -> Void
 
   private var appearRegistrations: [LifecycleHandlerID: LifecycleHandlerRegistration] = [:]
@@ -172,8 +172,8 @@ package final class LocalLifecycleRegistry: Equatable {
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalLifecycleRegistry,
-    rhs: LocalLifecycleRegistry
+    lhs: LifecycleRegistry,
+    rhs: LifecycleRegistry
   ) -> Bool {
     lhs === rhs
   }

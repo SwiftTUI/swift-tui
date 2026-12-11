@@ -104,7 +104,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   /// as scrollTo, including space claimed by newly visible overflow indicators.
   private func revealRow(_ index: Int) {
     guard let scrollCurrency else { return }
-    if let registry = context.scrollCommandRegistry {
+    if let registry = context.liveScrollPositionRegistry {
       _ = registry.scrollToTarget(
         ScrollTargetQuery(identity: rows[index].identity),
         anchor: nil, scopeIdentity: identity)

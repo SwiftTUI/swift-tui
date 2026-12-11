@@ -1713,7 +1713,7 @@ package final class ViewNode {
   /// retains and delegates to the prior contribution. Ordinary duplicate
   /// primitive registrations still go through the F104 alarm below.
   package func recordComposedActionRegistration(
-    identity: Identity, registration: LocalActionRegistry.Registration
+    identity: Identity, registration: ActionRegistry.Registration
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordAction(
@@ -1726,8 +1726,8 @@ package final class ViewNode {
 
   package func recordActionRegistration(
     identity: Identity,
-    handler: @escaping LocalActionRegistry.Handler,
-    accessibilityHandler: LocalActionRegistry.AccessibilityHandler? = nil,
+    handler: @escaping ActionRegistry.Handler,
+    accessibilityHandler: ActionRegistry.AccessibilityHandler? = nil,
     followUpInvalidationIdentity: Identity?
   ) {
     flagDuplicateRecordIfInCaptureSession(
@@ -1747,8 +1747,8 @@ package final class ViewNode {
 
   package func recordActionRegistration(
     identity: Identity,
-    handler: @escaping LocalActionRegistry.Handler,
-    accessibilityHandler: LocalActionRegistry.AccessibilityHandler? = nil,
+    handler: @escaping ActionRegistry.Handler,
+    accessibilityHandler: ActionRegistry.AccessibilityHandler? = nil,
     followUpInvalidationIdentity: Identity?,
     owner: RuntimeRegistrationOwnerKey
   ) {
@@ -1771,9 +1771,9 @@ package final class ViewNode {
   package func recordKeyPressHandlerRegistration(
     identity: Identity,
     ordinal: UInt64,
-    phase: LocalKeyHandlerRegistry.KeyPressPhase = .control,
+    phase: KeyHandlerRegistry.KeyPressPhase = .control,
     requiresFocusedTarget: Bool = false,
-    handler: @escaping LocalKeyHandlerRegistry.KeyPressHandler
+    handler: @escaping KeyHandlerRegistry.KeyPressHandler
   ) {
     recordKeyPressHandlerRegistration(
       identity: identity, ordinal: ordinal,
@@ -1785,7 +1785,7 @@ package final class ViewNode {
   package func recordKeyPressHandlerRegistration(
     identity: Identity,
     ordinal: UInt64,
-    registration: LocalKeyHandlerRegistry.KeyPressRegistration
+    registration: KeyHandlerRegistry.KeyPressRegistration
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordKeyPressHandler(
@@ -1799,7 +1799,7 @@ package final class ViewNode {
   package func recordPasteHandlerRegistration(
     identity: Identity,
     ordinal: UInt64,
-    handler: @escaping LocalKeyHandlerRegistry.PasteHandler
+    handler: @escaping KeyHandlerRegistry.PasteHandler
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordPasteHandler(
@@ -1812,7 +1812,7 @@ package final class ViewNode {
 
   package func recordTerminationHandlerRegistration(
     identity: Identity,
-    handler: @escaping LocalTerminationRegistry.Handler
+    handler: @escaping TerminationRegistry.Handler
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordTerminationHandler(
@@ -1824,7 +1824,7 @@ package final class ViewNode {
   package func recordPointerHandlerRegistration(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.Handler
+    handler: @escaping PointerHandlerRegistry.Handler
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordPointerHandler(
@@ -1838,7 +1838,7 @@ package final class ViewNode {
   package func recordPointerHoverHandlerRegistration(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.HoverHandler
+    handler: @escaping PointerHandlerRegistry.HoverHandler
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordPointerHoverHandler(
@@ -1852,7 +1852,7 @@ package final class ViewNode {
   package func recordPointerWheelHandlerRegistration(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.Handler
+    handler: @escaping PointerHandlerRegistry.Handler
   ) {
     recordRuntimeRegistrationMutation()
     registeredHandlers.recordPointerWheelHandler(

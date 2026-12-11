@@ -40,14 +40,14 @@ struct AdversarialSetCPointerDepartureTests {
     _ = try h.scrollPointer(at: target, deltaY: 1)
     try #require(log.wheel == 1)
     try #require(log.outerValue.y == 0, "the handler consumed the notch")
-    let before = h.runLoop.localPointerHandlerRegistry.snapshotWheel().count
+    let before = h.runLoop.livePointerHandlerRegistry.snapshotWheel().count
     try #require(log.shown).wrappedValue = false
     _ = try h.render()
     try #require(!h.frame.contains("wheel-me"))
     _ = try h.scrollPointer(at: target, deltaY: 1)
     #expect(log.wheel == 1)
     #expect(log.outerValue.y == 1, "the notch reaches the enclosing scroll view")
-    #expect(h.runLoop.localPointerHandlerRegistry.snapshotWheel().count == before - 1)
+    #expect(h.runLoop.livePointerHandlerRegistry.snapshotWheel().count == before - 1)
   }
 
   @Test func setC117RemintedViewUnderPointerGetsEntered() throws {

@@ -424,7 +424,7 @@ struct CommittedHandlerResolutionOracleTests {
 
       inspectSampled(
         root,
-        registrations: RuntimeRegistrationSet(actionRegistry: LocalActionRegistry())
+        registrations: RuntimeRegistrationSet(actionRegistry: ActionRegistry())
       )
 
       let after = SoundnessCounterSnapshot.current()
@@ -450,7 +450,7 @@ struct CommittedHandlerResolutionOracleTests {
 
       inspectSampled(
         root,
-        registrations: RuntimeRegistrationSet(lifecycleRegistry: LocalLifecycleRegistry())
+        registrations: RuntimeRegistrationSet(lifecycleRegistry: LifecycleRegistry())
       )
 
       let after = SoundnessCounterSnapshot.current()
@@ -473,7 +473,7 @@ struct CommittedHandlerResolutionOracleTests {
   func actionDispatchMissRecordsFailedLookupOnly() {
     withRestoredProbeState {
       let identity = testIdentity("Root", "Branch", "Action")
-      let registry = LocalActionRegistry()
+      let registry = ActionRegistry()
       registry.register(identity: identity) { false }
       let before = SoundnessCounterSnapshot.current()
 

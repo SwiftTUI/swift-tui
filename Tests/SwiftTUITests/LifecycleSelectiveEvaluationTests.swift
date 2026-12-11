@@ -16,12 +16,12 @@ struct LifecycleSelectiveEvaluationTests {
     let bridge = ObservationBridge()
     bridge.attachInvalidator(invalidator)
 
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     let renderer = DefaultRenderer()
     renderer.enableSelectiveEvaluation()
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localTaskRegistry: taskRegistry,
+      draftTaskRegistry: taskRegistry,
       applyEnvironmentValues: true
     )
     initialContext.observationBridge = bridge
@@ -49,7 +49,7 @@ struct LifecycleSelectiveEvaluationTests {
     var updatedContext = ResolveContext(
       identity: testIdentity("Root"),
       invalidatedIdentities: invalidated,
-      localTaskRegistry: taskRegistry,
+      draftTaskRegistry: taskRegistry,
       applyEnvironmentValues: true
     )
     updatedContext.observationBridge = bridge
@@ -75,12 +75,12 @@ struct LifecycleSelectiveEvaluationTests {
     let bridge = ObservationBridge()
     bridge.attachInvalidator(invalidator)
 
-    let lifecycleRegistry = LocalLifecycleRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
     let renderer = DefaultRenderer()
     renderer.enableSelectiveEvaluation()
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localLifecycleRegistry: lifecycleRegistry,
+      draftLifecycleRegistry: lifecycleRegistry,
       applyEnvironmentValues: true
     )
     initialContext.observationBridge = bridge
@@ -104,7 +104,7 @@ struct LifecycleSelectiveEvaluationTests {
     var updatedContext = ResolveContext(
       identity: testIdentity("Root"),
       invalidatedIdentities: invalidated,
-      localLifecycleRegistry: lifecycleRegistry,
+      draftLifecycleRegistry: lifecycleRegistry,
       applyEnvironmentValues: true
     )
     updatedContext.observationBridge = bridge

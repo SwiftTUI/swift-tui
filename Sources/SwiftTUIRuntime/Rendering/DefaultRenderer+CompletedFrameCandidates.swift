@@ -233,7 +233,7 @@ extension DefaultRenderer {
     draft.graphDraft.commitScrollGeometry(
       scrollRoutes: artifacts.semanticSnapshot.commandScrollRoutes,
       scrollTargets: artifacts.semanticSnapshot.scrollTargets,
-      resolvedScrollPositionRegistry: draft.resolveContext.localScrollPositionRegistry
+      resolvedScrollPositionRegistry: draft.resolveContext.draftScrollPositionRegistry
     )
     frameTailRenderer.storeCommittedFrame(
       artifacts,

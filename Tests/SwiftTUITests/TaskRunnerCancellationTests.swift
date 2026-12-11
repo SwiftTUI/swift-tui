@@ -53,7 +53,7 @@ struct TaskRunnerCancellationTests {
     let runner = TaskRunner()
     let coordinator = LifecycleCoordinator(taskRunner: runner, assertsOnTaskStartSkip: true)
     let identity = Identity(components: ["shutdown"])
-    let registry = LocalLifecycleRegistry()
+    let registry = LifecycleRegistry()
     var appearances = 0
     var disappearances = 0
     let appearID = registry.registerAppear(identity: identity, ordinal: 0) { appearances += 1 }

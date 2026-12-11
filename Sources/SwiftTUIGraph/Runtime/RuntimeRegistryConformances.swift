@@ -8,7 +8,7 @@
 // registries preserve mid-interaction state, scroll keeps its reveal anchors —
 // behind the uniform entry points; see each registry for those invariants.
 
-extension LocalActionRegistry: RuntimeRegistry {
+extension ActionRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .action }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -43,7 +43,7 @@ extension LocalActionRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalKeyHandlerRegistry: RuntimeRegistry {
+extension KeyHandlerRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .keyHandler }
 
   // The legacy KeyEvent generation used to carry this check alone (key-press
@@ -95,7 +95,7 @@ extension LocalKeyHandlerRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalTerminationRegistry: RuntimeRegistry {
+extension TerminationRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .termination }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -130,7 +130,7 @@ extension LocalTerminationRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalPointerHandlerRegistry: RuntimeRegistry {
+extension PointerHandlerRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .pointerHandler }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -195,7 +195,7 @@ extension LocalPointerHandlerRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalGestureRegistry: RuntimeRegistry {
+extension GestureRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .gesture }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -233,7 +233,7 @@ extension LocalGestureRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalGestureStateRegistry: RuntimeRegistry {
+extension GestureStateRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .gestureState }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -271,7 +271,7 @@ extension LocalGestureStateRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalDefaultFocusRegistry: RuntimeRegistry {
+extension DefaultFocusRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .defaultFocus }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -307,7 +307,7 @@ extension LocalDefaultFocusRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalFocusBindingRegistry: RuntimeRegistry {
+extension FocusBindingRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .focusBinding }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -346,7 +346,7 @@ extension LocalFocusBindingRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalFocusedValuesRegistry: RuntimeRegistry {
+extension FocusedValuesRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .focusedValues }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -378,7 +378,7 @@ extension LocalFocusedValuesRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalScrollPositionRegistry: RuntimeRegistry {
+extension ScrollPositionRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .scrollPosition }
 
   package var activeFrameDropEligibilityBlocker: FrameDropBlocker? {
@@ -413,7 +413,7 @@ extension LocalScrollPositionRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalLifecycleRegistry: RuntimeRegistry {
+extension LifecycleRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .lifecycle }
 
   package var isEffectRegistry: Bool {
@@ -456,7 +456,7 @@ extension LocalLifecycleRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalTaskRegistry: RuntimeRegistry {
+extension TaskRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .task }
 
   package var isEffectRegistry: Bool {
@@ -495,7 +495,7 @@ extension LocalTaskRegistry: RuntimeRegistry {
   }
 }
 
-extension LocalPreferenceObservationRegistry: RuntimeRegistry {
+extension PreferenceObservationRegistry: RuntimeRegistry {
   package static var kind: RuntimeRegistrationKind { .preferenceObservation }
 
   package var isEffectRegistry: Bool {

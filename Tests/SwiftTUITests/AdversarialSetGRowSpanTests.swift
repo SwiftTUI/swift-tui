@@ -152,7 +152,7 @@ struct AdversarialSetGRowSpanTests {
       guard expected > 0 else { return nil }
       let identity = testIdentity("SetG130VisibleRows")
       let geometry = model.geometry
-      let registry = LocalScrollPositionRegistry()
+      let registry = ScrollPositionRegistry()
       var route = ScrollRoute(
         identity: identity,
         viewportRect: CellRect(origin: .zero, size: CellSize(width: 20, height: window.count)),

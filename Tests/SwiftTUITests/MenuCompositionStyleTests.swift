@@ -175,7 +175,7 @@ struct MenuCompositionStyleTests {
     -> RenderSnapshot
   {
     let renderer = DefaultRenderer()
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let identity = testIdentity("Menu")
     let menu = Menu("Commands") {
       Text("First command")
@@ -185,7 +185,7 @@ struct MenuCompositionStyleTests {
     var environment = EnvironmentValues()
     var context = ResolveContext(
       identity: testIdentity("Root"), environmentValues: environment,
-      localActionRegistry: actions, applyEnvironmentValues: true)
+      draftActionRegistry: actions, applyEnvironmentValues: true)
     _ = renderer.render(menu, context: context, proposal: .init(width: 40, height: 14))
     if expanded { #expect(actions.dispatch(identity: identity)) }
     environment.isEnabled = enabled

@@ -15,7 +15,7 @@ struct ScrollFocusEditorTests {
     _ = try harness.focus(NestedEditorFocusFixture.editorIdentity)
     try #require(harness.frame.contains("Editor 11"))
     let initialInnerRoute = try #require(
-      harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
+      harness.runLoop.liveScrollPositionRegistry.routesWithCurrentOffsets(
         harness.runLoop.routingSemanticSnapshot.scrollRoutes
       ).first { $0.identity.isDescendant(of: NestedEditorFocusFixture.editorIdentity) })
     try #require(initialInnerRoute.contentOffset.y > 0)
@@ -31,7 +31,7 @@ struct ScrollFocusEditorTests {
       )
     }
     let finalInnerRoute = try #require(
-      harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
+      harness.runLoop.liveScrollPositionRegistry.routesWithCurrentOffsets(
         harness.runLoop.routingSemanticSnapshot.scrollRoutes
       ).first { $0.identity == initialInnerRoute.identity })
     #expect(finalInnerRoute.contentOffset.y == 0)

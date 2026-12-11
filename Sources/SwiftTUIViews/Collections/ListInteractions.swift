@@ -231,7 +231,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
   private func handleFocusedRowKeyPress(
     _ keyPress: KeyPress,
     focused: Identity
-  ) -> LocalKeyHandlerRegistry.FocusedKeyPressResult {
+  ) -> KeyHandlerRegistry.FocusedKeyPressResult {
     guard keyPress.modifiers.isEmpty,
       let rowIndex = listRowIndex(parsedFrom: focused, container: identity),
       rows.indices.contains(rowIndex)
@@ -254,7 +254,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
   private func moveFocus(
     from rowIndex: Int,
     by delta: Int
-  ) -> LocalKeyHandlerRegistry.FocusedKeyPressResult {
+  ) -> KeyHandlerRegistry.FocusedKeyPressResult {
     var targetIndex = rowIndex
     var candidate = rowIndex + delta
     while rows.indices.contains(candidate) {

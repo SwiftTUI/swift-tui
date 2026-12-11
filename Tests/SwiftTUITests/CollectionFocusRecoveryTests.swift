@@ -23,7 +23,7 @@ struct CollectionFocusRecoveryTests {
       try requireRecoveryFocus("A«\(row)»:0", selection: "A selected=\(row)", in: harness)
     }
     let focusedIdentity = harness.runLoop.focusTracker.currentFocusIdentity
-    let routes = harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
+    let routes = harness.runLoop.liveScrollPositionRegistry.routesWithCurrentOffsets(
       harness.runLoop.routingSemanticSnapshot.scrollRoutes)
     let firstRoute = try #require(
       routes.min { $0.viewportRect.origin.x < $1.viewportRect.origin.x })
@@ -34,7 +34,7 @@ struct CollectionFocusRecoveryTests {
     #expect(firstOffset.y > 0, "A has scrolled beyond its initial window")
     #expect(!harness.frame.contains("A«0»:0"))
     let secondAnchor = try #require(
-      harness.runLoop.localScrollPositionRegistry.snapshot().first {
+      harness.runLoop.liveScrollPositionRegistry.snapshot().first {
         $0.identity == secondRoute.identity
       }
     ).currentCollectionAnchor()
@@ -44,7 +44,7 @@ struct CollectionFocusRecoveryTests {
     try requireRecoveryFocus("A«7»:0", selection: "A selected=7", in: harness)
     #expect(harness.frame.contains("B«0»:2"), "B publishes its changed height:\n\(harness.frame)")
     let unchangedFirstRoute = try #require(
-      harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
+      harness.runLoop.liveScrollPositionRegistry.routesWithCurrentOffsets(
         harness.runLoop.routingSemanticSnapshot.scrollRoutes
       ).first {
         $0.identity == firstRoute.identity
@@ -60,7 +60,7 @@ struct CollectionFocusRecoveryTests {
     #expect(harness.frame.contains("B«0»:2"))
     #expect(harness.frame.contains("B selected=0"))
     let retainedSecondAnchor = try #require(
-      harness.runLoop.localScrollPositionRegistry.snapshot().first {
+      harness.runLoop.liveScrollPositionRegistry.snapshot().first {
         $0.identity == secondRoute.identity
       }
     ).currentCollectionAnchor()

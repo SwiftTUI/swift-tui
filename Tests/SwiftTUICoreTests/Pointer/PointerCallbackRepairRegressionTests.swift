@@ -5,14 +5,14 @@ import Testing
 
 /// Wave-1 regression hunt over the STUI-1128 repair (`6684cc5d`): twenty
 /// finite scenarios (w1h001–w1h020, one per argument) at the neighbors of
-/// `LocalPointerHandlerRegistry.removeUnpairedGestureFamilyRoutes`. Odd ids
+/// `PointerHandlerRegistry.removeUnpairedGestureFamilyRoutes`. Odd ids
 /// exercise the wheel family, even ids the hover family, except 17–20.
 @MainActor
 @Suite("Pointer callback repair neighboring contracts")
 struct PointerCallbackRepairRegressionTests {
   @Test(arguments: Array(1...20))
   func neighboringLifetime(id: Int) throws {
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "w1h-\(id)")])
     let old = ViewNodeID(rawValue: 1)
     let live = ViewNodeID(rawValue: 2)
@@ -154,7 +154,7 @@ struct PointerCallbackRepairRegressionTests {
   }
 
   private func install(
-    _ registry: LocalPointerHandlerRegistry, wheel: Bool, route: RouteID,
+    _ registry: PointerHandlerRegistry, wheel: Bool, route: RouteID,
     owner: ViewNodeID?, calls: RepairCallbackCalls, recency: UInt64 = 1,
     structural: Identity? = nil, levels: Int = 1
   ) {
@@ -164,7 +164,7 @@ struct PointerCallbackRepairRegressionTests {
       )
     ]
     if wheel {
-      let callback: LocalPointerHandlerRegistry.Handler = { _ in
+      let callback: PointerHandlerRegistry.Handler = { _ in
         calls.count += 1
         return .ignored
       }
@@ -173,7 +173,7 @@ struct PointerCallbackRepairRegressionTests {
         recency: recency
       )
     } else {
-      let callback: LocalPointerHandlerRegistry.HoverHandler = { _ in calls.count += 1 }
+      let callback: PointerHandlerRegistry.HoverHandler = { _ in calls.count += 1 }
       registry.restoreHover(
         [route: Array(repeating: callback, count: levels)], ownersByRouteID: owners,
         recency: recency
@@ -182,24 +182,24 @@ struct PointerCallbackRepairRegressionTests {
   }
 
   private func installCapturedOwner(
-    _ registry: LocalPointerHandlerRegistry, wheel: Bool, route: RouteID, owner: ViewNodeID
+    _ registry: PointerHandlerRegistry, wheel: Bool, route: RouteID, owner: ViewNodeID
   ) -> RepairCallbackCalls {
     let calls = RepairCallbackCalls()
     install(registry, wheel: wheel, route: route, owner: owner, calls: calls, levels: 2)
     return calls
   }
 
-  private func keys(_ registry: LocalPointerHandlerRegistry, wheel: Bool) -> Set<RouteID> {
+  private func keys(_ registry: PointerHandlerRegistry, wheel: Bool) -> Set<RouteID> {
     wheel ? Set(registry.snapshotWheel().keys) : Set(registry.snapshotHover().keys)
   }
 
-  private func count(_ registry: LocalPointerHandlerRegistry, wheel: Bool) -> Int {
+  private func count(_ registry: PointerHandlerRegistry, wheel: Bool) -> Int {
     wheel
       ? registry.snapshotWheel().values.reduce(0) { $0 + $1.count }
       : registry.snapshotHover().values.reduce(0) { $0 + $1.count }
   }
 
-  private func dispatch(_ registry: LocalPointerHandlerRegistry, wheel: Bool, route: RouteID) {
+  private func dispatch(_ registry: PointerHandlerRegistry, wheel: Bool, route: RouteID) {
     if wheel {
       registry.dispatch(routeID: route, event: wheelEvent)
     } else {

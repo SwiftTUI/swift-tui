@@ -1569,7 +1569,7 @@ extension FrameworkStressLayoutLifecycleTests {
 
     for generation in 1...8 {
       _ = try harness.clickText("Churn Task Identity")
-      let registrations = harness.runLoop.localTaskRegistry.snapshot().values.flatMap { $0 }
+      let registrations = harness.runLoop.liveTaskRegistry.snapshot().values.flatMap { $0 }
       let registration = try #require(registrations.first)
       #expect(registrations.count == 1)
       await registration.run()
@@ -1617,7 +1617,7 @@ extension FrameworkStressLayoutLifecycleTests {
 
     for generation in 1...8 {
       _ = try harness.clickText("Reorder Task Modifiers")
-      let registrations = harness.runLoop.localTaskRegistry.snapshot().values.flatMap { $0 }
+      let registrations = harness.runLoop.liveTaskRegistry.snapshot().values.flatMap { $0 }
       #expect(registrations.count == 2)
       probe.events.removeAll(keepingCapacity: true)
       for registration in registrations {

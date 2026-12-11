@@ -225,7 +225,7 @@ struct InteractiveRuntimeTests {
 
   @Test("focused values registry resolves the nearest published ancestor value")
   func focusedValuesRegistryResolvesNearestAncestorValue() {
-    let registry = LocalFocusedValuesRegistry()
+    let registry = FocusedValuesRegistry()
 
     var rootValues = FocusedValues()
     rootValues[FocusedTitleKey.self] = "root"
@@ -275,9 +275,9 @@ struct InteractiveRuntimeTests {
     )
   }
 
-  @Test("local action registry dispatches the registered identity handler")
-  func localActionRegistryDispatchesIdentityHandler() {
-    let registry = LocalActionRegistry()
+  @Test("action registry dispatches the registered identity handler")
+  func actionRegistryDispatchesIdentityHandler() {
+    let registry = ActionRegistry()
     final class CounterBox {
       var value = 0
     }
@@ -1099,7 +1099,7 @@ struct InteractiveRuntimeTests {
     #expect(acquiredFrames > 0)
     #expect(runLoop.renderer.hasLiveInvalidationTarget(for: ownerIdentity))
 
-    runLoop.localActionRegistry.register(
+    runLoop.liveActionRegistry.register(
       identity: actionIdentity,
       handler: { true },
       followUpInvalidationIdentity: ownerIdentity
@@ -1261,16 +1261,16 @@ struct InteractiveRuntimeTests {
     let renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )
-    let actionRegistry = LocalActionRegistry()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     let recorder = ReusedHandlerRecorder()
 
     _ = renderer.render(
       ReusedHandlerRoot(recorder: recorder, dirtyLabel: "Dirty 0"),
       context: .init(
         identity: testIdentity("Root"),
-        localActionRegistry: actionRegistry,
-        localKeyHandlerRegistry: keyRegistry,
+        draftActionRegistry: actionRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -1287,8 +1287,8 @@ struct InteractiveRuntimeTests {
       context: .init(
         identity: testIdentity("Root"),
         invalidatedIdentities: [testIdentity("Root", "Harness[1]")],
-        localActionRegistry: actionRegistry,
-        localKeyHandlerRegistry: keyRegistry,
+        draftActionRegistry: actionRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -3917,7 +3917,7 @@ struct InteractiveRuntimeTests {
     runLoop.renderer.enableSelectiveEvaluation()
     #expect(terminal.frames.last?.contains("Row 0") == true)
 
-    #expect(runLoop.localActionRegistry.dispatch(identity: buttonIdentity))
+    #expect(runLoop.liveActionRegistry.dispatch(identity: buttonIdentity))
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let rendered = terminal.frames.last ?? ""
@@ -5264,11 +5264,11 @@ private struct ReusedHandlerProbe: PrimitiveView, IterativeResolvableView {
   let recorder: ReusedHandlerRecorder
 
   package func resolveElements(in context: ResolveContext) -> [ResolvedNode] {
-    context.localActionRegistry?.register(identity: context.identity) {
+    context.draftActionRegistry?.register(identity: context.identity) {
       recorder.recordAction()
       return true
     }
-    context.localKeyHandlerRegistry?.register(
+    context.draftKeyHandlerRegistry?.register(
       identity: context.identity,
       keyPressHandler: { keyPress in
         recorder.recordKey(keyPress.key)
@@ -5715,20 +5715,20 @@ private struct LifecycleRuntimeProbe: PrimitiveView, IterativeResolvableView {
     )
 
     let appearHandlerID =
-      context.localLifecycleRegistry?.registerAppear(
+      context.draftLifecycleRegistry?.registerAppear(
         identity: context.identity,
         ordinal: 0
       ) {
         recorder.record("appear:\(context.identity)")
       } ?? ""
     let disappearHandlerID =
-      context.localLifecycleRegistry?.registerDisappear(
+      context.draftLifecycleRegistry?.registerDisappear(
         identity: context.identity,
         ordinal: 0
       ) {
         recorder.record("disappear:\(context.identity)")
       } ?? ""
-    context.localTaskRegistry?.register(
+    context.draftTaskRegistry?.register(
       identity: context.identity,
       registration: TaskRegistration(
         descriptor: descriptor,
@@ -5765,20 +5765,20 @@ private struct ScrollLifecycleRuntimeProbe: PrimitiveView, IterativeResolvableVi
     )
 
     let appearHandlerID =
-      context.localLifecycleRegistry?.registerAppear(
+      context.draftLifecycleRegistry?.registerAppear(
         identity: context.identity,
         ordinal: 0
       ) {
         recorder.record("appear:\(label)")
       } ?? ""
     let disappearHandlerID =
-      context.localLifecycleRegistry?.registerDisappear(
+      context.draftLifecycleRegistry?.registerDisappear(
         identity: context.identity,
         ordinal: 0
       ) {
         recorder.record("disappear:\(label)")
       } ?? ""
-    context.localTaskRegistry?.register(
+    context.draftTaskRegistry?.register(
       identity: context.identity,
       registration: TaskRegistration(
         descriptor: descriptor,
@@ -7447,7 +7447,7 @@ extension InteractiveRuntimeTests {
     var frames = 0
     let top = topPoint(of: scrollRect)
 
-    let bindingSourceID = runLoop.localScrollPositionRegistry.bindingSourceID(for: scrollID)
+    let bindingSourceID = runLoop.liveScrollPositionRegistry.bindingSourceID(for: scrollID)
     let started = runLoop.scrollMomentum.begin(
       identity: scrollID, offsetVelocity: Vector(dx: 0, dy: 30),
       canScrollX: false, canScrollY: true, now: t0, bindingSourceID: bindingSourceID)
@@ -7506,7 +7506,7 @@ extension InteractiveRuntimeTests {
 
     var frames = 0
     let top = topPoint(of: scrollRect)
-    let bindingSourceID = runLoop.localScrollPositionRegistry.bindingSourceID(for: scrollID)
+    let bindingSourceID = runLoop.liveScrollPositionRegistry.bindingSourceID(for: scrollID)
     let started = runLoop.scrollMomentum.begin(
       identity: scrollID, offsetVelocity: Vector(dx: 0, dy: 30),
       canScrollX: false, canScrollY: true, now: t0, bindingSourceID: bindingSourceID)

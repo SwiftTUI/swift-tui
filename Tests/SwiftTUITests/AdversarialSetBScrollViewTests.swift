@@ -22,9 +22,9 @@ import Testing
 struct AdversarialSetBScrollViewTests {
   @MainActor
   private struct Engine {
-    let keys = LocalKeyHandlerRegistry()
-    let actions = LocalActionRegistry()
-    let scrolls = LocalScrollPositionRegistry()
+    let keys = KeyHandlerRegistry()
+    let actions = ActionRegistry()
+    let scrolls = ScrollPositionRegistry()
     let renderer = DefaultRenderer()
     let root: Identity
     var focused: Identity?
@@ -38,9 +38,9 @@ struct AdversarialSetBScrollViewTests {
       var environment = EnvironmentValues()
       environment.focusedIdentity = focused
       var context = ResolveContext(
-        identity: root, environmentValues: environment, localActionRegistry: actions,
-        localKeyHandlerRegistry: keys, applyEnvironmentValues: true)
-      context.localScrollPositionRegistry = scrolls
+        identity: root, environmentValues: environment, draftActionRegistry: actions,
+        draftKeyHandlerRegistry: keys, applyEnvironmentValues: true)
+      context.draftScrollPositionRegistry = scrolls
       return renderer.render(view, context: context, proposal: .init(width: width, height: height))
     }
   }
@@ -102,7 +102,7 @@ struct AdversarialSetBScrollViewTests {
     box.value.y = 50
     _ = try h.renderAfterExternalMutation()
     #expect(h.frame.contains("row 15") && h.frame.contains("row 19"), "\(h.frame)")
-    let registry = h.runLoop.localScrollPositionRegistry
+    let registry = h.runLoop.liveScrollPositionRegistry
     let published = registry.routesWithCurrentOffsets(
       h.runLoop.routingSemanticSnapshot.scrollRoutes
     )

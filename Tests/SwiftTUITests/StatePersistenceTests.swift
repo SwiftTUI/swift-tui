@@ -11,14 +11,14 @@ struct StatePersistenceTests {
   @Test("multiple state slots stay independent across rerenders")
   func multipleStateSlotsStayIndependent() throws {
     let renderer = DefaultRenderer()
-    let firstRegistry = LocalActionRegistry()
-    let secondRegistry = LocalActionRegistry()
+    let firstRegistry = ActionRegistry()
+    let secondRegistry = ActionRegistry()
 
     let initial = renderer.render(
       MultiStateCounterView(),
       context: ResolveContext(
         identity: testIdentity("StatePersistence"),
-        localActionRegistry: firstRegistry,
+        draftActionRegistry: firstRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -32,7 +32,7 @@ struct StatePersistenceTests {
       MultiStateCounterView(),
       context: ResolveContext(
         identity: testIdentity("StatePersistence"),
-        localActionRegistry: secondRegistry,
+        draftActionRegistry: secondRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -44,13 +44,13 @@ struct StatePersistenceTests {
   @Test("reordering body access preserves persisted values by declaration order")
   func accessReorderingPreservesValuesByDeclarationOrder() throws {
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     let initial = renderer.render(
       ReorderableMultiStateCounterView(showSecondFirst: false),
       context: ResolveContext(
         identity: testIdentity("OrdinalSwap"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -63,7 +63,7 @@ struct StatePersistenceTests {
       ReorderableMultiStateCounterView(showSecondFirst: true),
       context: ResolveContext(
         identity: testIdentity("OrdinalSwap"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -75,13 +75,13 @@ struct StatePersistenceTests {
   @Test("onChange on a stateful view reserves modifier storage after body state slots")
   func onChangeOnStatefulViewReservesModifierStorageAfterBodyStateSlots() async {
     let box = ChangeEventBox()
-    let lifecycleRegistry = LocalLifecycleRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
 
     let artifacts = DefaultRenderer().render(
       StatefulOnChangeFixture(box: box),
       context: ResolveContext(
         identity: testIdentity("StatefulOnChangeInitial"),
-        localLifecycleRegistry: lifecycleRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -107,15 +107,15 @@ struct StatePersistenceTests {
   func onChangeOnStatefulViewPreservesPreviousValuesAcrossRerenders() async throws {
     let renderer = DefaultRenderer()
     let box = ChangeEventBox()
-    let lifecycleRegistry = LocalLifecycleRegistry()
-    let initialActionRegistry = LocalActionRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
+    let initialActionRegistry = ActionRegistry()
 
     let initial = renderer.render(
       StatefulOnChangeFixture(box: box),
       context: ResolveContext(
         identity: testIdentity("StatefulOnChangeRerender"),
-        localActionRegistry: initialActionRegistry,
-        localLifecycleRegistry: lifecycleRegistry,
+        draftActionRegistry: initialActionRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -135,8 +135,8 @@ struct StatePersistenceTests {
       StatefulOnChangeFixture(box: box),
       context: ResolveContext(
         identity: testIdentity("StatefulOnChangeRerender"),
-        localActionRegistry: LocalActionRegistry(),
-        localLifecycleRegistry: lifecycleRegistry,
+        draftActionRegistry: ActionRegistry(),
+        draftLifecycleRegistry: lifecycleRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -161,25 +161,25 @@ struct StatePersistenceTests {
   @Test("action-only state access preserves declaration-order slots across rerenders")
   func actionOnlyStateAccessPreservesDeclarationOrderSlotsAcrossRerenders() {
     let renderer = DefaultRenderer()
-    let firstRegistry = LocalActionRegistry()
+    let firstRegistry = ActionRegistry()
 
     _ = renderer.render(
       DeferredStateActionOrderFixture(),
       context: ResolveContext(
         identity: testIdentity("DeferredActionState"),
-        localActionRegistry: firstRegistry,
+        draftActionRegistry: firstRegistry,
         applyEnvironmentValues: true
       )
     )
 
     #expect(firstRegistry.dispatch(identity: testIdentity("DigitAction")))
 
-    let afterDigitRegistry = LocalActionRegistry()
+    let afterDigitRegistry = ActionRegistry()
     let afterDigit = renderer.render(
       DeferredStateActionOrderFixture(),
       context: ResolveContext(
         identity: testIdentity("DeferredActionState"),
-        localActionRegistry: afterDigitRegistry,
+        draftActionRegistry: afterDigitRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -191,7 +191,7 @@ struct StatePersistenceTests {
       DeferredStateActionOrderFixture(),
       context: ResolveContext(
         identity: testIdentity("DeferredActionState"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )

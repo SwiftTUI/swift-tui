@@ -133,7 +133,7 @@ struct AdversarialSetBCollectionTests {
   @Test func setB183PickerStepsPastADisabledCurrentOptionInThePressedDirection() {
     let pickerIdentity = testIdentity("SetBCollections", "disabledCurrent")
     let selection = SetBValueBox(1)
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environment = EnvironmentValues()
     environment.focusedIdentity = pickerIdentity
     _ = DefaultRenderer().render(
@@ -145,7 +145,7 @@ struct AdversarialSetBCollectionTests {
       .id(pickerIdentity).pickerStyle(.inline),
       context: .init(
         identity: testIdentity("SetBCollections", "disabledCurrentRoot"),
-        environmentValues: environment, localKeyHandlerRegistry: registry,
+        environmentValues: environment, draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true),
       proposal: .init(width: 30, height: 8))
     #expect(registry.dispatch(identity: pickerIdentity, keyPress: KeyPress(.arrowDown)))
@@ -164,7 +164,7 @@ struct AdversarialSetBCollectionTests {
   @Test func setB184PickerStepsPastDuplicateTags() {
     let pickerIdentity = testIdentity("SetBCollections", "duplicateTags")
     let selection = SetBValueBox(1)
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environment = EnvironmentValues()
     environment.focusedIdentity = pickerIdentity
     _ = DefaultRenderer().render(
@@ -176,7 +176,7 @@ struct AdversarialSetBCollectionTests {
       .id(pickerIdentity).pickerStyle(.inline),
       context: .init(
         identity: testIdentity("SetBCollections", "duplicateTagsRoot"),
-        environmentValues: environment, localKeyHandlerRegistry: registry,
+        environmentValues: environment, draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true),
       proposal: .init(width: 30, height: 8))
     _ = registry.dispatch(identity: pickerIdentity, keyPress: KeyPress(.arrowDown))

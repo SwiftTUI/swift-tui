@@ -32,7 +32,7 @@ extension LocalPointerScrollContext {
 
 /// Clamps a scroll offset to `[0, maxScroll]` per axis for the given context.
 ///
-/// Mirrors the clamp used by `LocalScrollPositionRegistry` and `ScrollViewLayout`
+/// Mirrors the clamp used by `ScrollPositionRegistry` and `ScrollViewLayout`
 /// (`min(max(0, requested), max(0, content - viewport))`) so wheel, drag-pan,
 /// imperative scrolling, and layout all agree on the scrollable range.
 func clampedScrollOffset(

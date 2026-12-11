@@ -1352,14 +1352,14 @@ struct AppRuntimeTests {
 
   @Test("FocusedBinding reads binding values published through focusedSceneValue")
   func focusedBindingTracksFocusedSceneValue() {
-    let registry = LocalFocusedValuesRegistry()
+    let registry = FocusedValuesRegistry()
     let view = FocusedBindingWindow()
 
     let initialArtifacts = DefaultRenderer().render(
       view,
       context: .init(
         identity: testIdentity("Root"),
-        localFocusedValuesRegistry: registry,
+        draftFocusedValuesRegistry: registry,
         applyEnvironmentValues: true
       )
     )

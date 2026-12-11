@@ -7,7 +7,7 @@ import Testing
 /// Reproduces the exact modifier shape used by the gallery demo's
 /// `GalleryView` (EnvironmentReader → TabView → .toolbarItem → .panel →
 /// stacked .keyCommand → .paletteCommand → .toolbar → .sheet) to verify
-/// that ⌃1 and similar bindings actually reach `commandRegistry` and
+/// that ⌃1 and similar bindings actually reach `liveCommandRegistry` and
 /// fire when the tab content holds focus.
 @MainActor
 @Suite

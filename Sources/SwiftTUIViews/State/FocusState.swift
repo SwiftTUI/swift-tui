@@ -683,7 +683,7 @@ public struct BoolFocusBindingModifier: IterativePrimitiveViewModifier {
       let node = completed
       let observedRequestGeneration = binding.requestGeneration
       let registrationIdentity = node.identity
-      context.localFocusBindingRegistry?.register(
+      context.draftFocusBindingRegistry?.register(
         identity: registrationIdentity,
         bindingKey: binding.bindingKey,
         hasPendingRequest: binding.hasPendingRequest,
@@ -720,7 +720,7 @@ public struct OptionalFocusBindingModifier<Value: Hashable>: IterativePrimitiveV
       let node = completed
       let observedRequestGeneration = binding.requestGeneration
       let registrationIdentity = node.identity
-      context.localFocusBindingRegistry?.register(
+      context.draftFocusBindingRegistry?.register(
         identity: registrationIdentity,
         bindingKey: binding.bindingKey,
         hasPendingRequest: binding.hasPendingRequest,

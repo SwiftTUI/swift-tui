@@ -75,7 +75,7 @@ private struct AccessibilityFocusBindingModifier<Value: Hashable>: IterativePrim
       let base = binding.base
       let generation = base.requestGeneration
       let identity = node.identity
-      context.localFocusBindingRegistry?.register(
+      context.draftFocusBindingRegistry?.register(
         identity: identity, bindingKey: base.bindingKey,
         hasPendingRequest: base.hasPendingRequest,
         isSelected: base.registrationValue == selectedValue,

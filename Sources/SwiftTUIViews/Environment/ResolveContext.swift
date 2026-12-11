@@ -113,53 +113,53 @@ public struct ResolveContext: Equatable, Sendable {
     get { propagated.resolveWorkTracker }
     set { propagated.resolveWorkTracker = newValue }
   }
-  package var localActionRegistry: LocalActionRegistry? {
-    get { propagated.localActionRegistry }
-    set { propagated.localActionRegistry = newValue }
+  package var draftActionRegistry: ActionRegistry? {
+    get { propagated.draftActionRegistry }
+    set { propagated.draftActionRegistry = newValue }
   }
-  package var localKeyHandlerRegistry: LocalKeyHandlerRegistry? {
-    get { propagated.localKeyHandlerRegistry }
-    set { propagated.localKeyHandlerRegistry = newValue }
+  package var draftKeyHandlerRegistry: KeyHandlerRegistry? {
+    get { propagated.draftKeyHandlerRegistry }
+    set { propagated.draftKeyHandlerRegistry = newValue }
   }
-  package var localLifecycleRegistry: LocalLifecycleRegistry? {
-    get { propagated.localLifecycleRegistry }
-    set { propagated.localLifecycleRegistry = newValue }
+  package var draftLifecycleRegistry: LifecycleRegistry? {
+    get { propagated.draftLifecycleRegistry }
+    set { propagated.draftLifecycleRegistry = newValue }
   }
-  package var localTaskRegistry: LocalTaskRegistry? {
-    get { propagated.localTaskRegistry }
-    set { propagated.localTaskRegistry = newValue }
+  package var draftTaskRegistry: TaskRegistry? {
+    get { propagated.draftTaskRegistry }
+    set { propagated.draftTaskRegistry = newValue }
   }
-  package var localGestureRegistry: LocalGestureRegistry? {
-    get { propagated.localGestureRegistry }
-    set { propagated.localGestureRegistry = newValue }
+  package var draftGestureRegistry: GestureRegistry? {
+    get { propagated.draftGestureRegistry }
+    set { propagated.draftGestureRegistry = newValue }
   }
-  package var localGestureStateRegistry: LocalGestureStateRegistry? {
-    get { propagated.localGestureStateRegistry }
-    set { propagated.localGestureStateRegistry = newValue }
+  package var draftGestureStateRegistry: GestureStateRegistry? {
+    get { propagated.draftGestureStateRegistry }
+    set { propagated.draftGestureStateRegistry = newValue }
   }
-  package var localPointerHandlerRegistry: LocalPointerHandlerRegistry? {
-    get { propagated.localPointerHandlerRegistry }
-    set { propagated.localPointerHandlerRegistry = newValue }
+  package var draftPointerHandlerRegistry: PointerHandlerRegistry? {
+    get { propagated.draftPointerHandlerRegistry }
+    set { propagated.draftPointerHandlerRegistry = newValue }
   }
-  package var localTerminationRegistry: LocalTerminationRegistry? {
-    get { propagated.localTerminationRegistry }
-    set { propagated.localTerminationRegistry = newValue }
+  package var draftTerminationRegistry: TerminationRegistry? {
+    get { propagated.draftTerminationRegistry }
+    set { propagated.draftTerminationRegistry = newValue }
   }
-  package var localDefaultFocusRegistry: LocalDefaultFocusRegistry? {
-    get { propagated.localDefaultFocusRegistry }
-    set { propagated.localDefaultFocusRegistry = newValue }
+  package var draftDefaultFocusRegistry: DefaultFocusRegistry? {
+    get { propagated.draftDefaultFocusRegistry }
+    set { propagated.draftDefaultFocusRegistry = newValue }
   }
-  package var localFocusBindingRegistry: LocalFocusBindingRegistry? {
-    get { propagated.localFocusBindingRegistry }
-    set { propagated.localFocusBindingRegistry = newValue }
+  package var draftFocusBindingRegistry: FocusBindingRegistry? {
+    get { propagated.draftFocusBindingRegistry }
+    set { propagated.draftFocusBindingRegistry = newValue }
   }
-  package var localFocusedValuesRegistry: LocalFocusedValuesRegistry? {
-    get { propagated.localFocusedValuesRegistry }
-    set { propagated.localFocusedValuesRegistry = newValue }
+  package var draftFocusedValuesRegistry: FocusedValuesRegistry? {
+    get { propagated.draftFocusedValuesRegistry }
+    set { propagated.draftFocusedValuesRegistry = newValue }
   }
-  package var localScrollPositionRegistry: LocalScrollPositionRegistry? {
-    get { propagated.localScrollPositionRegistry }
-    set { propagated.localScrollPositionRegistry = newValue }
+  package var draftScrollPositionRegistry: ScrollPositionRegistry? {
+    get { propagated.draftScrollPositionRegistry }
+    set { propagated.draftScrollPositionRegistry = newValue }
   }
   /// The registry that receives committed scroll geometry and published
   /// registrations — the pre-draft ("live") instance, surviving the frame
@@ -170,15 +170,14 @@ public struct ResolveContext: Equatable, Sendable {
   /// evaluator context whose draft registries belong to a long-dead frame,
   /// and a command bound to such a draft consults geometry that is never
   /// updated again. Registration *writes* stay on
-  /// ``localScrollPositionRegistry`` so a discarded frame cannot mutate live
+  /// ``draftScrollPositionRegistry`` so a discarded frame cannot mutate live
   /// state; the record/publish machinery re-homes them at commit.
-  package var liveScrollPositionRegistry: LocalScrollPositionRegistry? {
-    get { propagated.liveScrollPositionRegistry }
-    set { propagated.liveScrollPositionRegistry = newValue }
-  }
-  /// The registry imperative scroll commands should consult.
-  package var scrollCommandRegistry: LocalScrollPositionRegistry? {
-    liveScrollPositionRegistry ?? localScrollPositionRegistry
+  ///
+  /// A context that never went through a draft swap has one registry for both
+  /// purposes, and this returns it. ``propagated`` holds the captured instance
+  /// alone; only the code that seeds it reads it there.
+  package var liveScrollPositionRegistry: ScrollPositionRegistry? {
+    propagated.liveScrollPositionRegistry ?? draftScrollPositionRegistry
   }
   /// The pre-draft ("live") focus-binding registry, surviving the frame
   /// head's draft-registry replacement like ``liveScrollPositionRegistry``.
@@ -186,32 +185,24 @@ public struct ResolveContext: Equatable, Sendable {
   /// arbitrates — the frame-head draft is discarded, and arrivals are
   /// deliberately not node-recorded (a retained-subtree restore must never
   /// replay a consumed arrival). Registration writes stay on
-  /// ``localFocusBindingRegistry``.
-  package var liveFocusBindingRegistry: LocalFocusBindingRegistry? {
-    get { propagated.liveFocusBindingRegistry }
-    set { propagated.liveFocusBindingRegistry = newValue }
-  }
-  /// The registry default-focus arrivals should be recorded into.
-  package var focusArrivalRegistry: LocalFocusBindingRegistry? {
-    liveFocusBindingRegistry ?? localFocusBindingRegistry
+  /// ``draftFocusBindingRegistry``. Without a captured instance this is the
+  /// draft, like ``liveScrollPositionRegistry``.
+  package var liveFocusBindingRegistry: FocusBindingRegistry? {
+    propagated.liveFocusBindingRegistry ?? draftFocusBindingRegistry
   }
   /// Gesture DISPATCH must reach the live registry: a pointer route closure
   /// looks its recognizer up at event time, frames after the draft that
   /// registered it was discarded. Looking up in that draft answers with the
   /// recognizer the draft authored, which diverges from the live entry
   /// whenever the live registry preserved a mid-interaction recognizer and
-  /// later replaced it (see `LocalGestureRegistry.PendingReplacement`) — on
+  /// later replaced it (see `GestureRegistry.PendingReplacement`) — on
   /// a selective frame no re-registration ever re-pointed the route, so a
   /// gesture stacked or removed during an active drag never reached
   /// dispatch (org task T173). Registration writes stay on
-  /// ``localGestureRegistry``.
-  package var liveGestureRegistry: LocalGestureRegistry? {
-    get { propagated.liveGestureRegistry }
-    set { propagated.liveGestureRegistry = newValue }
-  }
-  /// The registry pointer routes should dispatch gesture events through.
-  package var gestureDispatchRegistry: LocalGestureRegistry? {
-    liveGestureRegistry ?? localGestureRegistry
+  /// ``draftGestureRegistry``. Without a captured instance this is the draft,
+  /// like ``liveScrollPositionRegistry``.
+  package var liveGestureRegistry: GestureRegistry? {
+    propagated.liveGestureRegistry ?? draftGestureRegistry
   }
 
   /// The pre-draft registries a frame head must carry across the draft swap.
@@ -223,21 +214,21 @@ public struct ResolveContext: Equatable, Sendable {
   /// Adding a draft-surviving registry means adding a field here and to
   /// ``seedingDraftSurvivingRegistries(from:)`` — the two are checked against
   /// the `live*` roster by `ResolveContextDraftSurvivalTests`. Getting this
-  /// wrong is quiet: an unseeded `live*` stays `nil`, its `?? local*` accessor
-  /// falls through to the *draft* registry, and imperative bridges resume
-  /// talking to an instance that is discarded at the end of the frame.
+  /// wrong is quiet: an unseeded `live*` member stays `nil`, its accessor falls
+  /// through to the *draft* registry, and imperative bridges resume talking to
+  /// an instance that is discarded at the end of the frame.
   package struct DraftSurvivingRegistries {
-    fileprivate var scrollPosition: LocalScrollPositionRegistry?
-    fileprivate var focusBinding: LocalFocusBindingRegistry?
-    fileprivate var gesture: LocalGestureRegistry?
+    fileprivate var scrollPosition: ScrollPositionRegistry?
+    fileprivate var focusBinding: FocusBindingRegistry?
+    fileprivate var gesture: GestureRegistry?
   }
 
   /// Captures the registries that must outlive the frame head's draft swap.
   package func capturingDraftSurvivingRegistries() -> DraftSurvivingRegistries {
     DraftSurvivingRegistries(
-      scrollPosition: localScrollPositionRegistry,
-      focusBinding: localFocusBindingRegistry,
-      gesture: localGestureRegistry
+      scrollPosition: draftScrollPositionRegistry,
+      focusBinding: draftFocusBindingRegistry,
+      gesture: draftGestureRegistry
     )
   }
 
@@ -250,28 +241,28 @@ public struct ResolveContext: Equatable, Sendable {
     from captured: DraftSurvivingRegistries
   ) -> Self {
     var seeded = self
-    if seeded.liveScrollPositionRegistry == nil {
-      seeded.liveScrollPositionRegistry = captured.scrollPosition
+    if seeded.propagated.liveScrollPositionRegistry == nil {
+      seeded.propagated.liveScrollPositionRegistry = captured.scrollPosition
     }
-    if seeded.liveFocusBindingRegistry == nil {
-      seeded.liveFocusBindingRegistry = captured.focusBinding
+    if seeded.propagated.liveFocusBindingRegistry == nil {
+      seeded.propagated.liveFocusBindingRegistry = captured.focusBinding
     }
-    if seeded.liveGestureRegistry == nil {
-      seeded.liveGestureRegistry = captured.gesture
+    if seeded.propagated.liveGestureRegistry == nil {
+      seeded.propagated.liveGestureRegistry = captured.gesture
     }
     return seeded
   }
-  package var localPreferenceObservationRegistry: LocalPreferenceObservationRegistry? {
-    get { propagated.localPreferenceObservationRegistry }
-    set { propagated.localPreferenceObservationRegistry = newValue }
+  package var draftPreferenceObservationRegistry: PreferenceObservationRegistry? {
+    get { propagated.draftPreferenceObservationRegistry }
+    set { propagated.draftPreferenceObservationRegistry = newValue }
   }
-  package var commandRegistry: CommandRegistry? {
-    get { propagated.commandRegistry }
-    set { propagated.commandRegistry = newValue }
+  package var draftCommandRegistry: CommandRegistry? {
+    get { propagated.draftCommandRegistry }
+    set { propagated.draftCommandRegistry = newValue }
   }
-  package var dropDestinationRegistry: DropDestinationRegistry? {
-    get { propagated.dropDestinationRegistry }
-    set { propagated.dropDestinationRegistry = newValue }
+  package var draftDropDestinationRegistry: DropDestinationRegistry? {
+    get { propagated.draftDropDestinationRegistry }
+    set { propagated.draftDropDestinationRegistry = newValue }
   }
   package var invalidationProxy: ResolveInvalidationProxy? {
     get { propagated.invalidationProxy }
@@ -333,21 +324,21 @@ public struct ResolveContext: Equatable, Sendable {
   @MainActor
   package var runtimeRegistrations: RuntimeRegistrationSet {
     RuntimeRegistrationSet(
-      actionRegistry: localActionRegistry,
-      keyHandlerRegistry: localKeyHandlerRegistry,
-      terminationRegistry: localTerminationRegistry,
-      pointerHandlerRegistry: localPointerHandlerRegistry,
-      gestureRegistry: localGestureRegistry,
-      gestureStateRegistry: localGestureStateRegistry,
-      defaultFocusRegistry: localDefaultFocusRegistry,
-      focusBindingRegistry: localFocusBindingRegistry,
-      focusedValuesRegistry: localFocusedValuesRegistry,
-      scrollPositionRegistry: localScrollPositionRegistry,
-      lifecycleRegistry: localLifecycleRegistry,
-      taskRegistry: localTaskRegistry,
-      preferenceObservationRegistry: localPreferenceObservationRegistry,
-      commandRegistry: commandRegistry,
-      dropDestinationRegistry: dropDestinationRegistry
+      actionRegistry: draftActionRegistry,
+      keyHandlerRegistry: draftKeyHandlerRegistry,
+      terminationRegistry: draftTerminationRegistry,
+      pointerHandlerRegistry: draftPointerHandlerRegistry,
+      gestureRegistry: draftGestureRegistry,
+      gestureStateRegistry: draftGestureStateRegistry,
+      defaultFocusRegistry: draftDefaultFocusRegistry,
+      focusBindingRegistry: draftFocusBindingRegistry,
+      focusedValuesRegistry: draftFocusedValuesRegistry,
+      scrollPositionRegistry: draftScrollPositionRegistry,
+      lifecycleRegistry: draftLifecycleRegistry,
+      taskRegistry: draftTaskRegistry,
+      preferenceObservationRegistry: draftPreferenceObservationRegistry,
+      commandRegistry: draftCommandRegistry,
+      dropDestinationRegistry: draftDropDestinationRegistry
     )
   }
 
@@ -356,21 +347,21 @@ public struct ResolveContext: Equatable, Sendable {
     _ registrations: RuntimeRegistrationSet
   ) -> Self {
     var replaced = self
-    replaced.localActionRegistry = registrations.actionRegistry
-    replaced.localKeyHandlerRegistry = registrations.keyHandlerRegistry
-    replaced.localTerminationRegistry = registrations.terminationRegistry
-    replaced.localPointerHandlerRegistry = registrations.pointerHandlerRegistry
-    replaced.localGestureRegistry = registrations.gestureRegistry
-    replaced.localGestureStateRegistry = registrations.gestureStateRegistry
-    replaced.localDefaultFocusRegistry = registrations.defaultFocusRegistry
-    replaced.localFocusBindingRegistry = registrations.focusBindingRegistry
-    replaced.localFocusedValuesRegistry = registrations.focusedValuesRegistry
-    replaced.localScrollPositionRegistry = registrations.scrollPositionRegistry
-    replaced.localLifecycleRegistry = registrations.lifecycleRegistry
-    replaced.localTaskRegistry = registrations.taskRegistry
-    replaced.localPreferenceObservationRegistry = registrations.preferenceObservationRegistry
-    replaced.commandRegistry = registrations.commandRegistry
-    replaced.dropDestinationRegistry = registrations.dropDestinationRegistry
+    replaced.draftActionRegistry = registrations.actionRegistry
+    replaced.draftKeyHandlerRegistry = registrations.keyHandlerRegistry
+    replaced.draftTerminationRegistry = registrations.terminationRegistry
+    replaced.draftPointerHandlerRegistry = registrations.pointerHandlerRegistry
+    replaced.draftGestureRegistry = registrations.gestureRegistry
+    replaced.draftGestureStateRegistry = registrations.gestureStateRegistry
+    replaced.draftDefaultFocusRegistry = registrations.defaultFocusRegistry
+    replaced.draftFocusBindingRegistry = registrations.focusBindingRegistry
+    replaced.draftFocusedValuesRegistry = registrations.focusedValuesRegistry
+    replaced.draftScrollPositionRegistry = registrations.scrollPositionRegistry
+    replaced.draftLifecycleRegistry = registrations.lifecycleRegistry
+    replaced.draftTaskRegistry = registrations.taskRegistry
+    replaced.draftPreferenceObservationRegistry = registrations.preferenceObservationRegistry
+    replaced.draftCommandRegistry = registrations.commandRegistry
+    replaced.draftDropDestinationRegistry = registrations.dropDestinationRegistry
     return replaced
   }
 
@@ -844,31 +835,31 @@ extension ResolveContext {
   /// sites continue to use the flat names.
   package struct PropagatedRegistries: Sendable {
     package var resolveWorkTracker: ResolveWorkTracker?
-    package var localActionRegistry: LocalActionRegistry?
-    package var localKeyHandlerRegistry: LocalKeyHandlerRegistry?
-    package var localLifecycleRegistry: LocalLifecycleRegistry?
-    package var localTaskRegistry: LocalTaskRegistry?
-    package var localGestureRegistry: LocalGestureRegistry?
-    package var localGestureStateRegistry: LocalGestureStateRegistry?
-    package var localPointerHandlerRegistry: LocalPointerHandlerRegistry?
-    package var localTerminationRegistry: LocalTerminationRegistry?
-    package var localDefaultFocusRegistry: LocalDefaultFocusRegistry?
-    package var localFocusBindingRegistry: LocalFocusBindingRegistry?
-    package var localFocusedValuesRegistry: LocalFocusedValuesRegistry?
-    package var localScrollPositionRegistry: LocalScrollPositionRegistry?
+    package var draftActionRegistry: ActionRegistry?
+    package var draftKeyHandlerRegistry: KeyHandlerRegistry?
+    package var draftLifecycleRegistry: LifecycleRegistry?
+    package var draftTaskRegistry: TaskRegistry?
+    package var draftGestureRegistry: GestureRegistry?
+    package var draftGestureStateRegistry: GestureStateRegistry?
+    package var draftPointerHandlerRegistry: PointerHandlerRegistry?
+    package var draftTerminationRegistry: TerminationRegistry?
+    package var draftDefaultFocusRegistry: DefaultFocusRegistry?
+    package var draftFocusBindingRegistry: FocusBindingRegistry?
+    package var draftFocusedValuesRegistry: FocusedValuesRegistry?
+    package var draftScrollPositionRegistry: ScrollPositionRegistry?
     /// See ``ResolveContext/liveScrollPositionRegistry``. Deliberately NOT a
     /// member of ``RuntimeRegistrationSet``: `replacingRuntimeRegistrations`
     /// must leave it untouched so it survives frame-draft replacement.
-    package var liveScrollPositionRegistry: LocalScrollPositionRegistry?
+    package var liveScrollPositionRegistry: ScrollPositionRegistry?
     /// See ``ResolveContext/liveFocusBindingRegistry``. Same draft-survival
     /// contract as `liveScrollPositionRegistry`.
-    package var liveFocusBindingRegistry: LocalFocusBindingRegistry?
+    package var liveFocusBindingRegistry: FocusBindingRegistry?
     /// See ``ResolveContext/liveGestureRegistry``. Same draft-survival
     /// contract as `liveScrollPositionRegistry`.
-    package var liveGestureRegistry: LocalGestureRegistry?
-    package var localPreferenceObservationRegistry: LocalPreferenceObservationRegistry?
-    package var commandRegistry: CommandRegistry?
-    package var dropDestinationRegistry: DropDestinationRegistry?
+    package var liveGestureRegistry: GestureRegistry?
+    package var draftPreferenceObservationRegistry: PreferenceObservationRegistry?
+    package var draftCommandRegistry: CommandRegistry?
+    package var draftDropDestinationRegistry: DropDestinationRegistry?
     package var invalidationProxy: ResolveInvalidationProxy?
     package var observationBridge: ObservationBridge?
     // A resolve context borrows the runtime's graph. Evaluators and lazy child
@@ -956,21 +947,21 @@ extension ResolveContext {
 
     package init(
       resolveWorkTracker: ResolveWorkTracker? = nil,
-      localActionRegistry: LocalActionRegistry? = nil,
-      localKeyHandlerRegistry: LocalKeyHandlerRegistry? = nil,
-      localLifecycleRegistry: LocalLifecycleRegistry? = nil,
-      localTaskRegistry: LocalTaskRegistry? = nil,
-      localGestureRegistry: LocalGestureRegistry? = nil,
-      localGestureStateRegistry: LocalGestureStateRegistry? = nil,
-      localPointerHandlerRegistry: LocalPointerHandlerRegistry? = nil,
-      localTerminationRegistry: LocalTerminationRegistry? = nil,
-      localDefaultFocusRegistry: LocalDefaultFocusRegistry? = nil,
-      localFocusBindingRegistry: LocalFocusBindingRegistry? = nil,
-      localFocusedValuesRegistry: LocalFocusedValuesRegistry? = nil,
-      localScrollPositionRegistry: LocalScrollPositionRegistry? = nil,
-      localPreferenceObservationRegistry: LocalPreferenceObservationRegistry? = nil,
-      commandRegistry: CommandRegistry? = nil,
-      dropDestinationRegistry: DropDestinationRegistry? = nil,
+      draftActionRegistry: ActionRegistry? = nil,
+      draftKeyHandlerRegistry: KeyHandlerRegistry? = nil,
+      draftLifecycleRegistry: LifecycleRegistry? = nil,
+      draftTaskRegistry: TaskRegistry? = nil,
+      draftGestureRegistry: GestureRegistry? = nil,
+      draftGestureStateRegistry: GestureStateRegistry? = nil,
+      draftPointerHandlerRegistry: PointerHandlerRegistry? = nil,
+      draftTerminationRegistry: TerminationRegistry? = nil,
+      draftDefaultFocusRegistry: DefaultFocusRegistry? = nil,
+      draftFocusBindingRegistry: FocusBindingRegistry? = nil,
+      draftFocusedValuesRegistry: FocusedValuesRegistry? = nil,
+      draftScrollPositionRegistry: ScrollPositionRegistry? = nil,
+      draftPreferenceObservationRegistry: PreferenceObservationRegistry? = nil,
+      draftCommandRegistry: CommandRegistry? = nil,
+      draftDropDestinationRegistry: DropDestinationRegistry? = nil,
       invalidationProxy: ResolveInvalidationProxy? = nil,
       observationBridge: ObservationBridge? = nil,
       viewGraph: ViewGraph? = nil,
@@ -984,21 +975,21 @@ extension ResolveContext {
       makeGestureDeadline: (@MainActor @Sendable () -> FrameDeadlineHandle)? = nil
     ) {
       self.resolveWorkTracker = resolveWorkTracker
-      self.localActionRegistry = localActionRegistry
-      self.localKeyHandlerRegistry = localKeyHandlerRegistry
-      self.localLifecycleRegistry = localLifecycleRegistry
-      self.localTaskRegistry = localTaskRegistry
-      self.localGestureRegistry = localGestureRegistry
-      self.localGestureStateRegistry = localGestureStateRegistry
-      self.localPointerHandlerRegistry = localPointerHandlerRegistry
-      self.localTerminationRegistry = localTerminationRegistry
-      self.localDefaultFocusRegistry = localDefaultFocusRegistry
-      self.localFocusBindingRegistry = localFocusBindingRegistry
-      self.localFocusedValuesRegistry = localFocusedValuesRegistry
-      self.localScrollPositionRegistry = localScrollPositionRegistry
-      self.localPreferenceObservationRegistry = localPreferenceObservationRegistry
-      self.commandRegistry = commandRegistry
-      self.dropDestinationRegistry = dropDestinationRegistry
+      self.draftActionRegistry = draftActionRegistry
+      self.draftKeyHandlerRegistry = draftKeyHandlerRegistry
+      self.draftLifecycleRegistry = draftLifecycleRegistry
+      self.draftTaskRegistry = draftTaskRegistry
+      self.draftGestureRegistry = draftGestureRegistry
+      self.draftGestureStateRegistry = draftGestureStateRegistry
+      self.draftPointerHandlerRegistry = draftPointerHandlerRegistry
+      self.draftTerminationRegistry = draftTerminationRegistry
+      self.draftDefaultFocusRegistry = draftDefaultFocusRegistry
+      self.draftFocusBindingRegistry = draftFocusBindingRegistry
+      self.draftFocusedValuesRegistry = draftFocusedValuesRegistry
+      self.draftScrollPositionRegistry = draftScrollPositionRegistry
+      self.draftPreferenceObservationRegistry = draftPreferenceObservationRegistry
+      self.draftCommandRegistry = draftCommandRegistry
+      self.draftDropDestinationRegistry = draftDropDestinationRegistry
       self.invalidationProxy = invalidationProxy
       self.observationBridge = observationBridge
       self.graphReference = viewGraph.map(ResolveGraphReference.init)
@@ -1036,11 +1027,11 @@ extension ResolveContext {
     invalidatedIdentities: Set<Identity> = [],
     invalidationSummary: InvalidationSummary? = nil,
     forceRootEvaluation: Bool = false,
-    localActionRegistry: LocalActionRegistry? = nil,
-    localFocusedValuesRegistry: LocalFocusedValuesRegistry? = nil,
-    localKeyHandlerRegistry: LocalKeyHandlerRegistry? = nil,
-    localLifecycleRegistry: LocalLifecycleRegistry? = nil,
-    localTaskRegistry: LocalTaskRegistry? = nil,
+    draftActionRegistry: ActionRegistry? = nil,
+    draftFocusedValuesRegistry: FocusedValuesRegistry? = nil,
+    draftKeyHandlerRegistry: KeyHandlerRegistry? = nil,
+    draftLifecycleRegistry: LifecycleRegistry? = nil,
+    draftTaskRegistry: TaskRegistry? = nil,
     applyEnvironmentValues: Bool
   ) {
     self.init(
@@ -1052,11 +1043,11 @@ extension ResolveContext {
       invalidatedIdentities: invalidatedIdentities,
       invalidationSummary: invalidationSummary,
       forceRootEvaluation: forceRootEvaluation,
-      localActionRegistry: localActionRegistry,
-      localFocusedValuesRegistry: localFocusedValuesRegistry,
-      localKeyHandlerRegistry: localKeyHandlerRegistry,
-      localLifecycleRegistry: localLifecycleRegistry,
-      localTaskRegistry: localTaskRegistry,
+      draftActionRegistry: draftActionRegistry,
+      draftFocusedValuesRegistry: draftFocusedValuesRegistry,
+      draftKeyHandlerRegistry: draftKeyHandlerRegistry,
+      draftLifecycleRegistry: draftLifecycleRegistry,
+      draftTaskRegistry: draftTaskRegistry,
       applyEnvironmentValues: applyEnvironmentValues
     )
   }
@@ -1070,11 +1061,11 @@ extension ResolveContext {
     invalidatedIdentities: Set<Identity> = [],
     invalidationSummary: InvalidationSummary? = nil,
     forceRootEvaluation: Bool = false,
-    localActionRegistry: LocalActionRegistry? = nil,
-    localFocusedValuesRegistry: LocalFocusedValuesRegistry? = nil,
-    localKeyHandlerRegistry: LocalKeyHandlerRegistry? = nil,
-    localLifecycleRegistry: LocalLifecycleRegistry? = nil,
-    localTaskRegistry: LocalTaskRegistry? = nil,
+    draftActionRegistry: ActionRegistry? = nil,
+    draftFocusedValuesRegistry: FocusedValuesRegistry? = nil,
+    draftKeyHandlerRegistry: KeyHandlerRegistry? = nil,
+    draftLifecycleRegistry: LifecycleRegistry? = nil,
+    draftTaskRegistry: TaskRegistry? = nil,
     applyEnvironmentValues: Bool
   ) {
     let resolvedEnvironmentValues = Self.contextualEnvironmentValues(
@@ -1097,11 +1088,11 @@ extension ResolveContext {
     self.forceRootEvaluation = forceRootEvaluation
     self.propagated = PropagatedRegistries(
       resolveWorkTracker: .init(),
-      localActionRegistry: localActionRegistry,
-      localKeyHandlerRegistry: localKeyHandlerRegistry,
-      localLifecycleRegistry: localLifecycleRegistry,
-      localTaskRegistry: localTaskRegistry,
-      localFocusedValuesRegistry: localFocusedValuesRegistry
+      draftActionRegistry: draftActionRegistry,
+      draftKeyHandlerRegistry: draftKeyHandlerRegistry,
+      draftLifecycleRegistry: draftLifecycleRegistry,
+      draftTaskRegistry: draftTaskRegistry,
+      draftFocusedValuesRegistry: draftFocusedValuesRegistry
     )
   }
 }
@@ -1118,20 +1109,20 @@ extension ResolveContext {
       && lhs.transaction == rhs.transaction
       && lhs.invalidatedIdentities == rhs.invalidatedIdentities
       && lhs.forceRootEvaluation == rhs.forceRootEvaluation
-      && lhs.localActionRegistry == rhs.localActionRegistry
-      && lhs.localDefaultFocusRegistry == rhs.localDefaultFocusRegistry
-      && lhs.localFocusBindingRegistry == rhs.localFocusBindingRegistry
-      && lhs.localFocusedValuesRegistry == rhs.localFocusedValuesRegistry
-      && lhs.localScrollPositionRegistry == rhs.localScrollPositionRegistry
-      && lhs.liveScrollPositionRegistry == rhs.liveScrollPositionRegistry
-      && lhs.liveFocusBindingRegistry == rhs.liveFocusBindingRegistry
-      && lhs.liveGestureRegistry == rhs.liveGestureRegistry
-      && lhs.localPreferenceObservationRegistry == rhs.localPreferenceObservationRegistry
-      && lhs.localKeyHandlerRegistry == rhs.localKeyHandlerRegistry
-      && lhs.localLifecycleRegistry == rhs.localLifecycleRegistry
-      && lhs.localTaskRegistry == rhs.localTaskRegistry
-      && lhs.commandRegistry == rhs.commandRegistry
-      && lhs.dropDestinationRegistry == rhs.dropDestinationRegistry
+      && lhs.draftActionRegistry == rhs.draftActionRegistry
+      && lhs.draftDefaultFocusRegistry == rhs.draftDefaultFocusRegistry
+      && lhs.draftFocusBindingRegistry == rhs.draftFocusBindingRegistry
+      && lhs.draftFocusedValuesRegistry == rhs.draftFocusedValuesRegistry
+      && lhs.draftScrollPositionRegistry == rhs.draftScrollPositionRegistry
+      && lhs.propagated.liveScrollPositionRegistry == rhs.propagated.liveScrollPositionRegistry
+      && lhs.propagated.liveFocusBindingRegistry == rhs.propagated.liveFocusBindingRegistry
+      && lhs.propagated.liveGestureRegistry == rhs.propagated.liveGestureRegistry
+      && lhs.draftPreferenceObservationRegistry == rhs.draftPreferenceObservationRegistry
+      && lhs.draftKeyHandlerRegistry == rhs.draftKeyHandlerRegistry
+      && lhs.draftLifecycleRegistry == rhs.draftLifecycleRegistry
+      && lhs.draftTaskRegistry == rhs.draftTaskRegistry
+      && lhs.draftCommandRegistry == rhs.draftCommandRegistry
+      && lhs.draftDropDestinationRegistry == rhs.draftDropDestinationRegistry
       && lhs.observationBridge == rhs.observationBridge
       && lhs.suppressesStructuralLifecycle == rhs.suppressesStructuralLifecycle
   }

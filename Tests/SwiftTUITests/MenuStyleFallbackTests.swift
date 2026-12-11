@@ -15,7 +15,7 @@ import Testing
 struct MenuStyleFallbackTests {
   @Test("a presented body without content or a portal falls back exactly once per resolve")
   func fallbackResolvesOnce() throws {
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let renderer = DefaultRenderer()
     let id = testIdentity("Menu")
     let trigger = menuTriggerIdentity(for: id)
@@ -23,7 +23,7 @@ struct MenuStyleFallbackTests {
     let view = Menu("Commands") { Text("Presented child") }
       .menuStyle(OmittingMenuStyle()).id(id)
     let context = ResolveContext(
-      identity: testIdentity("Root"), localActionRegistry: actions, applyEnvironmentValues: true)
+      identity: testIdentity("Root"), draftActionRegistry: actions, applyEnvironmentValues: true)
     let closed = renderer.render(view, context: context, proposal: .init(width: 40, height: 12))
     #expect(missingRouteIssues(in: closed).isEmpty)
     // Collapsed, the custom body is the trigger route alone.
@@ -66,7 +66,7 @@ struct MenuStyleFallbackTests {
     for _ in 0..<2 {
       _ = try harness.clickText("Commands")
       #expect(harness.frame.contains("Presented child"))
-      let routes = harness.runLoop.localPointerHandlerRegistry.snapshot().keys
+      let routes = harness.runLoop.livePointerHandlerRegistry.snapshot().keys
       #expect(routes.filter { $0.identity == trigger }.count == 1)
       _ = try harness.pressKey(KeyPress(.escape))
       #expect(!harness.frame.contains("Presented child"))

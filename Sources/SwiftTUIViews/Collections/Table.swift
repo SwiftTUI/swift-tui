@@ -336,7 +336,7 @@ extension Table {
       identity: context.identity,
       geometry: CollectionScrollGeometry(rowCount: rowCount, rowSpan: 2),
       ownerNode: ownerNode,
-      registry: context.scrollCommandRegistry,
+      registry: context.liveScrollPositionRegistry,
       minimumRowLineSpan: 1,
       windowMetrics: { viewportLineCount, geometry in
         // Fixed chrome (header block + closing rule) sits outside the

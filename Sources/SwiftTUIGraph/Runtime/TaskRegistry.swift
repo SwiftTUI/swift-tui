@@ -17,14 +17,14 @@ package final class TaskRegistration: Sendable {
 }
 
 @MainActor
-package final class LocalTaskRegistry: Equatable {
+package final class TaskRegistry: Equatable {
   private var store = IdentityKeyedRegistryStorage<[TaskRegistration]>()
 
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalTaskRegistry,
-    rhs: LocalTaskRegistry
+    lhs: TaskRegistry,
+    rhs: TaskRegistry
   ) -> Bool {
     lhs === rhs
   }

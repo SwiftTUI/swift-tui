@@ -79,7 +79,7 @@ extension RunLoop {
       return .accepted
     }
     let before = schedulerInvalidationRequestGeneration()
-    var outcome = localActionRegistry.dispatchAccessibility(
+    var outcome = liveActionRegistry.dispatchAccessibility(
       identity: identity, action: combined?.action ?? request.action)
     // Authored operations win. Default scroll commands use the existing scroll
     // registration instead of adding an ordinary activation handler.
@@ -89,7 +89,7 @@ extension RunLoop {
       let command = ScrollAccessibilityCommand(rawValue: name)
     {
       outcome =
-        command.perform(in: localScrollPositionRegistry, identity: identity) ? .changed : .unchanged
+        command.perform(in: liveScrollPositionRegistry, identity: identity) ? .changed : .unchanged
     }
     if case .editText(let edit) = request.action, let inputMethod = edit.inputMethod,
       outcome == .changed || outcome == .unchanged
@@ -126,7 +126,7 @@ extension RunLoop {
     else { return }
     textCompositionIdentity = nil
     let before = schedulerInvalidationRequestGeneration()
-    let outcome = localActionRegistry.dispatchAccessibility(
+    let outcome = liveActionRegistry.dispatchAccessibility(
       identity: identity, action: .editText(.finishingComposition))
     if outcome == .changed {
       scheduler.requestInput()

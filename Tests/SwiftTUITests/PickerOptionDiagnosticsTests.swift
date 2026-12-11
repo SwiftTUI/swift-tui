@@ -15,7 +15,7 @@ struct PickerOptionDiagnosticsTests {
 
     let selection = SelectionBox()
     let pickerIdentity = testIdentity("PickerOptionDiagnostics", "Picker")
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     var environment = EnvironmentValues()
     environment.focusedIdentity = pickerIdentity
 
@@ -42,7 +42,7 @@ struct PickerOptionDiagnosticsTests {
       context: .init(
         identity: testIdentity("PickerOptionDiagnostics"),
         environmentValues: environment,
-        localKeyHandlerRegistry: keyRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 40, height: 8)
@@ -89,7 +89,7 @@ struct PickerOptionDiagnosticsTests {
     final class SelectionBox { var value: Int? = 1 }
     let selection = SelectionBox()
     let identity = testIdentity("PickerMetadata", "Picker")
-    let keys = LocalKeyHandlerRegistry()
+    let keys = KeyHandlerRegistry()
     var environment = EnvironmentValues()
     environment.focusedIdentity = identity
     let artifacts = DefaultRenderer().render(
@@ -100,7 +100,7 @@ struct PickerOptionDiagnosticsTests {
       }.id(identity).pickerStyle(.inline),
       context: .init(
         identity: testIdentity("PickerMetadata"), environmentValues: environment,
-        localKeyHandlerRegistry: keys, applyEnvironmentValues: true),
+        draftKeyHandlerRegistry: keys, applyEnvironmentValues: true),
       proposal: .init(width: 30, height: 8))
     #expect(
       !artifacts.diagnostics.runtime.issues.contains {

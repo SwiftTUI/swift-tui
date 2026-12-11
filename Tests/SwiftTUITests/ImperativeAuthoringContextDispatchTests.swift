@@ -380,7 +380,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(primary.runLoop)
     try renderInitial(secondary.runLoop)
 
-    #expect(primary.runLoop.localActionRegistry.dispatch(identity: testIdentity("ScopedMenu")))
+    #expect(primary.runLoop.liveActionRegistry.dispatch(identity: testIdentity("ScopedMenu")))
     try renderPending(primary.runLoop)
     try renderPending(secondary.runLoop)
 
@@ -398,7 +398,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(primary.runLoop)
     try renderInitial(secondary.runLoop)
 
-    #expect(primary.runLoop.localActionRegistry.dispatch(identity: testIdentity("ScopedToggle")))
+    #expect(primary.runLoop.liveActionRegistry.dispatch(identity: testIdentity("ScopedToggle")))
     try renderPending(primary.runLoop)
     try renderPending(secondary.runLoop)
 
@@ -418,7 +418,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(secondary.runLoop)
 
     #expect(
-      primary.runLoop.localActionRegistry.dispatch(identity: testIdentity("ScopedDisclosure")))
+      primary.runLoop.liveActionRegistry.dispatch(identity: testIdentity("ScopedDisclosure")))
     try renderPending(primary.runLoop)
     try renderPending(secondary.runLoop)
 
@@ -438,7 +438,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(secondary.runLoop)
 
     #expect(
-      primary.runLoop.localKeyHandlerRegistry.dispatch(
+      primary.runLoop.liveKeyHandlerRegistry.dispatch(
         identity: testIdentity("ScopedTextField"),
         keyPress: KeyPress(.character("x"))
       )
@@ -482,7 +482,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(secondary.runLoop)
 
     #expect(
-      primary.runLoop.localKeyHandlerRegistry.dispatch(
+      primary.runLoop.liveKeyHandlerRegistry.dispatch(
         identity: testIdentity("ScopedTextEditor"),
         keyPress: KeyPress(.character("z"))
       )
@@ -506,7 +506,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(secondary.runLoop)
 
     #expect(
-      primary.runLoop.localKeyHandlerRegistry.dispatch(
+      primary.runLoop.liveKeyHandlerRegistry.dispatch(
         identity: testIdentity("ScopedStepper"),
         keyPress: KeyPress(.arrowRight)
       )
@@ -530,7 +530,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(secondary.runLoop)
 
     #expect(
-      primary.runLoop.localKeyHandlerRegistry.dispatch(
+      primary.runLoop.liveKeyHandlerRegistry.dispatch(
         identity: testIdentity("ScopedSlider"),
         keyPress: KeyPress(.arrowRight)
       )
@@ -554,7 +554,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(secondary.runLoop)
 
     #expect(
-      primary.runLoop.localKeyHandlerRegistry.dispatch(
+      primary.runLoop.liveKeyHandlerRegistry.dispatch(
         identity: testIdentity("ScopedPicker"),
         keyPress: KeyPress(.arrowDown)
       )
@@ -578,7 +578,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(secondary.runLoop)
 
     #expect(
-      primary.runLoop.localPointerHandlerRegistry.dispatch(
+      primary.runLoop.livePointerHandlerRegistry.dispatch(
         routeID: primaryRouteID(for: testIdentity("ScopedScrollView")),
         event: .init(
           kind: .scrolled(deltaX: 0, deltaY: 1),
@@ -604,7 +604,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(primary.runLoop)
     try renderInitial(secondary.runLoop)
 
-    #expect(primary.runLoop.localActionRegistry.dispatch(identity: testIdentity("ScopedLink")))
+    #expect(primary.runLoop.liveActionRegistry.dispatch(identity: testIdentity("ScopedLink")))
     try renderPending(primary.runLoop)
     try renderPending(secondary.runLoop)
 
@@ -1187,7 +1187,7 @@ private func focusLeafmostFocusable<State, V: View>(
   in runLoop: RunLoop<State, V>
 ) {
   if let actionable = runLoop.routingSemanticSnapshot.focusRegions
-    .filter({ runLoop.localActionRegistry.hasHandler(identity: $0.identity) })
+    .filter({ runLoop.liveActionRegistry.hasHandler(identity: $0.identity) })
     .max(by: { $0.scopePath.count < $1.scopePath.count })
   {
     _ = runLoop.focusTracker.setFocus(to: actionable.identity)

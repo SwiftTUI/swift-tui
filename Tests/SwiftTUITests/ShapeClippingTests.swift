@@ -133,9 +133,9 @@ struct ShapeClippingTests {
     }
 
     var context = ResolveContext(identity: testIdentity("OpenContentShape"))
-    context.localPointerHandlerRegistry = LocalPointerHandlerRegistry()
-    context.localGestureRegistry = LocalGestureRegistry()
-    context.localGestureStateRegistry = LocalGestureStateRegistry()
+    context.draftPointerHandlerRegistry = PointerHandlerRegistry()
+    context.draftGestureRegistry = GestureRegistry()
+    context.draftGestureStateRegistry = GestureStateRegistry()
     let region = try #require(
       DefaultRenderer().render(
         Text("XXXXXXXX\nXXXXXXXX\nXXXXXXXX\nXXXXXXXX")

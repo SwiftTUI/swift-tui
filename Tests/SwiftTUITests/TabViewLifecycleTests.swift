@@ -25,8 +25,8 @@ struct TabViewLifecycleTests {
   func inactiveTabsDoNotFireOnAppear() {
     let probe = LifecycleProbe()
 
-    let lifecycleRegistry = LocalLifecycleRegistry()
-    let taskRegistry = LocalTaskRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
+    let taskRegistry = TaskRegistry()
     let artifacts = DefaultRenderer().render(
       TabView(selection: .constant("home")) {
         Tab("Home", value: "home") {
@@ -46,8 +46,8 @@ struct TabViewLifecycleTests {
       },
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
-        localTaskRegistry: taskRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -81,8 +81,8 @@ struct TabViewLifecycleTests {
 
     @MainActor
     func renderWithSelection(_ tag: String) -> RenderSnapshot {
-      let lifecycleRegistry = LocalLifecycleRegistry()
-      let taskRegistry = LocalTaskRegistry()
+      let lifecycleRegistry = LifecycleRegistry()
+      let taskRegistry = TaskRegistry()
       let artifacts = DefaultRenderer().render(
         TabView(selection: .constant(tag)) {
           Tab("Home", value: "home") {
@@ -97,8 +97,8 @@ struct TabViewLifecycleTests {
         },
         context: .init(
           identity: testIdentity("Root"),
-          localLifecycleRegistry: lifecycleRegistry,
-          localTaskRegistry: taskRegistry,
+          draftLifecycleRegistry: lifecycleRegistry,
+          draftTaskRegistry: taskRegistry,
           applyEnvironmentValues: true
         )
       )
@@ -129,8 +129,8 @@ struct TabViewLifecycleTests {
     "TabView does not schedule a .task for inactive tab children"
   )
   func inactiveTabsDoNotScheduleTasks() {
-    let lifecycleRegistry = LocalLifecycleRegistry()
-    let taskRegistry = LocalTaskRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
+    let taskRegistry = TaskRegistry()
     let artifacts = DefaultRenderer().render(
       TabView(selection: .constant("home")) {
         Tab("Home", value: "home") {
@@ -146,8 +146,8 @@ struct TabViewLifecycleTests {
       },
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
-        localTaskRegistry: taskRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -175,8 +175,8 @@ struct TabViewLifecycleTests {
   )
   func plainTaggedChildrenStayInactiveDuringMetadataPeeking() {
     let probe = LifecycleProbe()
-    let lifecycleRegistry = LocalLifecycleRegistry()
-    let taskRegistry = LocalTaskRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
+    let taskRegistry = TaskRegistry()
 
     let artifacts = DefaultRenderer().render(
       TabView(selection: .constant("settings")) {
@@ -192,8 +192,8 @@ struct TabViewLifecycleTests {
       },
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
-        localTaskRegistry: taskRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 32, height: 4)

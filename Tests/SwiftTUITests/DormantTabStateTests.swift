@@ -108,7 +108,7 @@ struct DormantTabStateTests {
     let root = testIdentity("ReferenceDormantTabs")
     let invalidator = DormantReferenceInvalidator()
     func render() async -> RenderSnapshot {
-      var context = dormantContext(root: root, actions: LocalActionRegistry())
+      var context = dormantContext(root: root, actions: ActionRegistry())
       context.invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
       if asynchronous {
         return await renderer.renderAsync(
@@ -151,7 +151,7 @@ struct DormantTabStateTests {
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantTabsSync")
 
-    let firstActions = LocalActionRegistry()
+    let firstActions = ActionRegistry()
     let first = renderer.render(
       DormantTabsFixture(model: model, probe: probe),
       context: dormantContext(root: root, actions: firstActions)
@@ -164,7 +164,7 @@ struct DormantTabStateTests {
     #expect(firstActions.dispatch(identity: testIdentity("DormantIncrement-A")))
     let incremented = renderer.render(
       DormantTabsFixture(model: model, probe: probe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(incremented).contains("A count 1"))
     let evaluationsBeforeLeavingA = probe.bodyEvaluations["A"]
@@ -172,7 +172,7 @@ struct DormantTabStateTests {
     model.selection = "B"
     let second = renderer.render(
       DormantTabsFixture(model: model, probe: probe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(second).contains("B count 0"))
     #expect(!surfaceText(second).contains("A count"))
@@ -187,7 +187,7 @@ struct DormantTabStateTests {
     model.selection = "A"
     let restored = renderer.render(
       DormantTabsFixture(model: model, probe: probe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(restored).contains("A count 1"))
     #expect(!surfaceText(restored).contains("B count"))
@@ -201,7 +201,7 @@ struct DormantTabStateTests {
     let probe = DormantTabProbe()
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantTabsAsync")
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
 
     _ = await renderer.renderAsync(
       DormantTabsFixture(model: model, probe: probe),
@@ -210,18 +210,18 @@ struct DormantTabStateTests {
     #expect(actions.dispatch(identity: testIdentity("DormantIncrement-A")))
     _ = await renderer.renderAsync(
       DormantTabsFixture(model: model, probe: probe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     model.selection = "B"
     _ = await renderer.renderAsync(
       DormantTabsFixture(model: model, probe: probe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     model.selection = "A"
     let restored = await renderer.renderAsync(
       DormantTabsFixture(model: model, probe: probe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     #expect(surfaceText(restored).contains("A count 1"))
@@ -234,8 +234,8 @@ struct DormantTabStateTests {
     let root = testIdentity("DormantTabsAuthoredTextInput")
     let editorIdentity = testIdentity("DormantJourneyEditor")
     let pointerIdentity = testIdentity("DormantJourneyPointer")
-    var keys = LocalKeyHandlerRegistry()
-    var actions = LocalActionRegistry()
+    var keys = KeyHandlerRegistry()
+    var actions = ActionRegistry()
 
     let first = await renderer.renderAsync(
       DormantEditorFixture(),
@@ -256,8 +256,8 @@ struct DormantTabStateTests {
           keyPress: KeyPress(.character(character))
         )
       )
-      keys = LocalKeyHandlerRegistry()
-      actions = LocalActionRegistry()
+      keys = KeyHandlerRegistry()
+      actions = ActionRegistry()
       _ = await renderer.renderAsync(
         DormantEditorFixture(),
         context: dormantContext(
@@ -274,8 +274,8 @@ struct DormantTabStateTests {
       DormantEditorFixture(),
       context: dormantContext(
         root: root,
-        actions: LocalActionRegistry(),
-        keys: LocalKeyHandlerRegistry(),
+        actions: ActionRegistry(),
+        keys: KeyHandlerRegistry(),
         focusedIdentity: editorIdentity
       )
     )
@@ -297,8 +297,8 @@ struct DormantTabStateTests {
       DormantEditorFixture(),
       context: dormantContext(
         root: root,
-        actions: LocalActionRegistry(),
-        keys: LocalKeyHandlerRegistry(),
+        actions: ActionRegistry(),
+        keys: KeyHandlerRegistry(),
         focusedIdentity: editorIdentity
       )
     )
@@ -315,7 +315,7 @@ struct DormantTabStateTests {
 
     _ = await renderer.renderAsync(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     let gate = AsyncFrameTailBlockingGate()
@@ -333,7 +333,7 @@ struct DormantTabStateTests {
     let switchTask = Task { @MainActor in
       await renderer.renderAsync(
         DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-        context: dormantContext(root: root, actions: LocalActionRegistry())
+        context: dormantContext(root: root, actions: ActionRegistry())
       )
     }
     await gate.waitUntilBlocked()
@@ -346,7 +346,7 @@ struct DormantTabStateTests {
     model.selection = "A"
     let restored = await renderer.renderAsync(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     #expect(surfaceText(restored).contains("A count 1"))
@@ -362,7 +362,7 @@ struct DormantTabStateTests {
 
     _ = await renderer.renderAsync(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     let gate = AsyncFrameTailBlockingGate()
@@ -376,7 +376,7 @@ struct DormantTabStateTests {
     let switchTask = Task { @MainActor in
       await renderer.renderAsync(
         DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-        context: dormantContext(root: root, actions: LocalActionRegistry())
+        context: dormantContext(root: root, actions: ActionRegistry())
       )
     }
     await gate.waitUntilBlocked()
@@ -387,7 +387,7 @@ struct DormantTabStateTests {
     model.selection = "A"
     let restored = await renderer.renderAsync(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(restored).contains("A count 0"))
   }
@@ -401,12 +401,12 @@ struct DormantTabStateTests {
 
     _ = renderer.render(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     bindingProbe.binding?.wrappedValue = 1
     let committed = renderer.render(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(committed).contains("A count 1"))
     let archiveBefore = tabDormantRegistrySnapshot(
@@ -416,7 +416,7 @@ struct DormantTabStateTests {
     model.selection = "B"
     let draft = renderer.prepareFrameHeadForCancellationTesting(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     let gate = AsyncFrameTailBlockingGate()
@@ -451,13 +451,13 @@ struct DormantTabStateTests {
 
     let acceptedDeparture = renderer.render(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(acceptedDeparture).contains("A B"))
     model.selection = "A"
     let restored = renderer.render(
       DormantTailWriteFixture(model: model, bindingProbe: bindingProbe),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(
       surfaceText(restored).contains("A count 1"),
@@ -471,7 +471,7 @@ struct DormantTabStateTests {
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantTabsStaleRefreshToken")
 
-    let firstActions = LocalActionRegistry()
+    let firstActions = ActionRegistry()
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
       context: dormantContext(root: root, actions: firstActions)
@@ -479,13 +479,13 @@ struct DormantTabStateTests {
     #expect(firstActions.dispatch(identity: testIdentity("DormantIncrement-A")))
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     model.selection = "B"
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     let ownerNode = try #require(renderer.viewGraph.nodeForIdentity(root))
     let owner = try #require(ownerNode.stateOwnerHandle)
@@ -511,7 +511,7 @@ struct DormantTabStateTests {
     model.selection = "A"
     let restored = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(restored).contains("A count 1"))
   }
@@ -533,7 +533,7 @@ struct DormantTabStateTests {
 
     _ = await renderer.renderAsync(
       fixture,
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     let gate = AsyncFrameTailBlockingGate()
@@ -548,7 +548,7 @@ struct DormantTabStateTests {
     let switchTask = Task { @MainActor in
       await renderer.renderAsync(
         fixture,
-        context: dormantContext(root: root, actions: LocalActionRegistry())
+        context: dormantContext(root: root, actions: ActionRegistry())
       )
     }
     await gate.waitUntilBlocked()
@@ -563,7 +563,7 @@ struct DormantTabStateTests {
     rightModel.selection = "A"
     let restored = await renderer.renderAsync(
       fixture,
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(restored).contains("left count 1"))
     #expect(surfaceText(restored).contains("right count 2"))
@@ -577,7 +577,7 @@ struct DormantTabStateTests {
 
     let first = renderer.render(
       DormantPayloadOwnerFixture(model: model),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(first).contains("A owner 1"))
     let firstOwner = try #require(payloadOwnership(in: renderer.viewGraph))
@@ -596,7 +596,7 @@ struct DormantTabStateTests {
 
     let repeated = renderer.render(
       DormantPayloadOwnerFixture(model: model),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(repeated).contains("A owner 1"))
     let repeatedOwner = try #require(payloadOwnership(in: renderer.viewGraph))
@@ -607,7 +607,7 @@ struct DormantTabStateTests {
     model.selection = "B"
     let second = renderer.render(
       DormantPayloadOwnerFixture(model: model),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(
       surfaceText(second).contains("B owner 2"),
@@ -637,7 +637,7 @@ struct DormantTabStateTests {
     let renderer = DefaultRenderer()
     let root = testIdentity("NestedDormantTabs")
 
-    let firstActions = LocalActionRegistry()
+    let firstActions = ActionRegistry()
     let first = renderer.render(
       NestedDormantTabsFixture(
         outerModel: outerModel,
@@ -654,12 +654,12 @@ struct DormantTabStateTests {
         innerModel: innerModel,
         probe: probe
       ),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(incrementedA).contains("inner-A count 1"))
 
     innerModel.selection = "B"
-    let innerBActions = LocalActionRegistry()
+    let innerBActions = ActionRegistry()
     let innerB = renderer.render(
       NestedDormantTabsFixture(
         outerModel: outerModel,
@@ -676,7 +676,7 @@ struct DormantTabStateTests {
         innerModel: innerModel,
         probe: probe
       ),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(incrementedB).contains("inner-B count 1"))
     let innerEntityBeforeOuterDeparture = nestedTabContentHostEntity(
@@ -706,7 +706,7 @@ struct DormantTabStateTests {
     )
 
     outerModel.selection = "B"
-    let outerBActions = LocalActionRegistry()
+    let outerBActions = ActionRegistry()
     let outerB = renderer.render(
       NestedDormantTabsFixture(
         outerModel: outerModel,
@@ -730,7 +730,7 @@ struct DormantTabStateTests {
         innerModel: innerModel,
         probe: probe
       ),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(restoredB).contains("inner-B count 1"))
     #expect(!surfaceText(restoredB).contains("inner-A count"))
@@ -747,7 +747,7 @@ struct DormantTabStateTests {
         innerModel: innerModel,
         probe: probe
       ),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(restoredA).contains("inner-A count 1"))
     #expect(!surfaceText(restoredA).contains("inner-B count"))
@@ -760,7 +760,7 @@ struct DormantTabStateTests {
           innerModel: innerModel,
           probe: probe
         ),
-        context: dormantContext(root: root, actions: LocalActionRegistry())
+        context: dormantContext(root: root, actions: ActionRegistry())
       )
       let evaluationsBeforeDormancy = probe.bodyEvaluations
       outerModel.selection = "B"
@@ -770,7 +770,7 @@ struct DormantTabStateTests {
           innerModel: innerModel,
           probe: probe
         ),
-        context: dormantContext(root: root, actions: LocalActionRegistry())
+        context: dormantContext(root: root, actions: ActionRegistry())
       )
       #expect(probe.bodyEvaluations == evaluationsBeforeDormancy)
       outerModel.selection = "A"
@@ -780,7 +780,7 @@ struct DormantTabStateTests {
           innerModel: innerModel,
           probe: probe
         ),
-        context: dormantContext(root: root, actions: LocalActionRegistry())
+        context: dormantContext(root: root, actions: ActionRegistry())
       )
     }
 
@@ -814,7 +814,7 @@ struct DormantTabStateTests {
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantTabsIdentity")
 
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
       context: dormantContext(root: root, actions: actions)
@@ -822,35 +822,35 @@ struct DormantTabStateTests {
     #expect(actions.dispatch(identity: testIdentity("DormantIncrement-A")))
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     model.selection = "B"
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     model.reversed = true
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     model.selection = "A"
     let reordered = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(reordered).contains("A count 1"))
 
     model.selection = "B"
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     model.includesA = false
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     let owner = renderer.viewGraph.nodeForIdentity(root)
     #expect(tabDormantRegistrySnapshot(in: owner).archivedTabCount == 0)
@@ -859,11 +859,11 @@ struct DormantTabStateTests {
     model.selection = "A"
     let reinserted = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(reinserted).contains("A count 0"))
 
-    let replacementActions = LocalActionRegistry()
+    let replacementActions = ActionRegistry()
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
       context: dormantContext(root: root, actions: replacementActions)
@@ -871,19 +871,19 @@ struct DormantTabStateTests {
     #expect(replacementActions.dispatch(identity: testIdentity("DormantIncrement-A")))
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     model.selection = "B"
     _ = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
 
     model.ownerGeneration += 1
     model.selection = "A"
     let replacedOwner = renderer.render(
       DormantTabsFixture(model: model, probe: DormantTabProbe()),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(replacedOwner).contains("A count 0"))
   }
@@ -893,9 +893,9 @@ struct DormantTabStateTests {
     let model = DormantTabModel()
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantTabsTransient")
-    let gestures = LocalGestureRegistry()
-    let gestureStates = LocalGestureStateRegistry()
-    let actions = LocalActionRegistry()
+    let gestures = GestureRegistry()
+    let gestureStates = GestureStateRegistry()
+    let actions = ActionRegistry()
 
     _ = renderer.render(
       DormantFocusGestureFixture(model: model),
@@ -913,7 +913,7 @@ struct DormantTabStateTests {
       DormantFocusGestureFixture(model: model),
       context: dormantContext(
         root: root,
-        actions: LocalActionRegistry(),
+        actions: ActionRegistry(),
         gestures: gestures,
         gestureStates: gestureStates
       )
@@ -925,7 +925,7 @@ struct DormantTabStateTests {
       DormantFocusGestureFixture(model: model),
       context: dormantContext(
         root: root,
-        actions: LocalActionRegistry(),
+        actions: ActionRegistry(),
         gestures: gestures,
         gestureStates: gestureStates
       )
@@ -937,7 +937,7 @@ struct DormantTabStateTests {
       DormantFocusGestureFixture(model: model),
       context: dormantContext(
         root: root,
-        actions: LocalActionRegistry(),
+        actions: ActionRegistry(),
         gestures: gestures,
         gestureStates: gestureStates
       )
@@ -955,14 +955,14 @@ struct DormantTabStateTests {
     let coordinator = LifecycleCoordinator()
 
     func render() -> RenderSnapshot {
-      let lifecycle = LocalLifecycleRegistry()
-      let tasks = LocalTaskRegistry()
+      let lifecycle = LifecycleRegistry()
+      let tasks = TaskRegistry()
       let snapshot = renderer.render(
         DormantNavigationFixture(model: model, lifecycleProbe: lifecycleProbe),
         context: ResolveContext(
           identity: root,
-          localLifecycleRegistry: lifecycle,
-          localTaskRegistry: tasks,
+          draftLifecycleRegistry: lifecycle,
+          draftTaskRegistry: tasks,
           applyEnvironmentValues: true
         )
       )
@@ -1070,7 +1070,7 @@ struct DormantTabStateTests {
     // dormancy — the archive must neither store it nor warn about it.
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantTextEditorScratch")
-    var actions = LocalActionRegistry()
+    var actions = ActionRegistry()
     let first = await renderer.renderAsync(
       DormantTextEditorFixture(),
       context: dormantContext(root: root, actions: actions)
@@ -1078,7 +1078,7 @@ struct DormantTabStateTests {
     #expect(surfaceText(first).contains("editor seed"))
 
     #expect(actions.dispatch(identity: testIdentity("DormantTextEditorShowOther")))
-    actions = LocalActionRegistry()
+    actions = ActionRegistry()
     let departed = await renderer.renderAsync(
       DormantTextEditorFixture(),
       context: dormantContext(root: root, actions: actions)
@@ -1092,7 +1092,7 @@ struct DormantTabStateTests {
     #expect(actions.dispatch(identity: testIdentity("DormantTextEditorShowEditor")))
     let restored = await renderer.renderAsync(
       DormantTextEditorFixture(),
-      context: dormantContext(root: root, actions: LocalActionRegistry())
+      context: dormantContext(root: root, actions: ActionRegistry())
     )
     #expect(surfaceText(restored).contains("editor seed"))
   }
@@ -1337,7 +1337,7 @@ struct DormantTabStateTests {
       model.selection = iteration.isMultiple(of: 2) ? "A" : "B"
       _ = renderer.render(
         DormantTabsFixture(model: model, probe: DormantTabProbe()),
-        context: dormantContext(root: root, actions: LocalActionRegistry())
+        context: dormantContext(root: root, actions: ActionRegistry())
       )
     }
 
@@ -1402,7 +1402,7 @@ struct DormantTabStateTests {
     func render() async -> RenderSnapshot {
       await renderer.renderAsync(
         DepartingLayoutHopFixture(model: model, probe: probe),
-        context: dormantContext(root: root, actions: LocalActionRegistry())
+        context: dormantContext(root: root, actions: ActionRegistry())
       )
     }
     #expect(surfaceText(await render()).contains("A count 0"))
@@ -2107,21 +2107,21 @@ private struct DormantNavigationContent: View {
 @MainActor
 private func dormantContext(
   root: Identity,
-  actions: LocalActionRegistry,
-  keys: LocalKeyHandlerRegistry? = nil,
+  actions: ActionRegistry,
+  keys: KeyHandlerRegistry? = nil,
   focusedIdentity: Identity? = nil,
-  gestures: LocalGestureRegistry? = nil,
-  gestureStates: LocalGestureStateRegistry? = nil
+  gestures: GestureRegistry? = nil,
+  gestureStates: GestureStateRegistry? = nil
 ) -> ResolveContext {
   var context = ResolveContext(
     identity: root,
-    localActionRegistry: actions,
-    localKeyHandlerRegistry: keys,
+    draftActionRegistry: actions,
+    draftKeyHandlerRegistry: keys,
     applyEnvironmentValues: true
   )
   context.environmentValues.focusedIdentity = focusedIdentity
-  context.localGestureRegistry = gestures
-  context.localGestureStateRegistry = gestureStates
+  context.draftGestureRegistry = gestures
+  context.draftGestureStateRegistry = gestureStates
   return context
 }
 
@@ -2210,35 +2210,35 @@ extension DormantTabStateTests {
     let renderer = DefaultRenderer()
     let root = testIdentity("DormantDuplicateForEach")
 
-    func render(_ actions: LocalActionRegistry) -> RenderSnapshot {
+    func render(_ actions: ActionRegistry) -> RenderSnapshot {
       renderer.render(
         DuplicateForEachTabFixture(model: model),
         context: dormantContext(root: root, actions: actions)
       )
     }
 
-    var actions = LocalActionRegistry()
+    var actions = ActionRegistry()
     let first = render(actions)
     #expect(surfaceText(first).contains("row0 count 0"))
     #expect(surfaceText(first).contains("row1 count 0"))
 
     #expect(actions.dispatch(identity: testIdentity("DormantRowInc-0")))
-    actions = LocalActionRegistry()
+    actions = ActionRegistry()
     #expect(surfaceText(render(actions)).contains("row0 count 1"))
     #expect(actions.dispatch(identity: testIdentity("DormantRowInc-0")))
-    actions = LocalActionRegistry()
+    actions = ActionRegistry()
     #expect(surfaceText(render(actions)).contains("row0 count 2"))
     #expect(actions.dispatch(identity: testIdentity("DormantRowInc-0")))
-    actions = LocalActionRegistry()
+    actions = ActionRegistry()
     #expect(surfaceText(render(actions)).contains("row0 count 3"))
     #expect(actions.dispatch(identity: testIdentity("DormantRowInc-1")))
-    actions = LocalActionRegistry()
+    actions = ActionRegistry()
     let bumped = render(actions)
     #expect(surfaceText(bumped).contains("row0 count 3"))
     #expect(surfaceText(bumped).contains("row1 count 1"))
 
     model.selection = "B"
-    actions = LocalActionRegistry()
+    actions = ActionRegistry()
     let away = render(actions)
     #expect(surfaceText(away).contains("B plain"))
     #expect(!surfaceText(away).contains("row0 count"))
@@ -2248,7 +2248,7 @@ extension DormantTabStateTests {
     #expect(archived.persistentSlotCount >= 2)
 
     model.selection = "A"
-    actions = LocalActionRegistry()
+    actions = ActionRegistry()
     let restored = render(actions)
     assertNoDormantRestorePlaceholders(in: renderer.viewGraph)
     #expect(
@@ -2275,7 +2275,7 @@ extension DormantTabStateTests {
     let root = testIdentity(
       "DormantTabsRasterWriteLayoutRealizedArrival", textEditor ? "editor" : "geometry")
     func render() async -> RenderSnapshot {
-      let context = dormantContext(root: root, actions: LocalActionRegistry())
+      let context = dormantContext(root: root, actions: ActionRegistry())
       if textEditor {
         return await renderer.renderAsync(
           DepartingEditorArrivalFixture(model: model, probe: probe), context: context)

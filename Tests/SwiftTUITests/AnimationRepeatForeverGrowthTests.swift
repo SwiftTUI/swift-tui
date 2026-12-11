@@ -287,7 +287,7 @@ struct AnimationRepeatForeverGrowthTests {
 
       let controller = runLoop.renderer.internalAnimationController
       let initialActive = controller.activeAnimationCount
-      let initialLifecycleSnapshot = runLoop.localLifecycleRegistry.snapshot()
+      let initialLifecycleSnapshot = runLoop.liveLifecycleRegistry.snapshot()
       let initialAppearHandlers = initialLifecycleSnapshot.appearRegistrations.count
       let initialDisappearHandlers = initialLifecycleSnapshot.disappearRegistrations.count
 
@@ -323,14 +323,14 @@ struct AnimationRepeatForeverGrowthTests {
         )
         runLoop.lifecycleCoordinator.applyCommittedFrame(
           plan: artifacts.commitEffects,
-          currentLifecycleRegistry: runLoop.localLifecycleRegistry,
-          currentTaskRegistry: runLoop.localTaskRegistry
+          currentLifecycleRegistry: runLoop.liveLifecycleRegistry,
+          currentTaskRegistry: runLoop.liveTaskRegistry
         )
         resolvedNodeTotals.append(artifacts.diagnostics.counts.resolvedNodes)
         placedNodeTotals.append(artifacts.diagnostics.counts.placedNodes)
         measuredNodeCounts.append(artifacts.diagnostics.work.measuredNodesComputed)
         activeCounts.append(controller.activeAnimationCount)
-        let lifecycleSnapshot = runLoop.localLifecycleRegistry.snapshot()
+        let lifecycleSnapshot = runLoop.liveLifecycleRegistry.snapshot()
         appearHandlerCounts.append(lifecycleSnapshot.appearRegistrations.count)
         disappearHandlerCounts.append(lifecycleSnapshot.disappearRegistrations.count)
       }
@@ -431,7 +431,7 @@ struct AnimationRepeatForeverGrowthTests {
 
       let controller = runLoop.renderer.internalAnimationController
       let initialActive = controller.activeAnimationCount
-      let initialLifecycleSnapshot = runLoop.localLifecycleRegistry.snapshot()
+      let initialLifecycleSnapshot = runLoop.liveLifecycleRegistry.snapshot()
 
       #expect(
         initialActive > 0,
@@ -466,15 +466,15 @@ struct AnimationRepeatForeverGrowthTests {
         )
         runLoop.lifecycleCoordinator.applyCommittedFrame(
           plan: artifacts.commitEffects,
-          currentLifecycleRegistry: runLoop.localLifecycleRegistry,
-          currentTaskRegistry: runLoop.localTaskRegistry
+          currentLifecycleRegistry: runLoop.liveLifecycleRegistry,
+          currentTaskRegistry: runLoop.liveTaskRegistry
         )
         resolvedNodeTotals.append(artifacts.diagnostics.counts.resolvedNodes)
         placedNodeTotals.append(artifacts.diagnostics.counts.placedNodes)
         resolvedNodeCounts.append(artifacts.diagnostics.work.resolvedNodesComputed)
         measuredNodeCounts.append(artifacts.diagnostics.work.measuredNodesComputed)
         activeCounts.append(controller.activeAnimationCount)
-        let lifecycleSnapshot = runLoop.localLifecycleRegistry.snapshot()
+        let lifecycleSnapshot = runLoop.liveLifecycleRegistry.snapshot()
         appearHandlerCounts.append(lifecycleSnapshot.appearRegistrations.count)
         disappearHandlerCounts.append(lifecycleSnapshot.disappearRegistrations.count)
       }

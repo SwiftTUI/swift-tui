@@ -54,13 +54,13 @@ struct DynamicPropertyPublicSurfaceTests {
   @Test("a public-API wrapper keeps distinct per-instance state on the one-shot renderer path")
   func publicWrapperOnOneShotRendererPath() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
 
     let initial = renderer.render(
       BumpPairView(),
       context: ResolveContext(
         identity: testIdentity("PublicWrapperOneShot"),
-        localActionRegistry: registry,
+        draftActionRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -75,12 +75,12 @@ struct DynamicPropertyPublicSurfaceTests {
     #expect(registry.dispatch(identity: leftIdentity))
     #expect(registry.dispatch(identity: rightIdentity))
 
-    let secondRegistry = LocalActionRegistry()
+    let secondRegistry = ActionRegistry()
     let updated = renderer.render(
       BumpPairView(),
       context: ResolveContext(
         identity: testIdentity("PublicWrapperOneShot"),
-        localActionRegistry: secondRegistry,
+        draftActionRegistry: secondRegistry,
         applyEnvironmentValues: true
       )
     )

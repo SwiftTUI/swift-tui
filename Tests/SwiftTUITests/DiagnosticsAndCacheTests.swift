@@ -739,8 +739,8 @@ struct DiagnosticsAndCacheTests {
     }
 
     let box = ValueBox()
-    let actionRegistry = LocalActionRegistry()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     let renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )
@@ -768,8 +768,8 @@ struct DiagnosticsAndCacheTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: actionRegistry,
-        localKeyHandlerRegistry: keyRegistry,
+        draftActionRegistry: actionRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -780,8 +780,8 @@ struct DiagnosticsAndCacheTests {
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
         invalidatedIdentities: [testIdentity("Root", "VStack[1]")],
-        localActionRegistry: actionRegistry,
-        localKeyHandlerRegistry: keyRegistry,
+        draftActionRegistry: actionRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -797,7 +797,7 @@ struct DiagnosticsAndCacheTests {
 
   @Test("selective dirty frames preserve focused value publishers on reused controls")
   func resolveReuseReplaysFocusedValuePublishers() {
-    let focusedValuesRegistry = LocalFocusedValuesRegistry()
+    let focusedValuesRegistry = FocusedValuesRegistry()
     let renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )
@@ -819,7 +819,7 @@ struct DiagnosticsAndCacheTests {
       identity: testIdentity("Root"),
       environmentValues: environmentValues
     )
-    initialContext.localFocusedValuesRegistry = focusedValuesRegistry
+    initialContext.draftFocusedValuesRegistry = focusedValuesRegistry
 
     _ = renderer.render(
       makeRoot(secondLine: "World"),
@@ -831,7 +831,7 @@ struct DiagnosticsAndCacheTests {
       environmentValues: environmentValues,
       invalidatedIdentities: [testIdentity("Root", "VStack[1]")]
     )
-    updatedContext.localFocusedValuesRegistry = focusedValuesRegistry
+    updatedContext.draftFocusedValuesRegistry = focusedValuesRegistry
 
     _ = renderer.render(
       makeRoot(secondLine: "Planet!"),
@@ -846,7 +846,7 @@ struct DiagnosticsAndCacheTests {
 
   @Test("focused value publishers on the same control merge into one focused value set")
   func focusedValuePublishersMergeForTheSameControl() {
-    let focusedValuesRegistry = LocalFocusedValuesRegistry()
+    let focusedValuesRegistry = FocusedValuesRegistry()
     let renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )
@@ -858,7 +858,7 @@ struct DiagnosticsAndCacheTests {
       identity: testIdentity("Root"),
       environmentValues: environmentValues
     )
-    context.localFocusedValuesRegistry = focusedValuesRegistry
+    context.draftFocusedValuesRegistry = focusedValuesRegistry
 
     _ = renderer.render(
       Button("Merged") {}

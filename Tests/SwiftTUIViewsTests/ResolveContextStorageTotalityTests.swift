@@ -140,37 +140,37 @@ struct ResolveContextStorageTotalityTests {
   private static let propagatedMembers: [String: PropagatedMemberClassification] = [
     // The fifteen `RuntimeRegistrationSet` members: replaced wholesale by the
     // frame head's `replacingRuntimeRegistrations`.
-    "localActionRegistry": equated(draft: .replaced),
-    "localKeyHandlerRegistry": equated(draft: .replaced),
-    "localLifecycleRegistry": equated(draft: .replaced),
-    "localTaskRegistry": equated(draft: .replaced),
-    "localTerminationRegistry": notEquated(
+    "draftActionRegistry": equated(draft: .replaced),
+    "draftKeyHandlerRegistry": equated(draft: .replaced),
+    "draftLifecycleRegistry": equated(draft: .replaced),
+    "draftTaskRegistry": equated(draft: .replaced),
+    "draftTerminationRegistry": notEquated(
       "frame-draft registration sink historically outside the hand-`==`; pinned "
         + "explicitly — adding it is a deliberate reuse-semantics change",
       draft: .replaced
     ),
-    "localPointerHandlerRegistry": notEquated(
+    "draftPointerHandlerRegistry": notEquated(
       "frame-draft registration sink historically outside the hand-`==`; pinned "
         + "explicitly — adding it is a deliberate reuse-semantics change",
       draft: .replaced
     ),
-    "localGestureRegistry": notEquated(
+    "draftGestureRegistry": notEquated(
       "frame-draft registration sink historically outside the hand-`==`; pinned "
         + "explicitly — adding it is a deliberate reuse-semantics change",
       draft: .replaced
     ),
-    "localGestureStateRegistry": notEquated(
+    "draftGestureStateRegistry": notEquated(
       "frame-draft registration sink historically outside the hand-`==`; pinned "
         + "explicitly — adding it is a deliberate reuse-semantics change",
       draft: .replaced
     ),
-    "localDefaultFocusRegistry": equated(draft: .replaced),
-    "localFocusBindingRegistry": equated(draft: .replaced),
-    "localFocusedValuesRegistry": equated(draft: .replaced),
-    "localScrollPositionRegistry": equated(draft: .replaced),
-    "localPreferenceObservationRegistry": equated(draft: .replaced),
-    "commandRegistry": equated(draft: .replaced),
-    "dropDestinationRegistry": equated(draft: .replaced),
+    "draftDefaultFocusRegistry": equated(draft: .replaced),
+    "draftFocusBindingRegistry": equated(draft: .replaced),
+    "draftFocusedValuesRegistry": equated(draft: .replaced),
+    "draftScrollPositionRegistry": equated(draft: .replaced),
+    "draftPreferenceObservationRegistry": equated(draft: .replaced),
+    "draftCommandRegistry": equated(draft: .replaced),
+    "draftDropDestinationRegistry": equated(draft: .replaced),
     // Non-registration members: the draft swap must leave them untouched.
     "resolveWorkTracker": notEquated(
       "per-pass work telemetry, re-minted for every root context",
@@ -298,8 +298,12 @@ struct ResolveContextStorageTotalityTests {
     let body = functionBodyText(named: "==", in: source)
     #expect(!body.isEmpty, "could not locate ResolveContext.== in the source")
 
+    // `lhs.propagated.member` compares one member, which the second loop
+    // checks. It does not compare the `propagated` field as a whole.
+    let directComparisons = body.replacingOccurrences(of: "lhs.propagated.", with: "")
     for (name, classification) in Self.directFields.sorted(by: { $0.key < $1.key }) {
-      let compared = mentionsMember(body, "lhs.\(Self.sourceMember(for: name))")
+      let compared = mentionsMember(
+        directComparisons, "lhs.\(Self.sourceMember(for: name))")
       #expect(
         compared == classification.equated,
         "== \(compared ? "compares" : "omits") \(name) but the manifest classifies it as \(classification.equated ? "equated" : "not equated") — reconcile the manifest with the ==."
@@ -315,7 +319,16 @@ struct ResolveContextStorageTotalityTests {
   }
 
   private static func comparisonMember(for storedMember: String) -> String {
-    storedMember == "graphReference" ? "viewGraph" : storedMember
+    switch storedMember {
+    case "graphReference":
+      "viewGraph"
+    case "liveScrollPositionRegistry", "liveFocusBindingRegistry", "liveGestureRegistry":
+      // The accessor of the same name falls back to the draft. `==` must
+      // compare the captured instance, so it reads the stored member.
+      "propagated.\(storedMember)"
+    default:
+      storedMember
+    }
   }
 
   /// The source spelling of a direct stored field: private backing storage is
@@ -332,6 +345,15 @@ struct ResolveContextStorageTotalityTests {
         "lhs.\(Self.comparisonMember(for: "graphReference"))"
       )
     )
+  }
+
+  @Test("comparing a live accessor does not count as comparing the captured registry")
+  func capturedRegistryComparisonNeedsTheStoredMember() {
+    let member = "lhs.\(Self.comparisonMember(for: "liveGestureRegistry"))"
+    #expect(
+      mentionsMember(
+        "lhs.propagated.liveGestureRegistry == rhs.propagated.liveGestureRegistry", member))
+    #expect(!mentionsMember("lhs.liveGestureRegistry == rhs.liveGestureRegistry", member))
   }
 
   @Test(
@@ -390,21 +412,21 @@ struct ResolveContextStorageTotalityTests {
     in set: RuntimeRegistrationSet
   ) -> AnyObject? {
     switch member {
-    case "localActionRegistry": set.actionRegistry
-    case "localKeyHandlerRegistry": set.keyHandlerRegistry
-    case "localTerminationRegistry": set.terminationRegistry
-    case "localPointerHandlerRegistry": set.pointerHandlerRegistry
-    case "localGestureRegistry": set.gestureRegistry
-    case "localGestureStateRegistry": set.gestureStateRegistry
-    case "localDefaultFocusRegistry": set.defaultFocusRegistry
-    case "localFocusBindingRegistry": set.focusBindingRegistry
-    case "localFocusedValuesRegistry": set.focusedValuesRegistry
-    case "localScrollPositionRegistry": set.scrollPositionRegistry
-    case "localLifecycleRegistry": set.lifecycleRegistry
-    case "localTaskRegistry": set.taskRegistry
-    case "localPreferenceObservationRegistry": set.preferenceObservationRegistry
-    case "commandRegistry": set.commandRegistry
-    case "dropDestinationRegistry": set.dropDestinationRegistry
+    case "draftActionRegistry": set.actionRegistry
+    case "draftKeyHandlerRegistry": set.keyHandlerRegistry
+    case "draftTerminationRegistry": set.terminationRegistry
+    case "draftPointerHandlerRegistry": set.pointerHandlerRegistry
+    case "draftGestureRegistry": set.gestureRegistry
+    case "draftGestureStateRegistry": set.gestureStateRegistry
+    case "draftDefaultFocusRegistry": set.defaultFocusRegistry
+    case "draftFocusBindingRegistry": set.focusBindingRegistry
+    case "draftFocusedValuesRegistry": set.focusedValuesRegistry
+    case "draftScrollPositionRegistry": set.scrollPositionRegistry
+    case "draftLifecycleRegistry": set.lifecycleRegistry
+    case "draftTaskRegistry": set.taskRegistry
+    case "draftPreferenceObservationRegistry": set.preferenceObservationRegistry
+    case "draftCommandRegistry": set.commandRegistry
+    case "draftDropDestinationRegistry": set.dropDestinationRegistry
     default: nil
     }
   }
@@ -413,9 +435,9 @@ struct ResolveContextStorageTotalityTests {
   func draftReplacementPolicyHolds() throws {
     var context = ResolveContext()
     let initialTracker = try #require(context.resolveWorkTracker)
-    let liveScroll = LocalScrollPositionRegistry()
-    let liveFocus = LocalFocusBindingRegistry()
-    let liveGesture = LocalGestureRegistry()
+    let liveScroll = ScrollPositionRegistry()
+    let liveFocus = FocusBindingRegistry()
+    let liveGesture = GestureRegistry()
     let proxy = ResolveInvalidationProxy()
     let bridge = ObservationBridge()
     let graph = ViewGraph()
@@ -426,9 +448,9 @@ struct ResolveContextStorageTotalityTests {
       identities: [scopeIdentity],
       animationRequest: .disabled
     )
-    context.liveScrollPositionRegistry = liveScroll
-    context.liveFocusBindingRegistry = liveFocus
-    context.liveGestureRegistry = liveGesture
+    context.propagated.liveScrollPositionRegistry = liveScroll
+    context.propagated.liveFocusBindingRegistry = liveFocus
+    context.propagated.liveGestureRegistry = liveGesture
     context.invalidationProxy = proxy
     context.observationBridge = bridge
     context.viewGraph = graph

@@ -234,7 +234,7 @@ final class UpdatingDecorator<V, S>: GestureRecognizer {
   /// `binding` during the gesture's lifetime. Guards `binding.resetToSeed()`:
   /// resetting an already-seed box is surprisingly consequential
   /// because `.gesture(_:)` rebuilds its recognizer tree on every
-  /// resolve, and `LocalGestureRegistry.register` tears down the
+  /// resolve, and `GestureRegistry.register` tears down the
   /// previous recognizer on replace — if `tearDown` unconditionally
   /// called `resetToSeed`, an attached gesture that never fired would
   /// still write to the `@GestureState` slot every frame, dirtying the

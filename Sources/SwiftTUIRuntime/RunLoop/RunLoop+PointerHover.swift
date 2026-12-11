@@ -4,7 +4,7 @@ extension RunLoop {
   package func updatePointerHover(
     at location: PointerLocation
   ) {
-    guard localPointerHandlerRegistry.hasHoverSubscribers else {
+    guard livePointerHandlerRegistry.hasHoverSubscribers else {
       clearPointerHover()
       return
     }
@@ -42,7 +42,7 @@ extension RunLoop {
       currentRouteID.key == hoveredRouteID.key
     {
       hoveredPointerRouteID = hoveredRouteID
-      hoveredPointerHandlers = localPointerHandlerRegistry.hoverCallbacks(
+      hoveredPointerHandlers = livePointerHandlerRegistry.hoverCallbacks(
         pairingWith: hoveredRouteID)
       dispatchHoverSupersedingTraversalOnMutation(
         handlers: hoveredPointerHandlers,
@@ -51,7 +51,7 @@ extension RunLoop {
     } else {
       clearPointerHover()
       hoveredPointerRouteID = hoveredRouteID
-      hoveredPointerHandlers = localPointerHandlerRegistry.hoverCallbacks(
+      hoveredPointerHandlers = livePointerHandlerRegistry.hoverCallbacks(
         pairingWith: hoveredRouteID)
       dispatchHoverSupersedingTraversalOnMutation(
         handlers: hoveredPointerHandlers,
@@ -85,7 +85,7 @@ extension RunLoop {
       }
     if let freshRouteID, freshRouteID.key == currentRouteID.key {
       hoveredPointerRouteID = freshRouteID
-      hoveredPointerHandlers = localPointerHandlerRegistry.hoverCallbacks(pairingWith: freshRouteID)
+      hoveredPointerHandlers = livePointerHandlerRegistry.hoverCallbacks(pairingWith: freshRouteID)
       return
     }
     updatePointerHover(at: location)
@@ -112,7 +112,7 @@ extension RunLoop {
   /// by it vanished because of the hover, not the traversal, so the
   /// traversal must not continue onto the region's document-order neighbor.
   private func dispatchHoverSupersedingTraversalOnMutation(
-    handlers: [LocalPointerHandlerRegistry.HoverHandler],
+    handlers: [PointerHandlerRegistry.HoverHandler],
     phase: HoverPhase
   ) {
     let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
@@ -130,7 +130,7 @@ extension RunLoop {
     // node's owner while the handler registered under its evaluation node's —
     // the two legitimately differ (and diverge further across re-mints), so
     // an exact registry probe would miss live handlers.
-    if localPointerHandlerRegistry.hasHoverHandler(pairingWith: preferredRouteID) {
+    if livePointerHandlerRegistry.hasHoverHandler(pairingWith: preferredRouteID) {
       return preferredRouteID
     }
 
@@ -139,7 +139,7 @@ extension RunLoop {
       excluding: preferredRouteID
     )
     .first { routeID in
-      localPointerHandlerRegistry.hasHoverHandler(pairingWith: routeID)
+      livePointerHandlerRegistry.hasHoverHandler(pairingWith: routeID)
     }
   }
 

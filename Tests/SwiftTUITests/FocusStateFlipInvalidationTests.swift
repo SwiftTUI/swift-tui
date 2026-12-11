@@ -7,7 +7,7 @@ import Testing
 
 /// Runtime `@FocusState` flips are reader-attributed: when focus-sync applies
 /// a focus change to a bound `@FocusState` (the `applyRuntimeFocus` leg of
-/// `LocalFocusBindingRegistry.sync`), the invalidation targets the slot's
+/// `FocusBindingRegistry.sync`), the invalidation targets the slot's
 /// recorded readers — the `.focused()` registration site (which must
 /// re-register with fresh `isSelected`) and any body that genuinely read the
 /// value — not the owner's whole identity. A body that merely *projects* the

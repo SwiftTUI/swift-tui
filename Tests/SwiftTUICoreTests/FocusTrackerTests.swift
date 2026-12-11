@@ -70,7 +70,7 @@ struct FocusTrackerTests {
   @MainActor
   @Test("default focus registry resolves preferred candidates and reset fallbacks by namespace")
   func defaultFocusRegistryResolvesNamespaceRequests() {
-    let registry = LocalDefaultFocusRegistry()
+    let registry = DefaultFocusRegistry()
     let firstNamespace = MatchedGeometryNamespace(1)
     let secondNamespace = MatchedGeometryNamespace(2)
     let firstScope = testIdentity("Root", "FirstScope")

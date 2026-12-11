@@ -8,9 +8,9 @@ import Testing
 @MainActor
 @Suite
 struct GestureTeardownTests {
-  @Test("LocalGestureRegistry.removeSubtrees clears descendants and tears down recognizers")
+  @Test("GestureRegistry.removeSubtrees clears descendants and tears down recognizers")
   func registryRemoveSubtrees() {
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let parent = Identity(components: [IdentityComponent(rawValue: "p")])
     let child = parent.child(IdentityComponent(rawValue: "c"))
     let sibling = Identity(components: [IdentityComponent(rawValue: "s")])
@@ -28,9 +28,9 @@ struct GestureTeardownTests {
     #expect(siblingTracker.tornDown == false)
   }
 
-  @Test("LocalGestureStateRegistry.removeSubtrees resets bindings on teardown")
+  @Test("GestureStateRegistry.removeSubtrees resets bindings on teardown")
   func stateRegistryRemoveSubtrees() {
-    let registry = LocalGestureStateRegistry()
+    let registry = GestureStateRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "r")])
     let box = GestureStateBox<Int>(seed: 0, slotOrdinal: 0)
     box.setValue(42)
@@ -41,8 +41,8 @@ struct GestureTeardownTests {
 
   @Test("Subtree removal via registry cleanup drains both registries")
   func fullTeardownDrainsBoth() {
-    let gestureReg = LocalGestureRegistry()
-    let stateReg = LocalGestureStateRegistry()
+    let gestureReg = GestureRegistry()
+    let stateReg = GestureStateRegistry()
     let parent = Identity(components: [IdentityComponent(rawValue: "p")])
     let child = parent.child(IdentityComponent(rawValue: "c"))
 
@@ -63,8 +63,8 @@ struct GestureTeardownTests {
 
   @Test("RuntimeRegistrationSet.removeSubtrees preserves active gestures during reevaluation")
   func runtimeRemovalPreservesActiveGestures() {
-    let gestureReg = LocalGestureRegistry()
-    let stateReg = LocalGestureStateRegistry()
+    let gestureReg = GestureRegistry()
+    let stateReg = GestureStateRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "drag")])
 
     let tracker = ActiveTracker()
@@ -88,8 +88,8 @@ struct GestureTeardownTests {
 
   @Test("RuntimeRegistrationSet.pruneOrphanedGestures cancels removed active gestures")
   func runtimePrunesOrphanedGestures() {
-    let gestureReg = LocalGestureRegistry()
-    let stateReg = LocalGestureStateRegistry()
+    let gestureReg = GestureRegistry()
+    let stateReg = GestureStateRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "drag")])
 
     let tracker = ActiveTracker()

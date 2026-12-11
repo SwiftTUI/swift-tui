@@ -19,18 +19,18 @@ struct GestureViewModifierTests {
     env.terminalSize = CellSize(width: 10, height: 3)
 
     // Create the registries and wire them into the resolve context.
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(
       identity: root,
       environmentValues: env,
       applyEnvironmentValues: true
     )
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = renderer.render(
       Text("Tap")
@@ -69,14 +69,14 @@ struct GestureViewModifierTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 10, height: 3)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(identity: root, environmentValues: env)
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       Text("Drag")
@@ -102,14 +102,14 @@ struct GestureViewModifierTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 20, height: 5)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(identity: root, environmentValues: env)
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       Text("Pointer")
@@ -176,13 +176,13 @@ struct GestureViewModifierTests {
     var environment = EnvironmentValues()
     environment.terminalSize = CellSize(width: 20, height: 5)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
     var context = ResolveContext(identity: root, environmentValues: environment)
-    context.localPointerHandlerRegistry = pointerRegistry
-    context.localGestureRegistry = gestureRegistry
-    context.localGestureStateRegistry = gestureStateRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
+    context.draftGestureRegistry = gestureRegistry
+    context.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       Text("Priority")
@@ -219,14 +219,14 @@ struct GestureViewModifierTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 10, height: 3)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(identity: root, environmentValues: env)
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       Text("Hold")
@@ -246,14 +246,14 @@ struct GestureViewModifierTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 20, height: 6)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(identity: root, environmentValues: env)
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       Text("Tap")
@@ -279,18 +279,18 @@ struct GestureViewModifierTests {
     env.terminalSize = CellSize(width: 10, height: 3)
 
     // Create the registries and wire them into the resolve context.
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(
       identity: root,
       environmentValues: env,
       applyEnvironmentValues: true
     )
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = renderer.render(
       Text("Tap")
@@ -316,12 +316,12 @@ struct GestureViewModifierTests {
     }
 
     let counts = Counts()
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
     var context = ResolveContext(identity: testIdentity("GestureMaskExactIdentity"))
-    context.localPointerHandlerRegistry = pointerRegistry
-    context.localGestureRegistry = gestureRegistry
-    context.localGestureStateRegistry = LocalGestureStateRegistry()
+    context.draftPointerHandlerRegistry = pointerRegistry
+    context.draftGestureRegistry = gestureRegistry
+    context.draftGestureStateRegistry = GestureStateRegistry()
 
     let artifacts = DefaultRenderer().render(
       Text("Stacked mask")
@@ -360,11 +360,11 @@ struct GestureViewModifierTests {
 
   @Test("nested gesture-only masks suppress only strict descendant identities")
   func nestedGestureMasksUseStrictDescendantIdentity() {
-    let gestureRegistry = LocalGestureRegistry()
+    let gestureRegistry = GestureRegistry()
     var context = ResolveContext(identity: testIdentity("GestureMaskNested"))
-    context.localPointerHandlerRegistry = LocalPointerHandlerRegistry()
-    context.localGestureRegistry = gestureRegistry
-    context.localGestureStateRegistry = LocalGestureStateRegistry()
+    context.draftPointerHandlerRegistry = PointerHandlerRegistry()
+    context.draftGestureRegistry = gestureRegistry
+    context.draftGestureStateRegistry = GestureStateRegistry()
 
     _ = DefaultRenderer().render(
       VStack {

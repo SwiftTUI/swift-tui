@@ -89,7 +89,7 @@ public struct ScrollViewReader<Content: View>: PrimitiveView, IterativeResolvabl
     let contentContext = context.child(component: .named("ScrollViewReaderContent"))
     let bridge = ScrollViewProxyBridge()
     bridge.configure(
-      registry: context.scrollCommandRegistry,
+      registry: context.liveScrollPositionRegistry,
       scopeIdentity: context.identity,
       invalidationIdentity: contentContext.identity,
       invalidator: context.invalidationProxy?.invalidator
@@ -107,12 +107,12 @@ public struct ScrollViewReader<Content: View>: PrimitiveView, IterativeResolvabl
 @MainActor
 private final class ScrollViewProxyBridge {
   private weak var invalidator: (any Invalidating)?
-  private var registry: LocalScrollPositionRegistry?
+  private var registry: ScrollPositionRegistry?
   private var scopeIdentity: Identity?
   private var invalidationIdentity: Identity?
 
   func configure(
-    registry: LocalScrollPositionRegistry?,
+    registry: ScrollPositionRegistry?,
     scopeIdentity: Identity,
     invalidationIdentity: Identity,
     invalidator: (any Invalidating)?

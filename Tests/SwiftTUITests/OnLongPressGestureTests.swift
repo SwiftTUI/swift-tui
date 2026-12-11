@@ -16,14 +16,14 @@ struct OnLongPressGestureTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 10, height: 3)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(identity: root, environmentValues: env)
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       Text("Hold")

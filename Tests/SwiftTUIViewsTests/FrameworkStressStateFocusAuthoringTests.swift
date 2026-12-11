@@ -198,7 +198,7 @@ struct FrameworkStressStateFocusAuthoringTests {
   @Test("stress state focus 017 focused registration captures generation without value read")
   func stateFocus017FocusedRegistrationCapturesGenerationWithoutValueRead() throws {
     let graph = ViewGraph()
-    let registry = LocalFocusBindingRegistry()
+    let registry = FocusBindingRegistry()
     let identity = testIdentity("StateFocus017")
     _ = stateFocusResolve(
       StateFocusRegisteredView(),
@@ -227,7 +227,7 @@ struct FrameworkStressStateFocusAuthoringTests {
     let state = FocusState<String?>()
     let binding = state.projectedValue
     binding.wrappedValue = "B"
-    let registry = LocalFocusBindingRegistry()
+    let registry = FocusBindingRegistry()
     let context = stateFocusContext(
       identity: testIdentity("StateFocus019"),
       focusRegistry: registry
@@ -265,7 +265,7 @@ struct FrameworkStressStateFocusAuthoringTests {
   func stateFocus022FocusedArrivalRecordsBeforeMutatingDefault() {
     let state = FocusState<Bool>()
     let binding = state.projectedValue
-    let registry = LocalFocusBindingRegistry()
+    let registry = FocusBindingRegistry()
     var environment = EnvironmentValues()
     environment.focusedIdentity = testIdentity("OtherFocus")
     var context = stateFocusContext(
@@ -273,7 +273,7 @@ struct FrameworkStressStateFocusAuthoringTests {
       environmentValues: environment,
       focusRegistry: registry
     )
-    context.liveFocusBindingRegistry = registry
+    context.propagated.liveFocusBindingRegistry = registry
     _ = Resolver().resolve(Text("target").defaultFocus(binding), in: context)
     #expect(!binding.registrationValue)
     #expect(!registry.consumeArrivalDefaults())
@@ -295,9 +295,9 @@ struct FrameworkStressStateFocusAuthoringTests {
 
   @Test("stress state focus 024 nil focused value registers nothing")
   func stateFocus024NilFocusedValueRegistersNothing() {
-    let registry = LocalFocusedValuesRegistry()
+    let registry = FocusedValuesRegistry()
     var context = ResolveContext(identity: testIdentity("StateFocus024"))
-    context.localFocusedValuesRegistry = registry
+    context.draftFocusedValuesRegistry = registry
     _ = Resolver().resolve(
       VStack { Text("child").id("child") }
         .focusedValue(\.stateFocusTitle, Optional<String>.none),
@@ -393,7 +393,7 @@ private func stateFocusResolve<V: View>(
   _ view: V,
   identity: Identity,
   graph: ViewGraph? = nil,
-  focusRegistry: LocalFocusBindingRegistry? = nil
+  focusRegistry: FocusBindingRegistry? = nil
 ) -> ResolvedNode {
   let graph = graph ?? ViewGraph()
   graph.beginFrame()
@@ -407,7 +407,7 @@ private func stateFocusContext(
   identity: Identity,
   environmentValues: EnvironmentValues = .init(),
   graph: ViewGraph? = nil,
-  focusRegistry: LocalFocusBindingRegistry? = nil
+  focusRegistry: FocusBindingRegistry? = nil
 ) -> ResolveContext {
   var context = ResolveContext(
     identity: identity,
@@ -415,6 +415,6 @@ private func stateFocusContext(
     applyEnvironmentValues: true
   )
   context.viewGraph = graph
-  context.localFocusBindingRegistry = focusRegistry
+  context.draftFocusBindingRegistry = focusRegistry
   return context
 }

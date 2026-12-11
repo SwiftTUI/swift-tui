@@ -79,8 +79,8 @@ struct ToolbarStripPublicationTests {
 
     scheduler.requestInvalidation(of: [rootIdentity])
     try render()
-    #expect(runLoop.localActionRegistry.hasHandler(identity: stableItem.identity))
-    #expect(runLoop.localActionRegistry.hasHandler(identity: extraItem.identity))
+    #expect(runLoop.liveActionRegistry.hasHandler(identity: stableItem.identity))
+    #expect(runLoop.liveActionRegistry.hasHandler(identity: extraItem.identity))
     // The interactive run loop turns selective evaluation on after its first
     // full frame; the synchronous harness must opt in the same way, or every
     // later frame publishes `.all` and the scoped-restore path under test is
@@ -100,7 +100,7 @@ struct ToolbarStripPublicationTests {
     // moves focus, and a focus change forces root evaluation — a full
     // publication that would cover the strip and mask the defect. Likewise,
     // do not request a root invalidation here.
-    #expect(runLoop.localActionRegistry.dispatch(identity: toggleButton.identity))
+    #expect(runLoop.liveActionRegistry.dispatch(identity: toggleButton.identity))
     let violationsBefore = SoundnessProbeConfiguration.registrationPublicationViolationCount
     try render()
     try render()
@@ -108,9 +108,9 @@ struct ToolbarStripPublicationTests {
     let surface = try #require(host.lastPresentedSurface).lines.joined(separator: "\n")
     #expect(surface.contains("Stable"), "strip surface:\n\(surface)")
     #expect(!surface.contains("Extra"), "the Extra item should have departed:\n\(surface)")
-    #expect(runLoop.localActionRegistry.hasHandler(identity: stableItem.identity))
+    #expect(runLoop.liveActionRegistry.hasHandler(identity: stableItem.identity))
     #expect(
-      !runLoop.localActionRegistry.hasHandler(identity: extraItem.identity),
+      !runLoop.liveActionRegistry.hasHandler(identity: extraItem.identity),
       "the departed toolbar item's action is still published in the live registry"
     )
     let violationDetail =

@@ -10,7 +10,7 @@ private enum SecondaryFocusedValueKey: FocusedValueKey {
   typealias Value = String
 }
 
-/// Pins `LocalFocusedValuesRegistry.restore`'s same-identity merge (F103).
+/// Pins `FocusedValuesRegistry.restore`'s same-identity merge (F103).
 /// `restore` was a bare `append(contentsOf:)` whose correctness relied on
 /// callers always clearing before restoring — enforced nowhere — while
 /// `register` merged same-identity entries explicitly. Focus-binding churn
@@ -19,8 +19,8 @@ private enum SecondaryFocusedValueKey: FocusedValueKey {
 /// incoming entry winning per key (the direction `register` uses), and never
 /// grow a duplicate registration for one identity.
 @MainActor
-@Suite("LocalFocusedValuesRegistry")
-struct LocalFocusedValuesRegistryTests {
+@Suite("FocusedValuesRegistry")
+struct FocusedValuesRegistryTests {
   private func values(_ primary: String? = nil, secondary: String? = nil) -> FocusedValues {
     var values = FocusedValues()
     values[PrimaryFocusedValueKey.self] = primary
@@ -30,7 +30,7 @@ struct LocalFocusedValuesRegistryTests {
 
   @Test("restore over a live same-identity entry merges instead of appending a duplicate")
   func restoreOverLiveEntryMerges() throws {
-    let registry = LocalFocusedValuesRegistry()
+    let registry = FocusedValuesRegistry()
     let identity = testIdentity("Root", "Pane")
     let liveDescendant = testIdentity("Root", "Pane", "Live")
     let restoredDescendant = testIdentity("Root", "Pane", "Restored")
@@ -67,7 +67,7 @@ struct LocalFocusedValuesRegistryTests {
 
   @Test("restore into an empty registry appends every snapshot entry")
   func restoreIntoEmptyRegistryAppends() {
-    let registry = LocalFocusedValuesRegistry()
+    let registry = FocusedValuesRegistry()
     let first = testIdentity("Root", "A")
     let second = testIdentity("Root", "B")
 
@@ -88,7 +88,7 @@ struct LocalFocusedValuesRegistryTests {
 
   @Test("consumption after a churn-then-restore sees exactly the merged values")
   func consumptionAfterChurnRestoreSeesMergedValues() {
-    let registry = LocalFocusedValuesRegistry()
+    let registry = FocusedValuesRegistry()
     let identity = testIdentity("Root", "Pane")
     let focused = testIdentity("Root", "Pane", "Field")
 

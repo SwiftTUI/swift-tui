@@ -109,6 +109,15 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   chrome is minted again, the `RouteID` changes and the `key` does not. Handler
   tables use the `RouteID`. Code that asks whether two routes address the same
   control compares keys.
+- **Draft and live registries** — Each family of runtime registrations
+  (actions, key handlers, gestures, scroll positions and so on) has a live
+  registry that the run loop owns, such as `RunLoop.liveActionRegistry`. Input
+  dispatch reads the live registries. A frame resolves into draft registries,
+  which the commit publishes into the live ones or discards with the frame. A
+  resolve context gives the draft as `draftActionRegistry`, and registration
+  writes go there. Three families also have a `live…` accessor on the context
+  (scroll position, focus binding and gesture), for a callback that is made in
+  one frame and runs in a later one.
 - **Clearing the gesture registries** — A full restore of the runtime
   registrations clears each registry, and a gesture can be in progress at that
   moment. `removeInactiveRecognizers()` on the recognizer registry keeps every

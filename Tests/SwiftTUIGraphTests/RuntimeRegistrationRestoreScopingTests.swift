@@ -949,7 +949,7 @@ struct RuntimeRegistrationRestoreScopingTests {
     // A target with no action registry at all, while every node record carries
     // an action registration.
     let sparseRegistrations = RuntimeRegistrationSet(
-      lifecycleRegistry: LocalLifecycleRegistry()
+      lifecycleRegistry: LifecycleRegistry()
     )
     #expect(sparseRegistrations.allRegistries.count == 1)
     #expect(
@@ -1055,7 +1055,7 @@ struct RuntimeRegistrationRestoreScopingTests {
     // frame-scoped resolve-context registry, so the refreshed record reaches
     // the persistent live registry solely through the next commit's
     // publication.
-    let contextRegistry = LocalActionRegistry()
+    let contextRegistry = ActionRegistry()
     var refreshedHandlerRan = false
     graph.refreshActionRegistration(
       identity: itemIdentity,
@@ -1750,7 +1750,7 @@ struct RuntimeRegistrationRestoreScopingTests {
     let preservedIdentity = Identity(components: ["Root", "A/B"])
     let removedRoot = Identity(components: ["Root", "A"])
     let removedIdentity = Identity(components: ["Root", "A", "B"])
-    let registry = LocalLifecycleRegistry()
+    let registry = LifecycleRegistry()
 
     _ = ViewNodeContext.withCurrentValue(
       ViewNode(viewNodeID: ViewNodeID(rawValue: 1), identity: preservedIdentity)
@@ -1776,7 +1776,7 @@ struct RuntimeRegistrationRestoreScopingTests {
     let preservedIdentity = Identity(components: ["Root", "A/B"])
     let removedRoot = Identity(components: ["Root", "A"])
     let removedIdentity = Identity(components: ["Root", "A", "B"])
-    let registry = LocalPreferenceObservationRegistry()
+    let registry = PreferenceObservationRegistry()
 
     ViewNodeContext.withCurrentValue(
       ViewNode(viewNodeID: ViewNodeID(rawValue: 1), identity: preservedIdentity)
@@ -1811,7 +1811,7 @@ struct RuntimeRegistrationRestoreScopingTests {
     let preservedIdentity = Identity(components: ["Root", "A/B"])
     let removedRoot = Identity(components: ["Root", "A"])
     let removedIdentity = Identity(components: ["Root", "A", "B"])
-    let registry = LocalFocusBindingRegistry()
+    let registry = FocusBindingRegistry()
 
     registry.register(
       identity: preservedIdentity,
@@ -2406,7 +2406,7 @@ struct RuntimeRegistrationRestoreScopingTests {
         )
       )
 
-      let preferenceRegistry = LocalPreferenceObservationRegistry()
+      let preferenceRegistry = PreferenceObservationRegistry()
       preferenceRegistry.register(
         identity: identity,
         key: RuntimeRegistrationPathCollisionPreferenceKey.self,

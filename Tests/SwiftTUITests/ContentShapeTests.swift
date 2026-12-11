@@ -84,17 +84,17 @@ struct ContentShapeTests {
 
     // Same pattern as GestureViewModifierTests: construct registries,
     // attach to ResolveContext, render.
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(
       identity: root,
       environmentValues: env
     )
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       Text("X")
@@ -122,17 +122,17 @@ struct ContentShapeTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 20, height: 6)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(
       identity: root,
       environmentValues: env
     )
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     // Wrap the modified Text in a 5×2 leading inset so the contentShape
     // target is placed at absolute (5, 2) — _not_ at (0, 0) where the
@@ -170,17 +170,17 @@ struct ContentShapeTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 20, height: 6)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(
       identity: root,
       environmentValues: env
     )
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let rect = CellRect(
       origin: .zero,
@@ -232,9 +232,9 @@ struct ContentShapeTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 10, height: 10)
     var ctx = ResolveContext(identity: root, environmentValues: env)
-    ctx.localPointerHandlerRegistry = LocalPointerHandlerRegistry()
-    ctx.localGestureRegistry = LocalGestureRegistry()
-    ctx.localGestureStateRegistry = LocalGestureStateRegistry()
+    ctx.draftPointerHandlerRegistry = PointerHandlerRegistry()
+    ctx.draftGestureRegistry = GestureRegistry()
+    ctx.draftGestureStateRegistry = GestureStateRegistry()
 
     let rect = Rect(origin: .zero, size: .init(width: 10, height: 10))
     let painted = ShapeGeometry.trimmed(.rectangle, from: 0, to: 0.25).path(
@@ -272,17 +272,17 @@ struct ContentShapeTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 20, height: 3)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(
       identity: root,
       environmentValues: env
     )
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       Text("X")
@@ -302,17 +302,17 @@ struct ContentShapeTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 20, height: 6)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
 
     var ctx = ResolveContext(
       identity: root,
       environmentValues: env
     )
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     var path = Path()
     path.move(to: Point(x: 0, y: 0))

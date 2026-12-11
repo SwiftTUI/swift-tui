@@ -16,7 +16,7 @@ import Testing
 struct FrameDropEligibilityBlockerTests {
   @Test("a key-press registration blocks frame drops (F107 superseded with the legacy strand)")
   func keyPressRegistrationBlocks() {
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     #expect(registry.activeFrameDropEligibilityBlocker == nil)
 
     registry.register(identity: testIdentity("Root", "Field"), keyPressHandler: { _ in false })
@@ -25,7 +25,7 @@ struct FrameDropEligibilityBlockerTests {
 
   @Test("a paste handler blocks frame drops")
   func pasteHandlerBlocks() {
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     registry.register(identity: testIdentity("Root", "Field"), pasteHandler: { _ in false })
     #expect(registry.activeFrameDropEligibilityBlocker == .handlerInstallations)
   }

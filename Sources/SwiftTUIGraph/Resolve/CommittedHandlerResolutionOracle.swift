@@ -85,7 +85,7 @@ package enum CommittedHandlerResolutionOracle {
 
   private static func collectLifecycleFindings(
     from node: ResolvedNode,
-    registry: LocalLifecycleRegistry?,
+    registry: LifecycleRegistry?,
     into findings: inout [String]
   ) {
     guard let registry else {

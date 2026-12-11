@@ -22,13 +22,13 @@ struct GestureRunLoopDispatchTests {
 
     var env = EnvironmentValues()
     env.terminalSize = terminalSize
-    let probePointerRegistry = LocalPointerHandlerRegistry()
-    let probeGestureRegistry = LocalGestureRegistry()
-    let probeGestureStateRegistry = LocalGestureStateRegistry()
+    let probePointerRegistry = PointerHandlerRegistry()
+    let probeGestureRegistry = GestureRegistry()
+    let probeGestureStateRegistry = GestureStateRegistry()
     var probeContext = ResolveContext(identity: rootIdentity, environmentValues: env)
-    probeContext.localPointerHandlerRegistry = probePointerRegistry
-    probeContext.localGestureRegistry = probeGestureRegistry
-    probeContext.localGestureStateRegistry = probeGestureStateRegistry
+    probeContext.draftPointerHandlerRegistry = probePointerRegistry
+    probeContext.draftGestureRegistry = probeGestureRegistry
+    probeContext.draftGestureStateRegistry = probeGestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: probeContext,
@@ -71,13 +71,13 @@ struct GestureRunLoopDispatchTests {
 
     var env = EnvironmentValues()
     env.terminalSize = terminalSize
-    let probePointerRegistry = LocalPointerHandlerRegistry()
-    let probeGestureRegistry = LocalGestureRegistry()
-    let probeGestureStateRegistry = LocalGestureStateRegistry()
+    let probePointerRegistry = PointerHandlerRegistry()
+    let probeGestureRegistry = GestureRegistry()
+    let probeGestureStateRegistry = GestureStateRegistry()
     var probeContext = ResolveContext(identity: rootIdentity, environmentValues: env)
-    probeContext.localPointerHandlerRegistry = probePointerRegistry
-    probeContext.localGestureRegistry = probeGestureRegistry
-    probeContext.localGestureStateRegistry = probeGestureStateRegistry
+    probeContext.draftPointerHandlerRegistry = probePointerRegistry
+    probeContext.draftGestureRegistry = probeGestureRegistry
+    probeContext.draftGestureStateRegistry = probeGestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: probeContext,
@@ -118,13 +118,13 @@ struct GestureRunLoopDispatchTests {
 
     var env = EnvironmentValues()
     env.terminalSize = terminalSize
-    let probePointerRegistry = LocalPointerHandlerRegistry()
-    let probeGestureRegistry = LocalGestureRegistry()
-    let probeGestureStateRegistry = LocalGestureStateRegistry()
+    let probePointerRegistry = PointerHandlerRegistry()
+    let probeGestureRegistry = GestureRegistry()
+    let probeGestureStateRegistry = GestureStateRegistry()
     var probeContext = ResolveContext(identity: rootIdentity, environmentValues: env)
-    probeContext.localPointerHandlerRegistry = probePointerRegistry
-    probeContext.localGestureRegistry = probeGestureRegistry
-    probeContext.localGestureStateRegistry = probeGestureStateRegistry
+    probeContext.draftPointerHandlerRegistry = probePointerRegistry
+    probeContext.draftGestureRegistry = probeGestureRegistry
+    probeContext.draftGestureStateRegistry = probeGestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: probeContext,
@@ -172,13 +172,13 @@ struct GestureRunLoopDispatchTests {
 
     var env = EnvironmentValues()
     env.terminalSize = terminalSize
-    let probePointerRegistry = LocalPointerHandlerRegistry()
-    let probeGestureRegistry = LocalGestureRegistry()
-    let probeGestureStateRegistry = LocalGestureStateRegistry()
+    let probePointerRegistry = PointerHandlerRegistry()
+    let probeGestureRegistry = GestureRegistry()
+    let probeGestureStateRegistry = GestureStateRegistry()
     var probeContext = ResolveContext(identity: rootIdentity, environmentValues: env)
-    probeContext.localPointerHandlerRegistry = probePointerRegistry
-    probeContext.localGestureRegistry = probeGestureRegistry
-    probeContext.localGestureStateRegistry = probeGestureStateRegistry
+    probeContext.draftPointerHandlerRegistry = probePointerRegistry
+    probeContext.draftGestureRegistry = probeGestureRegistry
+    probeContext.draftGestureStateRegistry = probeGestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: probeContext,
@@ -228,13 +228,13 @@ struct GestureRunLoopDispatchTests {
 
     var env = EnvironmentValues()
     env.terminalSize = terminalSize
-    let probePointerRegistry = LocalPointerHandlerRegistry()
-    let probeGestureRegistry = LocalGestureRegistry()
-    let probeGestureStateRegistry = LocalGestureStateRegistry()
+    let probePointerRegistry = PointerHandlerRegistry()
+    let probeGestureRegistry = GestureRegistry()
+    let probeGestureStateRegistry = GestureStateRegistry()
     var probeContext = ResolveContext(identity: rootIdentity, environmentValues: env)
-    probeContext.localPointerHandlerRegistry = probePointerRegistry
-    probeContext.localGestureRegistry = probeGestureRegistry
-    probeContext.localGestureStateRegistry = probeGestureStateRegistry
+    probeContext.draftPointerHandlerRegistry = probePointerRegistry
+    probeContext.draftGestureRegistry = probeGestureRegistry
+    probeContext.draftGestureStateRegistry = probeGestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: probeContext,
@@ -289,13 +289,13 @@ struct GestureRunLoopDispatchTests {
 
     var environment = EnvironmentValues()
     environment.terminalSize = terminalSize
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
     var context = ResolveContext(identity: rootIdentity, environmentValues: environment)
-    context.localPointerHandlerRegistry = pointerRegistry
-    context.localGestureRegistry = gestureRegistry
-    context.localGestureStateRegistry = gestureStateRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
+    context.draftGestureRegistry = gestureRegistry
+    context.draftGestureStateRegistry = gestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: context,
@@ -345,13 +345,13 @@ struct GestureRunLoopDispatchTests {
 
     var environment = EnvironmentValues()
     environment.terminalSize = terminalSize
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
     var context = ResolveContext(identity: rootIdentity, environmentValues: environment)
-    context.localPointerHandlerRegistry = pointerRegistry
-    context.localGestureRegistry = gestureRegistry
-    context.localGestureStateRegistry = gestureStateRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
+    context.draftGestureRegistry = gestureRegistry
+    context.draftGestureStateRegistry = gestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: context,
@@ -602,13 +602,13 @@ struct GestureRunLoopDispatchTests {
 
     var environment = EnvironmentValues()
     environment.terminalSize = terminalSize
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
     var context = ResolveContext(identity: rootIdentity, environmentValues: environment)
-    context.localPointerHandlerRegistry = pointerRegistry
-    context.localGestureRegistry = gestureRegistry
-    context.localGestureStateRegistry = gestureStateRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
+    context.draftGestureRegistry = gestureRegistry
+    context.draftGestureStateRegistry = gestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: context,
@@ -830,13 +830,13 @@ struct GestureRunLoopDispatchTests {
 
     var env = EnvironmentValues()
     env.terminalSize = terminalSize
-    let probePointerRegistry = LocalPointerHandlerRegistry()
-    let probeGestureRegistry = LocalGestureRegistry()
-    let probeGestureStateRegistry = LocalGestureStateRegistry()
+    let probePointerRegistry = PointerHandlerRegistry()
+    let probeGestureRegistry = GestureRegistry()
+    let probeGestureStateRegistry = GestureStateRegistry()
     var probeContext = ResolveContext(identity: rootIdentity, environmentValues: env)
-    probeContext.localPointerHandlerRegistry = probePointerRegistry
-    probeContext.localGestureRegistry = probeGestureRegistry
-    probeContext.localGestureStateRegistry = probeGestureStateRegistry
+    probeContext.draftPointerHandlerRegistry = probePointerRegistry
+    probeContext.draftGestureRegistry = probeGestureRegistry
+    probeContext.draftGestureStateRegistry = probeGestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: probeContext,
@@ -932,13 +932,13 @@ struct GestureRunLoopDispatchTests {
 
     var environment = EnvironmentValues()
     environment.terminalSize = terminalSize
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
     var context = ResolveContext(identity: rootIdentity, environmentValues: environment)
-    context.localPointerHandlerRegistry = pointerRegistry
-    context.localGestureRegistry = gestureRegistry
-    context.localGestureStateRegistry = gestureStateRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
+    context.draftGestureRegistry = gestureRegistry
+    context.draftGestureStateRegistry = gestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: context,
@@ -1005,13 +1005,13 @@ struct GestureRunLoopDispatchTests {
 
     var env = EnvironmentValues()
     env.terminalSize = terminalSize
-    let probePointerRegistry = LocalPointerHandlerRegistry()
-    let probeGestureRegistry = LocalGestureRegistry()
-    let probeGestureStateRegistry = LocalGestureStateRegistry()
+    let probePointerRegistry = PointerHandlerRegistry()
+    let probeGestureRegistry = GestureRegistry()
+    let probeGestureStateRegistry = GestureStateRegistry()
     var probeContext = ResolveContext(identity: rootIdentity, environmentValues: env)
-    probeContext.localPointerHandlerRegistry = probePointerRegistry
-    probeContext.localGestureRegistry = probeGestureRegistry
-    probeContext.localGestureStateRegistry = probeGestureStateRegistry
+    probeContext.draftPointerHandlerRegistry = probePointerRegistry
+    probeContext.draftGestureRegistry = probeGestureRegistry
+    probeContext.draftGestureStateRegistry = probeGestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: probeContext,
@@ -1091,13 +1091,13 @@ struct GestureRunLoopDispatchTests {
 
     var env = EnvironmentValues()
     env.terminalSize = terminalSize
-    let probePointerRegistry = LocalPointerHandlerRegistry()
-    let probeGestureRegistry = LocalGestureRegistry()
-    let probeGestureStateRegistry = LocalGestureStateRegistry()
+    let probePointerRegistry = PointerHandlerRegistry()
+    let probeGestureRegistry = GestureRegistry()
+    let probeGestureStateRegistry = GestureStateRegistry()
     var probeContext = ResolveContext(identity: rootIdentity, environmentValues: env)
-    probeContext.localPointerHandlerRegistry = probePointerRegistry
-    probeContext.localGestureRegistry = probeGestureRegistry
-    probeContext.localGestureStateRegistry = probeGestureStateRegistry
+    probeContext.draftPointerHandlerRegistry = probePointerRegistry
+    probeContext.draftGestureRegistry = probeGestureRegistry
+    probeContext.draftGestureStateRegistry = probeGestureStateRegistry
     let initial = DefaultRenderer().render(
       view,
       context: probeContext,
@@ -1166,13 +1166,13 @@ private func interactionPoint<V: View>(
 ) throws -> Point {
   var environment = EnvironmentValues()
   environment.terminalSize = terminalSize
-  let pointerRegistry = LocalPointerHandlerRegistry()
-  let gestureRegistry = LocalGestureRegistry()
-  let gestureStateRegistry = LocalGestureStateRegistry()
+  let pointerRegistry = PointerHandlerRegistry()
+  let gestureRegistry = GestureRegistry()
+  let gestureStateRegistry = GestureStateRegistry()
   var context = ResolveContext(identity: rootIdentity, environmentValues: environment)
-  context.localPointerHandlerRegistry = pointerRegistry
-  context.localGestureRegistry = gestureRegistry
-  context.localGestureStateRegistry = gestureStateRegistry
+  context.draftPointerHandlerRegistry = pointerRegistry
+  context.draftGestureRegistry = gestureRegistry
+  context.draftGestureStateRegistry = gestureStateRegistry
   let initial = DefaultRenderer().render(
     view,
     context: context,

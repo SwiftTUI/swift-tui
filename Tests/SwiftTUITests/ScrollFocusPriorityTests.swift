@@ -120,7 +120,7 @@ struct ScrollFocusPriorityTests {
         $0.identity == NestedFocusPriorityFixture.targetIdentity
       })
     try #require(
-      harness.runLoop.localScrollPositionRegistry.scrollTo(
+      harness.runLoop.liveScrollPositionRegistry.scrollTo(
         y: 14, scopeIdentity: target.scrollIdentity))
     _ = try harness.renderAfterExternalMutation()
     try #require(!harness.frame.contains("TARGET"))
@@ -148,7 +148,7 @@ struct ScrollFocusPriorityTests {
         $0.identity == NestedFocusPriorityFixture.targetIdentity
       })
     try #require(
-      harness.runLoop.localScrollPositionRegistry.scrollTo(
+      harness.runLoop.liveScrollPositionRegistry.scrollTo(
         x: 0, y: 0, scopeIdentity: target.scrollIdentity))
     _ = try harness.renderAfterExternalMutation()
     #expect(outer.value == previousOuterOffset)

@@ -31,8 +31,7 @@ package final class AccessibilityFocusCoordinator {
     return true
   }
 
-  package func synchronize(snapshot: SemanticSnapshot, registry: LocalFocusBindingRegistry) -> Bool
-  {
+  package func synchronize(snapshot: SemanticSnapshot, registry: FocusBindingRegistry) -> Bool {
     let before = focused
     let allowed = allowedNodes(in: snapshot)
     if let focused, !allowed.contains(where: { Target($0) == focused }) { self.focused = nil }

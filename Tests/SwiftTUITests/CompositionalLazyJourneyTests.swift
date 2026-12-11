@@ -150,7 +150,7 @@ struct CompositionalLazyJourneyTests {
 
   @Test("anchor commit leaves a newer input offset intact")
   func anchorCommitCurrency() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let identity = testIdentity("AnchorCurrency")
     var offset = ScrollOffset(x: 0, y: 10)
     registry.register(identity: identity, currentOffset: { offset }, applyOffset: { offset = $0 })

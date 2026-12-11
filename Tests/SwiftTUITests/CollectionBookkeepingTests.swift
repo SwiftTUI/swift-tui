@@ -34,7 +34,7 @@ struct CollectionBookkeepingTests {
         .map(\.identity)
         .first { $0.description.contains("BandFromGeometry") }
     )
-    let registered = Set(harness.runLoop.localActionRegistry.snapshot().keys)
+    let registered = Set(harness.runLoop.liveActionRegistry.snapshot().keys)
     let visibleRows = bookkeepingRows(harness.frame)
     #expect(visibleRows.count > 64, "the fixture must exceed the old fixed band")
 
@@ -181,14 +181,14 @@ struct CollectionBookkeepingTests {
   @Test("T-46: with no synced geometry the band falls back to a fixed 64")
   func bandFallsBackWithoutGeometry() {
     let listIdentity = testIdentity("BandFallback")
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     _ = DefaultRenderer().render(
       List(0..<500, id: \.self, selection: .constant(0 as Int?)) { row in
         Text("«\(row)»")
       },
       context: .init(
         identity: listIdentity,
-        localActionRegistry: actions,
+        draftActionRegistry: actions,
         applyEnvironmentValues: false
       ),
       proposal: .init(width: .finite(20), height: .finite(120))

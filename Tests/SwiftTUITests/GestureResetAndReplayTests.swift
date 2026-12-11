@@ -10,8 +10,8 @@ import Testing
 struct GestureResetAndReplayTests {
   @Test("resetAll drains inactive recognizers and clears state bindings without firing resetToSeed")
   func resetAllDrainsGestures() {
-    let gestureRegistry = LocalGestureRegistry()
-    let stateRegistry = LocalGestureStateRegistry()
+    let gestureRegistry = GestureRegistry()
+    let stateRegistry = GestureStateRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "r")])
 
     let tracker = TearDownTracker()
@@ -44,7 +44,7 @@ struct GestureResetAndReplayTests {
 
   @Test("resetAll preserves an active recognizer mid-gesture")
   func resetAllPreservesActive() {
-    let gestureRegistry = LocalGestureRegistry()
+    let gestureRegistry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "r")])
 
     let active = ActiveTracker()
@@ -72,13 +72,13 @@ struct GestureResetAndReplayTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 10, height: 3)
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
     var ctx = ResolveContext(identity: root, environmentValues: env)
-    ctx.localPointerHandlerRegistry = pointerRegistry
-    ctx.localGestureRegistry = gestureRegistry
-    ctx.localGestureStateRegistry = gestureStateRegistry
+    ctx.draftPointerHandlerRegistry = pointerRegistry
+    ctx.draftGestureRegistry = gestureRegistry
+    ctx.draftGestureStateRegistry = gestureStateRegistry
 
     _ = DefaultRenderer().render(
       Text("Tap")

@@ -10,7 +10,7 @@ struct EntityRoutingTests {
   @Test("state survives moving a keyed entity between containers")
   func stateSurvivesCrossContainerMove() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let buttonIdentity = testIdentity("EntityRouting", "MoveButton")
 
     _ = renderer.render(
@@ -20,7 +20,7 @@ struct EntityRoutingTests {
       ),
       context: .init(
         identity: testIdentity("EntityRoutingMove"),
-        localActionRegistry: registry,
+        draftActionRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -34,7 +34,7 @@ struct EntityRoutingTests {
       ),
       context: .init(
         identity: testIdentity("EntityRoutingMove"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -45,7 +45,7 @@ struct EntityRoutingTests {
   @Test("state survives toggling a wrapper around a keyed entity")
   func stateSurvivesWrapperToggle() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let buttonIdentity = testIdentity("EntityRouting", "WrapperButton")
 
     _ = renderer.render(
@@ -55,7 +55,7 @@ struct EntityRoutingTests {
       ),
       context: .init(
         identity: testIdentity("EntityRoutingWrapper"),
-        localActionRegistry: registry,
+        draftActionRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -69,7 +69,7 @@ struct EntityRoutingTests {
       ),
       context: .init(
         identity: testIdentity("EntityRoutingWrapper"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -80,7 +80,7 @@ struct EntityRoutingTests {
   @Test("state resets when the explicit entity id changes")
   func stateResetsWhenEntityChanges() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let buttonIdentity = testIdentity("EntityRouting", "ChangingIDButton")
 
     _ = renderer.render(
@@ -90,7 +90,7 @@ struct EntityRoutingTests {
       ),
       context: .init(
         identity: testIdentity("EntityRoutingChangingID"),
-        localActionRegistry: registry,
+        draftActionRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -104,7 +104,7 @@ struct EntityRoutingTests {
       ),
       context: .init(
         identity: testIdentity("EntityRoutingChangingID"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -116,7 +116,7 @@ struct EntityRoutingTests {
   @Test("closure-owned and per-element state stay distinct across reorder")
   func closureOwnerAndElementStateStayDistinctAcrossReorder() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let sharedButton = testIdentity("EntityRouting", "Shared", "1")
     let localButton = testIdentity("EntityRouting", "Local", "1")
 
@@ -124,7 +124,7 @@ struct EntityRoutingTests {
       EntityRoutingForEachOwnerRoot(items: [1, 2]),
       context: .init(
         identity: testIdentity("EntityRoutingForEachOwner"),
-        localActionRegistry: registry,
+        draftActionRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -136,7 +136,7 @@ struct EntityRoutingTests {
       EntityRoutingForEachOwnerRoot(items: [2, 1]),
       context: .init(
         identity: testIdentity("EntityRoutingForEachOwner"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -149,14 +149,14 @@ struct EntityRoutingTests {
   @Test("same ids in independent ForEach collections keep distinct lifetimes")
   func independentForEachCollectionsDoNotShareEntityRoutes() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let leftButton = testIdentity("EntityRouting", "Independent", "Left", "1")
 
     _ = renderer.render(
       EntityRoutingIndependentForEachRoot(),
       context: .init(
         identity: testIdentity("EntityRoutingIndependentForEach"),
-        localActionRegistry: registry,
+        draftActionRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -167,7 +167,7 @@ struct EntityRoutingTests {
       EntityRoutingIndependentForEachRoot(),
       context: .init(
         identity: testIdentity("EntityRoutingIndependentForEach"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )

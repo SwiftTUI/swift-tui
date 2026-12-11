@@ -1140,13 +1140,13 @@ struct AccessibilityActionRuntimeTests {
       // A direct registry caller also cannot bypass the advertised action set.
       let readsBeforeDispatch = reads
       #expect(
-        loop.localActionRegistry.dispatchAccessibility(identity: identity, action: request.action)
+        loop.liveActionRegistry.dispatchAccessibility(identity: identity, action: request.action)
           == .unsupported)
       #expect(reads == readsBeforeDispatch)
     }
     #expect(text == "secret" && writes == 0)
     #expect(
-      loop.localActionRegistry.dispatchAccessibility(
+      loop.liveActionRegistry.dispatchAccessibility(
         identity: identity,
         action: .selectText(.init(text: "a😀b", anchor: 2, head: 999))) == .unsupported)
     // Retained registrations reject guesses even before an externally changed
@@ -1159,7 +1159,7 @@ struct AccessibilityActionRuntimeTests {
       let readsBeforeDispatch = reads
       #expect(loop.handleAccessibilityAction(request) == .unsupported)
       #expect(
-        loop.localActionRegistry.dispatchAccessibility(identity: identity, action: request.action)
+        loop.liveActionRegistry.dispatchAccessibility(identity: identity, action: request.action)
           == .unsupported)
       #expect(reads == readsBeforeDispatch)
     }

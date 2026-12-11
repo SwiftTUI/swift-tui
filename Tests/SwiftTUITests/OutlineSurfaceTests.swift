@@ -65,7 +65,7 @@ struct OutlineSurfaceTests {
     }
 
     let box = SelectionBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("OutlineList")
 
@@ -96,7 +96,7 @@ struct OutlineSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )

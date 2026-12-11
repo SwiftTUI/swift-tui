@@ -523,13 +523,13 @@ extension FrameworkStressTableOutlineTests {
 
     for generation in 0..<16 {
       let box = SelectionBox()
-      let registry = LocalKeyHandlerRegistry()
+      let registry = KeyHandlerRegistry()
       _ = renderer.render(
         Root(box: box, tableIdentity: tableIdentity),
         context: .init(
           identity: rootIdentity,
           invalidatedIdentities: generation == 0 ? [] : [rootIdentity],
-          localKeyHandlerRegistry: registry,
+          draftKeyHandlerRegistry: registry,
           applyEnvironmentValues: true
         ),
         proposal: .init(width: 18, height: 8)
@@ -580,13 +580,13 @@ extension FrameworkStressTableOutlineTests {
     for generation in 0..<18 {
       let order = variants[generation % variants.count]
       box.value = order[0]
-      let registry = LocalKeyHandlerRegistry()
+      let registry = KeyHandlerRegistry()
       _ = renderer.render(
         Root(rows: order.map(Row.init(id:)), box: box, tableIdentity: tableIdentity),
         context: .init(
           identity: rootIdentity,
           invalidatedIdentities: generation == 0 ? [] : [rootIdentity],
-          localKeyHandlerRegistry: registry,
+          draftKeyHandlerRegistry: registry,
           applyEnvironmentValues: true
         ),
         proposal: .init(width: 16, height: 9)
@@ -641,13 +641,13 @@ extension FrameworkStressTableOutlineTests {
     for generation in 0..<18 {
       let enabled = generation % 3 == 2
       let box = SelectionBox()
-      let registry = LocalKeyHandlerRegistry()
+      let registry = KeyHandlerRegistry()
       _ = renderer.render(
         Root(box: box, enabled: enabled, tableIdentity: tableIdentity),
         context: .init(
           identity: rootIdentity,
           invalidatedIdentities: generation == 0 ? [] : [rootIdentity],
-          localKeyHandlerRegistry: registry,
+          draftKeyHandlerRegistry: registry,
           applyEnvironmentValues: true
         ),
         proposal: .init(width: 16, height: 8)
@@ -700,7 +700,7 @@ extension FrameworkStressTableOutlineTests {
     for generation in 0..<18 {
       let middleSelectable = generation.isMultiple(of: 2)
       box.value = 1
-      let registry = LocalKeyHandlerRegistry()
+      let registry = KeyHandlerRegistry()
       _ = renderer.render(
         Root(
           middleSelectable: middleSelectable,
@@ -710,7 +710,7 @@ extension FrameworkStressTableOutlineTests {
         context: .init(
           identity: rootIdentity,
           invalidatedIdentities: generation == 0 ? [] : [rootIdentity],
-          localKeyHandlerRegistry: registry,
+          draftKeyHandlerRegistry: registry,
           applyEnvironmentValues: true
         ),
         proposal: .init(width: 18, height: 10)
@@ -1328,14 +1328,14 @@ extension FrameworkStressTableOutlineTests {
       )
       let nodes = generation.isMultiple(of: 2) ? [a, b] : [b, a]
       box.value = nodes[0].id
-      let registry = LocalKeyHandlerRegistry()
+      let registry = KeyHandlerRegistry()
       _ = renderer.render(
         Root(nodes: nodes, box: box, listIdentity: listIdentity),
         context: .init(
           identity: rootIdentity,
           environmentValues: environment,
           invalidatedIdentities: generation == 0 ? [] : [rootIdentity],
-          localKeyHandlerRegistry: registry,
+          draftKeyHandlerRegistry: registry,
           applyEnvironmentValues: true
         ),
         proposal: .init(width: 22, height: 10)

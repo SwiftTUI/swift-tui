@@ -117,19 +117,19 @@ final class RuntimeRegistryIdentityTokenTable {
 
 @MainActor
 package struct RuntimeRegistrationSet {
-  package let actionRegistry: LocalActionRegistry?
-  package let keyHandlerRegistry: LocalKeyHandlerRegistry?
-  package let terminationRegistry: LocalTerminationRegistry?
-  package let pointerHandlerRegistry: LocalPointerHandlerRegistry?
-  package let gestureRegistry: LocalGestureRegistry?
-  package let gestureStateRegistry: LocalGestureStateRegistry?
-  package let defaultFocusRegistry: LocalDefaultFocusRegistry?
-  package let focusBindingRegistry: LocalFocusBindingRegistry?
-  package let focusedValuesRegistry: LocalFocusedValuesRegistry?
-  package let scrollPositionRegistry: LocalScrollPositionRegistry?
-  package let lifecycleRegistry: LocalLifecycleRegistry?
-  package let taskRegistry: LocalTaskRegistry?
-  package let preferenceObservationRegistry: LocalPreferenceObservationRegistry?
+  package let actionRegistry: ActionRegistry?
+  package let keyHandlerRegistry: KeyHandlerRegistry?
+  package let terminationRegistry: TerminationRegistry?
+  package let pointerHandlerRegistry: PointerHandlerRegistry?
+  package let gestureRegistry: GestureRegistry?
+  package let gestureStateRegistry: GestureStateRegistry?
+  package let defaultFocusRegistry: DefaultFocusRegistry?
+  package let focusBindingRegistry: FocusBindingRegistry?
+  package let focusedValuesRegistry: FocusedValuesRegistry?
+  package let scrollPositionRegistry: ScrollPositionRegistry?
+  package let lifecycleRegistry: LifecycleRegistry?
+  package let taskRegistry: TaskRegistry?
+  package let preferenceObservationRegistry: PreferenceObservationRegistry?
   package let commandRegistry: CommandRegistry?
   package let dropDestinationRegistry: DropDestinationRegistry?
 
@@ -147,19 +147,19 @@ package struct RuntimeRegistrationSet {
   package let effectRegistries: [any RuntimeRegistry]
 
   package init(
-    actionRegistry: LocalActionRegistry? = nil,
-    keyHandlerRegistry: LocalKeyHandlerRegistry? = nil,
-    terminationRegistry: LocalTerminationRegistry? = nil,
-    pointerHandlerRegistry: LocalPointerHandlerRegistry? = nil,
-    gestureRegistry: LocalGestureRegistry? = nil,
-    gestureStateRegistry: LocalGestureStateRegistry? = nil,
-    defaultFocusRegistry: LocalDefaultFocusRegistry? = nil,
-    focusBindingRegistry: LocalFocusBindingRegistry? = nil,
-    focusedValuesRegistry: LocalFocusedValuesRegistry? = nil,
-    scrollPositionRegistry: LocalScrollPositionRegistry? = nil,
-    lifecycleRegistry: LocalLifecycleRegistry? = nil,
-    taskRegistry: LocalTaskRegistry? = nil,
-    preferenceObservationRegistry: LocalPreferenceObservationRegistry? = nil,
+    actionRegistry: ActionRegistry? = nil,
+    keyHandlerRegistry: KeyHandlerRegistry? = nil,
+    terminationRegistry: TerminationRegistry? = nil,
+    pointerHandlerRegistry: PointerHandlerRegistry? = nil,
+    gestureRegistry: GestureRegistry? = nil,
+    gestureStateRegistry: GestureStateRegistry? = nil,
+    defaultFocusRegistry: DefaultFocusRegistry? = nil,
+    focusBindingRegistry: FocusBindingRegistry? = nil,
+    focusedValuesRegistry: FocusedValuesRegistry? = nil,
+    scrollPositionRegistry: ScrollPositionRegistry? = nil,
+    lifecycleRegistry: LifecycleRegistry? = nil,
+    taskRegistry: TaskRegistry? = nil,
+    preferenceObservationRegistry: PreferenceObservationRegistry? = nil,
     commandRegistry: CommandRegistry? = nil,
     dropDestinationRegistry: DropDestinationRegistry? = nil
   ) {
@@ -202,19 +202,19 @@ package struct RuntimeRegistrationSet {
   @MainActor
   package static func scratch() -> RuntimeRegistrationSet {
     RuntimeRegistrationSet(
-      actionRegistry: LocalActionRegistry(),
-      keyHandlerRegistry: LocalKeyHandlerRegistry(),
-      terminationRegistry: LocalTerminationRegistry(),
-      pointerHandlerRegistry: LocalPointerHandlerRegistry(),
-      gestureRegistry: LocalGestureRegistry(),
-      gestureStateRegistry: LocalGestureStateRegistry(),
-      defaultFocusRegistry: LocalDefaultFocusRegistry(),
-      focusBindingRegistry: LocalFocusBindingRegistry(),
-      focusedValuesRegistry: LocalFocusedValuesRegistry(),
-      scrollPositionRegistry: LocalScrollPositionRegistry(),
-      lifecycleRegistry: LocalLifecycleRegistry(),
-      taskRegistry: LocalTaskRegistry(),
-      preferenceObservationRegistry: LocalPreferenceObservationRegistry(),
+      actionRegistry: ActionRegistry(),
+      keyHandlerRegistry: KeyHandlerRegistry(),
+      terminationRegistry: TerminationRegistry(),
+      pointerHandlerRegistry: PointerHandlerRegistry(),
+      gestureRegistry: GestureRegistry(),
+      gestureStateRegistry: GestureStateRegistry(),
+      defaultFocusRegistry: DefaultFocusRegistry(),
+      focusBindingRegistry: FocusBindingRegistry(),
+      focusedValuesRegistry: FocusedValuesRegistry(),
+      scrollPositionRegistry: ScrollPositionRegistry(),
+      lifecycleRegistry: LifecycleRegistry(),
+      taskRegistry: TaskRegistry(),
+      preferenceObservationRegistry: PreferenceObservationRegistry(),
       commandRegistry: CommandRegistry(),
       dropDestinationRegistry: DropDestinationRegistry()
     )
@@ -239,24 +239,24 @@ package struct RuntimeRegistrationSet {
     mirroringMembershipOf target: RuntimeRegistrationSet
   ) -> RuntimeRegistrationSet {
     RuntimeRegistrationSet(
-      actionRegistry: target.actionRegistry.map { _ in LocalActionRegistry() },
-      keyHandlerRegistry: target.keyHandlerRegistry.map { _ in LocalKeyHandlerRegistry() },
-      terminationRegistry: target.terminationRegistry.map { _ in LocalTerminationRegistry() },
+      actionRegistry: target.actionRegistry.map { _ in ActionRegistry() },
+      keyHandlerRegistry: target.keyHandlerRegistry.map { _ in KeyHandlerRegistry() },
+      terminationRegistry: target.terminationRegistry.map { _ in TerminationRegistry() },
       pointerHandlerRegistry: target.pointerHandlerRegistry.map { _ in
-        LocalPointerHandlerRegistry()
+        PointerHandlerRegistry()
       },
-      gestureRegistry: target.gestureRegistry.map { _ in LocalGestureRegistry() },
-      gestureStateRegistry: target.gestureStateRegistry.map { _ in LocalGestureStateRegistry() },
-      defaultFocusRegistry: target.defaultFocusRegistry.map { _ in LocalDefaultFocusRegistry() },
-      focusBindingRegistry: target.focusBindingRegistry.map { _ in LocalFocusBindingRegistry() },
-      focusedValuesRegistry: target.focusedValuesRegistry.map { _ in LocalFocusedValuesRegistry() },
+      gestureRegistry: target.gestureRegistry.map { _ in GestureRegistry() },
+      gestureStateRegistry: target.gestureStateRegistry.map { _ in GestureStateRegistry() },
+      defaultFocusRegistry: target.defaultFocusRegistry.map { _ in DefaultFocusRegistry() },
+      focusBindingRegistry: target.focusBindingRegistry.map { _ in FocusBindingRegistry() },
+      focusedValuesRegistry: target.focusedValuesRegistry.map { _ in FocusedValuesRegistry() },
       scrollPositionRegistry: target.scrollPositionRegistry.map { _ in
-        LocalScrollPositionRegistry()
+        ScrollPositionRegistry()
       },
-      lifecycleRegistry: target.lifecycleRegistry.map { _ in LocalLifecycleRegistry() },
-      taskRegistry: target.taskRegistry.map { _ in LocalTaskRegistry() },
+      lifecycleRegistry: target.lifecycleRegistry.map { _ in LifecycleRegistry() },
+      taskRegistry: target.taskRegistry.map { _ in TaskRegistry() },
       preferenceObservationRegistry: target.preferenceObservationRegistry.map { _ in
-        LocalPreferenceObservationRegistry()
+        PreferenceObservationRegistry()
       },
       commandRegistry: target.commandRegistry.map { _ in CommandRegistry() },
       dropDestinationRegistry: target.dropDestinationRegistry.map { _ in DropDestinationRegistry() }

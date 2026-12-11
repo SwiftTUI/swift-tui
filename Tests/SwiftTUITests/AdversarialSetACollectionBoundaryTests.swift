@@ -263,7 +263,7 @@ struct AdversarialSetACollectionBoundaryTests {
       defer { control.shutdown() }
       let target = try node("Temporary cell", role: .button, in: control)
       let identity = try #require(target.actionIdentity)
-      try #require(control.runLoop.localActionRegistry.hasActivationHandler(identity: identity))
+      try #require(control.runLoop.liveActionRegistry.hasActivationHandler(identity: identity))
       try send(.activate, to: "Temporary cell", role: .button, in: control)
       try #require(controlEvents == ["temporary"])
     }
@@ -281,8 +281,8 @@ struct AdversarialSetACollectionBoundaryTests {
     try #require(initial.control?.actions.contains(.activate) == true)
     let initialTarget = try #require(initial.actionTarget)
     let initialIdentity = try #require(initial.actionIdentity)
-    let registered = h.runLoop.localActionRegistry.hasActivationHandler(identity: initialIdentity)
-    let registrations = h.runLoop.localActionRegistry.snapshot()
+    let registered = h.runLoop.liveActionRegistry.hasActivationHandler(identity: initialIdentity)
+    let registrations = h.runLoop.liveActionRegistry.snapshot()
     let registrationPaths = registrations.keys.map(\.path).sorted().prefix(8)
     let initialResult = h.runLoop.handleAccessibilityAction(
       .init(target: initialTarget, action: .activate))

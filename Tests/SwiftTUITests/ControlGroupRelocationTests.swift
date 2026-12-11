@@ -127,7 +127,7 @@ struct ControlGroupRelocationTests {
     #expect(!harness.frame.contains("Count"))
     #expect(!harness.runLoop.focusTracker.focusRegions.contains { $0.identity == counterID })
     #expect(!harness.runLoop.focusTracker.focusRegions.contains { $0.identity == editorID })
-    #expect(!harness.runLoop.localActionRegistry.hasHandler(identity: counterID))
+    #expect(!harness.runLoop.liveActionRegistry.hasHandler(identity: counterID))
     #expect(probe.disappearances == 1)
 
     _ = try harness.clickText("Commands")
@@ -164,7 +164,7 @@ struct ControlGroupRelocationTests {
       harness.runLoop.focusTracker.currentFocusIdentity
         == (try harness.focusIdentity(forText: "Commands")))
     #expect(!harness.runLoop.focusTracker.focusRegions.contains { $0.identity == counterID })
-    #expect(!harness.runLoop.localActionRegistry.hasHandler(identity: counterID))
+    #expect(!harness.runLoop.liveActionRegistry.hasHandler(identity: counterID))
     _ = try harness.clickText("Commands")
     #expect(harness.frame.contains("Count 3"))
     #expect(harness.frame.contains("seed!"))

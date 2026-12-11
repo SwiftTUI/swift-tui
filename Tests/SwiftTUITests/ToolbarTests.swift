@@ -241,7 +241,7 @@ struct ToolbarTests {
 
   @Test("Late toolbar items commit their action handlers")
   func lateToolbarItemActionHandlerCommits() throws {
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     var actionCount = 0
     let panel =
       Panel(id: "outer") {
@@ -267,7 +267,7 @@ struct ToolbarTests {
       panel,
       context: .init(
         identity: testIdentity("toolbar-late-action-root"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 30, height: 6)
@@ -284,7 +284,7 @@ struct ToolbarTests {
 
   @Test("Toolbar strip reuse refreshes current action handlers")
   func toolbarStripReuseRefreshesCurrentActionHandlers() throws {
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     var dispatchedMarkers: [String] = []
 
@@ -312,7 +312,7 @@ struct ToolbarTests {
       panel(actionMarker: "first"),
       context: .init(
         identity: testIdentity("toolbar-reuse-action-root"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -320,7 +320,7 @@ struct ToolbarTests {
       panel(actionMarker: "second"),
       context: .init(
         identity: testIdentity("toolbar-reuse-action-root"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -337,7 +337,7 @@ struct ToolbarTests {
 
   @Test("Strip reuse refresh pairs discovered identities with enabled items only")
   func toolbarStripReuseRefreshPairsEnabledItems() throws {
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     var dispatchedMarkers: [String] = []
 
@@ -369,7 +369,7 @@ struct ToolbarTests {
       panel(generation: "g1"),
       context: .init(
         identity: testIdentity("toolbar-reuse-enabled-root"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -377,7 +377,7 @@ struct ToolbarTests {
       panel(generation: "g2"),
       context: .init(
         identity: testIdentity("toolbar-reuse-enabled-root"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -397,7 +397,7 @@ struct ToolbarTests {
 
   @Test("Toolbar strip reuse is frame-product equivalent to fresh resolve")
   func toolbarStripReuseIsFrameProductEquivalent() {
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
 
     func panel() -> some View {
@@ -432,7 +432,7 @@ struct ToolbarTests {
       panel(),
       context: .init(
         identity: testIdentity("toolbar-equivalence-root"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -442,7 +442,7 @@ struct ToolbarTests {
       panel(),
       context: .init(
         identity: testIdentity("toolbar-equivalence-root"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -832,7 +832,7 @@ private struct ToolbarActionRegistrationSummary: Equatable {
 
 @MainActor
 private func actionRegistrationSummary(
-  _ registry: LocalActionRegistry
+  _ registry: ActionRegistry
 ) -> [ToolbarActionRegistrationSummary] {
   registry.snapshot()
     .map { identity, registration in

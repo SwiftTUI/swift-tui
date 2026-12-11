@@ -6,7 +6,7 @@
 ///
 /// Registries hold one by **composition** and keep their dispatch semantics
 /// inline — the store owns storage and lifecycle only. Deliberately not
-/// adopted by: `LocalKeyHandlerRegistry` (one owner map shared across three
+/// adopted by: `KeyHandlerRegistry` (one owner map shared across three
 /// sub-families with bespoke contributed-bucket pruning) and the
 /// gesture/pointer family (node-liveness-coupled state whose prune
 /// exceptions are quarantined behind the F100/F101 characterization tests).

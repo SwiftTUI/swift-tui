@@ -268,10 +268,10 @@ public\s+(var|let)\s+[A-Za-z_]+\s*:\s*\([^)]*\)\s*->\s*AnyView
 public\s+init\s*\([^)]*\[AnyView\]
 public\s+init\s*\([^)]*@ViewBuilder[^)]*->\s*AnyView
 public\s+init\s*\(\s*erasing:
-public\s+init\s*\([^)]*localActionRegistry:
-public\s+init\s*\([^)]*localKeyHandlerRegistry:
-public\s+init\s*\([^)]*localLifecycleRegistry:
-public\s+init\s*\([^)]*localTaskRegistry:
+public\s+init\s*\([^)]*draftActionRegistry:
+public\s+init\s*\([^)]*draftKeyHandlerRegistry:
+public\s+init\s*\([^)]*draftLifecycleRegistry:
+public\s+init\s*\([^)]*draftTaskRegistry:
 public\s+func\s+render\s*\([^)]*previousLifecycleState:
 EOF
 
@@ -315,12 +315,12 @@ while IFS= read -r declaration; do
 done <<'EOF'
 public enum Package
 public final class TaskRegistration
-public final class LocalActionRegistry
+public final class ActionRegistry
 public enum LocalKeyEvent
-public final class LocalKeyHandlerRegistry
+public final class KeyHandlerRegistry
 public struct LifecycleHandlerSnapshot
-public final class LocalLifecycleRegistry
-public final class LocalTaskRegistry
+public final class LifecycleRegistry
+public final class TaskRegistry
 public struct IDView
 public struct PaddingView
 public struct FrameView

@@ -159,7 +159,7 @@ extension RunLoop {
     // escalation is retired (F10 slice 1) — the queue boundary remaps or
     // drops unmapped identities — so the unattributable sweep is requested
     // explicitly instead.
-    let registeredOwner = localActionRegistry.followUpInvalidationIdentity(for: actionIdentity)
+    let registeredOwner = liveActionRegistry.followUpInvalidationIdentity(for: actionIdentity)
     let identity =
       registeredOwner.flatMap { owner in
         renderer.hasLiveInvalidationTarget(for: owner) ? owner : nil

@@ -258,7 +258,7 @@ extension List {
         rowSpan: listStyle.listRowDisplaySpan
       ),
       ownerNode: ownerNode,
-      registry: context.scrollCommandRegistry,
+      registry: context.liveScrollPositionRegistry,
       windowMetrics: { viewportLineCount, _ in
         let window = listStyle.viewportBackedListWindow(
           itemCount: rowCount,

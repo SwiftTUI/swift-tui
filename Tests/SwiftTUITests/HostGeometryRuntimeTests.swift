@@ -145,7 +145,7 @@ import Testing
     #expect(loop.pointerInteraction.isRouting)
     send(.cancelled)
     #expect(!loop.pointerInteraction.isRouting)
-    #expect(loop.localGestureRegistry.activeRecognizers().allSatisfy { !$0.1.isActive })
+    #expect(loop.liveGestureRegistry.activeRecognizers().allSatisfy { !$0.1.isActive })
     #expect(loop.pressedIdentity == nil)
     send(.up(.primary))
     #expect(activations == 0)

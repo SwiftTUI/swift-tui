@@ -14,7 +14,7 @@ struct TextEditorSurfaceTests {
     }
 
     let box = Box()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let identity = testIdentity("TextEditor")
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
@@ -33,7 +33,7 @@ struct TextEditorSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -60,7 +60,7 @@ struct TextEditorSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -78,7 +78,7 @@ struct TextEditorSurfaceTests {
     }
 
     let box = Box()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let identity = testIdentity("MovedCaretTextEditor")
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
@@ -97,7 +97,7 @@ struct TextEditorSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -115,7 +115,7 @@ struct TextEditorSurfaceTests {
     }
 
     let box = Box()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let identity = testIdentity("VerticalCaretTextEditor")
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
@@ -134,7 +134,7 @@ struct TextEditorSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -151,7 +151,7 @@ struct TextEditorSurfaceTests {
     }
 
     let box = Box()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let identity = testIdentity("ShortcutTextEditor")
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
@@ -170,7 +170,7 @@ struct TextEditorSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -195,7 +195,7 @@ struct TextEditorSurfaceTests {
     }
 
     let box = Box()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let identity = testIdentity("SelectedTextEditor")
     let renderer = DefaultRenderer()
     var environmentValues = EnvironmentValues()
@@ -213,7 +213,7 @@ struct TextEditorSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -237,7 +237,7 @@ struct TextEditorSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )

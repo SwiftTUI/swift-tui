@@ -163,10 +163,10 @@ struct ScrollLinkStyleTests {
     arguments: [false, true])
   func styledGeometry(reservesSpace: Bool) throws {
     let box = StyledScrollPosition()
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
     let identity = testIdentity("StyledScroll")
     var context = ResolveContext(identity: testIdentity("ScrollRoot"))
-    context.localPointerHandlerRegistry = registry
+    context.draftPointerHandlerRegistry = registry
     let snapshot = DefaultRenderer().render(
       ScrollView(
         [.horizontal, .vertical],

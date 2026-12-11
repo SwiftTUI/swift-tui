@@ -1,5 +1,5 @@
 @MainActor
-package final class LocalActionRegistry: Equatable {
+package final class ActionRegistry: Equatable {
   package typealias Handler = @MainActor () -> Bool
   package typealias AccessibilityHandler =
     @MainActor (AccessibilityAction) -> AccessibilityActionOutcome
@@ -27,7 +27,7 @@ package final class LocalActionRegistry: Equatable {
 
   package init() {}
 
-  nonisolated package static func == (lhs: LocalActionRegistry, rhs: LocalActionRegistry) -> Bool {
+  nonisolated package static func == (lhs: ActionRegistry, rhs: ActionRegistry) -> Bool {
     lhs === rhs
   }
 

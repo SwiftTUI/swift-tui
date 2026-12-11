@@ -256,7 +256,7 @@ extension TabView {
       fallbackAuthoringScope: authoringScope
     )
     interactions.register(with: intake, accessibilityTargets: accessibilityTargets)
-    if context.localPointerHandlerRegistry != nil {
+    if context.draftPointerHandlerRegistry != nil {
       interactions.registerPointerRoutes(with: intake)
     }
   }

@@ -163,7 +163,7 @@ struct ForEachObservableProducerTests {
     #expect(empty.contains("host action"))
     #expect(!empty.contains("head="))
     #expect(!harness.runLoop.focusTracker.focusRegions.contains { $0.identity == removedHead })
-    #expect(!harness.runLoop.localActionRegistry.hasHandler(identity: removedHead))
+    #expect(!harness.runLoop.liveActionRegistry.hasHandler(identity: removedHead))
     try activatePresentedText("host action", in: harness)
     #expect(ledger.activations == ["host=1"])
     _ = try harness.render()
@@ -193,7 +193,7 @@ struct ForEachObservableProducerTests {
       #expect(!removed.contains("tail="))
       for identity in [head, tail] {
         #expect(!harness.runLoop.focusTracker.focusRegions.contains { $0.identity == identity })
-        #expect(!harness.runLoop.localActionRegistry.hasHandler(identity: identity))
+        #expect(!harness.runLoop.liveActionRegistry.hasHandler(identity: identity))
       }
       ledger.activations.removeAll()
       try activatePresentedText("host action", in: harness)

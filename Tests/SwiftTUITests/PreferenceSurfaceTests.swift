@@ -143,13 +143,13 @@ struct PreferenceSurfaceTests {
     let renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )
-    let registry = LocalPreferenceObservationRegistry()
+    let registry = PreferenceObservationRegistry()
     var previousSnapshots: [PreferenceObservationRegistrationSnapshot] = []
 
     func render(_ value: String?) {
       registry.reset()
       var context = ResolveContext(identity: testIdentity("Root"))
-      context.localPreferenceObservationRegistry = registry
+      context.draftPreferenceObservationRegistry = registry
 
       _ = renderer.render(
         Text("Observed")
@@ -183,7 +183,7 @@ struct PreferenceSurfaceTests {
     let renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )
-    let registry = LocalPreferenceObservationRegistry()
+    let registry = PreferenceObservationRegistry()
 
     func makeRoot(secondLine: String) -> some View {
       VStack(alignment: .leading, spacing: 1) {
@@ -196,7 +196,7 @@ struct PreferenceSurfaceTests {
     }
 
     var initialContext = ResolveContext(identity: testIdentity("Root"))
-    initialContext.localPreferenceObservationRegistry = registry
+    initialContext.draftPreferenceObservationRegistry = registry
     _ = renderer.render(
       makeRoot(secondLine: "World"),
       context: initialContext
@@ -208,7 +208,7 @@ struct PreferenceSurfaceTests {
       identity: testIdentity("Root"),
       invalidatedIdentities: [testIdentity("Root", "VStack[1]")]
     )
-    updatedContext.localPreferenceObservationRegistry = registry
+    updatedContext.draftPreferenceObservationRegistry = registry
     _ = renderer.render(
       makeRoot(secondLine: "Planet"),
       context: updatedContext

@@ -67,7 +67,7 @@ extension RunLoop {
       canScrollX: canScrollX,
       canScrollY: canScrollY,
       now: timestamp,
-      bindingSourceID: localScrollPositionRegistry.bindingSourceID(for: routeIdentity)
+      bindingSourceID: liveScrollPositionRegistry.bindingSourceID(for: routeIdentity)
     )
     rearmScrollMomentumDeadline(from: timestamp)
   }
@@ -97,7 +97,7 @@ extension RunLoop {
       }
       scrollMomentum.retireIfBindingChanged(
         identity: identity,
-        currentSourceID: localScrollPositionRegistry.bindingSourceID(for: identity)
+        currentSourceID: liveScrollPositionRegistry.bindingSourceID(for: identity)
       )
     }
     if !scrollMomentum.hasActiveMomentum { momentumDeadline.cancel() }
@@ -127,7 +127,7 @@ extension RunLoop {
   }
 
   /// Advances active scroll momentum on a deadline-driven frame, writing the
-  /// decayed offset into `localScrollPositionRegistry` so the *same* frame
+  /// decayed offset into `liveScrollPositionRegistry` so the *same* frame
   /// renders it, then re-arms the next tick.
   ///
   /// Sits beside `drainGestureDeadlinesIfNeeded(for:)` — both are pre-render,
@@ -159,7 +159,7 @@ extension RunLoop {
 
     let now = scheduledFrame.triggeredDeadline ?? frameClock()
     for tick in scrollMomentum.step(to: now) where tick.deltaX != 0 || tick.deltaY != 0 {
-      let moved = localScrollPositionRegistry.scrollBy(
+      let moved = liveScrollPositionRegistry.scrollBy(
         x: tick.deltaX,
         y: tick.deltaY,
         scopeIdentity: tick.identity

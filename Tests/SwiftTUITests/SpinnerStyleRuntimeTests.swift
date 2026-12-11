@@ -14,12 +14,12 @@ import Testing
 struct SpinnerStyleRuntimeTests {
   @Test("ogham remains visibly active with reduced motion and registers no animation task")
   func oghamReducedMotionRemainsVisible() {
-    let registry = LocalTaskRegistry()
+    let registry = TaskRegistry()
     let active = DefaultRenderer().render(
       Spinner(stage: .active).spinnerStyle(.oghamPulse)
         .environment(\.accessibilityReduceMotion, true),
       context: .init(
-        identity: testIdentity("OghamActive"), localTaskRegistry: registry,
+        identity: testIdentity("OghamActive"), draftTaskRegistry: registry,
         applyEnvironmentValues: true),
       proposal: .init(width: 4, height: 1))
     let inactive = render(
@@ -34,7 +34,7 @@ struct SpinnerStyleRuntimeTests {
     _ renderer: DefaultRenderer = DefaultRenderer(),
     style: some SpinnerStyle,
     stage: Spinner.Stage = .active,
-    taskRegistry: LocalTaskRegistry? = nil,
+    taskRegistry: TaskRegistry? = nil,
     identity: Identity,
     invalidated: Bool = false
   ) -> RenderSnapshot {
@@ -43,7 +43,7 @@ struct SpinnerStyleRuntimeTests {
       context: ResolveContext(
         identity: identity,
         invalidatedIdentities: invalidated ? [identity] : [],
-        localTaskRegistry: taskRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 12, height: 3)
@@ -65,7 +65,7 @@ struct SpinnerStyleRuntimeTests {
   private func soleTaskDescriptor(
     _ renderer: DefaultRenderer,
     style: some SpinnerStyle,
-    registry: LocalTaskRegistry,
+    registry: TaskRegistry,
     identity: Identity,
     invalidated: Bool
   ) throws -> TaskDescriptor {
@@ -130,7 +130,7 @@ struct SpinnerStyleRuntimeTests {
   @Test("a paint-only style difference keeps the task descriptor")
   func paintOnlyDifferenceKeepsTaskDescriptor() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalTaskRegistry()
+    let registry = TaskRegistry()
     let identity = testIdentity("SpinnerPaint")
     let a = try soleTaskDescriptor(
       renderer,
@@ -161,7 +161,7 @@ struct SpinnerStyleRuntimeTests {
     // labels) that resolve identical frames and cadence; swapping between
     // them must not restart the loop.
     let renderer = DefaultRenderer()
-    let registry = LocalTaskRegistry()
+    let registry = TaskRegistry()
     let identity = testIdentity("SpinnerEqualResolve")
     let a = try soleTaskDescriptor(
       renderer,
@@ -183,7 +183,7 @@ struct SpinnerStyleRuntimeTests {
   @Test("a cadence change changes the task descriptor")
   func cadenceChangeChangesTaskDescriptor() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalTaskRegistry()
+    let registry = TaskRegistry()
     let identity = testIdentity("SpinnerCadence")
     let a = try soleTaskDescriptor(
       renderer,
@@ -205,7 +205,7 @@ struct SpinnerStyleRuntimeTests {
   @Test("a frame-sequence change changes the task descriptor")
   func frameChangeChangesTaskDescriptor() throws {
     let renderer = DefaultRenderer()
-    let registry = LocalTaskRegistry()
+    let registry = TaskRegistry()
     let identity = testIdentity("SpinnerFrames")
     let a = try soleTaskDescriptor(
       renderer,

@@ -14,7 +14,7 @@ struct KeyPressModifierTests {
     }
 
     let recorder = Recorder()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
 
     _ = DefaultRenderer().render(
       Text("Canvas")
@@ -25,7 +25,7 @@ struct KeyPressModifierTests {
         },
       context: .init(
         identity: testIdentity("Root"),
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -52,7 +52,7 @@ struct KeyPressModifierTests {
     }
 
     let recorder = Recorder()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
 
     _ = DefaultRenderer().render(
       Text("Canvas")
@@ -67,7 +67,7 @@ struct KeyPressModifierTests {
         },
       context: .init(
         identity: testIdentity("Root"),
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
