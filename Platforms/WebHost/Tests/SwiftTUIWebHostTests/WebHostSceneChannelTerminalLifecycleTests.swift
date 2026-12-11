@@ -110,7 +110,7 @@ struct WebHostSceneChannelTerminalLifecycleTests {
     #expect(await channel.currentConnectionToken() == nil)
     withExtendedLifetime(lateOutput) {}
     try await channel.send(Array("\u{001E}runtimeIssue:{\"code\":\"after-stop\"}\n".utf8))
-    try await channel.send(Array("\u{001E}surface:{\"version\":2}\n".utf8))
+    try await channel.send(Array("\u{001E}surface:{\"version\":4}\n".utf8))
     lateClient?.yield(.data(Array("\u{001E}key:character:Z:0\n".utf8)))
     lateClient?.yield(.normalClose)
 

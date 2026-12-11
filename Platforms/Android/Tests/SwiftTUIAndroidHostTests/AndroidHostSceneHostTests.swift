@@ -235,7 +235,7 @@
         with: Data(record.dropFirst("\u{001E}surface:".count).utf8)
       ) as? [String: Any]
     )
-    #expect(json["version"] as? Int == 2)
+    #expect(json["version"] as? Int == 4)
     #expect(json["sequence"] as? Int == 7)
     // The additive terminalStyle key carries the runtime-owned appearance the
     // Compose renderer consumes.
@@ -300,7 +300,7 @@
     try present(1, lines: ["ab", "cd"], damageRow: nil)
     await Task.yield()
     let keyframe = try copyRecord()
-    #expect(keyframe["version"] as? Int == 2)
+    #expect(keyframe["version"] as? Int == 4)
     #expect(keyframe["encoding"] == nil)
 
     // Two commits land between polls; the consumed record's delta must cover
@@ -310,7 +310,7 @@
     try present(3, lines: ["xb", "cy"], damageRow: 1)
     await Task.yield()
     let delta = try copyRecord()
-    #expect(delta["version"] as? Int == 3)
+    #expect(delta["version"] as? Int == 4)
     #expect(delta["encoding"] as? String == "delta")
     let deltaRows = try #require(delta["deltaRows"] as? [[Any]])
     #expect(deltaRows.compactMap { $0.first as? Int }.sorted() == [0, 1])

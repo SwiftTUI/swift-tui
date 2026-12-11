@@ -114,7 +114,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
   /// re-anchors the cross-connection encoding state — the next frame is a
   /// full keyframe with image payloads re-transmitted (the F55 reload
   /// defect), and delta emission is negotiated from the declaration (a
-  /// client that declares delta acceptance receives v3 `deltaRows` records
+  /// client that declares delta acceptance receives `deltaRows` records
   /// for steady frames; undeclared clients keep today's full frames, byte
   /// for byte).
   ///

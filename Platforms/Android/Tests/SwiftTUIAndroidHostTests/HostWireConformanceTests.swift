@@ -137,7 +137,7 @@
 
     @Test("only the non-json-number class admits a non-JSON surface payload")
     func onlyNonJSONNumberClassAdmitsNonJSONSurfacePayload() throws {
-      let record = "\u{001E}surface:{\"version\":2,\"opacity\":NaN}\n"
+      let record = "\u{001E}surface:{\"version\":4,\"opacity\":NaN}\n"
       let step: HostWireConformanceJSON = .object(["emit": .string(record)])
       func entry(
         _ mutationClass: HostWireConformanceMutationClass
@@ -193,9 +193,9 @@
         runners: [.swiftReference]
       )
       let full =
-        "\u{001E}surface:{\"version\":3,\"epoch\":9,\"gen\":1,\"sequence\":1,\"width\":0,\"height\":0,\"styles\":[null],\"rows\":[],\"images\":[]}\n"
+        "\u{001E}surface:{\"version\":4,\"epoch\":9,\"gen\":1,\"sequence\":1,\"width\":0,\"height\":0,\"styles\":[null],\"rows\":[],\"images\":[]}\n"
       let delta =
-        "\u{001E}surface:{\"version\":3,\"encoding\":\"delta\",\"epoch\":9,\"gen\":2,\"baselineGen\":1,\"sequence\":2,\"width\":0,\"height\":0,\"styles\":[null],\"deltaRows\":[],\"images\":[]}\n"
+        "\u{001E}surface:{\"version\":4,\"encoding\":\"delta\",\"epoch\":9,\"gen\":2,\"baselineGen\":1,\"sequence\":2,\"width\":0,\"height\":0,\"styles\":[null],\"deltaRows\":[],\"images\":[]}\n"
       let expected: HostWireConformanceJSON = .object([
         "rows": .array([]),
         "imagesVisible": .array([]),
@@ -212,7 +212,7 @@
 
     @Test("two-pass drop resolution walks backward, passes drops, and stops at barriers")
     func twoPassDropResolutionIsDeterministic() throws {
-      let emit = "\u{001E}surface:{\"version\":1}\n"
+      let emit = "\u{001E}surface:{\"version\":4}\n"
       let steps: [HostWireConformanceStep] = [
         .emit(emit),
         .emit(emit),

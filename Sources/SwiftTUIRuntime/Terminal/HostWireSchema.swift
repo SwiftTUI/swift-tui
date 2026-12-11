@@ -29,15 +29,18 @@ import SwiftTUICore
 /// - The cell/rect/point/size *tuples* are validated with exact-length
 ///   guards; an extra element degrades the whole record to a text diagnostic
 ///   on deployed clients. Never extend a tuple — add a parallel keyed field.
-/// - The `version` literals are hard-matched (`1|2` full, `3` delta) and
-///   describe the record *shape*, not the contract revision. Never bump them
-///   for an additive field; anything newer is negotiated via
-///   ``HostWireCapabilities``.
+/// - Every record carries ``recordVersion``, and a decoder accepts that
+///   number only. Never bump it for an additive field. A full frame and a
+///   delta have the same number: a delta has `encoding`, and it is negotiated
+///   via ``HostWireCapabilities``.
 /// - String token vocabularies are manifest-frozen below. Extending one
 ///   requires both a manifest edit and decoder-default review. Decoders accept
 ///   unknown tokens structurally and degrade only the affected field or
 ///   record according to the normative contract.
 package enum HostWireSchema {
+  /// The `version` of every `surface` record, full or delta.
+  package static let recordVersion = 4
+
   // MARK: - Source-of-truth field mappings
 
   /// How one stored property of a source-of-truth type lands on a host wire.
@@ -79,9 +82,9 @@ package enum HostWireSchema {
       .init("sequence", wire: .key("sequence")),
       .init("gridSize", wire: .decomposed("width/height")),
       .init("preferredLayoutSize", wire: .decomposed("preferredGridWidth/preferredGridHeight")),
-      .init("focusedIdentity", wire: .derived("focusPresentation and per-node isFocused")),
+      .init("focusedIdentity", wire: .derived("focusIndicator and per-node isFocused")),
       .init("damage", wire: .key("damage")),
-      .init("focusPresentation", wire: .key("focusPresentation")),
+      .init("focusPresentation", wire: .key("focusIndicator")),
       .init("terminalStyle", wire: .key("terminalStyle")),
       .init("surface", wire: .decomposed("rows/deltaRows/styles/links/linkTargets")),
       .init("accessibilityNodes", wire: .key("accessibilityTree")),
@@ -98,7 +101,7 @@ package enum HostWireSchema {
       .init("recordsEncoded", wire: .derived("gen/baselineGen")),
       .init("geometryRevisionsEnabled", wire: .derived("gates geometryRevision")),
       .init("sharedViewportEnabled", wire: .derived("gates viewportRevision")),
-      .init("deltaEnabled", wire: .derived("selects full or delta version/encoding")),
+      .init("deltaEnabled", wire: .derived("selects a full record or a delta, which has encoding")),
       .init("styleAppendEnabled", wire: .derived("gates stylesBase and appended styles")),
       .init("knownImageIDs", wire: .derived("gates images dataBase64")),
       .init("persistentStyles", wire: .derived("styles and stylesBase")),
@@ -159,12 +162,12 @@ package enum HostWireSchema {
       .init(
         "semantics",
         wire: .decomposed(
-          "accessibilityTree/accessibilityAnnouncements/scrollRegions/dragRegions/paragraphs/focusPresentation"
+          "accessibilityTree/accessibilityAnnouncements/scrollRegions/dragRegions/paragraphs/focusIndicator"
         )
       ),
       .init(
         "focusedIdentity",
-        wire: .derived("per-node isFocused + focusPresentation.focusedIdentity")),
+        wire: .derived("per-node isFocused + focusIndicator.focusedIdentity")),
       .init(
         "rasterDamage",
         wire: .key("damage")),
@@ -384,7 +387,7 @@ package enum HostWireSchema {
       .accessibilityPropertiesFields
     package static let accessibilityAnnouncementKeys: Set<String> = HostContract.announcementFields
     package static let scrollRegionKeys: Set<String> = HostContract.scrollRegionFields
-    package static let focusPresentationKeys: Set<String> = HostContract.focusPresentationFields
+    package static let focusIndicatorKeys: Set<String> = HostContract.focusIndicatorFields
     /// Additive-optional: emitted only on streams whose host consumes a
     /// runtime-owned appearance (the converged Android path).
     package static let terminalStyleKeys: Set<String> = HostContract.terminalStyleFields
@@ -471,10 +474,10 @@ package enum HostWireSchema {
   /// negotiable record shape. It does **not** carry a version ceiling: the
   /// retired `maxWebSurfaceVersion` was an integer only ever compared
   /// against one threshold, duplicating — more weakly — the decoder-side
-  /// skew guard that hard-rejects a `surface` record newer than the decoder
-  /// understands. Resync is an always-safe repair request rather than a
-  /// record-shape capability, so it is manifest-owned by ``DeliveryUplink``
-  /// and does not add a capability bit.
+  /// skew guard that hard-rejects a `surface` record of another version.
+  /// Resync is an always-safe repair request rather than a record-shape
+  /// capability, so it is manifest-owned by ``DeliveryUplink`` and does not
+  /// add a capability bit.
   package static let capabilityMappings: [CapabilityMapping] = [
     .init(
       "sharedViewport", defaultValue: "false",

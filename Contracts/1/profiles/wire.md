@@ -1,10 +1,13 @@
-# SwiftTUI host wire profile 1
+# SwiftTUI host wire profile 2
 
-Profile ID: `swifttui.host-wire/1`. JSON Schema dialect: 2020-12.
+Profile ID: `swifttui.host-wire/2`. JSON Schema dialect: 2020-12.
 The schema defines structure. This document defines semantics and admission;
 passing the schema alone does not establish conformance. Package versions,
 contract kit revisions, wire capabilities and native ABI revisions are separate.
-Full record versions 1 and 2 and delta record version 3 retain their meanings.
+Every `surface` record carries version 4. A record with `encoding: "delta"` is
+a delta, a record without `encoding` is a full frame, and any other `encoding`
+is invalid. A reader reports a record of any other version as unsupported and
+keeps its last valid frame.
 
 ## Admission and evolution
 

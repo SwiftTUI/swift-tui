@@ -157,18 +157,15 @@ Unlike `caps`, this record is live on every ingress including the in-process
 WASI transport: it describes the browsing device rather than the decoder, and
 a device can change paradigm mid-session without reconnecting.
 
-`surface` has three record shapes:
+Every `surface` record carries `version: 4`, and has one of two shapes:
 
-- Version 1 is a full frame with `styles` and `rows`.
-- Version 2 is the same full-frame shape selected when the frame carries a
-  sequence, accessibility tree, accessibility announcements, or scroll
-  regions.
-- Version 3 has `encoding: "delta"` and replaces `rows` with `deltaRows`.
+- A full frame has `styles` and `rows`, and no `encoding`.
+- A delta has `encoding: "delta"` and replaces `rows` with `deltaRows`.
 
-The v1/v2 choice is not a capability revision. Additive fields such as
-`epoch`, `gen`, links, focus presentation, preferred grid size, and Android's
-terminal style can appear without changing that choice. The encoder emits a
-v3 record only after a consumer declares `acceptsDeltaFrames` and establishes
+A record with any other `encoding` is invalid. Optional fields such as `epoch`,
+`gen`, links, the focus indicator, preferred grid size, and Android's terminal
+style can appear in both shapes without changing the version. The encoder emits
+a delta only after a consumer declares `acceptsDeltaFrames` and establishes
 a compatible baseline. The record also carries `baselineGen`.
 
 ## Assistive focus and named navigation
@@ -198,9 +195,11 @@ The following rules are load-bearing:
    slots leniently. Extend the enclosing object with a parallel key instead of
    adding a tuple element, because deployed browser decoders reject an added
    slot.
-3. The version literals describe record shapes, not contract revisions.
-   Additive fields do not bump the version.
-4. An incompatible new record shape requires a named capability in
+3. The version changes only when a reader of the old one would misread a
+   record: a field has another name or another meaning. Additive fields do not
+   change it. Both shapes of a record carry the same number. No release carries
+   version 4 yet, so an optional field can still join it.
+4. A new record shape under the same version requires a named capability in
    `HostWireCapabilities`, with an ingress and an absence-means-current-bytes
    default for every transport.
 5. String token vocabularies are manifest-frozen for emission but open-world
@@ -208,8 +207,11 @@ The following rules are load-bearing:
    `HostWireSchema` manifest edit and review of every decoder's degradation
    default. An unknown string must not reject an otherwise-structural frame.
 
-Browser and Android decoders reject a `surface` version newer than the newest
-shape they understand. This skew guard is separate from capability
+Browser and Android decoders accept exactly one `surface` version and report
+any other as unsupported, older ones included. Versions 1 to 3 have other field
+names, and a decoder that read them would drop the focus indicator and refuse
+a frame with a picker without naming the cause. The app and its host therefore
+move to a new version together. This skew guard is separate from capability
 negotiation. There is no encoder-side version ceiling.
 
 ## Allocation budgets
@@ -362,9 +364,7 @@ as an accepted WebSocket capability declaration, allocates a new epoch.
 Repairing an existing state does not.
 
 These fields are optional in the schema for legacy compatibility but are
-always emitted by the current Swift encoder. Their addition does not change
-the full-frame version literals, the delta version literal, or the capability
-set.
+always emitted by the current Swift encoder.
 
 ### Ordered blended image preparation
 
@@ -498,7 +498,7 @@ currently four named bits:
 
 | Capability | Default | Effect |
 | --- | --- | --- |
-| `acceptsDeltaFrames` | `false` | Permits v3 delta records after a full baseline. |
+| `acceptsDeltaFrames` | `false` | Permits delta records after a full baseline. |
 | `styleAppend` | `false` | A delta carries `stylesBase` plus only the styles it added, instead of the whole accumulated table. |
 | `geometryRevisions` | `false` | Full and delta frames acknowledge geometry support with revision zero, then echo the positive revision captured before layout. |
 | `sharedViewport` | `false` | With `geometryRevisions`, permit a producer-bounded common grid and optional `viewportRevision`; used by terminal companions. |
@@ -906,7 +906,7 @@ The principal Swift sources for this contract are:
 - `Sources/SwiftTUICore/Commit/PresentationDamage.swift`
 
 Consumer behavior is implemented in the sibling repositories by
-`swift-tui-web/packages/web/src/WebHostSurfaceTransport.ts`, its DOM and canvas
+`swift-tui-web/packages/web/src/HostWireTransport.ts`, its DOM and canvas
 painters, and
 `swift-tui-android/swift-tui-host/src/main/kotlin/sh/swifttui/android/host/`.
 Those repositories remain the source of truth for their own decoder and

@@ -9,15 +9,15 @@
 /// declares nothing gets today's bytes, byte for byte.
 ///
 /// Capabilities are **named feature bits, not a version ceiling.** A record
-/// shape newer than the deployed decoders may be emitted only after the host
+/// shape that a decoder may not know may be emitted only after the host
 /// declared that shape acceptable, and the safety net beneath that is
-/// decoder-side: both deployed decoders hard-reject a `surface` record whose
-/// `version` exceeds what they understand (the F57 skew guard), which does
+/// decoder-side: both decoders hard-reject a `surface` record whose `version`
+/// is not the one that they understand (the F57 skew guard), which does
 /// not depend on a client declaring its ceiling honestly. A declared ceiling
 /// would be a second, weaker copy of that guard — and, being an integer only
 /// ever compared against one threshold, a boolean wearing an integer.
 package struct HostWireCapabilities: Equatable, Sendable {
-  /// Whether the host accepts v3 `deltaRows` surface records. The one bit
+  /// Whether the host accepts delta records (`deltaRows`). The one bit
   /// the declaration carries: it gates the delta record shape and nothing
   /// else.
   package var acceptsDeltaFrames: Bool

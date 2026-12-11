@@ -276,8 +276,8 @@ struct WebSocketHostWireTransportTests {
     #expect(records.last?.contains("queued before capabilities") == true)
   }
 
-  @Test("semantic host-frame present emits a v2 host wire frame with accessibilityTree")
-  func semanticHostFramePresentEmitsV2FrameWithAccessibilityTree() async throws {
+  @Test("semantic host-frame present emits a full host wire frame with accessibilityTree")
+  func semanticHostFramePresentEmitsFullFrameWithAccessibilityTree() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
@@ -308,7 +308,7 @@ struct WebSocketHostWireTransportTests {
     try await transport.drain()
     let record = try #require(await sink.strings().first)
     let frame = try decodedSurfaceFrame(record)
-    #expect(frame["version"] as? Int == 2)
+    #expect(frame["version"] as? Int == 4)
     #expect(frame["sequence"] as? Int == 21)
     let tree = try #require(frame["accessibilityTree"] as? [[String: Any]])
     #expect(tree.first?["id"] as? String == "root/button")
@@ -386,7 +386,7 @@ struct WebSocketHostWireTransportTests {
     #expect(records[2].contains("dataBase64"))
   }
 
-  @Test("declared v3+delta clients receive delta records after the keyframe")
+  @Test("clients that declare delta receive delta records after the keyframe")
   func negotiatedDeltaEmitsDeltaRecordsAfterKeyframe() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketHostWireTransport(
@@ -403,13 +403,13 @@ struct WebSocketHostWireTransportTests {
     let records = await sink.strings()
     #expect(records.count == 2)
     // The first frame after the declaration is the keyframe; the steady
-    // frame with narrow damage ships as a v3 delta record — the first
+    // frame with narrow damage ships as a delta record — the first
     // emission behavior negotiation unlocks.
     let keyframe = try decodedSurfaceFrame(records[0])
-    #expect(keyframe["version"] as? Int == 2)
+    #expect(keyframe["version"] as? Int == 4)
     #expect(keyframe["encoding"] == nil)
     let delta = try decodedSurfaceFrame(records[1])
-    #expect(delta["version"] as? Int == 3)
+    #expect(delta["version"] as? Int == 4)
     #expect(delta["encoding"] as? String == "delta")
     #expect(delta["deltaRows"] != nil)
   }
@@ -429,7 +429,7 @@ struct WebSocketHostWireTransportTests {
     #expect(records.count == 2)
     for record in records {
       let frame = try decodedSurfaceFrame(record)
-      #expect(frame["version"] as? Int == 2)
+      #expect(frame["version"] as? Int == 4)
       #expect(frame["encoding"] == nil)
     }
   }
@@ -455,7 +455,7 @@ struct WebSocketHostWireTransportTests {
     let records = await sink.strings()
     #expect(records.count == 3)
     let rekeyframe = try decodedSurfaceFrame(records[2])
-    #expect(rekeyframe["version"] as? Int == 2)
+    #expect(rekeyframe["version"] as? Int == 4)
     #expect(rekeyframe["encoding"] == nil)
   }
 
@@ -532,7 +532,7 @@ struct WebSocketHostWireTransportTests {
     try await transport.drain()
     let record = try #require(await sink.strings().first)
     let frame = try decodedSurfaceFrame(record)
-    #expect(frame["version"] as? Int == 2)
+    #expect(frame["version"] as? Int == 4)
     #expect(frame["sequence"] as? Int == 22)
     let decodedDamage = try #require(frame["damage"] as? [String: Any])
     let textRows = try #require(decodedDamage["textRows"] as? [[Any]])

@@ -151,7 +151,7 @@ struct HostWireTotalityTests {
         == HostWireSchema.WebWire.fullFrameKeys
         .union(HostWireSchema.WebWire.fullFrameOptionalKeys)
     )
-    #expect(record["version"] as? Int == 2)
+    #expect(record["version"] as? Int == 4)
     #expect(record["dragRegions"] as? [[Int]] == [[0, 0, 2, 1]])
 
     let styles = try #require(record["styles"] as? [Any])
@@ -217,14 +217,14 @@ struct HostWireTotalityTests {
       Set(try #require(scrollRegions.first).keys) == HostWireSchema.WebWire.scrollRegionKeys
     )
 
-    let focusPresentation = try #require(record["focusPresentation"] as? [String: Any])
-    #expect(Set(focusPresentation.keys) == HostWireSchema.WebWire.focusPresentationKeys)
+    let focusIndicator = try #require(record["focusIndicator"] as? [String: Any])
+    #expect(Set(focusIndicator.keys) == HostWireSchema.WebWire.focusIndicatorKeys)
     #expect(
-      focusPresentation["semantics"] as? String == HostWireSchema.focusSemanticsToken(.edit)
+      focusIndicator["semantics"] as? String == HostWireSchema.focusSemanticsToken(.edit)
     )
-    #expect(focusPresentation["prefersTextInput"] as? Bool == true)
-    #expect(focusPresentation["hasFocusedRegion"] as? Bool == true)
-    #expect(focusPresentation["focusedIdentity"] as? String == "root/field")
+    #expect(focusIndicator["prefersTextInput"] as? Bool == true)
+    #expect(focusIndicator["hasFocusedRegion"] as? Bool == true)
+    #expect(focusIndicator["focusedIdentity"] as? String == "root/field")
 
     #expect(record["preferredGridWidth"] as? Int == 9)
     #expect(record["preferredGridHeight"] as? Int == 8)
@@ -297,7 +297,7 @@ struct HostWireTotalityTests {
       )
     )
 
-    #expect(record["version"] as? Int == 3)
+    #expect(record["version"] as? Int == 4)
     #expect(record["encoding"] as? String == "delta")
     #expect(
       Set(record.keys)
@@ -311,15 +311,15 @@ struct HostWireTotalityTests {
     }
   }
 
-  @Test("additive fields ride version-1 raster frames without a version bump")
-  func additiveFieldsDoNotBumpTheVersionLiteral() throws {
+  @Test("additive fields do not change the version of a raster frame")
+  func additiveFieldsDoNotChangeTheVersion() throws {
     let record = try Self.decodedSurfaceFrame(
       HostWireFrameEncoder.encode(Self.linkedRasterSurface())
     )
 
-    // Deployed decoders hard-match version literals; additive fields must not
-    // move them (see the HostWireSchema wire-evolution policy).
-    #expect(record["version"] as? Int == 1)
+    // Decoders match the version exactly; additive fields must not move it
+    // (see the HostWireSchema wire-evolution policy).
+    #expect(record["version"] as? Int == 4)
     #expect(record["links"] != nil)
     #expect(record["linkTargets"] != nil)
     #expect(
@@ -337,7 +337,7 @@ struct HostWireTotalityTests {
     )
 
     #expect(Set(record.keys) == HostWireSchema.WebWire.fullFrameKeys.union(["epoch", "gen"]))
-    #expect(record["version"] as? Int == 1)
+    #expect(record["version"] as? Int == 4)
   }
 
   @Test("hidden is emitted only for hidden accessibility nodes")

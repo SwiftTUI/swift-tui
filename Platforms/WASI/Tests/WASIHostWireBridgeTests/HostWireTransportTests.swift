@@ -181,7 +181,7 @@
         )
       )
 
-      #expect(frame["version"] as? Int == 1)
+      #expect(frame["version"] as? Int == 4)
       #expect(frame["encoding"] == nil)
       #expect(frame["rows"] != nil)
       #expect(frame["deltaRows"] == nil)
@@ -236,7 +236,7 @@
         )
       )
 
-      #expect(frame["version"] as? Int == 3)
+      #expect(frame["version"] as? Int == 4)
       #expect(frame["encoding"] as? String == "delta")
       #expect(frame["sequence"] as? Int == 2)
       #expect(frame["rows"] == nil)
@@ -418,7 +418,7 @@
 
       #expect(
         output
-          == "\u{001E}surface:{\"version\":3,\"encoding\":\"delta\",\"epoch\":1,"
+          == "\u{001E}surface:{\"version\":4,\"encoding\":\"delta\",\"epoch\":1,"
           + "\"gen\":2,\"baselineGen\":1,\"width\":2,\"height\":2,\"styles\":[null],"
           + "\"deltaRows\":[[1,[[0,\" \",1,0],"
           + "[1,\"!\",1,0]]]],\"images\":[],\"damage\":{\"textRows\":[[1,[[1,2]]]],"
@@ -476,8 +476,8 @@
       #expect(state.persistentStyles.count == 2)
     }
 
-    @Test("an overflowing style epoch rekeys with a full v2 frame")
-    func overflowingStyleEpochRekeysWithAFullV2Frame() throws {
+    @Test("an overflowing style epoch rekeys with a full frame")
+    func overflowingStyleEpochRekeysWithAFullFrame() throws {
       let size = CellSize(width: 1, height: 1)
       var state = HostWireEncodingState(
         deltaEnabled: true,
@@ -506,7 +506,7 @@
         )
       )
 
-      #expect(full["version"] as? Int == 2)
+      #expect(full["version"] as? Int == 4)
       #expect(full["encoding"] == nil)
       #expect(full["rows"] != nil)
       #expect(full["epoch"] as? Int == 23)
@@ -528,7 +528,7 @@
           state: &state
         )
       )
-      #expect(next["version"] as? Int == 3)
+      #expect(next["version"] as? Int == 4)
       #expect(next["encoding"] as? String == "delta")
       #expect(next["epoch"] as? Int == 23)
       #expect(next["gen"] as? Int == 2)
@@ -566,7 +566,7 @@
       let image = try #require((frame["images"] as? [[String: Any]])?.first)
       let imageID = try #require(image["id"] as? String)
 
-      #expect(frame["version"] as? Int == 2)
+      #expect(frame["encoding"] == nil)
       #expect(image["dataBase64"] as? String == "iVBORw==")
       #expect(state.knownImageIDs == Set([ImageWireID(rawValue: imageID)]))
     }
@@ -771,7 +771,7 @@
       #expect(record["source"] as? String == ".toolbarItem(...)")
     }
 
-    @Test("encoder emits v2 accessibility tree with focus and live-region fields")
+    @Test("encoder emits an accessibility tree with focus and live-region fields")
     func encoderEmitsAccessibilityTree() throws {
       let root = Identity(components: ["root"])
       let group = root.child(.named("group"))
@@ -824,7 +824,7 @@
         )
       )
 
-      #expect(frame["version"] as? Int == 2)
+      #expect(frame["version"] as? Int == 4)
       #expect(frame["sequence"] as? Int == 11)
       let tree = try #require(frame["accessibilityTree"] as? [[String: Any]])
       #expect(tree.count == 4)
@@ -900,7 +900,7 @@
       #expect(record.contains("\"actions\":[\"focus\",\"activate\"],\"isEnabled\":false"))
     }
 
-    @Test("encoder emits v2 imperative accessibility announcements")
+    @Test("encoder emits imperative accessibility announcements")
     func encoderEmitsAccessibilityAnnouncements() throws {
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
@@ -918,7 +918,7 @@
         )
       )
 
-      #expect(frame["version"] as? Int == 2)
+      #expect(frame["version"] as? Int == 4)
       #expect(frame["sequence"] as? Int == 12)
       let announcements = try #require(frame["accessibilityAnnouncements"] as? [[String: Any]])
       #expect(announcements.count == 2)
@@ -952,7 +952,7 @@
         )
       )
 
-      #expect(frame["version"] as? Int == 2)
+      #expect(frame["version"] as? Int == 4)
       let regions = try #require(frame["scrollRegions"] as? [[String: Any]])
       #expect(regions.count == 1)
       let region = try #require(regions.first)

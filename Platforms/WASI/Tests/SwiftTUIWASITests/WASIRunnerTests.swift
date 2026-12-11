@@ -85,8 +85,8 @@ struct WASIRunnerTests {
     // This pins the resolution of a real defect rather than a hypothetical.
     // SWIFTTUI_SURFACE_MAX_VERSION used to overwrite a declared ceiling while
     // the transport took its delta switch from a second, independently
-    // resolved env read — so this exact pairing declared a v2 ceiling and
-    // then emitted v3 delta records into it. The ceiling is gone and the
+    // resolved env read — so this exact pairing declared a ceiling without
+    // deltas and then emitted delta records into it. The ceiling is gone and the
     // transport has only one answer to take, so the key now does nothing.
     let withCeiling = wasiHostWireCapabilities(environmentValue: { name in
       switch name {

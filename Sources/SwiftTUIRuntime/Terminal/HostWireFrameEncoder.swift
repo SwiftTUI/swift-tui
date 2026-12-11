@@ -302,15 +302,9 @@ package enum HostWireFrameEncoder {
       model.accessibilityAnnouncements
     )
     let scrollRegions = try encodeScrollRegions(model.scrollRegions)
-    let hasV2Fields =
-      model.sequence != nil || !accessibilityTree.isEmpty
-      || !model.paragraphs.isEmpty
-      || !accessibilityAnnouncements.isEmpty
-      || !scrollRegions.isEmpty
-    let version = hasV2Fields ? 2 : 1
 
     var json = HostWireRecord("\u{001E}surface:{")
-    json += "\"version\":\(version)"
+    json += "\"version\":\(HostWireSchema.recordVersion)"
     json += ",\"epoch\":\(epochID.rawValue)"
     json += ",\"gen\":\(generation.rawValue)"
     if geometryRevisionsEnabled {
@@ -404,7 +398,7 @@ package enum HostWireFrameEncoder {
     let generation = candidate.nextGen()
 
     var json = HostWireRecord("\u{001E}surface:{")
-    json += "\"version\":3"
+    json += "\"version\":\(HostWireSchema.recordVersion)"
     json += ",\"encoding\":\"delta\""
     json += ",\"epoch\":\(candidate.epochID.rawValue)"
     json += ",\"gen\":\(generation.rawValue)"
@@ -506,7 +500,7 @@ package enum HostWireFrameEncoder {
     if let presentation = model.focusPresentation,
       presentation.focusedIdentity != nil
     {
-      json += ",\"focusPresentation\":\(encodeFocusPresentation(presentation))"
+      json += ",\"focusIndicator\":\(encodeFocusPresentation(presentation))"
     }
     if let preferredLayoutSize = model.preferredLayoutSize {
       json += ",\"preferredGridWidth\":\(preferredLayoutSize.width)"
@@ -790,7 +784,7 @@ package enum HostWireFrameEncoder {
                 + "\"isEnabled\":\(option.isEnabled ? "true" : "false")\(rect)}"
             }.joined(separator: ",")
             fields.append(
-              "\"selection\":{\"presentation\":\(jsonString(selection.presentation.rawValue)),"
+              "\"selection\":{\"pattern\":\(jsonString(selection.presentation.rawValue)),"
                 + "\"options\":[\(options)]}")
           }
           if let selection = node.textSelection, node.roleToken != "secureField" {

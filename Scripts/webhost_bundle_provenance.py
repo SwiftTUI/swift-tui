@@ -77,7 +77,7 @@ def create(bundle, web, tag, candidate, allow_dirty, bun, framework=ROOT):
         for path in ('package.json', 'packages/web/package.json', 'packages/build/package.json'):
             require(read_json((web / path).read_bytes())['version'] == tag, 'selected web tag/package versions disagree')
     profile = read_json((web / 'packages/web/contract-profile.json').read_bytes())
-    require('swifttui.host-wire/1' in profile['profiles'] and 'swifttui.companion/1' in profile['profiles'], 'missing bundled companion profiles')
+    require('swifttui.host-wire/2' in profile['profiles'] and 'swifttui.companion/1' in profile['profiles'], 'missing bundled companion profiles')
     record = {
         'formatVersion': 2, 'selection': 'dirty-candidate' if dirty else 'candidate' if candidate else 'release',
         'webTag': tag, 'webRevision': revision, 'webTree': git(web, 'rev-parse', 'HEAD^{tree}'),
@@ -113,7 +113,7 @@ def verify(bundle, web=None, require_release=False, public_tag=False, forward_cu
     require(build['builders'] == {path: sha((framework / path).read_bytes()) for path in BUILDERS}, 'framework bundle builder differs')
     require(all(re.fullmatch(r'[a-f0-9]{64}', value) for value in build['inputs'].values()), 'invalid build input digest')
     require(isinstance(build['profiles'], list) and len(build['profiles']) == len(set(build['profiles'])) and
-            {'swifttui.host-wire/1', 'swifttui.companion/1'} <= set(build['profiles']), 'missing/duplicate bundle profiles')
+            {'swifttui.host-wire/2', 'swifttui.companion/1'} <= set(build['profiles']), 'missing/duplicate bundle profiles')
     require(record['resources'] == files(bundle), 'bundle resource membership or digest differs')
     if web:
         revision = record['webRevision']

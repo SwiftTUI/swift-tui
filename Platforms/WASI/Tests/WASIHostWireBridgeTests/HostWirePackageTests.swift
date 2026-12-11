@@ -38,15 +38,15 @@ struct HostWirePackageTests {
       buttons.map { $0["label"] as? String } == ["Increment", "Reset counter", "Subtract one"])
   }
 
-  @Test("package encoder keeps raster-only frames on host-wire version 1")
-  func packageEncoderKeepsRasterOnlyFramesOnVersionOne() throws {
+  @Test("package encoder writes a raster-only frame without an accessibility tree")
+  func packageEncoderWritesRasterOnlyFrameWithoutAccessibilityTree() throws {
     let frame = try decodedSurfaceFrame(HostWireFrameEncoder.encode(Self.basicSurface()))
-    #expect(frame["version"] as? Int == 1)
+    #expect(frame["version"] as? Int == 4)
     #expect(frame["accessibilityTree"] == nil)
   }
 
-  @Test("package encoder emits version 2 when accessibility nodes are present")
-  func packageEncoderEmitsVersionTwoWithAccessibilityNodes() throws {
+  @Test("package encoder keeps the version when accessibility nodes are present")
+  func packageEncoderKeepsVersionWithAccessibilityNodes() throws {
     let root = Identity(components: ["root"])
     let child = root.child(.named("button"))
     let frame = try decodedSurfaceFrame(
@@ -70,7 +70,7 @@ struct HostWirePackageTests {
       )
     )
 
-    #expect(frame["version"] as? Int == 2)
+    #expect(frame["version"] as? Int == 4)
     #expect(frame["sequence"] as? Int == 7)
     let tree = try #require(frame["accessibilityTree"] as? [[String: Any]])
     #expect(tree.count == 1)

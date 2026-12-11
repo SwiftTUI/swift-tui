@@ -463,7 +463,7 @@ The graph's frame ID is a different number again; see **Frame ID**.
   shape that it permits, such as `acceptsDeltaFrames`. It does not declare a
   maximum version. A version ceiling assumes that the wire changes in one
   linear sequence. It also duplicates the decoder skew guard. This guard
-  rejects records that are newer than the decoder. The retired
+  rejects records of any version but the decoder's own. The retired
   `maxWebSurfaceVersion` field represented only one feature bit. Two fields for
   one bit permitted contradictory declarations.
 - **Negotiated encoding state** —

@@ -1,21 +1,3 @@
-// dist/src/SurfaceRenderer.js
-function resolveSurfaceRenderer(renderer) {
-  let selected = renderer ?? "canvas";
-  if (selected === "dom" && !0 || selected === "canvas" && !1)
-    throw Error(`The ${selected} renderer is not included in this browser build. Rebuild with --renderer ${selected}.`);
-  return selected;
-}
-function resolvedSurfaceForeground(style, terminalStyle) {
-  if ((style?.em ?? 0) & 16)
-    return style?.bg ?? terminalStyle.theme.background;
-  return style?.fg ?? terminalStyle.theme.foreground;
-}
-function resolvedSurfaceBackground(style, terminalStyle) {
-  if ((style?.em ?? 0) & 16)
-    return style?.fg ?? terminalStyle.theme.foreground;
-  return style?.bg;
-}
-
 // dist/src/WebHostTerminalStyle.js
 var defaultPalette = {
   foreground: "#eceff4",
@@ -281,6 +263,24 @@ function encodeBase64(value) {
   return Buffer.from(value, "utf8").toString("base64");
 }
 
+// dist/src/SurfaceRenderer.js
+function resolveSurfaceRenderer(renderer) {
+  let selected = renderer ?? "canvas";
+  if (selected === "dom" && !0 || selected === "canvas" && !1)
+    throw Error(`The ${selected} renderer is not included in this browser build. Rebuild with --renderer ${selected}.`);
+  return selected;
+}
+function resolvedSurfaceForeground(style, terminalStyle) {
+  if ((style?.em ?? 0) & 16)
+    return style?.bg ?? terminalStyle.theme.background;
+  return style?.fg ?? terminalStyle.theme.foreground;
+}
+function resolvedSurfaceBackground(style, terminalStyle) {
+  if ((style?.em ?? 0) & 16)
+    return style?.fg ?? terminalStyle.theme.foreground;
+  return style?.bg;
+}
+
 // dist/src/WebHostAccessibilitySettings.js
 var profiles = [
   "standard",
@@ -508,69 +508,6 @@ function fontForStyle(terminalStyle, style) {
   return `${(emphasis & 2) !== 0 ? "italic " : ""}${(emphasis & 1) !== 0 ? "700 " : ""}${terminalStyle.fontSize}px ${terminalStyle.fontFamily}`;
 }
 
-// dist/src/RasterAllocationBudget.js
-function boundedCanvasSize(cssWidth, cssHeight, scale) {
-  if (![
-    cssWidth,
-    cssHeight,
-    scale
-  ].every((value) => Number.isFinite(value) && value > 0))
-    return {
-      width: 1,
-      height: 1,
-      scale: 1
-    };
-  let requestedWidth = Math.ceil(cssWidth * scale), requestedHeight = Math.ceil(cssHeight * scale);
-  if (requestedWidth <= 8192 && requestedHeight <= 8192 && requestedWidth * requestedHeight <= 16777216)
-    return {
-      width: requestedWidth,
-      height: requestedHeight,
-      scale
-    };
-  let boundedScale = Math.min(scale, 8192 / cssWidth, 8192 / cssHeight, Math.sqrt(16777216 / cssWidth / cssHeight));
-  return {
-    width: Math.max(1, Math.floor(cssWidth * boundedScale)),
-    height: Math.max(1, Math.floor(cssHeight * boundedScale)),
-    scale: boundedScale
-  };
-}
-
-// dist/src/normalizeWireTokens.js
-function normalizeSemantics(value) {
-  switch (value) {
-    case "none":
-    case "automatic":
-    case "activate":
-    case "edit":
-      return value;
-    default:
-      return "automatic";
-  }
-}
-function normalizePoliteness(value) {
-  switch (value) {
-    case "off":
-    case "polite":
-    case "assertive":
-      return value;
-    default:
-      return "polite";
-  }
-}
-function normalizeLiveRegion(value) {
-  switch (value) {
-    case "off":
-    case "polite":
-    case "assertive":
-      return value;
-    default:
-      return;
-  }
-}
-function isSupportedImageFormat(value) {
-  return value === "png" || value === "jpeg" || value === "gif";
-}
-
 // dist/src/HostContract.generated.js
 var RECORD_BYTES = 4194304, GRID_DIMENSION = 1024, GRID_CELLS = 65536, IMAGES = 1024, METADATA_ENTRIES = 65536, STYLE_BYTES = 1024, RESULT_TOKENS = [
   "accepted",
@@ -651,7 +588,7 @@ function fitsStyleContent(style) {
   };
   return visit(style);
 }
-function fitsSurfaceBudget(frame) {
+function fitsHostWireBudget(frame) {
   let { width, height } = frame;
   if (!fitsWireGrid(width, height))
     return !1;
@@ -912,7 +849,7 @@ function decodeEscapedKey(key) {
   return invalid ? void 0 : decoded;
 }
 
-// dist/src/WebHostSurfaceTransport.js
+// dist/src/HostWireTransport.js
 var noRecoveredImagePayloads = Object.freeze([]), streamingDecodeOptions = Object.freeze({ stream: !0 });
 function invalidAccessibilityField(field) {
   throw TypeError(`invalid accessibility ${field}`);
@@ -1144,7 +1081,7 @@ var WebHostOutputDecoder = class {
     if (line.startsWith(`${recordPrefix}clipboard:`)) {
       try {
         let record = JSON.parse(line.slice(`${recordPrefix}clipboard:`.length));
-        if (isWebHostClipboardRecord(record))
+        if (isHostWireClipboardRecord(record))
           return {
             type: "clipboard",
             text: record.text
@@ -1159,7 +1096,7 @@ var WebHostOutputDecoder = class {
     if (line.startsWith(`${recordPrefix}runtimeIssue:`)) {
       try {
         let record = JSON.parse(line.slice(`${recordPrefix}runtimeIssue:`.length));
-        if (isWebHostRuntimeIssue(record))
+        if (isHostWireRuntimeIssue(record))
           return {
             type: "runtimeIssue",
             issue: record
@@ -1174,7 +1111,7 @@ var WebHostOutputDecoder = class {
     if (line.startsWith(`${recordPrefix}frameDiagnostic:`)) {
       try {
         let record = JSON.parse(line.slice(`${recordPrefix}frameDiagnostic:`.length));
-        if (isWebHostFrameDiagnosticRecord(record))
+        if (isHostWireFrameDiagnosticRecord(record))
           return {
             type: "frameDiagnostic",
             diagnostic: record
@@ -1194,14 +1131,14 @@ var WebHostOutputDecoder = class {
       };
     try {
       let frame = JSON.parse(line.slice(`${recordPrefix}surface:`.length));
-      if (declaresNewerSurfaceVersion(frame))
+      if (declaresUnsupportedHostWireVersion(frame))
         return {
           type: "runtimeIssue",
           issue: {
             severity: "error",
             code: "surface.unsupportedVersion",
-            message: `SwiftTUI surface version ${frame.version} is newer than the supported 3`,
-            description: `The app emitted a surface record with version ${frame.version}, but this @swifttui/web runtime understands versions up to 3. Update @swifttui/web to render it.`
+            message: `SwiftTUI surface version ${frame.version} is not the supported 4`,
+            description: `The app emitted a surface record with version ${frame.version}, but this @swifttui/web runtime understands version 4 only. Use a SwiftTUI release and an @swifttui/web release that share a version.`
           }
         };
       if (frame && typeof frame === "object" && "accessibilityActionResponse" in frame)
@@ -1209,16 +1146,16 @@ var WebHostOutputDecoder = class {
           delete frame.accessibilityActionResponse;
         else
           frame.accessibilityActionResponse.requestID = normalizeWireUInt64(frame.accessibilityActionResponse.requestID);
-      if (isWebHostSurfaceFrame(frame)) {
-        if (!fitsSurfaceBudget(frame))
+      if (isHostWireFrame(frame)) {
+        if (!fitsHostWireBudget(frame))
           return this.refuseBudget();
         return this.lastSurfaceFrame = frame, this.lastEpoch = frame.epoch, this.lastGen = frame.gen, this.keyframeResyncOutstanding = !1, this.keyframeResyncPending = !1, {
           type: "surface",
           frame
         };
       }
-      if (isWebHostSurfaceDeltaFrame(frame)) {
-        if (!fitsSurfaceBudget(frame))
+      if (isHostWireDeltaFrame(frame)) {
+        if (!fitsHostWireBudget(frame))
           return this.refuseBudget();
         let carriesDeliveryStamps = frame.epoch !== void 0 || frame.gen !== void 0 || frame.baselineGen !== void 0;
         if (!this.lastSurfaceFrame || this.lastSurfaceFrame.width !== frame.width || this.lastSurfaceFrame.height !== frame.height) {
@@ -1306,10 +1243,11 @@ var WebHostOutputDecoder = class {
       accessibilityFocusRequest: frame.accessibilityFocusRequest,
       accessibilityAnnouncements: frame.accessibilityAnnouncements,
       scrollRegions: frame.scrollRegions,
+      dragRegions: frame.dragRegions,
       paragraphs: frame.paragraphs,
       links: frame.links,
       linkTargets: frame.linkTargets,
-      focusPresentation: frame.focusPresentation,
+      focusIndicator: frame.focusIndicator,
       preferredGridWidth: frame.preferredGridWidth,
       preferredGridHeight: frame.preferredGridHeight
     };
@@ -1349,22 +1287,22 @@ function boundedImageResyncIds(sortedIds, maximumEncodedBytes) {
     rejectedIds
   };
 }
-function declaresNewerSurfaceVersion(value) {
+function declaresUnsupportedHostWireVersion(value) {
   if (!value || typeof value !== "object")
     return !1;
   let version = value.version;
-  return typeof version === "number" && Number.isSafeInteger(version) && version > 3;
+  return typeof version === "number" && Number.isSafeInteger(version) && version !== 4;
 }
-function isWebHostClipboardRecord(value) {
+function isHostWireClipboardRecord(value) {
   return !!value && typeof value === "object" && typeof value.text === "string";
 }
-function isWebHostRuntimeIssue(value) {
+function isHostWireRuntimeIssue(value) {
   if (!value || typeof value !== "object")
     return !1;
   let record = value;
   return (record.severity === "warning" || record.severity === "error") && typeof record.code === "string" && typeof record.message === "string" && typeof record.description === "string" && (record.identity === void 0 || typeof record.identity === "string") && (record.source === void 0 || typeof record.source === "string");
 }
-function isWebHostFrameDiagnosticRecord(value) {
+function isHostWireFrameDiagnosticRecord(value) {
   if (!value || typeof value !== "object")
     return !1;
   let record = value;
@@ -1435,25 +1373,25 @@ function encodeMouseInputMessage(input, geometryRevision, viewportRevision) {
 function formatCellCoordinate(value) {
   return Number.isFinite(value) ? String(value) : "0";
 }
-function isWebHostSurfaceFrame(value) {
+function isHostWireFrame(value) {
   if (!value || typeof value !== "object")
     return !1;
   let frame = value;
-  return (frame.version === 1 || frame.version === 2) && frame.epoch === void 0 === (frame.gen === void 0) && (frame.sequence === void 0 || Number.isSafeInteger(frame.sequence) && frame.sequence >= 0) && isSurfaceGridDimension(frame.width) && isSurfaceGridDimension(frame.height) && Array.isArray(frame.styles) && Array.isArray(frame.rows) && frame.rows.every(isWebHostSurfaceRow) && (frame.images === void 0 || isWebHostSurfaceImages(frame.images)) && (frame.damage === void 0 || isWebHostSurfaceDamage(frame.damage)) && (frame.accessibilityActionResponse === void 0 || isAccessibilityActionResponse(frame.accessibilityActionResponse)) && (frame.accessibilityTree === void 0 || isWebHostAccessibilityNodes(frame.accessibilityTree)) && (frame.accessibilityAnnouncements === void 0 || isWebHostAccessibilityAnnouncements(frame.accessibilityAnnouncements)) && (frame.scrollRegions === void 0 || isWebHostScrollRegions(frame.scrollRegions)) && (frame.paragraphs === void 0 || isWebHostParagraphs(frame.paragraphs)) && hasValidAdditiveFrameFields(frame);
+  return frame.version === 4 && frame.encoding === void 0 && frame.epoch === void 0 === (frame.gen === void 0) && (frame.sequence === void 0 || Number.isSafeInteger(frame.sequence) && frame.sequence >= 0) && isSurfaceGridDimension(frame.width) && isSurfaceGridDimension(frame.height) && Array.isArray(frame.styles) && Array.isArray(frame.rows) && frame.rows.every(isHostWireRow) && (frame.images === void 0 || isHostWireImages(frame.images)) && (frame.damage === void 0 || isHostWireDamage(frame.damage)) && (frame.accessibilityActionResponse === void 0 || isAccessibilityActionResponse(frame.accessibilityActionResponse)) && (frame.accessibilityTree === void 0 || isHostWireAccessibilityNodes(frame.accessibilityTree)) && (frame.accessibilityAnnouncements === void 0 || isHostWireAccessibilityAnnouncements(frame.accessibilityAnnouncements)) && (frame.scrollRegions === void 0 || isHostWireScrollRegions(frame.scrollRegions)) && (frame.paragraphs === void 0 || isHostWireParagraphs(frame.paragraphs)) && hasValidAdditiveFrameFields(frame);
 }
-function isWebHostSurfaceDeltaFrame(value) {
+function isHostWireDeltaFrame(value) {
   if (!value || typeof value !== "object")
     return !1;
   let frame = value;
-  return frame.version === 3 && frame.encoding === "delta" && (frame.sequence === void 0 || Number.isSafeInteger(frame.sequence) && frame.sequence >= 0) && isSurfaceGridDimension(frame.width) && isSurfaceGridDimension(frame.height) && Array.isArray(frame.styles) && Array.isArray(frame.deltaRows) && frame.deltaRows.every(isWebHostSurfaceDeltaRow) && isOptionalSafeInteger(frame.baselineGen) && isOptionalSafeInteger(frame.stylesBase) && (frame.images === void 0 || isWebHostSurfaceImages(frame.images)) && (frame.damage === void 0 || isWebHostSurfaceDamage(frame.damage)) && (frame.accessibilityActionResponse === void 0 || isAccessibilityActionResponse(frame.accessibilityActionResponse)) && (frame.accessibilityTree === void 0 || isWebHostAccessibilityNodes(frame.accessibilityTree)) && (frame.accessibilityAnnouncements === void 0 || isWebHostAccessibilityAnnouncements(frame.accessibilityAnnouncements)) && (frame.scrollRegions === void 0 || isWebHostScrollRegions(frame.scrollRegions)) && (frame.paragraphs === void 0 || isWebHostParagraphs(frame.paragraphs)) && hasValidAdditiveFrameFields(frame);
+  return frame.version === 4 && frame.encoding === "delta" && (frame.sequence === void 0 || Number.isSafeInteger(frame.sequence) && frame.sequence >= 0) && isSurfaceGridDimension(frame.width) && isSurfaceGridDimension(frame.height) && Array.isArray(frame.styles) && Array.isArray(frame.deltaRows) && frame.deltaRows.every(isHostWireDeltaRow) && isOptionalSafeInteger(frame.baselineGen) && isOptionalSafeInteger(frame.stylesBase) && (frame.images === void 0 || isHostWireImages(frame.images)) && (frame.damage === void 0 || isHostWireDamage(frame.damage)) && (frame.accessibilityActionResponse === void 0 || isAccessibilityActionResponse(frame.accessibilityActionResponse)) && (frame.accessibilityTree === void 0 || isHostWireAccessibilityNodes(frame.accessibilityTree)) && (frame.accessibilityAnnouncements === void 0 || isHostWireAccessibilityAnnouncements(frame.accessibilityAnnouncements)) && (frame.scrollRegions === void 0 || isHostWireScrollRegions(frame.scrollRegions)) && (frame.paragraphs === void 0 || isHostWireParagraphs(frame.paragraphs)) && hasValidAdditiveFrameFields(frame);
 }
 function isSurfaceGridDimension(value) {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2147483647;
 }
 function hasValidAdditiveFrameFields(frame) {
-  return (frame.accessibilityFocusRequest === void 0 || isAccessibilityFocusPresentation(frame.accessibilityFocusRequest)) && isOptionalSafeInteger(frame.epoch) && isOptionalSafeInteger(frame.gen) && (frame.geometryRevision === void 0 || isGeometryRevision(frame.geometryRevision, !0)) && (frame.viewportRevision === void 0 || isGeometryRevision(frame.viewportRevision) && frame.geometryRevision !== void 0) && (frame.links === void 0 || isWebHostSurfaceLinks(frame.links)) && (frame.linkTargets === void 0 || isWebHostSurfaceLinkTargets(frame.linkTargets)) && (frame.focusPresentation === void 0 || isWebHostFocusPresentation(frame.focusPresentation)) && (frame.preferredGridWidth === void 0 || Number.isSafeInteger(frame.preferredGridWidth) && frame.preferredGridWidth >= 0) && (frame.preferredGridHeight === void 0 || Number.isSafeInteger(frame.preferredGridHeight) && frame.preferredGridHeight >= 0);
+  return (frame.accessibilityFocusRequest === void 0 || isAccessibilityFocusRequest(frame.accessibilityFocusRequest)) && isOptionalSafeInteger(frame.epoch) && isOptionalSafeInteger(frame.gen) && (frame.geometryRevision === void 0 || isGeometryRevision(frame.geometryRevision, !0)) && (frame.viewportRevision === void 0 || isGeometryRevision(frame.viewportRevision) && frame.geometryRevision !== void 0) && (frame.dragRegions === void 0 || Array.isArray(frame.dragRegions) && frame.dragRegions.length <= HOST_WIRE_MAX_METADATA_ENTRIES && frame.dragRegions.every((rect) => isHostWireRect(rect) && rect.every(Number.isSafeInteger) && rect[0] >= 0 && rect[1] >= 0 && rect[2] > 0 && rect[3] > 0 && rect[0] + rect[2] <= (frame.width ?? 0) && rect[1] + rect[3] <= (frame.height ?? 0))) && (frame.links === void 0 || isHostWireLinks(frame.links)) && (frame.linkTargets === void 0 || isHostWireLinkTargets(frame.linkTargets)) && (frame.focusIndicator === void 0 || isHostWireFocusIndicator(frame.focusIndicator)) && (frame.preferredGridWidth === void 0 || Number.isSafeInteger(frame.preferredGridWidth) && frame.preferredGridWidth >= 0) && (frame.preferredGridHeight === void 0 || Number.isSafeInteger(frame.preferredGridHeight) && frame.preferredGridHeight >= 0);
 }
-function isAccessibilityFocusPresentation(value) {
+function isAccessibilityFocusRequest(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
     return !1;
   let request = value;
@@ -1462,44 +1400,44 @@ function isAccessibilityFocusPresentation(value) {
 function isOptionalSafeInteger(value) {
   return value === void 0 || Number.isSafeInteger(value);
 }
-function isWebHostSurfaceLinks(value) {
-  return Array.isArray(value) && value.every(isWebHostSurfaceLinkRow);
+function isHostWireLinks(value) {
+  return Array.isArray(value) && value.every(isHostWireLinkRow);
 }
-function isWebHostSurfaceLinkRow(value) {
-  return Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[0]) && value[0] >= 0 && Array.isArray(value[1]) && value[1].every(isWebHostSurfaceLinkRun);
+function isHostWireLinkRow(value) {
+  return Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[0]) && value[0] >= 0 && Array.isArray(value[1]) && value[1].every(isHostWireLinkRun);
 }
-function isWebHostSurfaceLinkRun(value) {
+function isHostWireLinkRun(value) {
   if (!Array.isArray(value) || value.length !== 3)
     return !1;
   let [x, span, targetIndex] = value;
   return Number.isSafeInteger(x) && x >= 0 && Number.isSafeInteger(span) && span >= 1 && Number.isSafeInteger(targetIndex) && targetIndex >= 0;
 }
-function isWebHostSurfaceLinkTargets(value) {
+function isHostWireLinkTargets(value) {
   return Array.isArray(value) && value.every((entry) => typeof entry === "string");
 }
-function isWebHostFocusPresentation(value) {
+function isHostWireFocusIndicator(value) {
   if (!value || typeof value !== "object")
     return !1;
-  let presentation = value;
-  return (presentation.focusedIdentity === void 0 || typeof presentation.focusedIdentity === "string") && typeof presentation.semantics === "string" && typeof presentation.prefersTextInput === "boolean" && typeof presentation.hasFocusedRegion === "boolean";
+  let indicator = value;
+  return (indicator.focusedIdentity === void 0 || typeof indicator.focusedIdentity === "string") && typeof indicator.semantics === "string" && typeof indicator.prefersTextInput === "boolean" && typeof indicator.hasFocusedRegion === "boolean";
 }
-function isWebHostSurfaceDeltaRow(value) {
-  return Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[0]) && value[0] >= 0 && isWebHostSurfaceRow(value[1]);
+function isHostWireDeltaRow(value) {
+  return Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[0]) && value[0] >= 0 && isHostWireRow(value[1]);
 }
-function isWebHostSurfaceRow(value) {
-  return Array.isArray(value) && value.every(isWebHostSurfaceCell);
+function isHostWireRow(value) {
+  return Array.isArray(value) && value.every(isHostWireCell);
 }
-function isWebHostSurfaceCell(value) {
+function isHostWireCell(value) {
   return Array.isArray(value) && value.length === 4 && Number.isSafeInteger(value[0]) && value[0] >= 0 && typeof value[1] === "string" && Number.isSafeInteger(value[2]) && value[2] >= 1 && Number.isSafeInteger(value[3]) && value[3] >= 0;
 }
-function isWebHostAccessibilityNodes(value) {
-  return Array.isArray(value) && value.every(isWebHostAccessibilityNode);
+function isHostWireAccessibilityNodes(value) {
+  return Array.isArray(value) && value.every(isHostWireAccessibilityNode);
 }
-function isWebHostAccessibilityNode(value) {
+function isHostWireAccessibilityNode(value) {
   if (!value || typeof value !== "object")
     return !1;
   let node = value;
-  return (node.opensLink === void 0 || typeof node.opensLink === "boolean") && (node.customActions === void 0 || Array.isArray(node.customActions) && node.customActions.length <= 65536 && node.customActions.every((name) => typeof name === "string" && name.trim().length > 0) && new Set(node.customActions).size === node.customActions.length) && (node.selection === void 0 || isAccessibilitySelection(node.selection)) && (node.textSelection === void 0 || Array.isArray(node.textSelection) && node.textSelection.length === 2 && node.textSelection.every((offset) => Number.isSafeInteger(offset) && offset >= 0)) && (node.properties === void 0 || isAccessibilityProperties(node.properties)) && typeof node.id === "string" && (node.parentId === void 0 || typeof node.parentId === "string") && isWebHostSurfaceRect(node.rect) && typeof node.role === "string" && (node.label === void 0 || typeof node.label === "string") && (node.hint === void 0 || typeof node.hint === "string") && (node.hidden === void 0 || typeof node.hidden === "boolean") && (node.liveRegion === void 0 || typeof node.liveRegion === "string") && (node.cursorAnchor === void 0 || isWebHostAccessibilityPoint(node.cursorAnchor)) && (node.isFocused === void 0 || typeof node.isFocused === "boolean") && (node.isAccessibilityFocused === void 0 || typeof node.isAccessibilityFocused === "boolean") && (node.navigationCategories === void 0 || Array.isArray(node.navigationCategories) && node.navigationCategories.length <= 65536 && node.navigationCategories.every((name) => typeof name === "string" && name.trim().length > 0) && new Set(node.navigationCategories).size === node.navigationCategories.length) && (node.actionTarget === void 0 || typeof node.actionTarget === "string") && (node.actions === void 0 || Array.isArray(node.actions) && node.actions.every((action) => typeof action === "string")) && (node.isEnabled === void 0 || typeof node.isEnabled === "boolean") && (node.value === void 0 || isAccessibilityValue(node.value)) && isOptionalFiniteNumber(node.valueMin) && isOptionalFiniteNumber(node.valueMax) && isOptionalFiniteNumber(node.valueStep);
+  return (node.opensLink === void 0 || typeof node.opensLink === "boolean") && (node.customActions === void 0 || Array.isArray(node.customActions) && node.customActions.length <= 65536 && node.customActions.every((name) => typeof name === "string" && name.trim().length > 0) && new Set(node.customActions).size === node.customActions.length) && (node.selection === void 0 || isAccessibilitySelection(node.selection)) && (node.textSelection === void 0 || Array.isArray(node.textSelection) && node.textSelection.length === 2 && node.textSelection.every((offset) => Number.isSafeInteger(offset) && offset >= 0)) && (node.properties === void 0 || isAccessibilityProperties(node.properties)) && typeof node.id === "string" && (node.parentId === void 0 || typeof node.parentId === "string") && isHostWireRect(node.rect) && typeof node.role === "string" && (node.label === void 0 || typeof node.label === "string") && (node.hint === void 0 || typeof node.hint === "string") && (node.hidden === void 0 || typeof node.hidden === "boolean") && (node.liveRegion === void 0 || typeof node.liveRegion === "string") && (node.cursorAnchor === void 0 || isHostWireAccessibilityPoint(node.cursorAnchor)) && (node.isFocused === void 0 || typeof node.isFocused === "boolean") && (node.isAccessibilityFocused === void 0 || typeof node.isAccessibilityFocused === "boolean") && (node.navigationCategories === void 0 || Array.isArray(node.navigationCategories) && node.navigationCategories.length <= 65536 && node.navigationCategories.every((name) => typeof name === "string" && name.trim().length > 0) && new Set(node.navigationCategories).size === node.navigationCategories.length) && (node.actionTarget === void 0 || typeof node.actionTarget === "string") && (node.actions === void 0 || Array.isArray(node.actions) && node.actions.every((action) => typeof action === "string")) && (node.isEnabled === void 0 || typeof node.isEnabled === "boolean") && (node.value === void 0 || isAccessibilityValue(node.value)) && isOptionalFiniteNumber(node.valueMin) && isOptionalFiniteNumber(node.valueMax) && isOptionalFiniteNumber(node.valueStep);
 }
 function isOptionalFiniteNumber(value) {
   return value === void 0 || typeof value === "number" && Number.isFinite(value);
@@ -1513,11 +1451,11 @@ function isAccessibilitySelection(value) {
     "list",
     "radioGroup",
     "segmented"
-  ].includes(selection.presentation) || !Array.isArray(selection.options) || selection.options.length > 65536)
+  ].includes(selection.pattern) || !Array.isArray(selection.options) || selection.options.length > 65536)
     return !1;
   let ids = /* @__PURE__ */ new Set;
   return selection.options.every((option) => {
-    if (!option || typeof option !== "object" || typeof option.id !== "string" || option.id === "" || ids.has(option.id) || typeof option.label !== "string" || typeof option.isEnabled !== "boolean" || option.rect !== void 0 && (!isWebHostSurfaceRect(option.rect) || !option.rect.every(Number.isFinite) || option.rect[2] <= 0 || option.rect[3] <= 0))
+    if (!option || typeof option !== "object" || typeof option.id !== "string" || option.id === "" || ids.has(option.id) || typeof option.label !== "string" || typeof option.isEnabled !== "boolean" || option.rect !== void 0 && (!isHostWireRect(option.rect) || !option.rect.every(Number.isFinite) || option.rect[2] <= 0 || option.rect[3] <= 0))
       return !1;
     return ids.add(option.id), !0;
   });
@@ -1565,69 +1503,132 @@ function isAccessibilityValue(value) {
       return !1;
   }
 }
-function isWebHostAccessibilityPoint(value) {
+function isHostWireAccessibilityPoint(value) {
   return Array.isArray(value) && value.length === 2 && value.every((entry) => typeof entry === "number");
 }
-function isWebHostAccessibilityAnnouncements(value) {
-  return Array.isArray(value) && value.every(isWebHostAccessibilityAnnouncement);
+function isHostWireAccessibilityAnnouncements(value) {
+  return Array.isArray(value) && value.every(isHostWireAccessibilityAnnouncement);
 }
-function isWebHostAccessibilityAnnouncement(value) {
+function isHostWireAccessibilityAnnouncement(value) {
   if (!value || typeof value !== "object")
     return !1;
   let announcement = value;
   return typeof announcement.message === "string" && typeof announcement.politeness === "string";
 }
-function isWebHostSurfaceImages(value) {
-  return Array.isArray(value) && value.every(isWebHostSurfaceImage);
+function isHostWireImages(value) {
+  return Array.isArray(value) && value.every(isHostWireImage);
 }
-function isWebHostSurfaceImage(value) {
+function isHostWireImage(value) {
   if (!value || typeof value !== "object")
     return !1;
   let image = value;
-  return typeof image.id === "string" && isWebHostSurfaceImageFormat(image.format) && isWebHostSurfaceRect(image.bounds) && isWebHostSurfaceRect(image.visibleBounds) && isWebHostSurfaceScalingMode(image.scalingMode) && (image.opacity === void 0 || typeof image.opacity === "number" && Number.isFinite(image.opacity)) && (image.pixelSize === void 0 || isWebHostSurfaceSize(image.pixelSize)) && (image.dataBase64 === void 0 || typeof image.dataBase64 === "string");
+  return typeof image.id === "string" && isHostWireImageFormat(image.format) && isHostWireRect(image.bounds) && isHostWireRect(image.visibleBounds) && isHostWireScalingMode(image.scalingMode) && (image.opacity === void 0 || typeof image.opacity === "number" && Number.isFinite(image.opacity)) && (image.pixelSize === void 0 || isHostWireSize(image.pixelSize)) && (image.dataBase64 === void 0 || typeof image.dataBase64 === "string");
 }
-function isWebHostSurfaceDamage(value) {
+function isHostWireDamage(value) {
   if (!value || typeof value !== "object")
     return !1;
   let damage = value;
-  return Array.isArray(damage.textRows) && damage.textRows.every(isWebHostSurfaceDamageTextRow) && typeof damage.requiresFullTextRepaint === "boolean" && typeof damage.requiresFullGraphicsReplay === "boolean";
+  return Array.isArray(damage.textRows) && damage.textRows.every(isHostWireDamageTextRow) && typeof damage.requiresFullTextRepaint === "boolean" && typeof damage.requiresFullGraphicsReplay === "boolean";
 }
-function isWebHostSurfaceDamageTextRow(value) {
-  return Array.isArray(value) && value.length === 2 && typeof value[0] === "number" && Array.isArray(value[1]) && value[1].every(isWebHostSurfaceDamageRange);
+function isHostWireDamageTextRow(value) {
+  return Array.isArray(value) && value.length === 2 && typeof value[0] === "number" && Array.isArray(value[1]) && value[1].every(isHostWireDamageRange);
 }
-function isWebHostSurfaceDamageRange(value) {
+function isHostWireDamageRange(value) {
   return Array.isArray(value) && value.length === 2 && typeof value[0] === "number" && typeof value[1] === "number";
 }
-function isWebHostSurfaceImageFormat(value) {
+function isHostWireImageFormat(value) {
   return typeof value === "string";
 }
-function isWebHostParagraphs(value) {
+function isHostWireParagraphs(value) {
   if (!Array.isArray(value))
     return !1;
   let ids = /* @__PURE__ */ new Set;
   return value.every((item) => {
-    if (!item || typeof item !== "object" || typeof item.id !== "string" || ids.has(item.id) || !isWebHostSurfaceRect(item.rect))
+    if (!item || typeof item !== "object" || typeof item.id !== "string" || ids.has(item.id) || !isHostWireRect(item.rect))
       return !1;
     return ids.add(item.id), !0;
   });
 }
-function isWebHostScrollRegions(value) {
-  return Array.isArray(value) && value.every(isWebHostScrollRegion);
+function isHostWireScrollRegions(value) {
+  return Array.isArray(value) && value.every(isHostWireScrollRegion);
 }
-function isWebHostScrollRegion(value) {
+function isHostWireScrollRegion(value) {
   if (!value || typeof value !== "object")
     return !1;
   let region = value;
-  return typeof region.id === "string" && isWebHostSurfaceRect(region.rect) && isWebHostSurfaceSize(region.offset) && isWebHostSurfaceSize(region.content);
+  return typeof region.id === "string" && isHostWireRect(region.rect) && isHostWireSize(region.offset) && isHostWireSize(region.content);
 }
-function isWebHostSurfaceRect(value) {
+function isHostWireRect(value) {
   return Array.isArray(value) && value.length === 4 && value.every((entry) => typeof entry === "number");
 }
-function isWebHostSurfaceSize(value) {
+function isHostWireSize(value) {
   return Array.isArray(value) && value.length === 2 && value.every((entry) => typeof entry === "number");
 }
-function isWebHostSurfaceScalingMode(value) {
+function isHostWireScalingMode(value) {
   return typeof value === "string";
+}
+
+// dist/src/RasterAllocationBudget.js
+function boundedCanvasSize(cssWidth, cssHeight, scale) {
+  if (![
+    cssWidth,
+    cssHeight,
+    scale
+  ].every((value) => Number.isFinite(value) && value > 0))
+    return {
+      width: 1,
+      height: 1,
+      scale: 1
+    };
+  let requestedWidth = Math.ceil(cssWidth * scale), requestedHeight = Math.ceil(cssHeight * scale);
+  if (requestedWidth <= 8192 && requestedHeight <= 8192 && requestedWidth * requestedHeight <= 16777216)
+    return {
+      width: requestedWidth,
+      height: requestedHeight,
+      scale
+    };
+  let boundedScale = Math.min(scale, 8192 / cssWidth, 8192 / cssHeight, Math.sqrt(16777216 / cssWidth / cssHeight));
+  return {
+    width: Math.max(1, Math.floor(cssWidth * boundedScale)),
+    height: Math.max(1, Math.floor(cssHeight * boundedScale)),
+    scale: boundedScale
+  };
+}
+
+// dist/src/normalizeWireTokens.js
+function normalizeSemantics(value) {
+  switch (value) {
+    case "none":
+    case "automatic":
+    case "activate":
+    case "edit":
+      return value;
+    default:
+      return "automatic";
+  }
+}
+function normalizePoliteness(value) {
+  switch (value) {
+    case "off":
+    case "polite":
+    case "assertive":
+      return value;
+    default:
+      return "polite";
+  }
+}
+function normalizeLiveRegion(value) {
+  switch (value) {
+    case "off":
+    case "polite":
+    case "assertive":
+      return value;
+    default:
+      return;
+  }
+}
+function isSupportedImageFormat(value) {
+  return value === "png" || value === "jpeg" || value === "gif";
 }
 
 // dist/src/GlyphGeometry.js
@@ -2865,9 +2866,9 @@ var AccessibilityRequests = class {
 function presentSelection(element, node, synchronizeValue, interactive) {
   let selection = node.selection, selected = node.value?.type === "text" ? node.value.value : "", enabled = interactive && node.isEnabled !== !1 && node.properties?.readOnly !== !0, active = document.activeElement, ownedFocus = active instanceof HTMLElement && active !== element && element.contains(active), previous = new Map(Array.from(element.children, (child) => [child.dataset.optionId, child])), nativeSelect = element instanceof HTMLSelectElement;
   if (nativeSelect)
-    element.size = selection.presentation === "menu" ? 1 : Math.max(2, Math.min(8, selection.options.length)), element.disabled = !enabled, element.tabIndex = enabled ? 0 : -1, element.required = node.properties?.required === !0, element.style.pointerEvents = "auto", element.removeAttribute("role");
+    element.size = selection.pattern === "menu" ? 1 : Math.max(2, Math.min(8, selection.options.length)), element.disabled = !enabled, element.tabIndex = enabled ? 0 : -1, element.required = node.properties?.required === !0, element.style.pointerEvents = "auto", element.removeAttribute("role");
   else
-    element.setAttribute("role", "radiogroup"), element.setAttribute("aria-orientation", selection.presentation === "segmented" ? "horizontal" : "vertical"), element.tabIndex = -1;
+    element.setAttribute("role", "radiogroup"), element.setAttribute("aria-orientation", selection.pattern === "segmented" ? "horizontal" : "vertical"), element.tabIndex = -1;
   selection.options.forEach((option, index) => {
     let child = previous.get(option.id) ?? document.createElement(nativeSelect ? "option" : "input");
     if (previous.delete(option.id), child.dataset.optionId = option.id, nativeSelect) {
@@ -2878,7 +2879,7 @@ function presentSelection(element, node, synchronizeValue, interactive) {
       if (radio.type = "radio", radio.name = element.id, radio.value = option.id, radio.id = `${element.id}-option-${Array.from(option.id, (c) => c.codePointAt(0).toString(16)).join("-")}`, radio.setAttribute("aria-label", option.label), radio.setAttribute("aria-posinset", String(index + 1)), radio.setAttribute("aria-setsize", String(selection.options.length)), radio.disabled = !enabled || !option.isEnabled, synchronizeValue)
         radio.checked = selected === option.id;
       radio.style.position = "absolute";
-      let horizontal = selection.presentation === "segmented";
+      let horizontal = selection.pattern === "segmented";
       if (radio.style.left = horizontal ? `${index * 100 / selection.options.length}%` : "0", radio.style.top = horizontal ? "0" : `${index * 100 / selection.options.length}%`, radio.style.width = horizontal ? `${100 / selection.options.length}%` : "100%", radio.style.height = horizontal ? "100%" : `${100 / selection.options.length}%`, option.rect) {
         let [x, y, width, height] = option.rect, [ownerX, ownerY, ownerWidth, ownerHeight] = node.rect;
         radio.style.left = `${(x - ownerX) * 100 / Math.max(1, ownerWidth)}%`, radio.style.top = `${(y - ownerY) * 100 / Math.max(1, ownerHeight)}%`, radio.style.width = `${width * 100 / Math.max(1, ownerWidth)}%`, radio.style.height = `${height * 100 / Math.max(1, ownerHeight)}%`;
@@ -3036,7 +3037,7 @@ var AccessibilityTreeMounter = class {
       this.requests.settle(options.actionResponse);
     let previousById = this.nodesById, nextById = /* @__PURE__ */ new Map, modelsById = new Map(visibleNodes.map((node) => [node.id, node]));
     for (let node of visibleNodes) {
-      let existing = previousById.get(node.id), tag = this.elementTag(node), previousModel = this.modelsById.get(node.id), reusable = existing?.tagName.toLowerCase() === tag && previousModel?.actionTarget === node.actionTarget && previousModel?.selection?.presentation === node.selection?.presentation, element2 = reusable ? existing : this.createElement(node, tag);
+      let existing = previousById.get(node.id), tag = this.elementTag(node), previousModel = this.modelsById.get(node.id), reusable = existing?.tagName.toLowerCase() === tag && previousModel?.actionTarget === node.actionTarget && previousModel?.selection?.pattern === node.selection?.pattern, element2 = reusable ? existing : this.createElement(node, tag);
       if (!reusable) {
         if (existing)
           this.clearEditable(existing);
@@ -3176,7 +3177,7 @@ var AccessibilityTreeMounter = class {
   elementTag(node) {
     if (node.role === "link")
       return "a";
-    if (node.selection && ["menu", "list"].includes(node.selection.presentation))
+    if (node.selection && ["menu", "list"].includes(node.selection.pattern))
       return "select";
     if (!node.actionTarget || !this.sendAction)
       return "div";
@@ -3842,7 +3843,7 @@ var MAX_DECODED_IMAGE_CACHE_BYTES = 67108864, CanvasSurfacePainter = class {
         for (let id of ids)
           this.removeCachedImage(id);
       },
-      visibleImageIDs: (images) => [...new Set(images.filter(isPaintableSurfaceImage).filter((image) => this.imageCache.get(image.id)?.image !== void 0).map((image) => image.id))].sort()
+      visibleImageIDs: (images) => [...new Set(images.filter(isPaintableHostWireImage).filter((image) => this.imageCache.get(image.id)?.image !== void 0).map((image) => image.id))].sort()
     });
   }
   attach(canvas, requestRedraw) {
@@ -3862,7 +3863,7 @@ var MAX_DECODED_IMAGE_CACHE_BYTES = 67108864, CanvasSurfacePainter = class {
         if (!cached.image)
           cached.missReported = !1;
     }
-    this.sweepUnresolvedImages(frame?.images), this.visibleImageIds = new Set((frame?.images ?? []).filter(isPaintableSurfaceImage).map((image) => image.id)), this.inactiveDecodedImageIds.clear();
+    this.sweepUnresolvedImages(frame?.images), this.visibleImageIds = new Set((frame?.images ?? []).filter(isPaintableHostWireImage).map((image) => image.id)), this.inactiveDecodedImageIds.clear();
     for (let [id, cached] of this.imageCache)
       if (cached.image && !this.visibleImageIds.has(id) && isWebHostImageRecoveryId(id))
         this.inactiveDecodedImageIds.add(id);
@@ -3928,7 +3929,7 @@ var MAX_DECODED_IMAGE_CACHE_BYTES = 67108864, CanvasSurfacePainter = class {
   drawImages(context, images, metrics, dirtyRegion, recoveredPayloadIds) {
     let missingPayloadIds = /* @__PURE__ */ new Set;
     for (let image of images) {
-      if (!isPaintableSurfaceImage(image))
+      if (!isPaintableHostWireImage(image))
         continue;
       this.drawImage(context, image, metrics, dirtyRegion, missingPayloadIds, recoveredPayloadIds);
     }
@@ -3937,7 +3938,7 @@ var MAX_DECODED_IMAGE_CACHE_BYTES = 67108864, CanvasSurfacePainter = class {
   prepareImages(images, recoveredPayloadIds) {
     let missingPayloadIds = /* @__PURE__ */ new Set;
     for (let image of images) {
-      if (!isPaintableSurfaceImage(image))
+      if (!isPaintableHostWireImage(image))
         continue;
       this.cachedImage(image, missingPayloadIds, recoveredPayloadIds);
     }
@@ -4045,7 +4046,7 @@ var MAX_DECODED_IMAGE_CACHE_BYTES = 67108864, CanvasSurfacePainter = class {
     for (let image of images ?? []) {
       if (!this.unresolvedImageIds.has(image.id))
         continue;
-      if (isPaintableSurfaceImage(image))
+      if (isPaintableHostWireImage(image))
         presentedIds.add(image.id);
     }
     for (let id of this.unresolvedImageIds) {
@@ -4156,7 +4157,7 @@ function normalizedImageOpacity(opacity) {
     return 1;
   return Math.max(0, Math.min(1, opacity));
 }
-function isPaintableSurfaceImage(image) {
+function isPaintableHostWireImage(image) {
   let [, , boundsWidth, boundsHeight] = image.bounds, [, , clipWidth, clipHeight] = image.visibleBounds;
   return isSupportedImageFormat(image.format) && boundsWidth > 0 && boundsHeight > 0 && clipWidth > 0 && clipHeight > 0;
 }
@@ -4228,8 +4229,8 @@ function dirtyRegionIntersectsCellRect(region, x, y, width, height) {
   return !1;
 }
 
-// dist/src/DomFocusPresentation.js
-var DomFocusPresentation = class {
+// dist/src/DomFocusIndicator.js
+var DomFocusIndicator = class {
   terminal;
   selecting;
   element = document.createElement("div");
@@ -4895,6 +4896,15 @@ function wheelTargetCanScroll(regions, location, deltaX, deltaY) {
   }
   return !1;
 }
+function touchPanDirections(frame, location) {
+  let drag = frame?.dragRegions?.some(([x, y, w, h]) => location.x >= x && location.x < x + w && location.y >= y && location.y < y + h), canPan = (dx, dy) => drag || wheelTargetCanScroll(frame?.scrollRegions, location, -dx, -dy), directions = {
+    left: canPan(-1, 0),
+    right: canPan(1, 0),
+    up: canPan(0, -1),
+    down: canPan(0, 1)
+  };
+  return directions.left || directions.right || directions.up || directions.down ? directions : void 0;
+}
 function regionCanScrollInDirection(region, deltaX, deltaY) {
   let [, , viewportWidth, viewportHeight] = region.rect, [offsetX, offsetY] = region.offset, [contentWidth, contentHeight] = region.content, maxX = Math.max(0, contentWidth - viewportWidth), maxY = Math.max(0, contentHeight - viewportHeight), clampedX = Math.min(Math.max(0, offsetX), maxX), clampedY = Math.min(Math.max(0, offsetY), maxY);
   if (deltaY > 0 && clampedY < maxY)
@@ -4954,7 +4964,7 @@ var SurfacePaintScheduler = class {
     if (this.disposed)
       return;
     this.presentedFrames += 1;
-    let pending = this.pending, keepEligibleCandidate = !this.canPresent(frame) && pending?.frame !== void 0 && this.canPresent(pending.frame), damage = promotesToFullRepaint(pending ? pending.frame : this.lastPaintedFrame, frame) ? void 0 : pending ? unionSurfaceDamage(pending.damage, frame.damage) : frame.damage, next = pending ?? {
+    let pending = this.pending, keepEligibleCandidate = !this.canPresent(frame) && pending?.frame !== void 0 && this.canPresent(pending.frame), damage = promotesToFullRepaint(pending ? pending.frame : this.lastPaintedFrame, frame) ? void 0 : pending ? unionHostWireDamage(pending.damage, frame.damage) : frame.damage, next = pending ?? {
       frame: void 0,
       damage: void 0,
       carriedImagePayloads: /* @__PURE__ */ new Map,
@@ -5113,7 +5123,7 @@ function spliceCarriedImagePayloads(frame, carried) {
     images
   } : frame;
 }
-function unionSurfaceDamage(a, b) {
+function unionHostWireDamage(a, b) {
   if (!a || !b)
     return;
   let rows = /* @__PURE__ */ new Map;
@@ -5194,6 +5204,7 @@ var WebHostSceneRuntime = class {
   geometryRefreshHandle;
   geometryDiagnostic;
   geometryMeasurable = !1;
+  touchPan;
   capturedPointerId;
   canceledPointerId;
   capturedPointerLocation;
@@ -5224,6 +5235,7 @@ var WebHostSceneRuntime = class {
   detachMetricObservers;
   nativePointerGesture = !1;
   detachInputHandlers;
+  syncTouchMoveListener;
   currentFrame;
   columns = 80;
   rows = 24;
@@ -5280,7 +5292,7 @@ var WebHostSceneRuntime = class {
       throw Error(`Unsupported surface renderer: ${this.rendererKind}`);
     if (this.accessibilityTree = new AccessibilityTreeMounter((target, request, requestID) => {
       this.onInput(encodeAccessibilityActionMessage(target, request, requestID));
-    }, this.onOpenHyperlink), this.chrome.append(this.accessibilityTree.navigationElement), this.terminalMount.replaceChildren(surfaceElement, this.accessibilityTree.element, this.accessibilityTree.announcerElement), this.domFocus = new DomFocusPresentation(this.terminalMount, () => this.nativePointerGesture || this.hasSurfaceSelection()), this.domSurfaceRoot || this.terminalMount.ownerDocument?.defaultView?.getComputedStyle)
+    }, this.onOpenHyperlink), this.chrome.append(this.accessibilityTree.navigationElement), this.terminalMount.replaceChildren(surfaceElement, this.accessibilityTree.element, this.accessibilityTree.announcerElement), this.domFocus = new DomFocusIndicator(this.terminalMount, () => this.nativePointerGesture || this.hasSurfaceSelection()), this.domSurfaceRoot || this.terminalMount.ownerDocument?.defaultView?.getComputedStyle)
       this.domGeometry = new DomGeometryController(this.terminalMount), this.paintScheduler.setHeld(!0);
     if (this.installInputHandlers(), this.installResizeObserver(), this.bridge?.bindOutput({
       resetSurfaceSession: () => {
@@ -5439,13 +5451,13 @@ var WebHostSceneRuntime = class {
       height: frame.preferredGridHeight
     };
   }
-  get focusPresentation() {
-    let presentation = this.currentFrame?.focusPresentation;
-    if (!presentation)
+  get focusIndicator() {
+    let indicator = this.currentFrame?.focusIndicator;
+    if (!indicator)
       return;
     return {
-      ...presentation,
-      semantics: normalizeSemantics(presentation.semantics)
+      ...indicator,
+      semantics: normalizeSemantics(indicator.semantics)
     };
   }
   linkTarget(location) {
@@ -5576,11 +5588,14 @@ var WebHostSceneRuntime = class {
     }, handlePointerDown = (event) => {
       if (event.pointerType === "touch" || event.pointerType === "mouse")
         this.sendPointerCapabilitiesIfChanged(event.pointerType === "touch");
-      if (this.allowsNativeTextSelection(event) || this.isNativeLink(event)) {
-        this.nativePointerGesture = !0;
-        let location2 = this.cellLocation(event);
-        if (this.textInputPress = location2 && this.domPainter?.isTextInput(location2.x, location2.y) ? {
-          location: location2,
+      if (event.pointerType === "touch" && event.isPrimary === !1) {
+        this.cancelGeometryPointer();
+        return;
+      }
+      let location = this.cellLocation(event), directions = event.pointerType === "touch" && location ? touchPanDirections(this.currentFrame, location) : void 0;
+      if (!directions && this.allowsNativeTextSelection(event) || this.isNativeLink(event)) {
+        if (this.nativePointerGesture = !0, this.textInputPress = location && this.domPainter?.isTextInput(location.x, location.y) ? {
+          location,
           event,
           moved: !1,
           revision: this.pointerRevision,
@@ -5590,16 +5605,36 @@ var WebHostSceneRuntime = class {
         this.domFocus?.refresh();
         return;
       }
-      let location = this.cellLocation(event);
       if (!location)
         return;
-      if (this.nativePointerGesture = !1, this.textInputPress = void 0, this.hasSurfaceSelection())
+      if (this.touchPan = directions ? {
+        clientX: event.clientX,
+        clientY: event.clientY,
+        directions
+      } : void 0, this.nativePointerGesture = !1, this.textInputPress = void 0, this.hasSurfaceSelection())
         document.getSelection()?.removeAllRanges();
       this.canceledPointerId = void 0;
       let button = this.inputEncoder.pointerButton(event.button);
       this.activePointerButton = button, this.hasCapturedPointer = !0, this.capturedPointerId = event.pointerId, this.capturedPointerLocation = location, this.capturedPointerRevision = this.pointerRevision, this.capturedViewportRevision = this.pointerViewportRevision, this.pointerDownLinkTarget = button === "primary" ? this.linkTarget(location) : void 0, this.terminalMount.focus?.({ preventScroll: !0 }), this.terminalMount.setPointerCapture?.(event.pointerId), this.onInput(this.inputEncoder.encodePointerDown(location, button, event, this.pointerRevision, this.pointerViewportRevision)), event.preventDefault();
+    }, handleTouchMove = (event) => {
+      let pan = this.touchPan;
+      if (!pan || event.touches.length !== 1 || !event.cancelable)
+        return;
+      let touch = event.touches[0];
+      if (!touch)
+        return;
+      if (pan.claimed === void 0) {
+        let dx = touch.clientX - pan.clientX, dy = touch.clientY - pan.clientY;
+        if (dx === 0 && dy === 0)
+          return;
+        pan.claimed = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? pan.directions.left : pan.directions.right : dy < 0 ? pan.directions.up : pan.directions.down;
+      }
+      if (pan.claimed)
+        event.preventDefault();
     }, handlePointerUp = (event) => {
-      if (event.pointerId === this.canceledPointerId) {
+      if (event.pointerType === "touch" && event.isPrimary === !1)
+        return;
+      if (this.touchPan = void 0, event.pointerId === this.canceledPointerId) {
         this.canceledPointerId = void 0;
         return;
       }
@@ -5623,6 +5658,8 @@ var WebHostSceneRuntime = class {
         this.openHyperlink(downLinkTarget);
       event.preventDefault();
     }, handlePointerMove = (event) => {
+      if (event.pointerType === "touch" && event.isPrimary === !1)
+        return;
       if (event.pointerId === this.canceledPointerId) {
         if (event.buttons)
           return;
@@ -5662,8 +5699,18 @@ var WebHostSceneRuntime = class {
     }, endNativeDrag = () => {
       this.nativePointerGesture = !1, this.textInputPress = void 0, this.domFocus?.refresh();
     }, selectionChanged = () => this.domFocus?.refresh();
-    document.addEventListener?.("selectionchange", selectionChanged), document.addEventListener?.("pointerup", endNativeDrag), document.addEventListener?.("pointercancel", endNativeDrag), globalThis.window?.addEventListener?.("blur", blurPointer), this.terminalMount.addEventListener("pointercancel", cancelPointer), this.terminalMount.addEventListener("lostpointercapture", cancelPointer), this.terminalMount.addEventListener("keydown", handleKeyDown), this.terminalMount.addEventListener("paste", handlePaste), this.terminalMount.addEventListener("pointerdown", handlePointerDown), this.terminalMount.addEventListener("pointerup", handlePointerUp), this.terminalMount.addEventListener("pointermove", handlePointerMove), this.terminalMount.addEventListener("wheel", handleWheel, { passive: !1 }), this.detachInputHandlers = () => {
-      document.removeEventListener?.("selectionchange", selectionChanged), document.removeEventListener?.("pointerup", endNativeDrag), document.removeEventListener?.("pointercancel", endNativeDrag), globalThis.window?.removeEventListener?.("blur", blurPointer), this.terminalMount.removeEventListener("pointercancel", cancelPointer), this.terminalMount.removeEventListener("lostpointercapture", cancelPointer), this.terminalMount.removeEventListener("keydown", handleKeyDown), this.terminalMount.removeEventListener("paste", handlePaste), this.terminalMount.removeEventListener("pointerdown", handlePointerDown), this.terminalMount.removeEventListener("pointerup", handlePointerUp), this.terminalMount.removeEventListener("pointermove", handlePointerMove), this.terminalMount.removeEventListener("wheel", handleWheel);
+    document.addEventListener?.("selectionchange", selectionChanged), document.addEventListener?.("pointerup", endNativeDrag), document.addEventListener?.("pointercancel", endNativeDrag), globalThis.window?.addEventListener?.("blur", blurPointer), this.terminalMount.addEventListener("pointercancel", cancelPointer), this.terminalMount.addEventListener("lostpointercapture", cancelPointer), this.terminalMount.addEventListener("keydown", handleKeyDown), this.terminalMount.addEventListener("paste", handlePaste), this.terminalMount.addEventListener("pointerdown", handlePointerDown), this.terminalMount.addEventListener("pointerup", handlePointerUp), this.terminalMount.addEventListener("pointermove", handlePointerMove);
+    let listeningForPans = !1;
+    this.syncTouchMoveListener = (frame) => {
+      let needed = !!this.touchPan || !!frame?.dragRegions?.length || !!frame?.scrollRegions?.some(({ rect, content }) => content[0] > rect[2] || content[1] > rect[3]);
+      if (needed === listeningForPans)
+        return;
+      if (listeningForPans = needed, needed)
+        this.terminalMount.addEventListener("touchmove", handleTouchMove, { passive: !1 });
+      else
+        this.terminalMount.removeEventListener("touchmove", handleTouchMove);
+    }, this.terminalMount.addEventListener("wheel", handleWheel, { passive: !1 }), this.detachInputHandlers = () => {
+      document.removeEventListener?.("selectionchange", selectionChanged), document.removeEventListener?.("pointerup", endNativeDrag), document.removeEventListener?.("pointercancel", endNativeDrag), globalThis.window?.removeEventListener?.("blur", blurPointer), this.terminalMount.removeEventListener("pointercancel", cancelPointer), this.terminalMount.removeEventListener("lostpointercapture", cancelPointer), this.terminalMount.removeEventListener("keydown", handleKeyDown), this.terminalMount.removeEventListener("paste", handlePaste), this.terminalMount.removeEventListener("pointerdown", handlePointerDown), this.terminalMount.removeEventListener("pointerup", handlePointerUp), this.terminalMount.removeEventListener("pointermove", handlePointerMove), this.syncTouchMoveListener = void 0, this.terminalMount.removeEventListener("touchmove", handleTouchMove), this.terminalMount.removeEventListener("wheel", handleWheel);
     };
   }
   resizeToMount() {
@@ -5736,7 +5783,7 @@ var WebHostSceneRuntime = class {
     this.lastSentResize = current, this.bridge?.resize(current.columns, current.rows, current.cellWidth, current.cellHeight);
   }
   cancelGeometryPointer() {
-    this.textInputPress = void 0;
+    this.touchPan = void 0, this.textInputPress = void 0;
     let id = this.capturedPointerId, location = this.capturedPointerLocation, revision = this.capturedPointerRevision, viewportRevision = this.capturedViewportRevision;
     if (this.capturedPointerId = void 0, this.capturedPointerLocation = void 0, this.capturedPointerRevision = void 0, this.capturedViewportRevision = void 0, this.hasCapturedPointer = !1, this.pointerDownLinkTarget = void 0, id !== void 0) {
       if (this.canceledPointerId = id, location)
@@ -5823,7 +5870,7 @@ var WebHostSceneRuntime = class {
     let resized = this.resizeSurface();
     if (this.painter.paint(this.surfaceMetrics(), request.frame, resized ? void 0 : request.damage, request.recoveredImagePayloadIds), request.frame?.paragraphs?.length && this.domGeometry?.enableParagraphs())
       this.refreshGeometry();
-    if (this.onSurfacePainted?.({
+    if (this.syncTouchMoveListener?.(request.frame), this.onSurfacePainted?.({
       frame: request.frame,
       paintedAt: performance.now(),
       coalescedFrameCount: request.coalescedFrameCount
@@ -6470,7 +6517,7 @@ var maximumWASIResyncControlBytes = sharedInputQueueDefaultCapacity - 1, Browser
     this.environment = {
       SWIFTTUI_MODE: "browser",
       SWIFTTUI_TRANSPORT: "surface",
-      SWIFTTUI_SURFACE_DELTA: "1",
+      SWIFTTUI_HOST_WIRE_DELTA: "1",
       SWIFTTUI_GEOMETRY_REVISIONS: "1",
       SWIFTTUI_SCENE: options.sceneId,
       SWIFTTUI_COLUMNS: String(Math.max(1, options.columns)),
