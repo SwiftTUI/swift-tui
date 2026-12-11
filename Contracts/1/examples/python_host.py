@@ -127,13 +127,14 @@ class Host:
         if type(width) is not int or type(height) is not int or not 0 <= width <= 1024 or not 0 <= height <= 1024 or width * height > 65536:
             raise ValueError('grid')
         version = frame['version']
-        if type(version) is not int or version not in [1, 2, 3]: raise ValueError('version')
+        if type(version) is not int or version != 4: raise ValueError('version')
+        if frame.get('encoding', 'delta') != 'delta': raise ValueError('encoding')
+        delta = 'encoding' in frame
         epoch, generation = frame.get('epoch'), frame.get('gen')
-        stamps = ['epoch','gen'] + (['baselineGen'] if version == 3 else [])
+        stamps = ['epoch','gen'] + (['baselineGen'] if delta else [])
         if any(k in frame for k in stamps) and not all(type(frame.get(k)) is int and 0 <= frame[k] <= 9007199254740991 for k in stamps):
             raise ValueError('stamp')
-        if version == 3:
-            if frame.get('encoding') != 'delta': raise ValueError('encoding')
+        if delta:
             if self.mutation != 'baseline' and (self.repair or epoch != self.epoch or frame.get('baselineGen') != self.generation or (width, height) != (self.width, self.height)):
                 self.request_repair(effects)
                 return

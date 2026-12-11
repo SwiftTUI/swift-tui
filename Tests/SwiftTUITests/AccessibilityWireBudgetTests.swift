@@ -54,7 +54,7 @@ struct AccessibilityWireBudgetTests {
     default: nodes = [node(String(repeating: "x", count: budget + 1))]
     }
     var state = HostWireCapabilities().negotiatedEncodingState()
-    let result = WebSurfaceFrameEncoder.encodeReportingFailure(
+    let result = HostWireFrameEncoder.encodeReportingFailure(
       model(nodes),
       fallbackBackground: .black, state: &state)
     let frame = try surface(result.record)
@@ -72,7 +72,7 @@ struct AccessibilityWireBudgetTests {
       "normal", String(repeating: "x", count: HostWireBudget.recordBytes),
       "restored",
     ].enumerated() {
-      let result = WebSurfaceFrameEncoder.encodeReportingFailure(
+      let result = HostWireFrameEncoder.encodeReportingFailure(
         model([node(label)]),
         fallbackBackground: .black, state: &state)
       let frame = try surface(result.record)
@@ -94,7 +94,7 @@ struct AccessibilityWireBudgetTests {
       actions: [.setValue],
       value: .text(String(repeating: "s", count: HostWireBudget.recordBytes + 1)))
     var state = HostWireCapabilities().negotiatedEncodingState()
-    let result = WebSurfaceFrameEncoder.encodeReportingFailure(
+    let result = HostWireFrameEncoder.encodeReportingFailure(
       model([secure]),
       fallbackBackground: .black, state: &state)
     let tree = try surface(result.record)["accessibilityTree"] as? [[String: Any]]
@@ -106,8 +106,8 @@ struct AccessibilityWireBudgetTests {
   @Test func diagnosticsAreOncePerOmissionEpisodeAndVisualOverflowStillRejects() throws {
     let oversized = [node(String(repeating: "x", count: HostWireBudget.recordBytes))]
     var state = HostWireCapabilities(acceptsDeltaFrames: true).negotiatedEncodingState()
-    func encode(_ nodes: [AccessibilityNode]) -> WebSurfaceFrameEncoder.EncodingOutcome {
-      WebSurfaceFrameEncoder.encodeReportingFailure(
+    func encode(_ nodes: [AccessibilityNode]) -> HostWireFrameEncoder.EncodingOutcome {
+      HostWireFrameEncoder.encodeReportingFailure(
         model(nodes),
         fallbackBackground: .black, state: &state)
     }
@@ -120,7 +120,7 @@ struct AccessibilityWireBudgetTests {
       surface: RasterSurface(size: .init(width: Int.max, height: 1), cells: []),
       sequence: nil, semanticSnapshot: SemanticSnapshot(accessibilityNodes: oversized),
       focusedIdentity: nil, damage: nil, preferredLayoutSize: nil)
-    let rejected = WebSurfaceFrameEncoder.encodeReportingFailure(
+    let rejected = HostWireFrameEncoder.encodeReportingFailure(
       invalid,
       fallbackBackground: .black, state: &state)
     #expect(rejected.record == HostWireBudget.rejectionRecord)
@@ -145,13 +145,13 @@ struct AccessibilityWireBudgetTests {
     let initial = HostWireCapabilities().negotiatedEncodingState()
     var baseline = initial
     let prefix = "https://example.test/"
-    let small = WebSurfaceFrameEncoder.encodeReportingFailure(
+    let small = HostWireFrameEncoder.encodeReportingFailure(
       linkedModel(prefix, nodes: []),
       fallbackBackground: .black, state: &baseline)
     let available = HostWireBudget.recordBytes + 1 - small.record.utf8.count
     let link = prefix + String(repeating: "x", count: available)
     var state = initial
-    let result = WebSurfaceFrameEncoder.encodeReportingFailure(
+    let result = HostWireFrameEncoder.encodeReportingFailure(
       linkedModel(link, nodes: [node(String(repeating: "a", count: HostWireBudget.recordBytes))]),
       fallbackBackground: .black, state: &state)
     #expect(result.record.utf8.count == HostWireBudget.recordBytes + 1)

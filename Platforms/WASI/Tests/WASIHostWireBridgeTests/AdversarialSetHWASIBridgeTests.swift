@@ -6,7 +6,7 @@
 @_spi(Runners) import SwiftTUIRuntime
 import Testing
 
-@testable import SwiftTUIWASISurfaceBridge
+@testable import SwiftTUIWASIHostWireBridge
 
 #if canImport(Darwin)
   import Darwin
@@ -25,9 +25,9 @@ struct AdversarialSetHWASIBridgeTests {
   }
 
   private func feed(_ command: String) -> (
-    events: [InputEvent], controlMessages: [WebSurfaceInputControlMessage]
+    events: [InputEvent], controlMessages: [HostWireInputControlMessage]
   ) {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     return parser.feed(record(command))
   }
 
@@ -37,7 +37,7 @@ struct AdversarialSetHWASIBridgeTests {
   @Test func setH083HugeFiniteMouseCoordinateTraps() async {
     // STUI-823 regression (setH083), formerly a known issue.
     await #expect(processExitsWith: .success) {
-      var parser = WebSurfaceInputParser()
+      var parser = HostWireInputParser()
       let result = parser.feed([0x1E] + Array("mouse:moved:1e300:0:none:0:0:0".utf8) + [0x0A])
       #expect(result.events.isEmpty)
     }
@@ -76,9 +76,9 @@ struct AdversarialSetHWASIBridgeTests {
   }
 
   @Test func setH088WouldBlockErrnoClassification() {
-    #expect(webSurfaceErrnoIsWouldBlock(EAGAIN))
-    #expect(webSurfaceErrnoIsWouldBlock(EWOULDBLOCK))
-    #expect(!webSurfaceErrnoIsWouldBlock(EINTR))
+    #expect(hostWireErrnoIsWouldBlock(EAGAIN))
+    #expect(hostWireErrnoIsWouldBlock(EWOULDBLOCK))
+    #expect(!hostWireErrnoIsWouldBlock(EINTR))
   }
 
   @Test func setH089BudgetAdmitsBoundaries() {
@@ -114,8 +114,8 @@ struct AdversarialSetHWASIBridgeTests {
   }
 
   @Test func setH093StandardDescriptorsArePlatformConstants() {
-    #expect(webSurfaceStandardInputFileDescriptor == 0)
-    #expect(webSurfaceStandardOutputFileDescriptor == 1)
+    #expect(hostWireStandardInputFileDescriptor == 0)
+    #expect(hostWireStandardOutputFileDescriptor == 1)
   }
 
   @Test func setH094BudgetFallbackAndRejectionRecord() {

@@ -36,7 +36,7 @@ package enum WebHostByteSinkError: Error, Equatable, Sendable, CustomStringConve
   }
 }
 
-package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
+package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
   RasterPresentationSurface,
   ClipboardWritingPresentationSurface,
   SemanticHostFramePresentationSurface, Sendable
@@ -114,7 +114,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
   /// re-anchors the cross-connection encoding state — the next frame is a
   /// full keyframe with image payloads re-transmitted (the F55 reload
   /// defect), and delta emission is negotiated from the declaration (a
-  /// client that declares delta acceptance receives v3 `deltaRows` records
+  /// client that declares delta acceptance receives `deltaRows` records
   /// for steady frames; undeclared clients keep today's full frames, byte
   /// for byte).
   ///
@@ -190,7 +190,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
       switch retained {
       case .raster(let surface):
         bytes = Array(
-          WebSurfaceFrameEncoder.encode(
+          HostWireFrameEncoder.encode(
             surface,
             damage: nil,
             fallbackBackground: background,
@@ -199,7 +199,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
       case .semantic(var frame):
         Self.scopeToConnection(&frame, token: state.connectionToken)
         bytes = Array(
-          WebSurfaceFrameEncoder.encode(
+          HostWireFrameEncoder.encode(
             frame,
             fallbackBackground: background,
             state: &state.encodingState
@@ -310,13 +310,13 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
   @discardableResult
   @MainActor
   package func writeClipboard(_ text: String) throws -> Bool {
-    let output = WebSurfaceFrameEncoder.encodeClipboard(text)
+    let output = HostWireFrameEncoder.encodeClipboard(text)
     guard output != HostWireBudget.rejectionRecord else { return false }
     return sendBytes(Array(output.utf8))
   }
 
   package func notifyRuntimeIssue(_ issue: RuntimeIssue) throws {
-    if !sendBytes(Array(WebSurfaceFrameEncoder.encodeRuntimeIssue(issue).utf8)) {
+    if !sendBytes(Array(HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8)) {
       throw WebHostByteSinkError.outboundBacklogExceeded
     }
   }
@@ -329,7 +329,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
       state.lastPresentedFrame = .raster(surface)
       guard prepareEncoding(&state) else { return [] }
       let bytes = Array(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           surface,
           damage: nil,
           fallbackBackground: state.renderStyle.appearance.backgroundColor,
@@ -356,7 +356,7 @@ package final class WebSocketSurfaceTransport: HostGeometryPresentationSurface,
       state.lastPresentedFrame = .semantic(frame)
       guard prepareEncoding(&state) else { return [] }
       let bytes = Array(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           frame,
           fallbackBackground: state.renderStyle.appearance.backgroundColor,
           state: &state.encodingState

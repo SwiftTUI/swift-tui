@@ -648,7 +648,7 @@ private func openReadOnlyFile(
 ) -> Int32 {
   // Every source form crosses this C boundary, including raw path initializers.
   guard !path.utf8.contains(0) else { return -1 }
-  return webSurfaceOpenRead(path)
+  return hostWireOpenRead(path)
 }
 
 private func closeFile(

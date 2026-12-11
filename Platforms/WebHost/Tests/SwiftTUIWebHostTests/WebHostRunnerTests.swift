@@ -501,7 +501,7 @@ private actor WebSocketOutputRecorder {
     }
   }
 
-  /// Suspends until a recorded message carries a web-surface frame.
+  /// Suspends until a recorded message carries a host wire frame.
   func waitForSurfaceFrame() async {
     await waitForSurfaceFrameCount(1)
   }

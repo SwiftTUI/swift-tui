@@ -463,7 +463,7 @@ The graph's frame ID is a different number again; see **Frame ID**.
   shape that it permits, such as `acceptsDeltaFrames`. It does not declare a
   maximum version. A version ceiling assumes that the wire changes in one
   linear sequence. It also duplicates the decoder skew guard. This guard
-  rejects records that are newer than the decoder. The retired
+  rejects records of any version but the decoder's own. The retired
   `maxWebSurfaceVersion` field represented only one feature bit. Two fields for
   one bit permitted contradictory declarations.
 - **Negotiated encoding state** —
@@ -480,7 +480,7 @@ The graph's frame ID is a different number again; see **Frame ID**.
   model cannot change the record shape during a session. WASI accepts a
   declaration only during construction. A reload creates a new in-process
   transport. The derivation is shared, but the declaration window is not.
-- **Format adapter** — `WebSurfaceFrameEncoder` is the only adapter for the
+- **Format adapter** — `HostWireFrameEncoder` is the only adapter for the
   shared wire model. It replaced the Android keyed-JSON wire. The adapter owns
   the RS-framed byte format. It reads each emitted value from the model.
 

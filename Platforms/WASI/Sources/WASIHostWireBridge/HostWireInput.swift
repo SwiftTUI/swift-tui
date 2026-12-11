@@ -1,7 +1,7 @@
 @_spi(Runners) package import SwiftTUIRuntime
 import Synchronization
 
-/// Reads the web surface's stdin ring.
+/// Reads the host wire's input from the stdin ring.
 ///
 /// Two consumption modes, exactly one of which is active per instance:
 ///
@@ -18,11 +18,11 @@ import Synchronization
 /// - **Stream adapter** (`inputEvents()`), retained for consumers that read
 ///   the reader as an `AsyncStream`. Not used by the pump when pull delivery
 ///   is available.
-package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInputPulling,
+package final class HostWireInputReader: TerminalInputReading, SynchronousInputPulling,
   Sendable
 {
   private let fileDescriptor: Int32
-  private let controlHandler: @Sendable (WebSurfaceInputControlMessage) -> Void
+  private let controlHandler: @Sendable (HostWireInputControlMessage) -> Void
   /// Pull-delivery state. Only the main actor touches it — the boundary pull
   /// and the idle poll are both main-actor isolated — and the mutex is what
   /// lets a `Sendable` class hold the parser.
@@ -30,7 +30,7 @@ package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInpu
   private let wireCapabilities: HostWireCapabilities
 
   private struct PullState {
-    var parser: WebSurfaceInputParser
+    var parser: HostWireInputParser
     var sink: InputPullDeliverySink?
     var pollingTask: Task<Void, Never>?
     var ended = false
@@ -43,13 +43,13 @@ package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInpu
   package static let maximumBytesPerPull = 16 * 1024
 
   package init(
-    fileDescriptor: Int32 = webSurfaceStandardInputFileDescriptor,
+    fileDescriptor: Int32 = hostWireStandardInputFileDescriptor,
     wireCapabilities: HostWireCapabilities = .init(),
-    controlHandler: @escaping @Sendable (WebSurfaceInputControlMessage) -> Void = { _ in }
+    controlHandler: @escaping @Sendable (HostWireInputControlMessage) -> Void = { _ in }
   ) {
     self.fileDescriptor = fileDescriptor
     self.wireCapabilities = wireCapabilities
-    self.pull = Mutex(PullState(parser: WebSurfaceInputParser(fixedCapabilities: wireCapabilities)))
+    self.pull = Mutex(PullState(parser: HostWireInputParser(fixedCapabilities: wireCapabilities)))
     self.controlHandler = controlHandler
   }
 
@@ -97,7 +97,7 @@ package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInpu
     var ended = false
     var buffer = [UInt8](repeating: 0, count: 4096)
     while totalBytes < Self.maximumBytesPerPull {
-      let bytesRead = unsafe webSurfaceRead(fileDescriptor, &buffer, buffer.count)
+      let bytesRead = unsafe hostWireRead(fileDescriptor, &buffer, buffer.count)
       if bytesRead > 0 {
         totalBytes += bytesRead
         let chunk = Array(buffer.prefix(Int(bytesRead)))
@@ -107,7 +107,7 @@ package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInpu
         delivered += events
         continue
       }
-      if bytesRead < 0, webSurfaceErrnoIsWouldBlock(webSurfaceErrno) {
+      if bytesRead < 0, hostWireErrnoIsWouldBlock(hostWireErrno) {
         delivered += deliver(pull.withLock { $0.parser.flushIdleInput() }, through: sink)
         break
       }
@@ -148,13 +148,13 @@ package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInpu
   /// the sequence. Returns the number of input events delivered.
   @MainActor
   private func deliver(
-    _ records: [WebSurfaceInputRecord],
+    _ records: [HostWireInputRecord],
     through sink: InputPullDeliverySink
   ) -> Int {
     var pending: [InputEvent] = []
     var delivered = 0
     func flush() {
-      for event in coalescedWebSurfaceInputEvents(pending) {
+      for event in coalescedHostWireInputEvents(pending) {
         sink.deliver(event)
         delivered += 1
       }
@@ -181,12 +181,12 @@ package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInpu
       let controlHandler = self.controlHandler
       let wireCapabilities = self.wireCapabilities
       let task = Task.detached {
-        var parser = WebSurfaceInputParser(fixedCapabilities: wireCapabilities)
+        var parser = HostWireInputParser(fixedCapabilities: wireCapabilities)
         var backoff = InputPollBackoff()
 
         while !Task.isCancelled {
           var buffer = Array(repeating: UInt8(0), count: 512)
-          let bytesRead = unsafe webSurfaceRead(fileDescriptor, &buffer, buffer.count)
+          let bytesRead = unsafe hostWireRead(fileDescriptor, &buffer, buffer.count)
 
           if bytesRead > 0 {
             backoff.recordInput()
@@ -197,17 +197,17 @@ package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInpu
               switch record {
               case .input(let event): pending.append(event)
               case .control(let message):
-                for event in coalescedWebSurfaceInputEvents(pending) { continuation.yield(event) }
+                for event in coalescedHostWireInputEvents(pending) { continuation.yield(event) }
                 pending.removeAll(keepingCapacity: true)
                 controlHandler(message)
               }
             }
-            for event in coalescedWebSurfaceInputEvents(pending) { continuation.yield(event) }
+            for event in coalescedHostWireInputEvents(pending) { continuation.yield(event) }
             await Task.yield()
             continue
           }
 
-          if bytesRead < 0, webSurfaceErrnoIsWouldBlock(webSurfaceErrno) {
+          if bytesRead < 0, hostWireErrnoIsWouldBlock(hostWireErrno) {
             for case .input(let event) in parser.flushIdleInput() { continuation.yield(event) }
             try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
             backoff.recordIdlePoll()
@@ -227,12 +227,12 @@ package final class WebSurfaceInputReader: TerminalInputReading, SynchronousInpu
   }
 }
 
-package enum WebSurfaceInputRecord: Equatable, Sendable {
+package enum HostWireInputRecord: Equatable, Sendable {
   case input(InputEvent)
-  case control(WebSurfaceInputControlMessage)
+  case control(HostWireInputControlMessage)
 }
 
-package enum WebSurfaceInputControlMessage: Equatable, Sendable {
+package enum HostWireInputControlMessage: Equatable, Sendable {
   case resize(CellSize, cellPixelSize: PixelSize?)
   case geometry(HostGeometryRequest)
   case style(TerminalRenderStyle)
@@ -253,10 +253,10 @@ package enum WebSurfaceInputControlMessage: Equatable, Sendable {
   case resync(HostWireResyncRequest)
 }
 
-// `WebSurfaceInputParser` — the incremental byte/command parser — lives in
-// `WebSurfaceInputParser.swift`.
+// `HostWireInputParser` — the incremental byte/command parser — lives in
+// `HostWireInputParser.swift`.
 
-private func coalescedWebSurfaceInputEvents(
+private func coalescedHostWireInputEvents(
   _ events: [InputEvent]
 ) -> [InputEvent] {
   guard !events.isEmpty else {
@@ -283,7 +283,7 @@ private func coalescedWebSurfaceInputEvents(
       switch mouseEvent.kind {
       case .moved, .dragged, .scrolled:
         if let existing = pendingMouseEvent,
-          let merged = mergeWebSurfaceMouseEvents(existing, mouseEvent)
+          let merged = mergeHostWireMouseEvents(existing, mouseEvent)
         {
           pendingMouseEvent = merged
         } else {
@@ -301,7 +301,7 @@ private func coalescedWebSurfaceInputEvents(
   return coalesced
 }
 
-private func mergeWebSurfaceMouseEvents(
+private func mergeHostWireMouseEvents(
   _ lhs: MouseEvent,
   _ rhs: MouseEvent
 ) -> MouseEvent? {

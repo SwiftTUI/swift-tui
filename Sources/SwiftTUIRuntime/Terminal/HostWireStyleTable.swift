@@ -73,12 +73,12 @@ package struct HostWireStyleTable: Sendable {
     var fields: [String] = []
     if let foregroundColor = style.foregroundColor {
       fields.append(
-        "\"fg\":\(WebSurfaceFrameEncoder.jsonString(foregroundColor.hexString(format: .rrggbbaa)))"
+        "\"fg\":\(HostWireFrameEncoder.jsonString(foregroundColor.hexString(format: .rrggbbaa)))"
       )
     }
     if let backgroundColor = style.backgroundColor {
       fields.append(
-        "\"bg\":\(WebSurfaceFrameEncoder.jsonString(backgroundColor.hexString(format: .rrggbbaa)))"
+        "\"bg\":\(HostWireFrameEncoder.jsonString(backgroundColor.hexString(format: .rrggbbaa)))"
       )
     }
     if !style.emphasis.isEmpty {
@@ -102,11 +102,11 @@ package struct HostWireStyleTable: Sendable {
     _ style: TextLineStyle
   ) -> String {
     var fields = [
-      "\"pattern\":\(WebSurfaceFrameEncoder.jsonString(style.pattern.rawValue))"
+      "\"pattern\":\(HostWireFrameEncoder.jsonString(style.pattern.rawValue))"
     ]
     if let color = style.color {
       fields.append(
-        "\"color\":\(WebSurfaceFrameEncoder.jsonString(color.hexString(format: .rrggbbaa)))"
+        "\"color\":\(HostWireFrameEncoder.jsonString(color.hexString(format: .rrggbbaa)))"
       )
     }
     return "{" + fields.joined(separator: ",") + "}"

@@ -1,24 +1,24 @@
 import SwiftTUICore
 
-// Web-surface image encoding.
+// Host wire image encoding.
 //
-// This is the image-attachment half of the web-surface JSON encoder: it
+// This is the image-attachment half of the host wire JSON encoder: it
 // resolves an attachment's bytes (embedded, file path, or inline data),
 // sniffs the container format from the magic bytes, derives a stable
 // source-owned image ID so unchanged images are transmitted only once, and
 // base64-encodes the payload.
 //
-// Split out of `WebSurfaceFrameEncoder.swift`. `encodeImages` is widened to
-// `package` (still namespaced under `WebSurfaceFrameEncoder`) because the
+// Split out of `HostWireFrameEncoder.swift`. `encodeImages` is widened to
+// `package` (still namespaced under `HostWireFrameEncoder`) because the
 // frame encoder's orchestrator calls it; the cluster's other helpers stay
 // `private`. It relies on two `package` leaves left behind in the core file —
 // `jsonString` and `encodeRect`.
 
-/// Container format the web-surface transport advertises to the JS
+/// Container format the host wire transport advertises to the JS
 /// side. Mirrors the JSON `format` field on each transmitted image
 /// record, and disambiguates the MIME type that the consumer will
 /// pass to `Blob`/`<img>` when decoding.
-@_spi(Runners) public enum WebSurfaceImageFormat: String, CaseIterable, Sendable {
+@_spi(Runners) public enum HostWireImageFormat: String, CaseIterable, Sendable {
   case png, jpeg, gif
 }
 
@@ -27,7 +27,7 @@ package struct ImageWireID: RawRepresentable, Hashable, Sendable, ExpressibleByS
   package init(rawValue: String) { self.rawValue = rawValue }
   package init(stringLiteral value: String) { self.init(rawValue: value) }
 
-  package static func encoded(_ format: WebSurfaceImageFormat, digest: UInt64, count: Int) -> Self {
+  package static func encoded(_ format: HostWireImageFormat, digest: UInt64, count: Int) -> Self {
     let hex = String(digest, radix: 16)
     return Self(
       rawValue: "\(format.rawValue):\(String(repeating: "0", count: 16 - hex.count))\(hex):\(count)"
@@ -36,11 +36,11 @@ package struct ImageWireID: RawRepresentable, Hashable, Sendable, ExpressibleByS
   package static func blended(_ digest: String) -> Self { Self(rawValue: "blend:png:\(digest)") }
 }
 
-private let webSurfaceImageBlendCompositor = ImageBlendCompositor()
+private let hostWireImageBlendCompositor = ImageBlendCompositor()
 
-extension WebSurfaceFrameEncoder {
+extension HostWireFrameEncoder {
   package static func imageBlendCacheSnapshot() -> ImageBlendCompositorCacheSnapshot {
-    webSurfaceImageBlendCompositor.cacheSnapshot()
+    hostWireImageBlendCompositor.cacheSnapshot()
   }
 
   package static func encodeImages(
@@ -66,7 +66,7 @@ extension WebSurfaceFrameEncoder {
     guard attachments.count <= HostWireBudget.images else { throw HostWireBudget.Exceeded.limit }
     var surface = RasterSurface(size: .zero, cells: [], imageAttachments: attachments)
     surface.presentationLayers = presentationLayers
-    let prepared = webSurfaceImageBlendCompositor.orderedAttachments(
+    let prepared = hostWireImageBlendCompositor.orderedAttachments(
       in: surface, fallbackBackground: fallbackBackground)
     var placements: [(attachment: RasterImageAttachment, payload: ImagePayload)] = []
     for attachment in prepared where !attachment.visibleBounds.isEmpty {
@@ -147,7 +147,7 @@ extension WebSurfaceFrameEncoder {
 
   private struct ImagePayload {
     var bytes: [UInt8]
-    var format: WebSurfaceImageFormat
+    var format: HostWireImageFormat
     var id: ImageWireID
     var pixelSize: PixelSize?
     var bounds: CellRect
@@ -161,7 +161,7 @@ extension WebSurfaceFrameEncoder {
   ) -> ImagePayload? {
     if let blended = HostWireFrameModel.blendedImagePayload(
       for: attachment,
-      compositor: webSurfaceImageBlendCompositor,
+      compositor: hostWireImageBlendCompositor,
       fallbackBackground: fallbackBackground
     ) {
       return ImagePayload(
@@ -224,12 +224,12 @@ extension WebSurfaceFrameEncoder {
 func imageContentReadFileBytes(
   at path: String
 ) -> [UInt8]? {
-  let fileDescriptor = webSurfaceOpenRead(path)
+  let fileDescriptor = hostWireOpenRead(path)
   guard fileDescriptor >= 0 else {
     return nil
   }
   defer {
-    _ = webSurfaceClose(fileDescriptor)
+    _ = hostWireClose(fileDescriptor)
   }
 
   var bytes: [UInt8] = []
@@ -237,7 +237,7 @@ func imageContentReadFileBytes(
   let bufferCount = buffer.count
   while true {
     let readCount = buffer.withUnsafeMutableBytes { rawBuffer in
-      unsafe webSurfaceRead(
+      unsafe hostWireRead(
         fileDescriptor,
         rawBuffer.baseAddress,
         bufferCount

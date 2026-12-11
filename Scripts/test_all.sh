@@ -198,7 +198,7 @@ Runs the exhaustive checked-in repo verification surface:
   - focused SwiftTUIArguments tests
   - focused SwiftTUICLI tests
   - focused PTY primitive tests
-  - focused SwiftTUIWASI / SwiftTUIWASISurfaceBridge tests
+  - focused SwiftTUIWASI / SwiftTUIWASIHostWireBridge tests
   - focused SwiftTUIWebHost tests
   - focused SwiftTUIAndroidHost tests
   - Tools/TermUIPerf tests
@@ -1209,9 +1209,9 @@ if [ "$lane" = all ]; then
     run_swift test --filter SwiftTUIPTYPrimitivesTests
 
   run_function_step \
-    "Run SwiftTUIWASISurfaceBridge tests" \
-    "$(swift_command_text test --filter SwiftTUIWASISurfaceBridgeTests)" \
-    run_swift test --filter SwiftTUIWASISurfaceBridgeTests
+    "Run SwiftTUIWASIHostWireBridge tests" \
+    "$(swift_command_text test --filter SwiftTUIWASIHostWireBridgeTests)" \
+    run_swift test --filter SwiftTUIWASIHostWireBridgeTests
 
   run_function_step \
     "Run SwiftTUIWASI tests" \

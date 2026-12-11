@@ -2,10 +2,10 @@ import Foundation
 @_spi(Runners) import SwiftTUI
 import Testing
 
-@testable import SwiftTUIWASISurfaceBridge
+@testable import SwiftTUIWASIHostWireBridge
 
 @Suite
-struct WebSurfacePackageTests {
+struct HostWirePackageTests {
   @MainActor
   @Test("rendered counter button carries its authored name into the browser wire frame")
   func renderedCounterAccessibleName() throws {
@@ -26,7 +26,7 @@ struct WebSurfacePackageTests {
       proposal: .init(width: 40, height: 10)
     )
     let frame = try decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(
+      HostWireFrameEncoder.encode(
         SemanticHostFrame(
           sequence: 1, raster: snapshot.rasterSurface, semantics: snapshot.semanticSnapshot,
           focusedIdentity: nil)
@@ -38,19 +38,19 @@ struct WebSurfacePackageTests {
       buttons.map { $0["label"] as? String } == ["Increment", "Reset counter", "Subtract one"])
   }
 
-  @Test("package encoder keeps raster-only frames on web-surface version 1")
-  func packageEncoderKeepsRasterOnlyFramesOnVersionOne() throws {
-    let frame = try decodedSurfaceFrame(WebSurfaceFrameEncoder.encode(Self.basicSurface()))
-    #expect(frame["version"] as? Int == 1)
+  @Test("package encoder writes a raster-only frame without an accessibility tree")
+  func packageEncoderWritesRasterOnlyFrameWithoutAccessibilityTree() throws {
+    let frame = try decodedSurfaceFrame(HostWireFrameEncoder.encode(Self.basicSurface()))
+    #expect(frame["version"] as? Int == 4)
     #expect(frame["accessibilityTree"] == nil)
   }
 
-  @Test("package encoder emits version 2 when accessibility nodes are present")
-  func packageEncoderEmitsVersionTwoWithAccessibilityNodes() throws {
+  @Test("package encoder keeps the version when accessibility nodes are present")
+  func packageEncoderKeepsVersionWithAccessibilityNodes() throws {
     let root = Identity(components: ["root"])
     let child = root.child(.named("button"))
     let frame = try decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(
+      HostWireFrameEncoder.encode(
         SemanticHostFrame(
           sequence: 7,
           raster: Self.basicSurface(),
@@ -70,7 +70,7 @@ struct WebSurfacePackageTests {
       )
     )
 
-    #expect(frame["version"] as? Int == 2)
+    #expect(frame["version"] as? Int == 4)
     #expect(frame["sequence"] as? Int == 7)
     let tree = try #require(frame["accessibilityTree"] as? [[String: Any]])
     #expect(tree.count == 1)
@@ -80,7 +80,7 @@ struct WebSurfacePackageTests {
 
   @Test("package parser decodes resize, style, key, mouse, and paste records")
   func packageParserDecodesControlAndInputRecords() throws {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     let style = TerminalRenderStyle(
       appearance: .init(
         foregroundColor: try! .hex("#102030"),
@@ -122,7 +122,7 @@ struct WebSurfacePackageTests {
 
   @Test("package parser ignores malformed records")
   func packageParserIgnoresMalformedRecords() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     let parsed = parser.feed(
       bytes(
         "\u{001E}resize:not-a-number:24\n"

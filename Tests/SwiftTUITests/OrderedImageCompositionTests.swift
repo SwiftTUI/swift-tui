@@ -100,8 +100,8 @@ struct OrderedImageCompositionTests {
         order: 2, bounds: upper.bounds, content: .image(upper), effects: [.blendMode(.multiply)]),
     ]
     var state = HostWireEncodingState(deltaEnabled: true)
-    let full = WebSurfaceFrameEncoder.encode(surface, fallbackBackground: .white, state: &state)
-    let delta = WebSurfaceFrameEncoder.encode(
+    let full = HostWireFrameEncoder.encode(surface, fallbackBackground: .white, state: &state)
+    let delta = HostWireFrameEncoder.encode(
       surface, damage: .init(textRows: [.init(row: 0)]), fallbackBackground: .white, state: &state)
     func object(_ wire: String) throws -> [String: Any] {
       let json = try #require(wire.firstIndex(of: "{"))
@@ -147,7 +147,7 @@ struct OrderedImageCompositionTests {
     let delivered = await host.waitForSurface()
     #expect(try pixels(delivered.imageAttachments[1]) == [rgbaPixel(red: 0, green: 0, blue: 0)])
     var known: Set<ImageWireID> = []
-    let wire = WebSurfaceFrameEncoder.encodeImages(
+    let wire = HostWireFrameEncoder.encodeImages(
       surface.imageAttachments, fallbackBackground: .white, knownImageIDs: &known)
     let object = try #require(
       JSONSerialization.jsonObject(with: Data(wire[1].utf8)) as? [String: Any])

@@ -3,7 +3,7 @@ import Foundation
 @_spi(Runners) import SwiftTUIRuntime
 import Testing
 
-@testable import SwiftTUIWASISurfaceBridge
+@testable import SwiftTUIWASIHostWireBridge
 
 /// The `caps:` declaration ingress at the shared input parser, pinned
 /// against the canonical cross-repo record fixture the WebSocket client
@@ -11,7 +11,7 @@ import Testing
 /// load-bearing half of the pairing contract: a new bundle's `caps:` record
 /// against an old server must drop silently, never fail the session.
 @Suite
-struct WebSurfaceCapabilityIngressTests {
+struct HostWireCapabilityIngressTests {
   @Test("resync request parser accepts keyframe and image scopes")
   func resyncRequestParserAcceptsKnownScopes() {
     #expect(
@@ -67,7 +67,7 @@ struct WebSurfaceCapabilityIngressTests {
 
   @Test("shared input parser emits resync control messages")
   func sharedInputParserEmitsResyncControlMessages() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     let parsed = parser.feed(
       Array(
         ("\u{001E}resync:{\"scope\":\"keyframe\"}\n"
@@ -139,7 +139,7 @@ struct WebSurfaceCapabilityIngressTests {
     let fixture = try String(contentsOf: url, encoding: .utf8)
       .replacingOccurrences(of: "\\u001E", with: "\u{001E}")
 
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     let parsed = parser.feed(Array(fixture.utf8))
 
     #expect(parsed.events.isEmpty)
@@ -156,7 +156,7 @@ struct WebSurfaceCapabilityIngressTests {
 
   @Test("a malformed caps record is dropped and the session keeps defaults")
   func malformedCapsRecordIsDropped() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     let parsed = parser.feed(Array("\u{001E}caps:{not json}\n".utf8))
 
     #expect(parsed.events.isEmpty)
@@ -168,7 +168,7 @@ struct WebSurfaceCapabilityIngressTests {
     // Load-bearing for forward compatibility: deployed servers must keep
     // tolerating record types they have never heard of, or a newer bundle
     // could never safely declare anything.
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     let parsed = parser.feed(
       Array("\u{001E}futureRecord:{\"x\":1}\n\u{001E}key:return:0\n".utf8)
     )
@@ -183,16 +183,16 @@ struct WebSurfaceCapabilityIngressTests {
     // reading them" — it certified the defect, because not reading them is
     // exactly how a separately-resolved delta flag contradicted the
     // declaration. What the transport *does* with them is now pinned
-    // end-to-end by `WebSurfaceTransportTests`, against emitted bytes.
+    // end-to-end by `HostWireTransportTests`, against emitted bytes.
     let declared = HostWireCapabilities(acceptsDeltaFrames: true)
-    let transport = WebSurfaceTransport(
+    let transport = HostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       renderStyle: .init(appearance: .fallback),
       wireCapabilities: declared
     )
     #expect(transport.wireCapabilities == declared)
 
-    let undeclared = WebSurfaceTransport(
+    let undeclared = HostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       renderStyle: .init(appearance: .fallback)
     )

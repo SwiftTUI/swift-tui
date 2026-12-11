@@ -196,14 +196,11 @@ This is an assistive routing policy, not a general keyboard/pointer editing lock
 control authors must apply their own editing policy to those paths.
 
 The shared WASI/WebSocket surface encoder emits an optional `properties` object
-on each accessibility node in v2 keyframes and v3 deltas. Deltas replace the complete
+on each accessibility node in full frames and deltas. Deltas replace the complete
 semantic tree, so absence removes previous properties. The existing action
-kinds and opaque committed target tokens are unchanged. Existing v2/v3 adapters
-(including 0.15.1) ignore the unknown object and keep their earlier behavior;
-updated adapters accept its absence and ignore unknown optional object keys.
-Malformed known fields reject the frame. Both producer and adapter source must
-include this extension for the richer behavior, as paired framework and browser
-release 0.16.0 do. Raster-only v1 frames are unchanged. Secure-field control values
+kinds and opaque committed target tokens are unchanged. Adapters accept the
+absence of `properties` and ignore unknown optional object keys. Malformed known
+fields reject the frame. Secure-field control values
 are omitted at the wire boundary even if an integration supplies one.
 
 These are shared contracts and authoring primitives, not completion of default

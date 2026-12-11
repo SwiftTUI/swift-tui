@@ -21,7 +21,7 @@ struct AccessibilityLargeTextWireBudgetTests {
     let frame = SemanticHostFrame(
       sequence: 1, raster: rendered.rasterSurface,
       semantics: rendered.semanticSnapshot, focusedIdentity: nil)
-    let output = WebSurfaceFrameEncoder.encode(frame)
+    let output = HostWireFrameEncoder.encode(frame)
     #expect(output.hasPrefix("\u{1e}surface:"))
     #expect(output.utf8.count <= HostWireBudget.recordBytes + 1)
     #expect(output.filter { $0 == "\n" }.count == 1)

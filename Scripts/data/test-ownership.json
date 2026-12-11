@@ -122,31 +122,31 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/WASI/Tests/WASISurfaceBridgeTests/Wave2HuntFBWireTests.swift": {
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/Wave2HuntFBWireTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceCapabilityIngressTests.swift": {
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireCapabilityIngressTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceInputBudgetTests.swift": {
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireInputBudgetTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceInputPullTests.swift": {
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireInputPullTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfacePackageTests.swift": {
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWirePackageTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceTransportTests.swift": {
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireTransportTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/WASI/Tests/WASISurfaceBridgeTests/WebSurfaceWireTotalityTests.swift": {
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireTotalityTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
@@ -194,7 +194,7 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebSocketSurfaceTransportTests.swift": {
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebSocketHostWireTransportTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
@@ -3622,7 +3622,7 @@
       "category": "target-contract",
       "reason": "Campaign two wave-3 regression hunt part FA: attach discovery of non-socket *.sock entries and the non-Darwin facade SIGPIPE mask (STUI-1167)."
     },
-    "Platforms/WASI/Tests/WASISurfaceBridgeTests/AdversarialSetHWASIBridgeTests.swift": {
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/AdversarialSetHWASIBridgeTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },

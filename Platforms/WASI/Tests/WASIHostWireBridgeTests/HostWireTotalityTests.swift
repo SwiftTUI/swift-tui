@@ -3,13 +3,13 @@ import Foundation
 @_spi(Runners) import SwiftTUIRuntime
 import Testing
 
-/// Pins the web `surface` wire against ``HostWireSchema`` in both directions:
+/// Pins the `surface` record against ``HostWireSchema`` in both directions:
 /// a fully-populated frame must emit exactly the manifest's key sets, so a
 /// field the encoder drops (the F19 class: `hyperlink`, accessibility
 /// `hidden`, `focusPresentation`, preferred grid size all shipped silently
 /// missing on web) and a manifest entry the encoder never learned both fail.
 @Suite
-struct WebSurfaceWireTotalityTests {
+struct HostWireTotalityTests {
   @Test("Accessibility wire tokens preserve associated values and live-region vocabulary")
   func accessibilityWireTokens() {
     #expect(AccessibilityRole.heading(level: 2).wireToken == "heading(level: 2)")
@@ -26,7 +26,7 @@ struct WebSurfaceWireTotalityTests {
     var cases: [[String: Any]] = []
     func append(_ name: String, revision: UInt64, expected: String = "surface") {
       frame.hostGeometryStamp = .init(session: 1, revision: .init(rawValue: revision))
-      let record = WebSurfaceFrameEncoder.encode(frame, state: &state)
+      let record = HostWireFrameEncoder.encode(frame, state: &state)
       cases.append([
         "name": name, "record": record, "expected": expected, "geometryRevision": revision,
       ])
@@ -39,7 +39,7 @@ struct WebSurfaceWireTotalityTests {
     append("late-old-layout", revision: 1)
     append("latest-layout", revision: 3)
     // Skip one delivery to exercise the actual delta-gap recovery guard.
-    _ = WebSurfaceFrameEncoder.encode(frame, state: &state)
+    _ = HostWireFrameEncoder.encode(frame, state: &state)
     append("lost-baseline", revision: 3, expected: "surfaceDropped")
     state.requestResync(.init(scope: .keyframe))
     append("recovered-keyframe", revision: 3)
@@ -48,8 +48,8 @@ struct WebSurfaceWireTotalityTests {
     append("maximum-safe-revision", revision: HostGeometryRequest.maximumRevision)
     let corpus: [String: Any] = [
       "schemaVersion": 1,
-      "producer": "SwiftTUIRuntime.WebSurfaceFrameEncoder",
-      "generator": "WebSurfaceWireTotalityTests.geometryFixtureMatchesEncoderOutput",
+      "producer": "SwiftTUIRuntime.HostWireFrameEncoder",
+      "generator": "HostWireTotalityTests.geometryFixtureMatchesEncoderOutput",
       "cases": cases,
     ]
     var bytes = try JSONSerialization.data(
@@ -80,7 +80,7 @@ struct WebSurfaceWireTotalityTests {
         identity: tap, rect: .init(origin: .init(x: 1, y: 1), size: .init(width: 2, height: 1)),
         routeID: .init(identity: tap), hitTestOrder: 2),
     ]
-    let record = try Self.decodedSurfaceFrame(WebSurfaceFrameEncoder.encode(frame))
+    let record = try Self.decodedSurfaceFrame(HostWireFrameEncoder.encode(frame))
     #expect(record["dragRegions"] as? [[Int]] == [[0, 1, 1, 1], [3, 1, 1, 1]])
   }
 
@@ -88,7 +88,7 @@ struct WebSurfaceWireTotalityTests {
   func secureSelectionIsOmitted() throws {
     var frame = Self.fullyPopulatedFrame()
     frame.semantics.accessibilityNodes[0].role = .secureField
-    let record = try Self.decodedSurfaceFrame(WebSurfaceFrameEncoder.encode(frame))
+    let record = try Self.decodedSurfaceFrame(HostWireFrameEncoder.encode(frame))
     let nodes = try #require(record["accessibilityTree"] as? [[String: Any]])
     #expect(nodes.first?["textSelection"] == nil)
   }
@@ -124,7 +124,7 @@ struct WebSurfaceWireTotalityTests {
       Set(AccessibilityPoliteness.allCases.map(\.description))
         == HostWireSchema.liveRegionTokens)
     #expect(
-      Set(WebSurfaceImageFormat.allCases.map(\.rawValue))
+      Set(HostWireImageFormat.allCases.map(\.rawValue))
         == HostWireSchema.imageFormatTokens)
     #expect(
       Set(ImageScalingMode.allCases.map(\.rawValue))
@@ -136,7 +136,7 @@ struct WebSurfaceWireTotalityTests {
     var state = HostWireCapabilities(geometryRevisions: true, sharedViewport: true)
       .negotiatedEncodingState(epochID: 1)
     let record = try Self.decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(
+      HostWireFrameEncoder.encode(
         HostWireFrameModel(
           Self.fullyPopulatedFrame().hostProjection,
           terminalStyle: Self.totalityTerminalStyle
@@ -151,7 +151,7 @@ struct WebSurfaceWireTotalityTests {
         == HostWireSchema.WebWire.fullFrameKeys
         .union(HostWireSchema.WebWire.fullFrameOptionalKeys)
     )
-    #expect(record["version"] as? Int == 2)
+    #expect(record["version"] as? Int == 4)
     #expect(record["dragRegions"] as? [[Int]] == [[0, 0, 2, 1]])
 
     let styles = try #require(record["styles"] as? [Any])
@@ -217,14 +217,14 @@ struct WebSurfaceWireTotalityTests {
       Set(try #require(scrollRegions.first).keys) == HostWireSchema.WebWire.scrollRegionKeys
     )
 
-    let focusPresentation = try #require(record["focusPresentation"] as? [String: Any])
-    #expect(Set(focusPresentation.keys) == HostWireSchema.WebWire.focusPresentationKeys)
+    let focusIndicator = try #require(record["focusIndicator"] as? [String: Any])
+    #expect(Set(focusIndicator.keys) == HostWireSchema.WebWire.focusIndicatorKeys)
     #expect(
-      focusPresentation["semantics"] as? String == HostWireSchema.focusSemanticsToken(.edit)
+      focusIndicator["semantics"] as? String == HostWireSchema.focusSemanticsToken(.edit)
     )
-    #expect(focusPresentation["prefersTextInput"] as? Bool == true)
-    #expect(focusPresentation["hasFocusedRegion"] as? Bool == true)
-    #expect(focusPresentation["focusedIdentity"] as? String == "root/field")
+    #expect(focusIndicator["prefersTextInput"] as? Bool == true)
+    #expect(focusIndicator["hasFocusedRegion"] as? Bool == true)
+    #expect(focusIndicator["focusedIdentity"] as? String == "root/field")
 
     #expect(record["preferredGridWidth"] as? Int == 9)
     #expect(record["preferredGridHeight"] as? Int == 8)
@@ -239,7 +239,7 @@ struct WebSurfaceWireTotalityTests {
   @Test("hyperlink cells emit deduplicated link targets and per-row runs")
   func hyperlinkCellsEmitLinkRunsAndTargets() throws {
     let record = try Self.decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(Self.fullyPopulatedFrame())
+      HostWireFrameEncoder.encode(Self.fullyPopulatedFrame())
     )
 
     let targets = try #require(record["linkTargets"] as? [String])
@@ -272,7 +272,7 @@ struct WebSurfaceWireTotalityTests {
       acceptsDeltaFrames: true, styleAppend: true, geometryRevisions: true, sharedViewport: true
     )
     .negotiatedEncodingState(epochID: 2)
-    _ = WebSurfaceFrameEncoder.encode(
+    _ = HostWireFrameEncoder.encode(
       HostWireFrameModel(
         Self.fullyPopulatedFrame().hostProjection,
         terminalStyle: Self.totalityTerminalStyle
@@ -282,7 +282,7 @@ struct WebSurfaceWireTotalityTests {
     )
 
     let record = try Self.decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(
+      HostWireFrameEncoder.encode(
         HostWireFrameModel(
           Self.fullyPopulatedFrame(
             sequence: 100,
@@ -297,7 +297,7 @@ struct WebSurfaceWireTotalityTests {
       )
     )
 
-    #expect(record["version"] as? Int == 3)
+    #expect(record["version"] as? Int == 4)
     #expect(record["encoding"] as? String == "delta")
     #expect(
       Set(record.keys)
@@ -311,15 +311,15 @@ struct WebSurfaceWireTotalityTests {
     }
   }
 
-  @Test("additive fields ride version-1 raster frames without a version bump")
-  func additiveFieldsDoNotBumpTheVersionLiteral() throws {
+  @Test("additive fields do not change the version of a raster frame")
+  func additiveFieldsDoNotChangeTheVersion() throws {
     let record = try Self.decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(Self.linkedRasterSurface())
+      HostWireFrameEncoder.encode(Self.linkedRasterSurface())
     )
 
-    // Deployed decoders hard-match version literals; additive fields must not
-    // move them (see the HostWireSchema wire-evolution policy).
-    #expect(record["version"] as? Int == 1)
+    // Decoders match the version exactly; additive fields must not move it
+    // (see the HostWireSchema wire-evolution policy).
+    #expect(record["version"] as? Int == 4)
     #expect(record["links"] != nil)
     #expect(record["linkTargets"] != nil)
     #expect(
@@ -331,20 +331,20 @@ struct WebSurfaceWireTotalityTests {
   @Test("default frames emit only delivery stamps among optional fields")
   func defaultFramesEmitOnlyDeliveryStampsAmongOptionalFields() throws {
     let record = try Self.decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(
+      HostWireFrameEncoder.encode(
         RasterSurface(size: CellSize(width: 2, height: 1), lines: ["ok"])
       )
     )
 
     #expect(Set(record.keys) == HostWireSchema.WebWire.fullFrameKeys.union(["epoch", "gen"]))
-    #expect(record["version"] as? Int == 1)
+    #expect(record["version"] as? Int == 4)
   }
 
   @Test("hidden is emitted only for hidden accessibility nodes")
   func hiddenEmitsOnlyWhenTrue() throws {
     let identity = Identity(components: ["root", "row"])
     let record = try Self.decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(
+      HostWireFrameEncoder.encode(
         SemanticHostFrame(
           sequence: 7,
           raster: RasterSurface(size: CellSize(width: 2, height: 1), lines: ["ok"]),
@@ -376,7 +376,7 @@ struct WebSurfaceWireTotalityTests {
 
   @Test("the canonical shared totality fixture matches the encoder output")
   func canonicalFixtureMatchesEncoderOutput() throws {
-    // `Fixtures/Transport/web-surface-totality.txt` is the cross-repo
+    // `Fixtures/Transport/host-wire-totality.txt` is the cross-repo
     // canonical fixture: swift-tui-web's decoder tests parse a byte-identical
     // copy, and the coordination root's transport_fixture_sync gate keeps the
     // copies in lockstep — so this pin is what makes an encoder change
@@ -384,7 +384,7 @@ struct WebSurfaceWireTotalityTests {
     // Regenerate with SWIFTTUI_REGENERATE_TRANSPORT_FIXTURES=1, then re-run the
     // sync flow described in swift-tui-org/docs/swift-tui/DEVELOPMENT.md.
     var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
-    let encoded = WebSurfaceFrameEncoder.encode(
+    let encoded = HostWireFrameEncoder.encode(
       HostWireFrameModel(
         Self.fullyPopulatedFrame().hostProjection,
         terminalStyle: Self.totalityTerminalStyle
@@ -392,7 +392,7 @@ struct WebSurfaceWireTotalityTests {
       fallbackBackground: TerminalAppearance.fallback.backgroundColor,
       state: &state
     )
-    let url = Self.fixtureURL("web-surface-totality.txt")
+    let url = Self.fixtureURL("host-wire-totality.txt")
 
     if ProcessInfo.processInfo.environment["SWIFTTUI_REGENERATE_TRANSPORT_FIXTURES"] == "1" {
       try encoded
@@ -407,7 +407,7 @@ struct WebSurfaceWireTotalityTests {
 
   @Test("the canonical composited-image fixture matches the encoder output")
   func compositedImageFixtureMatchesEncoderOutput() throws {
-    // `Fixtures/Transport/web-surface-composited-image.txt` byte-pins the
+    // `Fixtures/Transport/host-wire-composited-image.txt` byte-pins the
     // image pre-blend contract: an attachment carrying `compositing` metadata
     // is replaced on the wire by the deterministic blended PNG payload
     // (stable `blend:png:` content-hash ID, blended bytes, visible bounds).
@@ -415,7 +415,7 @@ struct WebSurfaceWireTotalityTests {
     // transport_fixture_sync gate keeps the copies in lockstep. Regenerate
     // with SWIFTTUI_REGENERATE_TRANSPORT_FIXTURES=1.
     var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
-    let encoded = WebSurfaceFrameEncoder.encode(
+    let encoded = HostWireFrameEncoder.encode(
       Self.compositedImageFrame(),
       state: &state
     )
@@ -429,7 +429,7 @@ struct WebSurfaceWireTotalityTests {
     #expect(images.first?["format"] as? String == "png")
     #expect(images.first?["dataBase64"] != nil)
 
-    let url = Self.fixtureURL("web-surface-composited-image.txt")
+    let url = Self.fixtureURL("host-wire-composited-image.txt")
     if ProcessInfo.processInfo.environment["SWIFTTUI_REGENERATE_TRANSPORT_FIXTURES"] == "1" {
       try encoded
         .replacingOccurrences(of: "\u{001E}", with: "\\u001E")

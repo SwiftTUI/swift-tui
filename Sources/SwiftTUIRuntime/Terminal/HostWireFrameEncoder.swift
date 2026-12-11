@@ -1,8 +1,8 @@
 import SwiftTUICore
 
-// `WebSurfaceImageFormat` and the image-attachment encoding cluster live in
-// `WebSurfaceImageEncoder.swift`. `encodeRect` and `jsonString` are widened to
-// `package` (still namespaced under `WebSurfaceFrameEncoder`) so that file can
+// `HostWireImageFormat` and the image-attachment encoding cluster live in
+// `HostWireImageEncoder.swift`. `encodeRect` and `jsonString` are widened to
+// `package` (still namespaced under `HostWireFrameEncoder`) so that file can
 // reach them.
 //
 // This encoder is a *format adapter* over the shared `HostWireFrameModel`
@@ -14,7 +14,7 @@ import SwiftTUICore
 // the converged Android host all emit it (convergence proposal
 // 2026-07-22-002).
 
-package enum WebSurfaceFrameEncoder {
+package enum HostWireFrameEncoder {
   package static func encodeClipboard(
     _ text: String
   ) -> String {
@@ -302,15 +302,9 @@ package enum WebSurfaceFrameEncoder {
       model.accessibilityAnnouncements
     )
     let scrollRegions = try encodeScrollRegions(model.scrollRegions)
-    let hasV2Fields =
-      model.sequence != nil || !accessibilityTree.isEmpty
-      || !model.paragraphs.isEmpty
-      || !accessibilityAnnouncements.isEmpty
-      || !scrollRegions.isEmpty
-    let version = hasV2Fields ? 2 : 1
 
     var json = HostWireRecord("\u{001E}surface:{")
-    json += "\"version\":\(version)"
+    json += "\"version\":\(HostWireSchema.recordVersion)"
     json += ",\"epoch\":\(epochID.rawValue)"
     json += ",\"gen\":\(generation.rawValue)"
     if geometryRevisionsEnabled {
@@ -404,7 +398,7 @@ package enum WebSurfaceFrameEncoder {
     let generation = candidate.nextGen()
 
     var json = HostWireRecord("\u{001E}surface:{")
-    json += "\"version\":3"
+    json += "\"version\":\(HostWireSchema.recordVersion)"
     json += ",\"encoding\":\"delta\""
     json += ",\"epoch\":\(candidate.epochID.rawValue)"
     json += ",\"gen\":\(generation.rawValue)"
@@ -506,7 +500,7 @@ package enum WebSurfaceFrameEncoder {
     if let presentation = model.focusPresentation,
       presentation.focusedIdentity != nil
     {
-      json += ",\"focusPresentation\":\(encodeFocusPresentation(presentation))"
+      json += ",\"focusIndicator\":\(encodeFocusPresentation(presentation))"
     }
     if let preferredLayoutSize = model.preferredLayoutSize {
       json += ",\"preferredGridWidth\":\(preferredLayoutSize.width)"
@@ -790,7 +784,7 @@ package enum WebSurfaceFrameEncoder {
                 + "\"isEnabled\":\(option.isEnabled ? "true" : "false")\(rect)}"
             }.joined(separator: ",")
             fields.append(
-              "\"selection\":{\"presentation\":\(jsonString(selection.presentation.rawValue)),"
+              "\"selection\":{\"pattern\":\(jsonString(selection.presentation.rawValue)),"
                 + "\"options\":[\(options)]}")
           }
           if let selection = node.textSelection, node.roleToken != "secureField" {
@@ -862,7 +856,7 @@ package enum WebSurfaceFrameEncoder {
       })
   }
 
-  // Widened from `private` to `package` so `WebSurfaceImageEncoder.swift` can
+  // Widened from `private` to `package` so `HostWireImageEncoder.swift` can
   // encode image attachment rects.
   package static func encodeRect(
     _ rect: CellRect
@@ -876,7 +870,7 @@ package enum WebSurfaceFrameEncoder {
     "[\(point.x),\(point.y)]"
   }
 
-  // Widened from `private` to `package` so `WebSurfaceImageEncoder.swift` can
+  // Widened from `private` to `package` so `HostWireImageEncoder.swift` can
   // JSON-escape image IDs and base64 payloads.
   package static func jsonString(
     _ text: String

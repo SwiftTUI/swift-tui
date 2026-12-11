@@ -22,7 +22,7 @@ class ProvenanceTests(unittest.TestCase):
             target.write_text('fixture source\n')
         for path in ['package.json', 'packages/web/package.json', 'packages/build/package.json']:
             (self.web / path).write_text('{"version":"0.21.0"}\n')
-        (self.web / 'packages/web/contract-profile.json').write_text(json.dumps({'profiles': ['swifttui.host-wire/1', 'swifttui.companion/1']}))
+        (self.web / 'packages/web/contract-profile.json').write_text(json.dumps({'profiles': ['swifttui.host-wire/2', 'swifttui.companion/1']}))
         for path in provenance.BUILDERS:
             target = self.framework / path
             target.parent.mkdir(parents=True, exist_ok=True)

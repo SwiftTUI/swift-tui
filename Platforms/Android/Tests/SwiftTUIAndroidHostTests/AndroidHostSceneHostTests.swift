@@ -125,7 +125,7 @@
         unsafe swift_tui_android_copy_latest_frame(handle, buffer.baseAddress, required)
       }
       #expect(copied == required)
-      return try decodedWebSurfaceRecord(bytes)
+      return try decodedHostWireRecord(bytes)
     }
 
     let first = try copyRecord()
@@ -189,7 +189,7 @@
     #expect(copied == required)
     #expect(host.consumedFrameEncodeCount == 1)
 
-    let record = try decodedWebSurfaceRecord(bytes)
+    let record = try decodedHostWireRecord(bytes)
     #expect(rowText(in: record).joined(separator: "\n").contains("Android"))
 
     swift_tui_android_stop(handle)
@@ -197,17 +197,17 @@
 
   @MainActor
   @Test
-  func android_host_declared_web_surface_emits_converged_records() async throws {
+  func android_host_declared_host_wire_emits_converged_records() async throws {
     let host = try AndroidHostSceneHost(app: AndroidHostTestApp())
     let handle = AndroidHostHandleRegistry.register(host)
     defer {
       swift_tui_android_destroy(handle)
     }
 
-    // Every Android host receives converged web-surface frames since the
+    // Every Android host receives converged host wire frames since the
     // legacy keyed-JSON wire retired (convergence proposal 2026-07-22-002
     // Stage C4). A declaration that accepts no delta records therefore still
-    // gets web-surface bytes — full ones.
+    // gets host wire bytes — full ones.
     #expect(host.declareCapabilities(json: "{\"acceptsDeltaFrames\":false}"))
 
     _ = try host.surface.present(
@@ -235,7 +235,7 @@
         with: Data(record.dropFirst("\u{001E}surface:".count).utf8)
       ) as? [String: Any]
     )
-    #expect(json["version"] as? Int == 2)
+    #expect(json["version"] as? Int == 4)
     #expect(json["sequence"] as? Int == 7)
     // The additive terminalStyle key carries the runtime-owned appearance the
     // Compose renderer consumes.
@@ -300,7 +300,7 @@
     try present(1, lines: ["ab", "cd"], damageRow: nil)
     await Task.yield()
     let keyframe = try copyRecord()
-    #expect(keyframe["version"] as? Int == 2)
+    #expect(keyframe["version"] as? Int == 4)
     #expect(keyframe["encoding"] == nil)
 
     // Two commits land between polls; the consumed record's delta must cover
@@ -310,7 +310,7 @@
     try present(3, lines: ["xb", "cy"], damageRow: 1)
     await Task.yield()
     let delta = try copyRecord()
-    #expect(delta["version"] as? Int == 3)
+    #expect(delta["version"] as? Int == 4)
     #expect(delta["encoding"] as? String == "delta")
     let deltaRows = try #require(delta["deltaRows"] as? [[Any]])
     #expect(deltaRows.compactMap { $0.first as? Int }.sorted() == [0, 1])
@@ -379,7 +379,7 @@
     await Task.yield()
 
     let bytes = try copyRecordBytes()
-    let record = try decodedWebSurfaceRecord(bytes)
+    let record = try decodedHostWireRecord(bytes)
     let damage = try #require(record["damage"] as? [String: Any])
     let textRows = try #require(damage["textRows"] as? [[Any]])
 
@@ -424,7 +424,7 @@
     }
 
     #expect(copied == required)
-    let record = try decodedWebSurfaceRecord(bytes)
+    let record = try decodedHostWireRecord(bytes)
     #expect(record["sequence"] as? Int == 0)
     #expect(rowText(in: record).joined(separator: "\n").contains("Android"))
 
@@ -496,9 +496,9 @@
     }
 
     #expect(copied == required)
-    // The converged web-surface record is the only Android wire since the
+    // The converged host wire record is the only Android wire since the
     // legacy keyed-JSON format retired (Stage C4) — no declaration needed.
-    let record = try decodedWebSurfaceRecord(bytes)
+    let record = try decodedHostWireRecord(bytes)
     #expect(record["sequence"] as? Int == 7)
     #expect(rowText(in: record) == ["OK"])
   }
@@ -786,7 +786,7 @@
     frame.raster.lines.joined(separator: "\n")
   }
 
-  private func decodedWebSurfaceRecord(
+  private func decodedHostWireRecord(
     _ bytes: [UInt8]
   ) throws -> [String: Any] {
     let record = String(decoding: bytes, as: UTF8.self)

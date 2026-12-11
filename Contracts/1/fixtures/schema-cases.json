@@ -4,7 +4,7 @@
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
-      "version": 2,
+      "version": 4,
       "width": 1,
       "height": 1,
       "styles": [
@@ -29,7 +29,7 @@
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
-      "version": 2,
+      "version": 4,
       "width": 1,
       "height": 1,
       "styles": [
@@ -57,7 +57,7 @@
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
-      "version": 2,
+      "version": 4,
       "width": 1,
       "height": 1,
       "styles": [
@@ -104,11 +104,11 @@
     "valid": false
   },
   {
-    "id": "producer-web-surface-basic",
+    "id": "producer-host-wire-basic",
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
-      "version": 1,
+      "version": 4,
       "epoch": 1,
       "gen": 1,
       "width": 2,
@@ -151,11 +151,11 @@
     "valid": true
   },
   {
-    "id": "producer-web-surface-styled",
+    "id": "producer-host-wire-styled",
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
-      "version": 1,
+      "version": 4,
       "epoch": 1,
       "gen": 1,
       "width": 4,
@@ -246,11 +246,11 @@
     "valid": true
   },
   {
-    "id": "producer-web-surface-composited-image",
+    "id": "producer-host-wire-composited-image",
     "schema": "host.schema.json",
     "definition": "full",
     "value": {
-      "version": 2,
+      "version": 4,
       "epoch": 1,
       "gen": 1,
       "sequence": 41,
@@ -308,7 +308,7 @@
     "schema": "host.schema.json",
     "definition": "delta",
     "value": {
-      "version": 3,
+      "version": 4,
       "encoding": "delta",
       "epoch": 1,
       "gen": 3,
@@ -334,6 +334,87 @@
       "images": []
     },
     "valid": true
+  },
+  {
+    "id": "retired-full-version",
+    "schema": "host.schema.json",
+    "definition": "full",
+    "value": {
+      "version": 2,
+      "width": 1,
+      "height": 1,
+      "styles": [
+        null
+      ],
+      "rows": [
+        [
+          [
+            0,
+            "A",
+            1,
+            0
+          ]
+        ]
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "retired-delta-version",
+    "schema": "host.schema.json",
+    "definition": "delta",
+    "value": {
+      "version": 3,
+      "encoding": "delta",
+      "epoch": 1,
+      "gen": 3,
+      "baselineGen": 1,
+      "width": 1,
+      "height": 1,
+      "styles": [
+        null
+      ],
+      "deltaRows": [
+        [
+          0,
+          [
+            [
+              0,
+              "B",
+              1,
+              0
+            ]
+          ]
+        ]
+      ],
+      "images": []
+    },
+    "valid": false
+  },
+  {
+    "id": "full-with-encoding",
+    "schema": "host.schema.json",
+    "definition": "full",
+    "value": {
+      "version": 4,
+      "width": 1,
+      "height": 1,
+      "styles": [
+        null
+      ],
+      "rows": [
+        [
+          [
+            0,
+            "A",
+            1,
+            0
+          ]
+        ]
+      ],
+      "encoding": "other"
+    },
+    "valid": false
   },
   {
     "id": "uint64-10",

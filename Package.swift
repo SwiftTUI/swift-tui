@@ -369,18 +369,18 @@ let package = Package(
       swiftSettings: swiftSettings()
     ),
     .target(
-      name: "SwiftTUIWASISurfaceBridge",
+      name: "SwiftTUIWASIHostWireBridge",
       dependencies: [
         "SwiftTUIRuntime"
       ],
-      path: "Platforms/WASI/Sources/WASISurfaceBridge",
+      path: "Platforms/WASI/Sources/WASIHostWireBridge",
       swiftSettings: swiftSettings()
     ),
     .target(
       name: "SwiftTUIWASI",
       dependencies: [
         "SwiftTUIRuntime",
-        "SwiftTUIWASISurfaceBridge",
+        "SwiftTUIWASIHostWireBridge",
       ],
       path: "Platforms/WASI/Sources/SwiftTUIWASI",
       swiftSettings: swiftSettings()
@@ -389,7 +389,7 @@ let package = Package(
       name: "SwiftTUIWebHost",
       dependencies: [
         "SwiftTUIRuntime",
-        "SwiftTUIWASISurfaceBridge",
+        "SwiftTUIWASIHostWireBridge",
       ],
       path: "Platforms/WebHost/Sources/SwiftTUIWebHost",
       resources: [
@@ -656,13 +656,13 @@ let package = Package(
       swiftSettings: swiftSettings()
     ),
     .testTarget(
-      name: "SwiftTUIWASISurfaceBridgeTests",
+      name: "SwiftTUIWASIHostWireBridgeTests",
       dependencies: [
         "SwiftTUI",
         "SwiftTUITestSupport",
-        "SwiftTUIWASISurfaceBridge",
+        "SwiftTUIWASIHostWireBridge",
       ],
-      path: "Platforms/WASI/Tests/WASISurfaceBridgeTests",
+      path: "Platforms/WASI/Tests/WASIHostWireBridgeTests",
       swiftSettings: swiftSettings()
     ),
     .testTarget(
@@ -691,7 +691,7 @@ let package = Package(
       dependencies: [
         "SwiftTUIAndroidHost",
         "SwiftTUIRuntime",
-        "SwiftTUIWASISurfaceBridge",
+        "SwiftTUIWASIHostWireBridge",
         "SwiftTUIWebHost",
         "SwiftTUITestSupport",
       ],

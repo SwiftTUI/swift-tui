@@ -68,7 +68,12 @@ semantic tests in addition to JSON Schema.
 
 ## Evolution and selection
 
-Full frame versions 1/2 and delta version 3 are frozen deployed shapes. Unknown
+Every `surface` record carries version 4. A full frame has no `encoding`; a
+delta has `encoding: "delta"`. No other value is defined. Versions 1 to 3 are
+retired: their field names differ, so a reader reports them and any other
+number as unsupported instead of reading part of a frame. No release carries
+version 4 yet. Until one does, optional keys can join it without another
+number; from that release on its shape is frozen. Unknown
 optional keys remain ignorable. Frozen tuples cannot acquire extra slots.
 A changed meaning requires a new profile or an explicit capability, with old
 reader replay before publication. A malformed optional action reply is local

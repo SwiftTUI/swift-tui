@@ -350,7 +350,7 @@
 
     private static func unknownTokenScenario() throws -> Scenario {
       var state = HostWireEncodingState(deltaEnabled: false, epochID: 106)
-      let production = WebSurfaceFrameEncoder.encode(
+      let production = HostWireFrameEncoder.encode(
         HostWireFrameModel(
           surface: singleCellSurface("U"),
           sequence: 1,
@@ -825,7 +825,7 @@
         damage: nil,
         state: &activeState
       )
-      let issue = WebSurfaceFrameEncoder.encodeRuntimeIssue(
+      let issue = HostWireFrameEncoder.encodeRuntimeIssue(
         RuntimeIssue(
           severity: .warning,
           code: "conformance.detached",
@@ -947,7 +947,7 @@
       state: inout HostWireEncodingState,
       terminalStyle: TerminalRenderStyle? = nil
     ) -> String {
-      WebSurfaceFrameEncoder.encode(
+      HostWireFrameEncoder.encode(
         HostWireFrameModel(
           surface: surface,
           sequence: sequence,

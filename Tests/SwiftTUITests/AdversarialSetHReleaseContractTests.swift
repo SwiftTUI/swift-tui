@@ -218,5 +218,5 @@ private func setH069PrintEncodedFrame() {
     ],
   ]
   let surface = RasterSurface(size: CellSize(width: 3, height: 2), cells: rows)
-  print(WebSurfaceFrameEncoder.encode(surface), terminator: "")
+  print(HostWireFrameEncoder.encode(surface), terminator: "")
 }

@@ -12,7 +12,7 @@
       "scenario" : "android-delivery-commits-copied-candidate"
     },
     {
-      "bodySHA256" : "d6ead7f7073ea7de136b14b30b0e8e46ebc8c994b69e0dc1b8d27217ef87b440",
+      "bodySHA256" : "a61faeb2a050abe3034d29d8538295ef005472a06312434514ea2b2104602edc",
       "file" : "conformance-baseline-loss.jsonl",
       "kind" : "record",
       "mutationClass" : "baseline-loss",
@@ -26,7 +26,7 @@
       "scenario" : "baseline-loss-refuses-stale-delta"
     },
     {
-      "bodySHA256" : "27a5c95eab79def001b1fa807890f21122efca56641f5d153ba0ddc3536e737e",
+      "bodySHA256" : "ad9ccecd33d9e843dedaa43e89941cb10da93692a2b3e2f8f45b7ade8424d365",
       "file" : "conformance-control.jsonl",
       "kind" : "record",
       "mutationClass" : "control",
@@ -40,7 +40,7 @@
       "scenario" : "control-steady-delta"
     },
     {
-      "bodySHA256" : "582b034623538fd683fbc9fb1d35350a7a0c2c38a8466c659829827d2893d57f",
+      "bodySHA256" : "d45745cd9a0451420c370bb70ee2f64ebe69fc727b772e88f5ea5e3b37ad7839",
       "file" : "conformance-epoch-reanchor.jsonl",
       "kind" : "record",
       "mutationClass" : "epoch-reanchor",
@@ -54,7 +54,7 @@
       "scenario" : "epoch-reanchor-and-style-budget-full"
     },
     {
-      "bodySHA256" : "182bd088e869c500b230d0c9f52e5862a2aa93388a360e6c2f9d7bbbc88cf4d5",
+      "bodySHA256" : "2ac429dee47cebc2806b4a33be770913cbe81e09dad7478d3673cc94dcaa8c9c",
       "file" : "conformance-image-decode-failure.jsonl",
       "kind" : "web-painter",
       "mutationClass" : "image-decode-failure",
@@ -65,7 +65,7 @@
       "scenario" : "canvas-decode-failure-retries-deterministically"
     },
     {
-      "bodySHA256" : "add8ed90be5951c2191d4bb004c784103fdd259f37da0165c6833c7749f8a64d",
+      "bodySHA256" : "60161b16a5d683aa90997cd11241a5fd6d43ff50bd6e9516d2bf6bd3e63a60a7",
       "file" : "conformance-image-forget-record.jsonl",
       "kind" : "record",
       "mutationClass" : "image-forget",
@@ -77,7 +77,7 @@
       "scenario" : "image-forget-requests-and-reapplies"
     },
     {
-      "bodySHA256" : "add8ed90be5951c2191d4bb004c784103fdd259f37da0165c6833c7749f8a64d",
+      "bodySHA256" : "60161b16a5d683aa90997cd11241a5fd6d43ff50bd6e9516d2bf6bd3e63a60a7",
       "file" : "conformance-image-forget-web-painter.jsonl",
       "kind" : "web-painter",
       "mutationClass" : "image-forget",
@@ -89,7 +89,7 @@
       "scenario" : "web-painter-image-forget-requests-and-reapplies"
     },
     {
-      "bodySHA256" : "7552a2675e277e2be4d8656f4f26fbaa0cf10e623e8646bb65d803d119fa460b",
+      "bodySHA256" : "538b2a001e666102c8097495a3d9cb2dbf143f23685d912ca2e897558ca37f42",
       "file" : "conformance-non-json-number.jsonl",
       "kind" : "record",
       "mutationClass" : "non-json-number",
@@ -103,7 +103,7 @@
       "scenario" : "non-json-style-number-refused-before-clean-keyframe"
     },
     {
-      "bodySHA256" : "e92690d9d503c40bc032a3a7fbf45b811fc5bee00a7bbadb3a22b7ba5a4a8c17",
+      "bodySHA256" : "3df02e388cd6e5ddf14b691206435ea3cc606002475391b3ecd02bc6d49e6271",
       "file" : "conformance-omitted-trailing-row.jsonl",
       "kind" : "record",
       "mutationClass" : "control",
@@ -117,7 +117,7 @@
       "scenario" : "delta-populates-and-clears-omitted-trailing-row"
     },
     {
-      "bodySHA256" : "001b288299ac902fae18831a234cf6e40c2a6728b96ed30c816fa8d278fc32a2",
+      "bodySHA256" : "7a81dbf420e6424dd14cef9a409ee3c1a0316a1c4ac26e2c1a18b2649b260a7c",
       "file" : "conformance-style-append.jsonl",
       "kind" : "record",
       "mutationClass" : "style-append",
@@ -131,7 +131,7 @@
       "scenario" : "style-append-splices-onto-the-retained-table"
     },
     {
-      "bodySHA256" : "28851ab5526ef11bfbb0e6f78369d403853022257b35d2dac8dd6ed25f41c63f",
+      "bodySHA256" : "77886ef259e73059f69adf15a2c0fb83c27daac20357f2883184ed73a065c5c7",
       "file" : "conformance-unknown-token.jsonl",
       "kind" : "record",
       "mutationClass" : "unknown-token",
@@ -144,7 +144,7 @@
       "scenario" : "unknown-token-degrades-per-record"
     },
     {
-      "bodySHA256" : "3c48916e3a87f7426a4d28f3e37b4df1eb22a1938890eadc8bd7d1c4a85829cd",
+      "bodySHA256" : "769ee72e8c98c42d92f65ec778f1c923cd471fd3ac379e113af2fe89e3351046",
       "file" : "conformance-websocket-detached-backlog.jsonl",
       "kind" : "websocket-channel",
       "mutationClass" : "websocket-detached-backlog",

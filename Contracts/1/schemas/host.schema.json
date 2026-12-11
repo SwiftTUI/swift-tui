@@ -296,7 +296,7 @@
       ],
       "additionalProperties": true
     },
-    "focusPresentation": {
+    "focusIndicator": {
       "type": "object",
       "properties": {
         "focusedIdentity": {
@@ -379,7 +379,7 @@
     "selection": {
       "type": "object",
       "properties": {
-        "presentation": {
+        "pattern": {
           "type": "string",
           "enum": [
             "menu",
@@ -418,7 +418,7 @@
         }
       },
       "required": [
-        "presentation",
+        "pattern",
         "options"
       ],
       "additionalProperties": true
@@ -772,10 +772,7 @@
       "type": "object",
       "properties": {
         "version": {
-          "enum": [
-            1,
-            2
-          ]
+          "const": 4
         },
         "width": {
           "$ref": "#/$defs/dimension"
@@ -880,8 +877,8 @@
           },
           "maxItems": 65536
         },
-        "focusPresentation": {
-          "$ref": "#/$defs/focusPresentation"
+        "focusIndicator": {
+          "$ref": "#/$defs/focusIndicator"
         },
         "preferredGridWidth": {
           "$ref": "#/$defs/dimension"
@@ -911,6 +908,11 @@
         "styles",
         "rows"
       ],
+      "not": {
+        "required": [
+          "encoding"
+        ]
+      },
       "additionalProperties": true,
       "dependentRequired": {
         "epoch": [
@@ -933,7 +935,7 @@
       "type": "object",
       "properties": {
         "version": {
-          "const": 3
+          "const": 4
         },
         "width": {
           "$ref": "#/$defs/dimension"
@@ -1038,8 +1040,8 @@
           },
           "maxItems": 65536
         },
-        "focusPresentation": {
-          "$ref": "#/$defs/focusPresentation"
+        "focusIndicator": {
+          "$ref": "#/$defs/focusIndicator"
         },
         "preferredGridWidth": {
           "$ref": "#/$defs/dimension"

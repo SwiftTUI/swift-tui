@@ -62,7 +62,7 @@ implementation/vendor targets are named below; they have no symbol count here.
 | [`SwiftTUIPlatformIO`](PUBLIC_API_BASELINE.md#swifttuiplatformio) | None (non-product support target) | 1 | 19 |
 | [`SwiftTUITestSupport`](PUBLIC_API_BASELINE.md#swifttuitestsupport) | `SwiftTUITestSupport` | 0 | 0 |
 
-Explicitly unscanned: `CEntryPointImageLocator`, `SwiftTUITerminalCrashSupport`, `SwiftTUIVendorFiglet`, `SwiftTUIVendorFigletEmbeddedFonts`, `SwiftTUIVendorGIF`, `SwiftTUIVendorJPEG`, `SwiftTUIVendorPNG`, `SwiftTUIVendorUnixSignals`, `SwiftTUIWASISurfaceBridge`.
+Explicitly unscanned: `CEntryPointImageLocator`, `SwiftTUITerminalCrashSupport`, `SwiftTUIVendorFiglet`, `SwiftTUIVendorFigletEmbeddedFonts`, `SwiftTUIVendorGIF`, `SwiftTUIVendorJPEG`, `SwiftTUIVendorPNG`, `SwiftTUIVendorUnixSignals`, `SwiftTUIWASIHostWireBridge`.
 
 ## Re-export edges
 

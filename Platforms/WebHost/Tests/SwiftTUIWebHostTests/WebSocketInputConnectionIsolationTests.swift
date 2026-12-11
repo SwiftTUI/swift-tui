@@ -1,6 +1,6 @@
 import Foundation
 @_spi(Runners) import SwiftTUI
-import SwiftTUIWASISurfaceBridge
+import SwiftTUIWASIHostWireBridge
 import Synchronization
 import Testing
 
@@ -138,7 +138,7 @@ struct WebSocketInputConnectionIsolationTests {
   /// A real channel, transport, and reader, stepped one tagged event at a time.
   private final class IsolationHarness: Sendable {
     let channel: WebHostSceneChannel
-    let transport: WebSocketSurfaceTransport
+    let transport: WebSocketHostWireTransport
     let reader: WebSocketInputReader
     private let observations: Observations
     private let connections = Mutex(Connections())
@@ -152,7 +152,7 @@ struct WebSocketInputConnectionIsolationTests {
     init() {
       let channel = WebHostSceneChannel()
       let sink = DiscardingSink()
-      let transport = WebSocketSurfaceTransport(
+      let transport = WebSocketHostWireTransport(
         surfaceSize: .init(width: 1, height: 1),
         sink: sink
       )
@@ -168,7 +168,7 @@ struct WebSocketInputConnectionIsolationTests {
           await observations.runPendingBarrier()
         }
       )
-      let controlHandler: @Sendable (WebSurfaceInputControlMessage, UInt64) async -> Void = {
+      let controlHandler: @Sendable (HostWireInputControlMessage, UInt64) async -> Void = {
         message, token in
         switch message {
         case .geometry(let request):

@@ -31,7 +31,7 @@ private struct AndroidHostSceneHostState: Sendable {
   var candidateDamage: PresentationDamage?
   var hasCandidateDamage = false
   var latestEncodingErrorDescription: String?
-  // Converged web-surface emission (convergence proposal 2026-07-22-002;
+  // Converged host wire emission (convergence proposal 2026-07-22-002;
   // the legacy keyed-JSON wire retired in Stage C4): the encoding state
   // carries the transmit-once image set and, once the declaration enabled
   // delta, the persistent style table and baseline.
@@ -159,7 +159,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
       state.wireCapabilities = capabilities
       // The declaration negotiates the record shape: delta acceptance flips
       // steady frames to delta records. Undeclared hosts keep receiving full
-      // web-surface frames.
+      // host wire frames.
       //
       // Ingress lifecycle: accepted only before scene start (see
       // `declareCapabilities(json:)`), so this re-anchor always lands before
@@ -248,7 +248,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
         // transmit-once image set, the accumulated style epoch, and the delta
         // baseline. Committed state is untouched until delivery succeeds.
         var candidate = state.webEncodingState
-        // Converged web-surface emission (the only Android wire since the
+        // Converged host wire emission (the only Android wire since the
         // Stage C4 retirement): the accumulated damage makes the record's
         // diff consumption-relative, which is what keeps delta records
         // sound under the skipping poll (Stage C3). An earlier abandoned
@@ -264,7 +264,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
           preferredLayoutSize: frame.preferredLayoutSize,
           terminalStyle: style.renderStyle
         )
-        let output = WebSurfaceFrameEncoder.encodeReportingFailure(
+        let output = HostWireFrameEncoder.encodeReportingFailure(
           model,
           fallbackBackground: style.renderStyle.appearance.backgroundColor,
           state: &candidate
@@ -497,7 +497,7 @@ public final class AndroidHostSceneHost {
   @MainActor private var acceptsInput = true
   /// The Kotlin host's declared wire capabilities from ``declareCapabilities``.
   /// An absent declaration keeps the defaults and today's bytes.
-  /// Every Android host receives converged web-surface frames.
+  /// Every Android host receives converged host wire frames.
   /// The declaration's one bit selects full or delta records.
   @MainActor package private(set) var wireCapabilities = HostWireCapabilities()
 

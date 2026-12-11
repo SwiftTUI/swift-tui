@@ -389,7 +389,7 @@ termination. It also holds the pump state of Android's direct wake.
 
 `SwiftTUIRuntime/Terminal/HostWireBudget.swift` owns shared producer grid and
 record admission, bounded component collection, and the encoded-byte builder.
-`WebSurfaceFrameEncoder` applies it transactionally; the WASI, WebHost, and
+`HostWireFrameEncoder` applies it transactionally; the WASI, WebHost, and
 Android ingresses apply grid/record limits before wire-driven allocation.
 The shipped limits and refusal behavior are in [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md#allocation-budgets).
 
@@ -685,8 +685,8 @@ Image and text packages are likely to use these names. The prefix removes the
 conflict and shows which copy the code imports. For example,
 `import SwiftTUIVendorPNG` imports our vendored copy, not upstream swift-png.
 
-The same reasoning covers first-party `SwiftTUIWASISurfaceBridge` (sources at
-`Platforms/WASI/Sources/WASISurfaceBridge/`), which is reachable from the
+The same reasoning covers first-party `SwiftTUIWASIHostWireBridge` (sources at
+`Platforms/WASI/Sources/WASIHostWireBridge/`), which is reachable from the
 `SwiftTUIWASI` and `SwiftTUIWebHost` products.
 
 Only the `import` line carries the vendored name. `GIF`, `JPEG`, and `PNG` each

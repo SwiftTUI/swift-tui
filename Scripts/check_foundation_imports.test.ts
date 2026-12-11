@@ -10,7 +10,7 @@ const auditedLayers = [
   "SwiftTUIPrimitives", "SwiftTUIGraph", "SwiftTUICore", "SwiftTUIViews",
   "SwiftTUIRuntime", "SwiftTUIAnimatedImage",
 ];
-const auditedWASITargets = ["SwiftTUIWASISurfaceBridge", "SwiftTUIWASI"];
+const auditedWASITargets = ["SwiftTUIWASIHostWireBridge", "SwiftTUIWASI"];
 
 test("the source policy and pre-commit hook cover each Foundation-free library", () => {
   const root = mkdtempSync(join(tmpdir(), "foundation-policy-"));

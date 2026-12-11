@@ -30,7 +30,7 @@ Stable failure prefixes are `wasi.profile.missingExport`,
 Unsupported browser/mode combinations must be reported before first frame.
 
 The runner receives UTF-8 environment values, including `SWIFTTUI_SCENE`,
-`SWIFTTUI_TRANSPORT=surface`, `SWIFTTUI_SURFACE_DELTA`, `SWIFTTUI_SURFACE_STYLE_APPEND`,
+`SWIFTTUI_TRANSPORT=surface`, `SWIFTTUI_HOST_WIRE_DELTA`, `SWIFTTUI_HOST_WIRE_STYLE_APPEND`,
 `SWIFTTUI_GEOMETRY_REVISIONS` and grid dimensions.
 Capabilities are selected at startup, independently of the package version.
 Surface output follows `wire.md`; WASI commits the encoding baseline when it

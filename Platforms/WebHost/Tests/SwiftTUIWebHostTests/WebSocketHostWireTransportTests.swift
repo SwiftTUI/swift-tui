@@ -5,10 +5,10 @@ import Testing
 
 @testable import SwiftTUIWebHost
 
-struct WebSocketSurfaceTransportTests {
+struct WebSocketHostWireTransportTests {
   @Test("a new socket resets touch panning before capability negotiation")
   func reconnectResetsPointerParadigm() {
-    let host = WebSocketSurfaceTransport(
+    let host = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1), sink: RecordingByteSink())
     host.beginGeometrySession(1)
     host.declareCapabilities(.init(), connectionToken: 1)
@@ -25,7 +25,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("geometry acknowledgements and captured revisions survive deltas and reconnects")
   func geometryNegotiationCaptureAndReconnect() async throws {
     let sink = RecordingByteSink()
-    let host = WebSocketSurfaceTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
+    let host = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
     let first = try #require(
       HostGeometryRequest(
         revision: 1,
@@ -68,7 +68,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("a reconnected page never receives the previous page's accessibility acknowledgement")
   func reconnectDropsThePreviousSessionsAccessibilityAcknowledgement() async throws {
     let sink = RecordingByteSink()
-    let host = WebSocketSurfaceTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
+    let host = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
     func frame(sequence: UInt64, session: UInt64, requestID: UInt64) -> SemanticHostFrame {
       var frame = Self.steadyFrame(sequence: sequence)
       frame.hostGeometryStamp = .init(session: session, revision: 0)
@@ -108,7 +108,7 @@ struct WebSocketSurfaceTransportTests {
       disconnected.fire()
     }
     let token = try #require(connectionToken)
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1), sink: channel)
     let caps = HostWireCapabilities(acceptsDeltaFrames: true)
     await channel.applyCapabilities(
@@ -163,7 +163,7 @@ struct WebSocketSurfaceTransportTests {
     #expect(record.contains("dataBase64"))
     var actual = frame
     var expected = try decodedSurfaceFrame(
-      WebSurfaceFrameEncoder.encode(Self.imageFrame(sequence: 200)))
+      HostWireFrameEncoder.encode(Self.imageFrame(sequence: 200)))
     for key in ["epoch", "gen"] {
       actual.removeValue(forKey: key)
       expected.removeValue(forKey: key)
@@ -187,7 +187,7 @@ struct WebSocketSurfaceTransportTests {
     let client = AsyncStream<WebHostSocketMessage>.makeStream()
     let (output, connectionToken) = await channel.attachSocket(client: client.stream) {}
     let token = try #require(connectionToken)
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1), sink: channel)
     await channel.applyCapabilities(
       token: token,
@@ -221,7 +221,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("oversized reliable records fail explicitly without entering the byte queue")
   func oversizedRecordFailsAdmission() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
+    let transport = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
     #expect(
       try !transport.writeClipboard(
         String(repeating: "x", count: WebHostOutboundBudget.byteLimit)))
@@ -234,7 +234,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("a successful control send cannot hide the need to reset a failed delta baseline")
   func controlSuccessAfterFailedFrameStillRekeys() async throws {
     let sink = FailOnceByteSink()
-    let transport = WebSocketSurfaceTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
+    let transport = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
     transport.declareCapabilities(HostWireCapabilities(acceptsDeltaFrames: true))
     try transport.present(Self.imageFrame(sequence: 1))
     await #expect(throws: WebHostByteSinkError.self) { try await transport.drain() }
@@ -264,7 +264,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("a capability declaration preserves controls that have not reached the socket")
   func capabilityDeclarationPreservesUnsentControls() async throws {
     let sink = PausingByteSink()
-    let transport = WebSocketSurfaceTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
+    let transport = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
     try transport.present(Self.steadyFrame(sequence: 1))
     await sink.started.wait()
     #expect(try transport.writeClipboard("queued before capabilities"))
@@ -276,10 +276,10 @@ struct WebSocketSurfaceTransportTests {
     #expect(records.last?.contains("queued before capabilities") == true)
   }
 
-  @Test("semantic host-frame present emits a v2 web-surface frame with accessibilityTree")
-  func semanticHostFramePresentEmitsV2FrameWithAccessibilityTree() async throws {
+  @Test("semantic host-frame present emits a full host wire frame with accessibilityTree")
+  func semanticHostFramePresentEmitsFullFrameWithAccessibilityTree() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -308,7 +308,7 @@ struct WebSocketSurfaceTransportTests {
     try await transport.drain()
     let record = try #require(await sink.strings().first)
     let frame = try decodedSurfaceFrame(record)
-    #expect(frame["version"] as? Int == 2)
+    #expect(frame["version"] as? Int == 4)
     #expect(frame["sequence"] as? Int == 21)
     let tree = try #require(frame["accessibilityTree"] as? [[String: Any]])
     #expect(tree.first?["id"] as? String == "root/button")
@@ -319,7 +319,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("widget properties cross WebSocket frames and are removed on the next frame")
   func widgetPropertiesRoundTrip() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
+    let transport = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
     var node = AccessibilityNode(
       identity: Identity(components: ["field"]),
       rect: .init(origin: .zero, size: .init(width: 2, height: 1)), role: .textField)
@@ -358,7 +358,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("a capability declaration re-anchors image transmission for the new client")
   func capabilityDeclarationReanchorsImageTransmission() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -386,10 +386,10 @@ struct WebSocketSurfaceTransportTests {
     #expect(records[2].contains("dataBase64"))
   }
 
-  @Test("declared v3+delta clients receive delta records after the keyframe")
+  @Test("clients that declare delta receive delta records after the keyframe")
   func negotiatedDeltaEmitsDeltaRecordsAfterKeyframe() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -403,13 +403,13 @@ struct WebSocketSurfaceTransportTests {
     let records = await sink.strings()
     #expect(records.count == 2)
     // The first frame after the declaration is the keyframe; the steady
-    // frame with narrow damage ships as a v3 delta record — the first
+    // frame with narrow damage ships as a delta record — the first
     // emission behavior negotiation unlocks.
     let keyframe = try decodedSurfaceFrame(records[0])
-    #expect(keyframe["version"] as? Int == 2)
+    #expect(keyframe["version"] as? Int == 4)
     #expect(keyframe["encoding"] == nil)
     let delta = try decodedSurfaceFrame(records[1])
-    #expect(delta["version"] as? Int == 3)
+    #expect(delta["version"] as? Int == 4)
     #expect(delta["encoding"] as? String == "delta")
     #expect(delta["deltaRows"] != nil)
   }
@@ -417,7 +417,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("undeclared clients keep receiving full frames")
   func undeclaredClientsKeepFullFrames() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -429,7 +429,7 @@ struct WebSocketSurfaceTransportTests {
     #expect(records.count == 2)
     for record in records {
       let frame = try decodedSurfaceFrame(record)
-      #expect(frame["version"] as? Int == 2)
+      #expect(frame["version"] as? Int == 4)
       #expect(frame["encoding"] == nil)
     }
   }
@@ -437,7 +437,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("a redeclaration re-keyframes a delta stream")
   func redeclarationRekeyframesDeltaStream() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -455,7 +455,7 @@ struct WebSocketSurfaceTransportTests {
     let records = await sink.strings()
     #expect(records.count == 3)
     let rekeyframe = try decodedSurfaceFrame(records[2])
-    #expect(rekeyframe["version"] as? Int == 2)
+    #expect(rekeyframe["version"] as? Int == 4)
     #expect(rekeyframe["encoding"] == nil)
   }
 
@@ -508,7 +508,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("semantic host-frame present emits damage and partial repaint metrics")
   func semanticHostFramePresentEmitsDamageAndPartialMetrics() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 2),
       sink: sink
     )
@@ -532,7 +532,7 @@ struct WebSocketSurfaceTransportTests {
     try await transport.drain()
     let record = try #require(await sink.strings().first)
     let frame = try decodedSurfaceFrame(record)
-    #expect(frame["version"] as? Int == 2)
+    #expect(frame["version"] as? Int == 4)
     #expect(frame["sequence"] as? Int == 22)
     let decodedDamage = try #require(frame["damage"] as? [String: Any])
     let textRows = try #require(decodedDamage["textRows"] as? [[Any]])
@@ -550,7 +550,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("sink backpressure preserves present record order")
   func sinkBackpressurePreservesPresentRecordOrder() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -567,7 +567,7 @@ struct WebSocketSurfaceTransportTests {
 
   @Test("sink backpressure has a bounded failure path")
   func sinkBackpressureTimesOut() async throws {
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: StalledByteSink(),
       sendTimeoutNanoseconds: 10_000_000
@@ -582,7 +582,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("a send failure is connection-scoped: the next present flows and clears the error")
   func sendFailureRecoversOnNextPresent() async throws {
     let sink = FailOnceByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -606,7 +606,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("the pump keeps attempting sends after failures instead of latching")
   func pumpKeepsAttemptingAfterFailures() async throws {
     let sink = AlwaysFailingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -629,7 +629,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("transport sends typed clipboard records")
   func transportSendsTypedClipboardRecords() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )
@@ -643,7 +643,7 @@ struct WebSocketSurfaceTransportTests {
   @Test("transport sends typed runtime issue records")
   func transportSendsTypedRuntimeIssueRecords() async throws {
     let sink = RecordingByteSink()
-    let transport = WebSocketSurfaceTransport(
+    let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
       sink: sink
     )

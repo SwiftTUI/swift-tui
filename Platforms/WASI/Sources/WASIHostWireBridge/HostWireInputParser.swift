@@ -1,19 +1,19 @@
 @_spi(Runners) package import SwiftTUIRuntime
 
-// The web-surface input parser.
+// The host wire input parser.
 //
-// `WebSurfaceInputParser` is the incremental byte parser for the WASI web
-// surface's input protocol: it separates the raw terminal-input byte stream
+// `HostWireInputParser` is the incremental byte parser for the host
+// wire's input protocol: it separates the raw terminal-input byte stream
 // from newline-terminated control commands introduced by a `0x1E` byte
 // (`resize`, `style`, `key`, `mouse`, `paste`). The parser is stateful — it
 // buffers a partial command across `feed` calls and tracks the most recent
 // reported cell-pixel size so pointer locations can be resolved to sub-cell
 // precision.
 //
-// Split out of `WebSurfaceInput.swift` so that file stays focused on the
-// `WebSurfaceInputReader` async stream and its event coalescing.
+// Split out of `HostWireInput.swift` so that file stays focused on the
+// `HostWireInputReader` async stream and its event coalescing.
 
-package struct WebSurfaceInputParser {
+package struct HostWireInputParser {
   private static let introducer: UInt8 = 0x1E
 
   private var bufferedCommand: [UInt8]?
@@ -45,11 +45,11 @@ package struct WebSurfaceInputParser {
 
   /// A read chunk is never a completion boundary. Readers call this after a
   /// quiet period, at EOF, or before a protocol control barrier.
-  package mutating func flushTerminalInput() -> [WebSurfaceInputRecord] {
-    terminalInputParser.flush().map(WebSurfaceInputRecord.input)
+  package mutating func flushTerminalInput() -> [HostWireInputRecord] {
+    terminalInputParser.flush().map(HostWireInputRecord.input)
   }
 
-  package mutating func flushIdleInput() -> [WebSurfaceInputRecord] {
+  package mutating func flushIdleInput() -> [HostWireInputRecord] {
     guard let lastInputAt,
       lastInputAt.duration(to: .now)
         >= .milliseconds(InputReaderTiming.escapeDisambiguationDelayMilliseconds)
@@ -72,7 +72,7 @@ package struct WebSurfaceInputParser {
   /// Production readers use `feedRecords` to retain controls as queue barriers.
   package mutating func feed(
     _ bytes: [UInt8]
-  ) -> (events: [InputEvent], controlMessages: [WebSurfaceInputControlMessage]) {
+  ) -> (events: [InputEvent], controlMessages: [HostWireInputControlMessage]) {
     let records = feedRecords(bytes)
     return (
       records.compactMap { if case .input(let event) = $0 { event } else { nil } },
@@ -80,11 +80,11 @@ package struct WebSurfaceInputParser {
     )
   }
 
-  package mutating func feedRecords(_ bytes: [UInt8]) -> [WebSurfaceInputRecord] {
+  package mutating func feedRecords(_ bytes: [UInt8]) -> [HostWireInputRecord] {
     if !bytes.isEmpty { lastInputAt = .now }
     var payload: [UInt8] = []
     payload.reserveCapacity(min(bytes.count, 4096))
-    var records: [WebSurfaceInputRecord] = []
+    var records: [HostWireInputRecord] = []
     for byte in bytes {
       if discardingCommand {
         if byte == 0x0A { discardingCommand = false }
@@ -98,8 +98,8 @@ package struct WebSurfaceInputParser {
         } else if byte == 0x0A {
           if let text = String(validating: bufferedCommand ?? [], as: UTF8.self) {
             let parsed = parseCommand(text)
-            records.append(contentsOf: parsed.controlMessages.map(WebSurfaceInputRecord.control))
-            records.append(contentsOf: parsed.events.map(WebSurfaceInputRecord.input))
+            records.append(contentsOf: parsed.controlMessages.map(HostWireInputRecord.control))
+            records.append(contentsOf: parsed.events.map(HostWireInputRecord.input))
           }
           bufferedCommand = nil
         } else if (bufferedCommand?.count ?? 0) >= HostWireBudget.recordBytes - 1 {
@@ -113,25 +113,25 @@ package struct WebSurfaceInputParser {
       if byte == Self.introducer {
         if !payload.isEmpty {
           records.append(
-            contentsOf: terminalInputParser.feed(payload).map(WebSurfaceInputRecord.input))
+            contentsOf: terminalInputParser.feed(payload).map(HostWireInputRecord.input))
           payload.removeAll(keepingCapacity: true)
         }
         // An escape before a control belongs before it, including at chunk boundaries.
-        records.append(contentsOf: terminalInputParser.flush().map(WebSurfaceInputRecord.input))
+        records.append(contentsOf: terminalInputParser.flush().map(HostWireInputRecord.input))
         bufferedCommand = []
       } else {
         payload.append(byte)
       }
     }
     if !payload.isEmpty {
-      records.append(contentsOf: terminalInputParser.feed(payload).map(WebSurfaceInputRecord.input))
+      records.append(contentsOf: terminalInputParser.feed(payload).map(HostWireInputRecord.input))
     }
     return records
   }
 
   private mutating func parseCommand(
     _ text: String
-  ) -> (events: [InputEvent], controlMessages: [WebSurfaceInputControlMessage]) {
+  ) -> (events: [InputEvent], controlMessages: [HostWireInputControlMessage]) {
     if let geometry = parseGeometryCommand(text) {
       return ([], [.geometry(geometry)])
     }
@@ -181,7 +181,7 @@ package struct WebSurfaceInputParser {
 
   private mutating func parseResizeCommand(
     _ text: String
-  ) -> WebSurfaceInputControlMessage? {
+  ) -> HostWireInputControlMessage? {
     let components = splitCommand(text)
     guard components.count == 3 || components.count == 5,
       components[0] == "resize",
@@ -213,7 +213,7 @@ package struct WebSurfaceInputParser {
 
   private func parseStyleCommand(
     _ text: String
-  ) -> WebSurfaceInputControlMessage? {
+  ) -> HostWireInputControlMessage? {
     let prefix = "style:"
     guard text.hasPrefix(prefix) else {
       return nil
@@ -228,7 +228,7 @@ package struct WebSurfaceInputParser {
 
   private mutating func parseCapsCommand(
     _ text: String
-  ) -> WebSurfaceInputControlMessage? {
+  ) -> HostWireInputControlMessage? {
     let prefix = "caps:"
     guard text.hasPrefix(prefix) else {
       return nil
@@ -261,7 +261,7 @@ package struct WebSurfaceInputParser {
   /// entirely (no message, no state change). `panning` is the only key today.
   private func parsePointerCommand(
     _ text: String
-  ) -> WebSurfaceInputControlMessage? {
+  ) -> HostWireInputControlMessage? {
     let components = splitCommand(text)
     guard components.count >= 2, components[0] == "pointer" else {
       return nil
@@ -279,7 +279,7 @@ package struct WebSurfaceInputParser {
 
   private func parseResyncCommand(
     _ text: String
-  ) -> WebSurfaceInputControlMessage? {
+  ) -> HostWireInputControlMessage? {
     let prefix = "resync:"
     guard text.hasPrefix(prefix),
       let request = HostWireResyncRequest.fromRequestJSON(

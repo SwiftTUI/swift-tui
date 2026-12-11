@@ -8,7 +8,7 @@ import Testing
 /// ``HostWireSchema`` mapping — a wire key, a decomposition, or a
 /// deliberate not-serialized rationale. Adding a stored property to any of
 /// these types without deciding its wire treatment fails here; the encoder
-/// totality suites (`WebSurfaceWireTotalityTests`,
+/// totality suites (`HostWireTotalityTests`,
 /// `AndroidHostWireTotalityTests`) then hold the mapping to reality.
 @Suite
 struct HostWireSchemaContractTests {
@@ -89,7 +89,6 @@ struct HostWireSchemaContractTests {
     // tests pin these record keys to bytes. A new key must name its source here,
     // and that source must have a property-complete Mirror fixture above.
     let sources: [String: (type: String, property: String)] = [
-      "version": ("HostWireEncodingState", "deltaEnabled"),
       "encoding": ("HostWireEncodingState", "deltaEnabled"),
       "epoch": ("HostWireEncodingState", "epochID"),
       "gen": ("HostWireEncodingState", "recordsEncoded"),
@@ -116,14 +115,15 @@ struct HostWireSchemaContractTests {
       "scrollRegions": ("HostWireFrameModel", "scrollRegions"),
       "dragRegions": ("HostWireFrameModel", "dragRegions"),
       "paragraphs": ("HostWireFrameModel", "paragraphs"),
-      "focusPresentation": ("HostWireFrameModel", "focusPresentation"),
+      "focusIndicator": ("HostWireFrameModel", "focusPresentation"),
       "terminalStyle": ("HostWireFrameModel", "terminalStyle"),
     ]
     let emittedKeys = HostWireSchema.WebWire.fullFrameKeys
       .union(HostWireSchema.WebWire.fullFrameOptionalKeys)
       .union(HostWireSchema.WebWire.deltaFrameKeys)
       .union(HostWireSchema.WebWire.deltaFrameOptionalKeys)
-    #expect(Set(sources.keys) == emittedKeys)
+    // `version` is a constant of the wire; no field decides it.
+    #expect(Set(sources.keys).union(["version"]) == emittedKeys)
     for (key, source) in sources {
       #expect(
         HostWireSchema.sourceFieldMappings[source.type]?.contains {

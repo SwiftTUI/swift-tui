@@ -98,8 +98,8 @@ def main():
         data = generated[name].encode() if name in generated else path.read_bytes()
         entries[name] = {'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)}
     digest = hashlib.sha256(json.dumps(entries, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    manifest = {'formatVersion': 1, 'kitRevision': '1', 'profile': 'swifttui.host-wire/1',
-                'minimumReader': 'full-v1-v2', 'schemaDialect': 'https://json-schema.org/draft/2020-12/schema',
+    manifest = {'formatVersion': 1, 'kitRevision': '1', 'profile': 'swifttui.host-wire/2',
+                'minimumReader': 'v4', 'schemaDialect': 'https://json-schema.org/draft/2020-12/schema',
                 'contentSHA256': digest, 'files': entries,
                 'runner': 'conformance/run.py', 'bindingGenerator': 'generate.py',
                 'capabilities': {'delta': 'acceptsDeltaFrames', 'styleAppend': 'styleAppend',

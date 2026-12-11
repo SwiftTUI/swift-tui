@@ -1,11 +1,11 @@
 @_spi(Runners) import SwiftTUIRuntime
 import Testing
 
-@testable import SwiftTUIWASISurfaceBridge
+@testable import SwiftTUIWASIHostWireBridge
 
-@Suite struct WebSurfaceInputBudgetTests {
+@Suite struct HostWireInputBudgetTests {
   @Test func paragraphGeometryExtensionAcceptsOldRecordsAndClearsSpacing() throws {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     for (command, spacing) in [
       ("geometry:1:80:24:9:21", 0),
       ("geometry:2:80:24:9:21:2", 2), ("geometry:3:80:24:9:21:0", 0),
@@ -24,7 +24,7 @@ import Testing
   }
 
   @Test func cancellationPreservesItsPositionAndGeometryStamp() throws {
-    var parser = WebSurfaceInputParser(session: 31)
+    var parser = HostWireInputParser(session: 31)
     let result = parser.feed(
       Array(
         ("\u{1E}mouseGeometry:8:dragged:2.5:3:primary:0:0:0\n"
@@ -40,7 +40,7 @@ import Testing
   }
 
   @Test func geometryRecordsPreserveOrderRevisionAndValidatedMetrics() throws {
-    var parser = WebSurfaceInputParser(session: 31)
+    var parser = HostWireInputParser(session: 31)
     _ = parser.feedRecords(Array("\u{1E}caps:{\"geometryRevisions\":true}\n".utf8))
     let records = parser.feedRecords(
       Array(
@@ -65,7 +65,7 @@ import Testing
   }
 
   @Test func malformedGeometryAndNonfinitePointerRecordsAreRefused() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     for command in [
       "geometry:0:80:24:9:21", "geometry:9007199254740992:80:24:9:21",
       "geometry:1:1025:24:9:21", "geometry:1:80:24:8193:21",
@@ -79,7 +79,7 @@ import Testing
   }
 
   @Test func unterminatedInputIsDiscardedThroughNewlineAndRecovers() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     _ = parser.feed([0x1E])
     let chunk = [UInt8](repeating: 120, count: 8192)
     for _ in 0..<1024 {
@@ -94,7 +94,7 @@ import Testing
   }
 
   @Test func oversizedResizeNeverReachesRasterAllocation() {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     for command in ["resize:1025:1", "resize:257:256", "resize:9223372036854775807:2"] {
       #expect(parser.feed(Array("\u{1E}\(command)\n".utf8)).controlMessages.isEmpty)
     }
@@ -102,10 +102,10 @@ import Testing
   }
 }
 
-extension WebSurfaceInputBudgetTests {
+extension HostWireInputBudgetTests {
   @Test func sharedViewportPointersPreserveBothRevisionsIncludingCanvasZero() {
     for revision in [0, 9] {
-      var parser = WebSurfaceInputParser(session: 7)
+      var parser = HostWireInputParser(session: 7)
       let parsed = parser.feed(
         Array("\u{001E}mouseViewport:\(revision):4:down:1.5:2:primary:0:0:0\n".utf8))
       guard case .mouse(let event) = parsed.events.first else {
@@ -118,7 +118,7 @@ extension WebSurfaceInputBudgetTests {
             session: 7, revision: .init(rawValue: UInt64(revision)), viewportRevision: 4))
     }
     for revision in ["0", "-1", "1.5", "9007199254740992"] {
-      var parser = WebSurfaceInputParser(session: 7)
+      var parser = HostWireInputParser(session: 7)
       #expect(
         parser.feed(Array("\u{001E}mouseViewport:0:\(revision):down:1:2:primary:0:0:0\n".utf8))
           .events.isEmpty)
@@ -128,9 +128,9 @@ extension WebSurfaceInputBudgetTests {
 
 // MARK: - Pointer number grammar and bounds (STUI-823, STUI-863, STUI-1229)
 
-extension WebSurfaceInputBudgetTests {
+extension HostWireInputBudgetTests {
   private func pointerEvent(_ command: String) -> MouseEvent? {
-    var parser = WebSurfaceInputParser()
+    var parser = HostWireInputParser()
     guard case .mouse(let event)? = parser.feed(Array("\u{1E}\(command)\n".utf8)).events.first
     else { return nil }
     return event
@@ -188,7 +188,7 @@ extension WebSurfaceInputBudgetTests {
   @Test func coordinatesBeyondIntRangeAreRefusedWithoutTrapping() async {
     await #expect(processExitsWith: .success) {
       for spelling in ["1e300", "-1e300", "1.7976931348623157e308", "9223372036854775808"] {
-        var parser = WebSurfaceInputParser()
+        var parser = HostWireInputParser()
         let x = parser.feed(Array("\u{1E}mouse:down:\(spelling):0:primary:0:0:0\n".utf8))
         let y = parser.feed(Array("\u{1E}mouse:up:0:\(spelling):primary:0:0:0\n".utf8))
         #expect(x.events.isEmpty && y.events.isEmpty, "\(spelling)")

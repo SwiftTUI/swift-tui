@@ -1,5 +1,5 @@
 @_spi(Runners) import SwiftTUIRuntime
-import SwiftTUIWASISurfaceBridge
+import SwiftTUIWASIHostWireBridge
 
 #if canImport(Darwin)
   import Darwin
@@ -40,17 +40,17 @@ package func resolveWASITransportMode(
   }
 }
 
-package func wasiSurfaceDeltaEnabled(
+package func wasiHostWireDeltaEnabled(
   environmentValue: (String) -> String?
 ) -> Bool {
-  FeatureFlags.booleanValue(environmentValue(SwiftTUIEnvironmentVariable.surfaceDelta.rawValue))
+  FeatureFlags.booleanValue(environmentValue(SwiftTUIEnvironmentVariable.hostWireDelta.rawValue))
     ?? false
 }
 
 /// Resolves the WASI browser host's ``HostWireCapabilities`` from the
 /// environment — the WASI capability ingress, named so the manifest has a
-/// declaration site to point at. `SWIFTTUI_SURFACE_DELTA` is the pre-existing
-/// delta opt-in and is the whole declaration; an absent key keeps the
+/// declaration site to point at. `SWIFTTUI_HOST_WIRE_DELTA` is the delta
+/// opt-in and is the whole declaration; an absent key keeps the
 /// default, which is today's bytes. See `HostWireSchema.capabilityMappings`.
 ///
 /// The retired `SWIFTTUI_SURFACE_MAX_VERSION` key used to override a declared
@@ -60,9 +60,9 @@ package func wasiHostWireCapabilities(
   environmentValue: (String) -> String?
 ) -> HostWireCapabilities {
   HostWireCapabilities(
-    acceptsDeltaFrames: wasiSurfaceDeltaEnabled(environmentValue: environmentValue),
+    acceptsDeltaFrames: wasiHostWireDeltaEnabled(environmentValue: environmentValue),
     styleAppend: FeatureFlags.booleanValue(
-      environmentValue(SwiftTUIEnvironmentVariable.surfaceStyleAppend.rawValue)) ?? false,
+      environmentValue(SwiftTUIEnvironmentVariable.hostWireStyleAppend.rawValue)) ?? false,
     geometryRevisions: FeatureFlags.booleanValue(
       environmentValue(SwiftTUIEnvironmentVariable.geometryRevisions.rawValue)) ?? false
   )
@@ -181,16 +181,16 @@ public enum WASIRunner {
     private static func wasiSceneResources() -> SceneSessionResources {
       switch wasiTransportMode() {
       case .surface:
-        return webSurfaceSceneResources()
+        return hostWireSceneResources()
       case .ansi:
         return ansiSceneResources()
       }
     }
 
     @MainActor
-    private static func webSurfaceSceneResources() -> SceneSessionResources {
+    private static func hostWireSceneResources() -> SceneSessionResources {
       let signalReader = InProcessSignalReader()
-      let host = WebSurfaceTransport(
+      let host = HostWireTransport(
         surfaceSize: wasiSurfaceSize(),
         renderStyle: wasiRenderStyle()
           ?? .init(appearance: .fallback),
@@ -198,7 +198,7 @@ public enum WASIRunner {
           environmentValue(named: name)
         }
       )
-      let inputReader = WebSurfaceInputReader(wireCapabilities: host.wireCapabilities) { message in
+      let inputReader = HostWireInputReader(wireCapabilities: host.wireCapabilities) { message in
         switch message {
         case .geometry(let request):
           if host.updateGeometry(request) { signalReader.send(.windowChange) }
@@ -238,7 +238,7 @@ public enum WASIRunner {
         presentationSurface: host,
         terminalInputReader: inputReader,
         signalReader: signalReader,
-        sceneSurface: .webSurface,
+        sceneSurface: .hostWire,
         frameSink: wasiFrameDiagnosticsEnabled { name in
           environmentValue(named: name)
         }
@@ -281,7 +281,7 @@ public enum WASIRunner {
         sceneSurface: .ghosttyWeb
       )
       resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        try? host.write(WebSurfaceFrameEncoder.encodeRuntimeIssue(issue))
+        try? host.write(HostWireFrameEncoder.encodeRuntimeIssue(issue))
       }
       return resources
     }

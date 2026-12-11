@@ -1,7 +1,7 @@
 @_spi(Runners) package import SwiftTUIRuntime
 import Synchronization
 
-package final class WebSurfaceTransport: HostGeometryPresentationSurface,
+package final class HostWireTransport: HostGeometryPresentationSurface,
   RasterPresentationSurface, ClipboardWritingPresentationSurface,
   SemanticHostFramePresentationSurface,
   Sendable
@@ -13,7 +13,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
     var renderStyle: TerminalRenderStyle
     var graphicsCapabilities: TerminalGraphicsCapabilities
     var pointerInputCapabilities: PointerInputCapabilities
-    var encodingState: WebSurfaceFrameEncodingState
+    var encodingState: HostWireEncodingState
     /// The page's last `pointer:panning=` declaration. Held separately from
     /// `pointerInputCapabilities` because the two are refreshed by different
     /// events — a resize recomputes precision from fresh cell metrics and must
@@ -49,7 +49,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
 
   package init(
     surfaceSize: CellSize,
-    outputFileDescriptor: Int32 = webSurfaceStandardOutputFileDescriptor,
+    outputFileDescriptor: Int32 = hostWireStandardOutputFileDescriptor,
     renderStyle: TerminalRenderStyle,
     wireCapabilities: HostWireCapabilities = HostWireCapabilities()
   ) {
@@ -196,7 +196,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
   @discardableResult
   @MainActor
   package func writeClipboard(_ text: String) throws -> Bool {
-    let output = WebSurfaceFrameEncoder.encodeClipboard(text)
+    let output = HostWireFrameEncoder.encodeClipboard(text)
     guard output != HostWireBudget.rejectionRecord else { return false }
     let bytes = Array(output.utf8)
     try writeBytes(bytes)
@@ -204,11 +204,11 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
   }
 
   package func notifyRuntimeIssue(_ issue: RuntimeIssue) throws {
-    try writeBytes(Array(WebSurfaceFrameEncoder.encodeRuntimeIssue(issue).utf8))
+    try writeBytes(Array(HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8))
   }
 
   package func notifyFrameDiagnostic(_ record: FrameDiagnosticRecord) throws {
-    try writeBytes(Array(WebSurfaceFrameEncoder.encodeFrameDiagnostic(record).utf8))
+    try writeBytes(Array(HostWireFrameEncoder.encodeFrameDiagnostic(record).utf8))
   }
 
   @discardableResult
@@ -217,7 +217,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
   ) throws -> TerminalPresentationMetrics {
     let bytes = state.withLock { state in
       Array(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           surface,
           damage: nil,
           fallbackBackground: state.renderStyle.appearance.backgroundColor,
@@ -237,7 +237,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
   package func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
     let bytes = state.withLock { state in
       Array(
-        WebSurfaceFrameEncoder.encode(
+        HostWireFrameEncoder.encode(
           frame,
           fallbackBackground: state.renderStyle.appearance.backgroundColor,
           state: &state.encodingState
@@ -264,7 +264,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
       while written < bytes.count {
         let result = bytes.withUnsafeBytes { rawBuffer in
           let baseAddress = unsafe rawBuffer.baseAddress?.advanced(by: written)
-          return unsafe webSurfaceWrite(
+          return unsafe hostWireWrite(
             outputFileDescriptor,
             baseAddress,
             bytes.count - written
@@ -272,7 +272,7 @@ package final class WebSurfaceTransport: HostGeometryPresentationSurface,
         }
 
         if result < 0 {
-          throw TerminalHostError.failedToWrite(errno: webSurfaceErrno)
+          throw TerminalHostError.failedToWrite(errno: hostWireErrno)
         }
 
         written += result
