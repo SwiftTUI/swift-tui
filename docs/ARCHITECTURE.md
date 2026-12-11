@@ -1102,8 +1102,8 @@ and authored text and control roles remain intact.
 
 Accessibility preferences use the inert `AccessibilityPreferences` and
 `AccessibilityColorProfile` vocabulary in `SwiftTUIPrimitives/Styling`.
-`RuntimePolicyEnvironment` exposes effective choices to views and style snapshots;
-the runtime captures host choices with geometry and applies explicit session
+The members of `EnvironmentValues` in `HostPreferenceEnvironmentKeys.swift`
+expose effective choices to views and style snapshots; the runtime captures host choices with geometry and applies explicit session
 overrides before resolution. `RuntimeRootEnvironmentSignature` includes all
 choices so preference-only changes invalidate retained views. The style codec
 carries additive optional string fields through WASI and WebSocket hosts.

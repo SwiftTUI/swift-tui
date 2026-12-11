@@ -307,3 +307,4 @@ SceneRuntimeError	TerminalSceneSupervisorError	type	internal	all	H4
 SceneRuntimeTests	TerminalSceneSupervisorTests	type	internal	all	H4
 Platforms/CLI/Sources/SwiftTUITerminalCLI/SceneRuntime.swift	Platforms/CLI/Sources/SwiftTUITerminalCLI/TerminalSceneSupervisor.swift	file	internal	all	H4
 Platforms/CLI/Tests/SwiftTUICLITests/SceneRuntimeTests.swift	Platforms/CLI/Tests/SwiftTUICLITests/TerminalSceneSupervisorTests.swift	file	internal	all	H4
+Sources/SwiftTUIViews/Environment/RuntimePolicyEnvironment.swift	Sources/SwiftTUIViews/Environment/HostPreferenceEnvironmentKeys.swift	file	internal	all	H15
