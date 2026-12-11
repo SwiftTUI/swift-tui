@@ -1743,36 +1743,6 @@ package final class ViewGraph {
     )
   }
 
-  package func invalidateEnvironmentReaders(
-    within identities: Set<Identity>,
-    changedKeys: Set<ObjectIdentifier>
-  ) {
-    let dirtyNodeIDs = ViewGraphInvalidationPlanner.environmentReaderDirtyNodeIDs(
-      within: identities,
-      changedKeys: changedKeys,
-      environmentDependents: environmentDependents,
-      identityByNodeID: identityByNodeID
-    )
-    guard !dirtyNodeIDs.isEmpty else {
-      invalidate(identities)
-      return
-    }
-
-    #if DEBUG
-      for id in dirtyNodeIDs {
-        if let owner = nodesByNodeID[id]?.ownerLifetimeID {
-          for key in changedKeys { debugBodyChanges.note(.environment(key), owner: owner) }
-        }
-      }
-    #endif
-    invalidatedNodeIDs.formUnion(dirtyNodeIDs)
-    ViewGraphInvalidationPlanner.queueDirty(
-      dirtyNodeIDs,
-      graphLocalDirtyNodeIDs: &graphLocalDirtyNodeIDs,
-      nodesByNodeID: nodesByNodeID
-    )
-  }
-
   package func environmentDependentIdentities(
     for changedKeys: Set<ObjectIdentifier>
   ) -> Set<Identity> {

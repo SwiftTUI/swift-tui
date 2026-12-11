@@ -249,28 +249,6 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
     #expect(planning.plan?.targetNodes.map(\.viewNodeID) == [live.viewNodeID])
   }
 
-  @Test("stress graph planning 016 environment fanout unions disjoint roots and keys")
-  func graphPlanning016EnvironmentFanoutUnionsDisjointRootsAndKeys() {
-    let keyA = ObjectIdentifier(GraphPlanningEnvironmentKeyA.self)
-    let keyB = ObjectIdentifier(GraphPlanningEnvironmentKeyB.self)
-    let first = ViewNodeID(rawValue: 1)
-    let second = ViewNodeID(rawValue: 2)
-    let excluded = ViewNodeID(rawValue: 3)
-
-    let result = ViewGraphInvalidationPlanner.environmentReaderDirtyNodeIDs(
-      within: [testIdentity("Root", "A"), testIdentity("Root", "B")],
-      changedKeys: [keyA, keyB],
-      environmentDependents: [keyA: [first, excluded], keyB: [second]],
-      identityByNodeID: [
-        first: testIdentity("Root", "A", "Leaf"),
-        second: testIdentity("Root", "B"),
-        excluded: testIdentity("Root", "C"),
-      ]
-    )
-
-    #expect(result == [first, second])
-  }
-
   @Test("stress graph planning 017 dependency reindex replaces every family atomically")
   func graphPlanning017DependencyReindexReplacesEveryFamilyAtomically() {
     let nodeID = ViewNodeID(rawValue: 7)

@@ -318,10 +318,6 @@
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
-    "Tests/SwiftTUICoreTests/EnvironmentReaderAliasingTests.swift": {
-      "category": "core-rendering",
-      "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
-    },
     "Tests/SwiftTUICoreTests/FeatureGateRegistryTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
@@ -1563,6 +1559,10 @@
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
     "Tests/SwiftTUITests/EntityRoutingTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/EnvironmentChangeReuseDoorTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
