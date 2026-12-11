@@ -290,3 +290,4 @@ Sources/SwiftTUIRuntime/Rendering/RenderSnapshot.swift	Sources/SwiftTUIRuntime/R
 StateContainer	SceneStateStore	type	public	path:swift-tui/**,swift-tui-terminal-view/**,swift-tui-examples/gallery/**,swift-tui-examples/gifcat/**,swift-tui-examples/gifeditor/**,swift-tui-examples/sextant/**,org/**	G15
 stateContainer	sceneStateStore	member	public	all	G15
 Sources/SwiftTUIGraph/Runtime/StateContainer.swift	Sources/SwiftTUIGraph/Runtime/SceneStateStore.swift	file	internal	all	G15
+TaskPriority	ViewTaskPriority	type	public	manual	V18

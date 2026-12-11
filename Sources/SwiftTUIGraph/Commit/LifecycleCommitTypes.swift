@@ -1,5 +1,7 @@
-/// A scheduling priority for lifecycle-owned tasks.
-public enum TaskPriority: String, Equatable, Sendable {
+/// The scheduling priority of a task that a view owns, as `View.task` takes it.
+///
+/// The task runs at the standard library's `TaskPriority` of the same name.
+public enum ViewTaskPriority: String, Equatable, Sendable {
   case userInitiated
   case high
   case medium
@@ -22,7 +24,7 @@ public struct TaskDescriptor: Equatable, Sendable {
   public private(set) var typedID: ID
   package private(set) var owner: Identity?
   private var detachedTypeName: String?
-  public var priority: TaskPriority
+  public var priority: ViewTaskPriority
 
   public var id: String {
     get {
@@ -43,13 +45,14 @@ public struct TaskDescriptor: Equatable, Sendable {
     return "\(owner?.path ?? "")#task\(suffix)"
   }
 
-  public init(id: String, priority: TaskPriority) {
+  public init(id: String, priority: ViewTaskPriority) {
     typedID = ID(site: .authored(id))
     self.priority = priority
   }
 
   package init(
-    owner: Identity, ordinal: Int, token: UInt64?, detachedType: Any.Type?, priority: TaskPriority
+    owner: Identity, ordinal: Int, token: UInt64?, detachedType: Any.Type?,
+    priority: ViewTaskPriority
   ) {
     self.owner = owner
     self.priority = priority

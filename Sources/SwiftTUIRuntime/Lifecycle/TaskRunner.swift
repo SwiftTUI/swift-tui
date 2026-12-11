@@ -211,8 +211,8 @@ final class TaskRunner {
   }
 
   private func taskPriority(
-    for priority: SwiftTUICore.TaskPriority
-  ) -> _Concurrency.TaskPriority {
+    for priority: ViewTaskPriority
+  ) -> TaskPriority {
     switch priority {
     case .userInitiated:
       return .userInitiated

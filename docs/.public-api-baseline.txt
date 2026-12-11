@@ -1019,13 +1019,6 @@ SwiftTUIGraph.TaskDescriptor.id
 SwiftTUIGraph.TaskDescriptor.init(id:priority:)
 SwiftTUIGraph.TaskDescriptor.priority
 SwiftTUIGraph.TaskDescriptor.typedID
-SwiftTUIGraph.TaskPriority
-SwiftTUIGraph.TaskPriority.background
-SwiftTUIGraph.TaskPriority.high
-SwiftTUIGraph.TaskPriority.init(rawValue:)
-SwiftTUIGraph.TaskPriority.low
-SwiftTUIGraph.TaskPriority.medium
-SwiftTUIGraph.TaskPriority.userInitiated
 SwiftTUIGraph.TerminationDisposition
 SwiftTUIGraph.TerminationDisposition.allow
 SwiftTUIGraph.TerminationDisposition.cancel
@@ -1039,6 +1032,13 @@ SwiftTUIGraph.ThreadSafeInvalidating
 SwiftTUIGraph.TransactionSnapshot
 SwiftTUIGraph.TransactionSnapshot.debugSignature
 SwiftTUIGraph.TransactionSnapshot.init(debugSignature:)
+SwiftTUIGraph.ViewTaskPriority
+SwiftTUIGraph.ViewTaskPriority.background
+SwiftTUIGraph.ViewTaskPriority.high
+SwiftTUIGraph.ViewTaskPriority.init(rawValue:)
+SwiftTUIGraph.ViewTaskPriority.low
+SwiftTUIGraph.ViewTaskPriority.medium
+SwiftTUIGraph.ViewTaskPriority.userInitiated
 SwiftTUIGraph.WakeCause
 SwiftTUIGraph.WakeCause.deadline
 SwiftTUIGraph.WakeCause.external

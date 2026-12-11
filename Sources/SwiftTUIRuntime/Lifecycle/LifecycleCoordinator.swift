@@ -469,7 +469,7 @@ package final class LifecycleCoordinator {
   private struct SupersededTaskKey: Hashable {
     var identity: Identity
     var descriptorID: TaskDescriptor.ID
-    var priority: TaskPriority
+    var priority: ViewTaskPriority
 
     init(identity: Identity, descriptor: TaskDescriptor) {
       self.identity = identity

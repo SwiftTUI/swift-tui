@@ -4,7 +4,7 @@ import Testing
 
 @Suite("TaskLifecycleDiff policy")
 struct TaskLifecycleDiffTests {
-  private func task(_ id: String, priority: TaskPriority = .medium) -> TaskDescriptor {
+  private func task(_ id: String, priority: ViewTaskPriority = .medium) -> TaskDescriptor {
     TaskDescriptor(id: id, priority: priority)
   }
 

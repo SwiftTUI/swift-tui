@@ -994,11 +994,11 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `SemanticMetadata` — struct — 20 members
 - `TabItemLabel` — struct — 6 members
 - `TaskDescriptor` — struct — 6 members
-- `TaskPriority` — enum — 6 members
 - `TerminationDisposition` — enum — 2 members
 - `TerminationRequest` — enum — 5 members
 - `ThreadSafeInvalidating` — protocol
 - `TransactionSnapshot` — struct — 2 members
+- `ViewTaskPriority` — enum — 6 members
 - `WakeCause` — enum — 6 members
 
 ### Package-only seams (14)

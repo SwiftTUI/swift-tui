@@ -895,7 +895,7 @@ classifications:
     - SwiftTUIPrimitives.TablePayload
     - SwiftTUIPrimitives.TableRowPayload
     - SwiftTUIGraph.TaskDescriptor
-    - SwiftTUIGraph.TaskPriority
+    - SwiftTUIGraph.ViewTaskPriority
     - SwiftTUIPrimitives.TerminalAppearance
     - SwiftTUIPrimitives.TerminalChromeStyle
     - SwiftTUIPrimitives.TerminalEnvironmentMatch
