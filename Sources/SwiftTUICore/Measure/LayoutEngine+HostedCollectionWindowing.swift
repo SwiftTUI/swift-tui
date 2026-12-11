@@ -182,7 +182,7 @@ extension LayoutEngine {
       fallbackSize = measuredListIdealSize(for: payload)
     case .table(let payload):
       fallbackSize = measuredTableIdealSize(for: payload)
-    default:
+    case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:
       return nil
     }
     let concreteSize = CellSize(
@@ -202,7 +202,9 @@ extension LayoutEngine {
     case (.table, .table):
       // A table body always alternates row and separator lines.
       rowStride = 2
-    default:
+    case (.list, .table), (.table, .list),
+      (_, .none), (_, .text), (_, .textFigure), (_, .richText), (_, .image), (_, .shape),
+      (_, .rule), (_, .canvas), (_, .foreignSurface):
       return nil
     }
 
@@ -254,7 +256,9 @@ extension LayoutEngine {
           .compactMap(
             \.rowIndex
           )
-      default:
+      case (.list, .table), (.table, .list),
+        (_, .none), (_, .text), (_, .textFigure), (_, .richText), (_, .image), (_, .shape),
+        (_, .rule), (_, .canvas), (_, .foreignSurface):
         return nil
       }
       sourceIndices = finiteHostedCollectionWindow(
@@ -703,7 +707,7 @@ extension LayoutEngine {
       visible = DrawExtractor().visibleTableLayout(
         for: payload, in: bounds, rowHeights: tallRowHeights, hiddenSeparators: hidden
       ).lines.compactMap(\.rowIndex)
-    default:
+    case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:
       return nil
     }
     let window = finiteHostedCollectionWindow(visibleIndices: visible, count: count)
