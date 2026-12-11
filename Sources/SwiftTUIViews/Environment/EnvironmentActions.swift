@@ -67,21 +67,21 @@ public struct OpenLinkAction: Sendable, CustomStringConvertible, CustomDebugStri
   package let snapshotLabel: String
   package let isPlaceholder: Bool
   package let usesHostDefault: Bool
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   private let handler: @MainActor @Sendable (LinkDestination) -> Bool
 
   @MainActor
   public init(
     _ handler: @escaping @MainActor @Sendable (LinkDestination) -> Bool
   ) {
-    let authoringContext = currentImperativeAuthoringContextSnapshot()
+    let stateOwnerScope = currentImperativeStateOwnerScopeSnapshot()
     isCustom = true
     snapshotLabel = "OpenLinkAction.custom"
     isPlaceholder = false
     usesHostDefault = false
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.handler = { destination in
-      withImperativeAuthoringContext(authoringContext) {
+      withImperativeStateOwnerScope(stateOwnerScope) {
         handler(destination)
       }
     }
@@ -107,14 +107,14 @@ public struct OpenLinkAction: Sendable, CustomStringConvertible, CustomDebugStri
     snapshotLabel: String,
     isPlaceholder: Bool,
     usesHostDefault: Bool = false,
-    authoringContext: ImperativeAuthoringContextSnapshot? = nil,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot? = nil,
     handler: @escaping @MainActor @Sendable (LinkDestination) -> Bool
   ) {
     isCustom = false
     self.snapshotLabel = snapshotLabel
     self.isPlaceholder = isPlaceholder
     self.usesHostDefault = usesHostDefault
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.handler = handler
   }
 
@@ -143,12 +143,12 @@ package struct SubmitAction: Sendable {
 
   @MainActor
   package init(
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor @Sendable () -> Void,
     inherited: SubmitAction?
   ) {
     handler = {
-      withImperativeAuthoringContext(authoringContext) {
+      withImperativeStateOwnerScope(stateOwnerScope) {
         action()
       }
       inherited?()

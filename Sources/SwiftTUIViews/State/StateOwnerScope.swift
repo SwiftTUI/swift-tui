@@ -1,8 +1,8 @@
 package import SwiftTUICore
 
-// The authoring context — runtime identity carried across a resolve pass.
+// The state owner scope — runtime identity carried across a resolve pass.
 //
-// `AuthoringContext` is the task-local that travels alongside view resolution:
+// `StateOwnerScope` is the task-local that travels alongside view resolution:
 // it names the view currently authoring (`viewIdentity`), its structural
 // position (`structuralIdentity`), the focused values in scope, and the live
 // `ViewNode` backing it. `@State` storage, bindings, and imperative callbacks
@@ -12,10 +12,10 @@ package import SwiftTUICore
 // Split out of `State.swift` so that file stays focused on the `@State`
 // property wrapper and its backing storage. `AuthoringOrdinalTracker` and
 // `StateSlotOrdinals` stay with `State.swift` — they are storage-slot
-// machinery, not authoring-context machinery.
+// machinery, not state-owner-scope machinery.
 
 @MainActor
-package struct AuthoringContext {
+package struct StateOwnerScope {
   /// Owner identity — used for invalidation routing, `@State` ownership,
   /// and follow-up identity captured by control action closures. Stable
   /// across per-iteration content expansion inside containers like
@@ -80,7 +80,7 @@ package struct AuthoringContext {
     if let stateGraphScope, let resolvedHandle = self.stateOwnerHandle {
       precondition(
         stateGraphScope == resolvedHandle.graphScope,
-        "AuthoringContext state graph scope and owner handle diverged"
+        "StateOwnerScope state graph scope and owner handle diverged"
       )
     }
     self.stateGraphScope =
@@ -91,13 +91,13 @@ package struct AuthoringContext {
   }
 }
 
-package enum AuthoringContextStorage {
-  @TaskLocal static var taskLocalCurrent: AuthoringContext?
+package enum StateOwnerScopeStorage {
+  @TaskLocal static var taskLocalCurrent: StateOwnerScope?
   /// Stack-lean ambient slot; see ``stackLeanResolveProfile``.
-  @MainActor static var leanCurrent: AuthoringContext?
+  @MainActor static var leanCurrent: StateOwnerScope?
 
   @MainActor
-  static var current: AuthoringContext? {
+  static var current: StateOwnerScope? {
     // Lean reads fall back to the task-local: async scopes (task-closure
     // dispatch, async frame protocol) always bind task-locally — a plain
     // slot would leak across interleaved jobs at suspension points — and a
@@ -110,12 +110,12 @@ package enum AuthoringContextStorage {
 }
 
 @MainActor
-package func currentAuthoringContext() -> AuthoringContext? {
-  AuthoringContextStorage.current
+package func currentStateOwnerScope() -> StateOwnerScope? {
+  StateOwnerScopeStorage.current
 }
 
 @MainActor
-func graphScopeID(for context: AuthoringContext?) -> StateGraphScopeID? {
+func graphScopeID(for context: StateOwnerScope?) -> StateGraphScopeID? {
   context?.stateOwnerHandle?.graphScope ?? context?.stateGraphScope
     ?? context?.viewNode?.ownerGraph.map(StateGraphScopeID.init)
 }
@@ -124,7 +124,7 @@ package typealias StateStorageOwner = StateOwnerHandle
 
 @MainActor
 package func stateStorageOwner(
-  for context: AuthoringContext
+  for context: StateOwnerScope
 ) -> StateStorageOwner? {
   context.stateOwnerHandle ?? context.viewNode?.stateOwnerHandle
 }
@@ -159,7 +159,7 @@ package struct DeclarationStorageOwner {
 /// binds the wrapper's box, and the capture-bind pass, which binds the copy.
 @MainActor
 package func declarationStorageOwner(
-  for context: AuthoringContext
+  for context: StateOwnerScope
 ) -> DeclarationStorageOwner? {
   if let hosted = hostedDeclaringNode(for: context) {
     return DeclarationStorageOwner(handle: hosted.handle, identity: hosted.node.identity)
@@ -174,7 +174,7 @@ package func declarationStorageOwner(
 /// wrapper of every view, so it avoids copying an identity it would drop.
 @MainActor
 package func declarationStorageOwnerHandle(
-  for context: AuthoringContext
+  for context: StateOwnerScope
 ) -> StateStorageOwner? {
   hostedDeclaringNode(for: context)?.handle ?? stateStorageOwner(for: context)
 }
@@ -185,7 +185,7 @@ package func declarationStorageOwnerHandle(
 /// costs a graph lookup.
 @MainActor
 private func hostedDeclaringNode(
-  for context: AuthoringContext
+  for context: StateOwnerScope
 ) -> (node: SwiftTUICore.ViewNode, handle: StateOwnerHandle)? {
   guard let node = context.viewNode ?? ViewNodeContext.current,
     node.ownerLifetimeID != context.stateOwnerHandle?.ownerLifetime,
@@ -196,7 +196,7 @@ private func hostedDeclaringNode(
   return (node, handle)
 }
 
-/// Resolves the live owner node an authoring context names, for property
+/// Resolves the live owner node a state owner scope names, for property
 /// wrappers whose accesses run outside any resolve pass (a `.task` loop, a
 /// gesture or action callback). During a resolve pass the enclosing graph is
 /// the source of truth; the captured scope must match it so a scoped subtree
@@ -224,7 +224,7 @@ package func liveAuthoringOwnerNode(
   return LiveViewGraphRegistry.node(for: stateOwnerHandle)
 }
 
-package struct CapturedAuthoringContextSnapshot: Sendable {
+package struct CapturedStateOwnerScopeSnapshot: Sendable {
   package let viewIdentity: Identity
   package let structuralIdentity: Identity
   package let structuralPath: StructuralPath
@@ -234,7 +234,7 @@ package struct CapturedAuthoringContextSnapshot: Sendable {
   package let stateGraphScope: StateGraphScopeID?
 
   @MainActor
-  package init?(_ context: AuthoringContext? = currentAuthoringContext()) {
+  package init?(_ context: StateOwnerScope? = currentStateOwnerScope()) {
     guard let context else {
       return nil
     }
@@ -248,10 +248,10 @@ package struct CapturedAuthoringContextSnapshot: Sendable {
   }
 
   @MainActor
-  package var authoringContext: AuthoringContext {
+  package var stateOwnerScope: StateOwnerScope {
     let ordinalTracker = AuthoringOrdinalTracker()
     ordinalTracker.freeze()
-    return AuthoringContext(
+    return StateOwnerScope(
       viewIdentity: viewIdentity,
       structuralIdentity: structuralIdentity,
       structuralPath: structuralPath,
@@ -266,34 +266,34 @@ package struct CapturedAuthoringContextSnapshot: Sendable {
 }
 
 package struct CapturedSubviewScope: Sendable {
-  private let snapshot: CapturedAuthoringContextSnapshot?
+  private let snapshot: CapturedStateOwnerScopeSnapshot?
 
   @MainActor
   package init(
-    from context: AuthoringContext? = currentAuthoringContext()
+    from context: StateOwnerScope? = currentStateOwnerScope()
   ) {
-    snapshot = CapturedAuthoringContextSnapshot(context)
+    snapshot = CapturedStateOwnerScopeSnapshot(context)
   }
 
   @MainActor
-  package var authoringContext: AuthoringContext? {
-    snapshot?.authoringContext
+  package var stateOwnerScope: StateOwnerScope? {
+    snapshot?.stateOwnerScope
   }
 }
 
 @MainActor
 package func makeCapturedSubviewScope(
-  from context: AuthoringContext? = currentAuthoringContext()
+  from context: StateOwnerScope? = currentStateOwnerScope()
 ) -> CapturedSubviewScope {
   CapturedSubviewScope(from: context)
 }
 
 @MainActor
-package func makeAuthoringContext(
+package func makeStateOwnerScope(
   for context: ResolveContext,
   viewNode: SwiftTUICore.ViewNode? = ViewNodeContext.current
-) -> AuthoringContext {
-  AuthoringContext(
+) -> StateOwnerScope {
+  StateOwnerScope(
     viewIdentity: context.identity,
     structuralPath: context.structuralPath,
     focusedValues: context.focusedValues,
@@ -303,13 +303,13 @@ package func makeAuthoringContext(
 }
 
 @MainActor
-package func dynamicPropertyAuthoringContext(
+package func dynamicPropertyStateOwnerScope(
   for context: ResolveContext,
-  current: AuthoringContext? = currentAuthoringContext(),
+  current: StateOwnerScope? = currentStateOwnerScope(),
   viewNode: SwiftTUICore.ViewNode? = ViewNodeContext.current
-) -> AuthoringContext {
+) -> StateOwnerScope {
   if let current, current.viewNode === viewNode {
-    return AuthoringContext(
+    return StateOwnerScope(
       viewIdentity: context.identity,
       structuralPath: context.structuralPath,
       focusedValues: context.focusedValues,
@@ -322,62 +322,62 @@ package func dynamicPropertyAuthoringContext(
     )
   }
 
-  return makeAuthoringContext(
+  return makeStateOwnerScope(
     for: context,
     viewNode: viewNode
   )
 }
 
 @MainActor
-package func makeCapturedAuthoringContext(
-  from context: AuthoringContext? = currentAuthoringContext()
-) -> AuthoringContext? {
-  CapturedAuthoringContextSnapshot(context)?.authoringContext
+package func makeCapturedStateOwnerScope(
+  from context: StateOwnerScope? = currentStateOwnerScope()
+) -> StateOwnerScope? {
+  CapturedStateOwnerScopeSnapshot(context)?.stateOwnerScope
 }
 
 @MainActor
-package func makePortalAttachmentAuthoringContext(
-  from context: AuthoringContext? = currentAuthoringContext()
-) -> AuthoringContext? {
-  makeCapturedAuthoringContext(from: context)
+package func makePortalAttachmentStateOwnerScope(
+  from context: StateOwnerScope? = currentStateOwnerScope()
+) -> StateOwnerScope? {
+  makeCapturedStateOwnerScope(from: context)
 }
 
 @MainActor
-package func makeLazySubviewAuthoringContext(
-  from context: AuthoringContext? = currentAuthoringContext()
-) -> AuthoringContext? {
-  makeCapturedAuthoringContext(from: context)
+package func makeLazySubviewStateOwnerScope(
+  from context: StateOwnerScope? = currentStateOwnerScope()
+) -> StateOwnerScope? {
+  makeCapturedStateOwnerScope(from: context)
 }
 
 @MainActor
-package func makeLayoutRealizedAuthoringContext(
-  from context: AuthoringContext? = currentAuthoringContext()
-) -> AuthoringContext? {
-  makeCapturedAuthoringContext(from: context)
+package func makeLayoutRealizedStateOwnerScope(
+  from context: StateOwnerScope? = currentStateOwnerScope()
+) -> StateOwnerScope? {
+  makeCapturedStateOwnerScope(from: context)
 }
 
 @MainActor
-package func withAuthoringContext<Result>(
-  _ context: AuthoringContext?,
+package func withStateOwnerScope<Result>(
+  _ context: StateOwnerScope?,
   _ apply: () -> Result
 ) -> Result {
   if stackLeanResolveProfile {
-    let saved = AuthoringContextStorage.leanCurrent
-    AuthoringContextStorage.leanCurrent = context
-    defer { AuthoringContextStorage.leanCurrent = saved }
+    let saved = StateOwnerScopeStorage.leanCurrent
+    StateOwnerScopeStorage.leanCurrent = context
+    defer { StateOwnerScopeStorage.leanCurrent = saved }
     return apply()
   }
-  return AuthoringContextStorage.$taskLocalCurrent.withValue(context) {
+  return StateOwnerScopeStorage.$taskLocalCurrent.withValue(context) {
     apply()
   }
 }
 
 @MainActor
-package func withAuthoringContext<Result>(
-  _ context: AuthoringContext?,
+package func withStateOwnerScope<Result>(
+  _ context: StateOwnerScope?,
   _ apply: () async -> Result
 ) async -> Result {
-  await AuthoringContextStorage.$taskLocalCurrent.withValue(context) {
+  await StateOwnerScopeStorage.$taskLocalCurrent.withValue(context) {
     await apply()
   }
 }
@@ -388,7 +388,7 @@ package func withAuthoringContext<Result>(
 /// The snapshot does not retain the `ViewNode`; callbacks recover graph-backed
 /// state only through the captured owner-lifetime handle. Authored identity is
 /// retained for invalidation/registration metadata, never as successor proof.
-package struct ImperativeAuthoringContextSnapshot: Sendable {
+package struct ImperativeStateOwnerScopeSnapshot: Sendable {
   package let viewIdentity: Identity
   package let focusedValues: FocusedValues
   package let ownerNodeID: SwiftTUICore.ViewNodeID?
@@ -401,7 +401,7 @@ package struct ImperativeAuthoringContextSnapshot: Sendable {
   private var registrationSite: (graph: StateGraphScopeID, identity: Identity)?
 
   @MainActor
-  package init?(_ context: AuthoringContext? = currentAuthoringContext()) {
+  package init?(_ context: StateOwnerScope? = currentStateOwnerScope()) {
     guard let context else {
       return nil
     }
@@ -440,7 +440,7 @@ package struct ImperativeAuthoringContextSnapshot: Sendable {
   }
 
   @MainActor
-  fileprivate var authoringContext: AuthoringContext {
+  fileprivate var stateOwnerScope: StateOwnerScope {
     // Focused values are runtime state, not registration state: prefer the
     // graph scope's live set at fire time so `@FocusedValue`/`@FocusedBinding`
     // reads inside imperative callbacks track focus moves that happened after
@@ -449,7 +449,7 @@ package struct ImperativeAuthoringContextSnapshot: Sendable {
     let liveFocusedValues = stateGraphScope.flatMap {
       LiveFocusedValuesRegistry.currentFocusedValues(for: $0)
     }
-    return AuthoringContext(
+    return StateOwnerScope(
       viewIdentity: viewIdentity,
       focusedValues: liveFocusedValues ?? focusedValues,
       ownerNodeID: ownerNodeID,
@@ -460,8 +460,8 @@ package struct ImperativeAuthoringContextSnapshot: Sendable {
 }
 
 @MainActor
-package func currentImperativeAuthoringContextSnapshot() -> ImperativeAuthoringContextSnapshot? {
-  ImperativeAuthoringContextSnapshot()
+package func currentImperativeStateOwnerScopeSnapshot() -> ImperativeStateOwnerScopeSnapshot? {
+  ImperativeStateOwnerScopeSnapshot()
 }
 
 /// A carried lifecycle handler whose view was removed before the handler ran:
@@ -504,8 +504,8 @@ package enum HandlerInvocationScope {
 }
 
 @MainActor
-package func withImperativeAuthoringContext<Result>(
-  _ snapshot: ImperativeAuthoringContextSnapshot?,
+package func withImperativeStateOwnerScope<Result>(
+  _ snapshot: ImperativeStateOwnerScopeSnapshot?,
   _ apply: () -> Result
 ) -> Result {
   // A nil snapshot means "registration saw no ambient context", not "clear
@@ -520,7 +520,7 @@ package func withImperativeAuthoringContext<Result>(
   let invocation = HandlerInvocationScope.Context(
     environment: environment ?? HandlerInvocationScope.current?.environment)
   return HandlerInvocationScope.$current.withValue(invocation) {
-    withAuthoringContext(snapshot.authoringContext) {
+    withStateOwnerScope(snapshot.stateOwnerScope) {
       withRegistrationEnvironment(environment) {
         apply()
       }
@@ -529,8 +529,8 @@ package func withImperativeAuthoringContext<Result>(
 }
 
 @MainActor
-package func withImperativeAuthoringContext<Result>(
-  _ snapshot: ImperativeAuthoringContextSnapshot?,
+package func withImperativeStateOwnerScope<Result>(
+  _ snapshot: ImperativeStateOwnerScopeSnapshot?,
   _ apply: () async -> Result
 ) async -> Result {
   guard let snapshot else {
@@ -540,7 +540,7 @@ package func withImperativeAuthoringContext<Result>(
   let invocation = HandlerInvocationScope.Context(
     environment: environment ?? HandlerInvocationScope.current?.environment)
   return await HandlerInvocationScope.$current.withValue(invocation) {
-    await withAuthoringContext(snapshot.authoringContext) {
+    await withStateOwnerScope(snapshot.stateOwnerScope) {
       await withRegistrationEnvironment(environment) {
         await apply()
       }
@@ -549,7 +549,7 @@ package func withImperativeAuthoringContext<Result>(
 }
 
 /// Establishes the registration-time environment for an imperative dispatch
-/// (see ``ImperativeAuthoringContextSnapshot/environmentValues``). Snapshots
+/// (see ``ImperativeStateOwnerScopeSnapshot/environmentValues``). Snapshots
 /// captured without ambient environment leave dispatch behavior unchanged.
 @MainActor
 private func withRegistrationEnvironment<Result>(

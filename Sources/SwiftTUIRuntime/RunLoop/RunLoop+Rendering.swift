@@ -361,7 +361,7 @@ extension RunLoop {
 
   /// Publishes this run loop's `currentFocusedValues` as the live
   /// focused-values source for its graph scope, so imperative callbacks
-  /// (key commands, gesture handlers) re-materialize their authoring context
+  /// (key commands, gesture handlers) re-materialize their state owner scope
   /// against current focus state instead of their registration-time snapshot.
   private func registerLiveFocusedValuesProvider() {
     LiveFocusedValuesRegistry.register(

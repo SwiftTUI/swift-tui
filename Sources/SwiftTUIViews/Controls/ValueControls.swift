@@ -4,7 +4,7 @@ import SwiftTUICore
 public struct Toggle<Label: View>: PrimitiveView, IterativeResolvableView {
   package var isOn: Binding<Bool>
   private var label: Label
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     isOn: Binding<Bool>,
@@ -12,7 +12,7 @@ public struct Toggle<Label: View>: PrimitiveView, IterativeResolvableView {
   ) {
     self.isOn = isOn
     self.label = label()
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   public init<S: StringProtocol>(
@@ -21,7 +21,7 @@ public struct Toggle<Label: View>: PrimitiveView, IterativeResolvableView {
   ) where Label == Text {
     self.isOn = isOn
     label = Text(String(title))
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(
@@ -72,7 +72,7 @@ extension Toggle {
 
     let configuration = ToggleStyleConfiguration(
       label: .init(
-        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },
       isOn: enabledStyleBinding(binding, isEnabled: isEnabled),
       isMixed: false,
@@ -115,7 +115,7 @@ public struct TextField<Label: View>: PrimitiveView, IterativeResolvableView {
   private var label: Label
   private var showsLabel: Bool
   private var titleAccessibilityLabel: String?
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init<S: StringProtocol>(
     _ title: S,
@@ -130,7 +130,7 @@ public struct TextField<Label: View>: PrimitiveView, IterativeResolvableView {
     titleAccessibilityLabel = titleText
     label = EmptyView()
     showsLabel = false
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   public init(
@@ -142,7 +142,7 @@ public struct TextField<Label: View>: PrimitiveView, IterativeResolvableView {
     self.prompt = prompt
     self.label = label()
     showsLabel = true
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(
@@ -212,7 +212,7 @@ extension TextField {
       ),
       isShowingPrompt: presentation.isShowingPrompt,
       label: .init(
-        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },
       showsLabel: showsLabel,
       chrome: chrome,
@@ -257,7 +257,7 @@ public struct DisclosureGroup<Label: View, Content: View>: PrimitiveView, Iterat
   public var isExpanded: Binding<Bool>
   private var label: Label
   private var content: Content
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     isExpanded: Binding<Bool>,
@@ -267,7 +267,7 @@ public struct DisclosureGroup<Label: View, Content: View>: PrimitiveView, Iterat
     self.isExpanded = isExpanded
     self.label = label()
     self.content = content()
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   public init<S: StringProtocol>(
@@ -278,7 +278,7 @@ public struct DisclosureGroup<Label: View, Content: View>: PrimitiveView, Iterat
     self.isExpanded = isExpanded
     label = Text(String(title))
     self.content = content()
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(
@@ -301,7 +301,7 @@ extension DisclosureGroup {
       context.environmentValues.pressedIdentity(comparedAgainst: [context.identity])
       == context.identity
     let isEnabled = context.environmentValues.isEnabled
-    let expanded = withAuthoringContext(authoringScope ?? currentAuthoringContext()) {
+    let expanded = withStateOwnerScope(authoringScope ?? currentStateOwnerScope()) {
       isExpanded.wrappedValue
     }
     let binding = isExpanded
@@ -348,9 +348,9 @@ extension DisclosureGroup {
 
     var configuration = DisclosureGroupStyleConfiguration(
       label: .init(
-        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },
-      content: .init(authoringContext: authoringScope) {
+      content: .init(stateOwnerScope: authoringScope) {
         if expanded { content }
       },
       isExpanded: enabledStyleBinding(binding, isEnabled: isEnabled),

@@ -18,12 +18,12 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: PrimitiveView,
   private var label: Label
   private var currentValueLabel: CurrentValueLabel
   private var defaultValueLabel: (@MainActor @Sendable (Double, Double) -> CurrentValueLabel)? = nil
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
   @State private var indeterminatePhase: UInt64 = 0
 
   /// Creates an indeterminate progress view with no label.
   public init(barWidth: Int = 12) where Label == EmptyView, CurrentValueLabel == EmptyView {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     value = 0
     total = 0
     self.barWidth = barWidth
@@ -37,7 +37,7 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: PrimitiveView,
     _ title: S,
     barWidth: Int = 12
   ) where Label == Text, CurrentValueLabel == EmptyView {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     value = 0
     total = 0
     self.barWidth = barWidth
@@ -51,7 +51,7 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: PrimitiveView,
     barWidth: Int = 12,
     @ViewBuilder label: () -> Label
   ) where CurrentValueLabel == EmptyView {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     value = 0
     total = 0
     self.barWidth = barWidth
@@ -65,7 +65,7 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: PrimitiveView,
     total: Double = 1,
     barWidth: Int = 12
   ) where Label == EmptyView, CurrentValueLabel == Text {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     self.value = value
     self.total = total
     self.barWidth = barWidth
@@ -81,7 +81,7 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: PrimitiveView,
     total: Double = 1,
     barWidth: Int = 12
   ) where Label == Text, CurrentValueLabel == Text {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     self.value = value
     self.total = total
     self.barWidth = barWidth
@@ -98,7 +98,7 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: PrimitiveView,
     @ViewBuilder label: () -> Label,
     @ViewBuilder currentValueLabel: () -> CurrentValueLabel
   ) {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     self.value = value
     self.total = total
     self.barWidth = barWidth
@@ -147,12 +147,12 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: PrimitiveView,
       label: isEmptyView(label)
         ? nil
         : .init(
-          authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+          stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
         ) { label.authoredAccessibilityLabel() },
       currentValueLabel: isEmptyView(currentValueLabel)
         ? nil
         : .init(
-          authoringContext: authoringScope,
+          stateOwnerScope: authoringScope,
           accessibilityContext: currentValueLabel is Text ? nil : context
         ) {
           currentValueLabel.authoredAccessibilityValueLabel()

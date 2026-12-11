@@ -28,7 +28,7 @@ package struct MenuPickerStyleBody: View {
       } else {
         "Select"
       }
-    let triggerRow = controlFocusRow(
+    let triggerRow = makeControlFocusRow(
       showsRail: configuration.focusActive,
       railStyle: triggerChrome.borderStyle,
       isHighlighted: configuration.focusActive,

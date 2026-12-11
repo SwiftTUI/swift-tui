@@ -124,10 +124,10 @@ public struct ControlGroupStyleConfiguration: Sendable {
     package let payload: CapturedSubviewPayload
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
+      payload = CapturedSubviewPayload(stateOwnerScope: stateOwnerScope, content: content)
     }
 
     /// Captures content for a style test.
@@ -161,10 +161,10 @@ public struct ControlGroupStyleConfiguration: Sendable {
     package var retention: CapturedSubviewRetention? = nil
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payloads = withAuthoringContext(makeCapturedAuthoringContext(from: authoringContext)) {
+      payloads = withStateOwnerScope(makeCapturedStateOwnerScope(from: stateOwnerScope)) {
         scopedDeclaredBuilderChildren(from: content())
       }
     }
@@ -178,7 +178,7 @@ public struct ControlGroupStyleConfiguration: Sendable {
     ///   controls.
     @_spi(StyleFixtures)
     public init<V: View>(@ViewBuilder content: @escaping @MainActor () -> V) {
-      self.init(authoringContext: currentAuthoringContext(), content: content)
+      self.init(stateOwnerScope: currentStateOwnerScope(), content: content)
     }
 
     /// The captured authored controls.

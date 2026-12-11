@@ -8,7 +8,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
   private var explicitPosition: Binding<ScrollCellOffset>?
   private var fitsContent = false
   private let contentAuthoringScope: CapturedSubviewScope
-  private let interactionAuthoringScope: AuthoringContext?
+  private let interactionAuthoringScope: StateOwnerScope?
   private var content: Content
   public var position: Binding<ScrollCellOffset> {
     explicitPosition ?? $internalPosition
@@ -19,7 +19,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
   ) {
     self.axes = axes
     explicitPosition = nil
-    interactionAuthoringScope = currentAuthoringContext()
+    interactionAuthoringScope = currentStateOwnerScope()
     contentAuthoringScope = makeCapturedSubviewScope()
     self.content = content()
   }
@@ -30,7 +30,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
   ) {
     self.axes = axes
     explicitPosition = position
-    interactionAuthoringScope = currentAuthoringContext()
+    interactionAuthoringScope = currentStateOwnerScope()
     contentAuthoringScope = makeCapturedSubviewScope()
     self.content = content()
   }
@@ -225,7 +225,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
           horizontalScrollIndicatorIdentity(for: context.identity)
         )
       }
-      return withAuthoringContext(contentAuthoringScope.authoringContext) {
+      return withStateOwnerScope(contentAuthoringScope.stateOwnerScope) {
         content.resolveWork(in: context.child(component: .named("ScrollContent")))
       }.map { child in
         var drawMetadata = DrawMetadata(

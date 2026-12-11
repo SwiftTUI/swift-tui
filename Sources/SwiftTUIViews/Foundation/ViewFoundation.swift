@@ -8,21 +8,21 @@ package struct Resolver {
     _ root: V,
     in context: ResolveContext = .init()
   ) -> ResolvedNode {
-    resolveView(root, in: context)
+    resolveNode(root, in: context)
   }
 }
 
 @MainActor
 package func scopedAnyView<V: View>(
-  authoringContext: AuthoringContext? = currentAuthoringContext(),
+  stateOwnerScope: StateOwnerScope? = currentStateOwnerScope(),
   _ build: () -> V
 ) -> AnyView {
   // AnyView policy: use this helper instead of plain AnyView(...) when stored
   // authored content must preserve its original authored context.
-  withAuthoringContext(authoringContext) {
+  withStateOwnerScope(stateOwnerScope) {
     AnyView(
       scoped: build(),
-      authoringContext: authoringContext
+      stateOwnerScope: stateOwnerScope
     )
   }
 }
@@ -54,10 +54,10 @@ package func appendDeclaredChildNodes<V: View>(
 
   resolvingStyleRouteAlternative {
     if context.viewGraph != nil {
-      let resolvedNode = resolveView(
+      let resolvedNode = resolveNode(
         view,
         in: childContext,
-        authoringContextOverride: nil
+        stateOwnerScopeOverride: nil
       )
       resolved.append(
         contentsOf: consumeDeclaredChild(
@@ -70,7 +70,7 @@ package func appendDeclaredChildNodes<V: View>(
       return
     }
 
-    let elements = resolveViewElements(view, in: childContext)
+    let elements = resolveElements(view, in: childContext)
     childContext.recordResolvedComputation(count: elements.count)
     resolved.append(contentsOf: elements)
   }
@@ -154,10 +154,10 @@ package func enumerateDeclaredChildViews<V: View>(
   nextIndex += 1
 
   visitor(view, childContext) {
-    resolveView(
+    resolveNode(
       view,
       in: childContext,
-      authoringContextOverride: nil
+      stateOwnerScopeOverride: nil
     )
   }
 }
@@ -259,8 +259,8 @@ package func lazyDeclaredBuilderChildren<V: View>(
 }
 
 @MainActor
-package func resolveViewElements<V: View>(_ view: V, in context: ResolveContext) -> [ResolvedNode] {
-  resolveViewElementsWork(view, in: context).run()
+package func resolveElements<V: View>(_ view: V, in context: ResolveContext) -> [ResolvedNode] {
+  resolveElementsWork(view, in: context).run()
 }
 
 /// Folds a composite's resolved elements into one node: none is an
@@ -268,7 +268,7 @@ package func resolveViewElements<V: View>(_ view: V, in context: ResolveContext)
 /// itself.
 ///
 /// `loneForEachElementKeepsGroup` applies to a composite's own body (the
-/// `resolveView` sites): a lone `ForEach` element then keeps the `Group` its
+/// `resolveNode` sites): a lone `ForEach` element then keeps the `Group` its
 /// siblings would share. The element's node carries the element's entity,
 /// `@State`, lifecycle handler IDs and task; handing it up as the composite's
 /// own value made the composite a "flattening absorber" that the identity
@@ -334,20 +334,20 @@ func installViewEvaluator<V: View>(
   for view: V,
   in context: ResolveContext,
   on graphNode: SwiftTUICore.ViewNode,
-  authoringContextOverride: AuthoringContext?,
+  stateOwnerScopeOverride: StateOwnerScope?,
   rebuilding: ViewEvaluationProducer<V>?
 ) {
   // A dirty-frontier re-run invokes this evaluator OUTSIDE the enclosing
-  // resolve pass, so the enclosing view's authoring context (a task-local)
+  // resolve pass, so the enclosing view's state owner scope (a task-local)
   // is absent. Container registration code that snapshots
-  // `currentAuthoringContext()` at resolve time (List/Menu/Stepper row
+  // `currentStateOwnerScope()` at resolve time (List/Menu/Stepper row
   // actions' mutation scopes and follow-up owners) would capture nil and
   // re-register DEGRADED handlers whose imperative `@State` writes land in
   // the detached seed box — silently, with no invalidation. Full-root
   // frames masked this by re-running the enclosing body; selective
   // frontiers must reinstall the captured enclosing scope instead (the
   // same capture the lazy-subview and portal-attachment seams use).
-  let capturedEnclosingScope = makeCapturedAuthoringContext()
+  let capturedEnclosingScope = makeCapturedStateOwnerScope()
   // The re-run must carry the same authoring-scope override the original
   // resolve used: a node-backed style body re-resolved without it would
   // re-root a fresh scope onto the style-body island and re-register
@@ -357,8 +357,8 @@ func installViewEvaluator<V: View>(
   // ancestor node forms an ARC cycle (ancestor's children already retain
   // this node), and every fire site rebases onto its own fresh graph node
   // anyway, so the captured `viewNode` would never be read.
-  let capturedOverride = authoringContextOverride.map {
-    rebasedAuthoringContext($0, viewNode: nil)
+  let capturedOverride = stateOwnerScopeOverride.map {
+    rebasedStateOwnerScope($0, viewNode: nil)
   }
   // The enclosing entity route is a task-local the parent chain binds
   // around this position (`withResolveEntityRoute`), and the re-run fires
@@ -416,10 +416,10 @@ func installViewEvaluator<V: View>(
           previousResolved = nil
           currentView = view
         }
-        let resolved = resolveView(
+        let resolved = resolveNode(
           currentView,
           in: currentContext,
-          authoringContextOverride: capturedOverride,
+          stateOwnerScopeOverride: capturedOverride,
           rebuilding: rebuilding
         )
         if let boundary = rebuilding?.declaredChildReplayBoundary,
@@ -435,8 +435,8 @@ func installViewEvaluator<V: View>(
           )
         }
       }
-      if let capturedEnclosingScope, currentAuthoringContext() == nil {
-        withAuthoringContext(capturedEnclosingScope, replay)
+      if let capturedEnclosingScope, currentStateOwnerScope() == nil {
+        withStateOwnerScope(capturedEnclosingScope, replay)
       } else {
         replay()
       }
@@ -445,27 +445,27 @@ func installViewEvaluator<V: View>(
 }
 
 @MainActor
-package func resolveView<V: View>(
+package func resolveNode<V: View>(
   _ view: V,
   in context: ResolveContext
 ) -> ResolvedNode {
-  resolveView(
+  resolveNode(
     view,
     in: context,
-    authoringContextOverride: nil
+    stateOwnerScopeOverride: nil
   )
 }
 
 @MainActor
-func resolveView<V: View>(
+func resolveNode<V: View>(
   _ view: V,
   in context: ResolveContext,
-  authoringContextOverride: AuthoringContext?,
+  stateOwnerScopeOverride: StateOwnerScope?,
   rebuilding: ViewEvaluationProducer<V>? = nil
 ) -> ResolvedNode {
-  resolveViewWork(
+  resolveNodeWork(
     view, in: context,
-    authoringContextOverride: authoringContextOverride, rebuilding: rebuilding
+    stateOwnerScopeOverride: stateOwnerScopeOverride, rebuilding: rebuilding
   ).run()
 }
 
@@ -628,19 +628,19 @@ func finishMemoObservation(
 }
 
 @MainActor
-package func rebasedAuthoringContext(
-  _ authoringContext: AuthoringContext,
+package func rebasedStateOwnerScope(
+  _ stateOwnerScope: StateOwnerScope,
   viewNode: SwiftTUICore.ViewNode?
-) -> AuthoringContext {
-  AuthoringContext(
-    viewIdentity: authoringContext.viewIdentity,
-    structuralIdentity: authoringContext.structuralIdentity,
-    structuralPath: authoringContext.structuralPath,
-    focusedValues: authoringContext.focusedValues,
+) -> StateOwnerScope {
+  StateOwnerScope(
+    viewIdentity: stateOwnerScope.viewIdentity,
+    structuralIdentity: stateOwnerScope.structuralIdentity,
+    structuralPath: stateOwnerScope.structuralPath,
+    focusedValues: stateOwnerScope.focusedValues,
     viewNode: viewNode,
-    ownerNodeID: authoringContext.ownerNodeID,
-    stateOwnerHandle: authoringContext.stateOwnerHandle,
-    stateGraphScope: authoringContext.stateGraphScope,
-    ordinalTracker: authoringContext.ordinalTracker
+    ownerNodeID: stateOwnerScope.ownerNodeID,
+    stateOwnerHandle: stateOwnerScope.stateOwnerHandle,
+    stateGraphScope: stateOwnerScope.stateGraphScope,
+    ordinalTracker: stateOwnerScope.ordinalTracker
   )
 }

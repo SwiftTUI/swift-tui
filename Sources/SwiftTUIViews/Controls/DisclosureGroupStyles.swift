@@ -120,11 +120,11 @@ public struct DisclosureGroupStyleConfiguration: Sendable {
     package let payload: CapturedSubviewPayload
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       accessibilityContext: ResolveContext? = nil,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
+      payload = CapturedSubviewPayload(stateOwnerScope: stateOwnerScope, content: content)
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
 
@@ -156,10 +156,10 @@ public struct DisclosureGroupStyleConfiguration: Sendable {
     package var controlIdentity: Identity? = nil
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
+      payload = CapturedSubviewPayload(stateOwnerScope: stateOwnerScope, content: content)
     }
 
     /// Captures authored content for a style fixture.

@@ -27,13 +27,13 @@ private func menuIsExpanded(in ownerNode: SwiftTUICore.ViewNode?) -> Bool {
 public struct Menu<Label: View, Content: View>: PrimitiveView, IterativeResolvableView {
   package var label: Label
   package var content: Content
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init<S: StringProtocol>(
     _ title: S,
     @ViewBuilder content: () -> Content
   ) where Label == Text {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     label = Text(String(title))
     self.content = content()
   }
@@ -42,7 +42,7 @@ public struct Menu<Label: View, Content: View>: PrimitiveView, IterativeResolvab
     @ViewBuilder label: () -> Label,
     @ViewBuilder content: () -> Content
   ) {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     self.label = label()
     self.content = content()
   }
@@ -50,7 +50,7 @@ public struct Menu<Label: View, Content: View>: PrimitiveView, IterativeResolvab
   package func makeResolveWork(
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
-    return resolveViewWork(
+    return resolveNodeWork(
       MenuStateHost(menu: self, controlIdentity: context.identity),
       in: context.child(component: .named("MenuState"))
     ).map { child in
@@ -188,9 +188,9 @@ extension Menu {
 
     var configuration = MenuStyleConfiguration(
       label: .init(
-        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },
-      content: .init(authoringContext: authoringScope) { content },
+      content: .init(stateOwnerScope: authoringScope) { content },
       isPresented: enabledStyleBinding(expansionBinding, isEnabled: isEnabled),
       isEnabled: isEnabled, isFocused: isFocused, showsFocusEffect: showsFocusEffect,
       isPressed: isPressed, styleEnvironment: styleEnvironment)

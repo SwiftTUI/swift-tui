@@ -7,7 +7,7 @@ public struct Picker<SelectionValue: Hashable, Label: View, Content: View>: Prim
   public var selection: Binding<SelectionValue>
   package var label: Label
   package var content: Content
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init<S: StringProtocol>(
     _ title: S,
@@ -17,7 +17,7 @@ public struct Picker<SelectionValue: Hashable, Label: View, Content: View>: Prim
     self.selection = selection
     label = Text(String(title))
     self.content = content()
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   public init(
@@ -28,7 +28,7 @@ public struct Picker<SelectionValue: Hashable, Label: View, Content: View>: Prim
     self.selection = selection
     self.label = label()
     self.content = content()
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(
@@ -194,7 +194,7 @@ extension Picker {
     var configuration = PickerStyleConfiguration(
       controlIdentity: context.identity,
       label: .init(
-        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },
       options: options.map { .init(label: $0.label, isEnabled: $0.isEnabled) },
       selectedIndex: selectedIndex,

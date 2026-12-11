@@ -54,7 +54,7 @@ struct AdversarialSetCCaptureTests {
     defer { b.shutdown() }
     let second = try #require(log.entries.last)
     if id == 5 {
-      withImperativeAuthoringContext(second.scope) { first.write(37) }
+      withImperativeStateOwnerScope(second.scope) { first.write(37) }
     } else {
       first.write(37)
     }
@@ -298,7 +298,7 @@ private final class SetCCaptureLog {
     var write: (Int) -> Void
     var binding: Binding<Int>
     var sibling: Binding<Int>
-    var scope: ImperativeAuthoringContextSnapshot?
+    var scope: ImperativeStateOwnerScopeSnapshot?
     var capture: StateCaptureBinding?
   }
   var entries: [Entry] = []
@@ -319,7 +319,7 @@ private struct SetCCaptureLeaf: View {
     log.entries.append(
       .init(
         read: { value }, write: { value = $0 },
-        binding: $value, sibling: $sibling, scope: currentImperativeAuthoringContextSnapshot(),
+        binding: $value, sibling: $sibling, scope: currentImperativeStateOwnerScopeSnapshot(),
         capture: capture))
     return Text("\(value):\(sibling)")
   }

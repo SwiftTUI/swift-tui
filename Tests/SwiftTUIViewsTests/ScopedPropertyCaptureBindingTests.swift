@@ -32,7 +32,7 @@ struct ScopedPropertyCaptureBindingTests {
     var title: (() -> String?)?
     var number: (() -> Binding<Int>?)?
     var write: ((Int) -> Void)?
-    var scope: ImperativeAuthoringContextSnapshot?
+    var scope: ImperativeStateOwnerScopeSnapshot?
     var bodyEnvironment: [String] = []
     var stateRead: (() -> Int)?
     var stateBinding: Binding<Int>?
@@ -50,7 +50,7 @@ struct ScopedPropertyCaptureBindingTests {
       log.title = { title }
       log.number = { $number }
       log.write = { number = $0 }
-      log.scope = currentImperativeAuthoringContextSnapshot()
+      log.scope = currentImperativeStateOwnerScopeSnapshot()
       log.bodyEnvironment = roots
       log.stateRead = { count }
       log.stateBinding = $count
@@ -72,7 +72,7 @@ struct ScopedPropertyCaptureBindingTests {
     _ = Resolver().resolve(Host(log: log), in: context)
   }
 
-  private func scope(_ log: Log, _ name: String) throws -> ImperativeAuthoringContextSnapshot {
+  private func scope(_ log: Log, _ name: String) throws -> ImperativeStateOwnerScopeSnapshot {
     try #require(log.scope).withEnvironmentValues(environment(name))
   }
 
@@ -83,10 +83,10 @@ struct ScopedPropertyCaptureBindingTests {
     let read = try #require(log.environment)
     let outer = try scope(log, "outer")
     let inner = try scope(log, "inner")
-    withImperativeAuthoringContext(outer) {
+    withImperativeStateOwnerScope(outer) {
       #expect(read() == ["outer"])
-      withImperativeAuthoringContext(inner) { #expect(read() == ["inner"]) }
-      withImperativeAuthoringContext(nil) { #expect(read() == ["outer"]) }
+      withImperativeStateOwnerScope(inner) { #expect(read() == ["inner"]) }
+      withImperativeStateOwnerScope(nil) { #expect(read() == ["outer"]) }
       #expect(read() == ["outer"])
     }
     let graph = ViewGraph()
@@ -94,7 +94,7 @@ struct ScopedPropertyCaptureBindingTests {
       identity: testIdentity("foreign-evaluation"), invalidator: nil)
     ViewNodeContext.withValue(evaluating) {
       EnvironmentValuesStorage.binding(environment("incidental")) {
-        withImperativeAuthoringContext(inner) { #expect(read() == ["inner"]) }
+        withImperativeStateOwnerScope(inner) { #expect(read() == ["inner"]) }
       }
     }
   }
@@ -122,7 +122,7 @@ struct ScopedPropertyCaptureBindingTests {
     let log = Log()
     resolve(log)
     let invocation = try scope(log, "invocation")
-    withImperativeAuthoringContext(invocation) {
+    withImperativeStateOwnerScope(invocation) {
       let inner = Log()
       resolve(inner, name: "evaluation")
       #expect(inner.bodyEnvironment == ["evaluation"])
@@ -141,7 +141,7 @@ struct ScopedPropertyCaptureBindingTests {
     resolve(log, graph: second)
     let reader = second.beginEvaluation(identity: testIdentity("state-reader"), invalidator: nil)
     ViewNodeContext.withValue(reader) {
-      withImperativeAuthoringContext(log.scope) { #expect(read() == 9) }
+      withImperativeStateOwnerScope(log.scope) { #expect(read() == 9) }
     }
   }
 
@@ -153,13 +153,13 @@ struct ScopedPropertyCaptureBindingTests {
     let first = try scope(log, "first")
     let second = try scope(log, "second")
     let a = Task { @MainActor in
-      await withImperativeAuthoringContext(first) {
+      await withImperativeStateOwnerScope(first) {
         await Task.yield()
         return read()
       }
     }
     let b = Task { @MainActor in
-      await withImperativeAuthoringContext(second) {
+      await withImperativeStateOwnerScope(second) {
         await Task.yield()
         return read()
       }
@@ -212,14 +212,14 @@ struct ScopedPropertyCaptureBindingTests {
     resolve(log, graph: second, name: "foreign-snapshot")
     #expect(title() == "first")
     provider.publish("second", second: true)
-    withImperativeAuthoringContext(log.scope) {
+    withImperativeStateOwnerScope(log.scope) {
       #expect(title() == "second")
       #expect(number()?.wrappedValue == 4)
       write(19)
     }
     let reader = second.beginEvaluation(identity: testIdentity("foreign-reader"), invalidator: nil)
     ViewNodeContext.withValue(reader) {
-      withImperativeAuthoringContext(log.scope) { #expect(title() == "second") }
+      withImperativeStateOwnerScope(log.scope) { #expect(title() == "second") }
     }
     #expect(provider.first == 4)
     #expect(provider.second == 19)
@@ -229,7 +229,7 @@ struct ScopedPropertyCaptureBindingTests {
     LiveFocusedValuesRegistry.withFocusedValuesOverride(press) { #expect(title() == "press") }
     #expect(title() == "second")
     provider.values = nil
-    withImperativeAuthoringContext(log.scope) { #expect(title() == "declaration") }
+    withImperativeStateOwnerScope(log.scope) { #expect(title() == "declaration") }
   }
 
   @MainActor
@@ -265,11 +265,11 @@ struct ScopedPropertyCaptureBindingTests {
       return true
     }
     let snapshot = try #require(
-      ImperativeAuthoringContextSnapshot(
-        AuthoringContext(viewIdentity: testIdentity("operation"), focusedValues: .init()))
+      ImperativeStateOwnerScopeSnapshot(
+        StateOwnerScope(viewIdentity: testIdentity("operation"), focusedValues: .init()))
     )
     .withEnvironmentValues(registration)
-    withImperativeAuthoringContext(snapshot) {
+    withImperativeStateOwnerScope(snapshot) {
       #expect(prepared.model === registered)
       #expect(!prepared.focus)
       #expect(prepared.action())

@@ -349,7 +349,7 @@ public struct Environment<Value: Sendable> {
       // observable signature of a capture seam that dodged the intake.
       // Reads with no authoring scope at all are the documented default
       // behavior and stay uncounted.
-      if currentAuthoringContext() != nil {
+      if currentStateOwnerScope() != nil {
         SoundnessProbeConfiguration.recordAmbientEnvironmentFallbackRead(
           "@Environment(\(keyPath.map(String.init(describing:)) ?? "\(Value.self)")) read default values inside an authoring scope"
         )
@@ -386,7 +386,7 @@ extension EnvironmentValues {
 public struct EnvironmentReader<Value, Content: View>: PrimitiveView, IterativeResolvableView {
   private let keyPath: KeyPath<EnvironmentValues, Value>
   private let content: (Value) -> Content
-  private let authoringContext: AuthoringContext?
+  private let stateOwnerScope: StateOwnerScope?
 
   public init(
     _ keyPath: KeyPath<EnvironmentValues, Value>,
@@ -394,11 +394,11 @@ public struct EnvironmentReader<Value, Content: View>: PrimitiveView, IterativeR
   ) {
     self.keyPath = keyPath
     self.content = content
-    authoringContext = currentAuthoringContext()
+    stateOwnerScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    let view = withAuthoringContext(authoringContext) {
+    let view = withStateOwnerScope(stateOwnerScope) {
       context.trackingObservableAccess {
         EnvironmentValues.recordRuntimeFocusStateDependencyRead(for: keyPath)
         return content(context.environmentValues[keyPath: keyPath])

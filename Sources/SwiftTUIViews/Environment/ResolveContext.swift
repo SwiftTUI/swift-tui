@@ -111,9 +111,9 @@ public struct ResolveContext: Equatable, Sendable {
   /// properties below so call sites continue to read `context.viewGraph`, etc.
   package var propagated: PropagatedRegistries
 
-  package var resolveWorkTracker: ResolveWorkTracker? {
-    get { propagated.resolveWorkTracker }
-    set { propagated.resolveWorkTracker = newValue }
+  package var resolveWorkMetricsRecorder: ResolveWorkMetricsRecorder? {
+    get { propagated.resolveWorkMetricsRecorder }
+    set { propagated.resolveWorkMetricsRecorder = newValue }
   }
   package var localActionRegistry: LocalActionRegistry? {
     get { propagated.localActionRegistry }
@@ -624,7 +624,7 @@ public struct ResolveContext: Equatable, Sendable {
       refreshed.transaction = inputs.frameTransaction(
         for: refreshed.identity, within: propagated.frameTransactionScope)
     }
-    refreshed.resolveWorkTracker = inputs.resolveWorkTracker
+    refreshed.resolveWorkMetricsRecorder = inputs.resolveWorkMetricsRecorder
     return refreshed
   }
 
@@ -800,14 +800,14 @@ public struct ResolveContext: Equatable, Sendable {
   package func recordResolvedComputation(
     count: Int = 1
   ) {
-    resolveWorkTracker?.recordResolvedComputation(count: count)
+    resolveWorkMetricsRecorder?.recordResolvedComputation(count: count)
   }
 
   @MainActor
   package func recordResolvedReuse(
     count: Int = 1
   ) {
-    resolveWorkTracker?.recordResolvedReuse(count: count)
+    resolveWorkMetricsRecorder?.recordResolvedReuse(count: count)
   }
 
   @MainActor
@@ -845,7 +845,7 @@ extension ResolveContext {
   /// copy; `ResolveContext` exposes each member as a forwarding property so call
   /// sites continue to use the flat names.
   package struct PropagatedRegistries: Sendable {
-    package var resolveWorkTracker: ResolveWorkTracker?
+    package var resolveWorkMetricsRecorder: ResolveWorkMetricsRecorder?
     package var localActionRegistry: LocalActionRegistry?
     package var localKeyHandlerRegistry: LocalKeyHandlerRegistry?
     package var localLifecycleRegistry: LocalLifecycleRegistry?
@@ -908,7 +908,7 @@ extension ResolveContext {
     /// `.transaction(_:)`): the authored transaction must keep winning below
     /// its modifier, so `applyingCurrentFrameResolveInputs` skips the
     /// frame-root transaction re-stamp for the subtree (F137) — the skip is
-    /// what lets the authored request survive nested `resolveView`
+    /// what lets the authored request survive nested `resolveNode`
     /// boundaries. Inner authoring modifiers still overwrite the transaction
     /// below themselves, preserving SwiftUI's inner-edits-win semantics.
     package var authoredTransactionOverride: Bool = false
@@ -957,7 +957,7 @@ extension ResolveContext {
     package var elementModifier: ElementModifierPassage?
 
     package init(
-      resolveWorkTracker: ResolveWorkTracker? = nil,
+      resolveWorkMetricsRecorder: ResolveWorkMetricsRecorder? = nil,
       localActionRegistry: LocalActionRegistry? = nil,
       localKeyHandlerRegistry: LocalKeyHandlerRegistry? = nil,
       localLifecycleRegistry: LocalLifecycleRegistry? = nil,
@@ -985,7 +985,7 @@ extension ResolveContext {
       requestDeadline: (@MainActor @Sendable (MonotonicInstant) -> Void)? = nil,
       makeGestureDeadline: (@MainActor @Sendable () -> FrameDeadlineHandle)? = nil
     ) {
-      self.resolveWorkTracker = resolveWorkTracker
+      self.resolveWorkMetricsRecorder = resolveWorkMetricsRecorder
       self.localActionRegistry = localActionRegistry
       self.localKeyHandlerRegistry = localKeyHandlerRegistry
       self.localLifecycleRegistry = localLifecycleRegistry
@@ -1098,7 +1098,7 @@ extension ResolveContext {
       ?? .init(invalidatedIdentities: invalidatedIdentities)
     self.rootEvaluationReason = rootEvaluationReason
     self.propagated = PropagatedRegistries(
-      resolveWorkTracker: .init(),
+      resolveWorkMetricsRecorder: .init(),
       localActionRegistry: localActionRegistry,
       localKeyHandlerRegistry: localKeyHandlerRegistry,
       localLifecycleRegistry: localLifecycleRegistry,

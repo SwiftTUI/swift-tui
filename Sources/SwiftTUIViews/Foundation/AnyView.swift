@@ -12,9 +12,9 @@ public struct AnyView: PrimitiveView, IterativeResolvableView {
 
   package init<V: View>(
     scoped view: V,
-    authoringContext: AuthoringContext?
+    stateOwnerScope: StateOwnerScope?
   ) {
-    storage = Self.makeStorage(view, authoringContext: authoringContext)
+    storage = Self.makeStorage(view, stateOwnerScope: stateOwnerScope)
   }
 
   /// Erases the concrete type of `view`.
@@ -23,7 +23,7 @@ public struct AnyView: PrimitiveView, IterativeResolvableView {
   /// the erased result; see the ``AnyView`` article for identity and state
   /// behavior.
   public init<V: View>(_ view: V) {
-    storage = Self.makeStorage(view, authoringContext: nil)
+    storage = Self.makeStorage(view, stateOwnerScope: nil)
   }
 
   public var body: Never {
@@ -54,7 +54,7 @@ public struct AnyView: PrimitiveView, IterativeResolvableView {
 
       if declaredChildShape(content, under: contentContext.identity) == .group {
         // A multi-element erased payload normalized to a synthesized group at
-        // the content identity. Hoist the elements: the enclosing `resolveView`
+        // the content identity. Hoist the elements: the enclosing `resolveNode`
         // re-normalizes them into a group at this AnyView's own identity, which
         // the container child walk splices into its declared children — so the
         // erased content lays out exactly like the same elements authored
@@ -103,16 +103,16 @@ public struct AnyView: PrimitiveView, IterativeResolvableView {
 
   private static func makeStorage<V: View>(
     _ view: V,
-    authoringContext: AuthoringContext?
+    stateOwnerScope: StateOwnerScope?
   ) -> AnyViewStorage {
     AnyViewStorage(
       typeID: .init(V.self),
-      authoringContext: authoringContext,
+      stateOwnerScope: stateOwnerScope,
       resolve: { context in
-        resolveViewWork(
+        resolveNodeWork(
           view,
           in: context,
-          authoringContextOverride: authoringContext
+          stateOwnerScopeOverride: stateOwnerScope
         )
       }
     )
@@ -121,7 +121,7 @@ public struct AnyView: PrimitiveView, IterativeResolvableView {
 
 private struct AnyViewStorage {
   let typeID: ErasedViewTypeID
-  let authoringContext: AuthoringContext?
+  let stateOwnerScope: StateOwnerScope?
   let resolve: @MainActor (ResolveContext) -> ResolveWork<ResolvedNode>
 }
 

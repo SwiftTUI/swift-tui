@@ -311,6 +311,21 @@ package struct MeasuredNode: Equatable, Sendable {
   /// Approximation propagates through wrappers even when children are elided.
   package private(set) var isEstimateDerived: Bool
   package var measuredSize: CellSize
+  /// The measurements of this node's children, in child order. What they are
+  /// depends on the container.
+  ///
+  /// For a built-in container they are the inputs to its own size: each child,
+  /// measured at the proposal that the container gave it. Placement reads them
+  /// back. An indexed lazy stack stores none, and so does a node whose content
+  /// is realized during layout (`LayoutRealizedContentBoundary`).
+  ///
+  /// For a custom layout they are a pre-measure: every child, measured once at
+  /// the container's own proposal (with the container's fixed size applied),
+  /// before the layout is asked for its size
+  /// (`CustomLayoutHandle.preMeasureChildren`). The container's size comes from
+  /// the layout's `sizeThatFits`, so these are not its inputs, and the probes
+  /// that `sizeThatFits` makes are not here. Placement measures each child
+  /// again at the proposal that the layout gives it in `placeSubviews`.
   package var childMeasurements: [MeasuredNode] {
     didSet {
       isEstimateDerived = isEstimateDerived || childMeasurements.contains { $0.isEstimateDerived }

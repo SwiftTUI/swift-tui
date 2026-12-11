@@ -54,7 +54,7 @@ struct AdversarialSetCFocusGestureTests {
     let a = try #require(log.entries.last)
     resolve(host, graph: second, id: 15)
     let b = try #require(log.entries.last)
-    withAuthoringContext(b.scope) {
+    withStateOwnerScope(b.scope) {
       a.keyboard.wrappedValue = 3
       a.assistive.wrappedValue = 4
       a.gesture.setValue(5)
@@ -140,7 +140,7 @@ private final class SetCDomainLog {
     var assistive: AccessibilityFocusState<Int?>.Binding
     var gesture: GestureStateBinding<Int>
     var secondAssistive: AccessibilityFocusState<Int?>.Binding
-    var scope: AuthoringContext?
+    var scope: StateOwnerScope?
   }
   var entries: [Entry] = []
 }
@@ -161,7 +161,7 @@ private struct SetCDomainHost: View {
         },
         keyboard: first.$keyboard, assistive: first.$assistive,
         gesture: first.$gesture, secondAssistive: second.$assistive,
-        scope: currentAuthoringContext()))
+        scope: currentStateOwnerScope()))
     return Text("domains")
   }
 }

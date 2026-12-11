@@ -32,7 +32,7 @@ struct LazyStackIdealPassWindowingTests {
     @ViewBuilder func wrapped() -> some View {
       if custom { EstimatePassThroughLayout { content() } } else { content().padding(1) }
     }
-    var node = resolveView(
+    var node = resolveNode(
       wrapped(), in: .init(identity: testIdentity("EstimateWrapper", "\(custom)")))
     node.viewNodeID = .init(rawValue: 999)
     let cache = MeasurementCache()

@@ -29,7 +29,7 @@ public struct NavigationTitleModifier: IterativePrimitiveViewModifier, Sendable 
   package var title: String
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in

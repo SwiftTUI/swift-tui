@@ -84,7 +84,7 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
   package let role: GestureAttachmentRole
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // A mask without `.subviews` (`.gesture`, `.none`) disables descendant
@@ -302,7 +302,7 @@ public struct ContentShapeModifier: IterativePrimitiveViewModifier, Sendable, Eq
   }
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -326,7 +326,7 @@ public struct NamedCoordinateSpaceModifier: IterativePrimitiveViewModifier, Send
   let name: NamedCoordinateSpace
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in

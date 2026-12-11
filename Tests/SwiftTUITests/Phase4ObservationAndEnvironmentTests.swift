@@ -912,16 +912,16 @@ struct Phase4ObservationAndEnvironmentTests {
     let renderer = DefaultRenderer()
     let scopeIdentity = testIdentity("WindowGroupAuthoring")
     let scopeRecorder = Phase4ScopeRecorder()
-    let authoringScope = AuthoringContext(
+    let authoringScope = StateOwnerScope(
       viewIdentity: scopeIdentity,
       focusedValues: FocusedValues()
     )
 
-    let scene = withAuthoringContext(authoringScope) {
+    let scene = withStateOwnerScope(authoringScope) {
       WindowGroup("Scoped Window") {
         ForEach([0], id: \.self) { _ in
           Button("Primary") {
-            scopeRecorder.identity = currentAuthoringContext()?.viewIdentity
+            scopeRecorder.identity = currentStateOwnerScope()?.viewIdentity
           }
           .id(testIdentity("WindowGroupForEachAction"))
         }
@@ -969,7 +969,9 @@ struct Phase4ObservationAndEnvironmentTests {
     )
     #expect(initialArtifacts.resolvedTree.descendant(withText: "Selection 0") != nil)
 
-    #expect(keyRegistry.dispatch(identity: testIdentity("StatefulPicker"), keyPress: KeyPress(.arrowDown)))
+    #expect(
+      keyRegistry.dispatch(identity: testIdentity("StatefulPicker"), keyPress: KeyPress(.arrowDown))
+    )
 
     let invalidatedIdentities = collectedInvalidatedIdentities(from: invalidator)
     #expect(!invalidatedIdentities.isEmpty)
@@ -1008,7 +1010,9 @@ struct Phase4ObservationAndEnvironmentTests {
     )
     #expect(initialArtifacts.resolvedTree.descendant(withText: "Value 0") != nil)
 
-    #expect(keyRegistry.dispatch(identity: testIdentity("StatefulStepper"), keyPress: KeyPress(.arrowRight)))
+    #expect(
+      keyRegistry.dispatch(
+        identity: testIdentity("StatefulStepper"), keyPress: KeyPress(.arrowRight)))
 
     let invalidatedIdentities = collectedInvalidatedIdentities(from: invalidator)
     #expect(!invalidatedIdentities.isEmpty)

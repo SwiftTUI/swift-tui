@@ -8,8 +8,8 @@ import Testing
 /// closure bug class: every failure path used to end in a *silent* fallback
 /// to the authored seed. Two contracts are pinned here:
 ///
-/// 1. `withImperativeAuthoringContext(nil)` preserves the caller's ambient
-///    authoring context. A nil registration snapshot means "registration saw
+/// 1. `withImperativeStateOwnerScope(nil)` preserves the caller's ambient
+///    state owner scope. A nil registration snapshot means "registration saw
 ///    no context", not "clear the context" — installing nil severed a nested
 ///    dispatch (a user closure firing inside a control's established
 ///    dispatch context, the `onSubmit` shape) from the ambient owner.
@@ -19,10 +19,10 @@ import Testing
 ///    silently.
 @MainActor
 @Suite(.serialized)
-struct ImperativeAuthoringContextPreservationTests {
+struct ImperativeStateOwnerScopePreservationTests {
   @MainActor
   final class CapturedSnapshot {
-    var snapshot: ImperativeAuthoringContextSnapshot?
+    var snapshot: ImperativeStateOwnerScopeSnapshot?
   }
 
   /// A view whose body never reads `flag`, so the box binds only through the
@@ -39,7 +39,7 @@ struct ImperativeAuthoringContextPreservationTests {
     }
 
     var body: some View {
-      captured.snapshot = currentImperativeAuthoringContextSnapshot()
+      captured.snapshot = currentImperativeStateOwnerScopeSnapshot()
       return Text("static")
     }
 
@@ -51,7 +51,7 @@ struct ImperativeAuthoringContextPreservationTests {
     _ probe: StateReadingProbe,
     captured: CapturedSnapshot
   ) throws -> (
-    graph: ViewGraph, ownerIdentity: Identity, snapshot: ImperativeAuthoringContextSnapshot
+    graph: ViewGraph, ownerIdentity: Identity, snapshot: ImperativeStateOwnerScopeSnapshot
   ) {
     let graph = ViewGraph()
     let ownerIdentity = testIdentity("Root")
@@ -102,17 +102,17 @@ struct ImperativeAuthoringContextPreservationTests {
     return try body()
   }
 
-  @Test("a nil imperative snapshot preserves the ambient authoring context")
+  @Test("a nil imperative snapshot preserves the ambient state owner scope")
   func nilSnapshotPreservesAmbientContext() throws {
     let captured = CapturedSnapshot()
     let probe = StateReadingProbe(captured: captured)
     let (graph, ownerIdentity, snapshot) = try resolve(probe, captured: captured)
     defer { withExtendedLifetime(graph) {} }
 
-    withImperativeAuthoringContext(snapshot) {
-      #expect(currentAuthoringContext()?.viewIdentity == ownerIdentity)
-      let innerIdentity = withImperativeAuthoringContext(nil) {
-        currentAuthoringContext()?.viewIdentity
+    withImperativeStateOwnerScope(snapshot) {
+      #expect(currentStateOwnerScope()?.viewIdentity == ownerIdentity)
+      let innerIdentity = withImperativeStateOwnerScope(nil) {
+        currentStateOwnerScope()?.viewIdentity
       }
       #expect(innerIdentity == ownerIdentity)
     }
@@ -130,10 +130,10 @@ struct ImperativeAuthoringContextPreservationTests {
     // async path goes untested.
     let readAmbientIdentity: @MainActor () async -> Identity? = {
       await Task.yield()
-      return currentAuthoringContext()?.viewIdentity
+      return currentStateOwnerScope()?.viewIdentity
     }
-    let innerIdentity = await withImperativeAuthoringContext(snapshot) {
-      await withImperativeAuthoringContext(nil, readAmbientIdentity)
+    let innerIdentity = await withImperativeStateOwnerScope(snapshot) {
+      await withImperativeStateOwnerScope(nil, readAmbientIdentity)
     }
     #expect(innerIdentity == ownerIdentity)
   }
@@ -146,7 +146,7 @@ struct ImperativeAuthoringContextPreservationTests {
     defer { withExtendedLifetime(graph) {} }
 
     _ = drainSeedFallbackIssues()
-    withImperativeAuthoringContext(snapshot) { probe.flagWriter()(true) }
+    withImperativeStateOwnerScope(snapshot) { probe.flagWriter()(true) }
     #expect(drainSeedFallbackIssues().isEmpty, "the fixture must retain a live state owner")
 
     // The onSubmit shape: a user closure registered with a nil snapshot fires
@@ -154,8 +154,8 @@ struct ImperativeAuthoringContextPreservationTests {
     // resolve the live slot through the preserved ambient — before the fix it
     // fell to the authored seed (and now records the fallback warning, which
     // is what this queue assertion discriminates on).
-    let observed = withImperativeAuthoringContext(snapshot) {
-      withImperativeAuthoringContext(nil) {
+    let observed = withImperativeStateOwnerScope(snapshot) {
+      withImperativeStateOwnerScope(nil) {
         probe.flagReader()()
       }
     }
@@ -172,7 +172,7 @@ struct ImperativeAuthoringContextPreservationTests {
 
     // Bind the box through a legitimate imperative access first.
     _ = drainSeedFallbackIssues()
-    _ = withImperativeAuthoringContext(snapshot) { probe.flagReader()() }
+    _ = withImperativeStateOwnerScope(snapshot) { probe.flagReader()() }
     #expect(drainSeedFallbackIssues().isEmpty, "the fixture must retain a live state owner")
 
     // A context-free read on the bound box degrades to the seed — silently,
@@ -203,14 +203,14 @@ struct ImperativeAuthoringContextPreservationTests {
     // Bind through the live owner, then retire the subtree so the captured
     // handle no longer resolves (the identity-churn shape: list reshapes,
     // `.id` remounts between registration and fire).
-    _ = withImperativeAuthoringContext(snapshot) { probe.flagReader()() }
+    _ = withImperativeStateOwnerScope(snapshot) { probe.flagReader()() }
     let owner = try #require(graph.nodeForIdentity(ownerIdentity))
     graph.beginFrame()
     graph.removeSubtree(rootedAt: owner)
     _ = drainSeedFallbackIssues()
 
     withSeedFallbackTraceSuppressed {
-      _ = withImperativeAuthoringContext(snapshot) { probe.flagReader()() }
+      _ = withImperativeStateOwnerScope(snapshot) { probe.flagReader()() }
     }
 
     let issues = drainSeedFallbackIssues()

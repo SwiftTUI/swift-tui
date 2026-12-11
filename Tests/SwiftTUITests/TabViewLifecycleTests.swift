@@ -15,7 +15,7 @@ import Testing
 /// the user had never visited.
 ///
 /// The fix: enumerate declared `Tab(...)` entries, read their eager metadata
-/// without resolving their bodies, and only invoke resolveView on the tab
+/// without resolving their bodies, and only invoke resolveNode on the tab
 /// whose tag matches the current selection. Inactive tabs never enter
 /// beginEvaluation, so no lifecycle events fire.
 @MainActor
@@ -327,7 +327,7 @@ private struct ResolutionCountingTabLeaf: PrimitiveView, IterativeResolvableView
   @MainActor
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
     probe.counts[name, default: 0] += 1
-    return resolveViewElementsWork(Text("Opaque \(name)"), in: context)
+    return Text("Opaque \(name)").resolveElementsWork(in: context)
   }
 }
 

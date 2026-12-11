@@ -11,7 +11,7 @@ struct GesturePropertyCaptureBindingTests {
     var read: (() -> Int)?
     var projection: (() -> GestureStateBinding<Int>)?
     var wrapper: GestureState<Int>?
-    var scope: AuthoringContext?
+    var scope: StateOwnerScope?
   }
 
   private struct Host: View {
@@ -22,7 +22,7 @@ struct GesturePropertyCaptureBindingTests {
       log.read = { value }
       log.projection = { $value }
       log.wrapper = _value
-      log.scope = currentAuthoringContext()
+      log.scope = currentStateOwnerScope()
       return Text("\(value)")
     }
   }
@@ -50,7 +50,7 @@ struct GesturePropertyCaptureBindingTests {
     let other = otherProjection()
     other.setValue(12)
     #expect(read() == 7)
-    withAuthoringContext(log.scope) {
+    withStateOwnerScope(log.scope) {
       #expect(read() == 7)
       #expect(projection().hasSameStorage(as: binding))
       projection().setValue(9)
@@ -58,7 +58,7 @@ struct GesturePropertyCaptureBindingTests {
     }
     let reader = second.beginEvaluation(identity: testIdentity("gesture-reader"), invalidator: nil)
     ViewNodeContext.withValue(reader) {
-      withAuthoringContext(log.scope) { #expect(read() == 9) }
+      withStateOwnerScope(log.scope) { #expect(read() == 9) }
     }
     projection().resetToSeed()
     #expect(read() == 0)

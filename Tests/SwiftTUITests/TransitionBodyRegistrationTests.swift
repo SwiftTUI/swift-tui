@@ -35,7 +35,7 @@ struct TransitionBodyRegistrationTests {
 
     // Nothing that reaches live state.
     #expect(context.viewGraph == nil)
-    #expect(context.resolveWorkTracker == nil)
+    #expect(context.resolveWorkMetricsRecorder == nil)
     #expect(context.localActionRegistry == nil)
     #expect(context.localKeyHandlerRegistry == nil)
     #expect(context.localLifecycleRegistry == nil)

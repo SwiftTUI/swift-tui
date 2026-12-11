@@ -106,7 +106,7 @@ extension View {
   /// view-tree refactoring or refers to domain data, prefer
   /// `.panel(id:)`.
   public func panel() -> Panel<AnyID, Self> {
-    guard let scope = currentAuthoringContext() else {
+    guard let scope = currentStateOwnerScope() else {
       preconditionFailure(
         ".panel() requires an authoring context — call it inside a View's body, or use .panel(id:) with an explicit identity."
       )

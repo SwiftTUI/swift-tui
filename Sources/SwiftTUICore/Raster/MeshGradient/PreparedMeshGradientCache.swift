@@ -99,7 +99,7 @@ package final class PreparedMeshGradientCache: Sendable {
   }()
 
   private let capacity: Int
-  private let storage = OSAllocatedUnfairLock(uncheckedState: Storage())
+  private let storage = PlatformLock(uncheckedState: Storage())
 
   package init(capacity: Int = 8) {
     self.capacity = max(1, capacity)

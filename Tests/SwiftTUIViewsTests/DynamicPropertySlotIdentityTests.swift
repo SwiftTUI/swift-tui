@@ -61,7 +61,7 @@ private final class SlotIdentityCapture {
   var writeFirst: ((Int) -> Void)?
   var readFirst: (() -> Int)?
   var readSecond: (() -> Int)?
-  var snapshot: ImperativeAuthoringContextSnapshot?
+  var snapshot: ImperativeStateOwnerScopeSnapshot?
 }
 
 @MainActor
@@ -82,7 +82,7 @@ private struct QualifiedHost: View {
     capture.writeFirst = { [_first] value in _first.write(value) }
     capture.readFirst = { [_first] in _first.wrappedValue }
     capture.readSecond = { [_second] in _second.wrappedValue }
-    capture.snapshot = currentImperativeAuthoringContextSnapshot()
+    capture.snapshot = currentImperativeStateOwnerScopeSnapshot()
     return Text("\(first) \(second)")
   }
 }
@@ -105,7 +105,7 @@ private struct CapturedUndiscoveredHost: View {
       capture.writeFirst = { [_first] value in _first.write(value) }
       capture.readFirst = { [_first] in _first.wrappedValue }
       capture.readSecond = { [_second] in _second.wrappedValue }
-      capture.snapshot = currentImperativeAuthoringContextSnapshot()
+      capture.snapshot = currentImperativeStateOwnerScopeSnapshot()
     }
     Text("\(first) \(second)")
   }
@@ -136,15 +136,15 @@ struct DynamicPropertySlotIdentityTests {
     defer { withExtendedLifetime(graph) {} }
     let snapshot = try #require(capture.snapshot)
 
-    withImperativeAuthoringContext(snapshot) {
+    withImperativeStateOwnerScope(snapshot) {
       capture.writeFirst?(7)
     }
 
     let first = try #require(
-      withImperativeAuthoringContext(snapshot) { capture.readFirst?() }
+      withImperativeStateOwnerScope(snapshot) { capture.readFirst?() }
     )
     let second = try #require(
-      withImperativeAuthoringContext(snapshot) { capture.readSecond?() }
+      withImperativeStateOwnerScope(snapshot) { capture.readSecond?() }
     )
     #expect(first == 7)
     #expect(second == 0, "the second instance read the first instance's write — shared slot")
@@ -158,7 +158,7 @@ struct DynamicPropertySlotIdentityTests {
     defer { withExtendedLifetime(graph) {} }
     let snapshot = try #require(capture.snapshot)
 
-    withImperativeAuthoringContext(snapshot) {
+    withImperativeStateOwnerScope(snapshot) {
       capture.writeFirst?(3)
     }
 
@@ -173,10 +173,10 @@ struct DynamicPropertySlotIdentityTests {
     _ = Resolver().resolve(QualifiedHost(capture: capture), in: context)
 
     let first = try #require(
-      withImperativeAuthoringContext(snapshot) { capture.readFirst?() }
+      withImperativeStateOwnerScope(snapshot) { capture.readFirst?() }
     )
     let second = try #require(
-      withImperativeAuthoringContext(snapshot) { capture.readSecond?() }
+      withImperativeStateOwnerScope(snapshot) { capture.readSecond?() }
     )
     #expect(first == 3)
     #expect(second == 0)
@@ -200,14 +200,14 @@ struct DynamicPropertySlotIdentityTests {
     )
     let snapshot = try #require(capture.snapshot)
 
-    withImperativeAuthoringContext(snapshot) {
+    withImperativeStateOwnerScope(snapshot) {
       capture.writeFirst?(7)
     }
     let first = try #require(
-      withImperativeAuthoringContext(snapshot) { capture.readFirst?() }
+      withImperativeStateOwnerScope(snapshot) { capture.readFirst?() }
     )
     let second = try #require(
-      withImperativeAuthoringContext(snapshot) { capture.readSecond?() }
+      withImperativeStateOwnerScope(snapshot) { capture.readSecond?() }
     )
     #expect(first == 7)
     #expect(second == 7, "the legacy undiscovered composition no longer shared its slot")

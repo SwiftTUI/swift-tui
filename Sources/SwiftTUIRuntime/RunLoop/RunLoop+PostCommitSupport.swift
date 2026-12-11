@@ -154,7 +154,7 @@ extension RunLoop {
     // dynamic-property-scope owner has an unknown effect scope, so the only
     // sound follow-up target is the content root. This class used to render
     // by accident: the owner identity (departed, or never registered when
-    // the authoring context was unavailable at registration time) tripped
+    // the state owner scope was unavailable at registration time) tripped
     // the unmapped-identity escalation into a full root evaluation. That
     // escalation is retired (F10 slice 1) — the queue boundary remaps or
     // drops unmapped identities — so the unattributable sweep is requested

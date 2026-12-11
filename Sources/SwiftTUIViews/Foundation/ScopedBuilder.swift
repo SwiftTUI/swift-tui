@@ -7,26 +7,26 @@ package struct ScopedBuilder<Output: View>: PrimitiveView, IterativeResolvableVi
   // used to capture `output` in a stored `resolveElementsClosure`, which would
   // have made a mutation here invisible to the resolve that consumes it.
   private var output: Output
-  private let authoringContext: AuthoringContext?
+  private let stateOwnerScope: StateOwnerScope?
 
   package init(
     scoped output: Output,
-    authoringContext: AuthoringContext?
+    stateOwnerScope: StateOwnerScope?
   ) {
     self.output = output
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
   }
 
   package init(
-    authoringContext: AuthoringContext? = currentAuthoringContext(),
+    stateOwnerScope: StateOwnerScope? = currentStateOwnerScope(),
     @ViewBuilder content: @escaping @MainActor () -> Output
   ) {
-    let output = withAuthoringContext(authoringContext) {
+    let output = withStateOwnerScope(stateOwnerScope) {
       content()
     }
     self.init(
       scoped: output,
-      authoringContext: authoringContext
+      stateOwnerScope: stateOwnerScope
     )
   }
 
@@ -39,30 +39,30 @@ package struct ScopedBuilder<Output: View>: PrimitiveView, IterativeResolvableVi
     // subtree at its destination, not inheriting whatever task-local authoring
     // context happened to be active in the parent wrapper.
     //
-    // One route for resolvable and plain outputs alike: `resolveViewElements`
+    // One route for resolvable and plain outputs alike: `lowerOrEvaluateBody`
     // performs the resolvable dispatch, and its two branches are where the
     // capture-bind pass runs — a resolvable output forwarded here without its
-    // own `resolveView` still binds its `@State` ownership before its
+    // own `resolveNode` still binds its `@State` ownership before its
     // `resolveElements` evaluates.
     //
     // The captured scope names the view that authored the output, for the
     // state that view captured. The output's own declarations bind to the
     // node evaluating this builder (`declarationStorageOwner(for:)`): the
     // authoring view is shared by every slot it fills.
-    withAuthoringContext(effectiveAuthoringContext) {
-      resolveViewElementsWork(output, in: context)
+    withStateOwnerScope(effectiveStateOwnerScope) {
+      output.resolveElementsWork(in: context)
     }
   }
 
-  private var effectiveAuthoringContext: AuthoringContext? {
-    if let captured = authoringContext, let ambient = currentAuthoringContext(),
+  private var effectiveStateOwnerScope: StateOwnerScope? {
+    if let captured = stateOwnerScope, let ambient = currentStateOwnerScope(),
       ambient.rebasedFromOwnerNodeID == captured.ownerNodeID,
       ambient.rebasedFromOwnerNodeID != nil,
       ambient.ownerNodeID != captured.ownerNodeID
     {
       return ambient
     }
-    return authoringContext
+    return stateOwnerScope
   }
 
   package var body: Never {
@@ -84,8 +84,8 @@ extension ScopedBuilder: AdditionalDynamicPropertyUpdating {
   ) -> DynamicPropertyUpdateResult {
     // `nil` is an explicit fresh-destination capture. It must not inherit an
     // enclosing builder's ambient capture when transparent builders nest.
-    let scope = effectiveAuthoringContext ?? context.destinationAuthoringContext
-    return withAuthoringContext(scope) {
+    let scope = effectiveStateOwnerScope ?? context.destinationStateOwnerScope
+    return withStateOwnerScope(scope) {
       runForwardedDynamicPropertyUpdates(on: &output, in: context)
     }
   }
@@ -98,21 +98,21 @@ extension ScopedBuilder: AdditionalDynamicPropertyUpdating {
 /// A typed mapper that captures and restores authored view scope.
 @MainActor
 package struct ScopedMapper<Input, Output: View> {
-  private let authoringContext: AuthoringContext?
+  private let stateOwnerScope: StateOwnerScope?
   private let apply: @MainActor (Input) -> Output
 
   package init(
-    authoringContext: AuthoringContext? = currentAuthoringContext(),
+    stateOwnerScope: StateOwnerScope? = currentStateOwnerScope(),
     apply: @escaping @MainActor (Input) -> Output
   ) {
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.apply = apply
   }
 
   package func callAsFunction(
     _ input: Input
   ) -> ScopedBuilder<Output> {
-    ScopedBuilder(authoringContext: authoringContext) {
+    ScopedBuilder(stateOwnerScope: stateOwnerScope) {
       apply(input)
     }
   }

@@ -1,17 +1,17 @@
 import SwiftTUICore
 
 @MainActor
-func resolveViewWork<V: View>(
+func resolveNodeWork<V: View>(
   _ view: V,
   in context: ResolveContext,
-  authoringContextOverride: AuthoringContext? = nil,
+  stateOwnerScopeOverride: StateOwnerScope? = nil,
   rebuilding: ViewEvaluationProducer<V>? = nil
 ) -> ResolveWork<ResolvedNode> {
   // A per-element modifier reaches the same resolve and replay entry points
   // as a modifier written directly on the declared child.
   if context.elementModifier != nil, let element = takingElementModifier(V.self, in: context) {
     return element.modifier.resolveElement(
-      view, in: element.context, authoringContextOverride: authoringContextOverride,
+      view, in: element.context, stateOwnerScopeOverride: stateOwnerScopeOverride,
       rebuilding: rebuilding)
   }
   return .deferred {
@@ -24,7 +24,7 @@ func resolveViewWork<V: View>(
     let routeIdentity = rebuilding?.entityIdentity ?? entityRouteIdentity(for: view, in: context)
     // The update pass runs `update(in:)` in place (plan 2026-08-30-001), so it
     // needs the copy the body will consume — not the authored `view`. Only the
-    // two `resolveViewElements` calls below take `prepared`; the reuse door, the
+    // two `resolveElementsWork` calls below take `prepared`; the reuse door, the
     // memo witness, the stored evaluator, and deferred work all keep `view`,
     // because those compare or replay the value the author wrote.
     var working = view
@@ -32,7 +32,7 @@ func resolveViewWork<V: View>(
       of: &working,
       in: context,
       routeIdentity: routeIdentity,
-      authoringContextOverride: authoringContextOverride
+      stateOwnerScopeOverride: stateOwnerScopeOverride
     )
     // Immutable from here so `resolveFresh` captures it by value rather than
     // boxing a mutable capture.
@@ -87,7 +87,7 @@ func resolveViewWork<V: View>(
           for: view,
           in: context,
           on: graphNode,
-          authoringContextOverride: authoringContextOverride,
+          stateOwnerScopeOverride: stateOwnerScopeOverride,
           rebuilding: rebuilding
         )
       }
@@ -116,7 +116,7 @@ func resolveViewWork<V: View>(
         for: view,
         in: context,
         on: graphNode,
-        authoringContextOverride: authoringContextOverride,
+        stateOwnerScopeOverride: stateOwnerScopeOverride,
         rebuilding: rebuilding
       )
     }
@@ -135,46 +135,46 @@ func resolveViewWork<V: View>(
           ViewNodeContext.withCurrentValue(graphNode) {
             if erased is any ResolvableView {
               // Capture binding (plan 2026-08-20-001) happens inside
-              // `resolveViewElements`' resolvable branch — the funnel this
+              // `lowerOrEvaluateBody`'s resolvable branch — the funnel this
               // call and every resolvable bypass route share — under the same
               // owner rule the container's own update scope applies. Fresh
               // evaluations only by construction: reuse serves never reach
-              // `resolveViewElements`, and the stored evaluator and
+              // `lowerOrEvaluateBody`, and the stored evaluator and
               // continuation closures capture the authored `view` and
               // re-prepare and re-bind on re-entry. `memoViewValue` below
               // stashes that authored `view` so memo comparison sees authored
               // values — never a capture, and never a dynamic property's
               // in-place update (plan 2026-08-30-001).
               let resolve = {
-                resolveViewElementsWork(prepared, in: evaluationContext).map {
+                resolveElementsWork(prepared, in: evaluationContext).map {
                   normalizeResolvedElements($0, in: context, loneForEachElementKeepsGroup: true)
                 }
               }
 
-              guard let authoringContextOverride else {
+              guard let stateOwnerScopeOverride else {
                 return resolve()
               }
 
-              let authoringContext = rebasedAuthoringContext(
-                authoringContextOverride,
+              let stateOwnerScope = rebasedStateOwnerScope(
+                stateOwnerScopeOverride,
                 viewNode: graphNode
               )
-              return withAuthoringContext(authoringContext) {
+              return withStateOwnerScope(stateOwnerScope) {
                 resolve()
               }
             }
 
-            let authoringContext =
-              authoringContextOverride.map {
-                rebasedAuthoringContext($0, viewNode: graphNode)
+            let stateOwnerScope =
+              stateOwnerScopeOverride.map {
+                rebasedStateOwnerScope($0, viewNode: graphNode)
               }
-              ?? makeAuthoringContext(
+              ?? makeStateOwnerScope(
                 for: context,
                 viewNode: graphNode
               )
-            return withAuthoringContext(authoringContext) {
-              ordinalTracker = authoringContext.ordinalTracker
-              return resolveViewElementsWork(prepared, in: evaluationContext).map {
+            return withStateOwnerScope(stateOwnerScope) {
+              ordinalTracker = stateOwnerScope.ordinalTracker
+              return resolveElementsWork(prepared, in: evaluationContext).map {
                 normalizeResolvedElements($0, in: context, loneForEachElementKeepsGroup: true)
               }
             }
@@ -267,7 +267,7 @@ func resolveViewWork<V: View>(
 }
 
 @MainActor
-package func resolveViewElementsWork<V: View>(
+package func resolveElementsWork<V: View>(
   _ view: V, in context: ResolveContext
 ) -> ResolveWork<[ResolvedNode]> {
   if context.elementModifier != nil, let element = takingElementModifier(V.self, in: context) {
@@ -278,11 +278,11 @@ package func resolveViewElementsWork<V: View>(
     // written this view's `animatableData`. The mark is for this view alone,
     // so it stops here whatever the view turns out to be.
     guard context.animatableDataPresentedByEnclosure else {
-      return resolveViewElements(view, in: context, isAnimatableSite: true)
+      return lowerOrEvaluateBody(view, in: context, isAnimatableSite: true)
     }
     var context = context
     context.animatableDataPresentedByEnclosure = false
-    return resolveViewElements(view, in: context, isAnimatableSite: false)
+    return lowerOrEvaluateBody(view, in: context, isAnimatableSite: false)
   }
 }
 
@@ -294,7 +294,7 @@ package func resolveViewElementsWork<V: View>(
 /// (`AnimatableSiteResolver`). A type that does not conform pays one cached
 /// lookup.
 @MainActor
-private func resolveViewElements<V: View>(
+private func lowerOrEvaluateBody<V: View>(
   _ view: V,
   in context: ResolveContext,
   isAnimatableSite: Bool
@@ -329,10 +329,10 @@ private func resolveBodyElements<V: View>(
   // mounted at several identities sharing one state owner) is handled at
   // the chain-content seam instead: an identity modifier's per-mount
   // rebase survives the inner chains' capture reinstall via
-  // `AuthoringContext.rebasedFromOwnerNodeID` (see
-  // `ModifierContentInputs.applyAuthoringContext`).
-  let authoring = currentAuthoringContext() ?? makeAuthoringContext(for: context)
-  return withAuthoringContext(authoring) {
+  // `StateOwnerScope.rebasedFromOwnerNodeID` (see
+  // `ModifierResolveInputs.applyStateOwnerScope`).
+  let authoring = currentStateOwnerScope() ?? makeStateOwnerScope(for: context)
+  return withStateOwnerScope(authoring) {
     #if DEBUG
       let body = withBodyChangeScope(bound, kind: .view) {
         context.trackingObservableAccess { bound.body }
@@ -340,16 +340,18 @@ private func resolveBodyElements<V: View>(
     #else
       let body = context.trackingObservableAccess { bound.body }
     #endif
-    return resolveViewElementsWork(body, in: context)
+    return resolveElementsWork(body, in: context)
   }
 }
 
 extension View {
   package func resolveWork(in context: ResolveContext) -> ResolveWork<ResolvedNode> {
-    resolveViewWork(self, in: context)
+    resolveNodeWork(self, in: context)
   }
 
   package func resolveElementsWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    resolveViewElementsWork(self, in: context)
+    // Module-qualified: inside a `View`, this member hides the free function
+    // of the same base name.
+    SwiftTUIViews.resolveElementsWork(self, in: context)
   }
 }

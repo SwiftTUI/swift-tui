@@ -11,16 +11,16 @@ package struct ScopedContentPayload: Sendable {
     @MainActor @Sendable (ResolveContext, ResolveContext) -> ResolveWork<[ResolvedNode]>
 
   package init<V: View>(
-    authoringContext: AuthoringContext? = currentAuthoringContext(),
+    stateOwnerScope: StateOwnerScope? = currentStateOwnerScope(),
     @ViewBuilder content: @escaping @MainActor () -> V
   ) {
-    let authoringContext = makeCapturedAuthoringContext(from: authoringContext)
-    let builder = ScopedBuilder(authoringContext: authoringContext, content: content)
+    let stateOwnerScope = makeCapturedStateOwnerScope(from: stateOwnerScope)
+    let builder = ScopedBuilder(stateOwnerScope: stateOwnerScope, content: content)
     elements = { context, _ in builder.makeResolveWork(in: context) }
-    entityElements = { context, _ in resolveViewWork(builder, in: context).map { [$0] } }
+    entityElements = { context, _ in resolveNodeWork(builder, in: context).map { [$0] } }
     declaredElements = { context, _ in
-      withAuthoringContext(authoringContext) {
-        resolveViewWork(builder.build(), in: context).map { [$0] }
+      withStateOwnerScope(stateOwnerScope) {
+        resolveNodeWork(builder.build(), in: context).map { [$0] }
       }
     }
   }
@@ -78,7 +78,7 @@ package struct ScopedContentPayload: Sendable {
   ) -> ResolveWork<ResolvedNode> {
     let route = ResolveEntityRoute(identity: entityIdentity, structuralPath: context.structuralPath)
     return withResolveEntityRoute(route) {
-      resolveViewWork(
+      resolveNodeWork(
         EntityRoutedScopedContentHost(
           payload: self, entityIdentity: entityIdentity,
           structuralIdentity: structuralIdentity), in: context)
@@ -150,11 +150,11 @@ package struct CapturedSubviewPayload: Sendable {
   }
 
   package init<V: View>(
-    authoringContext: AuthoringContext? = currentAuthoringContext(),
+    stateOwnerScope: StateOwnerScope? = currentStateOwnerScope(),
     @ViewBuilder content: @escaping @MainActor () -> V
   ) {
     payload = ScopedContentPayload(
-      authoringContext: authoringContext,
+      stateOwnerScope: stateOwnerScope,
       content: content
     )
   }
@@ -297,7 +297,7 @@ package struct LazySubviewPayload: Sendable {
   }
 
   package init<V: View>(
-    navigationDestinationAuthoringContext authoringContext: AuthoringContext?,
+    navigationDestinationStateOwnerScope stateOwnerScope: StateOwnerScope?,
     debugName: String = "NavigationDestination",
     declarationIdentity: Identity? = nil,
     declarationStructuralPath: StructuralPath? = nil,
@@ -305,7 +305,7 @@ package struct LazySubviewPayload: Sendable {
   ) {
     self.init(
       navigationDestination: PortalAttachmentPayload(
-        authoringContext: authoringContext,
+        stateOwnerScope: stateOwnerScope,
         content: content
       ),
       debugName: debugName,

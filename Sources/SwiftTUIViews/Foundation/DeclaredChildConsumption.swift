@@ -8,7 +8,7 @@ import SwiftTUICore
 // is spliced (its children lifted into the enclosing array), and anything else
 // passes through as one child.
 //
-// Both dropped and spliced nodes were minted by `resolveView` and then end up
+// Both dropped and spliced nodes were minted by `resolveNode` and then end up
 // in no children array, so they are *detached*: reporting one to
 // resolve-lifetime scope both marks it observed and anchors its lifetime to
 // the nearest declaring host. Failing to report leaves the mint unanchored.
@@ -45,7 +45,7 @@ package struct DeclaredChildConsumptionPolicy: Sendable, Equatable {
   /// `ForEach` iterations: splices are anchored eagerly, drops are not.
   ///
   /// Investigated rather than inherited. The difference is timing only, not
-  /// whether the mint gets an owner: `resolveView` reports every result to the
+  /// whether the mint gets an owner: `resolveNode` reports every result to the
   /// enclosing lifetime scope, and `closeResolveLifetimeScope` anchors any
   /// observed node that reaches close without a durable owner — to that same
   /// enclosing host. A dropped row is therefore anchored either way; reporting

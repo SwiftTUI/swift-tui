@@ -4,7 +4,7 @@ import SwiftTUICore
 //
 // `controlFocusRail` draws (or reserves space for) the leading focus-indicator
 // glyph; `highlightedControlRow` fills a row background when selected;
-// `controlFocusRow` composes the two into the standard interactive-row layout
+// `makeControlFocusRow` composes the two into the standard interactive-row layout
 // used by lists, menus, pickers, and tab strips.
 //
 // Split out of `SelectionAndValueSupport.swift` so that file's remaining
@@ -46,7 +46,7 @@ package func highlightedControlRow<Row: View>(
 }
 
 @MainActor
-package func controlFocusRow<Content: View>(
+package func makeControlFocusRow<Content: View>(
   showsRail: Bool,
   railStyle: AnyShapeStyle,
   isHighlighted: Bool,

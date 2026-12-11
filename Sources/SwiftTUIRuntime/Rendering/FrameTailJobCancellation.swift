@@ -70,7 +70,7 @@ final class FrameTailJobCancellationToken: Sendable {
       return currentState
     }
 
-    let waiterIDLock = OSAllocatedUnfairLock<UInt64?>(uncheckedState: nil)
+    let waiterIDLock = PlatformLock<UInt64?>(uncheckedState: nil)
     return await withTaskCancellationHandler {
       await withCheckedContinuation { continuation in
         if Task.isCancelled {

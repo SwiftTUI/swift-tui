@@ -211,7 +211,7 @@ extension ViewGraph {
 
   /// Whether any boundary currently owes an environment repair. The resolve
   /// path checks this before asking for drift, so a graph with nothing owing
-  /// pays one dictionary `isEmpty` per `resolveView` and no identity lookup.
+  /// pays one dictionary `isEmpty` per `resolveNode` and no identity lookup.
   package var hasEnvironmentDrift: Bool {
     !environmentDriftByBoundary.isEmpty
   }

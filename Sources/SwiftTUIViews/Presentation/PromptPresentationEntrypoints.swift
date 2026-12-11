@@ -192,14 +192,14 @@ extension View {
         actions: defaultPresentationActions(
           defaultDismissTitle: spec.defaultDismissTitle,
           isPresented: isPresented,
-          dismissAuthoringContext: makePortalAttachmentAuthoringContext()
+          dismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
         ),
         message: EmptyView(),
-        actionsAuthoringContext: makePortalAttachmentAuthoringContext(),
-        messageAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        actionsStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        messageStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -219,11 +219,11 @@ extension View {
         spec: alertPromptPresentationSpec(),
         actions: actions(),
         message: message(),
-        actionsAuthoringContext: makePortalAttachmentAuthoringContext(),
-        messageAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        actionsStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        messageStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -235,7 +235,7 @@ extension View {
     onDismiss: (@MainActor @Sendable () -> Void)? = nil
   ) -> some View where Item.ID: Sendable {
     let spec = alertPromptPresentationSpec()
-    let dismissAuthoringContext = makePortalAttachmentAuthoringContext()
+    let dismissStateOwnerScope = makePortalAttachmentStateOwnerScope()
     return modifier(
       BuiltinItemPromptPresentationModifier(
         title: String(title),
@@ -245,15 +245,15 @@ extension View {
           defaultItemPresentationActions(
             defaultDismissTitle: spec.defaultDismissTitle,
             item: item,
-            dismissAuthoringContext: dismissAuthoringContext
+            dismissStateOwnerScope: dismissStateOwnerScope
           )
         },
         message: { _ in EmptyView() },
-        actionsAuthoringContext: makePortalAttachmentAuthoringContext(),
-        messageAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: dismissAuthoringContext,
+        actionsStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        messageStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: dismissStateOwnerScope,
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -278,11 +278,11 @@ extension View {
         spec: alertPromptPresentationSpec(),
         actions: actions,
         message: message,
-        actionsAuthoringContext: makePortalAttachmentAuthoringContext(),
-        messageAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        actionsStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        messageStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -302,14 +302,14 @@ extension View {
         actions: defaultPresentationActions(
           defaultDismissTitle: spec.defaultDismissTitle,
           isPresented: isPresented,
-          dismissAuthoringContext: makePortalAttachmentAuthoringContext()
+          dismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
         ),
         message: EmptyView(),
-        actionsAuthoringContext: makePortalAttachmentAuthoringContext(),
-        messageAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        actionsStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        messageStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -329,11 +329,11 @@ extension View {
         spec: confirmationDialogPromptPresentationSpec(),
         actions: actions(),
         message: message(),
-        actionsAuthoringContext: makePortalAttachmentAuthoringContext(),
-        messageAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        actionsStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        messageStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -345,7 +345,7 @@ extension View {
     onDismiss: (@MainActor @Sendable () -> Void)? = nil
   ) -> some View where Item.ID: Sendable {
     let spec = confirmationDialogPromptPresentationSpec()
-    let dismissAuthoringContext = makePortalAttachmentAuthoringContext()
+    let dismissStateOwnerScope = makePortalAttachmentStateOwnerScope()
     return modifier(
       BuiltinItemPromptPresentationModifier(
         title: String(title),
@@ -355,15 +355,15 @@ extension View {
           defaultItemPresentationActions(
             defaultDismissTitle: spec.defaultDismissTitle,
             item: item,
-            dismissAuthoringContext: dismissAuthoringContext
+            dismissStateOwnerScope: dismissStateOwnerScope
           )
         },
         message: { _ in EmptyView() },
-        actionsAuthoringContext: makePortalAttachmentAuthoringContext(),
-        messageAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: dismissAuthoringContext,
+        actionsStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        messageStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: dismissStateOwnerScope,
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -388,11 +388,11 @@ extension View {
         spec: confirmationDialogPromptPresentationSpec(),
         actions: actions,
         message: message,
-        actionsAuthoringContext: makePortalAttachmentAuthoringContext(),
-        messageAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        actionsStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        messageStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -409,10 +409,10 @@ extension View {
         isPresented: isPresented,
         spec: sheetPromptPresentationSpec(),
         sheetContent: sheetContent(),
-        sheetContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        sheetContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -430,10 +430,10 @@ extension View {
         isPresented: isPresented,
         spec: sheetPromptPresentationSpec(),
         sheetContent: sheetContent(),
-        sheetContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        sheetContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -450,10 +450,10 @@ extension View {
         item: item,
         spec: sheetPromptPresentationSpec(),
         sheetContent: sheetContent,
-        sheetContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        sheetContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -475,10 +475,10 @@ extension View {
         item: item,
         spec: sheetPromptPresentationSpec(),
         sheetContent: sheetContent,
-        sheetContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        sheetContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -495,10 +495,10 @@ extension View {
         isPresented: isPresented,
         spec: fullScreenCoverPromptPresentationSpec(),
         sheetContent: coverContent(),
-        sheetContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        sheetContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -518,10 +518,10 @@ extension View {
         item: item,
         spec: fullScreenCoverPromptPresentationSpec(),
         sheetContent: coverContent,
-        sheetContentAuthoringContext: makePortalAttachmentAuthoringContext(),
-        dismissAuthoringContext: makePortalAttachmentAuthoringContext(),
+        sheetContentStateOwnerScope: makePortalAttachmentStateOwnerScope(),
+        dismissStateOwnerScope: makePortalAttachmentStateOwnerScope(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -532,12 +532,12 @@ extension View {
 private func defaultPresentationActions(
   defaultDismissTitle: String,
   isPresented: Binding<Bool>,
-  dismissAuthoringContext: AuthoringContext?
+  dismissStateOwnerScope: StateOwnerScope?
 ) -> Button<Text> {
   Button(
     defaultDismissTitle,
     action: {
-      withAuthoringContext(dismissAuthoringContext) {
+      withStateOwnerScope(dismissStateOwnerScope) {
         isPresented.wrappedValue = false
       }
     }
@@ -548,12 +548,12 @@ private func defaultPresentationActions(
 private func defaultItemPresentationActions<Item>(
   defaultDismissTitle: String,
   item: Binding<Item?>,
-  dismissAuthoringContext: AuthoringContext?
+  dismissStateOwnerScope: StateOwnerScope?
 ) -> Button<Text> {
   Button(
     defaultDismissTitle,
     action: {
-      withAuthoringContext(dismissAuthoringContext) {
+      withStateOwnerScope(dismissStateOwnerScope) {
         item.wrappedValue = nil
       }
     }

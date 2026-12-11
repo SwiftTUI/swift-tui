@@ -346,7 +346,7 @@ struct ResolveContextFrameInputRefreshTests {
   }
 
   // STUI-1232: the refresh runs on every resolve that reaches
-  // `resolveViewWork` while renderer inputs are installed, so it must adopt
+  // `resolveNodeWork` while renderer inputs are installed, so it must adopt
   // the frame's precomputed summary without constructing (and discarding) a
   // fresh one — the construction walks every ancestor of every invalidated
   // identity, which made a deep-palette gallery frame stall for seconds.
@@ -508,7 +508,7 @@ private func frameInputs(
     focusedValues: .init(),
     transaction: .init(),
     animationSegments: animationSegments,
-    resolveWorkTracker: nil,
+    resolveWorkMetricsRecorder: nil,
     proposal: ProposedSize(width: 80, height: 24),
     usesSelectiveEvaluation: true,
     environmentRequiresRootEvaluation: false

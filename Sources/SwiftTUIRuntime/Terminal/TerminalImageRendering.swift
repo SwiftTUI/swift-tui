@@ -137,7 +137,7 @@ final class TerminalImageRenderer: Sendable {
   private let repository: ImageAssetRepository
   private let blendCompositor: ImageBlendCompositor
   private let cachePolicy: TerminalImageRendererCachePolicy
-  private let storage = OSAllocatedUnfairLock(uncheckedState: Storage())
+  private let storage = PlatformLock(uncheckedState: Storage())
   // A TerminalImageRenderer is created per host, so a *permanent* metric
   // registration made `providerCount` (itself the documented leak signal) climb
   // per host. Hold the token instead, so the provider deregisters when this

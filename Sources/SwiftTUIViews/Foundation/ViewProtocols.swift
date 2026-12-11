@@ -124,10 +124,10 @@ package protocol DeclaredChildrenView {
   /// - `child` — the raw typed view (boxed as `Any`), so the caller can
   ///   inspect protocol conformances without triggering a resolve.
   /// - `childContext` — the indexed child context that would be passed to
-  ///   `resolveView` if the caller chose to resolve this child.
+  ///   `resolveNode` if the caller chose to resolve this child.
   /// - `resolveOne` — an escaping closure that captures the child's
   ///   concrete static type and performs the full
-  ///   `resolveView(child, in: childContext)` when invoked.
+  ///   `resolveNode(child, in: childContext)` when invoked.
   ///
   /// Implementations must use the same `indexedChild` identity scheme and
   /// increment `nextIndex` the same way `appendDeclaredChildren` does, so

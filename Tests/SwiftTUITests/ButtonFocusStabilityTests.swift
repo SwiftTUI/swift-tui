@@ -399,7 +399,7 @@ struct ButtonFocusStabilityTests {
     // Regression: a leading-aligned overlay rail (▌) painted on top of
     // the label would overdraw column 0, erasing the entire icon for a
     // 1-cell label and leaving an apparently empty control. The fix
-    // routes plain buttons through `controlFocusRow` with a reserved
+    // routes plain buttons through `makeControlFocusRow` with a reserved
     // rail gutter, so the rail and the label never share a cell.
     let buttonId = testIdentity("SingleCharPlainButton")
     var env = EnvironmentValues()
@@ -627,10 +627,10 @@ private struct DeepButtonStateOwnerFixture: View {
   @State private var count = 0
 
   var body: some View {
-    trace.authoredOwner = currentImperativeAuthoringContextSnapshot()?.stateOwnerHandle
+    trace.authoredOwner = currentImperativeStateOwnerScopeSnapshot()?.stateOwnerHandle
     DeepButtonTree.root(counterValue: count) {
       trace.actionCount += 1
-      trace.actionOwner = currentImperativeAuthoringContextSnapshot()?.stateOwnerHandle
+      trace.actionOwner = currentImperativeStateOwnerScopeSnapshot()?.stateOwnerHandle
       count += 1
     }
   }

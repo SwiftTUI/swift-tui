@@ -128,7 +128,7 @@ private struct RecordingBranchRoot: PrimitiveView, IterativeResolvableView {
     context.recordResolvedComputation()
     var children: [ResolvedNode] = []
     return resolveSequentially(Array(labels.enumerated())) { index, label in
-      resolveViewWork(
+      resolveNodeWork(
         RecordingBranchLeaf(label: label, recorder: recorder),
         in: context.indexedChild(kind: .named("Branches"), index: index)
       ).map { children.append($0) }
@@ -164,7 +164,7 @@ private struct ResolveProbeRoot: PrimitiveView, IterativeResolvableView {
       )
     )
 
-    return resolveViewWork(
+    return resolveNodeWork(
       ResolveProbeLeaf(recorder: recorder),
       in: context.indexedChild(kind: .named("ProbeRoot"), index: 0)
     ).map { child in

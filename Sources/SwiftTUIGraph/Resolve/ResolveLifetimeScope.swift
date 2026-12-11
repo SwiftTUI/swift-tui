@@ -1,5 +1,5 @@
 // Automatic lifetime classification for resolved runtime nodes. The task-local
-// context follows logical `resolveView` nesting through explicit continuations
+// context follows logical `resolveNode` nesting through explicit continuations
 // without adding checkpointed mutable state to `ViewGraph`: every frame closes
 // before the synchronous driver returns.
 
@@ -22,7 +22,7 @@ package enum ResolveLifetimeScopeContext {
 
 extension ViewGraph {
   /// Runs one fresh view evaluation inside a LIFO lifetime scope. Child
-  /// `resolveView` results report into this frame; after the host finishes its
+  /// `resolveNode` results report into this frame; after the host finishes its
   /// apply, the frame distinguishes committed/durably anchored results from
   /// detached results whose lifetime must follow this host.
   package func withResolveLifetimeScope<Result>(
@@ -41,7 +41,7 @@ extension ViewGraph {
   }
 
   /// Reinstalls the captured live host for delayed indexed-child realization,
-  /// which runs outside the original `resolveView` call stack.
+  /// which runs outside the original `resolveNode` call stack.
   package func withCapturedResolveLifetimeScope<Result>(
     hostedBy host: ViewNode?,
     _ body: () -> Result
@@ -156,7 +156,7 @@ extension ViewGraph {
         continue
       }
 
-      // A completed `resolveView` result reported to this parent scope is a
+      // A completed `resolveNode` result reported to this parent scope is a
       // durable detached result when the host's finished apply did not commit
       // it and no other durable owner claimed it. An intentional scratch mint
       // is explicit `.resolveScopeScratch` debt rather than a reported result.

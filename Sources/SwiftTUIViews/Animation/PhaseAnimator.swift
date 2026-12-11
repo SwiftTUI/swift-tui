@@ -58,10 +58,10 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
   // whose hash collided with the previous value would silently never
   // restart the phase cycle (F176).
   private let trigger: PhaseAnimatorTriggerKey?
-  /// The authoring context of the body that created `content`; the closure
+  /// The state owner scope of the body that created `content`; the closure
   /// is evaluated under it so an enclosing view's `@State` reads through its
   /// own owner (see ``KeyframeAnimator``).
-  private let contentAuthoringContext: AuthoringContext?
+  private let contentStateOwnerScope: StateOwnerScope?
 
   @State private var currentPhase: Phase
   // Trigger mode: the trigger value the last cycle ran for, or the value
@@ -87,7 +87,7 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
     self.content = content
     self.animation = animation
     self.trigger = nil
-    contentAuthoringContext = currentAuthoringContext()
+    contentStateOwnerScope = currentStateOwnerScope()
     _currentPhase = State(wrappedValue: phases[0])
   }
 
@@ -106,7 +106,7 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
     self.animation = animation
     let triggerKey = PhaseAnimatorTriggerKey(base: trigger)
     self.trigger = triggerKey
-    contentAuthoringContext = currentAuthoringContext()
+    contentStateOwnerScope = currentStateOwnerScope()
     _currentPhase = State(wrappedValue: phases[0])
     // Mount must establish the baseline before its task can be cancelled by
     // a trigger change. Existing graph state still wins on body re-evaluation
@@ -140,10 +140,10 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
     } else if let trigger {
       // Touch `lastRunTrigger` in body so `State.remember(...)`
       // registers a per-instance location for it during the normal
-      // `withAuthoringContext` body evaluation. Without this read, the
+      // `withStateOwnerScope` body evaluation. Without this read, the
       // only access to the property happens inside the `.task(id:)`
       // closure — which runs after the body has already returned, so
-      // no authoring context is active and writes fall through to
+      // no state owner scope is active and writes fall through to
       // `updateSeedValue(...)` (global seed) instead of persisting on
       // this PhaseAnimator instance.
       _ = lastRunTrigger
@@ -176,7 +176,7 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
   /// Evaluates the enclosing view's closure under the context that authored
   /// it. `phase` is read from this animator's own slot by the caller.
   private func phaseContent(_ phase: Phase) -> Content {
-    withAuthoringContext(contentAuthoringContext) { content(phase) }
+    withStateOwnerScope(contentStateOwnerScope) { content(phase) }
   }
 
   @MainActor

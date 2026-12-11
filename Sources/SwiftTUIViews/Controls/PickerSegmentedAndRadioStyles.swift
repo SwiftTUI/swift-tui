@@ -150,7 +150,7 @@ private func radioGroupRow(
     isFocused: isFocused,
     isSelected: isFocused
   )
-  let row = controlFocusRow(
+  let row = makeControlFocusRow(
     showsRail: isSelected,
     railStyle: isFocused ? rowChrome.borderStyle : AnyShapeStyle(.separator),
     isHighlighted: isSelected && isFocused,

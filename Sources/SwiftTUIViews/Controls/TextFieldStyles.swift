@@ -118,12 +118,12 @@ public struct TextFieldStyleConfiguration: Sendable {
     package let payload: CapturedSubviewPayload
 
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       accessibilityContext: ResolveContext? = nil,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
       payload = CapturedSubviewPayload(
-        authoringContext: authoringContext,
+        stateOwnerScope: stateOwnerScope,
         content: content
       ).anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }

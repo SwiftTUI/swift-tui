@@ -266,9 +266,68 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 
 ## Authoring seam
 
-- **resolveView** — This deep module owns the authoring seam. A two-argument call
-  contains frame-input refresh, reuse layers, entity routing, and lifetime
-  scope.
+- **resolveNode / resolveElements** — The authoring seam has two entries. Each
+  name says what the entry returns. `resolveNode` (work form
+  `resolveNodeWork`) resolves a view to one `ResolvedNode` at the identity of
+  its context. This deep module does the graph bookkeeping for that node. A
+  two-argument call contains frame-input refresh, reuse layers, entity
+  routing, and lifetime scope. `resolveElements` (work form
+  `resolveElementsWork`) resolves a view to a list of elements. It does no
+  graph bookkeeping. The elements belong to the node that is in evaluation,
+  so a view that is resolved this way adds no node of its own. `resolveNode`
+  gets the elements of its view from `resolveElementsWork`.
+- **lowerOrEvaluateBody** — This private function is the one place that
+  evaluates a `View.body`. `resolveElementsWork` calls it. For a
+  `ResolvableView` it runs the lowering of the type. For any other view it
+  evaluates `body` and resolves the result.
+- **Node bodies label** — The list of the body types that one node evaluates,
+  in the order of their first evaluation. A view with a body adds no node, so
+  the identity path of a node names none of them. In a `DEBUG` build,
+  `NodeBodiesTrace` writes the label of a node to `node-bodies.log` in the
+  debug bundle when the label is first known and when it changes.
+- **StateOwnerScope** — This task-local value says on whose behalf code runs.
+  It names the view that is authoring, its structural position, the focused
+  values in scope, and the live `ViewNode` that owns its state. `@State`
+  storage, bindings, and imperative callbacks use it to find their owner.
+  `ResolveContext` is a different value. It says where in the tree a resolve
+  is.
+- **ModifierResolveInputs** — This package value is what a modifier resolves.
+  It holds the base view and the scope that the view was captured under. A
+  primitive modifier takes one. `ViewModifierContent`, the `content` argument
+  of `body(content:)`, wraps one. `ModifiedContent` stores a view and its
+  modifier. `PlaceholderContentView` is the stand-in that a closure-taking
+  modifier gives to its closure.
+- **ResolveWorkMetricsRecorder** — This thread-safe object counts the nodes
+  that a resolve pass computes and the nodes that it reuses. Its snapshot is a
+  `ResolveWorkMetrics` value, which frame diagnostics read. It has no relation
+  to `ResolveWork`, the continuation that a resolve step returns.
 - **ForEachIteration** — This model owns five coupled parts of collection
   iteration. They are entity scope, occurrence, explicit identity, authoring
   scope, and route attachment. These parts previously changed independently.
+
+## Controls
+
+- **makeControlFocusRow** — This package function builds the standard
+  interactive row: the focus rail, then the content, with an optional
+  highlight behind them. Lists, menus, pickers, and tab strips call it.
+  `ControlStyleRow` is a different thing. It is a view that composes a row
+  from public style values for the bodies of the built-in control styles.
+
+## Support types
+
+- **PlatformLock** — This package class is a lock around one state value. It
+  wraps the standard library `Mutex`, so the same code builds on Apple
+  platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's
+  `os` module.
+
+## Layout
+
+- **childMeasurements / child pre-measure** — `MeasuredNode.childMeasurements`
+  holds the measurements of a container's children. For a built-in container
+  they are the inputs to its own size, and placement reads them back. For a
+  custom layout they are a pre-measure. Before the engine asks the layout for
+  the container's size, it measures every child once at the container's own
+  proposal (`CustomLayoutHandle.preMeasureChildren`). The container's size then
+  comes from the layout's `sizeThatFits`, which can measure the children at
+  other proposals. Those probes are not in `childMeasurements`. Placement
+  measures each child again at the proposal that the layout gives it.

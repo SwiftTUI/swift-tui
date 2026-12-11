@@ -236,7 +236,7 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
 
   // Both proxy protocols default this member; conforming to both makes the
   // witness ambiguous, so it is implemented explicitly.
-  func measureChildren(
+  func preMeasureChildren(
     engine: LayoutEngine,
     node: ResolvedNode,
     proposal: ProposedSize,
@@ -929,7 +929,7 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
 
 struct LayoutContainer<Content: View>: PrimitiveView, IterativeResolvableView {
   var layout: AnyLayout
-  var authoringScope: AuthoringContext?
+  var authoringScope: StateOwnerScope?
   var content: Content
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
@@ -949,7 +949,7 @@ struct LayoutContainer<Content: View>: PrimitiveView, IterativeResolvableView {
     // produces multiple elements (for example `ForEach`) would be collapsed
     // into an implicit `Group`, and the layout would see one overlapping
     // subview instead of distinct siblings.
-    return withAuthoringContext(authoringScope) {
+    return withStateOwnerScope(authoringScope) {
       resolveDeclaredChildrenWork(
         content,
         in: childContext,

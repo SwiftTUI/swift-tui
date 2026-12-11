@@ -57,7 +57,7 @@ extension ActionScope where Self: View & Sendable {
         name: name,
         description: description,
         isEnabled: isEnabled,
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -68,25 +68,25 @@ public struct PaletteCommandRegistrationModifier: IterativePrimitiveViewModifier
   package let name: String
   package let description: String?
   package let isEnabled: Bool
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   package let action: @MainActor @Sendable () -> Void
 
   package init(
     name: String,
     description: String?,
     isEnabled: Bool,
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor @Sendable () -> Void
   ) {
     self.name = name
     self.description = description
     self.isEnabled = isEnabled
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Each modifier is a contribution site. Give its base a structural child
@@ -97,7 +97,7 @@ public struct PaletteCommandRegistrationModifier: IterativePrimitiveViewModifier
       var node = completed
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       let contribution = ActivePaletteCommand(
         identity: context.identity,

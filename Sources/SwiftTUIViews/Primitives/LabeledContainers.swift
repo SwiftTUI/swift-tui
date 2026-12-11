@@ -4,13 +4,13 @@ import SwiftTUICore
 public struct Label<Title: View, Icon: View>: PrimitiveView, IterativeResolvableView {
   private var title: Title
   private var icon: Icon
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     @ViewBuilder title: () -> Title,
     @ViewBuilder icon: () -> Icon
   ) {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     self.title = title()
     self.icon = icon()
   }
@@ -19,7 +19,7 @@ public struct Label<Title: View, Icon: View>: PrimitiveView, IterativeResolvable
     _ title: S,
     @ViewBuilder icon: () -> Icon
   ) where Title == Text {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     self.title = Text(String(title))
     self.icon = icon()
   }
@@ -28,7 +28,7 @@ public struct Label<Title: View, Icon: View>: PrimitiveView, IterativeResolvable
     _ title: S,
     image: Image
   ) where Title == Text, Icon == Image {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     self.title = Text(String(title))
     icon = image
   }
@@ -46,9 +46,9 @@ extension Label {
   ) -> ResolveWork<ResolvedNode> {
     let configuration = LabelStyleConfiguration(
       title: .init(
-        authoringContext: authoringScope, accessibilityContext: title is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: title is Text ? nil : context
       ) { title.authoredAccessibilityLabel() },
-      icon: .init(authoringContext: authoringScope) { icon },
+      icon: .init(stateOwnerScope: authoringScope) { icon },
       styleEnvironment: context.environmentValues.styleEnvironmentSnapshot
     )
     return context.environmentValues.labelStyle.resolveBody(
@@ -74,13 +74,13 @@ extension Label {
 public struct LabeledContent<Label: View, Content: View>: PrimitiveView, IterativeResolvableView {
   private var label: Label
   private var content: Content
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     @ViewBuilder content: () -> Content,
     @ViewBuilder label: () -> Label
   ) {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     self.label = label()
     self.content = content()
   }
@@ -89,7 +89,7 @@ public struct LabeledContent<Label: View, Content: View>: PrimitiveView, Iterati
     _ title: S,
     @ViewBuilder content: () -> Content
   ) where Label == Text {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     label = Text(String(title))
     self.content = content()
   }
@@ -98,7 +98,7 @@ public struct LabeledContent<Label: View, Content: View>: PrimitiveView, Iterati
     _ title: S1,
     value: S2
   ) where Label == Text, Content == Text {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     label = Text(String(title))
     content = Text(String(value))
   }
@@ -116,10 +116,10 @@ extension LabeledContent {
   ) -> ResolveWork<ResolvedNode> {
     let configuration = LabeledContentStyleConfiguration(
       label: .init(
-        authoringContext: authoringScope, accessibilityContext: label is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
       ) { label.authoredAccessibilityLabel() },
       content: .init(
-        authoringContext: authoringScope, accessibilityContext: content is Text ? nil : context
+        stateOwnerScope: authoringScope, accessibilityContext: content is Text ? nil : context
       ) {
         LabeledAccessibilityContent(content: content)
       },
@@ -159,7 +159,7 @@ private struct LabeledAccessibilityContent<Content: View>: PrimitiveView, Iterat
   var content: Content
 
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    resolveViewElementsWork(content, in: context).map { completed in
+    content.resolveElementsWork(in: context).map { completed in
       var stack = completed
       var hasControl = false
       while let node = stack.popLast() {
@@ -202,12 +202,12 @@ public struct ControlGroup<Label: View, Content: View>: PrimitiveView, Iterative
   private var showsLabel: Bool
   private var label: Label
   private var content: Content
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     @ViewBuilder content: () -> Content
   ) where Label == EmptyView {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     showsLabel = false
     label = EmptyView()
     self.content = content()
@@ -217,7 +217,7 @@ public struct ControlGroup<Label: View, Content: View>: PrimitiveView, Iterative
     _ title: S,
     @ViewBuilder content: () -> Content
   ) where Label == Text {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     showsLabel = true
     label = Text(String(title))
     self.content = content()
@@ -227,7 +227,7 @@ public struct ControlGroup<Label: View, Content: View>: PrimitiveView, Iterative
     @ViewBuilder content: () -> Content,
     @ViewBuilder label: () -> Label
   ) {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     showsLabel = true
     self.label = label()
     self.content = content()
@@ -237,8 +237,8 @@ public struct ControlGroup<Label: View, Content: View>: PrimitiveView, Iterative
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     var configuration = ControlGroupStyleConfiguration(
-      label: showsLabel ? .init(authoringContext: authoringScope) { label } : nil,
-      content: .init(authoringContext: authoringScope) { content },
+      label: showsLabel ? .init(stateOwnerScope: authoringScope) { label } : nil,
+      content: .init(stateOwnerScope: authoringScope) { content },
       styleEnvironment: context.environmentValues.styleEnvironmentSnapshot)
     let owner = ViewNodeContext.current?.stateOwnerHandle
     if let owner {
@@ -264,12 +264,12 @@ public struct GroupBox<Label: View, Content: View>: PrimitiveView, IterativeReso
   private var showsLabel: Bool
   private var label: Label
   private var content: Content
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
 
   public init(
     @ViewBuilder content: () -> Content
   ) where Label == EmptyView {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     showsLabel = false
     label = EmptyView()
     self.content = content()
@@ -279,7 +279,7 @@ public struct GroupBox<Label: View, Content: View>: PrimitiveView, IterativeReso
     _ title: S,
     @ViewBuilder content: () -> Content
   ) where Label == Text {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     showsLabel = true
     label = Text(String(title))
     self.content = content()
@@ -289,7 +289,7 @@ public struct GroupBox<Label: View, Content: View>: PrimitiveView, IterativeReso
     @ViewBuilder content: () -> Content,
     @ViewBuilder label: () -> Label
   ) {
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     showsLabel = true
     self.label = label()
     self.content = content()
@@ -299,8 +299,8 @@ public struct GroupBox<Label: View, Content: View>: PrimitiveView, IterativeReso
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let configuration = GroupBoxStyleConfiguration(
-      label: showsLabel ? .init(authoringContext: authoringScope) { label } : nil,
-      content: .init(authoringContext: authoringScope) { content },
+      label: showsLabel ? .init(stateOwnerScope: authoringScope) { label } : nil,
+      content: .init(stateOwnerScope: authoringScope) { content },
       controlProminence: context.environmentValues.controlProminence,
       styleEnvironment: context.environmentValues.styleEnvironmentSnapshot
     )

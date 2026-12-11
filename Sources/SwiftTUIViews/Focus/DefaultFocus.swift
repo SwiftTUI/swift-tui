@@ -51,7 +51,7 @@ public struct PreferredDefaultFocusModifier: IterativePrimitiveViewModifier, Sen
   var namespace: Namespace.ID
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -72,7 +72,7 @@ public struct DefaultFocusScopeModifier: IterativePrimitiveViewModifier, Sendabl
   var namespace: Namespace.ID
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -95,7 +95,7 @@ public struct BoolDefaultFocusModifier: IterativePrimitiveViewModifier {
   var value: Bool
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     applyDefaultFocus(in: context)
@@ -134,9 +134,9 @@ public struct BoolDefaultFocusModifier: IterativePrimitiveViewModifier {
     in context: ResolveContext
   ) -> (isFresh: Bool, ownerIdentity: Identity?) {
     guard
-      let authoringContext = currentAuthoringContext(),
-      let modifierOrdinal = authoringContext.ordinalTracker.claimOrdinal(),
-      let viewNode = authoringContext.viewNode
+      let stateOwnerScope = currentStateOwnerScope(),
+      let modifierOrdinal = stateOwnerScope.ordinalTracker.claimOrdinal(),
+      let viewNode = stateOwnerScope.viewNode
     else {
       return (true, nil)
     }
@@ -159,7 +159,7 @@ public struct OptionalDefaultFocusModifier<Value: Hashable>: IterativePrimitiveV
   var value: Value
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     applyDefaultFocus(in: context)
@@ -194,9 +194,9 @@ public struct OptionalDefaultFocusModifier<Value: Hashable>: IterativePrimitiveV
     in context: ResolveContext
   ) -> (isFresh: Bool, ownerIdentity: Identity?) {
     guard
-      let authoringContext = currentAuthoringContext(),
-      let modifierOrdinal = authoringContext.ordinalTracker.claimOrdinal(),
-      let viewNode = authoringContext.viewNode
+      let stateOwnerScope = currentStateOwnerScope(),
+      let modifierOrdinal = stateOwnerScope.ordinalTracker.claimOrdinal(),
+      let viewNode = stateOwnerScope.viewNode
     else {
       return (true, nil)
     }
@@ -232,7 +232,7 @@ private func recordArrivalDefault<Value: Equatable>(
 ) {
   let lifetime = DefaultFocusArrivalLifetime(
     graph: context.viewGraph,
-    ownerNodeID: currentAuthoringContext()?.viewNode?.viewNodeID,
+    ownerNodeID: currentStateOwnerScope()?.viewNode?.viewNodeID,
     contextIdentity: context.identity)
   context.focusArrivalRegistry?.recordArrivalDefault(
     DefaultFocusArrivalSnapshot(

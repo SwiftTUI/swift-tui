@@ -23,7 +23,7 @@ func inlineRowIntrinsicLineWidth(
     .map { layoutText(for: $0.label, width: nil).size.width }
     .max() ?? 0
   // `controlFocusRail` reserves a single cell for the rail glyph and
-  // `controlFocusRow` inserts one cell of spacing between rail and content.
+  // `makeControlFocusRow` inserts one cell of spacing between rail and content.
   return maxLabelWidth + 2
 }
 

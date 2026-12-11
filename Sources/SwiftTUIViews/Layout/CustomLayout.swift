@@ -435,7 +435,7 @@ extension Layout {
   ) -> some View {
     return LayoutContainer(
       layout: AnyLayout(self),
-      authoringScope: currentAuthoringContext(),
+      authoringScope: currentStateOwnerScope(),
       content: content()
     )
   }
@@ -662,7 +662,7 @@ extension AnyLayout {
   ) -> some View {
     return LayoutContainer(
       layout: self,
-      authoringScope: currentAuthoringContext(),
+      authoringScope: currentStateOwnerScope(),
       content: content()
     )
   }

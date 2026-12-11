@@ -5,12 +5,12 @@ import Testing
 // source scrape (pattern: `ViewGraphCheckpointTotalityTests`).
 //
 // `HandlerDescriptorIntake` exists so that a handler registration site cannot
-// miss the authoring-context capture / environment stamp / dispatch wrap
+// miss the state-owner-scope capture / environment stamp / dispatch wrap
 // (the stale-`@State`-binding family: 7e17a984, 678cc78e, c32bf74a). These
 // guards keep the seam total:
 //
 // 1. No file in Sources/SwiftTUIViews outside the named exemptions may bake
-//    `withImperativeAuthoringContext` into a closure — that is the intake's
+//    `withImperativeStateOwnerScope` into a closure — that is the intake's
 //    job. Exemptions are dispatch/construction seams, not registration sites.
 // 2. No file outside the intake (plus named data-registration and
 //    recognizer-seam exemptions) may call a runtime registry registration
@@ -55,15 +55,15 @@ struct HandlerDescriptorIntakeTotalityTests {
   }
 
   /// Dispatch/construction seams that legitimately re-establish an
-  /// imperative authoring context outside the intake:
-  /// - `State/AuthoringContext.swift` — defines the machinery.
+  /// imperative state owner scope outside the intake:
+  /// - `State/StateOwnerScope.swift` — defines the machinery.
   /// - `State/HandlerDescriptorIntake.swift` — the capture point itself.
   /// - `Environment/EnvironmentActions.swift` — semantic action values
   ///   (OpenLinkAction et al.) self-wrap at value construction; they are
   ///   built from environment reads, not at a resolve site.
   /// - `ActionScopes/ToolbarItem.swift` — `ToolbarItemConfig.init`'s
   ///   construction-time capture stays innermost so a config built inside an
-  ///   authoring context wins over the attachment-scope fallback.
+  ///   state owner scope wins over the attachment-scope fallback.
   /// - `Gestures/GestureModifierDecorators.swift` — the recognizer
   ///   decorators ARE the dispatch seam for gesture callbacks; they
   ///   re-establish the scope captured at `_makeRecognizer` (which runs
@@ -79,7 +79,7 @@ struct HandlerDescriptorIntakeTotalityTests {
   ///   channel. That is this comment block's own "missed capture" family,
   ///   which is why the site is named here rather than left to drift.
   private static let imperativeWrapExemptions: Set<String> = [
-    "State/AuthoringContext.swift",
+    "State/StateOwnerScope.swift",
     "State/HandlerDescriptorIntake.swift",
     "Environment/EnvironmentActions.swift",
     "ActionScopes/ToolbarItem.swift",
@@ -128,11 +128,11 @@ struct HandlerDescriptorIntakeTotalityTests {
     "localDefaultFocusRegistry",
   ]
 
-  @Test("withImperativeAuthoringContext appears only at the intake and named dispatch seams")
+  @Test("withImperativeStateOwnerScope appears only at the intake and named dispatch seams")
   func imperativeWrapsAreConfinedToTheIntake() throws {
     let violations = try viewsSourceFiles().filter { file in
       !Self.imperativeWrapExemptions.contains(file.relativePath)
-        && file.contents.contains("withImperativeAuthoringContext(")
+        && file.contents.contains("withImperativeStateOwnerScope(")
     }
     #expect(
       violations.isEmpty,

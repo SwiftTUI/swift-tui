@@ -41,7 +41,7 @@ public struct EquatableView<Content: View & Equatable>: PrimitiveView, Iterative
     // idiom), so the EquatableView node is the reuse boundary whose committed
     // subtree is the wrapped content. EquatableView is deliberately NOT a
     // `DeclaredChildrenView`: that path splices a child into its parent without
-    // a `resolveView` call, which would deny the wrapper its own graph node and
+    // a `resolveNode` call, which would deny the wrapper its own graph node and
     // the `memoViewValue` capture the memo gate compares against.
     resolveDeclaredChildrenWork(
       content,

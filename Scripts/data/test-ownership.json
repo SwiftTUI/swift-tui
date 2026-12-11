@@ -318,10 +318,6 @@
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
-    "Tests/SwiftTUICoreTests/EnvironmentReaderAliasingTests.swift": {
-      "category": "core-rendering",
-      "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
-    },
     "Tests/SwiftTUICoreTests/FeatureGateRegistryTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
@@ -1570,6 +1566,10 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUITests/EnvironmentChangeReuseDoorTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
     "Tests/SwiftTUITests/EquatableViewReuseTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
@@ -1970,7 +1970,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/ImperativeAuthoringContextDispatchTests.swift": {
+    "Tests/SwiftTUITests/ImperativeStateOwnerScopeDispatchTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -2191,6 +2191,10 @@
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
     "Tests/SwiftTUITests/NestedScrollExtentTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/NodeBodiesTraceTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -3362,7 +3366,7 @@
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
-    "Tests/SwiftTUIViewsTests/ImperativeAuthoringContextPreservationTests.swift": {
+    "Tests/SwiftTUIViewsTests/ImperativeStateOwnerScopePreservationTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },

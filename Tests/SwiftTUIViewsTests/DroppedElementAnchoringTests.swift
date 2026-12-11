@@ -9,7 +9,7 @@ import Testing
 /// `DeclaredChildConsumptionPolicy.forEachIteration` does not eagerly anchor a
 /// dropped empty element while `.declaredBuilder` does, and nothing recorded
 /// why. These tests settle it: the anchor does not depend on that call at all.
-/// `resolveView` reports every result to the enclosing lifetime scope, and
+/// `resolveNode` reports every result to the enclosing lifetime scope, and
 /// `closeResolveLifetimeScope` anchors any observed node that reached close
 /// without a durable owner. Both paths therefore converge on the same
 /// `.hostedDetached` anchor to the same host; the eager call only moves it
@@ -46,7 +46,7 @@ struct DroppedElementAnchoringTests {
       applyEnvironmentValues: true
     )
     context.viewGraph = graph
-    let resolved = resolveView(DroppedRows(rows: [0, 1, 2, 3]), in: context)
+    let resolved = resolveNode(DroppedRows(rows: [0, 1, 2, 3]), in: context)
     return (graph, resolved)
   }
 
@@ -69,7 +69,7 @@ struct DroppedElementAnchoringTests {
       applyEnvironmentValues: true
     )
     context.viewGraph = graph
-    return (graph, resolveView(DroppedInlineElement(), in: context))
+    return (graph, resolveNode(DroppedInlineElement(), in: context))
   }
 
   @Test("a dropped inline element is anchored on the declared-builder path too")

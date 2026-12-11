@@ -30,7 +30,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
   private let id: (Data.Element) -> ID
   private let children: (Data.Element) -> [Data.Element]?
   private let rowContent: (Data.Element) -> RowContent
-  private let authoringScope: AuthoringContext?
+  private let authoringScope: StateOwnerScope?
   private let hasListProvidedRowContentTag: Bool
 
   public init(
@@ -43,7 +43,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
     self.id = { $0[keyPath: id] }
     self.children = { $0[keyPath: children] }
     self.rowContent = rowContent
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     hasListProvidedRowContentTag = false
   }
 
@@ -60,7 +60,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
       return descendants.isEmpty ? nil : descendants
     }
     self.rowContent = rowContent
-    authoringScope = currentAuthoringContext()
+    authoringScope = currentStateOwnerScope()
     hasListProvidedRowContentTag = false
   }
 
@@ -102,7 +102,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
           OutlineRow(
             prefix: outlinePrefix(
               ancestry: entry.ancestry, isLast: entry.isLast, style: presentation),
-            content: withAuthoringContext(authoringScope) { rowContent(entry.element) },
+            content: withStateOwnerScope(authoringScope) { rowContent(entry.element) },
             authoringScope: authoringScope,
             expanded: entry.hasChildren
               ? Binding(
@@ -454,7 +454,7 @@ where Data.Element: Identifiable, Data.Element.ID: Sendable, ID == Data.Element.
 private struct OutlineRow<Content: View>: PrimitiveView, IterativeResolvableView {
   let prefix: String
   let content: Content
-  let authoringScope: AuthoringContext?
+  let authoringScope: StateOwnerScope?
   let expanded: Binding<Bool>?
   let level: Int
   let position: Int
@@ -510,18 +510,18 @@ private struct OutlineRow<Content: View>: PrimitiveView, IterativeResolvableView
 }
 
 private struct ScopedOutlineRowContent<Content: View>: PrimitiveView, IterativeResolvableView {
-  let authoringScope: AuthoringContext?
+  let authoringScope: StateOwnerScope?
   let content: Content
 
   func makeResolveWork(
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Mint a per-row owner for the row content by routing through
-    // `resolveView`, so each outline row's row-local `@State` binds to its own
+    // `resolveNode`, so each outline row's row-local `@State` binds to its own
     // node keyed on `context.identity` — already the per-row explicit-ID
     // identity carried down by the outline source's `ForEach`. The generic
     // `content.resolveElements(in:)` path this replaced never called
-    // `beginEvaluation`/`makeAuthoringContext`, so it re-used the single
+    // `beginEvaluation`/`makeStateOwnerScope`, so it re-used the single
     // `authoringScope` owner captured once at `OutlineGroup.init` for every
     // row, collapsing all rows' row-local state onto one shared slot.
     //
@@ -531,8 +531,8 @@ private struct ScopedOutlineRowContent<Content: View>: PrimitiveView, IterativeR
     // and the row content is still built under `authoringScope` in
     // `OutlineGroup`'s row producer, so a row button that mutates enclosing state
     // still routes to the enclosing owner.
-    return withAuthoringContext(authoringScope) {
-      resolveViewWork(content, in: context)
+    return withStateOwnerScope(authoringScope) {
+      resolveNodeWork(content, in: context)
     }.map { resolved in
       // Splicing lifts the row content's children into the enclosing outline
       // container, so the group's own minted node — this row's `@State` owner —

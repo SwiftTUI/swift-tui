@@ -62,20 +62,6 @@ enum ViewGraphInvalidationPlanner {
     Set([viewNodeID])
   }
 
-  static func environmentReaderDirtyNodeIDs(
-    within identities: Set<Identity>,
-    changedKeys: Set<ObjectIdentifier>,
-    environmentDependents: [ObjectIdentifier: Set<ViewNodeID>],
-    identityByNodeID: [ViewNodeID: ResolvedIdentity]
-  ) -> Set<ViewNodeID> {
-    ViewGraphDependencyIndex.environmentDependents(
-      within: identities,
-      changedKeys: changedKeys,
-      environmentDependents: environmentDependents,
-      identityByNodeID: identityByNodeID
-    )
-  }
-
   private static func markDirty(
     _ viewNodeIDs: Set<ViewNodeID>,
     nodesByNodeID: [ViewNodeID: ViewNode]

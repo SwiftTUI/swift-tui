@@ -75,12 +75,12 @@ where KeyframePath.Value == Value {
   private let mode: Mode
   private let content: @MainActor (Value) -> Content
   private let keyframes: @MainActor (Value) -> KeyframePath
-  /// The authoring context of the body that created `content`. The closure
+  /// The state owner scope of the body that created `content`. The closure
   /// is evaluated inside this animator's body, where the ambient context is
   /// the animator's own; a `@State` the enclosing view owns must still read
   /// through the enclosing owner (the ``EnvironmentReader`` shape), or it
   /// mints a seed-valued location under the animator's node.
-  private let contentAuthoringContext: AuthoringContext?
+  private let contentStateOwnerScope: StateOwnerScope?
 
   @State private var value: Value
   /// The initial trigger or the trigger the last run started for. Archived
@@ -105,7 +105,7 @@ where KeyframePath.Value == Value {
     mode = .trigger(triggerKey)
     self.content = content
     self.keyframes = keyframes
-    contentAuthoringContext = currentAuthoringContext()
+    contentStateOwnerScope = currentStateOwnerScope()
     _value = State(wrappedValue: initialValue)
     // Mount must establish the baseline before its task can be cancelled by
     // a trigger change. Existing graph state still wins on body re-evaluation
@@ -125,7 +125,7 @@ where KeyframePath.Value == Value {
     mode = .onAppear(repeating: repeating)
     self.content = content
     self.keyframes = keyframes
-    contentAuthoringContext = currentAuthoringContext()
+    contentStateOwnerScope = currentStateOwnerScope()
     _value = State(wrappedValue: initialValue)
   }
 
@@ -195,7 +195,7 @@ where KeyframePath.Value == Value {
   }
 
   private func keyframeContent(showing current: Value) -> some View {
-    withAuthoringContext(contentAuthoringContext) { content(current) }
+    withStateOwnerScope(contentStateOwnerScope) { content(current) }
       .transaction { $0.disablesAnimations = true }
   }
 

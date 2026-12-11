@@ -3,7 +3,7 @@ import SwiftTUIGraph
 // The capture-bind pass (plan 2026-08-20-001 Stages 2–3).
 //
 // A sibling of the dynamic-property update pass that runs immediately before
-// user-authored code evaluates, at three seams: `resolveViewElements`'
+// user-authored code evaluates, at three seams: `lowerOrEvaluateBody`'s
 // resolvable branch (every `ResolvableView` evaluation), its plain-body tail
 // (every `body` evaluation, transparent forwarding containers included), and
 // the forwarding seams where a composed `ViewModifier` or style struct runs
@@ -136,12 +136,12 @@ package enum DynamicPropertyCaptureBindPlanCache {
 #endif
 
 /// Binds a `ResolvableView` container's fields immediately before its
-/// `resolveElements` runs — at `resolveViewElements`' resolvable branch, the
-/// one seam every resolvable evaluation funnels through: `resolveView`'s
+/// `resolveElements` runs — at `lowerOrEvaluateBody`'s resolvable branch, the
+/// one seam every resolvable evaluation funnels through: `resolveNode`'s
 /// fresh path, `ScopedBuilder`'s transparent resolvable-output closure, a
 /// body result that is itself a resolvable container, and conditional-branch
 /// content all route here. Owner selection is exactly
-/// `dynamicPropertyAuthoringContext(for:current:viewNode:)` — the same
+/// `dynamicPropertyStateOwnerScope(for:current:viewNode:)` — the same
 /// function `withDynamicPropertyUpdateScope` applies inside every
 /// resolvable's `resolveElements` — so the capture and the update pass's box
 /// binding can never disagree: a same-node ambient scope (a body-result
@@ -158,9 +158,9 @@ package func bindingResolvableDynamicPropertyCaptures<V>(
     return view
   }
   return boundCopy(view) {
-    let scope = dynamicPropertyAuthoringContext(
+    let scope = dynamicPropertyStateOwnerScope(
       for: context,
-      current: currentAuthoringContext(),
+      current: currentStateOwnerScope(),
       viewNode: ViewNodeContext.current
     )
     return rootCaptureBinding(for: scope, environment: context.environmentValues)
@@ -182,16 +182,16 @@ package func bindingForwardedDynamicPropertyCaptures<V>(_ value: V) -> V {
   }
   return boundCopy(value) {
     rootCaptureBinding(
-      for: currentAuthoringContext(),
+      for: currentStateOwnerScope(),
       environment: EnvironmentValuesStorage.current ?? EnvironmentValues())
   }
 }
 
 /// Binds a plain-body view immediately before its body evaluates — the one
-/// seam every body evaluation funnels through (`resolveViewElements` forms
+/// seam every body evaluation funnels through (`lowerOrEvaluateBody` forms
 /// the `{ view.body }` closure here), including transparent forwarding
 /// containers such as `ScopedBuilder` that never give their wrapped value a
-/// `resolveView` of its own. Owner selection mirrors `View.resolveBody`'s
+/// `resolveNode` of its own. Owner selection mirrors `View.resolveBody`'s
 /// ambient-wins rule exactly: an installed ambient scope names the owner the
 /// body's wrappers will bind, and only its absence falls back to a scope for
 /// the currently evaluating node.
@@ -205,8 +205,8 @@ package func bindingBodyDynamicPropertyCaptures<V: View>(
   }
   return boundCopy(view) {
     let scope =
-      currentAuthoringContext()
-      ?? makeAuthoringContext(
+      currentStateOwnerScope()
+      ?? makeStateOwnerScope(
         for: context,
         viewNode: ViewNodeContext.current
       )
@@ -226,7 +226,7 @@ package func bindingBodyDynamicPropertyCaptures<V: View>(
 /// recorded now, because a write after the snapshot graph is gone cannot ask.
 @MainActor
 private func rootCaptureBinding(
-  for scope: AuthoringContext?, environment: EnvironmentValues
+  for scope: StateOwnerScope?, environment: EnvironmentValues
 ) -> DynamicPropertyCaptureContext {
   let slot = scope.flatMap { scope -> StateCaptureBinding? in
     guard let declaration = declarationStorageOwner(for: scope) else { return nil }

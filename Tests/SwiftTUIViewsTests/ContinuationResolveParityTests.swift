@@ -262,7 +262,7 @@ struct ContinuationResolveParityTests {
   @MainActor
   private final class StateProbeBox {
     var binding: Binding<Int>?
-    var snapshot: ImperativeAuthoringContextSnapshot?
+    var snapshot: ImperativeStateOwnerScopeSnapshot?
     var lastSeenCount: Int?
   }
 
@@ -272,7 +272,7 @@ struct ContinuationResolveParityTests {
 
     var body: some View {
       captured.binding = $count
-      captured.snapshot = currentImperativeAuthoringContextSnapshot()
+      captured.snapshot = currentImperativeStateOwnerScopeSnapshot()
       captured.lastSeenCount = count
       return Text("count=\(count)")
     }
@@ -290,7 +290,7 @@ struct ContinuationResolveParityTests {
 
     let binding = try #require(captured.binding)
     let snapshot = try #require(captured.snapshot)
-    withImperativeAuthoringContext(snapshot) {
+    withImperativeStateOwnerScope(snapshot) {
       binding.wrappedValue = 42
     }
 

@@ -42,8 +42,23 @@ extension ViewModifier where Body == Never {
   }
 }
 
+// The four "content" types of a modifier:
+//
+// | Type                     | Surface | Role                                              |
+// | ------------------------ | ------- | ------------------------------------------------- |
+// | `ModifiedContent`        | public  | Stores a view and the modifier applied to it.     |
+// |                          |         | `modifier(_:)` returns one. A SwiftUI name.       |
+// | `ViewModifierContent`    | public  | The `content` argument of `body(content:)`: an    |
+// |                          |         | opaque carrier of the modified view. A modifier   |
+// |                          |         | names it `Content`.                               |
+// | `ModifierResolveInputs`  | package | What a modifier resolves: the base view and the   |
+// |                          |         | scope it was captured under. A primitive modifier |
+// |                          |         | takes one. `ViewModifierContent` wraps one.       |
+// | `PlaceholderContentView` | public  | The stand-in that a closure-taking modifier, for  |
+// |                          |         | example `animation(_:body:)`, gives to its        |
+// |                          |         | closure. A SwiftUI name.                          |
 @MainActor
-package struct ModifierContentInputs<Base: View> {
+package struct ModifierResolveInputs<Base: View> {
   package let base: Base
   package let authoringScope: CapturedSubviewScope?
   /// True when the `ModifiedContent` this content belongs to animates as a
@@ -56,7 +71,7 @@ package struct ModifierContentInputs<Base: View> {
     self.authoringScope = authoringScope
   }
 
-  private func applyAuthoringContext<Result>(
+  private func applyStateOwnerScope<Result>(
     _ body: () -> Result
   ) -> Result {
     // An ambient context carrying a per-mount rebase of THIS chain's captured
@@ -66,19 +81,19 @@ package struct ModifierContentInputs<Base: View> {
     // mount's `@State` onto the one captured owner (stress state identity
     // 004). The origin check keeps this narrow — an ambient rebased from a
     // DIFFERENT scope (foreign capture hosting) still yields to the capture.
-    if let captured = authoringScope?.authoringContext {
-      if let ambient = currentAuthoringContext(),
+    if let captured = authoringScope?.stateOwnerScope {
+      if let ambient = currentStateOwnerScope(),
         let origin = ambient.rebasedFromOwnerNodeID,
         origin == captured.ownerNodeID,
         ambient.ownerNodeID != captured.ownerNodeID
       {
         return body()
       }
-      return withAuthoringContext(captured) {
+      return withStateOwnerScope(captured) {
         body()
       }
     }
-    return withAuthoringContext(nil) {
+    return withStateOwnerScope(nil) {
       body()
     }
   }
@@ -88,13 +103,13 @@ package struct ModifierContentInputs<Base: View> {
     graphNode: SwiftTUICore.ViewNode?,
     _ body: () -> Result
   ) -> Result {
-    applyAuthoringContext {
-      let scope = dynamicPropertyAuthoringContext(
+    applyStateOwnerScope {
+      let scope = dynamicPropertyStateOwnerScope(
         for: context,
-        current: currentAuthoringContext(),
+        current: currentStateOwnerScope(),
         viewNode: graphNode
       )
-      return withAuthoringContext(scope, body)
+      return withStateOwnerScope(scope, body)
     }
   }
 
@@ -134,12 +149,12 @@ package struct ModifierContentInputs<Base: View> {
     return context
   }
 
-  private func applyOwnedAuthoringContext<Result>(
+  private func applyOwnedStateOwnerScope<Result>(
     in context: ResolveContext,
     _ body: () -> Result
   ) -> Result {
-    let rebased = authoringScope?.authoringContext.map { scope in
-      AuthoringContext(
+    let rebased = authoringScope?.stateOwnerScope.map { scope in
+      StateOwnerScope(
         viewIdentity: context.identity,
         structuralIdentity: context.structuralPath.identityProjection,
         structuralPath: context.structuralPath,
@@ -153,14 +168,14 @@ package struct ModifierContentInputs<Base: View> {
         rebasedFromOwnerNodeID: scope.ownerNodeID
       )
     }
-    return withAuthoringContext(rebased) {
+    return withStateOwnerScope(rebased) {
       body()
     }
   }
 
   package func resolveElementsWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    applyAuthoringContext {
-      resolveViewWork(base, in: contentResolveContext(in: context)).map {
+    applyStateOwnerScope {
+      resolveNodeWork(base, in: contentResolveContext(in: context)).map {
         consumeDeclaredChild(
           $0, resolvedUnder: context.identity,
           in: context.viewGraph, policy: .declaredBuilder)
@@ -183,7 +198,7 @@ package struct ModifierContentInputs<Base: View> {
     guard base is any DeclaredChildrenView else {
       return resolveElementsWork(in: context)
     }
-    return applyAuthoringContext {
+    return applyStateOwnerScope {
       resolveDeclaredChildrenWork(
         base, in: contentResolveContext(in: context), kindName: .group)
     }
@@ -203,23 +218,23 @@ package struct ModifierContentInputs<Base: View> {
   package func withAuthoredClosureScope<Result>(
     _ body: () -> Result
   ) -> Result {
-    guard let scope = authoringScope?.authoringContext else {
+    guard let scope = authoringScope?.stateOwnerScope else {
       return body()
     }
-    return withAuthoringContext(scope) {
+    return withStateOwnerScope(scope) {
       body()
     }
   }
 
   package func resolveWork(in context: ResolveContext) -> ResolveWork<ResolvedNode> {
-    applyAuthoringContext {
-      resolveViewWork(base, in: contentResolveContext(in: context))
+    applyStateOwnerScope {
+      resolveNodeWork(base, in: contentResolveContext(in: context))
     }
   }
 
   package func resolveOwnedWork(in context: ResolveContext) -> ResolveWork<ResolvedNode> {
-    applyOwnedAuthoringContext(in: context) {
-      resolveViewWork(base, in: contentResolveContext(in: context)).map { completed in
+    applyOwnedStateOwnerScope(in: context) {
+      resolveNodeWork(base, in: contentResolveContext(in: context)).map { completed in
         var resolved = completed
         resolved.structuralPath = context.structuralPath
         return resolved
@@ -274,11 +289,11 @@ package struct ModifierContentInputs<Base: View> {
 @MainActor
 package protocol PrimitiveViewModifier: ViewModifier where Body == Never {
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]>
 
   func resolve<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> [ResolvedNode]
 }
@@ -306,14 +321,14 @@ package protocol ContextEditingPrimitiveViewModifier: PrimitiveViewModifier {
   /// The result must keep the identity and the structural path of `context`.
   /// `ModifiedContent` treats a result that moves either as uncertified.
   func dynamicPropertyContentPreparation<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveContext
 }
 
 extension PrimitiveViewModifier {
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     .deferred { .value(resolve(content: content, in: context)) }
   }
@@ -323,7 +338,7 @@ package protocol IterativePrimitiveViewModifier: PrimitiveViewModifier {}
 
 extension IterativePrimitiveViewModifier {
   package func resolve<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> [ResolvedNode] {
     makeResolveWork(content: content, in: context).run()
   }
@@ -339,7 +354,7 @@ public struct ViewModifierContent<Modifier: ViewModifier>: PrimitiveView, Iterat
     authoringScope: CapturedSubviewScope?,
     baseAnimatableDataIsPresented: Bool = false
   ) {
-    var inputs = ModifierContentInputs(
+    var inputs = ModifierResolveInputs(
       base: base,
       authoringScope: authoringScope
     )
@@ -438,13 +453,13 @@ where Content: View, Modifier: ViewModifier {
       // resolve. The outer wrapper cannot invent a preparation context for
       // either. Deny outer reuse; the content updates once at its real node:
       // the ViewModifierContent carrier, or the primitive's content edge,
-      // which enters resolveView with the exact child or routed context.
+      // which enters resolveNode with the exact child or routed context.
       return hasDynamicPropertyUpdateSurface(content)
         ? result.merging(.uncertified)
         : result
     }
 
-    let inputs = ModifierContentInputs(
+    let inputs = ModifierResolveInputs(
       base: content,
       authoringScope: authoringScope
     )
@@ -482,7 +497,7 @@ extension ModifiedContent: ViewModifier where Content: ViewModifier, Modifier: V
 extension ModifiedContent: IterativeResolvableView, ResolvableView
 where Content: View, Modifier: PrimitiveViewModifier {
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    let inputs = ModifierContentInputs(
+    let inputs = ModifierResolveInputs(
       base: content,
       authoringScope: authoringScope
     )

@@ -6,7 +6,7 @@ package func registerTextInputBinding(
   value: Binding<TextInputValue>,
   traits: TextInputTraits,
   layout: @escaping @MainActor (TextInputValue) -> TextInputLayoutMap? = { _ in nil },
-  authoringScope: AuthoringContext?,
+  authoringScope: StateOwnerScope?,
   in context: ResolveContext
 ) {
   guard context.environmentValues.isEnabled else {

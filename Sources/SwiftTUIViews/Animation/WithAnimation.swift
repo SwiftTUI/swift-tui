@@ -122,7 +122,7 @@ public func withTransaction<Result, Value>(
 
 /// Opens a completion batch for `completions` around `body`: allocates the
 /// batch ID, registers every closure (wrapped in its registration-time
-/// authoring context) with the renderer-owned sink, and scopes the batch ID
+/// state owner scope) with the renderer-owned sink, and scopes the batch ID
 /// so each state write inside `body` carries it. An empty list runs `body`
 /// unchanged.
 @MainActor
@@ -136,12 +136,12 @@ private func withCompletionBatch<Result>(
   let batchID = AnimationBatchIDAllocator.next()
   let scope = AnimationCompletionScope()
   let sink = AnimationCompletionStorage.effectiveSink
-  let snapshot = currentImperativeAuthoringContextSnapshot()
+  let snapshot = currentImperativeStateOwnerScopeSnapshot()
   for completion in completions {
     let closure = completion.closure
     let scopedCompletion: @MainActor @Sendable () -> Void
     if let snapshot {
-      scopedCompletion = { withImperativeAuthoringContext(snapshot) { closure() } }
+      scopedCompletion = { withImperativeStateOwnerScope(snapshot) { closure() } }
     } else {
       scopedCompletion = closure
     }
@@ -214,11 +214,11 @@ private func withTransactionRequestScope<Result>(
 /// Without this isolation, the closure is `nonisolated`.
 /// Then each `@State` write requires a `MainActor.assumeIsolated` hop.
 ///
-/// The closure is wrapped in its registration-time authoring-context
-/// snapshot (the internal `ImperativeAuthoringContextSnapshot`), the same way toolbar and key
+/// The closure is wrapped in its registration-time state-owner-scope
+/// snapshot (the internal `ImperativeStateOwnerScopeSnapshot`), the same way toolbar and key
 /// handlers are. This behavior makes the description above accurate.
 /// The controller fires completions outside a resolve pass.
-/// A `@State` write without a bound authoring context does not fail.
+/// A `@State` write without a bound state owner scope does not fail.
 /// The setter for `State.wrappedValue` uses `box.updateSeedValue` instead.
 /// This call updates the seed that a *fresh* node uses instead of the live slot.
 /// Nothing invalidates and the value

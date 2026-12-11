@@ -21,7 +21,7 @@ import SwiftTUICore
 final class OnEndedDecorator<V>: GestureRecognizer {
   typealias Value = V
   let inner: AnyGestureRecognizer
-  private(set) var authoringContext: ImperativeAuthoringContextSnapshot?
+  private(set) var stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   private(set) var action: @MainActor (V) -> Void
   private var didFire = false
 
@@ -33,11 +33,11 @@ final class OnEndedDecorator<V>: GestureRecognizer {
 
   init(
     inner: AnyGestureRecognizer,
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor (V) -> Void
   ) {
     self.inner = inner
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
@@ -72,7 +72,7 @@ final class OnEndedDecorator<V>: GestureRecognizer {
     else {
       return false
     }
-    authoringContext = other.authoringContext
+    stateOwnerScope = other.stateOwnerScope
     action = other.action
     return true
   }
@@ -80,7 +80,7 @@ final class OnEndedDecorator<V>: GestureRecognizer {
   private func fireIfNeeded() {
     guard !didFire, inner.phase == .ended else { return }
     if let value: V = inner.currentValue(as: V.self) {
-      withImperativeAuthoringContext(authoringContext) {
+      withImperativeStateOwnerScope(stateOwnerScope) {
         action(value)
       }
       didFire = true
@@ -94,7 +94,7 @@ final class OnEndedDecorator<V>: GestureRecognizer {
 final class OnChangedDecorator<V: Equatable>: GestureRecognizer {
   typealias Value = V
   let inner: AnyGestureRecognizer
-  private(set) var authoringContext: ImperativeAuthoringContextSnapshot?
+  private(set) var stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   private(set) var action: @MainActor (V) -> Void
   private var lastValue: V?
 
@@ -106,11 +106,11 @@ final class OnChangedDecorator<V: Equatable>: GestureRecognizer {
 
   init(
     inner: AnyGestureRecognizer,
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor (V) -> Void
   ) {
     self.inner = inner
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
@@ -145,14 +145,14 @@ final class OnChangedDecorator<V: Equatable>: GestureRecognizer {
     else {
       return false
     }
-    authoringContext = other.authoringContext
+    stateOwnerScope = other.stateOwnerScope
     action = other.action
     return true
   }
 
   private func fireIfNeeded() {
     if let value: V = inner.currentValue(as: V.self), value != lastValue {
-      withImperativeAuthoringContext(authoringContext) {
+      withImperativeStateOwnerScope(stateOwnerScope) {
         action(value)
       }
       lastValue = value
@@ -166,7 +166,7 @@ final class OnChangedDecorator<V: Equatable>: GestureRecognizer {
 final class MapDecorator<From, To>: GestureRecognizer {
   typealias Value = To
   let inner: AnyGestureRecognizer
-  private(set) var authoringContext: ImperativeAuthoringContextSnapshot?
+  private(set) var stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   private(set) var transform: @MainActor (From) -> To
 
   func reArm() {
@@ -175,11 +175,11 @@ final class MapDecorator<From, To>: GestureRecognizer {
 
   init(
     inner: AnyGestureRecognizer,
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     transform: @escaping @MainActor (From) -> To
   ) {
     self.inner = inner
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.transform = transform
   }
 
@@ -200,7 +200,7 @@ final class MapDecorator<From, To>: GestureRecognizer {
 
   func currentValue() -> To? {
     guard let from: From = inner.currentValue(as: From.self) else { return nil }
-    return withImperativeAuthoringContext(authoringContext) {
+    return withImperativeStateOwnerScope(stateOwnerScope) {
       transform(from)
     }
   }
@@ -213,7 +213,7 @@ final class MapDecorator<From, To>: GestureRecognizer {
     else {
       return false
     }
-    authoringContext = other.authoringContext
+    stateOwnerScope = other.stateOwnerScope
     transform = other.transform
     return true
   }
@@ -227,7 +227,7 @@ final class UpdatingDecorator<V, S>: GestureRecognizer {
 
   let inner: AnyGestureRecognizer
   private(set) var binding: GestureStateBinding<S>
-  private(set) var authoringContext: ImperativeAuthoringContextSnapshot?
+  private(set) var stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   private(set) var updater: @MainActor (V, inout S, inout Transaction) -> Void
 
   /// Tracks whether this decorator's updater has actually written to
@@ -250,12 +250,12 @@ final class UpdatingDecorator<V, S>: GestureRecognizer {
   init(
     inner: AnyGestureRecognizer,
     binding: GestureStateBinding<S>,
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     updater: @escaping @MainActor (V, inout S, inout Transaction) -> Void
   ) {
     self.inner = inner
     self.binding = binding
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.updater = updater
   }
 
@@ -297,12 +297,12 @@ final class UpdatingDecorator<V, S>: GestureRecognizer {
     // The updater's transaction governs this write; the GestureState's
     // separately authored reset transaction governs the terminal reset.
     var transaction = Transaction()
-    let nextState = withImperativeAuthoringContext(authoringContext) { () -> S in
+    let nextState = withImperativeStateOwnerScope(stateOwnerScope) { () -> S in
       var state = binding.currentValue()
       updater(value, &state, &transaction)
       return state
     }
-    withImperativeAuthoringContext(authoringContext) {
+    withImperativeStateOwnerScope(stateOwnerScope) {
       withTransaction(transaction) {
         binding.setValue(nextState)
       }
@@ -312,7 +312,7 @@ final class UpdatingDecorator<V, S>: GestureRecognizer {
 
   private func resetIfTerminal() {
     guard inner.phase.isTerminal, didFire else { return }
-    withImperativeAuthoringContext(authoringContext) {
+    withImperativeStateOwnerScope(stateOwnerScope) {
       binding.resetToSeedApplyingResetTransaction()
     }
     didFire = false
@@ -342,7 +342,7 @@ final class UpdatingDecorator<V, S>: GestureRecognizer {
       didFire = false
     }
     binding = other.binding
-    authoringContext = other.authoringContext
+    stateOwnerScope = other.stateOwnerScope
     updater = other.updater
     return true
   }

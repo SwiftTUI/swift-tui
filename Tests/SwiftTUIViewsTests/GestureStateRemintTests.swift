@@ -11,7 +11,7 @@ struct GestureStateRemintTests {
   @MainActor
   final class CapturedGestureBox {
     var box: GestureStateBox<Int>?
-    var snapshot: ImperativeAuthoringContextSnapshot?
+    var snapshot: ImperativeStateOwnerScopeSnapshot?
   }
 
   private struct GestureRemintProbe: View {
@@ -30,7 +30,7 @@ struct GestureStateRemintTests {
       // binding) and the imperative authoring snapshot its callbacks run
       // under.
       captured.box = $offset.box
-      captured.snapshot = currentImperativeAuthoringContextSnapshot()
+      captured.snapshot = currentImperativeStateOwnerScopeSnapshot()
       return Text("static")
     }
   }
@@ -92,7 +92,7 @@ struct GestureStateRemintTests {
     // The recognizer fires with its retired owner handle. Identity equality is
     // not successor authority, so the write may update only the retired
     // binding's transient fallback, never the live replacement slot.
-    withImperativeAuthoringContext(snapshot) {
+    withImperativeStateOwnerScope(snapshot) {
       box.setValue(42)
     }
 

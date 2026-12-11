@@ -107,11 +107,11 @@ public struct SliderStyleConfiguration: Sendable {
   public struct Label: View, Sendable {
     package let payload: CapturedSubviewPayload
     package init<V: View>(
-      authoringContext: AuthoringContext?,
+      stateOwnerScope: StateOwnerScope?,
       accessibilityContext: ResolveContext? = nil,
       @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
+      payload = CapturedSubviewPayload(stateOwnerScope: stateOwnerScope, content: content)
         .anchored(in: accessibilityContext, slotName: "AuthoredLabel")
     }
     /// Captures `content` as the authored label of a fixture-constructed
@@ -132,9 +132,9 @@ public struct SliderStyleConfiguration: Sendable {
   public struct ValueLabel: View, Sendable {
     package let payload: CapturedSubviewPayload
     package init<V: View>(
-      authoringContext: AuthoringContext?, @ViewBuilder content: @escaping @MainActor () -> V
+      stateOwnerScope: StateOwnerScope?, @ViewBuilder content: @escaping @MainActor () -> V
     ) {
-      payload = CapturedSubviewPayload(authoringContext: authoringContext, content: content)
+      payload = CapturedSubviewPayload(stateOwnerScope: stateOwnerScope, content: content)
     }
     /// Captures `content` as the value text of a fixture-constructed
     /// configuration for a style test.

@@ -6,7 +6,7 @@ extension View {
   ) -> some View {
     modifier(
       AppearLifecycleModifier(
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -19,7 +19,7 @@ extension View {
   ) -> some View {
     modifier(
       DisappearLifecycleModifier(
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -32,7 +32,7 @@ extension View {
   ) -> some View {
     modifier(
       ChangeLifecycleModifier(
-        callbackScope: currentImperativeAuthoringContextSnapshot(),
+        callbackScope: currentImperativeStateOwnerScopeSnapshot(),
         value: value,
         initial: initial,
         action: { _, _ in action() }
@@ -47,7 +47,7 @@ extension View {
   ) -> some View {
     modifier(
       ChangeLifecycleModifier(
-        callbackScope: currentImperativeAuthoringContextSnapshot(),
+        callbackScope: currentImperativeStateOwnerScopeSnapshot(),
         value: value,
         initial: initial,
         action: action
@@ -66,7 +66,7 @@ extension View {
       TaskLifecycleModifier(
         priority: priority,
         descriptorIdentity: nil,
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -84,7 +84,7 @@ extension View {
       TaskLifecycleModifier(
         priority: priority,
         descriptorIdentity: TaskLifecycleDescriptorIdentity(value),
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -103,11 +103,11 @@ private func recordLifecycleEvaluationOwner(
 }
 
 public struct AppearLifecycleModifier: IterativePrimitiveViewModifier {
-  let authoringContext: ImperativeAuthoringContextSnapshot?
+  let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   let action: () -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -118,7 +118,7 @@ public struct AppearLifecycleModifier: IterativePrimitiveViewModifier {
       )
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       let lifecycleAction = action
       let handlerID =
@@ -139,11 +139,11 @@ public struct AppearLifecycleModifier: IterativePrimitiveViewModifier {
 }
 
 public struct DisappearLifecycleModifier: IterativePrimitiveViewModifier {
-  let authoringContext: ImperativeAuthoringContextSnapshot?
+  let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   let action: () -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -154,7 +154,7 @@ public struct DisappearLifecycleModifier: IterativePrimitiveViewModifier {
       )
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       let lifecycleAction = action
       let handlerID =
@@ -175,13 +175,13 @@ public struct DisappearLifecycleModifier: IterativePrimitiveViewModifier {
 }
 
 public struct ChangeLifecycleModifier<Value: Equatable>: IterativePrimitiveViewModifier {
-  let callbackScope: ImperativeAuthoringContextSnapshot?
+  let callbackScope: ImperativeStateOwnerScopeSnapshot?
   var value: Value
   var initial: Bool
   let action: (Value, Value) -> Void
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let intake = HandlerDescriptorIntake(
@@ -312,30 +312,30 @@ private struct TaskLifecycleDescriptorIdentity {
 public struct TaskLifecycleModifier: IterativePrimitiveViewModifier {
   var priority: TaskPriority
   fileprivate var descriptorIdentity: TaskLifecycleDescriptorIdentity?
-  fileprivate var authoringContext: ImperativeAuthoringContextSnapshot?
+  fileprivate var stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   let action: () async -> Void
 
   fileprivate init(
     priority: TaskPriority,
     descriptorIdentity: TaskLifecycleDescriptorIdentity?,
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping () async -> Void
   ) {
     self.priority = priority
     self.descriptorIdentity = descriptorIdentity
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
       var node = completed
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       let taskAction = action
       let lifecycleIdentity = node.identity

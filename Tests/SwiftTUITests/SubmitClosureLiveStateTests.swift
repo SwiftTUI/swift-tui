@@ -15,7 +15,7 @@ import Testing
 /// the box seed, which masks the seed-fallback failure by construction.
 /// The registration snapshot is explicitly nil — the failing shape — so the
 /// closure's `@State` read can only succeed through the ambient dispatch
-/// context that `withImperativeAuthoringContext(nil)` now preserves.
+/// context that `withImperativeStateOwnerScope(nil)` now preserves.
 @MainActor
 @Suite
 struct SubmitClosureLiveStateTests {
@@ -38,7 +38,7 @@ struct SubmitClosureLiveStateTests {
         .textFieldStyle(.plain)
         .modifier(
           SubmitActionModifier(
-            authoringContext: nil,
+            stateOwnerScope: nil,
             action: { log.observed.append(text) }
           )
         )

@@ -149,7 +149,7 @@ package struct TransitionPhaseEffectModifier: IterativePrimitiveViewModifier, Se
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     if hasPlacedOnlyEffect {

@@ -325,7 +325,7 @@ private func registerOpenLinkAction(
   // none), matching the pre-intake registration exactly.
   intake.registerAction(
     identity: identity,
-    followUpInvalidationIdentity: openLinkAction.authoringContext?.viewIdentity,
+    followUpInvalidationIdentity: openLinkAction.stateOwnerScope?.viewIdentity,
     handler: {
       openLinkAction(destination)
     }

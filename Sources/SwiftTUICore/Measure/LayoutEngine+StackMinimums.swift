@@ -217,7 +217,7 @@ extension LayoutEngine {
       // node stores none (lazy stacks deliberately store no child
       // measurements) realizing its indexed source here is pure waste — the
       // zip discards every element. At scale that realization was a full
-      // resolveView per row on every enclosing stack's allocation plan.
+      // resolveNode per row on every enclosing stack's allocation plan.
       let stackChildren =
         frame.idealMeasurement.childMeasurements.isEmpty
         ? []

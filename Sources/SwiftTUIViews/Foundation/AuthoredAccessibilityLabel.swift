@@ -28,7 +28,7 @@ private struct AuthoredAccessibilityLabel<Content: View>: PrimitiveView, Iterati
   var isValue: Bool
 
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    return resolveViewElementsWork(content, in: context).map { completed in
+    return content.resolveElementsWork(in: context).map { completed in
       var nodes = completed
       var startsSlot = true
       for index in nodes.indices {
@@ -98,7 +98,7 @@ package func retainingAuthoredAccessibilitySlot<Slot: View>(
   let slotName: StaticString = isValue ? "SemanticValue" : "SemanticLabel"
   let presentationName: StaticString =
     isValue ? "SemanticValuePresentation" : "SemanticLabelPresentation"
-  return resolveViewWork(slot, in: context.child(component: .named(slotName))).map { source in
+  return resolveNodeWork(slot, in: context.child(component: .named(slotName))).map { source in
     ResolvedNode(
       identity: context.identity.child(.named(presentationName)),
       kind: .view(.authoredAccessibilitySlot),

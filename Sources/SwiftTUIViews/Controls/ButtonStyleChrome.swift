@@ -250,7 +250,7 @@ package struct ButtonPlainStyleBody<Label: View>: View {
     // inside its own horizontal padding; the dense styles
     // (automatic, borderedProminent) draw no border overlay at all
     // and signal focus through the chrome fill alone.
-    controlFocusRow(
+    makeControlFocusRow(
       showsRail: focusActive,
       railStyle: chrome.borderStyle,
       isHighlighted: focusActive,

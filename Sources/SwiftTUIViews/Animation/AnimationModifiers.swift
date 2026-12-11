@@ -207,7 +207,7 @@ public struct ValueAnimationModifier<Value: Equatable & Sendable>: IterativePrim
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // The value-gate mechanics (the remembered value on the evaluating node,
@@ -236,7 +236,7 @@ public struct ValueAnimationModifier<Value: Equatable & Sendable>: IterativePrim
         for: animation,
         reduceMotion: context.environmentValues.renderingReduceMotion
       )
-    // The narrowed request survives nested `resolveView` boundaries through
+    // The narrowed request survives nested `resolveNode` boundaries through
     // the authored-transaction override (F137): without it the frame-input
     // refresh re-stamped the frame-root transaction over every descendant,
     // and the request reached only the subtree roots.
@@ -260,7 +260,7 @@ public struct TransactionModifier: IterativePrimitiveViewModifier, Sendable {
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Every Transaction field the transform can observe must be carried
@@ -288,7 +288,7 @@ public struct TransactionModifier: IterativePrimitiveViewModifier, Sendable {
     childContext.transaction.customValues = transaction.customValues
     childContext.transaction.tracksVelocity = transaction.tracksVelocity
     // See ValueAnimationModifier: the authored edit must survive nested
-    // `resolveView` frame-input refreshes below this modifier (F137).
+    // `resolveNode` frame-input refreshes below this modifier (F137).
     childContext.propagated.authoredTransactionOverride = true
     return content.resolveElementsWork(in: childContext)
   }

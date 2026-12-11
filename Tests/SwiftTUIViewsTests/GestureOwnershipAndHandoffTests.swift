@@ -86,7 +86,7 @@ struct GestureOwnershipAndHandoffTests {
 
   private final class CapturedBinding {
     var binding: GestureStateBinding<Int>?
-    var scope: ImperativeAuthoringContextSnapshot?
+    var scope: ImperativeStateOwnerScopeSnapshot?
   }
 
   private struct Probe: View {
@@ -94,7 +94,7 @@ struct GestureOwnershipAndHandoffTests {
     let captured: CapturedBinding
     var body: some View {
       captured.binding = $offset
-      captured.scope = currentImperativeAuthoringContextSnapshot()
+      captured.scope = currentImperativeStateOwnerScopeSnapshot()
       return Text("\(offset)")
     }
   }
@@ -120,7 +120,7 @@ struct GestureOwnershipAndHandoffTests {
     second.setValue(11)
     #expect(first.currentValue() == 7)
     #expect(second.currentValue() == 11)
-    withImperativeAuthoringContext(secondScope) {
+    withImperativeStateOwnerScope(secondScope) {
       first.setValue(13)
       #expect(first.currentValue() == 13)
       #expect(second.currentValue() == 11)

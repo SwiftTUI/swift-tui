@@ -11,7 +11,7 @@ struct FocusPropertyCaptureBindingTests {
     var read: (() -> Bool)?
     var write: ((Bool) -> Void)?
     var projection: (() -> FocusState<Bool>.Binding)?
-    var scope: AuthoringContext?
+    var scope: StateOwnerScope?
     var wrapper: FocusState<Bool>?
   }
 
@@ -23,7 +23,7 @@ struct FocusPropertyCaptureBindingTests {
       log.read = { focus }
       log.write = { focus = $0 }
       log.projection = { $focus }
-      log.scope = currentAuthoringContext()
+      log.scope = currentStateOwnerScope()
       log.wrapper = _focus
       return Text(focus ? "focused" : "unfocused")
     }
@@ -54,10 +54,10 @@ struct FocusPropertyCaptureBindingTests {
 
     // Seed via the already-supported exact projected location, so local
     // fallback mutation cannot make a missing capture look correct.
-    withAuthoringContext(firstScope) { firstProjection().wrappedValue = true }
+    withStateOwnerScope(firstScope) { firstProjection().wrappedValue = true }
     #expect(firstRead())
     #expect(!secondRead())
-    withAuthoringContext(secondScope) {
+    withStateOwnerScope(secondScope) {
       #expect(firstRead())
       firstWrite(false)
       #expect(!secondProjection().wrappedValue)
@@ -75,12 +75,12 @@ struct FocusPropertyCaptureBindingTests {
     resolve(Host(log: log), graph: graph)
     let read = try #require(log.read)
     let projection = try #require(log.projection)
-    withAuthoringContext(log.scope) { projection().wrappedValue = true }
+    withStateOwnerScope(log.scope) { projection().wrappedValue = true }
     let other = graph.beginEvaluation(identity: testIdentity("other-reader"), invalidator: nil)
-    let scope = AuthoringContext(
+    let scope = StateOwnerScope(
       viewIdentity: other.identity, focusedValues: .init(), viewNode: other)
     ViewNodeContext.withValue(other) {
-      withAuthoringContext(scope) { #expect(read()) }
+      withStateOwnerScope(scope) { #expect(read()) }
     }
   }
 

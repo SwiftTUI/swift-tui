@@ -659,10 +659,10 @@ private struct SetADragLifetime: View {
   let log: SetAInteractionLog
   @GestureState private var offset = Vector(dx: 0, dy: 0)
   var body: some View {
-    let ownerContext = currentImperativeAuthoringContextSnapshot()
+    let ownerContext = currentImperativeStateOwnerScopeSnapshot()
     let ownerBinding = $offset
     log.gestureOwnerValue = {
-      withImperativeAuthoringContext(ownerContext) { Int(ownerBinding.box.currentValue().dx) }
+      withImperativeStateOwnerScope(ownerContext) { Int(ownerBinding.box.currentValue().dx) }
     }
     return VStack(alignment: .leading, spacing: 0) {
       Text("Drag pad").frame(width: 12, height: 2, alignment: .topLeading)

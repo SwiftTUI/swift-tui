@@ -558,7 +558,7 @@ extension View {
         duration: duration,
         toastContent: Text(String(message)),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -633,7 +633,7 @@ extension View {
         duration: duration,
         toastContent: toastContent(),
         onDismiss: onDismiss,
-        onDismissAuthoringContext: makePortalAttachmentAuthoringContext()
+        onDismissStateOwnerScope: makePortalAttachmentStateOwnerScope()
       )
     )
   }
@@ -680,12 +680,12 @@ public struct ToastModifier<ToastContent: View>: IterativePrimitiveViewModifier 
   var style: AnyToastStyle
   var duration: Double?
   var toastContent: ToastContent
-  var dismissAuthoringContext: AuthoringContext? = makePortalAttachmentAuthoringContext()
+  var dismissStateOwnerScope: StateOwnerScope? = makePortalAttachmentStateOwnerScope()
   var onDismiss: (@MainActor @Sendable () -> Void)? = nil
-  var onDismissAuthoringContext: AuthoringContext? = makePortalAttachmentAuthoringContext()
+  var onDismissStateOwnerScope: StateOwnerScope? = makePortalAttachmentStateOwnerScope()
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -714,7 +714,7 @@ public struct ToastModifier<ToastContent: View>: IterativePrimitiveViewModifier 
       let dismissInvalidator = context.invalidationProxy?.invalidator
       let onDismiss = presentationDismissObserver(
         onDismiss,
-        authoringContext: onDismissAuthoringContext
+        stateOwnerScope: onDismissStateOwnerScope
       )
       let item = ToastPresentationItem(
         id: portalEntryID,
@@ -722,8 +722,8 @@ public struct ToastModifier<ToastContent: View>: IterativePrimitiveViewModifier 
         style: style,
         duration: duration,
         sourceEnvironmentValues: context.environmentValues,
-        dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, backgroundIdentity] in
-          withAuthoringContext(dismissAuthoringContext) {
+        dismiss: { [isPresented, dismissStateOwnerScope, dismissInvalidator, backgroundIdentity] in
+          withStateOwnerScope(dismissStateOwnerScope) {
             isPresented.wrappedValue = false
           }
           dismissInvalidator?.requestInvalidation(of: [backgroundIdentity])
@@ -882,7 +882,7 @@ private struct ToastSourceEnvironmentView: PrimitiveView, IterativeResolvableVie
 
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
     let rowContext = item.sourceEnvironmentValues.map(context.replacingEnvironmentValues) ?? context
-    return resolveViewWork(
+    return resolveNodeWork(
       ToastPresentationView(item: item, stackIndex: stackIndex, stackCount: stackCount),
       in: rowContext
     ).map { [$0] }

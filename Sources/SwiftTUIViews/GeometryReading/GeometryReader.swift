@@ -102,11 +102,11 @@ public struct GeometryReader<Content: View>: PrimitiveView, ResolvableView {
   package func resolveElements(
     in context: ResolveContext
   ) -> [ResolvedNode] {
-    let authoringContext = makeLayoutRealizedAuthoringContext()
+    let stateOwnerScope = makeLayoutRealizedStateOwnerScope()
     let realizer = GeometryReaderLayoutDependentContent(
       content: content,
       context: context,
-      authoringContext: authoringContext
+      stateOwnerScope: stateOwnerScope
     )
     let boundary = LayoutRealizedContentBoundary(
       identity: context.identity,
@@ -137,22 +137,22 @@ private final class GeometryReaderLayoutDependentContent<Content: View>:
 {
   private let content: (GeometryProxy) -> Content
   private let context: ResolveContext
-  private let authoringContext: AuthoringContext?
+  private let stateOwnerScope: StateOwnerScope?
 
   init(
     content: @escaping (GeometryProxy) -> Content,
     context: ResolveContext,
-    authoringContext: AuthoringContext?
+    stateOwnerScope: StateOwnerScope?
   ) {
     self.content = content
     self.context = context
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
   }
 
   func realize(
     in realizationContext: LayoutRealizationContext
   ) -> [ResolvedNode] {
-    let authoringContext = liveAuthoringContext()
+    let stateOwnerScope = liveStateOwnerScope()
     let proxy = GeometryProxy(
       bounds: realizationContext.bounds,
       safeAreaInsets: realizationContext.safeAreaInsets,
@@ -160,8 +160,8 @@ private final class GeometryReaderLayoutDependentContent<Content: View>:
       pointerInputCapabilities: realizationContext.pointerInputCapabilities,
       placedFrameTable: realizationContext.placedFrameTable
     )
-    let view = withAuthoringContext(authoringContext) {
-      ViewNodeContext.withCurrentValue(authoringContext?.viewNode) {
+    let view = withStateOwnerScope(stateOwnerScope) {
+      ViewNodeContext.withCurrentValue(stateOwnerScope?.viewNode) {
         context.trackingObservableAccess {
           content(proxy)
         }
@@ -171,10 +171,10 @@ private final class GeometryReaderLayoutDependentContent<Content: View>:
       context
       .child(component: .named("content"))
       .settingEnvironment(\.safeAreaInsets, to: realizationContext.safeAreaInsets)
-    let resolved = resolveView(
+    let resolved = resolveNode(
       view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading),
       in: contentContext,
-      authoringContextOverride: authoringContext
+      stateOwnerScopeOverride: stateOwnerScope
     )
     context.viewGraph?.installLayoutRealizedChildren(
       for: realizationContext.boundaryIdentity,
@@ -183,16 +183,16 @@ private final class GeometryReaderLayoutDependentContent<Content: View>:
     return [resolved]
   }
 
-  private func liveAuthoringContext() -> AuthoringContext? {
-    guard var authoringContext else {
+  private func liveStateOwnerScope() -> StateOwnerScope? {
+    guard var stateOwnerScope else {
       return nil
     }
-    if authoringContext.viewNode == nil,
-      let ownerNodeID = authoringContext.ownerNodeID,
+    if stateOwnerScope.viewNode == nil,
+      let ownerNodeID = stateOwnerScope.ownerNodeID,
       let liveNode = context.viewGraph?.nodeForViewNodeID(ownerNodeID)
     {
-      authoringContext.viewNode = liveNode
+      stateOwnerScope.viewNode = liveNode
     }
-    return authoringContext
+    return stateOwnerScope
   }
 }

@@ -198,6 +198,10 @@ the owning module remains unchanged.
   production dependencies. Synchronous getter scopes cannot escape into tasks;
   diagnostic attempt IDs never rewind when a frame is discarded. The inert
   record vocabulary lives in `SwiftTUIPrimitives/Support/BodyChangeRecord.swift`.
+  A view with a body adds no node: its body runs on the node that resolves
+  it. The tracker therefore also lists the body types each node evaluates, and
+  `NodeBodiesTrace` in the same file writes that list to `node-bodies.log` in
+  the debug bundle when it is first known and when it changes.
   It owns the retained `ViewGraph`/`ViewNode`/`ResolvedNode` graph, state slots,
   dependency tracking, invalidation planning, dirty-evaluation planning, reuse
   gates, checkpoints, entity routing, and lifecycle planning. It also owns the
@@ -243,7 +247,7 @@ the owning module remains unchanged.
   witness whose `Self: AnyObject` overload is unavailable, so a class
   conformance fails to compile (plan 2026-08-29-001). Lowering to
   primitives is package-internal. Dynamic-property access is bound at capture
-  time: a pass at the body-evaluation seams (`resolveViewElements`' two
+  time: a pass at the body-evaluation seams (`lowerOrEvaluateBody`'s two
   branches, plus the composed-modifier and style-body forwarding seams)
   writes owner or service routes into the exact container copy the body
   consumes. State keeps its same-graph identity refresh adapter; focus and
@@ -849,6 +853,24 @@ these conditions are true:
 - Its tracked dependencies (`@State`, `@Observable`, focus state) are covered
   and clean, and no invalidation lies inside the served subtree.
 - Its environment matches the committed snapshot for the keys it depends on.
+
+An environment change is found at the reuse door. Nothing pushes it to the
+readers of the changed key. A new value enters a frame in one of two places:
+the root, where the host sets the environment of the frame, or a body that
+writes the key with `.environment` and is evaluated again. Each subtree below
+that place then comes to the door with the new environment.
+`ViewGraph.environmentReuseVerdict` compares that environment with the
+snapshot the subtree was committed under. Equal snapshots permit the serve. A
+difference denies it, with one exception: the door serves the subtree when
+every changed key is reader-attributed only and no node of the subtree reads
+or writes one of them. The reader index and the writer index
+(`environmentDependents`, `environmentKeyWriters`) answer that question. They
+do not start an invalidation. A served subtree owes the changed values as
+drift, and a later evaluation at or below the boundary repays it
+(`Resolve/ViewGraphEnvironmentToleration.swift`). The run loop uses the reader
+index in one other place: a focus or press move, or a change of focused
+values, puts the readers of those runtime side-fields into the suppression
+scope of the frame.
 
 `MemoReadCertificates.swift` defines immutable-scalar state replacement
 witnesses and observation registration currency. The gate validates them

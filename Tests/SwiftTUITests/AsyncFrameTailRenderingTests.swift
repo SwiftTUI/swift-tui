@@ -4844,7 +4844,7 @@ private final class AsyncFrameTailMainActorOnlyCustomLayoutProxy: CustomLayoutPr
     preconditionFailure("worker custom layout must use its worker proxy for measurement")
   }
 
-  func measureChildren(
+  func preMeasureChildren(
     engine _: LayoutEngine,
     node _: ResolvedNode,
     proposal _: ProposedSize

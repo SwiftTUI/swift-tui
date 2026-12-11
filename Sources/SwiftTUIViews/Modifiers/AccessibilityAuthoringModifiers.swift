@@ -40,7 +40,7 @@ extension View {
   ) -> some View {
     modifier(
       AccessibilityAuthoredActionModifier(
-        kinds: [.activate], name: nil, scope: currentImperativeAuthoringContextSnapshot(),
+        kinds: [.activate], name: nil, scope: currentImperativeStateOwnerScopeSnapshot(),
         action: { _ in action() }))
   }
 
@@ -51,7 +51,7 @@ extension View {
   ) -> some View {
     modifier(
       AccessibilityAuthoredActionModifier(
-        kinds: [.custom], name: name, scope: currentImperativeAuthoringContextSnapshot(),
+        kinds: [.custom], name: name, scope: currentImperativeStateOwnerScopeSnapshot(),
         action: { _ in action() }, includesKeyboardFocus: false))
   }
 
@@ -62,7 +62,7 @@ extension View {
     modifier(
       AccessibilityAuthoredActionModifier(
         kinds: [.increment, .decrement], name: nil,
-        scope: currentImperativeAuthoringContextSnapshot(),
+        scope: currentImperativeStateOwnerScopeSnapshot(),
         action: { action($0 == .increment ? .increment : .decrement) }))
   }
 
@@ -80,7 +80,7 @@ extension View {
   ) -> some View {
     modifier(
       AccessibilityAuthoredActionModifier(
-        kinds: [.custom], name: name, scope: currentImperativeAuthoringContextSnapshot(),
+        kinds: [.custom], name: name, scope: currentImperativeStateOwnerScopeSnapshot(),
         action: { _ in action() }, includesKeyboardFocus: false))
   }
 }
@@ -88,12 +88,12 @@ extension View {
 private struct AccessibilityAuthoredActionModifier: IterativePrimitiveViewModifier {
   let kinds: [AccessibilityActionKind]
   let name: String?
-  let scope: ImperativeAuthoringContextSnapshot?
+  let scope: ImperativeStateOwnerScopeSnapshot?
   let action: @MainActor @Sendable (AccessibilityAction) -> Void
   var includesKeyboardFocus = true
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       var node = completed
@@ -143,7 +143,7 @@ private struct AccessibilityNumericValueModifier: IterativePrimitiveViewModifier
   let description: String?
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       var node = completed
@@ -171,7 +171,7 @@ private struct AccessibilityTraitsModifier: IterativePrimitiveViewModifier {
   let removing: Bool
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>, in context: ResolveContext
+    content: ModifierResolveInputs<Base>, in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveWork(in: context).map { completed in
       var node = completed

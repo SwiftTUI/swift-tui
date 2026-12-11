@@ -172,7 +172,7 @@ struct ResolveContextStorageTotalityTests {
     "commandRegistry": equated(draft: .replaced),
     "dropDestinationRegistry": equated(draft: .replaced),
     // Non-registration members: the draft swap must leave them untouched.
-    "resolveWorkTracker": notEquated(
+    "resolveWorkMetricsRecorder": notEquated(
       "per-pass work telemetry, re-minted for every root context",
       draft: .survives("telemetry handle, not a runtime registration")
     ),
@@ -412,7 +412,7 @@ struct ResolveContextStorageTotalityTests {
   @Test("frame-head draft replacement follows the per-member policy, behaviorally")
   func draftReplacementPolicyHolds() throws {
     var context = ResolveContext()
-    let initialTracker = try #require(context.resolveWorkTracker)
+    let initialTracker = try #require(context.resolveWorkMetricsRecorder)
     let liveScroll = LocalScrollPositionRegistry()
     let liveFocus = LocalFocusBindingRegistry()
     let liveGesture = LocalGestureRegistry()
@@ -483,7 +483,7 @@ struct ResolveContextStorageTotalityTests {
         )
       case .survives:
         switch name {
-        case "resolveWorkTracker":
+        case "resolveWorkMetricsRecorder":
           #expect(unwrappedObject(value) === initialTracker, "\(name) must survive the draft swap")
         case "liveScrollPositionRegistry":
           #expect(unwrappedObject(value) === liveScroll, "\(name) must survive the draft swap")

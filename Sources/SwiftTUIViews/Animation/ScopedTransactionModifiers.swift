@@ -57,7 +57,7 @@ package struct ScopedTransactionContent<Base: View, Content: View>: PrimitiveVie
   package let base: Base
   package let transform: @Sendable (inout Transaction) -> Void
   package let content: @MainActor (PlaceholderContentView<Base>) -> Content
-  private let authoringContext: AuthoringContext?
+  private let stateOwnerScope: StateOwnerScope?
 
   package init(
     base: Base,
@@ -67,7 +67,7 @@ package struct ScopedTransactionContent<Base: View, Content: View>: PrimitiveVie
     self.base = base
     self.transform = transform
     self.content = content
-    authoringContext = currentAuthoringContext()
+    stateOwnerScope = currentStateOwnerScope()
   }
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
@@ -96,17 +96,17 @@ package struct ScopedTransactionContent<Base: View, Content: View>: PrimitiveVie
     childContext.transaction.tracksVelocity = transaction.tracksVelocity
     childContext.transaction.customValues[ObjectIdentifier(ScopedStyleAnimationContextKey.self)] =
       AnyHashableSendable(true)
-    // The scoped edit must survive nested `resolveView` frame-input
+    // The scoped edit must survive nested `resolveNode` frame-input
     // refreshes below this node (F137); the placeholder sets the same flag
     // on its own hop when it restores `outer`.
     childContext.propagated.authoredTransactionOverride = true
 
-    let view = withAuthoringContext(authoringContext) {
+    let view = withStateOwnerScope(stateOwnerScope) {
       context.trackingObservableAccess {
         content(placeholder)
       }
     }
-    return resolveViewWork(view, in: childContext).map { bodyNode in
+    return resolveNodeWork(view, in: childContext).map { bodyNode in
 
       // The scope root carries the outer transaction: the controller computes
       // this node's effective transaction the ordinary way and hands it down

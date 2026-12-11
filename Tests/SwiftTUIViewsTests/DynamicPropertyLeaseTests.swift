@@ -32,7 +32,7 @@ private struct LeaseBackedProperty: DynamicProperty {
   func update(in context: DynamicPropertyContext) -> DynamicPropertyUpdateResult {
     capture.updateCount += 1
     capture.lease = context.invalidationLease
-    capture.ownerIdentity = currentAuthoringContext()?.viewIdentity
+    capture.ownerIdentity = currentStateOwnerScope()?.viewIdentity
     capture.observedIsEnabled.append(isEnabled)
     return capture.result
   }
@@ -84,14 +84,14 @@ private struct LeaseTransparentMemoModifier: IterativePrimitiveViewModifier,
   ContextEditingPrimitiveViewModifier, Equatable
 {
   func dynamicPropertyContentPreparation<Base: View>(
-    content _: ModifierContentInputs<Base>,
+    content _: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveContext {
     context
   }
 
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveElementsWork(in: context)
@@ -101,7 +101,7 @@ private struct LeaseTransparentMemoModifier: IterativePrimitiveViewModifier,
 @MainActor
 private struct LeaseStructuralDefaultModifier: IterativePrimitiveViewModifier {
   func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     content.resolveElementsWork(
@@ -599,7 +599,7 @@ struct DynamicPropertyLeaseTests {
     let recorder = LeaseInvalidationRecorder()
     var graph: ViewGraph? = ViewGraph()
     graph?.beginFrame()
-    // Issue directly from a graph node rather than through `resolveView`,
+    // Issue directly from a graph node rather than through `resolveNode`,
     // whose stored dirty-frontier evaluator intentionally keeps its captured
     // resolution session alive. The lease itself must not add such a lifetime
     // edge.

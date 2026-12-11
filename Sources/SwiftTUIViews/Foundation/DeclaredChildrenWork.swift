@@ -20,14 +20,14 @@ package func appendDeclaredChildWork<V: View>(
     state.nextIndex += 1
     return resolvingStyleRouteAlternative {
       if context.viewGraph != nil {
-        return resolveViewWork(view, in: childContext).map { node in
+        return resolveNodeWork(view, in: childContext).map { node in
           state.nodes.append(
             contentsOf: consumeDeclaredChild(
               node, resolvedUnder: childContext.identity, in: context.viewGraph,
               policy: .declaredBuilder))
         }
       }
-      return resolveViewElementsWork(view, in: childContext).map { elements in
+      return resolveElementsWork(view, in: childContext).map { elements in
         childContext.recordResolvedComputation(count: elements.count)
         state.nodes.append(contentsOf: elements)
       }

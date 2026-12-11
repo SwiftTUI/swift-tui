@@ -56,7 +56,7 @@ public final class InputReader: InputReading, TerminalInputReading,
         )] = [:]
     }
 
-    private let suspendableSources = OSAllocatedUnfairLock(
+    private let suspendableSources = PlatformLock(
       uncheckedState: SuspendableSourceRegistry()
     )
 

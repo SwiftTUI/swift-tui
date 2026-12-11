@@ -8,24 +8,24 @@ package struct BuiltinItemPopoverPresentationModifier<
   package var attachmentAnchor: PopoverAttachmentAnchor
   package var arrowEdge: Edge?
   package var popoverContent: @MainActor (Item) -> PopoverContent
-  package var popoverContentAuthoringContext: AuthoringContext?
-  package var dismissAuthoringContext: AuthoringContext?
+  package var popoverContentStateOwnerScope: StateOwnerScope?
+  package var dismissStateOwnerScope: StateOwnerScope?
   package var onDismiss: (@MainActor @Sendable () -> Void)? = nil
-  package var onDismissAuthoringContext: AuthoringContext? = nil
+  package var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let itemBinding = item
     let attachmentAnchor = attachmentAnchor
     let arrowEdge = arrowEdge
     let popoverContent = popoverContent
-    let popoverContentAuthoringContext = popoverContentAuthoringContext
-    let dismissAuthoringContext = dismissAuthoringContext
+    let popoverContentStateOwnerScope = popoverContentStateOwnerScope
+    let dismissStateOwnerScope = dismissStateOwnerScope
     let onDismiss = presentationDismissObserver(
       onDismiss,
-      authoringContext: onDismissAuthoringContext
+      stateOwnerScope: onDismissStateOwnerScope
     )
     let dismissInvalidator = context.invalidationProxy?.invalidator
     let popoverStyle = context.environmentValues.popoverStyle
@@ -48,11 +48,11 @@ package struct BuiltinItemPopoverPresentationModifier<
         arrowEdge: arrowEdge,
         modalPolicy: .disablesBaseInteraction,
         presentation: presentation,
-        contentPayloads: withAuthoringContext(popoverContentAuthoringContext) {
+        contentPayloads: withStateOwnerScope(popoverContentStateOwnerScope) {
           portalDeclaredBuilderChildren(from: popoverContent(currentItem))
         },
-        dismiss: { [itemBinding, dismissAuthoringContext, dismissInvalidator, triggerIdentity] in
-          withAuthoringContext(dismissAuthoringContext) {
+        dismiss: { [itemBinding, dismissStateOwnerScope, dismissInvalidator, triggerIdentity] in
+          withStateOwnerScope(dismissStateOwnerScope) {
             itemBinding.wrappedValue = nil
           }
           requestPresentationDismissReconcile(
@@ -75,13 +75,13 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
   package var attachmentAnchor: PopoverAttachmentAnchor
   package var arrowEdge: Edge?
   package var action: @MainActor @Sendable (PopoverTipAction) -> Void
-  package var actionAuthoringContext: AuthoringContext?
-  package var dismissAuthoringContext: AuthoringContext?
+  package var actionStateOwnerScope: StateOwnerScope?
+  package var dismissStateOwnerScope: StateOwnerScope?
   package var onDismiss: (@MainActor @Sendable () -> Void)? = nil
-  package var onDismissAuthoringContext: AuthoringContext? = nil
+  package var onDismissStateOwnerScope: StateOwnerScope? = nil
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     // Lever B for tips: only the hot `isPresented` binding read moves into
@@ -110,11 +110,11 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
     let attachmentAnchor = attachmentAnchor
     let arrowEdge = arrowEdge
     let action = action
-    let actionAuthoringContext = actionAuthoringContext
-    let dismissAuthoringContext = dismissAuthoringContext
+    let actionStateOwnerScope = actionStateOwnerScope
+    let dismissStateOwnerScope = dismissStateOwnerScope
     let onDismiss = presentationDismissObserver(
       onDismiss,
-      authoringContext: onDismissAuthoringContext
+      stateOwnerScope: onDismissStateOwnerScope
     )
     let dismissedTipIDs = $dismissedTipIDs
     let dismissInvalidator = context.invalidationProxy?.invalidator
@@ -146,10 +146,10 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
       )
       let dismiss: @MainActor @Sendable () -> Void = {
         [
-          isPresented, dismissAuthoringContext, dismissInvalidator, triggerIdentity,
+          isPresented, dismissStateOwnerScope, dismissInvalidator, triggerIdentity,
           dismissedTipIDs, tip
         ] in
-        withAuthoringContext(dismissAuthoringContext) {
+        withStateOwnerScope(dismissStateOwnerScope) {
           if let isPresented {
             isPresented.wrappedValue = false
           } else {
@@ -162,7 +162,7 @@ package struct PopoverTipModifier<Tip: PopoverTip>: IterativePrimitiveViewModifi
         )
       }
       let performAction: @MainActor @Sendable (PopoverTipAction) -> Void = { tipAction in
-        withAuthoringContext(actionAuthoringContext) {
+        withStateOwnerScope(actionStateOwnerScope) {
           action(tipAction)
         }
       }

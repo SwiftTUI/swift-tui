@@ -31,7 +31,7 @@ extension EnvironmentValues {
 
   /// Attributes a focused-value read to the evaluating reader node.
   ///
-  /// `@FocusedValue`/`@FocusedBinding` read the cached `AuthoringContext.focusedValues`
+  /// `@FocusedValue`/`@FocusedBinding` read the cached `StateOwnerScope.focusedValues`
   /// field rather than going through the `EnvironmentValues` subscript, so the read
   /// is otherwise invisible to reader attribution. Recording the synthetic
   /// ``FocusedValuesDependencyKey`` here — mirroring the `recordEnvironmentRead`
@@ -104,9 +104,9 @@ public struct FocusedBinding<Value: Sendable> {
 @MainActor
 private func focusedValuesForAccess(_ capture: CapturedFocusedValuesRoute?) -> FocusedValues {
   if ViewNodeContext.current != nil, HandlerInvocationScope.current == nil {
-    return currentAuthoringContext()?.focusedValues ?? capture?.snapshot ?? FocusedValues()
+    return currentStateOwnerScope()?.focusedValues ?? capture?.snapshot ?? FocusedValues()
   }
-  return capture?.current ?? currentAuthoringContext()?.focusedValues ?? FocusedValues()
+  return capture?.current ?? currentStateOwnerScope()?.focusedValues ?? FocusedValues()
 }
 
 extension FocusedValue: CaptureBindableDynamicProperty {
@@ -178,7 +178,7 @@ public struct FocusedValueWritingModifier<Value: Sendable>: IterativePrimitiveVi
   var value: Value?
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in

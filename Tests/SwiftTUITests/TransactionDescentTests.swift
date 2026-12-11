@@ -7,7 +7,7 @@ import Testing
 
 /// F137 — authored transactions must survive descent. The frame-input
 /// refresh (`applyingCurrentFrameResolveInputs`) stamped the frame-root
-/// transaction over every nested `resolveView`, so a `.animation(_:value:)`
+/// transaction over every nested `resolveNode`, so a `.animation(_:value:)`
 /// request reached only the subtree ROOTS (via a post-hoc re-stamp) and
 /// grandchildren carried the inherited frame transaction.
 @MainActor

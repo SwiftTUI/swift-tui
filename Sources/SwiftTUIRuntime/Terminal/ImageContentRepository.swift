@@ -118,7 +118,7 @@ struct ImageContentOwnerID: Hashable, Sendable {
     var fileBytesRead = 0
     var contentBytesHashed = 0
   }
-  private let storage = OSAllocatedUnfairLock(uncheckedState: Storage())
+  private let storage = PlatformLock(uncheckedState: Storage())
   private let policy: Cost
   private let memoryMetricToken: MemoryMetricRegistry.Token
 

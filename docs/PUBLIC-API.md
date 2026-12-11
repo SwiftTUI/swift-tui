@@ -403,7 +403,7 @@ not part of the public API story and must not shape app authoring:
   `DefaultRenderer` and `RunLoop`.
 - The local runtime registries and lifecycle replay helpers used by `RunLoop`.
 - `PrimitiveViewModifier`, `ContextEditingPrimitiveViewModifier` and
-  `ModifierContentInputs` — primitive modifier-lowering hooks.
+  `ModifierResolveInputs` — primitive modifier-lowering hooks.
 
 ## Adding public API: checklist
 

@@ -8,7 +8,7 @@ package protocol HotReloadSlotDeclaring {
 
 @MainActor
 package func validateDormantHotReloadDeclarations<Value>(in value: Value) {
-  guard let context = currentAuthoringContext(),
+  guard let context = currentStateOwnerScope(),
     let owner = context.stateOwnerHandle,
     let node = liveAuthoringOwnerNode(stateOwnerHandle: owner),
     let graph = node.ownerGraph,

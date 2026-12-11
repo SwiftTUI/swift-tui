@@ -348,16 +348,16 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
     var invalidationRequestGeneration: UInt64 = 0
   }
 
-  private let coalescingLock = OSAllocatedUnfairLock<CoalescingState>(
+  private let coalescingLock = PlatformLock<CoalescingState>(
     uncheckedState: CoalescingState()
   )
-  private let wakeHandlerLock = OSAllocatedUnfairLock<(@Sendable () -> Void)?>(uncheckedState: nil)
+  private let wakeHandlerLock = PlatformLock<(@Sendable () -> Void)?>(uncheckedState: nil)
   private struct PendingFrameRequestWaiters {
     var nextID: UInt64 = 0
     var waiters: [UInt64: CheckedContinuation<Void, Never>] = [:]
   }
 
-  private let pendingFrameRequestWaitersLock = OSAllocatedUnfairLock<PendingFrameRequestWaiters>(
+  private let pendingFrameRequestWaitersLock = PlatformLock<PendingFrameRequestWaiters>(
     uncheckedState: PendingFrameRequestWaiters()
   )
 
@@ -660,8 +660,8 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
     releasedBy release: (any PendingFrameWaitReleasing)? = nil,
     unlessFramePending framePending: () -> Bool = { false }
   ) async {
-    let waiterIDLock = OSAllocatedUnfairLock<UInt64?>(uncheckedState: nil)
-    let timeoutTaskLock = OSAllocatedUnfairLock<Task<Void, Never>?>(uncheckedState: nil)
+    let waiterIDLock = PlatformLock<UInt64?>(uncheckedState: nil)
+    let timeoutTaskLock = PlatformLock<Task<Void, Never>?>(uncheckedState: nil)
     let pendingFrameRequestWaitersLock = pendingFrameRequestWaitersLock
     await withTaskCancellationHandler {
       await withCheckedContinuation { continuation in

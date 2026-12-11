@@ -27,7 +27,7 @@ extension View {
   ) -> ModifiedContent<Self, SubmitActionModifier> {
     modifier(
       SubmitActionModifier(
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -46,19 +46,19 @@ extension View {
 public struct SubmitActionModifier: IterativePrimitiveViewModifier,
   ContextEditingPrimitiveViewModifier, Sendable
 {
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   package let action: @MainActor @Sendable () -> Void
 
   package init(
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor @Sendable () -> Void
   ) {
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let prepared =
@@ -68,11 +68,11 @@ public struct SubmitActionModifier: IterativePrimitiveViewModifier,
   }
 
   package func dynamicPropertyContentPreparation<Content: View>(
-    content _: ModifierContentInputs<Content>,
+    content _: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveContext {
     let composed = SubmitAction(
-      authoringContext: authoringContext,
+      stateOwnerScope: stateOwnerScope,
       action: action,
       inherited: context.environmentValues.submitAction
     )
@@ -88,7 +88,7 @@ public struct SubmitScopeModifier: IterativePrimitiveViewModifier, Sendable, Equ
   }
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     guard isBlocking else {

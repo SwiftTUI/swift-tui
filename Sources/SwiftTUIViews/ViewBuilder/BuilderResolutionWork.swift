@@ -95,9 +95,9 @@ extension ConditionalContent {
   ) -> ResolveWork<[ResolvedNode]> {
     let branchContext = context.child(component: .init(rawValue: component))
     guard !(content is any ResolvableView), context.viewGraph != nil else {
-      return resolveViewElementsWork(content, in: branchContext)
+      return content.resolveElementsWork(in: branchContext)
     }
-    return resolveViewWork(content, in: branchContext).map {
+    return resolveNodeWork(content, in: branchContext).map {
       consumeDeclaredChild(
         $0, resolvedUnder: branchContext.identity,
         in: context.viewGraph, policy: .declaredBuilder)

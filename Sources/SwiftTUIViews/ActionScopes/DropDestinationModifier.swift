@@ -19,7 +19,7 @@ extension ActionScope where Self: View & Sendable {
   ) -> some View & ActionScope & Sendable {
     modifier(
       DropDestinationRegistrationModifier(
-        authoringContext: currentImperativeAuthoringContextSnapshot(),
+        stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
         action: action
       )
     )
@@ -37,19 +37,19 @@ extension ActionScope where Self: View & Sendable {
 }
 
 public struct DropDestinationRegistrationModifier: IterativePrimitiveViewModifier, Sendable {
-  package let authoringContext: ImperativeAuthoringContextSnapshot?
+  package let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
   package let action: @MainActor @Sendable ([DroppedPath], DropContext) -> Bool
 
   package init(
-    authoringContext: ImperativeAuthoringContextSnapshot?,
+    stateOwnerScope: ImperativeStateOwnerScopeSnapshot?,
     action: @escaping @MainActor @Sendable ([DroppedPath], DropContext) -> Bool
   ) {
-    self.authoringContext = authoringContext
+    self.stateOwnerScope = stateOwnerScope
     self.action = action
   }
 
   package func makeResolveWork<Content: View>(
-    content: ModifierContentInputs<Content>,
+    content: ModifierResolveInputs<Content>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
@@ -60,7 +60,7 @@ public struct DropDestinationRegistrationModifier: IterativePrimitiveViewModifie
       // modifier happens to resolve below.
       let intake = HandlerDescriptorIntake(
         context: context,
-        preferringSnapshot: authoringContext
+        preferringSnapshot: stateOwnerScope
       )
       intake.registerDropDestination(at: node.identity, handler: action)
       return [node]

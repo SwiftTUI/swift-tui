@@ -133,10 +133,10 @@ func resolveStyleBody<Body: View>(
   in context: ResolveContext
 ) -> ResolveWork<ResolvedNode> {
   withStyleRouteInstallationLedger(styleLabel: styleLabel) {
-    resolveViewWork(
+    resolveNodeWork(
       body,
       in: context,
-      authoringContextOverride: currentAuthoringContext()
+      stateOwnerScopeOverride: currentStateOwnerScope()
     )
   }
 }

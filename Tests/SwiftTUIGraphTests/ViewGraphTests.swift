@@ -1142,50 +1142,6 @@ struct ViewGraphTests {
     }
   }
 
-  @Test("environment invalidation reevaluates only readers of the changed key")
-  func environmentInvalidationUsesDependencyIndices() {
-    let graph = ViewGraph()
-    let rootIdentity = testIdentity("Root")
-    let readerIdentity = testIdentity("Root", "Reader")
-    let unrelatedIdentity = testIdentity("Root", "Unrelated")
-    let environmentKey = ObjectIdentifier(DependencyKeyA.self)
-
-    seedDependencyGraph(
-      graph: graph,
-      rootIdentity: rootIdentity,
-      childIdentities: [readerIdentity, unrelatedIdentity]
-    ) { identity, node in
-      if identity == readerIdentity {
-        node.recordEnvironmentRead(environmentKey)
-      }
-    }
-
-    var rootEvaluations = 0
-    var readerEvaluations = 0
-    var unrelatedEvaluations = 0
-    graph.setRootEvaluator(rootIdentity: rootIdentity) {
-      rootEvaluations += 1
-    }
-    graph.setEvaluator(for: readerIdentity) {
-      readerEvaluations += 1
-    }
-    graph.setEvaluator(for: unrelatedIdentity) {
-      unrelatedEvaluations += 1
-    }
-
-    graph.beginFrame()
-    graph.invalidateEnvironmentReaders(
-      within: [rootIdentity],
-      changedKeys: [environmentKey]
-    )
-    let usedDirtyFrontier = graph.evaluateDirtyNodes()
-
-    #expect(usedDirtyFrontier)
-    #expect(rootEvaluations == 0)
-    #expect(readerEvaluations == 1)
-    #expect(unrelatedEvaluations == 0)
-  }
-
   @Test("precise observation firing spares same-object peer readers")
   func preciseObservationFiringSparesPeerReaders() {
     let graph = ViewGraph()

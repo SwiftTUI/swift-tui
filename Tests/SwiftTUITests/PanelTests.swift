@@ -24,7 +24,7 @@ struct PanelTests {
     let context = ResolveContext(identity: testIdentity("Root"))
       .indexedChild(kind: .init(rawValue: "VStack"), index: 0)
 
-    let resolved = resolveView(Text("row").id("domain-id"), in: context)
+    let resolved = resolveNode(Text("row").id("domain-id"), in: context)
 
     #expect(resolved.identity != context.identity)
     #expect(resolved.structuralPath == context.structuralPath)
@@ -155,7 +155,7 @@ struct PanelTests {
   func panelPseudonymousIDIsStable() {
     // Drive a full resolve pass twice over the same view hierarchy
     // (`Text("x").panel()` nested inside a parent view body). During
-    // body evaluation `withAuthoringContext` is set up by the resolver,
+    // body evaluation `withStateOwnerScope` is set up by the resolver,
     // so `.panel()` exercises the `scope?.viewIdentity` branch rather
     // than falling back to `Identity(components: [])`. Each resolve
     // records the Panel's synthesised `AnyID` and the Panel's
@@ -178,7 +178,7 @@ struct PanelTests {
     )
 
     // Each resolve must have actually run the probe's body and
-    // captured a non-fallback AnyID (i.e. the authoring context was
+    // captured a non-fallback AnyID (i.e. the state owner scope was
     // populated). The fallback would be derived from an empty Identity.
     let emptyFallback = AnyID(Identity(components: [] as [String]))
     #expect(capture1.ids.count == 1)
@@ -287,8 +287,8 @@ struct PanelTests {
 }
 
 /// A probe view whose body constructs `Text("x").panel()` during each
-/// resolve pass. The probe runs inside `withAuthoringContext` (set up by
-/// `resolveView`), so `.panel()` takes the `scope?.viewIdentity` branch.
+/// resolve pass. The probe runs inside `withStateOwnerScope` (set up by
+/// `resolveNode`), so `.panel()` takes the `scope?.viewIdentity` branch.
 /// The probe captures the Panel's `AnyID` into `capture` so tests can
 /// assert pseudonymous-ID stability across re-resolves.
 private struct PseudonymousPanelProbe: View {

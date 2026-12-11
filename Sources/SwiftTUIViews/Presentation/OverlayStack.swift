@@ -105,7 +105,7 @@ package func composeOverlayStackTreeWork(
   {
     overlayContext.withinChurnedSubtree = true
   }
-  return resolveViewWork(
+  return resolveNodeWork(
     OverlayStackOverlayHost(entries: sortedEntries),
     in: overlayContext
   ).map { overlayNode in
@@ -155,7 +155,7 @@ private struct OverlayStackOverlayHost: PrimitiveView, IterativeResolvableView {
       let entryContext = context.child(
         component: entry.id.component
       )
-      return resolveViewWork(
+      return resolveNodeWork(
         OverlayStackEntryHost(
           entry: entry,
           interactionBlocked: topmostModalIndex.map { index < $0 } ?? false

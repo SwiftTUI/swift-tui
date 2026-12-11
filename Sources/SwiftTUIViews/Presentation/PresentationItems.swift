@@ -35,7 +35,7 @@ package struct PortalSurfacePresentation: Sendable {
     self.isIntrinsic = isIntrinsic
     self.accessibilityRole = accessibilityRole
     self.createsFocusScope = createsFocusScope
-    self.resolveBody = { item, context in resolveViewWork(content(item), in: context) }
+    self.resolveBody = { item, context in resolveNodeWork(content(item), in: context) }
   }
 
   @MainActor
@@ -317,13 +317,13 @@ package struct ToastPresentationItem: PortalPresentationItem {
 @MainActor
 package func presentationDismissObserver(
   _ onDismiss: (@MainActor @Sendable () -> Void)?,
-  authoringContext: AuthoringContext?
+  stateOwnerScope: StateOwnerScope?
 ) -> (@MainActor @Sendable () -> Void)? {
   guard let onDismiss else {
     return nil
   }
-  return { [authoringContext] in
-    withAuthoringContext(authoringContext) {
+  return { [stateOwnerScope] in
+    withStateOwnerScope(stateOwnerScope) {
       onDismiss()
     }
   }

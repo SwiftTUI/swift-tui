@@ -517,7 +517,7 @@ struct StateCaptureBindingTests {
         log.bodyObserved.append(value)
         log.read = { value }
         log.write = { value = $0 }
-        return resolveViewElementsWork(Text(value), in: context)
+        return Text(value).resolveElementsWork(in: context)
       }
     }
   }
@@ -530,7 +530,7 @@ struct StateCaptureBindingTests {
       let identity = testIdentity("ScopedResolvableBind")
       let log = ClosureLog()
       _ = Resolver().resolve(
-        ScopedBuilder(scoped: ResolvableCaptureHost(log: log), authoringContext: nil),
+        ScopedBuilder(scoped: ResolvableCaptureHost(log: log), stateOwnerScope: nil),
         in: makeContext(graph, identity: identity)
       )
       let write = try #require(log.write)
@@ -544,7 +544,7 @@ struct StateCaptureBindingTests {
       #endif
 
       _ = Resolver().resolve(
-        ScopedBuilder(scoped: ResolvableCaptureHost(log: log), authoringContext: nil),
+        ScopedBuilder(scoped: ResolvableCaptureHost(log: log), stateOwnerScope: nil),
         in: makeContext(graph, identity: identity)
       )
       #expect(log.bodyObserved.last == "typed")

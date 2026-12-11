@@ -44,7 +44,7 @@ package struct ValueTransactionModifier<Value: Equatable & Sendable>:
   }
 
   package func makeResolveWork<Base: View>(
-    content: ModifierContentInputs<Base>,
+    content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     let gate = ValueGatedTransactionSupport.openGate(value: value, in: context)

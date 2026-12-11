@@ -511,7 +511,7 @@ private struct LiteralTabsOverflowMenuRowView: View, Equatable {
       isSelected: item.isSelected
     )
 
-    return controlFocusRow(
+    return makeControlFocusRow(
       showsRail: item.isFocused || item.isSelected,
       railStyle: rowChrome.borderStyle,
       isHighlighted: item.isFocused || item.isSelected,

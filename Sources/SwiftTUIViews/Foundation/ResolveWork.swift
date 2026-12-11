@@ -103,7 +103,7 @@ private final class ResolveWorkDriver {
 @MainActor
 private final class ResolveContinuationScope {
   let node = ViewNodeContext.current
-  let authoring = currentAuthoringContext()
+  let authoring = currentStateOwnerScope()
   let environment = EnvironmentValuesStorage.current
   let entity = ResolveEntityRouteStorage.current
   let lifetime = ResolveLifetimeScopeContext.current
@@ -121,7 +121,7 @@ private final class ResolveContinuationScope {
     StyleRouteInstallationLedgerStorage.forksPerDeclaredChild = forksStyles
     defer { StyleRouteInstallationLedgerStorage.forksPerDeclaredChild = priorForks }
     ViewNodeContext.withCurrentValue(node) {
-      withAuthoringContext(authoring) {
+      withStateOwnerScope(authoring) {
         EnvironmentValuesStorage.binding(environment) {
           withResolveEntityRoute(entity) {
             ResolveLifetimeScopeContext.$current.withValue(lifetime) {

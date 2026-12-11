@@ -25,7 +25,7 @@ package struct TransitionContentSource {
   }
 
   /// The live content of a modifier: the view the transition was applied to.
-  package init<Base: View>(_ inputs: ModifierContentInputs<Base>) {
+  package init<Base: View>(_ inputs: ModifierResolveInputs<Base>) {
     resolveWork = { context in
       inputs.resolveWork(in: context)
     }
@@ -87,7 +87,7 @@ public struct TransitionContent<T: Transition>: PrimitiveView, IterativeResolvab
 }
 
 /// Evaluates one transition body as a view body, so it runs under the same
-/// authoring context, observation tracking and body-evaluation funnel as any
+/// state owner scope, observation tracking and body-evaluation funnel as any
 /// composite view.
 struct TransitionBodyHost<T: Transition>: View {
   let transition: T
@@ -145,10 +145,8 @@ struct ConcreteTransitionBodyBox<T: Transition>: TransitionBodyBox {
     phase: TransitionPhase,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
-    resolveViewElementsWork(
-      TransitionBodyHost(transition: transition, content: content, phase: phase),
-      in: context
-    )
+    TransitionBodyHost(transition: transition, content: content, phase: phase)
+      .resolveElementsWork(in: context)
   }
 }
 
@@ -191,7 +189,7 @@ struct NestedTransitionBodyBox: TransitionBodyBox {
   ) -> ResolveWork<[ResolvedNode]> {
     let inner = inner
     let innerContent = TransitionContentSource { innerContext in
-      resolveViewWork(
+      resolveNodeWork(
         ErasedTransitionBody(box: inner, content: content, phase: phase),
         in: innerContext
       )

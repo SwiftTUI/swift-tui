@@ -4,7 +4,7 @@ import Testing
 @testable import SwiftTUIViews
 
 /// Style-seam root fix: a control style's `makeBody` output must resolve
-/// through its own view node (`resolveView`), not as a value-only
+/// through its own view node (`resolveNode`), not as a value-only
 /// `ResolvedNode`. A value-only style child forces
 /// `ViewGraph.nodeForResolvedNode`'s identity fallback to mint a hollow,
 /// never-evaluated placeholder for the style body; those placeholders
