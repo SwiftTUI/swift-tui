@@ -215,7 +215,7 @@
       do {
         await probe.appeared.wait()
         try Task.checkCancellation()
-        try #require(host.focusPresentation.semantics == .activate)
+        try #require(host.focusIndicator.semantics == .activate)
         let target = try #require(
           host.latestFrame?.semantics.accessibilityNodes.first { $0.role == .textField }?
             .actionTarget)
@@ -226,7 +226,7 @@
         try Task.checkCancellation()
         #expect(host.latestFrame?.semantics.accessibilityActionResponse?.requestID == 974)
         #expect(host.latestFrame?.semantics.accessibilityActionResponse?.result == .accepted)
-        #expect(host.focusPresentation.semantics == .edit)
+        #expect(host.focusIndicator.semantics == .edit)
         var borrowed = Array("abc".utf8)
         borrowed.withUnsafeBufferPointer { buffer in
           unsafe swift_tui_android_send_input(handle, buffer.baseAddress, Int32(buffer.count))

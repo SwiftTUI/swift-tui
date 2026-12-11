@@ -21,7 +21,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package let scheduler: any FrameScheduling
   package let stateContainer: StateContainer<State>
   package let focusTracker: FocusTracker
-  package let focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)?
+  package let focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)?
   package let keyHandler: StateKeyHandler<State>?
   package let viewBuilder: DeferredStateBodyBuilder<State, Content>
   package let environment: EnvironmentSnapshot
@@ -52,7 +52,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   // Visibility note: internal (not `private`) so the focus-narrowing seam in
   // `RunLoop+Rendering.swift` can read pending move endpoints and clear them
   // at the committed-frame boundary.
-  var focusTrackerInvalidationFilter: FocusPresentationInvalidationFilter?
+  var focusTrackerInvalidationFilter: FocusIndicatorInvalidationFilter?
   package var pendingAccessibilityAnnouncements: [AccessibilityAnnouncement] = []
   package let observationBridge = ObservationBridge()
   package let renderSuspensionDiagnostics = RenderSuspensionDiagnostics()
@@ -112,7 +112,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// the press began instead of being re-seated into the scope. See
   /// ``processFocusSyncIteration(_:convergence:)``.
   package var pendingClickFocusRestore: PendingClickFocusRestore?
-  package var currentFocusPresentation: FocusPresentation = .none
+  package var currentFocusIndicator: FocusIndicator = .none
   package var currentFocusedValues = FocusedValues()
   package var previousPreferenceObservations: [PreferenceObservationRegistrationSnapshot] = []
   package var pointerPressedIdentity: Identity?
@@ -301,7 +301,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     scheduler: any FrameScheduling = FrameScheduler(),
     stateContainer: StateContainer<State>,
     focusTracker: FocusTracker,
-    focusPresentationHandler: (@MainActor @Sendable (FocusPresentation) -> Void)? = nil,
+    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil,
     keyHandler: StateKeyHandler<State>? = nil,
     environment: EnvironmentSnapshot = .init(),
     environmentValues: EnvironmentValues = .init(),
@@ -321,7 +321,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     schedulerIntentTally = scheduler as? any IntentRequestTallying
     self.stateContainer = stateContainer
     self.focusTracker = focusTracker
-    self.focusPresentationHandler = focusPresentationHandler
+    self.focusIndicatorHandler = focusIndicatorHandler
     self.keyHandler = keyHandler
     self.environment = environment
     self.environmentValues = environmentValues
@@ -496,17 +496,17 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// Installs the focus tracker's invalidator: the scheduler, behind a filter
   /// that drops move notifications for identities whose recompute the
   /// retained-reuse suppression scope already covers (or that need none):
-  /// controls with declared focus-presentation-inert slots, and identities
+  /// controls with declared focus-indicator-inert slots, and identities
   /// with no runtime-focus reader on their root path (chrome-only members —
   /// the raw identity invalidation would conflict-deny a subtree nothing in
   /// which can vary with the move). Package so test harnesses that drive
   /// frames without `run()` install the same wiring.
   package func installFocusTrackerInvalidator() {
     let renderer = renderer
-    let filter = FocusPresentationInvalidationFilter(
+    let filter = FocusIndicatorInvalidationFilter(
       base: scheduler
     ) { identity in
-      renderer.hasFocusPresentationInertSlots(for: identity)
+      renderer.hasFocusIndicatorInertSlots(for: identity)
         || !renderer.hasRuntimeFocusReaderOnPath(to: identity)
     }
     focusTrackerInvalidationFilter = filter

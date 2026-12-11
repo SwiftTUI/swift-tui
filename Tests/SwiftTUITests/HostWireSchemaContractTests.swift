@@ -77,7 +77,7 @@ struct HostWireSchemaContractTests {
           contentBounds: CellRect(origin: .zero, size: CellSize(width: 1, height: 2))
         )
       ),
-      ("FocusPresentation", FocusPresentation.none),
+      ("FocusIndicator", FocusIndicator.none),
       ("PresentationDamage", PresentationDamage()),
       ("PresentationDamage.TextRow", PresentationDamage.TextRow(row: 0)),
     ]
@@ -116,7 +116,7 @@ struct HostWireSchemaContractTests {
       "scrollRegions": ("HostWireFrameModel", "scrollRegions"),
       "dragRegions": ("HostWireFrameModel", "dragRegions"),
       "paragraphs": ("HostWireFrameModel", "paragraphs"),
-      "focusPresentation": ("HostWireFrameModel", "focusPresentation"),
+      "focusPresentation": ("HostWireFrameModel", "focusIndicator"),
       "terminalStyle": ("HostWireFrameModel", "terminalStyle"),
     ]
     let emittedKeys = HostWireSchema.WebWire.fullFrameKeys

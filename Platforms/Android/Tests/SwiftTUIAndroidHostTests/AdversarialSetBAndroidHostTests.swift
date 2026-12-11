@@ -73,7 +73,7 @@
       }
       let framesLater = await setBFrames(host).count
       #expect(framesLater == framesAfterStop)
-      #expect(host.focusPresentation == .none)
+      #expect(host.focusIndicator == .none)
     }
 
     // A semantic action queued before `start()` is delivered once the scene

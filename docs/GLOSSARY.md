@@ -338,6 +338,13 @@ The graph's frame ID is a different number again; see **Frame ID**.
   virtual control, a hosted collection item or a disabled control. It is never
   a keyboard stop. Both carry the owner and the modal scope that an action
   request is checked against.
+- **Focus indicator** — `FocusIndicator` says what a host can show about focus
+  after a committed frame: the identity of the focused element, and whether the
+  element activates or edits. A touch host opens its software keyboard from it.
+  The run loop derives it from the focus regions. A *focus-indicator-inert*
+  child slot of a control gets no value that depends on the control's focus, so
+  a focus move reuses the slot's subtree. A *value-verified* slot gets such a
+  value, and the subtree is reused when the value is equal.
 - **Route key and route ID** — A `RouteKey` is the logical address of a route:
   the control's identity and the route's kind. A `RouteID` adds the view node
   that minted the route, and its equality includes that node. When a control's

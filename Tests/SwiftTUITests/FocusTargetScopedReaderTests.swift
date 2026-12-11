@@ -67,7 +67,7 @@ struct FocusTargetScopedReaderTests {
     // itself. Moving onto it IS a move onto a declared comparison target:
     // the reader is affected, so it must stay a FULL suppression member and
     // its subtree (where the probe lives) recomputes with the fresh
-    // indicator presentation. This is the boundary pin — if the
+    // focus chrome. This is the boundary pin — if the
     // target-scoped predicate ever demoted moves onto the targets
     // themselves, the ScrollView's focus chrome would go stale and this
     // probe would stop recomputing.

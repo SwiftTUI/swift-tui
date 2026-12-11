@@ -140,7 +140,7 @@
         unsafe swift_tui_android_accessibility_action(handle, $0.baseAddress, Int32($0.count))
       }
       try #require(admitted == 1)
-      _ = await host.surface.waitForFrame { [host] _ in host.focusPresentation.prefersTextInput }
+      _ = await host.surface.waitForFrame { [host] _ in host.focusIndicator.prefersTextInput }
     }
 
     func send(_ record: String) -> Int32 {

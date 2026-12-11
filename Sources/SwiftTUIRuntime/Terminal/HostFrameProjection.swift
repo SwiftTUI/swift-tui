@@ -41,7 +41,7 @@ package struct HostFrameProjection: Equatable, Sendable {
 
   /// The frame's semantic snapshot. Carried whole so the shared
   /// ``HostWireFrameModel`` can derive the host-serialized surface
-  /// (accessibility nodes, announcements, scroll routes, focus presentation)
+  /// (accessibility nodes, announcements, scroll routes, the focus indicator)
   /// from it once per frame.
   package var semantics: SemanticSnapshot
 

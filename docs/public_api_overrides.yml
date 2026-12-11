@@ -733,7 +733,7 @@ classifications:
     - SwiftTUIGraph.FocusedValueKey
     - SwiftTUIGraph.FocusedValues
     - SwiftTUIPrimitives.FocusInteractions
-    - SwiftTUICore.FocusPresentation
+    - SwiftTUICore.FocusIndicator
     - SwiftTUIGraph.FocusRegion
     - SwiftTUICore.FocusTracker
     - SwiftTUIPrimitives.ForeignGrid

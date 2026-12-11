@@ -80,10 +80,10 @@ package struct HostWireFrameModel {
   package let preferredLayoutSize: CellSize?
   package let focusedIdentity: Identity?
   package let damage: PresentationDamage?
-  /// The derived focus presentation (`nil` when the frame carried no
+  /// The derived focus indicator (`nil` when the frame carried no
   /// semantic snapshot). Emission gates stay adapter-owned: web emits only
   /// when a focused identity exists; Android always emits.
-  package let focusPresentation: FocusPresentation?
+  package let focusIndicator: FocusIndicator?
   /// The resolved terminal appearance for hosts that consume a
   /// runtime-owned style (the converged Android stream). Host config, not
   /// frame content — `nil` everywhere the host owns its appearance, and the
@@ -255,7 +255,7 @@ package struct HostWireFrameModel {
     self.preferredLayoutSize = preferredLayoutSize
     self.focusedIdentity = focusedIdentity
     self.damage = HostWireBudget.clippedDamage(damage, in: surface.size)
-    focusPresentation = semanticSnapshot?.focusPresentation(for: focusedIdentity)
+    focusIndicator = semanticSnapshot?.focusIndicator(for: focusedIdentity)
     self.terminalStyle = terminalStyle
     accessibilityNodes = (semanticSnapshot?.accessibilityNodes ?? []).map { node in
       WireAccessibilityNode(node, focusedIdentity: focusedIdentity)

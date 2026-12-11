@@ -81,7 +81,7 @@ package enum HostWireSchema {
       .init("preferredLayoutSize", wire: .decomposed("preferredGridWidth/preferredGridHeight")),
       .init("focusedIdentity", wire: .derived("focusPresentation and per-node isFocused")),
       .init("damage", wire: .key("damage")),
-      .init("focusPresentation", wire: .key("focusPresentation")),
+      .init("focusIndicator", wire: .key("focusPresentation")),
       .init("terminalStyle", wire: .key("terminalStyle")),
       .init("surface", wire: .decomposed("rows/deltaRows/styles/links/linkTargets")),
       .init("accessibilityNodes", wire: .key("accessibilityTree")),
@@ -336,7 +336,7 @@ package enum HostWireSchema {
         "structuralHostChain",
         wire: .notSerialized("package-internal scope-containment routing")),
     ],
-    "FocusPresentation": [
+    "FocusIndicator": [
       .init("focusedIdentity", wire: .key("focusedIdentity")),
       .init("semantics", wire: .key("semantics")),
     ],
@@ -508,7 +508,7 @@ package enum HostWireSchema {
 
   // MARK: - Shared wire tokens
 
-  /// Frozen tokens emitted for ``FocusPresentation/Semantics``.
+  /// Frozen tokens emitted for ``FocusIndicator/Semantics``.
   package static let focusSemanticsTokens: Set<String> = HostContract.focusSemanticsTokens
 
   /// Frozen tokens emitted for accessibility announcements.
@@ -527,7 +527,7 @@ package enum HostWireSchema {
   /// consumes it directly and `WebSurfaceWireTotalityTests` pins the emitted
   /// values.
   package static func focusSemanticsToken(
-    _ semantics: FocusPresentation.Semantics
+    _ semantics: FocusIndicator.Semantics
   ) -> String {
     switch semantics {
     case .none:

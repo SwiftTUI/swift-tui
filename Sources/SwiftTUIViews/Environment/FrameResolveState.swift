@@ -4,9 +4,9 @@ package struct RetainedReuseSuppressionScope: Equatable, Sendable {
   /// Focus/press-leg members (runtime focus readers plus the old/new
   /// focus/press identities). They match exactly like `identities` — self,
   /// ancestors, and descendants — except that a descendant sitting below a
-  /// focus-presentation-inert slot *declared by the matched member itself* is
-  /// exempt (see `suppresses(identity:isFocusPresentationDescendantExempt:)`).
-  package var focusPresentationMembers: Set<Identity>
+  /// focus-indicator-inert slot *declared by the matched member itself* is
+  /// exempt (see `suppresses(identity:isFocusIndicatorDescendantExempt:)`).
+  package var focusIndicatorMembers: Set<Identity>
   /// Old/new focus/press identities whose root path carries NO runtime-focus
   /// side-field reader: nothing that resolves on that path can vary with the
   /// move (descendant readers compare at-or-below themselves; bake/wrapper
@@ -22,34 +22,34 @@ package struct RetainedReuseSuppressionScope: Equatable, Sendable {
   package init(
     suppressesAll: Bool = false,
     identities: Set<Identity> = [],
-    focusPresentationMembers: Set<Identity> = [],
+    focusIndicatorMembers: Set<Identity> = [],
     chromeOnlyFocusMembers: Set<Identity> = []
   ) {
     self.suppressesAll = suppressesAll
     self.identities = identities
-    self.focusPresentationMembers = focusPresentationMembers
+    self.focusIndicatorMembers = focusIndicatorMembers
     self.chromeOnlyFocusMembers = chromeOnlyFocusMembers
   }
 
   package var isEmpty: Bool {
-    !suppressesAll && identities.isEmpty && focusPresentationMembers.isEmpty
+    !suppressesAll && identities.isEmpty && focusIndicatorMembers.isEmpty
       && chromeOnlyFocusMembers.isEmpty
   }
 
-  package mutating func formUnionFocusPresentationMembers(
+  package mutating func formUnionFocusIndicatorMembers(
     _ newIdentities: Set<Identity>
   ) {
     guard !suppressesAll else {
       return
     }
-    focusPresentationMembers.formUnion(newIdentities)
+    focusIndicatorMembers.formUnion(newIdentities)
   }
 
-  package mutating func insertFocusPresentationMember(_ identity: Identity) {
+  package mutating func insertFocusIndicatorMember(_ identity: Identity) {
     guard !suppressesAll else {
       return
     }
-    focusPresentationMembers.insert(identity)
+    focusIndicatorMembers.insert(identity)
   }
 
   package mutating func insertChromeOnlyFocusMember(_ identity: Identity) {
@@ -62,16 +62,16 @@ package struct RetainedReuseSuppressionScope: Equatable, Sendable {
   /// Whether retained reuse is suppressed for `identity`.
   ///
   /// Cone members (`identities`) match self, ancestors, and descendants.
-  /// Focus-presentation members match the same way, except a *descendant-only*
+  /// Focus-indicator members match the same way, except a *descendant-only*
   /// match may be exempted by the predicate — called as
   /// `(member, identity)` — when the identity sits below a
-  /// focus-presentation-inert slot the member itself declared. A match as
+  /// focus-indicator-inert slot the member itself declared. A match as
   /// self-or-ancestor is never exempt (the member must recompute, and its
   /// ancestor chain must stay denied so evaluation reaches it), and one
   /// non-exempting matching member keeps the identity suppressed.
   package func suppresses(
     identity: Identity,
-    isFocusPresentationDescendantExempt: (Identity, Identity) -> Bool
+    isFocusIndicatorDescendantExempt: (Identity, Identity) -> Bool
   ) -> Bool {
     if suppressesAll {
       return true
@@ -83,7 +83,7 @@ package struct RetainedReuseSuppressionScope: Equatable, Sendable {
       return true
     }
     var descendantOnlyMembers: [Identity] = []
-    for member in focusPresentationMembers {
+    for member in focusIndicatorMembers {
       if identity.isAncestor(of: member) {
         // Self-inclusive: covers `identity == member` too.
         return true
@@ -96,7 +96,7 @@ package struct RetainedReuseSuppressionScope: Equatable, Sendable {
       return false
     }
     return descendantOnlyMembers.contains { member in
-      !isFocusPresentationDescendantExempt(member, identity)
+      !isFocusIndicatorDescendantExempt(member, identity)
     }
   }
 }

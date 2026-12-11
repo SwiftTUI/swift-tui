@@ -43,7 +43,7 @@ private struct AndroidHostSceneHostState: Sendable {
   // frame. `nil` while valid means full repaint. Reset per consumed encode.
   var pendingDamage: PresentationDamage?
   var hasPendingDamage = false
-  var focusPresentation: FocusPresentation = .none
+  var focusIndicator: FocusIndicator = .none
   var surfaceSize: CellSize
   var cellPixelSize: PixelSize?
   var lastErrorDescription: String?
@@ -94,8 +94,8 @@ private final class AndroidHostSceneHostStateBox: Sendable {
     state.withLock(\.latestEncodingErrorDescription)
   }
 
-  var focusPresentation: FocusPresentation {
-    state.withLock(\.focusPresentation)
+  var focusIndicator: FocusIndicator {
+    state.withLock(\.focusIndicator)
   }
 
   var surfaceSize: CellSize {
@@ -336,11 +336,11 @@ private final class AndroidHostSceneHostStateBox: Sendable {
     state.encodedUpToRevision = nil
   }
 
-  func updateFocusPresentation(
-    _ presentation: FocusPresentation
+  func updateFocusIndicator(
+    _ indicator: FocusIndicator
   ) {
     state.withLock { state in
-      state.focusPresentation = presentation
+      state.focusIndicator = indicator
     }
   }
 
@@ -557,8 +557,8 @@ public final class AndroidHostSceneHost {
           RuntimeIssueSink.standardError.report(issue)
         #endif
       },
-      onFocusPresentationChange: { presentation in
-        state.updateFocusPresentation(presentation)
+      onFocusIndicatorChange: { indicator in
+        state.updateFocusIndicator(indicator)
       }
     )
 
@@ -616,8 +616,8 @@ public final class AndroidHostSceneHost {
     state.latestEncodingErrorDescription
   }
 
-  public var focusPresentation: FocusPresentation {
-    state.focusPresentation
+  public var focusIndicator: FocusIndicator {
+    state.focusIndicator
   }
 
   public var surfaceSize: CellSize {

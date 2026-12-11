@@ -1,5 +1,10 @@
-/// Host-facing snapshot of the settled focus presentation for a committed frame.
-public struct FocusPresentation: Equatable, Sendable {
+/// What a host can show about focus after a committed frame: the element that
+/// has focus, and what that element does with input.
+///
+/// A host uses it outside the cells. A touch host, for example, opens its
+/// software keyboard when ``prefersTextInput`` is true. The focus style that a
+/// control draws in its own cells is not part of it.
+public struct FocusIndicator: Equatable, Sendable {
   public enum Semantics: CaseIterable, Equatable, Sendable {
     case none
     case automatic
@@ -33,11 +38,11 @@ public struct FocusPresentation: Equatable, Sendable {
 }
 
 extension SemanticSnapshot {
-  /// Returns the host-facing focus presentation represented by the committed
+  /// Returns the host-facing focus indicator represented by the committed
   /// semantic snapshot for the currently focused identity.
-  public func focusPresentation(
+  public func focusIndicator(
     for focusedIdentity: Identity?
-  ) -> FocusPresentation {
+  ) -> FocusIndicator {
     guard let focusedIdentity else {
       return .none
     }
@@ -45,14 +50,14 @@ extension SemanticSnapshot {
       return .none
     }
 
-    return FocusPresentation(
+    return FocusIndicator(
       focusedIdentity: focusedIdentity,
       semantics: .init(region.focusInteractions)
     )
   }
 }
 
-extension FocusPresentation.Semantics {
+extension FocusIndicator.Semantics {
   fileprivate init(_ interactions: FocusInteractions) {
     switch interactions {
     case .automatic:

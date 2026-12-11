@@ -187,7 +187,7 @@ private final class FocusFlipHarness<Root: View> {
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-ups (including the adoption's own runtime
     // flip), then render once more from the root so the steady-state frame
-    // includes the adopted focus presentation.
+    // includes the adopted focus indicator.
     try settle()
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
     try settle()

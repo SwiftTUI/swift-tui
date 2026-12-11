@@ -452,7 +452,7 @@ struct DefaultRendererFrameHeadCoordinator {
     }
     viewGraph.scheduleEvaluationOfDescendants(
       of: scope.identities,
-      focusPresentationMembers: scope.focusPresentationMembers
+      focusIndicatorMembers: scope.focusIndicatorMembers
     )
   }
 

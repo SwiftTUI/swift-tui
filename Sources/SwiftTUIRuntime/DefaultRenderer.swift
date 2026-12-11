@@ -972,10 +972,10 @@ public final class DefaultRenderer {
     )
   }
 
-  /// Whether the control at `identity` declared focus-presentation-inert
-  /// slots — see `ViewGraph.hasFocusPresentationInertSlots(for:)`.
-  package func hasFocusPresentationInertSlots(for identity: Identity) -> Bool {
-    viewGraph.hasFocusPresentationInertSlots(for: identity)
+  /// Whether the control at `identity` declared focus-indicator-inert
+  /// slots — see `ViewGraph.hasFocusIndicatorInertSlots(for:)`.
+  package func hasFocusIndicatorInertSlots(for identity: Identity) -> Bool {
+    viewGraph.hasFocusIndicatorInertSlots(for: identity)
   }
 
   /// Whether any node on the root path to `identity` consulted the

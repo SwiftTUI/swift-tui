@@ -616,7 +616,7 @@ extension FrameworkStressSceneHostTests {
       for: SceneHostFocusApp(),
       sceneID: "primary",
       surface: surface,
-      onFocusPresentationChange: { focusRecorder.record($0) }
+      onFocusIndicatorChange: { focusRecorder.record($0) }
     )
     let runTask = Task { try await session.start() }
     await focusRecorder.updates.wait { focusRecorder.values.contains { $0 != .none } }
@@ -638,7 +638,7 @@ extension FrameworkStressSceneHostTests {
 
     #expect(focusRecorder.values.filter { $0 == .none }.count == 1)
     #expect(frameRecorder.frames.count == stoppedFrameCount)
-    #expect(session.currentFocusPresentation == .none)
+    #expect(session.currentFocusIndicator == .none)
   }
 }
 
@@ -653,10 +653,10 @@ private struct SceneHostFocusApp: App {
 
 @MainActor
 private final class SceneHostFocusRecorder {
-  private(set) var values: [FocusPresentation] = []
+  private(set) var values: [FocusIndicator] = []
   let updates = MainActorConditionSignal()
 
-  func record(_ value: FocusPresentation) {
+  func record(_ value: FocusIndicator) {
     values.append(value)
     updates.notify()
   }

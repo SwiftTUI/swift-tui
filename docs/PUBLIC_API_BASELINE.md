@@ -676,7 +676,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `CanvasPixelGridDrawing` — struct — 6 members
 - `CanvasPixelGridMode` — enum — 3 members
 - `DrawCommand` — enum — 14 members
-- `FocusPresentation` — struct — 11 members
+- `FocusIndicator` — struct — 11 members
 - `FocusTracker` — class — 10 members
 - `FrameContext` — struct — 7 members
 - `FrameDiagnosticCounts` — struct — 9 members

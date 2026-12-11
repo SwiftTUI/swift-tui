@@ -306,11 +306,11 @@ package final class ViewNode {
     get { evaluationState.suppressesStructuralLifecycle }
     set { evaluationState.suppressesStructuralLifecycle = newValue }
   }
-  package var focusPresentationInertSlotIdentities: Set<Identity> {
-    evaluationState.focusPresentationInertSlotIdentities
+  package var focusIndicatorInertSlotIdentities: Set<Identity> {
+    evaluationState.focusIndicatorInertSlotIdentities
   }
-  package var focusPresentationValueVerifiedSlotIdentities: Set<Identity> {
-    evaluationState.focusPresentationValueVerifiedSlotIdentities
+  package var focusIndicatorValueVerifiedSlotIdentities: Set<Identity> {
+    evaluationState.focusIndicatorValueVerifiedSlotIdentities
   }
   private var nextNavigationDestinationModifierOrdinal: Int {
     get { frameState.nextNavigationDestinationModifierOrdinal }
@@ -877,7 +877,7 @@ package final class ViewNode {
   /// caller certifies that these identities cover every subtree whose
   /// resolved output can differ because of this write, *beyond the owner's
   /// own re-evaluation* (which rides `scheduleEvaluationForStateChange` regardless).
-  /// This narrows a self-read presentation slot whose reading owner is a
+  /// This narrows a self-read chrome slot whose reading owner is a
   /// near-root container — reader attribution would conflict-deny the
   /// owner's whole descendant cone — down to the chrome the write actually
   /// changes (`TabView`'s stored strip-focus index). It applies only when
@@ -2416,31 +2416,31 @@ package final class ViewNode {
     self.suppressesStructuralLifecycle = suppressesStructuralLifecycle
   }
 
-  /// Declares one focus-presentation-inert child slot on this control's node —
-  /// see ``EvaluationState/focusPresentationInertSlotIdentities`` for the
+  /// Declares one focus-indicator-inert child slot on this control's node —
+  /// see ``EvaluationState/focusIndicatorInertSlotIdentities`` for the
   /// promise this records. Idempotent; the equal-value guard keeps repeated
   /// per-resolve declarations from bumping the checkpoint generation.
-  package func declareFocusPresentationInertSlot(_ slotIdentity: Identity) {
+  package func declareFocusIndicatorInertSlot(_ slotIdentity: Identity) {
     guard
-      !evaluationState.focusPresentationInertSlotIdentities.contains(slotIdentity)
+      !evaluationState.focusIndicatorInertSlotIdentities.contains(slotIdentity)
     else {
       return
     }
-    evaluationState.focusPresentationInertSlotIdentities.insert(slotIdentity)
+    evaluationState.focusIndicatorInertSlotIdentities.insert(slotIdentity)
   }
 
-  /// Declares one focus-presentation value-verified child slot on this
+  /// Declares one focus-indicator value-verified child slot on this
   /// control's node — see
-  /// ``EvaluationState/focusPresentationValueVerifiedSlotIdentities`` for the
+  /// ``EvaluationState/focusIndicatorValueVerifiedSlotIdentities`` for the
   /// promise this records. Idempotent; the equal-value guard keeps repeated
   /// per-resolve declarations from bumping the checkpoint generation.
-  package func declareFocusPresentationValueVerifiedSlot(_ slotIdentity: Identity) {
+  package func declareFocusIndicatorValueVerifiedSlot(_ slotIdentity: Identity) {
     guard
-      !evaluationState.focusPresentationValueVerifiedSlotIdentities.contains(slotIdentity)
+      !evaluationState.focusIndicatorValueVerifiedSlotIdentities.contains(slotIdentity)
     else {
       return
     }
-    evaluationState.focusPresentationValueVerifiedSlotIdentities.insert(slotIdentity)
+    evaluationState.focusIndicatorValueVerifiedSlotIdentities.insert(slotIdentity)
   }
 }
 
@@ -2625,8 +2625,8 @@ extension ViewNode {
       evaluationDepth: evaluationDepth,
       hasCommittedPresence: hasCommittedPresence,
       suppressesStructuralLifecycle: suppressesStructuralLifecycle,
-      focusPresentationInertSlotIdentities: focusPresentationInertSlotIdentities,
-      focusPresentationValueVerifiedSlotIdentities: focusPresentationValueVerifiedSlotIdentities,
+      focusIndicatorInertSlotIdentities: focusIndicatorInertSlotIdentities,
+      focusIndicatorValueVerifiedSlotIdentities: focusIndicatorValueVerifiedSlotIdentities,
       nextNavigationDestinationModifierOrdinal: nextNavigationDestinationModifierOrdinal,
       // nextTaskModifierOrdinal was checkpointed but historically omitted from
       // this debug mirror; grouping it into FrameState surfaced the gap and the

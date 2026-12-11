@@ -115,7 +115,7 @@ struct WebSurfaceWireTotalityTests {
         == ["keyframe", "images"])
 
     #expect(
-      Set(FocusPresentation.Semantics.allCases.map(HostWireSchema.focusSemanticsToken))
+      Set(FocusIndicator.Semantics.allCases.map(HostWireSchema.focusSemanticsToken))
         == HostWireSchema.focusSemanticsTokens)
     #expect(
       Set(AccessibilityPoliteness.allCases.map(\.description))

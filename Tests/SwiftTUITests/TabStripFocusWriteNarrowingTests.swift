@@ -19,7 +19,7 @@ import Testing
 /// the liveness check and keeps today's reader-attributed broad invalidation.
 @MainActor
 @Suite(.serialized)
-struct TabStripPresentationWriteNarrowingTests {
+struct TabStripFocusWriteNarrowingTests {
   @Test("an arrow keypress in the strip spares the tab content subtree")
   func stripArrowKeypressSparesContent() throws {
     let harness = try StripWriteHarness(
@@ -256,7 +256,7 @@ private final class StripWriteHarness<Root: View> {
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-up frames, then render once more from the
-    // root so the steady-state frame includes the adopted focus presentation
+    // root so the steady-state frame includes the adopted focus indicator
     // (the assertions below compare focused-item markers).
     try settle()
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])

@@ -810,9 +810,9 @@ public struct TabViewStyleBodyConfiguration: Sendable {
     package var restoreActiveContent: (@MainActor @Sendable () -> Void)?
     /// The declaring `TabView`'s control identity — the identity focus rests
     /// on while the tab strip is focused. Recorded so the content slot can
-    /// declare itself focus-presentation-inert for that control: the values
+    /// declare itself focus-indicator-inert for that control: the values
     /// this slot receives derive from the authored tabs and the selection
-    /// only, never from the control's focus/press presentation, so a focus
+    /// only, never from the control's focus/press appearance, so a focus
     /// move onto/off the strip must not pull the whole content subtree into
     /// the retained-reuse suppression cone.
     package var controlIdentity: Identity?
@@ -878,10 +878,10 @@ public struct TabViewStyleBodyConfiguration: Sendable {
 
       if let controlIdentity {
         // The style-owned `configuration.content` slot is itself independent
-        // of focus presentation. Declare it before payload resolution so a
+        // of the focus indicator. Declare it before payload resolution so a
         // focus-only frame can reuse the slot without evaluating a node-less
         // authored payload body merely to reach the routed child below.
-        context.viewGraph?.declareFocusPresentationInertSlot(
+        context.viewGraph?.declareFocusIndicatorInertSlot(
           context.identity,
           forControl: controlIdentity
         )
@@ -931,7 +931,7 @@ public struct TabViewStyleBodyConfiguration: Sendable {
           // Also declare the identity the payload actually returned. Style-body
           // builder normalization may consume or rebase the authored slot, and
           // dirty-frontier entry can begin inside the entity-hosted content cone.
-          context.viewGraph?.declareFocusPresentationInertSlot(
+          context.viewGraph?.declareFocusIndicatorInertSlot(
             child.identity,
             forControl: controlIdentity
           )

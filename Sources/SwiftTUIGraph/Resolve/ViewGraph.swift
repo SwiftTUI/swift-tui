@@ -1408,7 +1408,7 @@ package final class ViewGraph {
   /// the nearest reachable roots.
   package func scheduleEvaluationOfDescendants(
     of identities: Set<Identity>,
-    focusPresentationMembers: Set<Identity> = []
+    focusIndicatorMembers: Set<Identity> = []
   ) {
     let viewNodeIDs = Set(
       identityByNodeID.compactMap { viewNodeID, resolvedIdentity -> ViewNodeID? in
@@ -1418,35 +1418,35 @@ package final class ViewGraph {
         }) {
           return viewNodeID
         }
-        // Focus/press members honor focus-presentation slot declarations: a
+        // Focus/press members honor focus-indicator slot declarations: a
         // descendant below an inert OR value-verified slot the member itself
         // declared needs no queueing (see
-        // `focusPresentationInertSlotExempts(member:identity:)` /
-        // `focusPresentationValueVerifiedSlotExempts(member:identity:)`; the
+        // `focusIndicatorInertSlotExempts(member:identity:)` /
+        // `focusIndicatorValueVerifiedSlotExempts(member:identity:)`; the
         // value-verified kind still denies value-blind retained reuse — the
         // member's own body re-run re-presents its values, and the memo
         // compare decides recompute-vs-reuse per slot). One non-exempting
         // matching member keeps the node scheduled.
-        let matchingMembers = focusPresentationMembers.filter { member in
+        let matchingMembers = focusIndicatorMembers.filter { member in
           identity == member || identity.isDescendant(of: member)
         }
         guard !matchingMembers.isEmpty else {
           return nil
         }
         return matchingMembers.contains { member in
-          !focusPresentationInertSlotExempts(member: member, identity: identity)
-            && !focusPresentationValueVerifiedSlotExempts(member: member, identity: identity)
+          !focusIndicatorInertSlotExempts(member: member, identity: identity)
+            && !focusIndicatorValueVerifiedSlotExempts(member: member, identity: identity)
         } ? viewNodeID : nil
       }
     )
     if ReuseDenialTrace.isEnabled {
-      for member in focusPresentationMembers {
+      for member in focusIndicatorMembers {
         let slots =
           nodeIfExists(for: member)?
-          .focusPresentationInertSlotIdentities ?? []
+          .focusIndicatorInertSlotIdentities ?? []
         let valueVerifiedSlots =
           nodeIfExists(for: member)?
-          .focusPresentationValueVerifiedSlotIdentities ?? []
+          .focusIndicatorValueVerifiedSlotIdentities ?? []
         ReuseDenialTrace.recordSuppressionScopeDescription(
           "member-slots(\(member.path))=\(slots.count)+vv\(valueVerifiedSlots.count)"
         )
@@ -1455,11 +1455,11 @@ package final class ViewGraph {
     scheduleEvaluation(ofNodes: viewNodeIDs)
   }
 
-  /// Records a focus-presentation-inert slot declaration on the declaring
-  /// control's node — see `ViewNode.declareFocusPresentationInertSlot(_:)`.
+  /// Records a focus-indicator-inert slot declaration on the declaring
+  /// control's node — see `ViewNode.declareFocusIndicatorInertSlot(_:)`.
   /// No-op when the control has no graph node yet (a declaration always runs
   /// inside the control's own resolve, so the node exists on live paths).
-  package func declareFocusPresentationInertSlot(
+  package func declareFocusIndicatorInertSlot(
     _ slotIdentity: Identity,
     forControl controlIdentity: Identity
   ) {
@@ -1472,48 +1472,48 @@ package final class ViewGraph {
       return
     }
     if ReuseDenialTrace.isEnabled,
-      !node.focusPresentationInertSlotIdentities.contains(slotIdentity)
+      !node.focusIndicatorInertSlotIdentities.contains(slotIdentity)
     {
       ReuseDenialTrace.recordSuppressionScopeDescription(
         "inert-slot(control=\(controlIdentity.path),slot=\(slotIdentity.path))"
       )
     }
-    node.declareFocusPresentationInertSlot(slotIdentity)
+    node.declareFocusIndicatorInertSlot(slotIdentity)
   }
 
-  /// Whether `identity` sits at or below a focus-presentation-inert slot that
+  /// Whether `identity` sits at or below a focus-indicator-inert slot that
   /// `member` (a focus/press suppression-scope member) itself declared, which
   /// exempts it from the member's descendant suppression cone. The slot node
   /// itself is included: its handed-down value is covered by the same promise.
-  package func focusPresentationInertSlotExempts(
+  package func focusIndicatorInertSlotExempts(
     member: Identity,
     identity: Identity
   ) -> Bool {
     guard let node = nodeIfExists(for: member) else {
       return false
     }
-    return node.focusPresentationInertSlotIdentities.contains { slot in
+    return node.focusIndicatorInertSlotIdentities.contains { slot in
       identity.isDescendant(of: slot)
     }
   }
 
   /// Whether the control at `identity` has declared any
-  /// focus-presentation-inert slots. The run loop uses this to decide whether
+  /// focus-indicator-inert slots. The run loop uses this to decide whether
   /// a focus/press move's tracker invalidation of that identity can ride the
   /// suppression scope instead of the frame's invalidation set — for a
   /// declaring control the invalidation's blanket descendant cone would
   /// conflict-deny exactly the content the slot declaration exempts.
-  package func hasFocusPresentationInertSlots(for identity: Identity) -> Bool {
+  package func hasFocusIndicatorInertSlots(for identity: Identity) -> Bool {
     nodeIfExists(for: identity)?
-      .focusPresentationInertSlotIdentities.isEmpty == false
+      .focusIndicatorInertSlotIdentities.isEmpty == false
   }
 
-  /// Records a focus-presentation value-verified slot declaration on the
+  /// Records a focus-indicator value-verified slot declaration on the
   /// declaring control's node — see
-  /// `ViewNode.declareFocusPresentationValueVerifiedSlot(_:)`. No-op when the
+  /// `ViewNode.declareFocusIndicatorValueVerifiedSlot(_:)`. No-op when the
   /// control has no graph node yet (a declaration always runs inside the
   /// control's own resolve, so the node exists on live paths).
-  package func declareFocusPresentationValueVerifiedSlot(
+  package func declareFocusIndicatorValueVerifiedSlot(
     _ slotIdentity: Identity,
     forControl controlIdentity: Identity
   ) {
@@ -1526,30 +1526,30 @@ package final class ViewGraph {
       return
     }
     if ReuseDenialTrace.isEnabled,
-      !node.focusPresentationValueVerifiedSlotIdentities.contains(slotIdentity)
+      !node.focusIndicatorValueVerifiedSlotIdentities.contains(slotIdentity)
     {
       ReuseDenialTrace.recordSuppressionScopeDescription(
         "vv-slot(control=\(controlIdentity.path),slot=\(slotIdentity.path))"
       )
     }
-    node.declareFocusPresentationValueVerifiedSlot(slotIdentity)
+    node.declareFocusIndicatorValueVerifiedSlot(slotIdentity)
   }
 
-  /// Whether `identity` sits at or below a focus-presentation value-verified
+  /// Whether `identity` sits at or below a focus-indicator value-verified
   /// slot that `member` (a focus/press suppression-scope member) itself
   /// declared. Such a descendant is exempt from the member's scheduling walk
   /// and from *memoized* (value-verified) reuse denial — but never from
   /// value-blind retained-reuse denial: the slot's handed-down value may flip with
-  /// the member's focus presentation, and only an `Equatable`-equal value
+  /// the member's focus indicator, and only an `Equatable`-equal value
   /// proves the subtree unchanged.
-  package func focusPresentationValueVerifiedSlotExempts(
+  package func focusIndicatorValueVerifiedSlotExempts(
     member: Identity,
     identity: Identity
   ) -> Bool {
     guard let node = nodeIfExists(for: member) else {
       return false
     }
-    return node.focusPresentationValueVerifiedSlotIdentities.contains { slot in
+    return node.focusIndicatorValueVerifiedSlotIdentities.contains { slot in
       identity.isDescendant(of: slot)
     }
   }

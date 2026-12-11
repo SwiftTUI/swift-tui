@@ -114,15 +114,15 @@ extension RunLoop {
     return disposition
   }
 
-  package func updateFocusPresentation(
-    _ presentation: FocusPresentation
+  package func updateFocusIndicator(
+    _ indicator: FocusIndicator
   ) {
-    guard currentFocusPresentation != presentation else {
+    guard currentFocusIndicator != indicator else {
       return
     }
 
-    currentFocusPresentation = presentation
-    focusPresentationHandler?(presentation)
+    currentFocusIndicator = indicator
+    focusIndicatorHandler?(indicator)
   }
 }
 

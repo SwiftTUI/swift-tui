@@ -3,7 +3,7 @@ import SwiftTUICore
 /// Frame-time translation of focus-tracker move notifications
 /// (plan 2026-08-12-001 Stage 2), gated by `SWIFTTUI_FOCUS_MOVE_NARROWING`.
 ///
-/// When enabled, ``FocusPresentationInvalidationFilter`` defers a move's
+/// When enabled, ``FocusIndicatorInvalidationFilter`` defers a move's
 /// endpoint identities instead of enqueuing them: the run loop re-derives each
 /// resolve pass's focus contribution from the pending endpoints against the
 /// *current* reader registries (``RunLoop/focusNarrowedInvalidationIdentities(for:)``).
@@ -24,9 +24,9 @@ package enum FocusMoveInvalidationNarrowing {
 /// scheduler.
 ///
 /// A tracker notification invalidates the raw old/new control identities, and
-/// its sole purpose is to re-render focus presentation. Two classes of
+/// its sole purpose is to re-render the focus indicator. Two classes of
 /// identity drop out (`scopeCoversMoveInvalidation`): a control that declared
-/// focus-presentation-inert slots (`TabView` — its recompute rides the
+/// focus-indicator-inert slots (`TabView` — its recompute rides the
 /// retained-reuse suppression scope, whose descendant matching honors the
 /// slot declarations, while the raw invalidation would conflict-deny the
 /// exempted content), and an identity with no runtime-focus reader on its
@@ -50,7 +50,7 @@ package enum FocusMoveInvalidationNarrowing {
 /// sources, so the frame-time re-validation can never drop a state write's
 /// cone.
 @MainActor
-final class FocusPresentationInvalidationFilter: Invalidating {
+final class FocusIndicatorInvalidationFilter: Invalidating {
   private let base: any Invalidating
   private let scopeCoversMoveInvalidation: @MainActor (Identity) -> Bool
 

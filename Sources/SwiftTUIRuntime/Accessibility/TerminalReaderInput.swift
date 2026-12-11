@@ -198,7 +198,7 @@ extension SceneSessionResources {
       signalReader: signalReader, scheduler: scheduler, sceneSurface: sceneSurface,
       environmentValues: environmentValues, frameSink: frameSink, progressProbe: progressProbe,
       runtimeConfiguration: runtimeConfiguration, renderMode: renderMode,
-      focusPresentationHandler: focusPresentationHandler)
+      focusIndicatorHandler: focusIndicatorHandler)
     resources.runtimeIssueSink = runtimeIssueSink
     return resources
   }

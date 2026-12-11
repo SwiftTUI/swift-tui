@@ -503,10 +503,10 @@ package enum WebSurfaceFrameEncoder {
       json += ",\"links\":[\(links.rows)]"
       json += ",\"linkTargets\":[\(links.targets)]"
     }
-    if let presentation = model.focusPresentation,
-      presentation.focusedIdentity != nil
+    if let focusIndicator = model.focusIndicator,
+      focusIndicator.focusedIdentity != nil
     {
-      json += ",\"focusPresentation\":\(encodeFocusPresentation(presentation))"
+      json += ",\"focusPresentation\":\(encodeFocusIndicator(focusIndicator))"
     }
     if let preferredLayoutSize = model.preferredLayoutSize {
       json += ",\"preferredGridWidth\":\(preferredLayoutSize.width)"
@@ -556,17 +556,17 @@ package enum WebSurfaceFrameEncoder {
     )
   }
 
-  private static func encodeFocusPresentation(
-    _ presentation: FocusPresentation
+  private static func encodeFocusIndicator(
+    _ focusIndicator: FocusIndicator
   ) -> String {
     var fields: [String] = []
-    if let focusedIdentity = presentation.focusedIdentity {
+    if let focusedIdentity = focusIndicator.focusedIdentity {
       fields.append("\"focusedIdentity\":\(jsonString(focusedIdentity.path))")
     }
     fields.append(
-      "\"semantics\":\(jsonString(HostWireSchema.focusSemanticsToken(presentation.semantics)))")
-    fields.append("\"prefersTextInput\":\(presentation.prefersTextInput ? "true" : "false")")
-    fields.append("\"hasFocusedRegion\":\(presentation.hasFocusedRegion ? "true" : "false")")
+      "\"semantics\":\(jsonString(HostWireSchema.focusSemanticsToken(focusIndicator.semantics)))")
+    fields.append("\"prefersTextInput\":\(focusIndicator.prefersTextInput ? "true" : "false")")
+    fields.append("\"hasFocusedRegion\":\(focusIndicator.hasFocusedRegion ? "true" : "false")")
     return "{" + fields.joined(separator: ",") + "}"
   }
 
