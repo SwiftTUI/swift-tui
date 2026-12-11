@@ -384,12 +384,12 @@ package final class ViewGraph {
     set { dirtyState.graphLocalDirtyNodeIDs = newValue }
     _modify { yield &dirtyState.graphLocalDirtyNodeIDs }
   }
-  var stateMutationKeys: Set<StateSlotKey> {
+  var stateMutationKeys: Set<GraphStateSlotKey> {
     get { dirtyState.stateMutationKeys }
     set { dirtyState.stateMutationKeys = newValue }
     _modify { yield &dirtyState.stateMutationKeys }
   }
-  var stateMutationOwnerLifetimeIDsByKey: [StateSlotKey: Set<NodeOwnerLifetimeID>] {
+  var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] {
     get { dirtyState.stateMutationOwnerLifetimeIDsByKey }
     set { dirtyState.stateMutationOwnerLifetimeIDsByKey = newValue }
     _modify { yield &dirtyState.stateMutationOwnerLifetimeIDsByKey }
@@ -433,7 +433,7 @@ package final class ViewGraph {
     set { taskDescriptors.nextTaskDescriptorIdentityToken = newValue }
     _modify { yield &taskDescriptors.nextTaskDescriptorIdentityToken }
   }
-  private var stateSlotDependents: [StateSlotKey: Set<NodeOwnerLifetimeID>] {
+  private var stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] {
     get { dependencyIndex.stateSlotDependents }
     set { dependencyIndex.stateSlotDependents = newValue }
     _modify { yield &dependencyIndex.stateSlotDependents }
@@ -1569,7 +1569,7 @@ package final class ViewGraph {
   }
 
   package func queueDirtyForStateChange(
-    _ key: StateSlotKey
+    _ key: GraphStateSlotKey
   ) {
     recordStateMutation(key)
     let dirtyNodeIDs = Set(
@@ -1599,7 +1599,7 @@ package final class ViewGraph {
   /// scheduling any reader. Runtime synchronization paths use this when their
   /// own value-level policy decides whether and where to invalidate.
   package func recordStateMutation(
-    _ key: StateSlotKey
+    _ key: GraphStateSlotKey
   ) {
     #if DEBUG
       for owner in (stateSlotDependents[key] ?? []).union([key.owner]) {
@@ -1651,7 +1651,7 @@ package final class ViewGraph {
       }.filter { baselineNodes[$0] != nil }
     )
     let mutationOwnersByKey = stateMutationOwnerLifetimeIDsByKey.reduce(
-      into: [StateSlotKey: Set<NodeOwnerLifetimeID>]()
+      into: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]()
     ) { result, entry in
       guard preservableMutationKeys.contains(entry.key) else {
         return
@@ -3948,7 +3948,7 @@ package final class ViewGraph {
   }
 
   package func stateDependentIdentities(
-    for key: StateSlotKey
+    for key: GraphStateSlotKey
   ) -> Set<Identity> {
     Set(
       (stateSlotDependents[key] ?? []).compactMap { ownerLifetimeID in

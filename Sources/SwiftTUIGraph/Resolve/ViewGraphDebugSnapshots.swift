@@ -35,8 +35,8 @@ extension ViewGraph {
     package var invalidatedNodeIDs: Set<ViewNodeID>
     package var graphLocalDirtyNodeIDs: Set<ViewNodeID>
     package var latestLifecycleEvents: [LifecycleCommitEntry]
-    package var stateMutationKeys: Set<StateSlotKey>
-    package var stateMutationOwnerLifetimeIDsByKey: [StateSlotKey: Set<NodeOwnerLifetimeID>]
+    package var stateMutationKeys: Set<GraphStateSlotKey>
+    package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
     package var lifecycleEvaluationOwnersByNodeID: [ViewNodeID: ViewNodeID]
     package var lifecycleEvaluationTargetsByOwner: [ViewNodeID: Set<ViewNodeID>]
     package var lifecycleEvaluationTargetsRecordedByOwner: [ViewNodeID: Set<ViewNodeID>]
@@ -45,7 +45,7 @@ extension ViewGraph {
     /// Debug-facing projection of lifetime-keyed dependency readers onto the
     /// raw node IDs in this same snapshot. The production index remains
     /// lifetime-keyed; this shape keeps diagnostics readable and comparable.
-    package var stateSlotDependents: [StateSlotKey: Set<ViewNodeID>]
+    package var stateSlotDependents: [GraphStateSlotKey: Set<ViewNodeID>]
     package var environmentDependents: [ObjectDependencySnapshot]
     package var observableDependents: [ObjectDependencySnapshot]
     package var environmentKeyWriters: [ObjectDependencySnapshot]

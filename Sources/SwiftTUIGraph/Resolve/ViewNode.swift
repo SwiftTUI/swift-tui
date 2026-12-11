@@ -596,7 +596,7 @@ package final class ViewNode {
     _ identifier: StateSlotIdentifier,
     seed: @autoclosure () -> Value
   ) -> Value {
-    let readKey = StateSlotKey(owner: ownerLifetimeID, slot: identifier)
+    let readKey = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
     let value = primedStateSlot(identifier, seed: seed())
     let version = stateSlots[identifier]?.memoReadVersion
     if let reader = ViewNodeContext.current {
@@ -776,7 +776,7 @@ package final class ViewNode {
   /// Records a state-read dependency on *this* node's tracker. The reader evaluating
   /// the body records the dependency even when another node owns the slot.
   package func recordStateReadDependency(
-    _ key: StateSlotKey, version: StateValueIdentity? = nil
+    _ key: GraphStateSlotKey, version: StateValueIdentity? = nil
   ) {
     recordDependencyTrackerMutation()
     dependencyTracker.recordStateRead(key, version: version)
@@ -816,7 +816,7 @@ package final class ViewNode {
     let didChange = slot.set(value)
     stateSlots[identifier] = slot
     if didChange {
-      let key = StateSlotKey(owner: ownerLifetimeID, slot: identifier)
+      let key = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
       ownerGraph?.queueDirtyForStateChange(key)
       let invalidationIdentities = stateChangeInvalidationIdentities(
         for: key,
@@ -862,7 +862,7 @@ package final class ViewNode {
     stateSlots[identifier] = slot
     if didChange {
       ownerGraph?.recordStateMutation(
-        StateSlotKey(owner: ownerLifetimeID, slot: identifier)
+        GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
       )
     }
     return didChange
@@ -892,7 +892,7 @@ package final class ViewNode {
   /// certified identities with no live subtree would deny no reuse while the
   /// queue boundary remapped them onto an ancestor.
   private func stateChangeInvalidationIdentities(
-    for key: StateSlotKey,
+    for key: GraphStateSlotKey,
     explicit: Identity?,
     certified: Set<Identity>? = nil
   ) -> Set<Identity> {
@@ -1104,7 +1104,7 @@ package final class ViewNode {
     _ identifier: StateSlotIdentifier,
     registrationScope: Identity?
   ) {
-    let key = StateSlotKey(owner: ownerLifetimeID, slot: identifier)
+    let key = GraphStateSlotKey(owner: ownerLifetimeID, slot: identifier)
     var invalidationIdentities =
       ownerGraph?.stateDependentIdentities(for: key) ?? []
     if let registrationScope {

@@ -162,7 +162,7 @@ struct FrameworkStressStateFocusAuthoringTests {
     let identity = testIdentity("StateFocus014")
     _ = stateFocusResolve(StateFocusProjectionOnlyView(), identity: identity, graph: graph)
     let owner = try #require(graph.node(at: identity))
-    let key = StateSlotKey(
+    let key = GraphStateSlotKey(
       owner: owner.ownerLifetimeID,
       ordinal: StateSlotOrdinals.authored(line: 14, column: 14)
     )
@@ -175,7 +175,7 @@ struct FrameworkStressStateFocusAuthoringTests {
     let identity = testIdentity("StateFocus015")
     _ = stateFocusResolve(StateFocusWrappedReadView(), identity: identity, graph: graph)
     let owner = try #require(graph.node(at: identity))
-    let key = StateSlotKey(
+    let key = GraphStateSlotKey(
       owner: owner.ownerLifetimeID,
       ordinal: StateSlotOrdinals.authored(line: 15, column: 15)
     )
@@ -188,7 +188,7 @@ struct FrameworkStressStateFocusAuthoringTests {
     let identity = testIdentity("StateFocus016")
     _ = stateFocusResolve(StateFocusBookkeepingView(), identity: identity, graph: graph)
     let owner = try #require(graph.node(at: identity))
-    let key = StateSlotKey(
+    let key = GraphStateSlotKey(
       owner: owner.ownerLifetimeID,
       ordinal: StateSlotOrdinals.authored(line: 16, column: 16)
     )
@@ -208,7 +208,7 @@ struct FrameworkStressStateFocusAuthoringTests {
     )
     #expect(registry.snapshot().count == 1)
     let owner = try #require(graph.node(at: identity))
-    let key = StateSlotKey(
+    let key = GraphStateSlotKey(
       owner: owner.ownerLifetimeID,
       ordinal: StateSlotOrdinals.authored(line: 17, column: 17)
     )

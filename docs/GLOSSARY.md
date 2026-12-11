@@ -61,6 +61,31 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   lifted targets only. The rails are not the frontier, and the highest dirty
   nodes before the lift are not the frontier.
 
+### State slot keys and binding IDs
+
+Three keys name a state slot or the node that owns it. Two IDs name the storage
+behind a `Binding`. Each of the five has its own scope.
+
+| Name | What it names | What it holds |
+| --- | --- | --- |
+| `StateSlotIdentifier` | One slot within the node that owns it. | An ordinal and a `StateSlotPath`. The ordinal of an authored `@State` comes from its source line and column. The path is not empty when a composed dynamic property holds the wrapper. |
+| `GraphStateSlotKey` | One slot in the whole graph. | The `NodeOwnerLifetimeID` of the owner and the `StateSlotIdentifier`. |
+| `StateOwnerHandle` | One owner node of one graph. It names no slot. | The `StateGraphScopeID` of the graph and the `NodeOwnerLifetimeID` of the owner. |
+| `Binding.bindingSourceID` | The storage behind a binding, on the owner that mounts it now. | For `@State`: the `StateOwnerHandle` and the `StateSlotIdentifier`. |
+| `Binding.bindingDeclarationID` | The authored declaration behind a binding, without the lifetime of its owner. | For `@State`: the `StateGraphScopeID`, the declaring file and the `StateSlotIdentifier`. |
+
+- The dependency set of a node and its state read certificates use
+  `GraphStateSlotKey`.
+- An authored callback keeps a `StateOwnerHandle` to find its owner again.
+  `ViewNode.stateOwnerHandle` returns `nil` for a node that its graph has
+  retired. `SwiftTUIViews` also names this type `StateStorageOwner`, through a
+  typealias.
+- The framework can mount one declaration on a new owner: tab dormancy restores
+  an owner as a new node. Then `bindingSourceID` changes and
+  `bindingDeclarationID` does not. A navigation destination keys its storage by
+  `bindingDeclarationID`, and uses `bindingSourceID` when the first is `nil`.
+- Both IDs are `nil` when the producer of a binding supplies none.
+
 ## Reconciliation & reuse
 
 - **Committed snapshot** — A `ViewNode` keeps its most recent committed

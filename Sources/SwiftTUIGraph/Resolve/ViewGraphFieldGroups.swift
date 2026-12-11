@@ -100,8 +100,9 @@ extension ViewGraph {
     package var invalidationAncestry: InvalidationAncestry?
     package var invalidatedNodeIDs: Set<ViewNodeID> = []
     package var graphLocalDirtyNodeIDs: Set<ViewNodeID> = []
-    package var stateMutationKeys: Set<StateSlotKey> = []
-    package var stateMutationOwnerLifetimeIDsByKey: [StateSlotKey: Set<NodeOwnerLifetimeID>] = [:]
+    package var stateMutationKeys: Set<GraphStateSlotKey> = []
+    package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] =
+      [:]
   }
 
   /// Lifecycle-evaluation ownership edges: which owner re-evaluates which
@@ -124,7 +125,7 @@ extension ViewGraph {
   /// edges for reader-attributed-only environment keys (authored
   /// `.environment` sites), consumed by the reader-scoped reuse toleration.
   package struct DependencyIndex {
-    package var stateSlotDependents: [StateSlotKey: Set<NodeOwnerLifetimeID>] = [:]
+    package var stateSlotDependents: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>] = [:]
     package var environmentDependents: [ObjectIdentifier: Set<ViewNodeID>] = [:]
     package var observableDependents: [ObjectIdentifier: Set<ViewNodeID>] = [:]
     package var environmentKeyWriters: [ObjectIdentifier: Set<ViewNodeID>] = [:]

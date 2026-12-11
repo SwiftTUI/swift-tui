@@ -946,18 +946,18 @@ extension State: DynamicProperty {
 
 #if DEBUG
   extension State: BodyDebugStateDeclaring {
-    package func bodyDebugStateSlot(path: StateSlotPath) -> StateSlotKey? {
+    package func bodyDebugStateSlot(path: StateSlotPath) -> GraphStateSlotKey? {
       guard let owner = capture?.owner ?? currentAuthoringContext()?.stateOwnerHandle else {
         return nil
       }
-      return StateSlotKey(
+      return GraphStateSlotKey(
         owner: owner.ownerLifetime,
         slot: .init(ordinal: box.currentOrdinal, path: capture?.path ?? path))
     }
   }
 
   extension Binding: BodyDebugStateDeclaring {
-    package func bodyDebugStateSlot(path: StateSlotPath) -> StateSlotKey? {
+    package func bodyDebugStateSlot(path: StateSlotPath) -> GraphStateSlotKey? {
       // A member projection (`$model.count`) boxes its base's source, once per
       // member; the state slot is named by the root (STUI-1131).
       guard let source = bindingSourceID?.derivationRoot, let scope = BodyChangeScope.current

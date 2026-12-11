@@ -1,4 +1,9 @@
-package struct StateSlotKey: Hashable, Sendable {
+/// The address of one state slot in the whole graph: the lifetime of the node
+/// that owns the slot, and the slot's identifier within that node.
+///
+/// `StateSlotIdentifier` is the smaller key: it names a slot only within its
+/// owning node. `StateOwnerHandle` names an owner and no slot.
+package struct GraphStateSlotKey: Hashable, Sendable {
   /// The immutable lifetime of the node that owns the slot.
   ///
   /// `ViewNodeID` is intentionally not part of this address: graph checkpoint
@@ -82,8 +87,8 @@ package struct StateOwnerHandle: Hashable, Sendable {
 }
 
 package struct DependencySet: Equatable {
-  package var stateSlotReads: Set<StateSlotKey>
-  package var stateReadCertificates: [StateSlotKey: StateReadCertificate] = [:]
+  package var stateSlotReads: Set<GraphStateSlotKey>
+  package var stateReadCertificates: [GraphStateSlotKey: StateReadCertificate] = [:]
   package var observationCertificates: [MemoObservationCertificate] = []
   package var hasUncertifiedObservableReads = false
   package var environmentReads: Set<ObjectIdentifier>
@@ -107,7 +112,7 @@ package struct DependencySet: Equatable {
   package var environmentWrites: Set<ObjectIdentifier>
 
   package init(
-    stateSlotReads: Set<StateSlotKey> = [],
+    stateSlotReads: Set<GraphStateSlotKey> = [],
     environmentReads: Set<ObjectIdentifier> = [],
     observableReads: Set<ObjectIdentifier> = [],
     focusComparisonTargets: Set<Identity> = [],
@@ -135,7 +140,8 @@ package struct DependencySet: Equatable {
     environmentWrites.formUnion(other.environmentWrites)
   }
 
-  package mutating func mergeStateRead(_ key: StateSlotKey, certificate: StateReadCertificate) {
+  package mutating func mergeStateRead(_ key: GraphStateSlotKey, certificate: StateReadCertificate)
+  {
     if stateSlotReads.contains(key),
       stateReadCertificates[key] != certificate
     {

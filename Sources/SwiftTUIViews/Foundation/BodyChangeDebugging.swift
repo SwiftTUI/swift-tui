@@ -82,12 +82,12 @@ extension ViewModifier {
   /// and capture tokens, never wrappedValue or an application's computed data.
   @MainActor
   package protocol BodyDebugStateDeclaring {
-    func bodyDebugStateSlot(path: StateSlotPath) -> StateSlotKey?
+    func bodyDebugStateSlot(path: StateSlotPath) -> GraphStateSlotKey?
   }
 
   @MainActor
-  private func bodyChangePropertyNames<Value>(in value: Value) -> [StateSlotKey: String] {
-    var result: [StateSlotKey: String] = [:]
+  private func bodyChangePropertyNames<Value>(in value: Value) -> [GraphStateSlotKey: String] {
+    var result: [GraphStateSlotKey: String] = [:]
     var visited = 0
     @MainActor func visit<T>(_ value: T, path: StateSlotPath, labels: [String], depth: Int) {
       guard depth < 16, visited < 256,

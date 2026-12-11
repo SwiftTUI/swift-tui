@@ -13,7 +13,7 @@ import Testing
       let graph = ViewGraph()
       let node = graph.prepareDynamicPropertyUpdate(identity: testIdentity("DebugBody"))
       let tracker = graph.debugBodyChanges
-      let key = StateSlotKey(owner: node.ownerLifetimeID, ordinal: 1)
+      let key = GraphStateSlotKey(owner: node.ownerLifetimeID, ordinal: 1)
       tracker.beginOwner(node.ownerLifetimeID, initial: true)
       let first = tracker.makeScope(type: Body.self, kind: .view, node: node)
       first.run {

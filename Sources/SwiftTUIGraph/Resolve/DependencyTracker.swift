@@ -4,7 +4,7 @@ package final class DependencyTracker {
 
   package init() {}
 
-  package func recordStateRead(_ key: StateSlotKey, version: StateValueIdentity? = nil) {
+  package func recordStateRead(_ key: GraphStateSlotKey, version: StateValueIdentity? = nil) {
     currentDependencies.mergeStateRead(key, certificate: .init(version: version))
   }
 

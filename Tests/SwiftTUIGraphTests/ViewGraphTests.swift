@@ -971,7 +971,7 @@ struct ViewGraphTests {
 
     graph.beginFrame()
     let node = graph.beginEvaluation(identity: rootIdentity, invalidator: nil)
-    let stateKey = StateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
+    let stateKey = GraphStateSlotKey(owner: node.ownerLifetimeID, ordinal: 0)
     _ = node.stateSlot(ordinal: 0, seed: 0)
     node.recordEnvironmentRead(environmentKeyA)
     node.recordObservableRead(observableID)
@@ -1089,7 +1089,7 @@ struct ViewGraphTests {
     let departing = testIdentity("Root", "Departing")
     let stable = testIdentity("Root", "Stable")
     let owner = graph.prepareDynamicPropertyUpdate(identity: root)
-    let slot = StateSlotKey(owner: owner.ownerLifetimeID, ordinal: 0)
+    let slot = GraphStateSlotKey(owner: owner.ownerLifetimeID, ordinal: 0)
     let readKey = ObjectIdentifier(DependencyKeyA.self)
     let writtenKey = ObjectIdentifier(DependencyKeyB.self)
     let model = DependencyObservableBox()

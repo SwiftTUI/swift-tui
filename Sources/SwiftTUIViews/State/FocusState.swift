@@ -428,7 +428,7 @@ public struct FocusState<Value: Equatable> {
         ? .stateSlot(ordinal: slotIdentifier.ordinal)
         : .pathQualifiedStateSlot(slotIdentifier)
     )
-    let readKey = StateSlotKey(owner: owner.ownerLifetime, slot: slotIdentifier)
+    let readKey = GraphStateSlotKey(owner: owner.ownerLifetime, slot: slotIdentifier)
     let fallbackStorage = box.fallbackStorageCell(
       for: owner,
       slot: slotIdentifier,

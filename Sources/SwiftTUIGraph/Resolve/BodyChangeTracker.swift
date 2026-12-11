@@ -8,7 +8,7 @@
     package static let maximumOwners = 4_096
 
     package enum Reason: Hashable {
-      case state(StateSlotKey)
+      case state(GraphStateSlotKey)
       case environment(ObjectIdentifier)
       case observation
       case explicit
@@ -25,7 +25,7 @@
     }
 
     package struct History {
-      package var states: Set<StateSlotKey> = []
+      package var states: Set<GraphStateSlotKey> = []
       package var environment: Set<ObjectIdentifier> = []
       package var complete = true
     }
@@ -151,8 +151,8 @@
     package var enrolled: Bool
     package var reads: BodyChangeTracker.History
     private var readBeforeEnrollment = false
-    package var names: (() -> [StateSlotKey: String])?
-    private var cachedNames: [StateSlotKey: String]?
+    package var names: (() -> [GraphStateSlotKey: String])?
+    private var cachedNames: [GraphStateSlotKey: String]?
 
     package init(
       tracker: BodyChangeTracker, key: BodyChangeTracker.Key, type: Any.Type,
@@ -181,7 +181,7 @@
       return try apply()
     }
 
-    package func stateRead(_ key: StateSlotKey) {
+    package func stateRead(_ key: GraphStateSlotKey) {
       guard enrolled else {
         readBeforeEnrollment = true
         return

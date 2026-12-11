@@ -117,8 +117,8 @@ extension ViewGraph {
     package var stateSlots: [StateMutationSlotKey: AnyStateSlot]
     package var invalidatedOwnerLifetimeIDs: Set<NodeOwnerLifetimeID>
     package var graphLocalDirtyOwnerLifetimeIDs: Set<NodeOwnerLifetimeID>
-    package var stateMutationKeys: Set<StateSlotKey>
-    package var stateMutationOwnerLifetimeIDsByKey: [StateSlotKey: Set<NodeOwnerLifetimeID>]
+    package var stateMutationKeys: Set<GraphStateSlotKey>
+    package var stateMutationOwnerLifetimeIDsByKey: [GraphStateSlotKey: Set<NodeOwnerLifetimeID>]
 
     package var isEmpty: Bool {
       stateSlots.isEmpty && invalidatedOwnerLifetimeIDs.isEmpty
@@ -129,10 +129,10 @@ extension ViewGraph {
 }
 
 package struct StateMutationSlotKey: Hashable, Sendable {
-  package var key: StateSlotKey
+  package var key: GraphStateSlotKey
 
   package init(
-    key: StateSlotKey
+    key: GraphStateSlotKey
   ) {
     self.key = key
   }
