@@ -7,7 +7,7 @@
 /// viewport geometry, never surface cells. Any consumer that wants to act on
 /// it — scroll-region emission, raster band blits — must first verify the
 /// translation against the actual surfaces, cell-for-cell, and must discard
-/// the candidate whenever the presentation baseline is stale
+/// the candidate whenever the output baseline is stale
 /// (`requestedDamageTrustsBaseline == false`): after a writer drop the run
 /// loop's presented baseline is one frame ahead of the rolled-back written
 /// baseline, so the claim is unsound for exactly that recovery frame.

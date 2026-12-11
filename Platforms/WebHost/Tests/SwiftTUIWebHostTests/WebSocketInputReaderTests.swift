@@ -116,7 +116,7 @@ struct WebSocketInputReaderTests {
 
     _ = try transport.present(RasterSurface(size: .init(width: 2, height: 1), lines: ["A "]))
     _ = try transport.present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: 2,
         raster: RasterSurface(size: .init(width: 2, height: 1), lines: ["B "]),
         semantics: .init(),
@@ -154,7 +154,7 @@ struct WebSocketInputReaderTests {
     #expect(await sink.records().isEmpty)
 
     _ = try transport.present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: 1,
         raster: RasterSurface(size: .init(width: 2, height: 1), lines: ["A "]),
         semantics: .init(),
@@ -257,12 +257,12 @@ struct WebSocketInputReaderTests {
   }
 
   private static func twoImageFrame(
-    sequence: UInt64
-  ) -> SemanticHostFrame {
+    sequence: SemanticFrameSequence
+  ) -> SemanticFrame {
     let firstBytes: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x01]
     let secondBytes: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x02]
     let imageSize = CellSize(width: 1, height: 1)
-    return SemanticHostFrame(
+    return SemanticFrame(
       sequence: sequence,
       raster: RasterSurface(
         size: .init(width: 2, height: 1),

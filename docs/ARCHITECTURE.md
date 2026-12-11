@@ -12,7 +12,7 @@ flowchart LR
     views["SwiftTUIViews<br/>authoring surface"]
     core["SwiftTUICore<br/>pipeline + data model"]
     runtime["SwiftTUIRuntime<br/>run loop + hosting"]
-    host["Host presentation"]
+    host["Host"]
 
     author --> views
     views --> core
@@ -32,11 +32,11 @@ or terminal bytes.
 `SwiftTUIRuntime/Accessibility/TerminalReader*` owns terminal semantic review,
 bounded immutable history, line commands and grapheme-based editing. The CLI
 wraps each scene's terminal resources in this presenter; its scene hub routes
-review commands into the existing scene input stream. `SharedSceneSurface`
+review commands into the existing scene input stream. `SharedSceneHost`
 delivers committed semantic frames to both reader and browser. The run loop
 correlates terminal action responses independently from browser responses.
-`TerminalHost` retains normal scrollback in reader mode and restores its saved
-terminal settings on mode changes and exit.
+`POSIXTerminalHost` retains normal scrollback in reader mode and restores its
+saved terminal settings on mode changes and exit.
 
 Widget metadata uses the immutable `AccessibilityProperties` payload in
 `SwiftTUIGraph/Semantics/`. Metadata merging preserves unspecified fields; Core
@@ -377,7 +377,7 @@ event. Completed receive tasks retire by connection token. See the
 `SwiftTUIRuntime/Terminal/HostGeometry.swift` defines the atomic host layout
 configuration and private session/revision stamp. WASI and WebSocket transports
 capture them under their configuration lock; `RunLoop/` carries that capture
-from acquisition through presentation. `RunLoop+HostGeometry.swift` cancels
+from acquisition to the present. `RunLoop+HostGeometry.swift` cancels
 coordinate gestures and rejects pointers whose stamp does not match both the
 current request and applied interaction map. The negotiated wire contract is
 documented in [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md).
@@ -700,7 +700,7 @@ phases** (`resolve → measure → place → semantics → draw → raster → c
 Each phase produces a distinct package-owned product (`ResolvedNode`, `MeasuredNode`,
 `PlacedNode`, `SemanticSnapshot`, `DrawNode`, `RasterSurface`, `CommitEffects`).
 The public one-shot renderer returns a `RenderSnapshot`. It exposes the
-committed raster, semantic snapshot, presentation damage, and diagnostics. The
+committed raster, semantic snapshot, host damage, and diagnostics. The
 intermediate phase IR remains package-only.
 The runtime prepares the frame head on the main actor: it resolves the tree.
 It then drives the other phases through a small **stage pipeline**
@@ -938,7 +938,7 @@ uses honest isolation or `Synchronization` primitives.
   (`ResolvedNode`, `MeasuredNode`, `PlacedNode`, `SemanticSnapshot`, `DrawNode`,
   `RasterSurface`, `CommitEffects`). All seven are gathered on package-only
   `FrameArtifacts`. Public snapshot and host code consumes `RenderSnapshot`,
-  `RasterSurface`, `SemanticSnapshot`, or `SemanticHostFrame`.
+  `RasterSurface`, `SemanticSnapshot`, or `SemanticFrame`.
 - **Resolve** — turning an authored `View` tree into a `ResolvedNode` graph
   with the resolved identity projection, structural position, entity identity,
   and state owner attached.

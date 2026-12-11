@@ -95,9 +95,9 @@ public struct PerfFramePhaseTimings: Equatable, Sendable {
 /// What the frame put on the wire, and how much of the surface it had to
 /// consider putting there.
 public struct PerfFrameEmission: Equatable, Sendable {
-  /// UTF-8 bytes the presentation wrote for this frame.
+  /// UTF-8 bytes the present wrote for this frame.
   public var presentBytes: Int
-  /// Cells the presentation changed.
+  /// Cells the present changed.
   public var presentCells: Int
   public var damageRows: PerfDamageRows
   /// Damaged text cells; `nil` when the column reported no bounded count.
@@ -131,7 +131,7 @@ public struct PerfFrameRecord: Equatable, Sendable {
   public var workerRasterComputeMs: Double?
   public var mainActorBlockedMs: Double?
   public var mainActorSuspendedMs: Double?
-  public var presentationDurationMs: Double?
+  public var presentDurationMs: Double?
   public var headPrepareMs: Double?
   public var headGraphCheckpointCreateMs: Double?
   public var headGraphCheckpointRestoreMs: Double?
@@ -203,7 +203,7 @@ public struct PerfFrameRecord: Equatable, Sendable {
     workerRasterComputeMs: Double? = nil,
     mainActorBlockedMs: Double? = nil,
     mainActorSuspendedMs: Double? = nil,
-    presentationDurationMs: Double? = nil,
+    presentDurationMs: Double? = nil,
     headPrepareMs: Double? = nil,
     headGraphCheckpointCreateMs: Double? = nil,
     headGraphCheckpointRestoreMs: Double? = nil,
@@ -248,7 +248,7 @@ public struct PerfFrameRecord: Equatable, Sendable {
     self.workerRasterComputeMs = workerRasterComputeMs
     self.mainActorBlockedMs = mainActorBlockedMs
     self.mainActorSuspendedMs = mainActorSuspendedMs
-    self.presentationDurationMs = presentationDurationMs
+    self.presentDurationMs = presentDurationMs
     self.headPrepareMs = headPrepareMs
     self.headGraphCheckpointCreateMs = headGraphCheckpointCreateMs
     self.headGraphCheckpointRestoreMs = headGraphCheckpointRestoreMs

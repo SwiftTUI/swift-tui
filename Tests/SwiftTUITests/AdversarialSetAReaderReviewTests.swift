@@ -394,17 +394,19 @@ struct AdversarialSetAReaderReviewTests {
   }
 
   private func frame(
-    _ sequence: UInt64, _ nodes: [AccessibilityNode],
+    _ sequence: SemanticFrameSequence, _ nodes: [AccessibilityNode],
     announcements: [AccessibilityAnnouncement] = []
-  ) -> SemanticHostFrame {
+  ) -> SemanticFrame {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 40, height: 12), lines: []),
       semantics: .init(accessibilityNodes: nodes, accessibilityAnnouncements: announcements),
       focusedIdentity: nil)
   }
 
-  private func runtimeFrame<V: View>(_ sequence: UInt64, _ h: StressRuntimeHarness<V>)
-    -> SemanticHostFrame
+  private func runtimeFrame<V: View>(
+    _ sequence: SemanticFrameSequence, _ h: StressRuntimeHarness<V>
+  )
+    -> SemanticFrame
   {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 40, height: 8), lines: []),
@@ -424,7 +426,7 @@ private final class SetAAnnouncementHarness {
     let scheduler = FrameScheduler()
     let focus = FocusTracker(invalidationIdentities: [root])
     runLoop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       inputReader: SetAAnnouncementInput(), signalReader: SetAAnnouncementSignals(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -474,15 +476,13 @@ private struct SetAAnnouncementFixture: View {
   }
 }
 
-private final class SetAAnnouncementSurface: SemanticHostFramePresentationSurface {
+private final class SetAAnnouncementSurface: SemanticFrameHost {
   let surfaceSize = CellSize(width: 50, height: 10)
-  let capabilityProfile = TerminalCapabilityProfile.previewUnicode
-  let appearance = TerminalAppearance.fallback
-  let semanticHostFrameCapabilities: SemanticHostFrameCapabilities = [.accessibilityAnnouncements]
-  var frames: [SemanticHostFrame] = []
+  let hostFrameOptions: HostFrameOptions = [.accessibilityAnnouncements]
+  var frames: [SemanticFrame] = []
 
   @discardableResult
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     frames.append(frame)
     return .init(
       linesTouched: surfaceSize.height, cellsChanged: surfaceSize.width * surfaceSize.height)

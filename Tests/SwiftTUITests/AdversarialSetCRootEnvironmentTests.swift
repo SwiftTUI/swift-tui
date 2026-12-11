@@ -39,7 +39,7 @@ struct AdversarialSetCRootEnvironmentTests {
     defer { loop.lifecycleCoordinator.shutdown() }
     try #require(host.frame.contains("metrics estimated"), "\(host.frame)")
     host.configuration = SetCRootEnvironment.configuration(
-      graphics: TerminalGraphicsCapabilities(cellPixelSize: PixelSize(width: 8, height: 16)))
+      cellPixelSize: PixelSize(width: 8, height: 16))
     try SetCRootEnvironment.wake(loop)
     #expect(host.frame.contains("metrics reported"), "\(host.frame)")
   }
@@ -119,7 +119,7 @@ private struct SetCParagraphReader: View, @MainActor Equatable {
   }
 }
 
-private final class SetCHostSurface: PresentationSurface, HostGeometryPresentationSurface {
+private final class SetCHostSurface: TerminalHost, LayoutConfigurationHost {
   var configuration: HostLayoutConfiguration
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   private(set) var frame = ""
@@ -131,20 +131,20 @@ private final class SetCHostSurface: PresentationSurface, HostGeometryPresentati
   var surfaceSize: CellSize { configuration.size }
   var appearance: TerminalAppearance { configuration.appearance }
   var theme: Theme? { configuration.theme }
-  var graphicsCapabilities: TerminalGraphicsCapabilities { configuration.graphics }
+  var cellPixelSize: PixelSize? { configuration.cellPixelSize }
   var pointerInputCapabilities: PointerInputCapabilities { configuration.pointer }
 
   func captureHostLayoutConfiguration() -> HostLayoutConfiguration { configuration }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
 
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frame = surface.lines.joined(separator: "\n")
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       linesTouched: surface.size.height,
       cellsChanged: surface.size.width * surface.size.height, strategy: .fullRepaint)
   }
@@ -159,13 +159,14 @@ private enum SetCRootEnvironment {
   static func configuration(
     size: CellSize = CellSize(width: 40, height: 6),
     theme: Theme? = nil,
-    graphics: TerminalGraphicsCapabilities = .none,
+    cellPixelSize: PixelSize? = nil,
     pointer: PointerInputCapabilities = .cellOnly,
     accessibility: AccessibilityPreferences = .init(),
     paragraphSpacing: Int = 0
   ) -> HostLayoutConfiguration {
     HostLayoutConfiguration(
-      size: size, appearance: .fallback, theme: theme, graphics: graphics, pointer: pointer,
+      size: size, appearance: .fallback, theme: theme, cellPixelSize: cellPixelSize,
+      pointer: pointer,
       accessibilityPreferences: accessibility, paragraphSpacing: paragraphSpacing)
   }
 
@@ -174,7 +175,7 @@ private enum SetCRootEnvironment {
   ) throws -> SwiftTUIRuntime.RunLoop<Int, V> {
     let identity = testIdentity(name)
     let loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: identity, presentationSurface: host,
+      rootIdentity: identity, host: host,
       terminalInputReader: SetCHostInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])

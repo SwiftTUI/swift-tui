@@ -15,7 +15,7 @@ package struct Rasterizer: Sendable {
   package typealias RasterizationResult = (
     surface: RasterSurface,
     visibleIdentities: Set<Identity>,
-    presentationDamage: PresentationDamage?,
+    artifactDamage: ArtifactDamage?,
     incrementalMismatch: IncrementalRasterMismatch?,
     /// Which path produced ``surface``. Institutionalized because the entire
     /// incremental tier was dormant for the whole of its existence and nothing
@@ -28,8 +28,8 @@ package struct Rasterizer: Sendable {
 
   /// Evidence from the incremental-repaint verification oracle (F13): the
   /// incremental surface diverged from a fresh rasterization, meaning the
-  /// presentation damage the runtime proved sound was incomplete. Historically
-  /// the oracle repaired this in silence, so incomplete-damage producer bugs
+  /// reuse hint that the runtime proved sound was incomplete. Historically
+  /// the oracle repaired this in silence, so bugs of the hint's producer
   /// shipped as release-only corruption while every DEBUG run self-healed.
   /// Carried on ``RasterizationResult`` because the rasterizer may run on the
   /// frame-tail worker, where the probe's `@MainActor` counters are
@@ -85,34 +85,25 @@ package struct Rasterizer: Sendable {
 
   /// Proof token for the incremental repaint adapter.
   ///
-  /// The rasterizer can reject damage that is visibly incompatible with
-  /// retained reuse, but the runtime remains responsible for only passing row
-  /// damage after it has proven those rows cover every changed cell.
+  /// The rasterizer can reject a hint that is visibly incompatible with
+  /// retained reuse, but the runtime remains responsible for only passing a
+  /// hint after it has proven that its rows cover every changed cell.
   internal struct SoundRasterDamage: Sendable {
-    var presentationDamage: PresentationDamage
     var dirtyRows: Set<Int>
 
     init?(
-      presentationDamage: PresentationDamage,
+      hint: RasterReuseHint,
       previousSurface: RasterSurface,
       surfaceSize: CellSize
     ) {
       guard previousSurface.size == surfaceSize else {
         return nil
       }
-      guard !presentationDamage.requiresFullTextRepaint,
-        !presentationDamage.requiresFullGraphicsReplay
-      else {
+      guard !hint.dirtyRows.isEmpty else {
         return nil
       }
 
-      let dirtyRows = presentationDamage.dirtyRows
-      guard !dirtyRows.isEmpty else {
-        return nil
-      }
-
-      self.presentationDamage = presentationDamage
-      self.dirtyRows = dirtyRows
+      self.dirtyRows = hint.dirtyRows
     }
   }
 
@@ -149,20 +140,20 @@ package struct Rasterizer: Sendable {
     _ draw: DrawNode,
     minimumSize: CellSize
   ) -> RasterSurface {
-    rasterize(draw, minimumSize: minimumSize, previousSurface: nil, damage: nil)
+    rasterize(draw, minimumSize: minimumSize, previousSurface: nil, reuseHint: nil)
   }
 
   package func rasterize(
     _ draw: DrawNode,
     minimumSize: CellSize,
     previousSurface: RasterSurface?,
-    damage: PresentationDamage?
+    reuseHint: RasterReuseHint?
   ) -> RasterSurface {
     rasterizeCollectingVisibleIdentities(
       draw,
       minimumSize: minimumSize,
       previousSurface: previousSurface,
-      damage: damage
+      reuseHint: reuseHint
     ).surface
   }
 
@@ -200,7 +191,7 @@ package struct Rasterizer: Sendable {
     minimumSize: CellSize,
     maximumSize: CellSize? = nil,
     previousSurface: RasterSurface?,
-    damage: PresentationDamage?,
+    reuseHint: RasterReuseHint?,
     verifyIncrementalRasterDamage: Bool = false,
     translation: RasterTranslationPlan? = nil
   ) -> RasterizationResult {
@@ -209,7 +200,7 @@ package struct Rasterizer: Sendable {
       frame.cellPreparationFrame = .init(at: .now())
       return frame.rasterizeCollectingVisibleIdentities(
         draw, minimumSize: minimumSize,
-        maximumSize: maximumSize, previousSurface: previousSurface, damage: damage,
+        maximumSize: maximumSize, previousSurface: previousSurface, reuseHint: reuseHint,
         verifyIncrementalRasterDamage: verifyIncrementalRasterDamage, translation: translation)
     }
     let surfaceSize = rasterSurfaceSize(
@@ -221,9 +212,9 @@ package struct Rasterizer: Sendable {
     if let previousSurface,
       !draw.subtreeHasShapeClip
         || (previousSurface.imageAttachments.isEmpty && !hasImageCommands(draw)),
-      let damage,
+      let reuseHint,
       let soundDamage = SoundRasterDamage(
-        presentationDamage: damage,
+        hint: reuseHint,
         previousSurface: previousSurface,
         surfaceSize: surfaceSize
       )
@@ -338,7 +329,6 @@ package struct Rasterizer: Sendable {
     verifyIncrementalRasterDamage: Bool = false,
     translation: RasterTranslationPlan? = nil
   ) -> RasterizationResult {
-    var damage = soundDamage.presentationDamage
     var dirtyRows = soundDamage.dirtyRows
     var cells = previousSurface.cells
     // R3.2b: serve the verified band rows by moving the previous surface's
@@ -357,15 +347,9 @@ package struct Rasterizer: Sendable {
       )
       if !translatedRows.isEmpty {
         dirtyRows.subtract(translatedRows)
-        damage = PresentationDamage(
-          textRows: damage.textRows.filter { !translatedRows.contains($0.row) },
-          graphicsInvalidation: damage.graphicsInvalidation,
-          requiresFullTextRepaint: damage.requiresFullTextRepaint,
-          requiresFullGraphicsReplay: damage.requiresFullGraphicsReplay
-        )
         guard !dirtyRows.isEmpty else {
           // The scroll always exposes at least one repaint row; an empty
-          // dirty set here means the plan and the damage disagree about the
+          // dirty set here means the plan and the hint disagree about the
           // frame — decline the whole incremental path conservatively.
           return rasterizeFreshCollectingVisibleIdentities(
             draw,
@@ -388,13 +372,6 @@ package struct Rasterizer: Sendable {
     let closureRows = closedDirtyRows.subtracting(dirtyRows)
     if !closureRows.isEmpty {
       dirtyRows = closedDirtyRows
-      damage = PresentationDamage(
-        textRows: damage.textRows
-          + closureRows.sorted().map { PresentationDamage.TextRow(row: $0) },
-        graphicsInvalidation: damage.graphicsInvalidation,
-        requiresFullTextRepaint: damage.requiresFullTextRepaint,
-        requiresFullGraphicsReplay: damage.requiresFullGraphicsReplay
-      )
       // A served row the closure re-dirtied is cleared and repainted below,
       // so the blit no longer accounts for it.
       translatedRows.removeAll { closureRows.contains($0) }
@@ -411,7 +388,7 @@ package struct Rasterizer: Sendable {
       paintLayerRecorder.cellCapture = RasterCellCapture(size: surfaceSize)
       paintLayerRecorder.backdropImages = backdropImagePlan(for: draw, size: surfaceSize)
     }
-    clear(cells: &cells, for: damage, surfaceWidth: surfaceSize.width)
+    clear(cells: &cells, dirtyRows: dirtyRows, surfaceWidth: surfaceSize.width)
 
     // Coalesced once per incremental raster, then reused by every cull
     // altitude in the paint walk (D70). Building it costs one sort of the
@@ -479,8 +456,8 @@ package struct Rasterizer: Sendable {
       }
     }
 
-    var artifactDamage = refinedPresentationDamage(
-      from: damage,
+    var artifactDamage = artifactDamage(
+      inDirtyRows: dirtyRows,
       previousSurface: previousSurface,
       currentSurface: surface
     )
@@ -489,11 +466,8 @@ package struct Rasterizer: Sendable {
       // artifact damage must carry them — but as unrefined full rows: cell-
       // diffing them against the previous surface would pay the O(band cells)
       // compare the blit exists to remove.
-      artifactDamage = PresentationDamage(
-        textRows: artifactDamage.textRows + translatedRows.map { .init(row: $0) },
-        graphicsInvalidation: artifactDamage.graphicsInvalidation,
-        requiresFullTextRepaint: artifactDamage.requiresFullTextRepaint,
-        requiresFullGraphicsReplay: artifactDamage.requiresFullGraphicsReplay
+      artifactDamage = ArtifactDamage(
+        textRows: artifactDamage.textRows + translatedRows.map { .init(row: $0) }
       )
     }
     return (

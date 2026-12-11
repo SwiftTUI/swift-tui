@@ -94,8 +94,8 @@ package final class FileProfileSink: ProfileSink {
         "causeSummary":\(quoted(frame.causeSummary)),\
         "resolvedNodes":\(frame.resolvedNodeCount),"measuredNodes":\(frame.measuredNodeCount),\
         "placedNodes":\(frame.placedNodeCount),"drawNodes":\(frame.drawNodeCount),\
-        "presentationStrategy":\(quoted(frame.presentationStrategy)),\
-        "presentationBytesWritten":\(frame.presentationBytesWritten),\
+        "presentStrategy":\(quoted(frame.presentStrategy)),\
+        "presentBytesWritten":\(frame.presentBytesWritten),\
         "kind":\(quoted(frame.kind.rawValue)),"columns":{\(columns)}}
         """
     case .memory(let snapshots):

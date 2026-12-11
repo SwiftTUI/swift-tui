@@ -2659,7 +2659,7 @@ private struct DormantOptionalFocusFields: View {
 
 /// Races a frame-tail gate against the render that should reach it, so a
 /// premise failure (the render never blocks) ends the test instead of hanging.
-/// Shared with `PresentationSurfaceTests`.
+/// Shared with `TerminalHostTests`.
 @MainActor
 func firstFrameTailSignal(
   blocked gate: AsyncFrameTailBlockingGate,

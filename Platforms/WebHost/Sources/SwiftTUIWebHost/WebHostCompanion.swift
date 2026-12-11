@@ -21,8 +21,8 @@ package enum WebHostCompanion {
     for endpoint in endpoints {
       let channel = session.channels[endpoint.descriptor.id]!
       let transport = WebSocketHostWireTransport(
-        surfaceSize: endpoint.surface.surfaceSize, sink: channel)
-      endpoint.surface.attachBrowser(transport, isConnected: { transport.isConnected })
+        surfaceSize: endpoint.host.surfaceSize, sink: channel)
+      endpoint.host.attachBrowser(transport, isConnected: { transport.isConnected })
       endpoint.input.attachBrowser(
         WebSocketInputReader(
           channel: channel, transport: transport, signalReader: endpoint.browserSignals,

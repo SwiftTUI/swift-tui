@@ -24,7 +24,7 @@ Physical lines include comments and blank lines. Counts are advisory, not limits
 | `Sources/SwiftTUIRuntime/Input/TerminalInputParser.swift` | SwiftTUIRuntime | 1031 |
 | `Sources/SwiftTUIViews/Environment/ResolveContext.swift` | SwiftTUIViews | 1014 |
 | `Sources/SwiftTUIGraph/Resolve/NodeHandlers.swift` | SwiftTUIGraph | 935 |
-| `Sources/SwiftTUIRuntime/Terminal/TerminalHost.swift` | SwiftTUIRuntime | 933 |
+| `Sources/SwiftTUIRuntime/Terminal/POSIXTerminalHost.swift` | SwiftTUIRuntime | 933 |
 | `Sources/SwiftTUIViews/Layout/CustomLayoutErasure.swift` | SwiftTUIViews | 931 |
 | `Sources/SwiftTUIRuntime/Rendering/DefaultRendererFrameHeadCoordinator.swift` | SwiftTUIRuntime | 917 |
 | `Sources/SwiftTUICore/Styling/ResolvedCollectionStyleLayout.swift` | SwiftTUICore | 905 |

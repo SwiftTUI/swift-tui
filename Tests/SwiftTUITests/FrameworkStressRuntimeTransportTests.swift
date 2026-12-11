@@ -48,7 +48,7 @@ extension FrameworkStressRuntimeTransportTests {
   func runtimeTransport023DisjointDamageRangesRetainBothOrderedEdits() {
     // Hypothesis: normalizing disjoint ranges supplied in reverse order can
     // discard one edit or render the later column before the earlier column.
-    let planner = TerminalPresentationPlanner(capabilityProfile: .previewUnicode)
+    let planner = TerminalOutputPlanner(capabilityProfile: .previewUnicode)
     let previousSurface = RasterSurface(
       size: .init(width: 10, height: 1),
       lines: ["abcdefghij"]
@@ -57,7 +57,7 @@ extension FrameworkStressRuntimeTransportTests {
       size: .init(width: 10, height: 1),
       lines: ["abXdefgYij"]
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [.init(row: 0, columnRanges: [7..<8, 2..<3])]
     )
 
@@ -86,7 +86,7 @@ extension FrameworkStressRuntimeTransportTests {
   func runtimeTransport024TextDamageReplaysOnlyIntersectingKittyImage() {
     // Hypothesis: a narrow text edit can replay every unchanged kitty image,
     // or select an image from a different row band because bounds are stale.
-    let planner = TerminalPresentationPlanner(
+    let planner = TerminalOutputPlanner(
       capabilityProfile: .previewUnicode,
       graphicsCapabilities: .init(
         supportedProtocols: [.kitty],
@@ -149,7 +149,7 @@ extension FrameworkStressRuntimeTransportTests {
   func runtimeTransport025ShrinkAndRegrowConvergeWithoutStaleClears() {
     // Hypothesis: clearing a shortened row can poison the next diff baseline,
     // causing regrown text to be skipped or the old clear to repeat forever.
-    let planner = TerminalPresentationPlanner(capabilityProfile: .previewUnicode)
+    let planner = TerminalOutputPlanner(capabilityProfile: .previewUnicode)
     let original = RasterSurface(
       size: .init(width: 10, height: 1),
       lines: ["abcdefghij"]
@@ -203,12 +203,12 @@ extension FrameworkStressRuntimeTransportTests {
   func runtimeTransport022StaleDamageHintsEmitNoTerminalWork() {
     // Hypothesis: a retained dirty range can repaint unchanged cells forever
     // even after the committed surface has converged.
-    let planner = TerminalPresentationPlanner(capabilityProfile: .previewUnicode)
+    let planner = TerminalOutputPlanner(capabilityProfile: .previewUnicode)
     let surface = RasterSurface(
       size: .init(width: 12, height: 3),
       lines: ["alpha", "bravo", "charlie"]
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [.init(row: 1, columnRanges: [1..<5])]
     )
 

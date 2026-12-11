@@ -514,7 +514,7 @@ private final class CommittedTranslationHarness {
 
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: terminalSize),
+      host: FrameRecordingTerminalHost(surfaceSize: terminalSize),
       terminalInputReader: CommittedTranslationInputReader(),
       signalReader: CommittedTranslationSignalReader(),
       scheduler: FrameScheduler(),

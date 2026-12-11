@@ -128,7 +128,7 @@ private final class ToolbarStripItemSetHarness {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: inputReader,
       scheduler: scheduler,
       stateContainer: StateContainer(
@@ -316,7 +316,7 @@ private struct ToolbarStripItemSetCounter: View {
   }
 }
 
-private final class ToolbarStripItemSetRecordingHost: PresentationSurface {
+private final class ToolbarStripItemSetRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -332,14 +332,14 @@ private final class ToolbarStripItemSetRecordingHost: PresentationSurface {
     self.updates = updates
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     lastPresentedSurface = surface
     let frame = surface.lines.joined(separator: "\n")
     // The Counter page contributes "Reset counter"; the Home page does not.

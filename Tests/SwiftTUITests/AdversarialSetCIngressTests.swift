@@ -14,10 +14,10 @@ struct AdversarialSetCIngressTests {
     let ledger = SetCIngressLedger()
     let input: [InputEvent] =
       id == 64 ? [] : [.key(.character("a")), .key(.character("b")), .key(.character("c"))]
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 30, height: 4))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 30, height: 4))
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: SetCFiniteInput(input), signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),
       stateContainer: state,

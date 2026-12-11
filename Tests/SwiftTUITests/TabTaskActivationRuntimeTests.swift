@@ -64,7 +64,7 @@ struct TabTaskActivationRuntimeTests {
     // with the behavior the test exists to prove.
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: TabTaskFixedMouseReader(
         events: [
           .mouse(.init(kind: .down(.primary), location: clickPoint)),
@@ -220,7 +220,7 @@ private final class TabTaskEmptySignalReader: SignalReading {
   }
 }
 
-private final class TabTaskRecordingHost: PresentationSurface {
+private final class TabTaskRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -232,13 +232,13 @@ private final class TabTaskRecordingHost: PresentationSurface {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     ).render(surface)
@@ -247,7 +247,7 @@ private final class TabTaskRecordingHost: PresentationSurface {
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
     notifyFrameObservers()
   }

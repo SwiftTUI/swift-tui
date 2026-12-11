@@ -307,7 +307,7 @@ private enum SetDMask {
     let scheduler = FrameScheduler()
     let focus = FocusTracker(invalidationIdentities: [root])
     let loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: SetDFiniteInput([]), signalReader: nil, scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,

@@ -41,7 +41,7 @@ public struct FrameDiagnostics: Equatable, Sendable {
     }
   }
 
-  public var presentation: FrameDiagnosticPresentation
+  public var raster: FrameDiagnosticRaster
   public var timing: FrameDiagnosticTiming
   public var runtime: FrameDiagnosticRuntime
   public var drop: FrameDiagnosticDrop
@@ -51,7 +51,7 @@ public struct FrameDiagnostics: Equatable, Sendable {
     input: FrameDiagnosticInput = .init(),
     counts: FrameDiagnosticCounts = .init(),
     work: FrameDiagnosticWork = .init(),
-    presentation: FrameDiagnosticPresentation = .init(),
+    raster: FrameDiagnosticRaster = .init(),
     timing: FrameDiagnosticTiming = .init(),
     runtime: FrameDiagnosticRuntime = .init(),
     drop: FrameDiagnosticDrop = .init()
@@ -62,7 +62,7 @@ public struct FrameDiagnostics: Equatable, Sendable {
       work: work
     )
     self.debugSummaryID = Self.nextDebugSummaryID()
-    self.presentation = presentation
+    self.raster = raster
     self.timing = timing
     self.runtime = runtime
     self.drop = drop
@@ -71,7 +71,7 @@ public struct FrameDiagnostics: Equatable, Sendable {
   private init(
     input: FrameDiagnosticInput,
     diagnosticSummary: FrameDiagnosticSummary,
-    presentation: FrameDiagnosticPresentation,
+    raster: FrameDiagnosticRaster,
     timing: FrameDiagnosticTiming,
     runtime: FrameDiagnosticRuntime,
     drop: FrameDiagnosticDrop,
@@ -80,7 +80,7 @@ public struct FrameDiagnostics: Equatable, Sendable {
     self.input = input
     self.diagnosticSummary = diagnosticSummary
     self.debugSummaryID = Self.nextDebugSummaryID()
-    self.presentation = presentation
+    self.raster = raster
     self.timing = timing
     self.runtime = runtime
     self.drop = drop
@@ -92,7 +92,7 @@ extension FrameDiagnostics {
   public static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.input == rhs.input
       && lhs.diagnosticSummary == rhs.diagnosticSummary
-      && lhs.presentation == rhs.presentation
+      && lhs.raster == rhs.raster
       && lhs.timing == rhs.timing
       && lhs.runtime == rhs.runtime
       && lhs.drop == rhs.drop
@@ -138,8 +138,8 @@ extension FrameDiagnostics {
     invalidatedIdentities: Set<Identity> = [],
     resolveWork: ResolveWorkMetrics? = nil,
     layoutWork: LayoutWorkMetrics? = nil,
-    presentationDamage: PresentationDamage? = nil,
-    presentationSurfaceWidth: Int = 0,
+    artifactDamage: ArtifactDamage? = nil,
+    rasterSurfaceWidth: Int = 0,
     phaseTimings: FramePhaseTimings? = nil,
     headTimings: FrameHeadTimings? = nil,
     renderGenerations: FrameRenderGenerations = .init(),
@@ -191,11 +191,11 @@ extension FrameDiagnostics {
           selectionRoutes: semantics.selectionRoutes.count
         ),
         work: work),
-      presentation: .init(
-        damage: presentationDamage.map {
+      raster: .init(
+        damage: artifactDamage.map {
           .init(
             damage: $0,
-            surfaceWidth: presentationSurfaceWidth
+            surfaceWidth: rasterSurfaceWidth
           )
         }
       ),

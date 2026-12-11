@@ -25,7 +25,7 @@ struct TerminalGraphicsProtocolTests {
         Array("\u{1B}[?1;\(status);0S".utf8),
         Array("\u{1B}[?2;\(status);0;0S".utf8),
       ], cellPixelSize: .init(width: 8, height: 16))
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       capabilityProfile: .trueColor, environment: ["TERM": "unknown"])
@@ -39,7 +39,7 @@ struct TerminalGraphicsProtocolTests {
 
   @Test("targeted Kitty uploads are tracked and reclaimed by the next full replay")
   func targetedKittyResidency() throws {
-    let builder = TerminalHostPresentationEmissionBuilder(
+    let builder = TerminalOutputEmissionBuilder(
       capabilityProfile: .trueColor,
       usesTerminalEditOperations: false,
       imageRenderer: TerminalImageRenderer(repository: ImageAssetRepository()),
@@ -80,14 +80,14 @@ struct TerminalGraphicsProtocolTests {
     let controller = GraphicsProtocolMockTerminalController(
       isTTY: true,
       readResponses: [Array("a\u{1B}]10;rgb:f/f/f\u{7}b".utf8), Array("c".utf8), []])
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       capabilityProfile: .trueColor, environment: ["TERM": "unknown"])
     host.inputSuspensionGate = gate
-    let surface = TerminalReaderSurface(terminal: host, enabled: true)
-    try surface.enableRawMode()
-    defer { try? surface.disableRawMode() }
+    let surface = TerminalReaderHost(terminal: host, enabled: true)
+    try surface.enterSession()
+    defer { try? surface.exitSession() }
     try surface.setReading(false)
     #expect(gate.replayed == Array("a\u{1B}]10;rgb:f/f/f\u{7}bc".utf8))
 
@@ -110,16 +110,16 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true, cellPixelSize: .init(width: 10, height: 20))
     let reads = LockedBox<[Bool]>([])
     controller.onRead = { reads.withLock { $0.append(gate.isSuspended) } }
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       capabilityProfile: .trueColor, environment: ["TERM": "xterm-kitty"])
     host.inputSuspensionGate = gate
-    let surface = TerminalReaderSurface(terminal: host, enabled: true)
+    let surface = TerminalReaderHost(terminal: host, enabled: true)
     let source = ReaderCapabilitySpy()
-    let input = TerminalReaderInput(source: source, surface: surface)
-    try surface.enableRawMode()
-    defer { try? surface.disableRawMode() }
+    let input = TerminalReaderInput(source: source, host: surface)
+    try surface.enterSession()
+    defer { try? surface.exitSession() }
     input.updateInputCapabilities(surface.resolvedInputCapabilities)
     #expect(source.capabilities.mouseCoordinateMode == .disabled)
     reads.withLock { $0.removeAll() }
@@ -158,7 +158,7 @@ struct TerminalGraphicsProtocolTests {
         readsSuspended.withLock { $0 += 1 }
       }
     }
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -186,7 +186,7 @@ struct TerminalGraphicsProtocolTests {
       readResponses: [Array("\u{001B}[?1016;2$y".utf8)],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -195,7 +195,7 @@ struct TerminalGraphicsProtocolTests {
       environment: ["TERM": "unknown"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
 
     #expect(
       host.pointerInputCapabilities.precision
@@ -205,7 +205,7 @@ struct TerminalGraphicsProtocolTests {
         )
     )
 
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?1016$p"))
@@ -219,7 +219,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -228,7 +228,7 @@ struct TerminalGraphicsProtocolTests {
       environment: ["TERM": "xterm-kitty"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(
       host.pointerInputCapabilities.precision
         == .subCell(
@@ -236,7 +236,7 @@ struct TerminalGraphicsProtocolTests {
           metrics: CellPixelMetrics(width: 8, height: 16, source: .reported)
         )
     )
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?1016$p"))
@@ -249,7 +249,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -259,10 +259,10 @@ struct TerminalGraphicsProtocolTests {
       mouseInputResolution: .automatic(.liveProbeOnly)
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
     #expect(host.pointerInputCapabilities.supportsHover)
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?1016$p"))
@@ -276,7 +276,7 @@ struct TerminalGraphicsProtocolTests {
       readResponses: [Array("\u{001B}[?1016;0$y".utf8)],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -285,9 +285,9 @@ struct TerminalGraphicsProtocolTests {
       environment: ["TERM": "xterm-kitty"]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
-    try host.disableRawMode()
+    try host.exitSession()
 
     #expect(!controller.writes.joined().contains("\u{001B}[?1016h"))
   }
@@ -298,7 +298,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -308,10 +308,10 @@ struct TerminalGraphicsProtocolTests {
       mouseInputResolution: .preResolved(.cell)
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
     #expect(host.pointerInputCapabilities.supportsHover)
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(!output.contains("\u{001B}[?1016$p"))
@@ -325,7 +325,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: nil
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -335,12 +335,12 @@ struct TerminalGraphicsProtocolTests {
       mouseInputResolution: .preResolved(.sgrPixels(metrics: metrics))
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(
       host.pointerInputCapabilities.precision
         == .subCell(source: .terminalPixels, metrics: metrics)
     )
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(!output.contains("\u{001B}[?1016$p"))
@@ -353,7 +353,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -364,10 +364,10 @@ struct TerminalGraphicsProtocolTests {
     )
 
     try host.setPointerHoverEnabled(true)
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
     #expect(!host.pointerInputCapabilities.supportsHover)
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(!output.contains("\u{001B}[?1016$p"))
@@ -381,7 +381,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -393,9 +393,9 @@ struct TerminalGraphicsProtocolTests {
       ]
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     #expect(host.pointerInputCapabilities.precision == .cell)
-    try host.disableRawMode()
+    try host.exitSession()
 
     #expect(!controller.writes.joined().contains("\u{001B}[?1016h"))
   }
@@ -403,7 +403,7 @@ struct TerminalGraphicsProtocolTests {
   @Test("terminal host enables all-motion mode only when hover is active")
   func terminalHostEnablesAllMotionOnlyForHover() throws {
     let controller = GraphicsProtocolMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -411,12 +411,12 @@ struct TerminalGraphicsProtocolTests {
       capabilityProfile: .trueColor
     )
 
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
     #expect(!controller.writes.joined().contains("1003"))
 
     let hoverController = GraphicsProtocolMockTerminalController(isTTY: true)
-    let hoverHost = TerminalHost(
+    let hoverHost = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -424,8 +424,8 @@ struct TerminalGraphicsProtocolTests {
       capabilityProfile: .trueColor
     )
     try hoverHost.setPointerHoverEnabled(true)
-    try hoverHost.enableRawMode()
-    try hoverHost.disableRawMode()
+    try hoverHost.enterSession()
+    try hoverHost.exitSession()
 
     let output = hoverController.writes.joined()
     #expect(output.contains("\u{001B}[?1006h\u{001B}[?1002h\u{001B}[?1003h"))
@@ -435,7 +435,7 @@ struct TerminalGraphicsProtocolTests {
   @Test("terminal host restores button-event reporting after hover turns off")
   func terminalHostRestoresButtonEventReportingAfterHoverTurnsOff() throws {
     let controller = GraphicsProtocolMockTerminalController(isTTY: true)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -443,10 +443,10 @@ struct TerminalGraphicsProtocolTests {
       capabilityProfile: .trueColor
     )
 
-    try host.enableRawMode()
+    try host.enterSession()
     try host.setPointerHoverEnabled(true)
     try host.setPointerHoverEnabled(false)
-    try host.disableRawMode()
+    try host.exitSession()
 
     let output = controller.writes.joined()
     #expect(output.contains("\u{001B}[?1006h\u{001B}[?1002h\u{001B}[?1003h"))
@@ -459,7 +459,7 @@ struct TerminalGraphicsProtocolTests {
       isTTY: true,
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -472,8 +472,8 @@ struct TerminalGraphicsProtocolTests {
       pointerPrecisionPolicy: .forceTerminalPixels
     )
 
-    try host.enableRawMode()
-    try host.disableRawMode()
+    try host.enterSession()
+    try host.exitSession()
 
     #expect(controller.writes.joined().contains("\u{001B}[?1016h"))
   }
@@ -490,7 +490,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 5),
@@ -521,7 +521,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let kittyWrite = try #require(
       controller.writes.first { write in
@@ -828,7 +828,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 12),
@@ -854,7 +854,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let firstKittyWrite = try #require(
       controller.writes.first { write in
@@ -932,7 +932,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 5),
@@ -980,7 +980,7 @@ struct TerminalGraphicsProtocolTests {
     #expect(attachment.visibleBounds == .init(origin: .zero, size: .init(width: 4, height: 3)))
 
     _ = try host.present(artifacts.rasterSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let kittyWrite = try #require(
       controller.writes.first { write in
@@ -1005,7 +1005,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
@@ -1055,7 +1055,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let output = controller.writes.joined()
 
@@ -1094,7 +1094,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 20, height: 5),
@@ -1124,7 +1124,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes.contains { write in
@@ -1138,7 +1138,7 @@ struct TerminalGraphicsProtocolTests {
   )
   func ansiFallbackCompositorUsesHalfBlocks() throws {
     let controller = GraphicsProtocolMockTerminalController(isTTY: false)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1166,7 +1166,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes == [
@@ -1186,7 +1186,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1228,11 +1228,11 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(initialSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeIncrementalUpdate = controller.writes.count
 
     let metrics = try host.present(updatedSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let incrementalWrites = Array(controller.writes.dropFirst(writesBeforeIncrementalUpdate))
 
     #expect(incrementalWrites.count == 1)
@@ -1262,7 +1262,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1304,11 +1304,11 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(initialSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let writesBeforeFullRepaintUpdate = controller.writes.count
 
     let metrics = try host.present(updatedSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let updateWrites = Array(controller.writes.dropFirst(writesBeforeFullRepaintUpdate))
 
     #expect(metrics.strategy == .incremental)
@@ -1332,7 +1332,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1367,14 +1367,14 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(initialSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let transmittedID = try #require(
       kittyTransmitImageID(in: Array(controller.writes).joined())
     )
     let writesBeforeUpdate = controller.writes.count
 
     let metrics = try host.present(updatedSurface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let updateWrites = Array(controller.writes.dropFirst(writesBeforeUpdate))
 
     #expect(metrics.strategy == .incremental)
@@ -1400,7 +1400,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 1, height: 1)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 1),
@@ -1431,7 +1431,7 @@ struct TerminalGraphicsProtocolTests {
     }
 
     _ = try host.present(blendedSurface(signature: 1, background: .blue))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let firstVariantID = try #require(
       kittyTransmitImageID(in: Array(controller.writes).joined())
     )
@@ -1441,7 +1441,7 @@ struct TerminalGraphicsProtocolTests {
     // minted under a fresh kitty image id, so the previous variant's stored
     // pixels must be freed or the terminal accumulates one image per frame.
     _ = try host.present(blendedSurface(signature: 2, background: .green))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let updateWrite = Array(controller.writes.dropFirst(writesBeforeUpdate)).joined()
     let secondVariantID = try #require(kittyTransmitImageID(in: updateWrite))
 
@@ -1458,7 +1458,7 @@ struct TerminalGraphicsProtocolTests {
   // resident data stays freeable exactly as before.
   @Test("kitty bookkeeping rolls back when the in-flight frame is dropped")
   func kittyBookkeepingRollsBackOnDroppedInFlightFrame() {
-    var session = TerminalPresentationSession()
+    var session = TerminalOutputSession()
     let writtenSurface = RasterSurface(
       size: .init(width: 2, height: 1),
       lines: ["ab"]
@@ -1483,12 +1483,12 @@ struct TerminalGraphicsProtocolTests {
     #expect(session.inFlightFrame == nil)
     // The pipeline's damage hint references the dropped frame — stale for the
     // rolled-back baseline.
-    #expect(session.presentationDamage(requested: .init(dirtyRows: [1])) == nil)
+    #expect(session.hostDamage(requested: .init(dirtyRows: [1])) == nil)
   }
 
   @Test("kitty bookkeeping is kept when the in-flight frame committed")
   func kittyBookkeepingIsKeptWhenInFlightFrameCommitted() {
-    var session = TerminalPresentationSession()
+    var session = TerminalOutputSession()
     let submittedSurface = RasterSurface(
       size: .init(width: 2, height: 1),
       lines: ["cd"]
@@ -1508,15 +1508,15 @@ struct TerminalGraphicsProtocolTests {
     #expect(session.residentKittyImageData == [10, 30])
     #expect(session.lastWrittenSurface == submittedSurface)
     #expect(session.inFlightFrame == nil)
-    let damage = PresentationDamage(dirtyRows: [1])
-    #expect(session.presentationDamage(requested: damage) == damage)
+    let damage = HostDamage(dirtyRows: [1])
+    #expect(session.hostDamage(requested: damage) == damage)
   }
 
   @Test("resident kitty image data survives retained-state invalidation so recovery can free it")
   func residentKittyImageDataSurvivesRetainedStateInvalidation() {
     // Stored kitty data outlives a screen clear; placements do not. The
     // recovery repaint must still be able to free superseded image data.
-    var invalidated = TerminalPresentationSession()
+    var invalidated = TerminalOutputSession()
     invalidated.transmittedKittyImages = [10]
     invalidated.residentKittyImageData = [10]
     invalidated.invalidateRetainedState()
@@ -1524,7 +1524,7 @@ struct TerminalGraphicsProtocolTests {
     #expect(invalidated.residentKittyImageData == [10])
 
     // A full session reset drops the record (fresh writer / unknown store).
-    var session = TerminalPresentationSession()
+    var session = TerminalOutputSession()
     session.transmittedKittyImages = [10, 20]
     session.residentKittyImageData = [10, 20]
     session.reset()
@@ -1552,7 +1552,7 @@ struct TerminalGraphicsProtocolTests {
         blendedRasterImageAttachment(pngBytes: pngBytes, background: .blue, signature: 1)
       ]
     )
-    let builder = TerminalHostPresentationEmissionBuilder(
+    let builder = TerminalOutputEmissionBuilder(
       capabilityProfile: .trueColor,
       usesTerminalEditOperations: false,
       imageRenderer: renderer,
@@ -1566,7 +1566,7 @@ struct TerminalGraphicsProtocolTests {
     var resident: Set<UInt32> = [999_999]
     let emission = builder.build(
       for: surface,
-      plan: TerminalPresentationPlan.fullRepaint(surfaceSize: surface.size),
+      plan: TerminalOutputPlan.fullRepaint(surfaceSize: surface.size),
       graphicsCapabilities: graphicsCapabilities,
       transmittedKittyImages: &transmitted,
       residentKittyImageData: &resident
@@ -1599,7 +1599,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1626,7 +1626,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let kittyWrite = try #require(
       controller.writes.first { write in
@@ -1656,7 +1656,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 4),
@@ -1683,7 +1683,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let kittyWrite = try #require(
       controller.writes.first { write in
@@ -1708,7 +1708,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 10, height: 3),
@@ -1764,7 +1764,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     // A graphics-protocol image command should be emitted.
     #expect(
@@ -1800,7 +1800,7 @@ struct TerminalGraphicsProtocolTests {
     // logical bounds, which let a clipped image overflow into
     // adjacent siblings (e.g. the toolbar reserved by safeAreaInset).
     let controller = GraphicsProtocolMockTerminalController(isTTY: false)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 4),
@@ -1830,7 +1830,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     // Cell row 2 (the "....") must remain intact — the fallback overlay
     // must not have replaced its dots with half-block image cells.
@@ -1843,7 +1843,7 @@ struct TerminalGraphicsProtocolTests {
   )
   func fallbackDitheredOverlayClipsHorizontallyToVisibleBounds() throws {
     let controller = GraphicsProtocolMockTerminalController(isTTY: false)
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 2),
@@ -1872,7 +1872,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     // The 'XX' siblings in columns 2..<4 must remain — the fallback
     // overlay must not have replaced them with half-block image cells.
@@ -1902,7 +1902,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 2),
@@ -1928,7 +1928,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     // Kitty payload must be transmitted, NOT the dithered half-block
     // fallback. If this fails, the probe is once again giving up on
@@ -1957,7 +1957,7 @@ struct TerminalGraphicsProtocolTests {
       ],
       cellPixelSize: .init(width: 8, height: 16)
     )
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 4, height: 2),
@@ -1983,7 +1983,7 @@ struct TerminalGraphicsProtocolTests {
     )
 
     _ = try host.present(surface)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     #expect(
       controller.writes.contains { write in

@@ -10,7 +10,7 @@ import SwiftTUICore
 // back it. Graphics-protocol probing (Kitty/Sixel) lives separately in
 // `TerminalHostCapabilities.swift`.
 #if !canImport(WASILibc)
-  extension TerminalHost {
+  extension POSIXTerminalHost {
     func resolvedMouseCoordinateMode() -> MouseCoordinateMode {
       guard capabilityProfile.supportsMouseReporting else {
         return .disabled

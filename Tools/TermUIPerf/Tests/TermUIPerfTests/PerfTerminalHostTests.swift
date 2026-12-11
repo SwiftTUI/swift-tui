@@ -72,8 +72,8 @@ struct PerfTerminalHostTests {
     #expect(frame.text.contains("ready"))
   }
 
-  @Test("raster presentation records full repaint metrics")
-  func rasterPresentationRecordsFullRepaintMetrics() throws {
+  @Test("a raster present records full repaint metrics")
+  func rasterPresentRecordsFullRepaintMetrics() throws {
     let host = PerfTerminalHost(size: PerfTerminalSize(columns: 6, rows: 2))
     let surface = RasterSurface(
       size: CellSize(width: 6, height: 2),
@@ -88,22 +88,22 @@ struct PerfTerminalHostTests {
     #expect(host.presentedFrames.last?.metrics == metrics)
   }
 
-  @Test("semantic host presentation records incremental damage metrics")
-  func semanticHostPresentationRecordsIncrementalDamageMetrics() throws {
+  @Test("a semantic frame present records incremental damage metrics")
+  func semanticFramePresentRecordsIncrementalDamageMetrics() throws {
     let host = PerfTerminalHost(size: PerfTerminalSize(columns: 6, rows: 2))
     let surface = RasterSurface(
       size: CellSize(width: 6, height: 2),
       lines: ["ABCDEF", "stable"]
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [
-        PresentationDamage.TextRow(row: 0, columnRanges: [2..<4]),
-        PresentationDamage.TextRow(row: 1),
+        HostDamage.TextRow(row: 0, columnRanges: [2..<4]),
+        HostDamage.TextRow(row: 1),
       ]
     )
 
     let metrics = try host.present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: 1,
         raster: surface,
         semantics: SemanticSnapshot(),
@@ -111,7 +111,7 @@ struct PerfTerminalHostTests {
         rasterDamage: damage
       ))
 
-    #expect(host.semanticHostFrameCapabilities == [.rasterDamage])
+    #expect(host.hostFrameOptions == [.rasterDamage])
     #expect(metrics.strategy == .incremental)
     #expect(metrics.linesTouched == 2)
     #expect(metrics.cellsChanged == 8)
@@ -149,7 +149,7 @@ struct PerfTerminalHostTests {
         size: CellSize(width: 8, height: 3),
         lines: ["alpXa", "bravo", "charlie"]
       ),
-      damage: PresentationDamage(dirtyRows: [0])
+      damage: HostDamage(dirtyRows: [0])
     )
     #expect(secondMetrics.strategy == .incremental)
     #expect(secondMetrics.linesTouched == 1)
@@ -165,7 +165,7 @@ struct PerfTerminalHostTests {
         size: CellSize(width: 8, height: 3),
         lines: ["alpYa", "brZvo", "charlie"]
       ),
-      damage: PresentationDamage(dirtyRows: [0, 1])
+      damage: HostDamage(dirtyRows: [0, 1])
     )
     #expect(thirdMetrics.strategy == .incremental)
     #expect(thirdMetrics.linesTouched == 2)
@@ -178,7 +178,7 @@ struct PerfTerminalHostTests {
         size: CellSize(width: 8, height: 3),
         lines: ["alpYa", "brZvo", "charlie"]
       ),
-      damage: PresentationDamage(dirtyRows: [])
+      damage: HostDamage(dirtyRows: [])
     )
     #expect(idleMetrics.bytesWritten == 0)
     #expect(!idleMetrics.usedSynchronizedOutput)

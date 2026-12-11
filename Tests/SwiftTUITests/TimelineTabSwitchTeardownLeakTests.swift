@@ -138,7 +138,7 @@ private final class TimelineTabLeakHarness {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: TimelineTabLeakEmptyKeyReader(),
       signalReader: TimelineTabLeakEmptySignalReader(),
       scheduler: scheduler,
@@ -230,7 +230,7 @@ private final class TimelineTabLeakHarness {
   }
 }
 
-private final class TimelineTabLeakRecordingHost: PresentationSurface {
+private final class TimelineTabLeakRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -240,19 +240,19 @@ private final class TimelineTabLeakRecordingHost: PresentationSurface {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
   }
 

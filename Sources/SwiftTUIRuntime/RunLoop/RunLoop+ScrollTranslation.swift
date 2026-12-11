@@ -121,7 +121,7 @@ extension RunLoop {
   /// verification (cell or row-identity) can actually prove against the
   /// written baseline. `frames.tsv` keeps recording both currencies
   /// unchanged (`translation_candidate`, `translation_committed`).
-  func presentationScrollTranslationCandidate(
+  func presentScrollTranslationCandidate(
     committed: CommittedScrollTranslation?,
     presentTime: ScrollTranslationCandidate?,
     frameOrdinal: Int
@@ -142,7 +142,7 @@ extension RunLoop {
   /// ledger to retain once the frame is presented.
   ///
   /// Offsets come from the live scroll-position registry over the frame's
-  /// semantic scroll routes — the same currency the `SemanticHostFrame`
+  /// semantic scroll routes — the same currency the `SemanticFrame`
   /// enrichment publishes to non-terminal hosts — read on the main actor at
   /// present time. Cost is proportional to the frame's route count (almost
   /// always 0 or 1), so a route-free frame pays one `isEmpty` check.
@@ -150,8 +150,8 @@ extension RunLoop {
   /// Production only: nothing acts on the candidate in this slice. It is
   /// recorded in `frames.tsv` (`translation_candidate`) and carried through
   /// the present call chain for the scroll-region planner and translation
-  /// blit to consume, gated there by the presentation trust latch
-  /// (`TerminalPresentationSession.presentationTranslationCandidate`).
+  /// blit to consume, gated there by the output trust latch
+  /// (`TerminalOutputSession.outputTranslationCandidate`).
   func scrollTranslation(
     for artifacts: FrameArtifacts,
     frameOrdinal: Int

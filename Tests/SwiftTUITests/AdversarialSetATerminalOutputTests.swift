@@ -255,7 +255,7 @@ import Testing
       #expect(plan.rowBatches.isEmpty)
       let output = emission(after, plan: plan, profile: profile).output
       #expect(
-        TerminalHostEscapeSequences.frameOutput(
+        TerminalEscapeSequences.frameOutput(
           output, plan: plan, capabilityProfile: profile
         ).output
           == "\u{1B}[?2026h\u{1B}[1;3r\u{1B}[1S\u{1B}[r\u{1B}[1;1H\u{1B}[?2026l")
@@ -298,7 +298,7 @@ import Testing
     @Test func setA471ExitCleanupRetiresPixelMouseAndKeyboardBeforeLeavingItsScreen() {
       // Hypothesis: teardown switches screens before popping the per-screen
       // keyboard stack, or leaves pixel mouse interpretation enabled afterward.
-      let output = TerminalHostEscapeSequences.processExitReset(
+      let output = TerminalEscapeSequences.processExitReset(
         mouseCoordinateMode: .pixels(
           metrics: .init(width: 8, height: 16, source: .reported), source: .terminalPixels),
         hoverEnabled: true, kittyKeyboardPushed: true)
@@ -313,9 +313,9 @@ import Testing
       let controller = TerminalOutputController()
       let host = host(controller)
       try host.presentAccessibilityCursorFocus(at: .init(x: 3, y: 2))
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       try host.presentAccessibilityCursorFocus(at: nil)
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       #expect(controller.writes == ["\u{1B}[3;4H\u{1B}[?25h", "\u{1B}[?25l"])
     }
 
@@ -340,14 +340,14 @@ import Testing
       let host = host(controller, profile: profile)
       let raster = RasterSurface(size: .init(width: 3, height: 1), lines: ["é界"])
       let initial = try host.present(raster)
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       let output = try #require(controller.writes.last)
       #expect(initial.bytesWritten == output.utf8.count)
       #expect(initial.bytesWritten > output.count)
       #expect(initial.usedSynchronizedOutput)
       let count = controller.writes.count
       let idle = try host.present(raster)
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       #expect(idle.bytesWritten == 0 && idle.cellsChanged == 0)
       #expect(!idle.usedSynchronizedOutput)
       #expect(controller.writes.count == count)
@@ -360,10 +360,10 @@ import Testing
       let host = host(controller)
       let raster = RasterSurface(size: .init(width: 3, height: 1), lines: ["ABC"])
       _ = try host.present(raster)
-      try host.drainPendingPresentation()
-      try host.write("\u{1B}[1;1HXXX")
+      try host.drainPendingOutput()
+      try host.writeInvalidatingBaseline("\u{1B}[1;1HXXX")
       let repaired = try host.present(raster, damage: .init(dirtyRows: []))
-      try host.drainPendingPresentation()
+      try host.drainPendingOutput()
       #expect(repaired.usedFullRepaint)
       #expect(controller.writes.last == "\u{1B}[2J\u{1B}[1;1HABC")
     }
@@ -383,18 +383,18 @@ import Testing
     }
 
     private func planner(_ profile: TerminalCapabilityProfile = .trueColor)
-      -> TerminalPresentationPlanner
+      -> TerminalOutputPlanner
     {
-      TerminalPresentationPlanner(capabilityProfile: profile)
+      TerminalOutputPlanner(capabilityProfile: profile)
     }
 
     private func emission(
-      _ raster: RasterSurface, plan: TerminalPresentationPlan,
+      _ raster: RasterSurface, plan: TerminalOutputPlan,
       profile: TerminalCapabilityProfile = .trueColor
-    ) -> TerminalPresentationEmission {
+    ) -> TerminalOutputEmission {
       var transmitted: Set<UInt32> = []
       var resident: Set<UInt32> = []
-      return TerminalHostPresentationEmissionBuilder(
+      return TerminalOutputEmissionBuilder(
         capabilityProfile: profile, usesTerminalEditOperations: true,
         imageRenderer: TerminalImageRenderer(repository: sharedImageAssetRepository),
         fallbackBackground: .black, terminalBackgroundColor: nil
@@ -405,8 +405,8 @@ import Testing
 
     private func host(
       _ controller: TerminalOutputController, profile: TerminalCapabilityProfile = .previewUnicode
-    ) -> TerminalHost {
-      TerminalHost(
+    ) -> POSIXTerminalHost {
+      POSIXTerminalHost(
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 20, height: 8), controller: controller,
         capabilityProfile: profile, environment: [:], usesTerminalEditOperations: true)

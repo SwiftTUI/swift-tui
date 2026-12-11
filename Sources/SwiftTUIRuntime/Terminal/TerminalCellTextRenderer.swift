@@ -11,7 +11,7 @@ struct TerminalCellTextRenderer {
     /// resets, or a post-reset cell with the same raw style would skip its
     /// re-emission.
     fileprivate var activeRawStyle: ResolvedTextStyle?
-    /// A single-entry cache of the presentation-boundary sanitizer. It is
+    /// A single-entry cache of the output-boundary sanitizer. It is
     /// independent of the active OSC 8 state: closing a run must still reopen
     /// the link even when its sanitized destination can be reused.
     fileprivate var lastRawHyperlink: String?

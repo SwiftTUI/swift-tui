@@ -1,5 +1,5 @@
 @_spi(Testing) import SwiftTUITestSupport
-// Adversarial set B, pass 3: terminal presentation planning and emission
+// Adversarial set B, pass 3: terminal output planning and emission
 // (281–290).
 //
 // The terminal host keeps a written baseline and plans each frame as a full
@@ -22,8 +22,8 @@ struct AdversarialSetBTerminalOutputTests {
   private func makeHost(
     _ controller: SetBRecordingController, profile: TerminalCapabilityProfile = .previewUnicode,
     fallback: CellSize = .init(width: 80, height: 24)
-  ) -> TerminalHost {
-    TerminalHost(
+  ) -> POSIXTerminalHost {
+    POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: fallback,
       controller: controller, capabilityProfile: profile, environment: [:])
   }
@@ -37,22 +37,22 @@ struct AdversarialSetBTerminalOutputTests {
     let controller = SetBRecordingController()
     let host = makeHost(controller)
     _ = try host.present(surface(["alpha", "same"], width: 8, height: 2))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let before = controller.writes.count
-    let metrics = try (host as any DamageAwarePresentationSurface).present(
+    let metrics = try (host as any DamageAwareHost).present(
       surface(["ALPHA", "SAME"], width: 8, height: 2),
-      damage: PresentationDamage(requiresFullTextRepaint: true))
-    try host.drainPendingPresentation()
+      damage: HostDamage(requiresFullTextRepaint: true))
+    try host.drainPendingOutput()
     let written = controller.writes.dropFirst(before).joined()
     do {
       #expect(written.contains("ALPHA"), "\(written.debugDescription)")
       #expect(metrics.bytesWritten > 0, "\(metrics)")
     }
     let afterHint = controller.writes.count
-    _ = try (host as any DamageAwarePresentationSurface).present(
+    _ = try (host as any DamageAwareHost).present(
       surface(["omega", "SAME"], width: 8, height: 2),
-      damage: PresentationDamage(dirtyRows: [0, 1]))
-    try host.drainPendingPresentation()
+      damage: HostDamage(dirtyRows: [0, 1]))
+    try host.drainPendingOutput()
     let repainted = controller.writes.dropFirst(afterHint).joined()
     #expect(
       repainted.contains("omega"),
@@ -65,10 +65,10 @@ struct AdversarialSetBTerminalOutputTests {
     let controller = SetBRecordingController()
     let host = makeHost(controller, profile: .trueColor)
     _ = try host.present(surface(["alpha"], width: 8, height: 1))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     try host.writeClipboard("x")
     let metrics = try host.present(surface(["alpXa"], width: 8, height: 1))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     do {
       #expect(metrics.strategy == .incremental, "\(metrics.strategy)")
       #expect(
@@ -82,13 +82,13 @@ struct AdversarialSetBTerminalOutputTests {
   @Test func setB283HoverModeToggleKeepsTheWrittenBaseline() throws {
     let controller = SetBRecordingController(isTTY: true)
     let host = makeHost(controller, profile: .trueColor)
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     _ = try host.present(surface(["alpha", "beta"], width: 8, height: 2))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     try host.setPointerHoverEnabled(true)
     let metrics = try host.present(surface(["alpha", "bEta"], width: 8, height: 2))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     do {
       #expect(metrics.strategy == .incremental, "\(metrics.strategy)")
     }
@@ -100,13 +100,13 @@ struct AdversarialSetBTerminalOutputTests {
   @Test func setB284HoverReportingSurvivesARawModeRoundTrip() throws {
     let controller = SetBRecordingController(isTTY: true)
     let host = makeHost(controller, profile: .trueColor)
-    try host.enableRawMode()
+    try host.enterSession()
     try host.setPointerHoverEnabled(true)
     try #require(controller.writes.joined().contains("\u{1B}[?1003h"))
-    try host.disableRawMode()
+    try host.exitSession()
     let before = controller.writes.count
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     let reenabled = controller.writes.dropFirst(before).joined()
     #expect(reenabled.contains("\u{1B}[?1006h"), "\(reenabled.debugDescription)")
     do {
@@ -129,7 +129,7 @@ struct AdversarialSetBTerminalOutputTests {
     }
     // A zero-size first frame still emits only the clear and home sequence.
     let metrics = try host.present(RasterSurface(size: .zero, cells: []))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     #expect(metrics.strategy == .fullRepaint)
     #expect(zero.writes.joined().hasPrefix("\u{1B}[2J"), "\(zero.writes.joined().debugDescription)")
   }
@@ -142,7 +142,7 @@ struct AdversarialSetBTerminalOutputTests {
     let row1Changed = "efGh".map { RasterCell(character: $0) }
     let previous = RasterSurface(size: .init(width: 4, height: 1), cells: [row0, row1])
     let current = RasterSurface(size: .init(width: 4, height: 1), cells: [row0, row1Changed])
-    let planner = TerminalPresentationPlanner(capabilityProfile: .previewUnicode)
+    let planner = TerminalOutputPlanner(capabilityProfile: .previewUnicode)
     let plan = planner.plan(previousSurface: previous, currentSurface: current)
     do {
       #expect(plan.rowBatches.allSatisfy { $0.row < 1 }, "\(plan.rowBatches.map(\.row))")
@@ -164,12 +164,12 @@ struct AdversarialSetBTerminalOutputTests {
     }
     let previous = wide("界", tail: "b")
     let current = wide("語", tail: "b")
-    let planner = TerminalPresentationPlanner(capabilityProfile: .previewUnicode)
-    func plan(hint: Range<Int>) -> TerminalPresentationPlan.RowBatch? {
+    let planner = TerminalOutputPlanner(capabilityProfile: .previewUnicode)
+    func plan(hint: Range<Int>) -> TerminalOutputPlan.RowBatch? {
       planner.plan(
         previousSurface: RasterSurface(size: .init(width: 4, height: 1), cells: [previous]),
         currentSurface: RasterSurface(size: .init(width: 4, height: 1), cells: [current]),
-        damage: PresentationDamage(textRows: [.init(row: 0, columnRanges: [hint])])
+        damage: HostDamage(textRows: [.init(row: 0, columnRanges: [hint])])
       ).rowBatches.first
     }
     let wholeGlyph = try #require(plan(hint: 1..<3), "a hint over the whole glyph repaints it")
@@ -209,10 +209,10 @@ struct AdversarialSetBTerminalOutputTests {
     let controller = SetBRecordingController(isTTY: true)
     let host = makeHost(controller, profile: .trueColor)
     _ = try host.present(surface(["alphabet"], width: 8, height: 1))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let before = controller.writes.count
     let metrics = try host.present(styled)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let written = controller.writes.dropFirst(before).joined()
     #expect(metrics.strategy == .incremental)
     #expect(written.contains("48;2;32;32;32"), "\(written.debugDescription)")
@@ -221,9 +221,9 @@ struct AdversarialSetBTerminalOutputTests {
     // Unstyled trailing spaces are lowered to erase-to-end-of-line on a TTY.
     let plainHost = makeHost(SetBRecordingController(isTTY: true), profile: .trueColor)
     _ = try plainHost.present(surface(["alphabet"], width: 8, height: 1))
-    try plainHost.drainPendingPresentation()
+    try plainHost.drainPendingOutput()
     _ = try plainHost.present(surface(["alph"], width: 8, height: 1))
-    try plainHost.drainPendingPresentation()
+    try plainHost.drainPendingOutput()
   }
 
   // Identical surfaces write nothing, a fresh host full-repaints, and
@@ -237,28 +237,28 @@ struct AdversarialSetBTerminalOutputTests {
     let controller = SetBRecordingController(isTTY: true)
     let host = makeHost(controller, profile: profile)
     let first = try host.present(surface(["alpha", "beta"], width: 8, height: 2))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     #expect(first.strategy == .fullRepaint)
     #expect(first.cellsChanged == 16, "\(first)")
     let writes = controller.writes.count
     let same = try host.present(surface(["alpha", "beta"], width: 8, height: 2))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     #expect(same.strategy == .incremental)
     #expect(same.bytesWritten == 0, "\(same)")
     #expect(!same.usedSynchronizedOutput)
     #expect(controller.writes.count == writes)
     let oneBatch = try host.present(surface(["alpha", "bEta"], width: 8, height: 2))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     #expect(!oneBatch.usedSynchronizedOutput, "\(oneBatch)")
     let twoBatches = try host.present(surface(["Alpha", "beta"], width: 8, height: 2))
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     #expect(twoBatches.usedSynchronizedOutput, "\(twoBatches)")
     #expect(
       controller.writes.last?.hasPrefix("\u{1B}[?2026h") == true,
       "\(controller.writes.last.debugDescription)")
-    #expect(TerminalHostEscapeSequences.cursor(to: CellPoint(x: -3, y: -9)) == "\u{1B}[1;1H")
-    #expect(TerminalHostEscapeSequences.cursor(to: CellPoint(x: 2, y: 0)) == "\u{1B}[1;3H")
-    #expect(!TerminalHostEscapeSequences.cursor(to: CellPoint(x: Int.max, y: Int.max)).isEmpty)
+    #expect(TerminalEscapeSequences.cursor(to: CellPoint(x: -3, y: -9)) == "\u{1B}[1;1H")
+    #expect(TerminalEscapeSequences.cursor(to: CellPoint(x: 2, y: 0)) == "\u{1B}[1;3H")
+    #expect(!TerminalEscapeSequences.cursor(to: CellPoint(x: Int.max, y: Int.max)).isEmpty)
   }
 
   // Scroll-region candidates at their limits decline cleanly: a one-row band,
@@ -266,7 +266,7 @@ struct AdversarialSetBTerminalOutputTests {
   @Test func setB290DegenerateScrollRegionCandidatesDecline() {
     var profile = TerminalCapabilityProfile.previewUnicode
     profile.supportsScrollRegions = true
-    let planner = TerminalPresentationPlanner(capabilityProfile: profile)
+    let planner = TerminalOutputPlanner(capabilityProfile: profile)
     let lines = (0..<6).map { "row \($0)" }
     let previous = surface(lines, width: 10, height: 6)
     let scrolled = surface(Array(lines[1...]) + ["row 6"], width: 10, height: 6)

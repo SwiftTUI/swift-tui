@@ -34,7 +34,7 @@ struct HostWireSchemaContractTests {
       (
         "HostFrameProjection",
         HostFrameProjection(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 1,
             raster: RasterSurface(size: CellSize(width: 1, height: 1), lines: [" "]),
             semantics: SemanticSnapshot(),
@@ -78,8 +78,8 @@ struct HostWireSchemaContractTests {
         )
       ),
       ("FocusIndicator", FocusIndicator.none),
-      ("PresentationDamage", PresentationDamage()),
-      ("PresentationDamage.TextRow", PresentationDamage.TextRow(row: 0)),
+      ("HostDamage", HostDamage()),
+      ("HostDamage.TextRow", HostDamage.TextRow(row: 0)),
     ]
   }
 

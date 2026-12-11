@@ -329,7 +329,7 @@ extension RunLoop {
 
     var handledNonExitEvent = false
     for event in renderEventDrain.events {
-      let owedPresentation = handledNonExitEvent || hasUnpresentedInput
+      let owedPresent = handledNonExitEvent || hasUnpresentedInput
       let hadReadyFrameBeforeEvent = scheduler.hasPendingFrame(at: .now())
       if let exitReason = handle(event) {
         let effectiveExit: RunLoopExitReason
@@ -341,7 +341,7 @@ extension RunLoop {
           effectiveExit = reason
         }
         if shouldFlushOnExit(
-          effectiveExit, owedPresentation: owedPresentation,
+          effectiveExit, owedPresent: owedPresent,
           hadReadyFrame: hadReadyFrameBeforeEvent)
         {
           try renderPendingFramesSync(

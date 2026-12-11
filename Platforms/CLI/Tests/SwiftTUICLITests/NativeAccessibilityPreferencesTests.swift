@@ -12,7 +12,7 @@
       let scheduler = FrameScheduler()
       let terminal = host()
       let resources = SceneSessionResources(
-        presentationSurface: terminal, terminalInputReader: PreferenceEmptyInput(),
+        host: terminal, terminalInputReader: PreferenceEmptyInput(),
         scheduler: scheduler)
       let selection = collectWindowSceneSelections(
         from: WindowGroup("Preferences", id: "preferences") { Text("Idle") })[0]
@@ -34,8 +34,8 @@
       withExtendedLifetime(scene) {}
     }
 
-    private func host(environment: [String: String] = [:], tty: Bool = true) -> TerminalHost {
-      TerminalHost(
+    private func host(environment: [String: String] = [:], tty: Bool = true) -> POSIXTerminalHost {
+      POSIXTerminalHost(
         inputFileDescriptor: 0, outputFileDescriptor: 1,
         fallbackSize: .init(width: 80, height: 24),
         controller: PreferenceTestController(tty: tty), usesNativeAccessibilityPreferences: true,
@@ -49,7 +49,7 @@
         })
       {
         let resources = SceneSessionResources(
-          presentationSurface: terminal, terminalInputReader: PreferenceEmptyInput())
+          host: terminal, terminalInputReader: PreferenceEmptyInput())
         #expect(NativeAccessibilityPreferenceObserver(resources: resources) == nil)
         #expect(terminal.hostLayoutConfiguration().accessibilityPreferences == .init())
       }

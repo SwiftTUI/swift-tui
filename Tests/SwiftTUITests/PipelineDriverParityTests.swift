@@ -64,7 +64,7 @@ struct PipelineDriverParityTests {
       let syncTerminal = ParityTestTerminalHost()
       let syncRunLoop = RunLoop<Int, AnyView>(
         rootIdentity: syncRoot,
-        presentationSurface: syncTerminal,
+        host: syncTerminal,
         terminalInputReader: InjectedTerminalInputReader(),
         scheduler: FrameScheduler(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [syncRoot]),
@@ -82,7 +82,7 @@ struct PipelineDriverParityTests {
       let asyncTerminal = ParityTestTerminalHost()
       let asyncRunLoop = RunLoop<Int, AnyView>(
         rootIdentity: asyncRoot,
-        presentationSurface: asyncTerminal,
+        host: asyncTerminal,
         terminalInputReader: InjectedTerminalInputReader(),
         scheduler: FrameScheduler(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [asyncRoot]),
@@ -105,9 +105,9 @@ struct PipelineDriverParityTests {
   }
 }
 
-/// Minimal raster-only presentation surface for driving the frame-driver
+/// Minimal raster-only host for driving the frame-driver
 /// entry points in parity tests.
-private final class ParityTestTerminalHost: PresentationSurface, DamageAwarePresentationSurface {
+private final class ParityTestTerminalHost: TerminalHost, DamageAwareHost {
   let surfaceSize = CellSize(width: 40, height: 20)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -115,16 +115,16 @@ private final class ParityTestTerminalHost: PresentationSurface, DamageAwarePres
   var theme: Theme? { nil }
   private(set) var presentedSurfaces: [RasterSurface] = []
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentedSurfaces.append(surface)
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: surface.lines.count,
       cellsChanged: 0
@@ -134,8 +134,8 @@ private final class ParityTestTerminalHost: PresentationSurface, DamageAwarePres
   @discardableResult
   func present(
     _ surface: RasterSurface,
-    damage _: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics {
+    damage _: HostDamage?
+  ) throws -> HostOutputMetrics {
     try present(surface)
   }
 }

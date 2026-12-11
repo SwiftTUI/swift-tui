@@ -39,7 +39,7 @@ struct AsyncFrameTailRenderingTests {
     let loop = RunLoop(
       rootIdentity: identity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: state,
@@ -135,7 +135,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -204,7 +204,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -322,7 +322,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -428,7 +428,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -508,7 +508,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -620,7 +620,7 @@ struct AsyncFrameTailRenderingTests {
     )
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(
@@ -679,7 +679,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: DefaultRenderer(),
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -1256,7 +1256,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: DefaultRenderer(),
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -1381,7 +1381,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -1532,7 +1532,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -1638,7 +1638,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -1742,7 +1742,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -1808,7 +1808,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -1913,7 +1913,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: scheduler,
       stateContainer: stateContainer,
@@ -2038,7 +2038,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -2151,7 +2151,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -2259,7 +2259,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,
@@ -2471,7 +2471,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: DefaultRenderer(),
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -2532,7 +2532,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: DefaultRenderer(),
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -2585,7 +2585,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -2652,7 +2652,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -2733,7 +2733,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -2826,7 +2826,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -2894,7 +2894,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -2982,7 +2982,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -3063,7 +3063,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -3152,7 +3152,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -3223,7 +3223,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -3310,7 +3310,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -3409,7 +3409,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -3710,7 +3710,7 @@ struct AsyncFrameTailRenderingTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(
@@ -5063,7 +5063,7 @@ private func withAsyncFrameHeadAbortAnimationSinks<Value>(
   }
 }
 
-private final class AsyncFrameTailTerminalHost: PresentationSurface {
+private final class AsyncFrameTailTerminalHost: TerminalHost {
   var surfaceSize: CellSize {
     size
   }
@@ -5079,17 +5079,17 @@ private final class AsyncFrameTailTerminalHost: PresentationSurface {
     self.size = size
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
   }
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     )
@@ -5102,7 +5102,7 @@ private final class AsyncFrameTailTerminalHost: PresentationSurface {
   }
 }
 
-private final class AsyncFrameTailInvalidatingTerminalHost: PresentationSurface {
+private final class AsyncFrameTailInvalidatingTerminalHost: TerminalHost {
   var surfaceSize: CellSize {
     size
   }
@@ -5127,17 +5127,17 @@ private final class AsyncFrameTailInvalidatingTerminalHost: PresentationSurface 
     self.invalidationIdentity = invalidationIdentity
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
   }
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     )
@@ -5197,7 +5197,7 @@ struct DeepHostedRowFrameTailCanaryTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: stateContainer,

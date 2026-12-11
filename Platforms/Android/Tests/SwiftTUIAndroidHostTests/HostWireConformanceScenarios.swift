@@ -942,8 +942,8 @@
 
     private static func encode(
       surface: RasterSurface,
-      sequence: UInt64,
-      damage: PresentationDamage?,
+      sequence: SemanticFrameSequence,
+      damage: HostDamage?,
       state: inout HostWireEncodingState,
       terminalStyle: TerminalRenderStyle? = nil
     ) -> String {
@@ -1054,22 +1054,22 @@
 
     private static func fullRowDamage(
       width: Int
-    ) -> PresentationDamage {
-      PresentationDamage(
+    ) -> HostDamage {
+      HostDamage(
         textRows: [.init(row: 0, columnRanges: [0..<width])]
       )
     }
 
     private static func columnDamage(
       _ columnRanges: [Range<Int>]
-    ) -> PresentationDamage {
-      PresentationDamage(textRows: [.init(row: 0, columnRanges: columnRanges)])
+    ) -> HostDamage {
+      HostDamage(textRows: [.init(row: 0, columnRanges: columnRanges)])
     }
 
     private static func rowDamage(
       _ row: Int
-    ) -> PresentationDamage {
-      PresentationDamage(textRows: [.init(row: row, columnRanges: [0..<1])])
+    ) -> HostDamage {
+      HostDamage(textRows: [.init(row: row, columnRanges: [0..<1])])
     }
 
     /// A four-column raster whose rows each hold one lead cell. Absent cells

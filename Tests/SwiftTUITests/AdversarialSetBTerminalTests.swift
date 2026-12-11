@@ -253,10 +253,10 @@ struct AdversarialSetBTerminalTests {
     let reply = Array("\u{1B}]10;rgb:0/0/0\u{7}\u{1B}[?62;4c".utf8)
     let controller = SetBMockTerminalController(isTTY: true, readResponses: [reply])
     let host = makeSetBHost(controller: controller, gate: gate, environment: ["TERM": "xterm"])
-    let surface = TerminalReaderSurface(terminal: host, enabled: false)
+    let surface = TerminalReaderHost(terminal: host, enabled: false)
 
-    try surface.enableRawMode()
-    defer { try? surface.disableRawMode() }
+    try surface.enterSession()
+    defer { try? surface.exitSession() }
 
     #expect(host.appearance.source == .activeQuery)
     #expect(host.appearance.foregroundColor == Color(red: 0, green: 0, blue: 0))
@@ -380,8 +380,8 @@ struct AdversarialSetBTerminalTests {
       isTTY: true, readResponses: [Array("\u{1B}[?255u\(deviceAttributes)".utf8)])
     let host = makeSetBHost(controller: controller, environment: ["TERM": "xterm-kitty"])
     host.capabilityProbe.hasProbedAppearance = true
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     let output = controller.writes.joined()
     let alternateScreen = try #require(output.firstRange(of: "\u{1B}[?1049h"))
     let push = try #require(output.firstRange(of: "\u{1B}[>1u"))
@@ -396,8 +396,8 @@ struct AdversarialSetBTerminalTests {
       controller: disabledController,
       environment: ["TERM": "xterm-kitty", "SWIFTTUI_KITTY_KEYBOARD": "0"])
     disabledHost.capabilityProbe.hasProbedAppearance = true
-    try disabledHost.enableRawMode()
-    defer { try? disabledHost.disableRawMode() }
+    try disabledHost.enterSession()
+    defer { try? disabledHost.exitSession() }
     #expect(!disabledController.writes.joined().contains("\u{1B}[?u"))
     #expect(!disabledController.writes.joined().contains("\u{1B}[>1u"))
     #expect(disabledReads.value == 0)
@@ -485,8 +485,8 @@ private func makeSetBHost(
   gate: SetBSpyInputSuspensionGate? = nil,
   environment: [String: String],
   capabilityProfile: TerminalCapabilityProfile? = .trueColor
-) -> TerminalHost {
-  let host = TerminalHost(
+) -> POSIXTerminalHost {
+  let host = POSIXTerminalHost(
     inputFileDescriptor: 0,
     outputFileDescriptor: 1,
     fallbackSize: .init(width: 80, height: 24),

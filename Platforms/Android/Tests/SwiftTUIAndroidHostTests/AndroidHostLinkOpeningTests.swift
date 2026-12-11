@@ -95,7 +95,7 @@
       #expect(swift_tui_android_copy_open_link(handle, nil, 0) == 0)
       swift_tui_android_start(handle)
       host.resize(columns: 40, rows: 10, cellPixelWidth: 9, cellPixelHeight: 18)
-      let initial = await host.surface.waitForFrame { frame in
+      let initial = await host.rasterHost.waitForFrame { frame in
         frame.raster.size.width == 40 && frame.raster.lines.joined().contains("Link-00")
       }
 
@@ -108,7 +108,7 @@
         sgr(0, press, "M")
           + (1...3).flatMap { sgr(32, CellPoint(x: press.x, y: press.y - $0), "M") }
           + sgr(0, release, "m"))
-      let panned = await host.surface.waitForFrame { frame in
+      let panned = await host.rasterHost.waitForFrame { frame in
         !frame.raster.lines.joined().contains("Link-00")
       }
       #expect(panned.raster.cells[release.y][release.x].hyperlink == "https://example.test/row/4")
@@ -130,10 +130,10 @@
 
       // No client has polled: the pre-operation behavior, with nothing retained
       // for a client that attaches later.
-      #expect(!host.surface.openLinkInHost("https://example.test/early"))
+      #expect(!host.rasterHost.openLinkInHost("https://example.test/early"))
       #expect(swift_tui_android_copy_open_link(handle, nil, 0) == 0)
 
-      #expect(host.surface.openLinkInHost("https://example.test/later"))
+      #expect(host.rasterHost.openLinkInHost("https://example.test/later"))
       #expect(swift_tui_android_copy_open_link(handle, nil, 0) == 26)
     }
 
@@ -143,8 +143,8 @@
       defer { swift_tui_android_destroy(handle) }
       #expect(swift_tui_android_copy_open_link(handle, nil, 0) == 0)
 
-      #expect(host.surface.openLinkInHost("https://a.example"))
-      #expect(host.surface.openLinkInHost("mailto:b@example.test?subject=caf\u{E9}"))
+      #expect(host.rasterHost.openLinkInHost("https://a.example"))
+      #expect(host.rasterHost.openLinkInHost("mailto:b@example.test?subject=caf\u{E9}"))
 
       // Neither a size query nor an undersized buffer removes the oldest entry.
       #expect(swift_tui_android_copy_open_link(handle, nil, 0) == 17)
@@ -166,16 +166,16 @@
       defer { swift_tui_android_destroy(handle) }
       #expect(swift_tui_android_copy_open_link(handle, nil, 0) == 0)
 
-      #expect(!host.surface.openLinkInHost(""))
+      #expect(!host.rasterHost.openLinkInHost(""))
       let atLimit = "https://example.test/" + String(repeating: "a", count: 8192 - 21)
-      #expect(!host.surface.openLinkInHost(LinkDestination(atLimit + "a")))
-      #expect(host.surface.openLinkInHost(LinkDestination(atLimit)))
+      #expect(!host.rasterHost.openLinkInHost(LinkDestination(atLimit + "a")))
+      #expect(host.rasterHost.openLinkInHost(LinkDestination(atLimit)))
       #expect(drainLinks(handle) == [atLimit])
 
       for index in 0..<16 {
-        #expect(host.surface.openLinkInHost(LinkDestination("https://example.test/\(index)")))
+        #expect(host.rasterHost.openLinkInHost(LinkDestination("https://example.test/\(index)")))
       }
-      #expect(!host.surface.openLinkInHost("https://example.test/overflow"))
+      #expect(!host.rasterHost.openLinkInHost("https://example.test/overflow"))
       #expect(drainLinks(handle) == (0..<16).map { "https://example.test/\($0)" })
     }
 
@@ -183,7 +183,7 @@
       let fixture = try await LinkFixture.started()
       defer { fixture.destroy() }
 
-      #expect(fixture.host.surface.openLinkInHost("https://example.test/stale"))
+      #expect(fixture.host.rasterHost.openLinkInHost("https://example.test/stale"))
       fixture.host.stop()
       _ = try await fixture.host.session.stopAndWait()
       for _ in 0..<8 { await Task.yield() }
@@ -265,7 +265,7 @@
     let host: AndroidHostSceneHost
     let handle: Int64
     let recorder: LinkRecorder
-    let frame: SemanticHostFrame
+    let frame: SemanticFrame
 
     /// A started host whose client has registered as the link dispatcher.
     static func started() async throws -> LinkFixture {
@@ -275,7 +275,7 @@
       #expect(swift_tui_android_copy_open_link(handle, nil, 0) == 0)
       swift_tui_android_start(handle)
       host.resize(columns: 60, rows: 12, cellPixelWidth: 9, cellPixelHeight: 18)
-      let frame = await host.surface.waitForFrame { frame in
+      let frame = await host.rasterHost.waitForFrame { frame in
         frame.raster.size.width == 60 && frame.raster.lines.joined().contains("marks 0")
       }
       return LinkFixture(host: host, handle: handle, recorder: recorder, frame: frame)
@@ -343,7 +343,7 @@
 
   /// A cell in the middle of the run carrying `destination` in `frame`.
   private func linkCell(
-    in frame: SemanticHostFrame,
+    in frame: SemanticFrame,
     linking destination: String
   ) throws -> CellPoint {
     for (y, row) in frame.raster.cells.enumerated() {
@@ -363,7 +363,7 @@
   @MainActor
   private func settle(
     _ host: AndroidHostSceneHost,
-    in frame: SemanticHostFrame
+    in frame: SemanticFrame
   ) async throws {
     let lines = frame.raster.lines
     let row = try #require(lines.firstIndex { $0.contains("Mark") })
@@ -371,7 +371,7 @@
     let cell = CellPoint(
       x: lines[row].distance(from: lines[row].startIndex, to: column) + 1, y: row)
     host.sendInput(sgr(0, cell, "M") + sgr(0, cell, "m"))
-    _ = await host.surface.waitForFrame { frame in
+    _ = await host.rasterHost.waitForFrame { frame in
       frame.raster.lines.joined().contains("marks 1")
     }
   }

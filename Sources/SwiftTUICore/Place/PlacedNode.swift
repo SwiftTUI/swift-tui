@@ -262,7 +262,7 @@ package struct PlacedNode: Equatable, Sendable {
   /// The absolute union of this node's `bounds` and every descendant's
   /// `subtreeBounds`. `.offset`/`.position` bake their translation into the
   /// *child's* absolute bounds (the wrapper keeps its own slot), so a node's
-  /// own `bounds` is not a sound basis for presentation damage: a translated
+  /// own `bounds` is not a sound basis for a reuse hint: a translated
   /// descendant can paint rows far outside its ancestor's slot. Damage
   /// producers must use this subtree extent. For normally-contained layouts
   /// children sit within the parent, so `subtreeBounds == bounds`. Mirrors

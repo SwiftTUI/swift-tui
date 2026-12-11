@@ -27,7 +27,7 @@ struct AutonomousWakeTerminalInputTests {
   @Test("a .task state write presents a frame with no further terminal input")
   func taskStateWritePresentsFrameWithoutFurtherTerminalInput() async throws {
     let terminalSize = CellSize(width: 32, height: 8)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity("AutonomousWakeTerminalRoot")
 
     // No scripted input at all: the only step keeps the stream open until the
@@ -47,7 +47,7 @@ struct AutonomousWakeTerminalInputTests {
 
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

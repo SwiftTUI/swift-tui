@@ -281,7 +281,7 @@ struct ScrollPanningHostCapabilityTests {
       // The declaration reaches views through the host, never through the seed
       // environment: `RunLoop.resolveContext` overwrites the environment's
       // `pointerInputCapabilities` with the surface's on every frame.
-      presentationSurface: PanningCapabilityHost(
+      host: PanningCapabilityHost(
         surfaceSize: Self.terminalSize,
         supportsScrollPanning: hostSupportsPanning
       ),
@@ -365,9 +365,9 @@ struct ScrollPanningHostCapabilityTests {
   }
 }
 
-/// A minimal presentation surface whose only interesting property is the
+/// A minimal host whose only interesting property is the
 /// pointer declaration under test.
-private final class PanningCapabilityHost: PresentationSurface {
+private final class PanningCapabilityHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -383,14 +383,14 @@ private final class PanningCapabilityHost: PresentationSurface {
     )
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   @discardableResult
-  func present(_: RasterSurface) throws -> TerminalPresentationMetrics { .init() }
+  func present(_: RasterSurface) throws -> HostOutputMetrics { .init() }
 }
 
 private final class ScriptedInputReader: TerminalInputReading {

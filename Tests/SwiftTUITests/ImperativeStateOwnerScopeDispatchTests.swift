@@ -1154,7 +1154,7 @@ private func makeRunLoop<V: View>(
   let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: host,
+    host: host,
     terminalInputReader: ImperativeScopeInputReader(),
     signalReader: ImperativeScopeSignalReader(),
     scheduler: FrameScheduler(),
@@ -1241,7 +1241,7 @@ private func surfaceText(_ host: ImperativeScopeTerminalHost) -> String {
   host.latestSurface?.lines.joined(separator: "\n") ?? ""
 }
 
-private final class ImperativeScopeTerminalHost: PresentationSurface {
+private final class ImperativeScopeTerminalHost: TerminalHost {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -1260,16 +1260,16 @@ private final class ImperativeScopeTerminalHost: PresentationSurface {
     self.appearance = appearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     latestSurface = surface
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: surface.lines.count,
       cellsChanged: 0
@@ -1277,9 +1277,9 @@ private final class ImperativeScopeTerminalHost: PresentationSurface {
   }
 }
 
-extension ImperativeScopeTerminalHost: DamageAwarePresentationSurface {
-  func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
-    -> TerminalPresentationMetrics
+extension ImperativeScopeTerminalHost: DamageAwareHost {
+  func present(_ surface: RasterSurface, damage: HostDamage?) throws
+    -> HostOutputMetrics
   {
     try present(surface)
   }

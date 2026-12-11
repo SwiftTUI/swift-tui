@@ -99,7 +99,7 @@ struct AdversarialSetBDiagnosticsTests {
     func presentMs(_ duration: Duration) -> String {
       FrameDiagnosticsTSVFormatting.fields(
         for: FrameDiagnosticRecord(
-          frameNumber: 1, causeSummary: "input", presentationDuration: duration))[index]
+          frameNumber: 1, causeSummary: "input", presentDuration: duration))[index]
     }
     #expect(presentMs(.microseconds(1_999)) == "1.99")
     #expect(presentMs(.microseconds(5)) == "0.00")
@@ -112,16 +112,16 @@ struct AdversarialSetBDiagnosticsTests {
 
     let path = SetBPaths.temporary("presents.tsv")
     defer { try? FileManager.default.removeItem(atPath: path) }
-    let sink = try #require(PresentationWriteTSVSink(path: path))
+    let sink = try #require(TerminalOutputWriteTSVSink(path: path))
     sink.record(
-      PresentationWriteSample(
+      TerminalOutputWriteSample(
         frame: 3, submittedAt: MonotonicInstant(offset: .milliseconds(10)),
         writtenAt: MonotonicInstant(offset: .microseconds(7_500)), bytes: 1, outcome: .written))
     let lines = try String(contentsOfFile: path, encoding: .utf8)
       .split(separator: "\n", omittingEmptySubsequences: true)
     let rowText = try #require(lines.dropFirst().first)
     let row = rowText.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-    #expect(row.count == PresentationWriteTSVSink.headerFields.count, "\(row)")
+    #expect(row.count == TerminalOutputWriteTSVSink.headerFields.count, "\(row)")
     #expect(row[1] == "10.00", "\(row)")
     #expect(row[2] == "7.50", "\(row)")
     do {
@@ -136,8 +136,8 @@ struct AdversarialSetBDiagnosticsTests {
     defer { try? FileManager.default.removeItem(atPath: path) }
     let sink = try #require(FileProfileSink(path: path, format: .jsonl))
     var record = FrameDiagnosticRecord(
-      frameNumber: 1, causeSummary: "input", presentationStrategy: "incremental",
-      presentationDuration: .milliseconds(4), totalFrameDuration: .milliseconds(1_234))
+      frameNumber: 1, causeSummary: "input", presentStrategy: "incremental",
+      presentDuration: .milliseconds(4), totalFrameDuration: .milliseconds(1_234))
     record.elided = true
     sink.emit(.frame(record))
     let line = try #require(
@@ -145,7 +145,7 @@ struct AdversarialSetBDiagnosticsTests {
     #expect(line.hasPrefix("{\"signal\":\"frame\""), "\(line)")
     #expect(line.contains("\"frameNumber\":1"), "\(line)")
     #expect(line.contains("\"causeSummary\":\"input\""), "\(line)")
-    #expect(line.contains("\"presentationStrategy\":\"incremental\""), "\(line)")
+    #expect(line.contains("\"presentStrategy\":\"incremental\""), "\(line)")
     do {
       #expect(line.contains("elided"), "\(line)")
       #expect(line.contains("1234"), "\(line)")
@@ -214,7 +214,7 @@ struct AdversarialSetBDiagnosticsTests {
     let result = try await SetBSceneSessionRunner.run(
       scene: WindowGroup("SetB Sinks") { Text("frames") },
       sessionName: "SetBDiagnostics.Sinks",
-      presentationSurface: SetBScenePresentationHost(),
+      host: SetBScenePresentationHost(),
       inputReader: SetBScriptedTerminalInput(events: [.key(exitKey)]),
       frameSink: runnerSink)
     #expect(result.exitReason == .userExit(exitKey), "\(result.exitReason)")
@@ -229,10 +229,10 @@ struct AdversarialSetBDiagnosticsTests {
   // output appended while the frame waits is not that frame's bytes.
   @Test func setB327PresentsRowBytesMatchTheSubmittedEmission() async throws {
     let sink = SetBWriteSampleSink()
-    ProfilingRegistry.shared.presentationWriteSink = sink
-    defer { ProfilingRegistry.shared.presentationWriteSink = nil }
+    ProfilingRegistry.shared.outputWriteSink = sink
+    defer { ProfilingRegistry.shared.outputWriteSink = nil }
     let controller = SetBBlockingWriteController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 80, height: 24),
       controller: controller, capabilityProfile: .previewUnicode, environment: [:])
     func surface(_ line: String) -> RasterSurface {
@@ -248,7 +248,7 @@ struct AdversarialSetBDiagnosticsTests {
     try #require(second.bytesWritten > 0, "\(second)")
     try host.presentAccessibilityCursorFocus(at: CellPoint(x: 1, y: 0))
     controller.unblockWrite()
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
 
     let rows = sink.samples.filter { $0.frame == 910_001 || $0.frame == 910_002 }
     let firstRow = try #require(rows.first(where: { $0.frame == 910_001 }), "\(rows)")
@@ -257,7 +257,7 @@ struct AdversarialSetBDiagnosticsTests {
     #expect(firstRow.outcome == .written)
     #expect(firstRow.bytes == first.bytesWritten, "\(firstRow.bytes) vs \(first.bytesWritten)")
     #expect(secondRow.outcome == .written)
-    let cursorBytes = TerminalHostEscapeSequences.cursorFocus(to: CellPoint(x: 1, y: 0)).utf8.count
+    let cursorBytes = TerminalEscapeSequences.cursorFocus(to: CellPoint(x: 1, y: 0)).utf8.count
     do {
       #expect(
         secondRow.bytes == second.bytesWritten,
@@ -285,19 +285,20 @@ struct AdversarialSetBDiagnosticsTests {
 
     let presents = base + "/presents.tsv"
     try "stale presents\n".write(toFile: presents, atomically: true, encoding: .utf8)
-    let writes = try #require(PresentationWriteTSVSink(path: presents))
+    let writes = try #require(TerminalOutputWriteTSVSink(path: presents))
     writes.record(
-      PresentationWriteSample(
+      TerminalOutputWriteSample(
         frame: 1, submittedAt: .zero, writtenAt: nil, bytes: 0, outcome: .superseded))
     let presentsText = try String(contentsOfFile: presents, encoding: .utf8)
     #expect(
-      presentsText.hasPrefix(PresentationWriteTSVSink.headerFields.joined(separator: "\t") + "\n"),
+      presentsText.hasPrefix(
+        TerminalOutputWriteTSVSink.headerFields.joined(separator: "\t") + "\n"),
       "\(presentsText)")
     #expect(!presentsText.contains("stale presents"), "\(presentsText)")
 
     #expect(TSVFileSink(path: base) == nil, "a directory is not a sink file")
     #expect(FileProfileSink(path: base, format: .tsv) == nil)
-    #expect(PresentationWriteTSVSink(path: base) == nil)
+    #expect(TerminalOutputWriteTSVSink(path: base) == nil)
     #expect(FileProfileSink(path: base + "/missing/profile.jsonl", format: .jsonl) == nil)
 
     let readOnly = base + "/readonly.tsv"
@@ -306,7 +307,7 @@ struct AdversarialSetBDiagnosticsTests {
     if !FileManager.default.isWritableFile(atPath: readOnly) {
       #expect(TSVFileSink(path: readOnly) == nil)
       #expect(FileProfileSink(path: readOnly, format: .jsonl) == nil)
-      #expect(PresentationWriteTSVSink(path: readOnly) == nil)
+      #expect(TerminalOutputWriteTSVSink(path: readOnly) == nil)
     }
   }
 
@@ -390,7 +391,7 @@ private enum SetBSamples {
 
   static func committed(
     frameNumber: Int = 1,
-    presentationDuration: Duration = .zero,
+    presentDuration: Duration = .zero,
     answeredInputs: AnsweredInputs? = nil,
     commitInstant: MonotonicInstant = .zero,
     collectionProbes: CollectionProbeSample = .init(realizedRows: nil, listLayoutDerivations: nil)
@@ -402,7 +403,7 @@ private enum SetBSamples {
       animationControllerHasPendingWork: false, cancelledRenderCount: 0,
       inputEventsQueuedDuringRenderSuspension: 0, dropEligibilityBlockers: [],
       completedFrameDropDecision: nil,
-      presentationMetrics: PresentationMetrics(), presentationDuration: presentationDuration,
+      hostOutputMetrics: HostOutputMetrics(), presentDuration: presentDuration,
       answeredInputs: answeredInputs, commitInstant: commitInstant,
       collectionProbes: collectionProbes)
   }
@@ -452,12 +453,12 @@ private final class SetBCountingFrameSink: FrameDiagnosticSink {
   }
 }
 
-private final class SetBWriteSampleSink: PresentationWriteSink {
-  private let storage = LockedBox<[PresentationWriteSample]>([])
+private final class SetBWriteSampleSink: TerminalOutputWriteSink {
+  private let storage = LockedBox<[TerminalOutputWriteSample]>([])
 
-  var samples: [PresentationWriteSample] { storage.value }
+  var samples: [TerminalOutputWriteSample] { storage.value }
 
-  func record(_ sample: PresentationWriteSample) {
+  func record(_ sample: TerminalOutputWriteSample) {
     storage.withLock { $0.append(sample) }
   }
 }
@@ -507,7 +508,7 @@ private enum SetBSceneSessionRunner {
   static func run<S: Scene>(
     scene: S,
     sessionName: String,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     inputReader: any TerminalInputReading,
     frameSink: any FrameDiagnosticSink
   ) async throws -> RunLoopResult<SceneSessionState> {
@@ -515,7 +516,7 @@ private enum SetBSceneSessionRunner {
     let found = withFirstWindowSceneConfiguration(in: scene, visitor: &visitor)
     let selection = try #require(found)
     let resources = SceneSessionResources(
-      presentationSurface: presentationSurface, terminalInputReader: inputReader,
+      host: host, terminalInputReader: inputReader,
       signalReader: SetBEmptySignalReader(), frameSink: frameSink, progressProbe: nil)
     return try await selection.run(
       resources,
@@ -552,19 +553,19 @@ private struct SetBSceneSelectionVisitor: WindowSceneConfigurationVisitor {
   }
 }
 
-private final class SetBScenePresentationHost: PresentationSurface {
+private final class SetBScenePresentationHost: TerminalHost {
   let surfaceSize = CellSize(width: 30, height: 3)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     .fullRepaint(for: surface, capabilityProfile: capabilityProfile)
   }
 }

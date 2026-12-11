@@ -22,7 +22,7 @@ package struct TerminalReaderModel {
   package private(set) var pending: [String] = []
   package private(set) var historyEvicted = false
   package private(set) var updatesEvicted = false
-  private var sequence: UInt64?
+  private var sequence: SemanticFrameSequence?
   private var focusGeneration: UInt64?
   private var modal: Identity?
   private var modalReturns: [(scope: Identity, previous: ReviewIdentity?)] = []
@@ -31,7 +31,7 @@ package struct TerminalReaderModel {
   package var currentChunk: Chunk? { chunks.first { $0.id == current } }
 
   /// Frames may repaint without changing meaning. Only semantic changes enter the update queue.
-  package mutating func update(_ frame: SemanticHostFrame) -> [String] {
+  package mutating func update(_ frame: SemanticFrame) -> [String] {
     if let sequence, frame.sequence <= sequence { return [] }
     let initial = sequence == nil
     sequence = frame.sequence

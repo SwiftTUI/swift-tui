@@ -244,7 +244,7 @@ struct CaptureBindingChurnJourneyTests {
     root: @escaping @MainActor () -> Root
   ) throws -> JourneyHarness<Root> {
     let terminalSize = CellSize(width: 40, height: 8)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity(rootName)
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -252,7 +252,7 @@ struct CaptureBindingChurnJourneyTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InertChurnTerminalInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

@@ -102,14 +102,14 @@ public struct FrameDiagnosticWork: Equatable, Sendable {
   }
 }
 
-public struct FrameDiagnosticPresentation: Equatable, Sendable {
-  public var damage: PresentationDamageDiagnostics?
-  /// Which rasterizer path this frame took, and why raster-reuse damage
-  /// production barriered when it did.
+public struct FrameDiagnosticRaster: Equatable, Sendable {
+  public var damage: ArtifactDamageDiagnostics?
+  /// Which rasterizer path this frame took, and why the frame tail gave no
+  /// ``RasterReuseHint`` when it gave none.
   public var rasterReuse: RasterReuseDiagnostics?
 
   public init(
-    damage: PresentationDamageDiagnostics? = nil,
+    damage: ArtifactDamageDiagnostics? = nil,
     rasterReuse: RasterReuseDiagnostics? = nil
   ) {
     self.damage = damage
@@ -165,8 +165,8 @@ public struct RasterReuseDiagnostics: Equatable, Sendable {
   /// `fresh`, `incremental`, or `incrementalRepaired`. The last means the
   /// incremental surface diverged from a fresh raster and was repaired.
   public var path: RasterPath
-  /// Sorted, stable tokens naming why damage production returned no damage.
-  /// Empty when damage was produced.
+  /// Sorted, stable tokens naming why there was no ``RasterReuseHint``. Empty
+  /// when there was one.
   public var barriers: [FrameTailRasterReuseBarrier]
 
   public init(

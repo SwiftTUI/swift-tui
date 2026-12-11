@@ -55,9 +55,7 @@ struct DrawingRenderingRegressionTests {
     #expect(colors.count > 2)
     let replay = rasterizer.rasterizeCollectingVisibleIdentities(
       draw, minimumSize: .zero, previousSurface: surface,
-      damage: .init(textRows: [
-        .init(row: 2, columnRanges: [0..<40]), .init(row: 9, columnRanges: [0..<40]),
-      ]))
+      reuseHint: .init(dirtyRows: [2, 9]))
     #expect(replay.surface == surface)
   }
 

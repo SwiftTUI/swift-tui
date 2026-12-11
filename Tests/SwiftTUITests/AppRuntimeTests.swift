@@ -43,7 +43,7 @@ struct AppRuntimeTests {
         ActionWindow(actionRecorder: actionRecorder)
       },
       sessionName: "AppRuntimeTests.ActionWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.return), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -55,7 +55,7 @@ struct AppRuntimeTests {
 
     let firstFrame = try #require(terminal.frames.first)
     let lastFrame = try #require(terminal.frames.last)
-    let firstMetrics = try #require(terminal.presentationMetrics.first)
+    let firstMetrics = try #require(terminal.hostOutputMetrics.first)
     let firstSurfaceSize = try #require(terminal.presentedSurfaceSizes.first)
     #expect(firstFrame.contains("Launcher"))
     #expect(firstFrame.contains("Increment"))
@@ -87,7 +87,7 @@ struct AppRuntimeTests {
       }
       .exitOnKeys([claimedKey, fallbackExitKey]),
       sessionName: "AppRuntimeTests.ConditionalExit",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [claimedKey, fallbackExitKey]),
       signalReader: EmptySignalReader()
     )
@@ -103,7 +103,7 @@ struct AppRuntimeTests {
     let rootIdentity = testIdentity("StateKeyHandlerExitPrecedence")
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: RecordingTerminalHost(),
+      host: RecordingTerminalHost(),
       inputReader: ScriptedInputReader(events: [exitKey]),
       signalReader: EmptySignalReader(),
       stateContainer: StateContainer(
@@ -137,7 +137,7 @@ struct AppRuntimeTests {
         Text("Hello")
       },
       sessionName: "AppRuntimeTests.CanvasWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress(.character("c"), modifiers: .ctrl)]),
       signalReader: EmptySignalReader()
     )
@@ -163,7 +163,7 @@ struct AppRuntimeTests {
           .frame(width: 40, height: 10)
       },
       sessionName: "AppRuntimeTests.ClippedWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress(.character("c"), modifiers: .ctrl)]),
       signalReader: EmptySignalReader()
     )
@@ -182,7 +182,7 @@ struct AppRuntimeTests {
         StatefulFormWindow()
       },
       sessionName: "AppRuntimeTests.StatefulFormWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(
         events: [
           KeyPress(.return),
@@ -212,7 +212,7 @@ struct AppRuntimeTests {
         StatefulTextEditorWindow()
       },
       sessionName: "AppRuntimeTests.StatefulTextEditorWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: AwaitedScriptedInputReader(
         frameSignal: terminal.frameSignal,
         steps: [
@@ -249,7 +249,7 @@ struct AppRuntimeTests {
         AlertWindow()
       },
       sessionName: "AppRuntimeTests.AlertWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.return), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -277,7 +277,7 @@ struct AppRuntimeTests {
         SheetPresentationWindow()
       },
       sessionName: "AppRuntimeTests.SheetPresentationWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.return), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -308,7 +308,7 @@ struct AppRuntimeTests {
         AmbientLineLimitSheetWindow()
       },
       sessionName: "AppRuntimeTests.AmbientLineLimitSheetWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: AwaitedScriptedInputReader(
         frameSignal: terminal.frameSignal,
         steps: [
@@ -348,7 +348,7 @@ struct AppRuntimeTests {
         SheetPresentationWindow()
       },
       sessionName: "AppRuntimeTests.SheetPresentationWindow.Escape",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: AwaitedScriptedInputReader(
         frameSignal: terminal.frameSignal,
         steps: [
@@ -391,7 +391,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -444,7 +444,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -499,7 +499,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -555,7 +555,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -611,7 +611,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -688,7 +688,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -787,7 +787,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -863,7 +863,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -923,7 +923,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -990,7 +990,7 @@ struct AppRuntimeTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress]()),
       signalReader: EmptySignalReader(),
       scheduler: scheduler,
@@ -1068,7 +1068,7 @@ struct AppRuntimeTests {
         SheetFocusRestorationWindow()
       },
       sessionName: "AppRuntimeTests.SheetFocusRestorationWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: AwaitedScriptedInputReader(
         frameSignal: terminal.frameSignal,
         steps: [
@@ -1113,7 +1113,7 @@ struct AppRuntimeTests {
         FocusReadoutWindow()
       },
       sessionName: "AppRuntimeTests.FocusWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.tab), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -1142,7 +1142,7 @@ struct AppRuntimeTests {
         DisappearingFocusWindow()
       },
       sessionName: "AppRuntimeTests.DisappearingFocusWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.tab), KeyPress(.return), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -1167,7 +1167,7 @@ struct AppRuntimeTests {
         GeometryFocusWindow()
       },
       sessionName: "AppRuntimeTests.GeometryFocusWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.arrowRight), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -1191,7 +1191,7 @@ struct AppRuntimeTests {
         BoolFocusStateWindow()
       },
       sessionName: "AppRuntimeTests.BoolFocusStateWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress(.character("c"), modifiers: .ctrl)]),
       signalReader: EmptySignalReader()
     )
@@ -1213,7 +1213,7 @@ struct AppRuntimeTests {
         RequestedBoolFocusWindow()
       },
       sessionName: "AppRuntimeTests.RequestedBoolFocusWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress(.character("c"), modifiers: .ctrl)]),
       signalReader: EmptySignalReader()
     )
@@ -1235,7 +1235,7 @@ struct AppRuntimeTests {
         OptionalFocusStateWindow()
       },
       sessionName: "AppRuntimeTests.OptionalFocusStateWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.tab), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -1261,7 +1261,7 @@ struct AppRuntimeTests {
         FocusedValueWindow()
       },
       sessionName: "AppRuntimeTests.FocusedValueWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.tab), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -1286,7 +1286,7 @@ struct AppRuntimeTests {
         FocusedAncestorValueWindow()
       },
       sessionName: "AppRuntimeTests.FocusedAncestorValueWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.tab), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -1311,7 +1311,7 @@ struct AppRuntimeTests {
         DefaultFocusWindow()
       },
       sessionName: "AppRuntimeTests.DefaultFocusWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [KeyPress(.character("c"), modifiers: .ctrl)]),
       signalReader: EmptySignalReader()
     )
@@ -1333,7 +1333,7 @@ struct AppRuntimeTests {
         NamespaceDefaultFocusWindow()
       },
       sessionName: "AppRuntimeTests.NamespaceDefaultFocusWindow",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: ScriptedInputReader(events: [
         KeyPress(.tab), KeyPress(.return), KeyPress(.character("c"), modifiers: .ctrl),
       ]),
@@ -2209,12 +2209,12 @@ private final class ActionRecorder: Sendable {
   }
 }
 
-private final class RecordingTerminalHost: PresentationSurface {
+private final class RecordingTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
   private(set) var frames: [String] = []
-  private(set) var presentationMetrics: [TerminalPresentationMetrics] = []
+  private(set) var hostOutputMetrics: [HostOutputMetrics] = []
   private(set) var presentedSurfaceSizes: [CellSize] = []
   private var lastPresentedSurface: RasterSurface?
 
@@ -2232,18 +2232,18 @@ private final class RecordingTerminalHost: PresentationSurface {
     self.appearance = appearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let renderer = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     )
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(
+    let plan = TerminalOutputPlanner(
       capabilityProfile: capabilityProfile
     ).plan(
       previousSurface: lastPresentedSurface,
@@ -2252,7 +2252,7 @@ private final class RecordingTerminalHost: PresentationSurface {
     let bytesWritten: Int =
       switch plan.strategy {
       case .fullRepaint:
-        TerminalPresentationMetrics.fullRepaint(
+        HostOutputMetrics.fullRepaint(
           for: surface,
           capabilityProfile: capabilityProfile
         ).bytesWritten
@@ -2263,13 +2263,13 @@ private final class RecordingTerminalHost: PresentationSurface {
             + rowBatch.renderedBatch.utf8.count
         }
       }
-    let metrics = TerminalPresentationMetrics(
+    let metrics = HostOutputMetrics(
       bytesWritten: bytesWritten,
       linesTouched: plan.linesTouched,
       cellsChanged: plan.cellsChanged,
       strategy: plan.strategy == .fullRepaint ? .fullRepaint : .incremental
     )
-    presentationMetrics.append(metrics)
+    hostOutputMetrics.append(metrics)
     presentedSurfaceSizes.append(surface.size)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     lastPresentedSurface = surface
@@ -2277,7 +2277,7 @@ private final class RecordingTerminalHost: PresentationSurface {
     return metrics
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
     notifyFrameObservers()
   }

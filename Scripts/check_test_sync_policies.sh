@@ -20,7 +20,7 @@
 # audit found they slipped past the original regex set.
 #
 # Baseline composition (16): 5 DispatchSemaphore barriers
-# (TerminalPresentationTests x4, TerminalHostPresentationBatchingTests x1 —
+# (TerminalOutputTests x4, TerminalHostOutputBatchingTests x1 —
 # the AsyncFrameTailRenderingTests worker gate moved to Sources/SwiftTUITestSupport as the
 # shared AsyncFrameTailBlockingGate, where sanctioned primitives live) + 4 fixed sleeps
 # (InteractiveRuntimeTests x2 usleep, AnimationRepeatForeverGrowthTests x1

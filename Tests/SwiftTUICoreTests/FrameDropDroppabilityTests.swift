@@ -54,7 +54,7 @@ private func makeFrameDropArtifacts(
     semanticSnapshot: .init(),
     drawTree: draw,
     rasterSurface: .init(),
-    presentationDamage: nil,
+    artifactDamage: nil,
     commitEffects: .init(),
     diagnostics: .init(drop: .init(eligibilityBlockers: dropEligibilityBlockers))
   )

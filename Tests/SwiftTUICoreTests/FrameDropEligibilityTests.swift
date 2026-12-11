@@ -150,19 +150,17 @@ struct FrameDropEligibilityTests {
     #expect(eligibility.blockers == [.focusBindingSync, .preferenceObservationDelta])
   }
 
-  @Test("presentation repaint and graphics barriers surface")
-  func presentationBarriersSurface() {
-    let artifacts = makeArtifacts(
-      presentationDamage: PresentationDamage(
-        dirtyRows: [],
-        graphicsInvalidation: [testIdentity("Root", "Image")],
-        requiresFullTextRepaint: true,
-        requiresFullGraphicsReplay: true
-      )
+  @Test("full repaint and graphics replay barriers surface")
+  func fullRepaintAndGraphicsReplayBarriersSurface() {
+    var artifacts = makeArtifacts()
+    artifacts.diagnostics.raster.damage = .init(
+      graphicsInvalidationCount: 1,
+      requiresFullTextRepaint: true,
+      requiresFullGraphicsReplay: true
     )
     #expect(
       FrameDropEligibility.classify(artifacts).blockers == [
-        .presentationFullRepaint,
+        .hostFullRepaint,
         .graphicsReplay,
       ])
   }
@@ -181,10 +179,10 @@ struct FrameDropEligibilityTests {
     #expect(eligibility.canDrop == false)
   }
 
-  @Test("the presented-progress guard blocks any non-empty presentation diff")
-  func presentedProgressGuardBlocksNonEmptyPresentationDiff() {
+  @Test("the presented-progress guard blocks any frame that differs from the presented one")
+  func presentedProgressGuardBlocksNonEmptyDamage() {
     let artifacts = makeArtifacts(
-      presentationDamage: PresentationDamage(
+      artifactDamage: ArtifactDamage(
         textRows: [.init(row: 2, columnRanges: [3..<4])]
       )
     )
@@ -201,10 +199,10 @@ struct FrameDropEligibilityTests {
       .init(
         artifacts: artifacts,
         hasCompleteBarrierSignals: true,
-        honorsUndeliveredPresentationDamage: true
+        honorsUndeliveredHostDamage: true
       ))
     #expect(
-      withGuard.decision == .mustCommit(blockers: [.undeliveredPresentationDamage]))
+      withGuard.decision == .mustCommit(blockers: [.undeliveredHostDamage]))
     #expect(!withGuard.impact.isVisualOnly)
   }
 
@@ -212,12 +210,12 @@ struct FrameDropEligibilityTests {
   func presentedProgressGuardLeavesEmptyDiffDroppable() {
     // A value-identical raster produces a non-nil but all-zero damage record;
     // the guard must not block it (nothing is undelivered).
-    let artifacts = makeArtifacts(presentationDamage: PresentationDamage())
+    let artifacts = makeArtifacts(artifactDamage: ArtifactDamage())
     let eligibility = FrameDropEligibility.classify(
       .init(
         artifacts: artifacts,
         hasCompleteBarrierSignals: true,
-        honorsUndeliveredPresentationDamage: true
+        honorsUndeliveredHostDamage: true
       ))
     #expect(eligibility.decision == .canDropVisualOnly)
   }
@@ -229,7 +227,7 @@ struct FrameDropEligibilityTests {
       .init(
         artifacts: artifacts,
         hasCompleteBarrierSignals: true,
-        honorsUndeliveredPresentationDamage: true
+        honorsUndeliveredHostDamage: true
       ))
     #expect(eligibility.decision == .canDropVisualOnly)
   }
@@ -325,7 +323,7 @@ private func makeArtifacts(
   handlerInstallations: [HandlerInstallation] = [],
   customLayoutFallbackCount: Int = 0,
   dropEligibilityBlockers: Set<FrameDropEligibility.Blocker> = [],
-  presentationDamage: PresentationDamage? = nil
+  artifactDamage: ArtifactDamage? = nil
 ) -> FrameArtifacts {
   let identity = testIdentity("Root")
   let resolved = ResolvedNode(identity: identity, kind: .root)
@@ -341,8 +339,8 @@ private func makeArtifacts(
   let draw = DrawNode(identity: identity, bounds: .init(origin: .zero, size: .zero))
   let diagnostics = FrameDiagnostics(
     work: .init(customLayoutFallbackCount: customLayoutFallbackCount),
-    presentation: .init(
-      damage: presentationDamage.map {
+    raster: .init(
+      damage: artifactDamage.map {
         .init(
           damage: $0,
           surfaceWidth: 0
@@ -364,7 +362,7 @@ private func makeArtifacts(
     semanticSnapshot: .init(),
     drawTree: draw,
     rasterSurface: .init(),
-    presentationDamage: presentationDamage,
+    artifactDamage: artifactDamage,
     commitEffects: commitEffects,
     diagnostics: diagnostics
   )

@@ -95,8 +95,9 @@ The canonical public surface is the API ordinary app code uses first:
   use `RunLoopTestHarness`.
 - Runtime integration in `SwiftTUIRuntime`: `DefaultRenderer`, `RunLoop`,
   `RuntimeConfiguration`, `App`, `Scene`, `WindowGroup`, the scene builder
-  artifacts, `RenderSnapshot`, `HostedSceneSession`, `HostedRasterSurface`,
-  `SemanticHostFrame`, and the `PresentationSurface` roles.
+  artifacts, `RenderSnapshot`, `HostedSceneSession`, `NativeRasterHost`,
+  `SemanticFrame`, and the host roles: `HostMetricsProvider`, `RasterHost`,
+  `TerminalCommandHost`, and `TerminalHost`, which joins them.
 - The default animated-image surface from `SwiftTUIAnimatedImage`. Charting
   ships separately from
   [`swift-tui-charts`](https://github.com/SwiftTUI/swift-tui-charts).
@@ -304,7 +305,7 @@ platform-neutral runtime import for host products and custom launchers.
 `SwiftTUICore` is target-level pipeline infrastructure, re-exported through
 `SwiftTUIRuntime` rather than published as its own product. Public host code
 uses `RenderSnapshot`, `RasterSurface`, `SemanticSnapshot`, and
-`SemanticHostFrame`. Resolved/measured/placed/draw/commit phase IR stays
+`SemanticFrame`. Resolved/measured/placed/draw/commit phase IR stays
 package-only.
 
 ### Entry points
@@ -464,7 +465,7 @@ inherits host detection, while explicit false and standard remain choices.
 `RuntimeConfiguration.accessibilityPreferences` and its builder method set
 session overrides. The macOS terminal runner observes the local desktop's display
 preferences for interactive terminals. Hosts that construct a standalone
-`SwiftTUIRuntime.TerminalHost` can supply preferences through the runtime
+`SwiftTUIRuntime.POSIXTerminalHost` can supply preferences through the runtime
 configuration. The environment exposes the aggregate and individual
 motion, color-differentiation, transparency and palette choices. Custom styles
 receive the aggregate through `StyleEnvironmentSnapshot.accessibilityPreferences`.

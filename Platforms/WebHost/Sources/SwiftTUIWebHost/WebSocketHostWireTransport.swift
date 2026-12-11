@@ -36,10 +36,10 @@ package enum WebHostByteSinkError: Error, Equatable, Sendable, CustomStringConve
   }
 }
 
-package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
-  RasterPresentationSurface,
-  ClipboardWritingPresentationSurface,
-  SemanticHostFramePresentationSurface, Sendable
+package final class WebSocketHostWireTransport: LayoutConfigurationHost,
+  RasterHost,
+  ClipboardWritingHost,
+  SemanticFrameHost, Sendable
 {
   private struct State: Sendable {
     var isConnected = false
@@ -48,7 +48,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
     var geometrySessionToken: UInt64 = 0
     var surfaceSize: CellSize
     var renderStyle: TerminalRenderStyle
-    var graphicsCapabilities: TerminalGraphicsCapabilities
+    var cellPixelSize: PixelSize?
     var pointerInputCapabilities: PointerInputCapabilities
     var encodingState: HostWireEncodingState
     var wireCapabilities: HostWireCapabilities
@@ -68,20 +68,11 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
 
   private enum RetainedFrame: Sendable {
     case raster(RasterSurface)
-    case semantic(SemanticHostFrame)
+    case semantic(SemanticFrame)
   }
 
   private let state: Mutex<State>
   private let pump: ByteSinkPump
-
-  package let capabilityProfile = TerminalCapabilityProfile(
-    glyphLevel: .unicode,
-    colorLevel: .trueColor,
-    emitsStyleEscapeSequences: false,
-    supportsHyperlinks: true,
-    supportsMouseReporting: true,
-    supportsSynchronizedOutput: false
-  )
 
   package init(
     surfaceSize: CellSize,
@@ -94,7 +85,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
       State(
         surfaceSize: HostWireBudget.initialSize(surfaceSize),
         renderStyle: renderStyle,
-        graphicsCapabilities: .none,
+        cellPixelSize: nil,
         pointerInputCapabilities: .cellOnly,
         encodingState: HostWireCapabilities().negotiatedEncodingState(),
         wireCapabilities: HostWireCapabilities(),
@@ -150,7 +141,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
       state.paragraphSpacing = 0
       state.supportsScrollPanning = false
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
-        for: state.graphicsCapabilities.cellPixelSize, supportsScrollPanning: false)
+        for: state.cellPixelSize, supportsScrollPanning: false)
     }
   }
 
@@ -223,8 +214,8 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
     state.withLock(\.renderStyle.theme)
   }
 
-  package var graphicsCapabilities: TerminalGraphicsCapabilities {
-    state.withLock(\.graphicsCapabilities)
+  package var cellPixelSize: PixelSize? {
+    state.withLock(\.cellPixelSize)
   }
 
   package var pointerInputCapabilities: PointerInputCapabilities {
@@ -235,7 +226,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
     state.withLock { state in
       HostLayoutConfiguration(
         size: state.surfaceSize, appearance: state.renderStyle.appearance,
-        theme: state.renderStyle.theme, graphics: state.graphicsCapabilities,
+        theme: state.renderStyle.theme, cellPixelSize: state.cellPixelSize,
         pointer: state.pointerInputCapabilities,
         geometry: HostGeometryStamp(
           session: state.geometrySessionToken, revision: state.geometryRevision),
@@ -256,7 +247,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
       state.geometryRevision = request.revision
       state.paragraphSpacing = request.paragraphSpacing
       state.surfaceSize = request.size
-      state.graphicsCapabilities.cellPixelSize = request.cellPixelSize
+      state.cellPixelSize = request.cellPixelSize
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
         for: request.cellPixelSize, supportsScrollPanning: state.supportsScrollPanning
       )
@@ -272,7 +263,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
     state.withLock { state in
       guard state.geometryRevision == 0 else { return }
       state.surfaceSize = surfaceSize
-      state.graphicsCapabilities.cellPixelSize = cellPixelSize
+      state.cellPixelSize = cellPixelSize
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
         for: cellPixelSize,
         supportsScrollPanning: state.supportsScrollPanning
@@ -293,7 +284,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
     state.withLock { state in
       state.supportsScrollPanning = supportsScrollPanning
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
-        for: state.graphicsCapabilities.cellPixelSize,
+        for: state.cellPixelSize,
         supportsScrollPanning: supportsScrollPanning
       )
     }
@@ -324,7 +315,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
   @discardableResult
   package func present(
     _ surface: RasterSurface
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     let bytes = state.withLock { state -> [UInt8] in
       state.lastPresentedFrame = .raster(surface)
       guard prepareEncoding(&state) else { return [] }
@@ -349,7 +340,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
   }
 
   @discardableResult
-  package func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  package func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     let bytes = state.withLock { state -> [UInt8] in
       var frame = frame
       Self.scopeToConnection(&frame, token: state.connectionToken)
@@ -381,7 +372,7 @@ package final class WebSocketHostWireTransport: HostGeometryPresentationSurface,
   /// requests as already answered. The run loop drops its acknowledgement
   /// when it observes the new session; this covers frames acquired before
   /// that, including the retained frame a reconnect replays.
-  private static func scopeToConnection(_ frame: inout SemanticHostFrame, token: UInt64?) {
+  private static func scopeToConnection(_ frame: inout SemanticFrame, token: UInt64?) {
     guard frame.hostGeometryStamp?.session != token else { return }
     frame.hostGeometryStamp = nil
     frame.semantics.accessibilityActionResponse = nil
@@ -507,7 +498,7 @@ private final class ByteSinkPump: Sendable {
   }
 
   /// Check the record budget before encoding; byte admission follows once
-  /// the encoded size is known. Presentations remain synchronous/nonblocking.
+  /// the encoded size is known. Presenting stays synchronous and does not block.
   func canEnqueue(connectionToken: UInt64?) -> Bool {
     let result = state.withLock { state -> (allowed: Bool, disconnect: Bool) in
       guard !state.overflowed else { return (false, false) }

@@ -117,15 +117,15 @@ struct RadialGradientRasterEquivalenceTests {
     // rows through the incremental path, in both walk modes.
     let scene = RadialFillScene.overlappingScreenLayers
     let node = scene.node
-    let damage = PresentationDamage(dirtyRows: [4, 5, 6, 7, 20, 21])
+    let reuseHint = RasterReuseHint(dirtyRows: [4, 5, 6, 7, 20, 21])
     let reference = Rasterizer.$forceReferenceRadialWalk.withValue(true) {
       let first = Rasterizer().rasterize(node, minimumSize: scene.surface)
       return Rasterizer().rasterizeCollectingVisibleIdentities(
-        node, minimumSize: scene.surface, previousSurface: first, damage: damage)
+        node, minimumSize: scene.surface, previousSurface: first, reuseHint: reuseHint)
     }
     let first = Rasterizer().rasterize(node, minimumSize: scene.surface)
     let optimized = Rasterizer().rasterizeCollectingVisibleIdentities(
-      node, minimumSize: scene.surface, previousSurface: first, damage: damage)
+      node, minimumSize: scene.surface, previousSurface: first, reuseHint: reuseHint)
     #expect(reference.path == .incremental)
     #expect(optimized.path == .incremental)
     Self.expectIdentical((reference.surface, optimized.surface), scene: scene)

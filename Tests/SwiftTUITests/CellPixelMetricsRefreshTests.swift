@@ -39,12 +39,12 @@ struct CellPixelMetricsRefreshTests {
   @Test("pixel mouse coordinates refresh after terminal font changes")
   func mouseMetricsRefresh() throws {
     let controller = MutableController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 80, height: 24),
       controller: controller, environment: ["TERM": "xterm-256color"],
       mouseInputResolution: .automatic(.assumeWhenCellMetricsKnown))
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     let original = host.resolvedInputCapabilities
     controller.pixelSize = .init(width: 16, height: 32)
     let updated = host.resolvedInputCapabilities
@@ -70,17 +70,17 @@ struct CellPixelMetricsRefreshTests {
   @MainActor
   func frameRefreshesInputReader() throws {
     let controller = MutableController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24), controller: controller,
       environment: ["TERM": "xterm-256color"],
       mouseInputResolution: .automatic(.assumeWhenCellMetricsKnown))
-    try host.enableRawMode()
-    defer { try? host.disableRawMode() }
+    try host.enterSession()
+    defer { try? host.exitSession() }
     let reader = RefreshInputReader()
     let root = testIdentity("RefreshMetrics")
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: host, terminalInputReader: reader,
+      rootIdentity: root, host: host, terminalInputReader: reader,
       scheduler: FrameScheduler(), stateContainer: StateContainer(initialState: 0),
       focusTracker: FocusTracker(), viewBuilder: { _, _ in Text("metrics") })
     let frame = ScheduledFrame(
@@ -105,7 +105,7 @@ struct CellPixelMetricsRefreshTests {
   @Test("baselineGraphicsCapabilities reflects the latest ioctl read on each access")
   func baselineRefreshes() {
     let controller = MutableController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: CellSize(width: 80, height: 24),
@@ -122,7 +122,7 @@ struct CellPixelMetricsRefreshTests {
   @Test("baselineGraphicsCapabilities preserves cached value on transient ioctl failure")
   func baselinePreservesCachedOnFailure() {
     let controller = MutableController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: CellSize(width: 80, height: 24),
@@ -135,10 +135,10 @@ struct CellPixelMetricsRefreshTests {
     #expect(host.graphicsCapabilities.cellPixelSize == PixelSize(width: 8, height: 16))
   }
 
-  @Test("HostedRasterSurface reflects updated cellPixelSize")
+  @Test("NativeRasterHost reflects updated cellPixelSize")
   @MainActor
-  func hostedRasterSurfaceUpdateCellPixelSize() {
-    let surface = HostedRasterSurface(
+  func nativeRasterHostUpdatesCellPixelSize() {
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
       onFrame: { _ in }
@@ -149,13 +149,13 @@ struct CellPixelMetricsRefreshTests {
       pointerInputCapabilities: surface.pointerInputCapabilities
     )
 
-    #expect(surface.graphicsCapabilities.cellPixelSize == PixelSize(width: 12, height: 24))
+    #expect(surface.cellPixelSize == PixelSize(width: 12, height: 24))
   }
 
-  @Test("HostedRasterSurface clears cell pixel size on nil update")
+  @Test("NativeRasterHost clears cell pixel size on nil update")
   @MainActor
-  func hostedRasterSurfaceClearsCellPixelSize() {
-    let surface = HostedRasterSurface(
+  func nativeRasterHostClearsCellPixelSize() {
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
       onFrame: { _ in }
@@ -170,13 +170,13 @@ struct CellPixelMetricsRefreshTests {
       pointerInputCapabilities: surface.pointerInputCapabilities
     )
 
-    #expect(surface.graphicsCapabilities.cellPixelSize == nil)
+    #expect(surface.cellPixelSize == nil)
   }
 
-  @Test("HostedRasterSurface carries pointer capabilities beside cellPixelSize")
+  @Test("NativeRasterHost carries pointer capabilities beside cellPixelSize")
   @MainActor
-  func hostedRasterSurfaceUpdatesPointerCapabilities() {
-    let surface = HostedRasterSurface(
+  func nativeRasterHostUpdatesPointerCapabilities() {
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 80, height: 24),
       appearance: .fallback,
       onFrame: { _ in }
@@ -194,7 +194,7 @@ struct CellPixelMetricsRefreshTests {
       pointerInputCapabilities: capabilities
     )
 
-    #expect(surface.graphicsCapabilities.cellPixelSize == PixelSize(width: 12, height: 24))
+    #expect(surface.cellPixelSize == PixelSize(width: 12, height: 24))
     #expect(surface.pointerInputCapabilities == capabilities)
   }
 

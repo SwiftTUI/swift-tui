@@ -224,10 +224,10 @@ struct StrokeDashPhaseAnimationTests {
   func ringTrimAnimatesThroughRunLoop(run: TrimRun) throws {
     let rootIdentity = testIdentity("RingTrimRunLoop")
     let clock = VirtualFrameClock(MonotonicInstant(offset: .seconds(100)))
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 20, height: 11))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 20, height: 11))
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),

@@ -17,7 +17,7 @@ import Synchronization
 // Positive host test, not "not WASI": the terminal-control seam compiles
 // exactly where a real terminal host exists (Stage 3.5 of the Windows plan).
 #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(ucrt)
-  /// A shared deadline can be installed while a presentation write is waiting.
+  /// A shared deadline can be installed while an output write is waiting.
   package final class TerminalWriteBudget: Sendable {
     private let deadline: Mutex<ContinuousClock.Instant?>
     package init(deadline: ContinuousClock.Instant? = nil) {

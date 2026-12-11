@@ -20,7 +20,7 @@ import Testing
       "first": .init(origin: .init(x: 1, y: 3), size: .init(width: 17, height: 1)),
       "retired": .init(origin: .zero, size: .init(width: 1, height: 1)),
     ]
-    let frame = SemanticHostFrame(
+    let frame = SemanticFrame(
       sequence: 1,
       raster: RasterSurface(size: .init(width: 1, height: 1), cells: [[.empty]]),
       semantics: SemanticSnapshot(accessibilityNodes: [node]), focusedIdentity: nil)
@@ -46,7 +46,7 @@ import Testing
     node.actionTarget = "secret-token"
     node.control = .init(actions: [.focus, .setValue], value: .text("do-not-serialize"))
     node.properties = .init(required: true, invalid: false)
-    let frame = SemanticHostFrame(
+    let frame = SemanticFrame(
       sequence: 1,
       raster: RasterSurface(size: .init(width: 1, height: 1), cells: [[.empty]]),
       semantics: SemanticSnapshot(accessibilityNodes: [node]), focusedIdentity: nil)
@@ -206,7 +206,7 @@ import Testing
   }
 
   @Test func rendererDamageIsClippedAndDeduplicatedBeforeWireEncoding() throws {
-    var damage = PresentationDamage(textRows: [.init(row: 0, columnRanges: [-10..<100])])
+    var damage = HostDamage(textRows: [.init(row: 0, columnRanges: [-10..<100])])
     damage.textRows.append(.init(row: 0, columnRanges: [0..<1]))
     damage.textRows.append(.init(row: 99))
     let normalized = try #require(

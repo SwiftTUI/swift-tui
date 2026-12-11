@@ -54,7 +54,7 @@ struct ShapeInsetCompositionTests {
     #expect(fresh.size == CellSize(width: 7, height: 5))
     let changed = rasterizer.rasterizeCollectingVisibleIdentities(
       blue, minimumSize: .zero, previousSurface: previous,
-      damage: .init(dirtyRows: Set(blue.subtreeBounds.origin.y..<blue.subtreeBounds.maxY)),
+      reuseHint: .init(dirtyRows: Set(blue.subtreeBounds.origin.y..<blue.subtreeBounds.maxY)),
       verifyIncrementalRasterDamage: false)
     #expect(changed.surface.cells == fresh.cells)
     #expect(fresh.cells[4][6].style?.backgroundColor == .blue)

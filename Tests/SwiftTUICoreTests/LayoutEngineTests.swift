@@ -1521,7 +1521,7 @@ struct LayoutEngineTests {
         bounds: .init(origin: .zero, size: firstProduct.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let secondContext = LayoutPassContext(
@@ -1605,7 +1605,7 @@ struct LayoutEngineTests {
         bounds: .init(origin: .zero, size: firstProduct.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let secondContext = LayoutPassContext(
@@ -1700,7 +1700,7 @@ struct LayoutEngineTests {
         bounds: .init(origin: .zero, size: exhaustive.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let passContext = LayoutPassContext(
@@ -1780,7 +1780,7 @@ struct LayoutEngineTests {
         bounds: .init(origin: .zero, size: firstProduct.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
 
@@ -2496,7 +2496,7 @@ struct LayoutEngineTests {
       semanticSnapshot: .init(),
       drawTree: .init(identity: resolved.identity, bounds: initialBounds),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let layoutReuse = LayoutReuseSession(
@@ -2568,7 +2568,7 @@ struct LayoutEngineTests {
       semanticSnapshot: .init(),
       drawTree: .init(identity: resolved.identity, bounds: bounds),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let layoutReuse = LayoutReuseSession(
@@ -2682,7 +2682,7 @@ struct LayoutEngineTests {
       semanticSnapshot: .init(),
       drawTree: .init(identity: initial.identity, bounds: bounds),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let layoutReuse = LayoutReuseSession(

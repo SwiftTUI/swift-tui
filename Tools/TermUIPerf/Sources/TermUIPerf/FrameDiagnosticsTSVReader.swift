@@ -21,7 +21,7 @@ enum PerfFrameDiagnosticsTSVReader {
   /// The presents file is looked for in the frames file's own directory under
   /// its fixed name — the same rule the runtime writes it by. Absence is not an
   /// error: a run against the in-process perf host has no asynchronous
-  /// presentation writer and legitimately produces none.
+  /// output writer and legitimately produces none.
   static func read(
     from url: URL,
     presentedFrames: [PerfPresentedFrame]
@@ -82,7 +82,7 @@ enum PerfFrameDiagnosticsTSVReader {
         workerRasterComputeMs: double("worker_raster_compute_ms", fields, column),
         mainActorBlockedMs: double("main_actor_blocked_ms", fields, column),
         mainActorSuspendedMs: double("main_actor_suspended_ms", fields, column),
-        presentationDurationMs: double("present_ms", fields, column),
+        presentDurationMs: double("present_ms", fields, column),
         headPrepareMs: double("head_prepare_ms", fields, column),
         headGraphCheckpointCreateMs: double("head_graph_checkpoint_create_ms", fields, column),
         headGraphCheckpointRestoreMs: double(

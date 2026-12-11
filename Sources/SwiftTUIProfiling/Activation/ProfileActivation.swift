@@ -29,9 +29,9 @@ public final class ProfileActivation {
   private var timerTasks: [Task<Void, Never>] = []
   /// Candidate `presents.tsv` paths derived from the configured TSV sinks.
   private var presentsPaths: [String] = []
-  /// Retains the installed presentation-write sink for this session; the
+  /// Retains the installed output-write sink for this session; the
   /// registry holds it too, but ownership belongs here alongside `sinks`.
-  private var presentationWriteSink: (any PresentationWriteSink)?
+  private var outputWriteSink: (any TerminalOutputWriteSink)?
 
   package init() {}
 
@@ -124,16 +124,16 @@ public final class ProfileActivation {
   /// columns so every existing `frames.tsv` consumer keeps its per-row
   /// independence.
   ///
-  /// Only the real terminal host runs an asynchronous presentation writer, so
+  /// Only the real terminal host runs an asynchronous output writer, so
   /// on other hosts this file is opened and stays empty — which is the honest
   /// outcome. A synchronous host's "write latency" would be a fabricated zero.
-  private func installPresentationWriteSinkIfNeeded(_ signals: Set<ProfileConfig.Signal>) {
+  private func installOutputWriteSinkIfNeeded(_ signals: Set<ProfileConfig.Signal>) {
     guard signals.contains(.frames) else { return }
-    let destinations = presentsPaths.compactMap { PresentationWriteTSVSink(path: $0) }
+    let destinations = presentsPaths.compactMap { TerminalOutputWriteTSVSink(path: $0) }
     guard !destinations.isEmpty else { return }
-    let sink = PresentationWriteFanout(sinks: destinations)
-    presentationWriteSink = sink
-    ProfilingRegistry.shared.presentationWriteSink = sink
+    let sink = TerminalOutputWriteFanout(sinks: destinations)
+    outputWriteSink = sink
+    ProfilingRegistry.shared.outputWriteSink = sink
   }
 
   /// `presents.tsv` beside the frames file: same directory, fixed name. Fixed
@@ -158,7 +158,7 @@ public final class ProfileActivation {
     if signals.contains(.frames) {
       ProfilingRegistry.shared.frameSink = ProfileFrameBridge(sinks: sinks)
     }
-    installPresentationWriteSinkIfNeeded(signals)
+    installOutputWriteSinkIfNeeded(signals)
     for signal in signals {
       switch signal {
       case .frames:
@@ -277,9 +277,9 @@ final class ProfileFrameBridge: FrameDiagnosticSink {
   }
 }
 
-private struct PresentationWriteFanout: PresentationWriteSink {
-  let sinks: [any PresentationWriteSink]
-  func record(_ sample: PresentationWriteSample) {
+private struct TerminalOutputWriteFanout: TerminalOutputWriteSink {
+  let sinks: [any TerminalOutputWriteSink]
+  func record(_ sample: TerminalOutputWriteSample) {
     for sink in sinks { sink.record(sample) }
   }
 }

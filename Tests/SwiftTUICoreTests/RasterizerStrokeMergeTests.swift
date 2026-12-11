@@ -234,12 +234,12 @@ struct RasterizerStrokeMergeTests {
 
     let previousSurface = rasterizer.rasterize(previous, minimumSize: size)
     let fresh = rasterizer.rasterizeCollectingVisibleIdentities(
-      current, minimumSize: size, previousSurface: nil, damage: nil)
+      current, minimumSize: size, previousSurface: nil, reuseHint: nil)
     let verified = rasterizer.rasterizeCollectingVisibleIdentities(
       current,
       minimumSize: size,
       previousSurface: previousSurface,
-      damage: .init(textRows: rows.map { .init(row: $0) }))
+      reuseHint: .init(dirtyRows: Set(rows)))
 
     #expect(
       verified.incrementalMismatch == nil,

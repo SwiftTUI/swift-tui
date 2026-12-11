@@ -7,7 +7,7 @@ import SwiftTUIViews
 // them before a run loop exists. When the run loop assembles a frame's
 // `ResolveContext` (see `resolveContext(for:)`), it swaps any still-placeholder
 // action for the live runtime implementation built here: focus reset wired to
-// the scheduler, and clipboard read/write wired to the presentation surface.
+// the scheduler, and clipboard read/write wired to the host.
 extension RunLoop {
   /// Live termination action. The scheduler wake lets requests from lifecycle
   /// tasks leave a run loop even when no input event is pending.
@@ -66,28 +66,28 @@ extension RunLoop {
     )
   }
 
-  /// Live `clipboardWrite` action. Returns `false` when the presentation
-  /// surface cannot write to a clipboard or the write throws.
+  /// Live `clipboardWrite` action. Returns `false` when the host
+  /// cannot write to a clipboard or the write throws.
   package func runtimeClipboardWriteAction() -> ClipboardWriteAction {
     ClipboardWriteAction(
       snapshotLabel: "ClipboardWriteAction.runtime",
       isPlaceholder: false
     ) { [weak self] text in
       guard let self, !terminalHandoffInProgress,
-        let surface = presentationSurface as? any ClipboardWritingPresentationSurface
+        let clipboardHost = host as? any ClipboardWritingHost
       else {
         return false
       }
 
       do {
-        return try surface.writeClipboard(text)
+        return try clipboardHost.writeClipboard(text)
       } catch {
         return false
       }
     }
   }
 
-  /// Live `clipboardRead` action. Returns `nil` when the presentation surface
+  /// Live `clipboardRead` action. Returns `nil` when the host
   /// cannot read a clipboard or the read throws.
   package func runtimeClipboardReadAction() -> ClipboardReadAction {
     ClipboardReadAction(
@@ -95,13 +95,13 @@ extension RunLoop {
       isPlaceholder: false
     ) { [weak self] in
       guard let self, !terminalHandoffInProgress,
-        let surface = presentationSurface as? any ClipboardReadingPresentationSurface
+        let clipboardHost = host as? any ClipboardReadingHost
       else {
         return nil
       }
 
       do {
-        return try surface.readClipboard()
+        return try clipboardHost.readClipboard()
       } catch {
         return nil
       }
@@ -128,7 +128,7 @@ extension RunLoop {
     _ operation: @escaping @MainActor @Sendable () async throws -> Void
   ) async throws {
     guard runtimeConfiguration.output == .tui,
-      let terminalSurface = presentationSurface as? any TerminalCommandPresentationSurface,
+      let terminalHost = host as? any TerminalCommandHost,
       let inputSuspender = terminalInputReader as? any TerminalInputHandoffSuspending,
       let sessionGeneration = activeTerminalHandoffSessionGeneration
     else {
@@ -157,11 +157,11 @@ extension RunLoop {
 
     try await inputSuspender.withInputSuspended {
       do {
-        try terminalSurface.disableRawMode()
+        try terminalHost.exitSession()
       } catch let disableError {
         do {
           try restoreTerminalAfterHandoff(
-            using: terminalSurface,
+            using: terminalHost,
             sessionGeneration: sessionGeneration
           )
           restoredTerminal = true
@@ -178,7 +178,7 @@ extension RunLoop {
       } catch {
         do {
           try restoreTerminalAfterHandoff(
-            using: terminalSurface,
+            using: terminalHost,
             sessionGeneration: sessionGeneration
           )
           restoredTerminal = true
@@ -192,7 +192,7 @@ extension RunLoop {
 
       do {
         try restoreTerminalAfterHandoff(
-          using: terminalSurface,
+          using: terminalHost,
           sessionGeneration: sessionGeneration
         )
         restoredTerminal = true
@@ -205,7 +205,7 @@ extension RunLoop {
   }
 
   private func restoreTerminalAfterHandoff(
-    using terminalSurface: any TerminalCommandPresentationSurface,
+    using terminalHost: any TerminalCommandHost,
     sessionGeneration: UInt64
   ) throws {
     // An unstructured task may outlive the run loop that injected its action.
@@ -215,11 +215,11 @@ extension RunLoop {
     guard activeTerminalHandoffSessionGeneration == sessionGeneration else {
       throw TerminalHandoffError.unavailable
     }
-    try terminalSurface.enableRawMode()
+    try terminalHost.enterSession()
     synchronizeInputCapabilities()
 
     // The external operation owned the primary screen and may have changed
-    // every visible cell. Forget both presentation baselines and force the
+    // every visible cell. Forget both output baselines and force the
     // next frame through root evaluation before requesting the wake.
     previousPresentedRasterSurface = nil
     renderer.forceRootEvaluation(reason: .terminalHandoff)

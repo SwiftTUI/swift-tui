@@ -371,7 +371,7 @@ struct Wave2HuntFBRuntimeTests {
     var linked = plain
     linked.cells[0][10].hyperlink = link
     linked.cells[0][11].hyperlink = link
-    let planner = TerminalPresentationPlanner(capabilityProfile: .trueColor)
+    let planner = TerminalOutputPlanner(capabilityProfile: .trueColor)
 
     let gain = planner.plan(previousSurface: plain, currentSurface: linked)
     #expect(gain.strategy == .incremental)
@@ -385,14 +385,14 @@ struct Wave2HuntFBRuntimeTests {
     #expect(lost.canLowerToEraseToEndOfLine(surfaceWidth: 12))
 
     let controller = W2FBMockTerminalController()
-    let host = TerminalHost(
+    let host = POSIXTerminalHost(
       inputFileDescriptor: 0, outputFileDescriptor: 1, fallbackSize: .init(width: 80, height: 24),
       controller: controller, capabilityProfile: .trueColor, usesTerminalEditOperations: true)
     _ = try host.present(plain)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let before = controller.writes.count
     let metrics = try host.present(linked)
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     let written = controller.writes[before...].joined()
     #expect(metrics.strategy == .incremental)
     #expect(written.contains(w2fbOpen(link) + "  " + w2fbClose), "\(written.debugDescription)")

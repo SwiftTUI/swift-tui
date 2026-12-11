@@ -978,7 +978,7 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
-    "Tests/SwiftTUIProfilingTests/PresentationWriteTSVSinkTests.swift": {
+    "Tests/SwiftTUIProfilingTests/TerminalOutputWriteTSVSinkTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
@@ -1658,11 +1658,11 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/FrameTailPresentationDamageProducerTests.swift": {
+    "Tests/SwiftTUITests/RasterReuseHintProducerTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/FrameTailPresentationDamageReachabilityTests.swift": {
+    "Tests/SwiftTUITests/RasterReuseHintReachabilityTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -2318,7 +2318,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/Phase1PresentationIntegrationTests.swift": {
+    "Tests/SwiftTUITests/Phase1TerminalOutputIntegrationTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -2434,7 +2434,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/PresentationSurfaceTests.swift": {
+    "Tests/SwiftTUITests/TerminalHostTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -2442,7 +2442,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/PresentationWriteRecordTests.swift": {
+    "Tests/SwiftTUITests/TerminalOutputWriteRecordTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -2898,7 +2898,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/TerminalHostPresentationBatchingTests.swift": {
+    "Tests/SwiftTUITests/TerminalHostOutputBatchingTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -2930,7 +2930,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUITests/TerminalPresentationTests.swift": {
+    "Tests/SwiftTUITests/TerminalOutputTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -3668,7 +3668,7 @@
     },
     "Tests/SwiftTUITests/AdversarialSetERawEntryTests.swift": {
       "category": "runtime-integration",
-      "reason": "Campaign two F3 pass 2: raw-mode entry failure through RunLoop and TerminalHost, and real-PTY termios round trips in exit-test children (STUI-1182 neighbors)."
+      "reason": "Campaign two F3 pass 2: raw-mode entry failure through RunLoop and POSIXTerminalHost, and real-PTY termios round trips in exit-test children (STUI-1182 neighbors)."
     },
     "Tests/SwiftTUITests/AdversarialSetERetiredStateTests.swift": {
       "category": "runtime-integration",

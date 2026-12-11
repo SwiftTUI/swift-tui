@@ -108,7 +108,7 @@ private struct KeyboardScrollObservation {
 
 @MainActor
 private final class KeyboardScrollPinHarness {
-  private let terminal: RecordingPresentationSurface
+  private let terminal: FrameRecordingTerminalHost
   private let runLoop: RunLoop<Int, KeyboardScrollPinRoot>
   private let scheduler: FrameScheduler
   private let diagnosticsRecorder: KeyboardScrollResolveWorkRecorder
@@ -119,7 +119,7 @@ private final class KeyboardScrollPinHarness {
 
   init() throws {
     let terminalSize = CellSize(width: 20, height: 8)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity("ImplicitKeyboardScrollFixture")
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -128,7 +128,7 @@ private final class KeyboardScrollPinHarness {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: KeyboardScrollPinInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: scheduler,

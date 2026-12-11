@@ -15,7 +15,7 @@ struct SpinnerListLifecycleRuntimeTests {
     var entries = sleeper.entered.stream.makeAsyncIterator()
     let loop = RunLoop(
       rootIdentity: identity,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: .init(width: 80, height: 24)),
+      host: FrameRecordingTerminalHost(surfaceSize: .init(width: 80, height: 24)),
       terminalInputReader: InjectedTerminalInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

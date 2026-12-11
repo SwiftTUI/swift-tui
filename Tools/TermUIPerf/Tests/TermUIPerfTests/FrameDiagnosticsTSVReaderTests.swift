@@ -55,7 +55,7 @@ struct FrameDiagnosticsTSVReaderTests {
     #expect(records[0].headResolveCheckpointRestoreMs == 0.20)
     #expect(records[0].headAnimationProcessResolvedTreeMs == 1.10)
     #expect(records[0].headAnimationApplyInterpolationsMs == 0.60)
-    #expect(records[0].presentationDurationMs == 0.12)
+    #expect(records[0].presentDurationMs == 0.12)
     #expect(records[0].elided == false)
     #expect(records[0].customLayoutFallbacks == 2)
     #expect(records[0].layoutDependentMainActorFallbacks == 3)

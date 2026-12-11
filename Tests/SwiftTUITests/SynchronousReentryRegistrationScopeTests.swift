@@ -40,7 +40,7 @@ struct SynchronousReentryRegistrationScopeTests {
     defer { SyncReentryProbeLog.current = nil }
 
     let rootIdentity = testIdentity("SyncReentryRegistrationScope")
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 32, height: 6))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 32, height: 6))
     let scheduler = FrameScheduler()
     let stateContainer = StateContainer(
       initialState: 0,
@@ -50,7 +50,7 @@ struct SynchronousReentryRegistrationScopeTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: DefaultRenderer(),
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: scheduler,
       stateContainer: stateContainer,

@@ -40,7 +40,7 @@ struct CellEffectRasterTests {
       node.drawEffects = .init([pass(shader)])
       let result = rasterizer.rasterizeCollectingVisibleIdentities(
         node, minimumSize: bounds.size, previousSurface: previous,
-        damage: previous == nil ? nil : .init(textRows: [.init(row: 0, columnRanges: [7..<8])]))
+        reuseHint: previous == nil ? nil : .init(dirtyRows: [0]))
       #expect(result.surface == rasterizer.rasterize(node, minimumSize: bounds.size))
       #expect(result.incrementalMismatch == nil)
       if previous != nil { #expect(result.path == .incremental) }
@@ -130,7 +130,7 @@ struct CellEffectRasterTests {
         scene.children = [top]
         let result = Rasterizer().rasterizeCollectingVisibleIdentities(
           scene,
-          minimumSize: bounds.size, previousSurface: previous, damage: .init(dirtyRows: [0]))
+          minimumSize: bounds.size, previousSurface: previous, reuseHint: .init(dirtyRows: [0]))
         let expected = early ? name : "B"
         let style = ResolvedTextStyle(
           foregroundColor: Color(hexRGB: early ? 0x91843A : 0x553B80),
@@ -162,7 +162,8 @@ struct CellEffectRasterTests {
         top.drawEffects = .init([pass(reader), pass(identity)])
         lower.children = [top]
         let frame = rasterizer.rasterizeCollectingVisibleIdentities(
-          lower, minimumSize: bounds.size, previousSurface: previous, damage: .init(dirtyRows: [0]))
+          lower, minimumSize: bounds.size, previousSurface: previous,
+          reuseHint: .init(dirtyRows: [0]))
         #expect(frame.incrementalMismatch == nil)
         let cell = frame.surface.cells[0][0]
         #expect(String(cell.character) == (early ? lowerGlyph : "B"))
@@ -209,7 +210,7 @@ extension CellEffectRasterTests {
     root.children = [child]
     let next = rasterizer.rasterizeCollectingVisibleIdentities(
       root, minimumSize: bounds.size,
-      previousSurface: first, damage: .init(dirtyRows: [0]))
+      previousSurface: first, reuseHint: .init(dirtyRows: [0]))
     #expect(next.path == .incremental && next.incrementalMismatch == nil)
     #expect(next.surface == rasterizer.rasterize(root))
     #expect(next.surface.cells[1].allSatisfy { $0 == .empty })
@@ -300,7 +301,7 @@ extension CellEffectRasterTests {
       commands: [TextPaintFamily.rich.command(bounds: ink, lines: ["界"], style: .init())])
     let frame = Rasterizer().rasterizeCollectingVisibleIdentities(
       node,
-      minimumSize: bounds.size, maximumSize: bounds.size, previousSurface: nil, damage: nil)
+      minimumSize: bounds.size, maximumSize: bounds.size, previousSurface: nil, reuseHint: nil)
     #expect(frame.surface.cells[0][0].character == "X")
     #expect(frame.surface.cells[0][0].hyperlink != nil)
   }
@@ -356,7 +357,7 @@ extension CellEffectRasterTests {
         bounds: .init(origin: .zero, size: .init(width: width, height: 1)),
         drawEffects: .init([pass(painter), .cellLayer(.init(reader, offset: .layerBounds))]))
       let frame = Rasterizer().rasterizeCollectingVisibleIdentities(
-        node, minimumSize: size, maximumSize: size, previousSurface: nil, damage: nil)
+        node, minimumSize: size, maximumSize: size, previousSurface: nil, reuseHint: nil)
       #expect(frame.surface.cells[0][0].character == "A")
     }
   }

@@ -263,7 +263,7 @@ private struct UntrackedBindingSheetRoot: View {
 @MainActor
 private final class DispatchBackstopHarness<Root: View> {
   let backgroundCounter = EvaluationCounter()
-  private let terminal: RecordingPresentationSurface
+  private let terminal: FrameRecordingTerminalHost
   private let runLoop: RunLoop<Int, Root>
   private var acquiredFrames = 0
 
@@ -272,7 +272,7 @@ private final class DispatchBackstopHarness<Root: View> {
     viewBuilder: @escaping @MainActor (EvaluationCounter) -> Root
   ) throws {
     let terminalSize = CellSize(width: 72, height: 20)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity(rootLabel)
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -281,7 +281,7 @@ private final class DispatchBackstopHarness<Root: View> {
     let counter = backgroundCounter
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: DispatchBackstopInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

@@ -30,8 +30,8 @@ struct HostWireTotalityTests {
       cases.append([
         "name": name, "record": record, "expected": expected, "geometryRevision": revision,
       ])
-      frame.sequence += 1
-      frame.rasterDamage = PresentationDamage()
+      frame.sequence = frame.sequence.next
+      frame.rasterDamage = HostDamage()
     }
     append("acknowledgement", revision: 0)
     append("first-layout", revision: 1)
@@ -286,8 +286,8 @@ struct HostWireTotalityTests {
         HostWireFrameModel(
           Self.fullyPopulatedFrame(
             sequence: 100,
-            damage: PresentationDamage(
-              textRows: [PresentationDamage.TextRow(row: 0, columnRanges: [0..<2])]
+            damage: HostDamage(
+              textRows: [HostDamage.TextRow(row: 0, columnRanges: [0..<2])]
             )
           ).hostProjection,
           terminalStyle: Self.totalityTerminalStyle
@@ -345,7 +345,7 @@ struct HostWireTotalityTests {
     let identity = Identity(components: ["root", "row"])
     let record = try Self.decodedSurfaceFrame(
       HostWireFrameEncoder.encode(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 7,
           raster: RasterSurface(size: CellSize(width: 2, height: 1), lines: ["ok"]),
           semantics: SemanticSnapshot(
@@ -474,11 +474,11 @@ struct HostWireTotalityTests {
   /// hidden accessibility node, an `.edit` focus region, and a preferred
   /// layout size.
   private static func fullyPopulatedFrame(
-    sequence: UInt64 = 99,
-    damage: PresentationDamage? = PresentationDamage(
-      textRows: [PresentationDamage.TextRow(row: 1, columnRanges: [0..<2])]
+    sequence: SemanticFrameSequence = 99,
+    damage: HostDamage? = HostDamage(
+      textRows: [HostDamage.TextRow(row: 1, columnRanges: [0..<2])]
     )
-  ) -> SemanticHostFrame {
+  ) -> SemanticFrame {
     let focused = Identity(components: ["root", "field"])
     var controlNode = AccessibilityNode(
       identity: focused, parentIdentity: Identity(components: ["root"]),
@@ -529,7 +529,7 @@ struct HostWireTotalityTests {
     controlNode.isEnabled = false
     controlNode.isAccessibilityFocused = true
     controlNode.navigationCategories = ["Comparisons"]
-    var frame = SemanticHostFrame(
+    var frame = SemanticFrame(
       sequence: sequence,
       raster: Self.linkedRasterSurface(),
       semantics: SemanticSnapshot(
@@ -622,10 +622,10 @@ struct HostWireTotalityTests {
   /// blend inputs are exact-arithmetic by construction (opaque red source,
   /// `.normal` blend) so the blended PNG bytes are platform-stable and safe
   /// to byte-freeze.
-  private static func compositedImageFrame() -> SemanticHostFrame {
+  private static func compositedImageFrame() -> SemanticFrame {
     let pngBytes = Self.redPixelPNGBytes()
     let bounds = CellRect(origin: .zero, size: CellSize(width: 1, height: 1))
-    return SemanticHostFrame(
+    return SemanticFrame(
       sequence: 41,
       raster: RasterSurface(
         size: CellSize(width: 2, height: 1),

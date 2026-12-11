@@ -36,7 +36,7 @@ final class AnimatorRuntimeHarness<Content: View> {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: AnimatorEmptyKeyReader(),
       signalReader: AnimatorEmptySignalReader(),
       scheduler: scheduler,
@@ -201,7 +201,7 @@ struct AnimatorHarnessTimeout: Error, CustomStringConvertible {
   }
 }
 
-final class AnimatorRecordingHost: PresentationSurface {
+final class AnimatorRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -212,20 +212,20 @@ final class AnimatorRecordingHost: PresentationSurface {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     surfaces.append(surface)
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
   }
 

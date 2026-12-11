@@ -16,7 +16,7 @@ struct AdversarialSetESessionLifetimeTests {
     let signals = InProcessSignalReader()
     let identity = testIdentity("setE", String(id))
     let loop = RunLoop(
-      rootIdentity: identity, presentationSurface: surface, terminalInputReader: input,
+      rootIdentity: identity, host: surface, terminalInputReader: input,
       signalReader: signals, scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
@@ -94,7 +94,7 @@ struct AdversarialSetESessionLifetimeTests {
     let signals = InProcessSignalReader()
     let identity = testIdentity("setE", "wave3a01")
     let loop = RunLoop(
-      rootIdentity: identity, presentationSurface: surface, terminalInputReader: input,
+      rootIdentity: identity, host: surface, terminalInputReader: input,
       signalReader: signals, scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
@@ -153,7 +153,7 @@ private struct SetESessionContent: View {
 
 private enum SetESessionError: Error, Equatable { case planned(Int) }
 
-private final class SetESessionSurface: PresentationSurface {
+private final class SetESessionSurface: TerminalHost {
   let kind: Int
   let surfaceSize = CellSize(width: 20, height: 4)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
@@ -164,22 +164,22 @@ private final class SetESessionSurface: PresentationSurface {
   /// Runs inside raw-mode entry, before a configured failure (FW3-A neighbor).
   var onEnable: (@MainActor () -> Void)?
   init(kind: Int) { self.kind = kind }
-  func enableRawMode() throws {
+  func enterSession() throws {
     enables += 1
     if let onEnable { MainActor.assumeIsolated { onEnable() } }
     if kind == 81 { throw SetESessionError.planned(kind) }
   }
-  func disableRawMode() throws {
+  func exitSession() throws {
     disables += 1
     if kind == 84 { throw SetESessionError.planned(kind) }
   }
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
   func setPointerHoverEnabled(_ enabled: Bool) throws {
     if kind == 85 && enabled { throw SetESessionError.planned(kind) }
   }
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentations += 1
     if (kind == 82 && presentations == 1) || (kind == 83 && presentations == 2) {
       throw SetESessionError.planned(kind)

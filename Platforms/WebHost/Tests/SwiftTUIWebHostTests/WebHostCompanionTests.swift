@@ -16,13 +16,13 @@ struct WebHostCompanionTests {
       from: WindowGroup("Counter", id: "counter") {
         SharedCounterView()
       })[0]
-    let terminal = CompanionTestSurface()
+    let terminal = CompanionTestHost()
     let input = CompanionTestInput()
     let signals = InProcessSignalReader()
     let runtime = try SceneRuntime(
       selection: selection, isPrimary: true,
       resources: SceneSessionResources(
-        presentationSurface: terminal, terminalInputReader: input, signalReader: signals))
+        host: terminal, terminalInputReader: input, signalReader: signals))
     let endpoint = runtime.enableCompanion()
     let task = Task { try await runtime.run(sessionName: "CompanionTest") }
     defer {
@@ -113,19 +113,19 @@ struct WebHostCompanionTests {
   }
 }
 
-private final class CompanionTestSurface: PresentationSurface {
+private final class CompanionTestHost: TerminalHost {
   let changed = MainActorConditionSignal()
   var text = ""
   var lastSize = CellSize(width: 0, height: 0)
   var surfaceSize = CellSize(width: 30, height: 8)
   let appearance: TerminalAppearance = .fallback
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     text = surface.lines.joined(separator: "\n")
     lastSize = surface.size
     let signal = changed

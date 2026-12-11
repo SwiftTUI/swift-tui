@@ -2,7 +2,7 @@
 ///
 /// The individual phase products keep their own ownership contracts. This
 /// bundle preserves the current-frame products together with diagnostics,
-/// presentation hints, and the commit effects. Layout reuse indexes must use a
+/// the artifact damage, and the commit effects. Layout reuse indexes must use a
 /// canonical baseline placed tree rather than an animation-decorated placed tree
 /// when storing these artifacts for a later frame.
 ///
@@ -13,7 +13,7 @@
 /// - Decorated/baseline-sensitive projection: ``placedTree``. A current frame
 ///   may commit an animation-decorated placed tree, but layout reuse
 ///   baselines must store the canonical placement product.
-/// - Renderer artifact raster damage: ``presentationDamage``.
+/// - Renderer artifact raster damage: ``artifactDamage``.
 /// - Advisory visibility signals: ``drawnIdentities``.
 /// - Side-effect plan: ``commitEffects``.
 /// - Diagnostics: ``diagnostics``.
@@ -29,12 +29,11 @@ package struct FrameArtifacts: Equatable, Sendable {
   /// A non-`nil` value must describe the actual changed raster rows/ranges
   /// between the previous renderer-committed `RasterSurface` and this frame's
   /// `rasterSurface`. A `nil` value means the previous renderer surface is
-  /// incompatible or unavailable. Runtime presentation code re-derives
-  /// host-facing damage from the previous actually presented surface so skipped
-  /// async artifacts cannot leak retained renderer history to frontends.
-  /// Private layout reuse hints must not be exposed through this field
-  /// unless they have been proven to cover the actual renderer-surface diff.
-  package var presentationDamage: PresentationDamage?
+  /// incompatible or unavailable. The run loop derives ``HostDamage`` from the
+  /// surface that the host was last given, so skipped async artifacts cannot
+  /// leak retained renderer history to a host. A ``RasterReuseHint`` is not
+  /// damage: it can name rows that did not change.
+  package var artifactDamage: ArtifactDamage?
   /// Identities whose ``DrawNode`` had a non-empty visible rect after
   /// all ancestor clip bounds were applied during rasterization.
   ///
@@ -47,7 +46,7 @@ package struct FrameArtifacts: Equatable, Sendable {
   /// Note: this is a geometric predicate (would the identity paint any
   /// cells given the current clip), not an observation of incremental
   /// repaint behavior.  An identity that is visible but happens to
-  /// fall outside ``presentationDamage`` for this particular frame is
+  /// fall outside ``artifactDamage`` for this particular frame is
   /// still recorded here.
   package var drawnIdentities: Set<Identity>
   package var commitEffects: CommitEffects
@@ -80,7 +79,7 @@ package struct FrameArtifacts: Equatable, Sendable {
     self.semanticSnapshot = semanticSnapshot
     self.drawTree = drawTree
     self.rasterSurface = rasterSurface
-    presentationDamage = nil
+    artifactDamage = nil
     drawnIdentities = []
     self.commitEffects = commitEffects
     self.diagnostics = diagnostics
@@ -95,7 +94,7 @@ package struct FrameArtifacts: Equatable, Sendable {
     semanticSnapshot: SemanticSnapshot,
     drawTree: DrawNode,
     rasterSurface: RasterSurface,
-    presentationDamage: PresentationDamage?,
+    artifactDamage: ArtifactDamage?,
     drawnIdentities: Set<Identity> = [],
     commitEffects: CommitEffects,
     diagnostics: FrameDiagnostics = .init()
@@ -106,7 +105,7 @@ package struct FrameArtifacts: Equatable, Sendable {
     self.semanticSnapshot = semanticSnapshot
     self.drawTree = drawTree
     self.rasterSurface = rasterSurface
-    self.presentationDamage = presentationDamage
+    self.artifactDamage = artifactDamage
     self.drawnIdentities = drawnIdentities
     self.commitEffects = commitEffects
     self.diagnostics = diagnostics
@@ -123,7 +122,7 @@ extension FrameArtifacts {
       && lhs.semanticSnapshot == rhs.semanticSnapshot
       && lhs.drawTree == rhs.drawTree
       && lhs.rasterSurface == rhs.rasterSurface
-      && lhs.presentationDamage == rhs.presentationDamage
+      && lhs.artifactDamage == rhs.artifactDamage
       && lhs.drawnIdentities == rhs.drawnIdentities
       && lhs.commitEffects == rhs.commitEffects
   }

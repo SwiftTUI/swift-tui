@@ -56,7 +56,7 @@ struct CaptureBindingLiveStateTests {
 
     let log = CapturedClosureLog()
     let terminalSize = CellSize(width: 40, height: 6)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity("CaptureBindingLiveRoot")
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -64,7 +64,7 @@ struct CaptureBindingLiveStateTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InertCaptureTerminalInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

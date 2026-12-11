@@ -236,14 +236,14 @@ struct PipelineContractTests {
     #expect([emptyKeyEntry, nilKeyEntry].sorted() == [nilKeyEntry, emptyKeyEntry])
   }
 
-  @Test("semantic host frames keep contiguous sequence and current frame payload")
-  func semanticHostFramesKeepContiguousSequenceAndCurrentPayload() throws {
+  @Test("semantic frames keep contiguous sequence and current frame payload")
+  func semanticFramesKeepContiguousSequenceAndCurrentPayload() throws {
     let rootIdentity = testIdentity("PipelineContractSemanticHostRoot")
     let surface = PipelineContractSemanticSurface()
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: EmptyPipelineContractInputReader(),
       signalReader: EmptyPipelineContractSignalReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
@@ -264,7 +264,7 @@ struct PipelineContractTests {
     #expect(surface.semanticFrames.count == 2)
     #expect(
       surface.semanticFrames.enumerated().allSatisfy { index, frame in
-        frame.sequence == UInt64(index)
+        frame.sequence.rawValue == UInt64(index)
       })
     for frame in surface.semanticFrames {
       #expect(frame.raster.lines.joined(separator: "\n").contains("Run"))
@@ -286,7 +286,7 @@ struct PipelineContractTests {
     let surface = PipelineContractSemanticSurface()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: EmptyPipelineContractInputReader(),
       signalReader: EmptyPipelineContractSignalReader(),
       stateContainer: stateContainer,
@@ -357,7 +357,7 @@ struct PipelineContractTests {
       proposal: proposal
     )
 
-    let damage = updated.presentationDamage
+    let damage = updated.phaseArtifacts?.artifactDamage
     #expect(
       damage
         == RasterSurfaceDamageDiff.diff(
@@ -366,12 +366,11 @@ struct PipelineContractTests {
         )
     )
     #expect(damage != nil)
-    #expect(damage?.requiresFullTextRepaint == false)
-    #expect(damage?.requiresFullGraphicsReplay == false)
     #expect(damage?.textRows.isEmpty == false)
+    #expect(updated.hostDamage == damage.map { HostDamage($0) })
 
     let diagnostics = damage.map {
-      PresentationDamageDiagnostics(
+      ArtifactDamageDiagnostics(
         damage: $0,
         surfaceWidth: updated.rasterSurface.size.width
       )
@@ -395,7 +394,7 @@ struct PipelineContractTests {
           children: [
             pipelineRasterTextNode(id: "value", row: 0, text: "Value 2", width: 10)
           ]),
-        damage: .init(textRows: [.init(row: 0, columnRanges: [0..<10])])
+        reuseHint: .init(dirtyRows: [0])
       ),
       .init(
         name: "text shrink clears trailing cells",
@@ -407,7 +406,7 @@ struct PipelineContractTests {
           children: [
             pipelineRasterTextNode(id: "shrinking", row: 0, text: "ABX", width: 4)
           ]),
-        damage: .init(textRows: [.init(row: 0, columnRanges: [2..<4])])
+        reuseHint: .init(dirtyRows: [0])
       ),
       .init(
         name: "moved row clears old bounds and paints new bounds",
@@ -419,11 +418,7 @@ struct PipelineContractTests {
           children: [
             pipelineRasterTextNode(id: "moving", row: 2, text: "MOVE", width: 6)
           ]),
-        damage: .init(
-          textRows: [
-            .init(row: 0, columnRanges: [0..<6]),
-            .init(row: 2, columnRanges: [0..<6]),
-          ])
+        reuseHint: .init(dirtyRows: [0, 2])
       ),
       .init(
         name: "clean sibling outside dirty rows is retained",
@@ -437,7 +432,7 @@ struct PipelineContractTests {
             pipelineRasterTextNode(id: "dirty", row: 0, text: "new", width: 6),
             pipelineRasterTextNode(id: "clean", row: 2, text: "keep", width: 6),
           ]),
-        damage: .init(textRows: [.init(row: 0, columnRanges: [0..<6])])
+        reuseHint: .init(dirtyRows: [0])
       ),
       .init(
         name: "image attachment outside dirty rows is retained",
@@ -451,7 +446,7 @@ struct PipelineContractTests {
             pipelineRasterTextNode(id: "dirtyImageSibling", row: 0, text: "new", width: 6),
             pipelineRasterImageNode(id: "image", row: 2, source: "demo.png"),
           ]),
-        damage: .init(textRows: [.init(row: 0, columnRanges: [0..<6])])
+        reuseHint: .init(dirtyRows: [0])
       ),
     ]
 
@@ -464,13 +459,13 @@ struct PipelineContractTests {
         mutation.current,
         minimumSize: mutation.minimumSize,
         previousSurface: nil,
-        damage: nil
+        reuseHint: nil
       )
       let incremental = rasterizer.rasterizeCollectingVisibleIdentities(
         mutation.current,
         minimumSize: mutation.minimumSize,
         previousSurface: previousSurface,
-        damage: mutation.damage
+        reuseHint: mutation.reuseHint
       )
 
       #expect(
@@ -512,7 +507,7 @@ struct PipelineContractTests {
     let childIdentity = testIdentity("PipelineContractSegmentDropRoot", "Child")
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: PipelineContractSemanticSurface(),
+      host: PipelineContractSemanticSurface(),
       terminalInputReader: EmptyPipelineContractInputReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity])
@@ -612,7 +607,7 @@ private struct PipelineRasterReuseMutation {
   var name: String
   var previous: DrawNode
   var current: DrawNode
-  var damage: PresentationDamage
+  var reuseHint: RasterReuseHint
   var minimumSize = CellSize(width: 12, height: 4)
 }
 
@@ -676,41 +671,41 @@ private func pipelineRasterImageNode(
 }
 
 private final class PipelineContractSemanticSurface:
-  PresentationSurface, DamageAwarePresentationSurface, SemanticHostFramePresentationSurface
+  TerminalHost, DamageAwareHost, SemanticFrameHost
 {
   let surfaceSize = CellSize(width: 24, height: 6)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
-  let semanticHostFrameCapabilities: SemanticHostFrameCapabilities = .standard
-  private(set) var semanticFrames: [SemanticHostFrame] = []
+  let hostFrameOptions: HostFrameOptions = .standard
+  private(set) var semanticFrames: [SemanticFrame] = []
   private(set) var rasterOnlyPresentations = 0
   private(set) var rasterDamagePresentations = 0
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     rasterOnlyPresentations += 1
-    return TerminalPresentationMetrics.rasterHostMetrics(for: surface, damage: nil)
+    return HostOutputMetrics.rasterHostMetrics(for: surface, damage: nil)
   }
 
   @discardableResult
   func present(
     _ surface: RasterSurface,
-    damage: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics {
+    damage: HostDamage?
+  ) throws -> HostOutputMetrics {
     rasterDamagePresentations += 1
-    return TerminalPresentationMetrics.rasterHostMetrics(for: surface, damage: damage)
+    return HostOutputMetrics.rasterHostMetrics(for: surface, damage: damage)
   }
 
   @discardableResult
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     semanticFrames.append(frame)
-    return TerminalPresentationMetrics.rasterHostMetrics(
+    return HostOutputMetrics.rasterHostMetrics(
       for: frame.raster,
       damage: frame.rasterDamage
     )
@@ -759,7 +754,7 @@ private func makePipelineContractArtifacts(
     semanticSnapshot: .init(),
     drawTree: draw,
     rasterSurface: .init(),
-    presentationDamage: nil,
+    artifactDamage: nil,
     commitEffects: .init(transaction: .init(), semanticSnapshot: .init()),
     diagnostics: diagnostics
   )

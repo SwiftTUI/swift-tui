@@ -148,7 +148,7 @@ struct MeshGradientAnimationIntegrationTests {
     )
 
     #expect(second.rasterSurface == first.rasterSurface)
-    #expect(second.presentationDamage?.textRows.isEmpty != false)
+    #expect(second.hostDamage?.textRows.isEmpty != false)
   }
 
   @Test("changed retained mesh matches a fresh raster")
@@ -184,7 +184,7 @@ struct MeshGradientAnimationIntegrationTests {
     )
 
     #expect(retained.rasterSurface == fresh.rasterSurface)
-    #expect(retained.presentationDamage?.textRows.isEmpty == false)
+    #expect(retained.hostDamage?.textRows.isEmpty == false)
   }
 
   private func interpolate(

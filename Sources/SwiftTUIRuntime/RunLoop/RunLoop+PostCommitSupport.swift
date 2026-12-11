@@ -1,22 +1,22 @@
 import SwiftTUICore
 
-struct CommittedFramePresentationResult {
-  var metrics: PresentationMetrics
+struct CommittedFramePresentResult {
+  var metrics: HostOutputMetrics
   var duration: Duration
 }
 
 extension RunLoop {
-  func presentationDamage(
+  func hostDamage(
     for artifacts: FrameArtifacts,
     convergence _: FocusSyncConvergenceState
-  ) -> PresentationDamage? {
+  ) -> HostDamage? {
     // Async acquisition may commit renderer artifacts that are later withheld
-    // from the presentation stream. Frontends consume damage relative to the
-    // last surface they actually received, so derive that contract here.
+    // from the host. A host consumes damage relative to the
+    // last surface that it received, so derive that contract here.
     RasterSurfaceDamageDiff.diff(
       previous: previousPresentedRasterSurface,
       current: artifacts.rasterSurface
-    )
+    ).map { HostDamage($0) }
   }
 
   func recordPresentedRasterSurface(_ surface: RasterSurface) {
@@ -25,12 +25,12 @@ extension RunLoop {
 
   func presentCommittedFrameWithDiagnosticsTiming(
     _ artifacts: FrameArtifacts,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     geometry: HostGeometryStamp? = nil,
     translationCandidate: ScrollTranslationCandidate? = nil,
     hasFrameSink: Bool,
     frameOrdinal: Int
-  ) throws -> CommittedFramePresentationResult {
+  ) throws -> CommittedFramePresentResult {
     let presentStart: ContinuousClock.Instant?
     let presentClock: ContinuousClock?
     if hasFrameSink {
@@ -46,8 +46,8 @@ extension RunLoop {
     // submits to an asynchronous writer can stamp the submission with it —
     // that stamp is the join key between `frames.tsv` and `presents.tsv`.
     // The scroll-translation candidate rides the same channel: a terminal
-    // host consumes it (behind the presentation trust latch) without every
-    // presentation-surface conformer growing a parameter for it.
+    // host consumes it (behind the output trust latch) without every
+    // conformer of a host role growing a parameter for it.
     let metrics = try PresentingFrameOrdinal.$current.withValue(frameOrdinal) {
       try PresentingScrollTranslation.$current.withValue(translationCandidate) {
         try presentCommittedFrame(
@@ -63,7 +63,7 @@ extension RunLoop {
       } else {
         .zero
       }
-    return CommittedFramePresentationResult(
+    return CommittedFramePresentResult(
       metrics: metrics,
       duration: duration
     )

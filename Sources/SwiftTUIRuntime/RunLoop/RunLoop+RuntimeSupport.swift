@@ -2,7 +2,7 @@ import SwiftTUICore
 
 extension RunLoop {
   package func configuredUserExit(_ keyPress: KeyPress) -> RunLoopExitReason? {
-    guard currentInputOrigin != .browser, presentationSurface.supportsUserExit else {
+    guard currentInputOrigin != .browser, host.supportsUserExit else {
       reportRuntimeIssue(
         RuntimeIssue(
           severity: .error,
@@ -38,7 +38,7 @@ extension RunLoop {
   /// Asks the event pump for the run loop's next wake. `run()` calls this at
   /// the end of each turn of its loop, where it goes on to wait for an event.
   /// It also calls it twice during start-up. The first of those calls
-  /// follows the first presentation, and no wait follows it: start-up then
+  /// follows the first present, and no wait follows it: start-up then
   /// asks the scheduler itself whether a frame is ready, and when one is and
   /// no input waits, it runs one more pass and calls this again. The loop's
   /// first wait comes after that.

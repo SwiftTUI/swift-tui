@@ -1,12 +1,12 @@
 /// The terminal capabilities assumed when presenting a raster surface.
 public struct TerminalCapabilityProfile: Equatable, Sendable {
-  /// The glyph repertoire that the presentation layer can emit.
+  /// The glyph repertoire that the terminal output can use.
   public enum GlyphLevel: String, Equatable, Sendable {
     case ascii
     case unicode
   }
 
-  /// The color repertoire that the presentation layer can emit.
+  /// The color repertoire that the terminal output can use.
   public enum ColorLevel: String, Equatable, Sendable {
     case none
     case ansi16

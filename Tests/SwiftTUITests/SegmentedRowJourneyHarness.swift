@@ -18,7 +18,7 @@ import Testing
 /// Records every presented surface. `Sendable` by construction (immutable
 /// configuration plus a `Mutex`-guarded frame list) so the scripted input's
 /// task can read the latest frame to aim mouse events.
-final class SegmentedRowRecordingHost: PresentationSurface, Sendable {
+final class SegmentedRowRecordingHost: TerminalHost, Sendable {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance = .fallback
@@ -51,14 +51,14 @@ final class SegmentedRowRecordingHost: PresentationSurface, Sendable {
     return points
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frames.withLock { $0.append(surface) }
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)
   }
@@ -219,7 +219,7 @@ func runSegmentedRowJourney<Root: View>(
   environment.terminalSize = terminalSize
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: host,
+    host: host,
     terminalInputReader: SegmentedRowJourneyInput(host: host, steps: steps),
     signalReader: SegmentedRowEmptySignals(),
     scheduler: FrameScheduler(),

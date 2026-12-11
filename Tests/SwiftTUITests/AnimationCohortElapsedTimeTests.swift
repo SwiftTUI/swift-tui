@@ -168,7 +168,7 @@ private final class CohortHarness {
   let rootIdentity = testIdentity("AnimationCohort")
   let clock = VirtualFrameClock(MonotonicInstant(offset: .seconds(50)))
   let scheduler = FrameScheduler()
-  let surface = RecordingPresentationSurface(surfaceSize: .init(width: 24, height: 70))
+  let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 24, height: 70))
   let sink: CohortSampleSink
   let ledger = CohortLedger()
   let runLoop: SwiftTUIRuntime.RunLoop<Int, CohortFixture>
@@ -180,7 +180,7 @@ private final class CohortHarness {
     let ledger = self.ledger
     runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),

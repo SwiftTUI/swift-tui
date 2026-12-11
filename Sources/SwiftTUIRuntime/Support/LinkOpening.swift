@@ -16,9 +16,9 @@ import SwiftTUIViews
   import CRT
 #endif
 
-/// A presentation surface whose host opens links for the runtime's default
+/// A host that opens links for the runtime's default
 /// open-link action, instead of this process spawning a platform opener.
-package protocol LinkOpeningPresentationSurface: AnyObject {
+package protocol LinkOpeningHost: AnyObject {
   /// Whether the host installed an opener. Without one the default action
   /// keeps using the process-level system opener.
   @MainActor var opensLinksInHost: Bool { get }
@@ -37,16 +37,16 @@ package func systemOpenLinkAction() -> OpenLinkAction {
   )
 }
 
-/// The default open-link action for a run loop presenting on `surface`. A
-/// surface with a host opener receives the destination; every other surface
+/// The default open-link action for a run loop presenting on `host`. A
+/// host with a host opener receives the destination; every other host
 /// keeps the process-level system opener. Both are the same host-default
 /// action to authored code: a custom `OpenLinkAction` replaces either.
 @MainActor
 package func systemOpenLinkAction(
-  presentingOn surface: any PresentationSurfaceMetricsProvider
+  presentingOn host: any HostMetricsProvider
 ) -> OpenLinkAction {
-  guard let surface = surface as? any LinkOpeningPresentationSurface,
-    surface.opensLinksInHost
+  guard let host = host as? any LinkOpeningHost,
+    host.opensLinksInHost
   else {
     return systemOpenLinkAction()
   }
@@ -54,11 +54,11 @@ package func systemOpenLinkAction(
     snapshotLabel: "OpenLinkAction.systemDefault",
     isPlaceholder: false,
     usesHostDefault: true
-  ) { [weak surface] destination in
-    guard !destination.isEmpty, let surface else {
+  ) { [weak host] destination in
+    guard !destination.isEmpty, let host else {
       return false
     }
-    return surface.openLinkInHost(destination)
+    return host.openLinkInHost(destination)
   }
 }
 

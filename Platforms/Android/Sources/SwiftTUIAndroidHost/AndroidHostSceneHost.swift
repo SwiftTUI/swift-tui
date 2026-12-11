@@ -7,7 +7,7 @@ import Synchronization
 #endif
 
 private struct AndroidHostSceneHostState: Sendable {
-  var latestFrame: SemanticHostFrame?
+  var latestFrame: SemanticFrame?
   var encodingStyle: AndroidHostStyle?
   // Encode-at-copy scratch: the bytes of the last frame a consumer actually
   // copied, keyed by its delivery revision across scene runs. Frames the host never polls are
@@ -28,7 +28,7 @@ private struct AndroidHostSceneHostState: Sendable {
   // The accumulated damage the candidate encode consumed. Held aside rather
   // than dropped so an abandoned handshake can fold it back into the live
   // accumulator; dropped for good only at commit.
-  var candidateDamage: PresentationDamage?
+  var candidateDamage: HostDamage?
   var hasCandidateDamage = false
   var latestEncodingErrorDescription: String?
   // Converged host wire emission (convergence proposal 2026-07-22-002;
@@ -41,7 +41,7 @@ private struct AndroidHostSceneHostState: Sendable {
   // model skips frames, so a consumed frame's own damage (relative to the
   // previous COMMIT) under-covers the diff against the previous CONSUMED
   // frame. `nil` while valid means full repaint. Reset per consumed encode.
-  var pendingDamage: PresentationDamage?
+  var pendingDamage: HostDamage?
   var hasPendingDamage = false
   var focusIndicator: FocusIndicator = .none
   var surfaceSize: CellSize
@@ -78,7 +78,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
     self.state = Mutex(state)
   }
 
-  var latestFrame: SemanticHostFrame? {
+  var latestFrame: SemanticFrame? {
     state.withLock(\.latestFrame)
   }
 
@@ -111,7 +111,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
   }
 
   func updateFrame(
-    _ frame: SemanticHostFrame,
+    _ frame: SemanticFrame,
     style: AndroidHostStyle
   ) {
     state.withLock { state in
@@ -200,14 +200,14 @@ private final class AndroidHostSceneHostStateBox: Sendable {
   }
 
   private static func unionDamage(
-    _ accumulated: PresentationDamage?,
-    _ next: PresentationDamage?
-  ) -> PresentationDamage? {
+    _ accumulated: HostDamage?,
+    _ next: HostDamage?
+  ) -> HostDamage? {
     guard let accumulated, let next else {
       // Either side demanding a full repaint keeps the union at full.
       return nil
     }
-    return PresentationDamage(
+    return HostDamage(
       textRows: accumulated.textRows + next.textRows,
       requiresFullTextRepaint: accumulated.requiresFullTextRepaint
         || next.requiresFullTextRepaint,
@@ -310,7 +310,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
   /// returns the union the next encode must cover.
   private static func unionAccumulatedDamage(
     _ state: inout AndroidHostSceneHostState
-  ) -> (damage: PresentationDamage?, hasDamage: Bool) {
+  ) -> (damage: HostDamage?, hasDamage: Bool) {
     guard state.hasCandidateDamage else {
       return (state.pendingDamage, state.hasPendingDamage)
     }
@@ -487,7 +487,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
 public final class AndroidHostSceneHost {
   public let manifest: SceneManifest
   public let descriptor: SceneDescriptor
-  public let surface: HostedRasterSurface
+  public let rasterHost: NativeRasterHost
   @MainActor public let session: HostedSceneSession
 
   private let state: AndroidHostSceneHostStateBox
@@ -522,7 +522,7 @@ public final class AndroidHostSceneHost {
         cellPixelSize: nil
       )
     )
-    let surface = HostedRasterSurface(
+    let rasterHost = NativeRasterHost(
       surfaceSize: HostWireBudget.initialSize(style.initialSurfaceSize),
       appearance: style.renderStyle.appearance,
       theme: style.renderStyle.theme,
@@ -534,20 +534,20 @@ public final class AndroidHostSceneHost {
         state.recordClipboardWrite(text)
       }
     )
-    surface.updateSurfaceCapabilities(
+    rasterHost.updateSurfaceCapabilities(
       cellPixelSize: nil,
       pointerInputCapabilities: Self.pointerInputCapabilities(metrics: nil)
     )
     // The runtime decides what a link activation is — a custom
     // `OpenLinkAction` and a disabled link never arrive here — and the Kotlin
     // host owns the Android dispatch. See `copyPendingOpenLink`.
-    surface.setLinkOpener { destination in
+    rasterHost.setLinkOpener { destination in
       state.recordOpenLink(destination.rawValue)
     }
     let session = try HostedSceneSession(
       for: app,
       sceneID: selectedSceneID,
-      surface: surface,
+      host: rasterHost,
       renderMode: .sync,
       runtimeIssueSink: RuntimeIssueSink { issue in
         #if os(Android)
@@ -565,7 +565,7 @@ public final class AndroidHostSceneHost {
     self.init(
       manifest: manifest,
       descriptor: descriptor,
-      surface: surface,
+      rasterHost: rasterHost,
       session: session,
       state: state
     )
@@ -575,18 +575,18 @@ public final class AndroidHostSceneHost {
   private init(
     manifest: SceneManifest,
     descriptor: SceneDescriptor,
-    surface: HostedRasterSurface,
+    rasterHost: NativeRasterHost,
     session: HostedSceneSession,
     state: AndroidHostSceneHostStateBox
   ) {
     self.manifest = manifest
     self.descriptor = descriptor
-    self.surface = surface
+    self.rasterHost = rasterHost
     self.session = session
     self.state = state
   }
 
-  public var latestFrame: SemanticHostFrame? {
+  public var latestFrame: SemanticFrame? {
     state.latestFrame
   }
 
@@ -760,8 +760,8 @@ public final class AndroidHostSceneHost {
     )
 
     state.updateResize(surfaceSize: size, cellPixelSize: cellPixelSize)
-    surface.updateSurfaceSize(size)
-    surface.updateSurfaceCapabilities(
+    rasterHost.updateSurfaceSize(size)
+    rasterHost.updateSurfaceCapabilities(
       cellPixelSize: cellPixelSize,
       pointerInputCapabilities: Self.pointerInputCapabilities(metrics: metrics)
     )

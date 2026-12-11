@@ -27,7 +27,7 @@ struct AnimationRemovedCompletionAsyncTests {
     let reader = RemovedCompletionInputReader(host: host)
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: reader,
       signalReader: RemovedCompletionSignals(),
       scheduler: FrameScheduler(),
@@ -162,7 +162,7 @@ private final class RemovedCompletionSignals: SignalReading {
 }
 
 @MainActor
-private final class RemovedCompletionHost: PresentationSurface {
+private final class RemovedCompletionHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -173,14 +173,14 @@ private final class RemovedCompletionHost: PresentationSurface {
     surfaceSize = size
   }
 
-  nonisolated func enableRawMode() throws {}
-  nonisolated func disableRawMode() throws {}
-  nonisolated func write(_: String) throws {}
+  nonisolated func enterSession() throws {}
+  nonisolated func exitSession() throws {}
+  nonisolated func writeInvalidatingBaseline(_: String) throws {}
   nonisolated func clearScreen() throws {}
   nonisolated func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  nonisolated func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  nonisolated func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     // Scalar-level strip: "\r\n" is one Character, so a Character-level
     // filter would keep CRLF pairs and break the row/column arithmetic in

@@ -287,7 +287,7 @@ private final class WakeSession {
     let size = CellSize(width: 20, height: 2)
     runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: WakeSurface(
+      host: WakeSurface(
         size: size, failsToRestoreTheTerminal: failsToRestoreTheTerminal),
       terminalInputReader: input,
       signalReader: WakeSignals(),
@@ -589,41 +589,41 @@ private final class WarpingFrameScheduler: FrameScheduling, WakeNotifyingFrameSc
 /// A terminal surface that presents nothing. With `failsToRestoreTheTerminal`
 /// it enters raw mode once, for the session, and fails to enter it again
 /// after a handoff.
-private final class WakeSurface: PresentationSurface {
+private final class WakeSurface: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
   private let failsToRestoreTheTerminal: Bool
-  private let rawModeEntries = Mutex(0)
+  private let sessionEntries = Mutex(0)
 
   init(size: CellSize, failsToRestoreTheTerminal: Bool) {
     surfaceSize = size
     self.failsToRestoreTheTerminal = failsToRestoreTheTerminal
   }
 
-  func enableRawMode() throws {
-    let entries = rawModeEntries.withLock { entries -> Int in
+  func enterSession() throws {
+    let entries = sessionEntries.withLock { entries -> Int in
       entries += 1
       return entries
     }
     if failsToRestoreTheTerminal, entries > 1 {
-      throw WakeSurfaceError.rawModeEntryFailed
+      throw WakeSurfaceError.sessionEntryFailed
     }
   }
 
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     .fullRepaint(for: surface, capabilityProfile: capabilityProfile)
   }
 }
 
 private enum WakeSurfaceError: Error {
-  case rawModeEntryFailed
+  case sessionEntryFailed
 }
 
 /// The input of a session: nothing, until the test presses the exit chord.

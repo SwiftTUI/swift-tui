@@ -58,11 +58,11 @@ struct TerminalScrollRegionEmissionTests {
   private static func plan(
     previous: RasterSurface = previousSurface,
     current: RasterSurface,
-    damage: PresentationDamage? = nil,
+    damage: HostDamage? = nil,
     candidate: ScrollTranslationCandidate?,
     capabilityProfile: TerminalCapabilityProfile = scrollRegionProfile
-  ) -> TerminalPresentationPlan {
-    TerminalPresentationPlanner(capabilityProfile: capabilityProfile).plan(
+  ) -> TerminalOutputPlan {
+    TerminalOutputPlanner(capabilityProfile: capabilityProfile).plan(
       previousSurface: previous,
       currentSurface: current,
       damage: damage,
@@ -72,12 +72,12 @@ struct TerminalScrollRegionEmissionTests {
 
   private static func emissionOutput(
     for surface: RasterSurface,
-    plan: TerminalPresentationPlan,
+    plan: TerminalOutputPlan,
     capabilityProfile: TerminalCapabilityProfile = scrollRegionProfile
   ) -> String {
     var transmittedKittyImages: Set<UInt32> = []
     var residentKittyImageData: Set<UInt32> = []
-    let emission = TerminalHostPresentationEmissionBuilder(
+    let emission = TerminalOutputEmissionBuilder(
       capabilityProfile: capabilityProfile,
       usesTerminalEditOperations: false,
       imageRenderer: TerminalImageRenderer(repository: sharedImageAssetRepository),
@@ -90,7 +90,7 @@ struct TerminalScrollRegionEmissionTests {
       transmittedKittyImages: &transmittedKittyImages,
       residentKittyImageData: &residentKittyImageData
     )
-    return TerminalHostEscapeSequences.frameOutput(
+    return TerminalEscapeSequences.frameOutput(
       emission.output,
       plan: plan,
       capabilityProfile: capabilityProfile
@@ -103,20 +103,20 @@ struct TerminalScrollRegionEmissionTests {
   private static func expectRoundTrip(
     previous: RasterSurface = previousSurface,
     current: RasterSurface,
-    plan: TerminalPresentationPlan
+    plan: TerminalOutputPlan
   ) {
     var screen = ANSIVisibleScreen(size: surfaceSize)
     let previousRepaint =
-      TerminalHostEscapeSequences.clearScreen
-      + TerminalHostEscapeSequences.cursor(to: .zero)
+      TerminalEscapeSequences.clearScreen
+      + TerminalEscapeSequences.cursor(to: .zero)
       + fullRepaintWriteSteps(for: previous, capabilityProfile: scrollRegionProfile).joined()
     screen.feed(Array(previousRepaint.utf8))
     screen.feed(Array(emissionOutput(for: current, plan: plan).utf8))
 
     var freshScreen = ANSIVisibleScreen(size: surfaceSize)
     let currentRepaint =
-      TerminalHostEscapeSequences.clearScreen
-      + TerminalHostEscapeSequences.cursor(to: .zero)
+      TerminalEscapeSequences.clearScreen
+      + TerminalEscapeSequences.cursor(to: .zero)
       + fullRepaintWriteSteps(for: current, capabilityProfile: scrollRegionProfile).joined()
     freshScreen.feed(Array(currentRepaint.utf8))
     #expect(screen.renderedText == freshScreen.renderedText)
@@ -126,10 +126,10 @@ struct TerminalScrollRegionEmissionTests {
 
   @Test("scroll-region escape sequences use 1-based inclusive DECSTBM rows")
   func escapeSequenceVocabulary() {
-    #expect(TerminalHostEscapeSequences.setScrollRegion(top: 3, bottom: 7) == "\u{001B}[3;7r")
-    #expect(TerminalHostEscapeSequences.resetScrollRegion == "\u{001B}[r")
-    #expect(TerminalHostEscapeSequences.scrollUp(2) == "\u{001B}[2S")
-    #expect(TerminalHostEscapeSequences.scrollDown(3) == "\u{001B}[3T")
+    #expect(TerminalEscapeSequences.setScrollRegion(top: 3, bottom: 7) == "\u{001B}[3;7r")
+    #expect(TerminalEscapeSequences.resetScrollRegion == "\u{001B}[r")
+    #expect(TerminalEscapeSequences.scrollUp(2) == "\u{001B}[2S")
+    #expect(TerminalEscapeSequences.scrollDown(3) == "\u{001B}[3T")
   }
 
   // MARK: - Planner verification
@@ -254,7 +254,7 @@ struct TerminalScrollRegionEmissionTests {
     )
     let plan = Self.plan(
       current: current,
-      damage: PresentationDamage(dirtyRows: [0, 2, 3, 4, 5, 6]),
+      damage: HostDamage(dirtyRows: [0, 2, 3, 4, 5, 6]),
       candidate: Self.candidate(dy: -1)
     )
 
@@ -281,7 +281,7 @@ struct TerminalScrollRegionEmissionTests {
       current: current,
       // The hint claims only rows 5 and 6 changed — true against the
       // unshifted baseline, incomplete under translation.
-      damage: PresentationDamage(dirtyRows: [5, 6]),
+      damage: HostDamage(dirtyRows: [5, 6]),
       candidate: Self.candidate(dy: -1)
     )
 
@@ -328,7 +328,7 @@ struct TerminalScrollRegionEmissionTests {
       current: current,
       // Narrow hinted ranges: one cell on each band row (5 of the band's 60
       // cells) — well below the 15% band share the pre-gate requires.
-      damage: PresentationDamage(
+      damage: HostDamage(
         textRows: (2..<7).map { .init(row: $0, columnRanges: [5..<6]) }
       ),
       candidate: Self.candidate(dy: -1)
@@ -417,7 +417,7 @@ struct TerminalScrollRegionEmissionTests {
     // threshold (this plan repaints a single row).
     #expect(plan.rowBatches.count == 1)
     #expect(
-      TerminalHostEscapeSequences.usesSynchronizedOutput(
+      TerminalEscapeSequences.usesSynchronizedOutput(
         for: output,
         plan: plan,
         capabilityProfile: profile
@@ -451,7 +451,7 @@ struct TerminalScrollRegionEmissionTests {
     // identity provenance this shape stays on the plain diff (R2.3's
     // deliberate forfeit). Identity rows are proven for free, so the region
     // is attempted and emitted.
-    let narrowHint = PresentationDamage(textRows: [.init(row: 6, columnRanges: [0..<7])])
+    let narrowHint = HostDamage(textRows: [.init(row: 6, columnRanges: [0..<7])])
     let plan = Self.plan(
       current: current,
       damage: narrowHint,
@@ -469,7 +469,7 @@ struct TerminalScrollRegionEmissionTests {
     let current = Self.surface(
       bandRows: ["item 11", "item 12", "item 13", "item 14", "item 15"]
     )
-    let narrowHint = PresentationDamage(textRows: [.init(row: 6, columnRanges: [0..<7])])
+    let narrowHint = HostDamage(textRows: [.init(row: 6, columnRanges: [0..<7])])
     let plan = Self.plan(
       current: current,
       damage: narrowHint,
@@ -490,7 +490,7 @@ struct TerminalScrollRegionEmissionTests {
     current.cells[4] = selected.cells[4]
     let plan = Self.plan(
       current: current,
-      damage: PresentationDamage(dirtyRows: [4, 6]),
+      damage: HostDamage(dirtyRows: [4, 6]),
       candidate: Self.candidate(dy: -1)
     )
     let region = try #require(plan.scrollRegion)
@@ -537,7 +537,7 @@ struct TerminalScrollRegionEmissionTests {
 private final class ScrollRegionEmissionHarness {
   let rootIdentity = testIdentity("ScrollRegionEmissionFixture")
   let terminalSize = CellSize(width: 24, height: 10)
-  var presentedMetrics: [TerminalPresentationMetrics] { metricsLog.metrics }
+  var presentedMetrics: [HostOutputMetrics] { metricsLog.metrics }
   private let metricsLog = PresentedMetricsLog()
   private(set) var runLoop: RunLoop<Int, AnyView>!
   private var acquiredFrames = 0
@@ -556,7 +556,7 @@ private final class ScrollRegionEmissionHarness {
     )
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: EmissionInputReader(),
       signalReader: EmissionSignalReader(),
       scheduler: FrameScheduler(),
@@ -609,9 +609,9 @@ private final class ScrollRegionEmissionHarness {
 /// a plain nonisolated class (the run loop presents synchronously on the
 /// test's thread), mirroring `PerfTerminalHost`'s recording shape.
 private final class PresentedMetricsLog {
-  private(set) var metrics: [TerminalPresentationMetrics] = []
+  private(set) var metrics: [HostOutputMetrics] = []
 
-  func record(_ metrics: TerminalPresentationMetrics) {
+  func record(_ metrics: HostOutputMetrics) {
     self.metrics.append(metrics)
   }
 }

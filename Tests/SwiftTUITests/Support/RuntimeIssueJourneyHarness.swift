@@ -62,7 +62,7 @@ final class RuntimeIssueJourneyHarness {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: inputReader,
       scheduler: scheduler,
       stateContainer: StateContainer(
@@ -154,7 +154,7 @@ private final class RuntimeIssueJourneyLog {
   var reported: [RuntimeIssue] = []
 }
 
-private final class RuntimeIssueJourneyRecordingHost: PresentationSurface {
+private final class RuntimeIssueJourneyRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -168,14 +168,14 @@ private final class RuntimeIssueJourneyRecordingHost: PresentationSurface {
     self.updates = updates
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     lastPresentedSurface = surface
     presentedFrames.advance()
     let updates = self.updates

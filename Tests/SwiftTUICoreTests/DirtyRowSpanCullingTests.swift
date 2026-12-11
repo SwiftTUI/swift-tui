@@ -215,12 +215,7 @@ struct DirtyRowSpanCullingTests {
       ),
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(
-        textRows: [
-          .init(row: 0, columnRanges: [0..<8]),
-          .init(row: 23, columnRanges: [0..<8]),
-        ]
-      )
+      reuseHint: .init(dirtyRows: [0, 23])
     )
 
     #expect(
@@ -285,12 +280,7 @@ struct DirtyRowSpanCullingTests {
       updated,
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(
-        textRows: [
-          .init(row: 0, columnRanges: [0..<6]),
-          .init(row: rows - 1, columnRanges: [0..<6]),
-        ]
-      )
+      reuseHint: .init(dirtyRows: [0, rows - 1])
     )
 
     // No oracle mismatch: the incremental surface agrees with a fresh raster on
@@ -334,12 +324,7 @@ struct DirtyRowSpanCullingTests {
       updatedTree,
       minimumSize: .zero,
       previousSurface: previousSurface,
-      damage: .init(
-        textRows: [
-          .init(row: 0, columnRanges: [0..<8]),
-          .init(row: 23, columnRanges: [0..<8]),
-        ]
-      )
+      reuseHint: .init(dirtyRows: [0, 23])
     )
     let fresh = rasterizer.rasterize(updatedTree)
 

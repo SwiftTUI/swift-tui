@@ -354,8 +354,8 @@ extension FrameworkStressSceneHostTests {
   func sceneHost009MixedSurfaceSubmissionsPreserveGeneratedSequenceMonotonicity() throws {
     // Hypothesis: an explicit semantic-frame submission can advance frame
     // history without advancing the sequence used by later raster submissions.
-    var observedSequences: [UInt64] = []
-    let surface = HostedRasterSurface(
+    var observedSequences: [SemanticFrameSequence] = []
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
@@ -366,9 +366,9 @@ extension FrameworkStressSceneHostTests {
     #expect(observedSequences == [0])
 
     for generation in 0..<16 {
-      let explicitSequence = UInt64(100 + generation * 3)
+      let explicitSequence = SemanticFrameSequence(rawValue: UInt64(100 + generation * 3))
       _ = try surface.present(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: explicitSequence,
           raster: sceneHostRaster(marker: "explicit \(generation)"),
           semantics: .init(),
@@ -377,7 +377,7 @@ extension FrameworkStressSceneHostTests {
       )
       _ = try surface.present(sceneHostRaster(marker: "generated \(generation)"))
 
-      #expect(observedSequences.suffix(2) == [explicitSequence, explicitSequence + 1])
+      #expect(observedSequences.suffix(2) == [explicitSequence, explicitSequence.next])
     }
   }
 }
@@ -396,7 +396,7 @@ extension FrameworkStressSceneHostTests {
     // Hypothesis: one Task hop per frame can let asynchronous host callbacks
     // overtake each other even though surface history records submission order.
     let recorder = SceneHostFrameRecorder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
       onFrame: { frame in recorder.record(frame) }
@@ -404,8 +404,8 @@ extension FrameworkStressSceneHostTests {
 
     for sequence in 0..<64 {
       _ = try surface.present(
-        SemanticHostFrame(
-          sequence: UInt64(sequence),
+        SemanticFrame(
+          sequence: .init(rawValue: UInt64(sequence)),
           raster: sceneHostRaster(marker: "frame \(sequence)"),
           semantics: .init(),
           focusedIdentity: nil
@@ -414,16 +414,16 @@ extension FrameworkStressSceneHostTests {
     }
 
     await recorder.updates.wait { recorder.frames.count == 64 }
-    #expect(recorder.frames.map(\.sequence) == (0..<64).map(UInt64.init))
+    #expect(recorder.frames.map(\.sequence.rawValue) == (0..<64).map(UInt64.init))
   }
 }
 
 @MainActor
 private final class SceneHostFrameRecorder {
-  private(set) var frames: [SemanticHostFrame] = []
+  private(set) var frames: [SemanticFrame] = []
   let updates = MainActorConditionSignal()
 
-  func record(_ frame: SemanticHostFrame) {
+  func record(_ frame: SemanticFrame) {
     frames.append(frame)
     updates.notify()
   }
@@ -438,7 +438,7 @@ extension FrameworkStressSceneHostTests {
     // evicted prefix, or drift beyond the requested 256-frame history bound
     // (deep history is opt-in via the designated initializer; production
     // constructions keep the small default window).
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
@@ -448,8 +448,8 @@ extension FrameworkStressSceneHostTests {
 
     for sequence in 0..<300 {
       _ = try surface.present(
-        SemanticHostFrame(
-          sequence: UInt64(sequence),
+        SemanticFrame(
+          sequence: .init(rawValue: UInt64(sequence)),
           raster: sceneHostRaster(marker: "frame \(sequence)"),
           semantics: .init(),
           focusedIdentity: nil
@@ -461,7 +461,7 @@ extension FrameworkStressSceneHostTests {
     #expect(frames.count == 256)
     #expect(frames.first?.sequence == 44)
     #expect(frames.last?.sequence == 299)
-    #expect(frames.map(\.sequence) == (44..<300).map(UInt64.init))
+    #expect(frames.map(\.sequence.rawValue) == (44..<300).map(UInt64.init))
   }
 }
 
@@ -472,7 +472,7 @@ extension FrameworkStressSceneHostTests {
   func sceneHost012LateObserversRecoverDisjointRetainedFrames() async throws {
     // Hypothesis: concurrent late observers can disagree about retained history
     // or recover a neighboring frame after the bounded window has rolled over.
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
@@ -482,8 +482,8 @@ extension FrameworkStressSceneHostTests {
 
     for sequence in 0..<300 {
       _ = try surface.present(
-        SemanticHostFrame(
-          sequence: UInt64(sequence),
+        SemanticFrame(
+          sequence: .init(rawValue: UInt64(sequence)),
           raster: sceneHostRaster(marker: "frame \(sequence)"),
           semantics: .init(),
           focusedIdentity: nil
@@ -492,13 +492,13 @@ extension FrameworkStressSceneHostTests {
     }
 
     let retained = await surface.waitForFrames { $0.count == 256 }
-    let targets: [UInt64] = [44, 45, 63, 127, 191, 255, 298, 299]
+    let targets: [SemanticFrameSequence] = [44, 45, 63, 127, 191, 255, 298, 299]
     #expect(targets.allSatisfy { target in retained.contains { $0.sequence == target } })
 
     let observers = targets.map { target in
       Task { await surface.waitForFrame { $0.sequence == target } }
     }
-    var resumed: [UInt64] = []
+    var resumed: [SemanticFrameSequence] = []
     for observer in observers {
       resumed.append(await observer.value.sequence)
     }
@@ -513,22 +513,22 @@ extension FrameworkStressSceneHostTests {
   func sceneHost013ReplacementSessionsIsolateProducerSequences() async throws {
     // Hypothesis: retaining one host surface can leak its prior sequence into a
     // replacement runtime or overwrite history at the producer boundary.
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 4),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
       frameHistoryLimit: 256,
       onFrame: { _ in }
     )
-    var firstSequences: [UInt64] = []
-    var retainedSequences: [UInt64] = []
+    var firstSequences: [SemanticFrameSequence] = []
+    var retainedSequences: [SemanticFrameSequence] = []
 
     for _ in 0..<8 {
       let baselineCount = retainedSequences.count
       let session = try HostedSceneSession(
         for: SceneHostSessionApp(),
         sceneID: "primary",
-        surface: surface
+        host: surface
       )
       let runTask = Task { try await session.start() }
       _ = await surface.waitForFrames { $0.count > baselineCount }
@@ -570,7 +570,7 @@ extension FrameworkStressSceneHostTests {
   func sceneHost014ConcurrentStartCallersShareOneSessionResult() async throws {
     // Hypothesis: callers entering start before the first run completes can
     // launch duplicate run loops over one input reader and split the exit event.
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 4),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
@@ -579,7 +579,7 @@ extension FrameworkStressSceneHostTests {
     let session = try HostedSceneSession(
       for: SceneHostSessionApp(),
       sceneID: "primary",
-      surface: surface
+      host: surface
     )
     let callers = (0..<8).map { _ in
       Task { try await session.start() }
@@ -607,7 +607,7 @@ extension FrameworkStressSceneHostTests {
     // or leave a live signal path that renders again after shutdown completes.
     let frameRecorder = SceneHostFrameRecorder()
     let focusRecorder = SceneHostFocusRecorder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 4),
       appearance: .fallback,
       onFrame: { frame in frameRecorder.record(frame) }
@@ -615,7 +615,7 @@ extension FrameworkStressSceneHostTests {
     let session = try HostedSceneSession(
       for: SceneHostFocusApp(),
       sceneID: "primary",
-      surface: surface,
+      host: surface,
       onFocusIndicatorChange: { focusRecorder.record($0) }
     )
     let runTask = Task { try await session.start() }
@@ -669,7 +669,7 @@ extension FrameworkStressSceneHostTests {
   func sceneHost016HostMetricStormsConvergeOnLatestEnvironment() async throws {
     // Hypothesis: separately locked host size, style, and capability updates can
     // produce a retained frame that permanently mixes values from generations.
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 80, height: 4),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
@@ -678,7 +678,7 @@ extension FrameworkStressSceneHostTests {
     let session = try HostedSceneSession(
       for: SceneHostEnvironmentApp(),
       sceneID: "primary",
-      surface: surface
+      host: surface
     )
     let runTask = Task { try await session.start() }
     _ = await surface.waitForFrame()
@@ -745,7 +745,7 @@ extension FrameworkStressSceneHostTests {
   func sceneHost017ReplacementSessionsResetStateAndDiscardStaleActions() async throws {
     // Hypothesis: replacing a session on one surface can restore the departed
     // state container or dispatch a key command through an earlier run loop.
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 24, height: 5),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
@@ -758,7 +758,7 @@ extension FrameworkStressSceneHostTests {
       let session = try HostedSceneSession(
         for: SceneHostCounterApp(),
         sceneID: "primary",
-        surface: surface
+        host: surface
       )
       let runTask = Task { try await session.start() }
       _ = await surface.waitForFrames { frames in
@@ -802,7 +802,7 @@ private struct SceneHostCounterView: View {
   }
 }
 
-private func sceneHostRasterText(_ frame: SemanticHostFrame) -> String {
+private func sceneHostRasterText(_ frame: SemanticFrame) -> String {
   frame.raster.lines.joined(separator: "\n")
 }
 
@@ -1044,12 +1044,12 @@ extension FrameworkStressSceneHostTests {
         generation.isMultiple(of: 2)
         ? .init(width: 10 + generation, height: 4 + generation % 3)
         : nil
-      let damage: PresentationDamage? =
+      let damage: HostDamage? =
         generation.isMultiple(of: 3)
         ? .init(textRows: [.init(row: generation % 4, columnRanges: [0..<(1 + generation % 6)])])
         : nil
-      let frame = SemanticHostFrame(
-        sequence: UInt64(generation),
+      let frame = SemanticFrame(
+        sequence: .init(rawValue: UInt64(generation)),
         raster: sceneHostRaster(marker: "projection \(generation)"),
         semantics: .init(
           accessibilityAnnouncements: [
@@ -1062,12 +1062,12 @@ extension FrameworkStressSceneHostTests {
       )
       let projection = frame.hostProjection
 
-      #expect(projection.sequence == UInt64(generation))
+      #expect(projection.sequence.rawValue == UInt64(generation))
       #expect(projection.raster == frame.raster)
       #expect(projection.preferredLayoutSize == preferred)
       #expect(projection.rasterDamage == damage)
       if let previousProjection {
-        #expect(previousProjection.sequence == UInt64(generation - 1))
+        #expect(previousProjection.sequence.rawValue == UInt64(generation - 1))
         #expect(
           previousProjection.preferredLayoutSize
             == ((generation - 1).isMultiple(of: 2)
@@ -1359,11 +1359,11 @@ private struct SceneHost028LiveRegionRow: Hashable, Sendable {
 // MARK: - Attempt 031: imperative announcement burst in host frame
 
 extension FrameworkStressSceneHostTests {
-  @Test("stress scene host 031 imperative announcement burst reaches one semantic host frame")
-  func sceneHost031ImperativeAnnouncementBurstReachesOneSemanticHostFrame() async throws {
+  @Test("stress scene host 031 imperative announcement burst reaches one semantic frame")
+  func sceneHost031ImperativeAnnouncementBurstReachesOneSemanticFrame() async throws {
     // Hypothesis: repeated imperative announcements queued by one action can
-    // overwrite each other before semantic host-frame commit.
-    let surface = HostedRasterSurface(
+    // overwrite each other before semantic frame commit.
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 24, height: 4),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
@@ -1372,7 +1372,7 @@ extension FrameworkStressSceneHostTests {
     let session = try HostedSceneSession(
       for: SceneHostAnnouncementApp(),
       sceneID: "primary",
-      surface: surface
+      host: surface
     )
     let runTask = Task { try await session.start() }
     _ = await surface.waitForFrame()
@@ -1413,7 +1413,7 @@ extension FrameworkStressSceneHostTests {
   func sceneHost032ImperativeAnnouncementsDrainBeforeUnrelatedHostRefreshes() async throws {
     // Hypothesis: pending imperative announcements can survive their commit and
     // be republished by later resize-style host refresh frames.
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: .init(width: 24, height: 4),
       appearance: .fallback,
       frameDelivery: .assumedMainActor,
@@ -1422,7 +1422,7 @@ extension FrameworkStressSceneHostTests {
     let session = try HostedSceneSession(
       for: SceneHostAnnouncementApp(),
       sceneID: "primary",
-      surface: surface
+      host: surface
     )
     let runTask = Task { try await session.start() }
     _ = await surface.waitForFrame()

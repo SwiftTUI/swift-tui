@@ -11,13 +11,13 @@ struct PR60PreferenceOwnerTests {
   func deferredReaderPreferenceFocus() async throws {
     let probe = PR60PreferenceOwnerProbe()
     let recorder = PR60PreferenceOwnerFrameRecorder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 60, height: 20), appearance: .fallback,
       onFrame: { recorder.receive($0) }
     )
     let session = try HostedSceneSession(
       for: PR60PreferenceOwnerApp(usesValueArguments: true, probe: probe),
-      sceneID: "change-owner", surface: surface
+      sceneID: "change-owner", host: surface
     )
     let run = Task { try await session.start() }
     do {
@@ -179,11 +179,11 @@ private final class PR60PreferenceOwnerProbe {
 
 @MainActor
 private final class PR60PreferenceOwnerFrameRecorder {
-  private var latest: SemanticHostFrame?
+  private var latest: SemanticFrame?
   private let updates = MainActorConditionSignal()
   private let stages = ManualStageClock()
 
-  func receive(_ frame: SemanticHostFrame) {
+  func receive(_ frame: SemanticFrame) {
     latest = frame
     stages.advance()
     updates.notify()
@@ -191,8 +191,8 @@ private final class PR60PreferenceOwnerFrameRecorder {
 
   func wait(
     _ label: String,
-    matching predicate: @escaping @MainActor @Sendable (SemanticHostFrame) -> Bool
-  ) async throws -> SemanticHostFrame {
+    matching predicate: @escaping @MainActor @Sendable (SemanticFrame) -> Bool
+  ) async throws -> SemanticFrame {
     do {
       try await updates.wait(
         until: { self.latest.map(predicate) == true }, for: label,
@@ -214,7 +214,7 @@ private final class PR60PreferenceOwnerFrameRecorder {
   }
 }
 
-private func hasFocus(_ label: String, in frame: SemanticHostFrame) -> Bool {
+private func hasFocus(_ label: String, in frame: SemanticFrame) -> Bool {
   frame.semantics.accessibilityNodes.contains {
     $0.identity == frame.focusedIdentity && $0.label == label
   }

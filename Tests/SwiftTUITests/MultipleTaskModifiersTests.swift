@@ -34,7 +34,7 @@ struct MultipleTaskModifiersTests {
     let identity = testIdentity("LiveMultipleTasks")
     let loop = RunLoop(
       rootIdentity: identity,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: .init(width: 30, height: 8)),
+      host: FrameRecordingTerminalHost(surfaceSize: .init(width: 30, height: 8)),
       terminalInputReader: MultiTaskInput(), signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),

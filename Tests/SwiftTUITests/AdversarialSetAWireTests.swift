@@ -250,7 +250,7 @@ struct AdversarialSetAWireTests {
     let raster = RasterSurface(size: .init(width: 3, height: 2), lines: ["abc", "xyz"])
     var state = deltaState(166)
     _ = try record(raster, state: &state)
-    var damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [0..<3])])
+    var damage = HostDamage(textRows: [.init(row: 1, columnRanges: [0..<3])])
     // Public mutation can bypass the initializer's duplicate normalization.
     damage.textRows.append(.init(row: 1, columnRanges: [1..<2]))
     if discardedCoverage {
@@ -444,12 +444,12 @@ struct AdversarialSetAWireTests {
     nodes: [AccessibilityNode] = [],
     semantics: SemanticSnapshot? = nil,
     focusedIdentity: Identity? = nil,
-    damage: PresentationDamage = .init(textRows: [.init(row: 0)]),
+    damage: HostDamage = .init(textRows: [.init(row: 0)]),
     state: inout HostWireEncodingState
   ) throws -> [String: Any] {
     try object(
       HostWireFrameEncoder.encode(
-        raster, sequence: state.recordsEncoded + 1,
+        raster, sequence: .init(rawValue: state.recordsEncoded + 1),
         semanticSnapshot: semantics ?? .init(accessibilityNodes: nodes),
         focusedIdentity: focusedIdentity, damage: damage, state: &state))
   }

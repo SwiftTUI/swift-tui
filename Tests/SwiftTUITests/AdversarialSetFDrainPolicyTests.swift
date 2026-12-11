@@ -44,7 +44,7 @@ struct AdversarialSetFDrainPolicyTests {
   @Test("setF075 only the signal exit caps acquisition at one; others keep the sixteen bound")
   func setF075AcquisitionLimits() {
     #expect(Loop.maxFramesPerDrainPass == 16)
-    #expect(Policy.initialPresentation.acquisitionLimit == 16)
+    #expect(Policy.initialPresent.acquisitionLimit == 16)
     #expect(Policy.normal.acquisitionLimit == 16)
     #expect(Policy.cooperativeExit.acquisitionLimit == 16)
     #expect(Policy.signalExit.acquisitionLimit == 1)
@@ -52,7 +52,7 @@ struct AdversarialSetFDrainPolicyTests {
 
   @Test("setF076 only initial presentation and cooperative exit observe callback invalidations")
   func setF076ObservesCallbackInvalidations() {
-    #expect(Policy.initialPresentation.observesCallbackInvalidations)
+    #expect(Policy.initialPresent.observesCallbackInvalidations)
     #expect(Policy.cooperativeExit.observesCallbackInvalidations)
     #expect(!Policy.normal.observesCallbackInvalidations)
     #expect(!Policy.signalExit.observesCallbackInvalidations)
@@ -61,7 +61,7 @@ struct AdversarialSetFDrainPolicyTests {
   @Test("setF077 only normal rendering applies the elapsed-work budget")
   func setF077AppliesWorkBudget() {
     #expect(Policy.normal.appliesWorkBudget)
-    #expect(!Policy.initialPresentation.appliesWorkBudget)
+    #expect(!Policy.initialPresent.appliesWorkBudget)
     #expect(!Policy.cooperativeExit.appliesWorkBudget)
     #expect(!Policy.signalExit.appliesWorkBudget)
   }
@@ -70,7 +70,7 @@ struct AdversarialSetFDrainPolicyTests {
   func setF078ContinueAfterNone() {
     #expect(Policy.normal.shouldContinue(after: .none))
     #expect(!Policy.signalExit.shouldContinue(after: .none))
-    #expect(!Policy.initialPresentation.shouldContinue(after: .none))
+    #expect(!Policy.initialPresent.shouldContinue(after: .none))
     #expect(!Policy.cooperativeExit.shouldContinue(after: .none))
   }
 
@@ -78,7 +78,7 @@ struct AdversarialSetFDrainPolicyTests {
   func setF079ContinueAfterObserved() {
     #expect(Policy.normal.shouldContinue(after: .observed))
     #expect(!Policy.signalExit.shouldContinue(after: .observed))
-    #expect(Policy.initialPresentation.shouldContinue(after: .observed))
+    #expect(Policy.initialPresent.shouldContinue(after: .observed))
     #expect(Policy.cooperativeExit.shouldContinue(after: .observed))
   }
 
@@ -86,7 +86,7 @@ struct AdversarialSetFDrainPolicyTests {
   func setF080ContinueAfterUnavailable() {
     #expect(Policy.normal.shouldContinue(after: .unavailable))
     #expect(!Policy.signalExit.shouldContinue(after: .unavailable))
-    #expect(Policy.initialPresentation.shouldContinue(after: .unavailable))
+    #expect(Policy.initialPresent.shouldContinue(after: .unavailable))
     #expect(Policy.cooperativeExit.shouldContinue(after: .unavailable))
   }
 
@@ -136,7 +136,7 @@ struct AdversarialSetFDrainPolicyTests {
   @Test("setF084 a changed generation under an observing policy reports an observed invalidation")
   func setF084ChangedGenerationIsObserved() {
     var generation: UInt64 = 0
-    let result = Invalidations.observe(under: .initialPresentation, generation: { generation }) {
+    let result = Invalidations.observe(under: .initialPresent, generation: { generation }) {
       generation += 1
     }
     #expect(result.invalidations == .observed)

@@ -104,7 +104,9 @@ struct BranchMountTaskSingleStartTests {
         recorder: recorder,
         onCompletion: dismiss
       )
-    } recorder: { recorder }
+    } recorder: {
+      recorder
+    }
 
     let result = try await runLoop.run()
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
@@ -162,7 +164,7 @@ struct BranchMountTaskSingleStartTests {
     let rootIdentity = testIdentity("ExplicitIDBranchMountRoot")
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: BranchTaskEmptySignalReader(),
       stateContainer: StateContainer(
@@ -202,12 +204,13 @@ struct BranchMountTaskSingleStartTests {
   private func runTwoMountCycles<Pane: View>(
     terminal: BranchTaskRecordingHost,
     recorder: BranchTaskRunRecorder,
-    makePane: @escaping @MainActor (
-      Int,
-      BranchTaskRunRecorder,
-      @escaping @MainActor @Sendable (Int) async -> Void,
-      @escaping @MainActor @Sendable () -> Void
-    ) -> Pane
+    makePane:
+      @escaping @MainActor (
+        Int,
+        BranchTaskRunRecorder,
+        @escaping @MainActor @Sendable (Int) async -> Void,
+        @escaping @MainActor @Sendable () -> Void
+      ) -> Pane
   ) async throws -> String? {
     let awaitPaneDone: @MainActor @Sendable (Int) async -> Void = {
       [frameSignal = terminal.frameSignal] generation in
@@ -236,7 +239,9 @@ struct BranchMountTaskSingleStartTests {
       inputReader: inputReader
     ) { generation, dismiss in
       makePane(generation, recorder, awaitPaneDone, dismiss)
-    } recorder: { recorder }
+    } recorder: {
+      recorder
+    }
 
     let result = try await runLoop.run()
     guard result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)) else {
@@ -258,7 +263,7 @@ struct BranchMountTaskSingleStartTests {
     let rootIdentity = testIdentity("BranchMountTaskRoot")
     return SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: BranchTaskEmptySignalReader(),
       stateContainer: StateContainer(
@@ -477,7 +482,7 @@ private final class BranchTaskRunRecorder {
   }
 }
 
-private final class BranchTaskRecordingHost: PresentationSurface {
+private final class BranchTaskRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -488,20 +493,20 @@ private final class BranchTaskRecordingHost: PresentationSurface {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     notifyFrameObservers()
     return .init(bytesWritten: 0, linesTouched: 0, cellsChanged: 0, strategy: .fullRepaint)
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
     notifyFrameObservers()
   }

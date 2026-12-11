@@ -9,9 +9,9 @@ import Testing
 /// rasterizer.
 ///
 /// This is the regression that keeps the tier from going dormant again. It was
-/// dormant for the whole of its existence: `FrameTailPresentationDamageResolver`
-/// barriered on *every* frame of *every* app, so `rasterizeDrawTree` always got
-/// `damage: nil` and the four TermUIPerf lanes checked in to measure the
+/// dormant for the whole of its existence: `RasterReuseHintResolver`
+/// barriered on *every* frame of *every* app, so `rasterizeDrawTree` never got
+/// a hint and the four TermUIPerf lanes checked in to measure the
 /// incremental win measured a flat zero. Nothing in the codebase reported that
 /// — establishing it required hand-patching the rasterizer — which is why the
 /// path is now a committed frame diagnostic and why this test asserts on it.
@@ -28,7 +28,7 @@ struct IncrementalRasterReachabilityTests {
     let scheduler = FrameScheduler()
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
@@ -94,7 +94,7 @@ struct IncrementalRasterReachabilityTests {
     let scheduler = FrameScheduler()
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
@@ -164,7 +164,7 @@ struct IncrementalRasterReachabilityTests {
     let scheduler = FrameScheduler()
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: IncrementalRasterEmptyKeyReader(),
       signalReader: IncrementalRasterEmptySignalReader(),
       scheduler: scheduler,
@@ -283,7 +283,7 @@ private final class RecordingFrameDiagnosticSink: FrameDiagnosticSink {
   }
 }
 
-private final class IncrementalRasterRecordingHost: PresentationSurface {
+private final class IncrementalRasterRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -294,13 +294,13 @@ private final class IncrementalRasterRecordingHost: PresentationSurface {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let rendered = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile).render(surface)
     frames.append(String(rendered.filter { $0 != "\r" }))
     lastPresentedSurface = surface
@@ -312,7 +312,7 @@ private final class IncrementalRasterRecordingHost: PresentationSurface {
     )
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(String(output.filter { $0 != "\r" }))
   }
 

@@ -290,17 +290,16 @@ behind a `Binding`. Each of the five has its own scope.
 
 ### Frame counters
 
-Six counters number different things about a frame. Each one except the frame
-sequence has a type of its own, so the compiler refuses to compare one of them
-with another or to assign one to another. The frame sequence is a public
-`UInt64` member.
+Six counters number different things about a frame. Each one has a type of its
+own, so the compiler refuses to compare one of them with another or to assign
+one to another.
 
 | Counter | Type | Who advances it | What one value names |
 | --- | --- | --- | --- |
 | Render generation | `RenderGeneration` (public) | The renderer, for each render pass | One pass of the renderer. One frame intent can take more than one pass. |
 | Scheduler intent ordinal | `RenderIntentOrdinal` | The run loop, for each frame that it acquires from the scheduler | One acquired frame intent. The `desired_generation` diagnostics column prints it. |
 | Commit sequence | `FrameCommitSequence.Reading` | The frame head transaction, for each commit to live state | A point between two commits. A frame head keeps the reading of its baseline. A different reading later means that a sibling frame committed. |
-| Frame sequence | `UInt64`, the public `SemanticHostFrame.sequence` | The producer of host frames, for each frame that it presents | One frame that a host receives. |
+| Frame sequence | `SemanticFrameSequence` (public), the member `SemanticFrame.sequence` | The producer of host frames, for each frame that it presents | One frame that a host receives. |
 | Wire epoch and generation | `HostWireEpochID` and `HostWireGeneration` | The encoding state: a new epoch for each negotiated state, a new generation for each encoded record | One record on a host wire. The record keys are `epoch`, `gen` and `baselineGen`. |
 | Geometry revision | `HostGeometryRevision` | The host, with each geometry request | The geometry that a frame was laid out for. The record key is `geometryRevision`. |
 
@@ -478,6 +477,43 @@ The graph's frame ID is a different number again; see **Frame ID**.
   sheet coordinator also hosts a full-screen cover, and the popover
   coordinator also hosts a popover tip. `overlayEntryKindName` is the fixed
   name of that coordinator's overlay entries, such as `SheetPresentation`.
+
+## Hosts and their output
+
+- **Host, surface, presentation** — A *host* receives the frames of a scene
+  and shows them: a terminal, a browser page or a native view. A *surface* is
+  a rectangle of cells with its own content, such as `RasterSurface`, the
+  panel of a sheet, or a `ForeignSurface`. A *presentation* is an alert, a
+  sheet, a menu or another element of `PresentationKind`. The verb is not
+  related to the noun: the run loop *presents* a frame to the host, and a
+  *present* is one such call.
+- **Host roles** — Each `…Host` protocol is one role. Every host is a
+  `HostMetricsProvider`: it states its size, its theme, its cell pixel size
+  and its pointer. `RasterHost` takes raster surfaces,
+  `SemanticFrameHost` takes a `SemanticFrame`, and `TerminalCommandHost`
+  takes terminal commands. `TerminalHost` joins the roles of a terminal. Only
+  this role states a capability profile, the terminal's own colours and the
+  graphics protocols. A web or a native host gives its colours in its
+  `HostLayoutConfiguration`. `POSIXTerminalHost` is the terminal host on
+  macOS and Linux, and `NativeRasterHost` is the frame sink of a native view.
+  `SceneHostKind` says which kind of host owns a scene session.
+- **Terminal output** — What a terminal host writes for a frame.
+  `TerminalOutputPlan` is the plan of the bytes, `TerminalOutputWriter` writes
+  them off the main thread, and `HostOutputMetrics` says what was written.
+  The *output baseline* is the surface that the terminal is known to show.
+  `writeInvalidatingBaseline(_:)` writes other bytes and forgets the baseline,
+  so the next frame is written in full.
+- **Reuse hint, artifact damage, host damage** — Three sets of rows, each
+  with its own type. `RasterReuseHint` names the rows that the rasterizer must
+  paint again. The frame tail makes it before the raster stage from two draw
+  trees, so it can name a row that does not change. `ArtifactDamage` names the
+  cells that the raster stage changed since the renderer's previous frame.
+  Diagnostics and the drop policy read it. `HostDamage` names the cells that
+  changed since the frame that the host was last given, which is not always
+  the renderer's previous frame. Only `HostDamage` is public.
+- **Terminal session** — The time between `enterSession()` and
+  `exitSession()`, when the host owns the terminal: raw mode, the alternate
+  screen, mouse reports, bracketed paste and the keyboard protocol.
 
 ## Cross-host wire
 

@@ -223,14 +223,14 @@ struct ScrollTranslationCandidateTests {
 
   @Test("the presentation trust latch discards the candidate after a writer drop")
   func trustLatchDiscardsCandidateAfterDrop() {
-    var session = TerminalPresentationSession()
+    var session = TerminalOutputSession()
     let candidate = ScrollTranslationCandidate(
       band: Self.viewport,
       dy: -1,
       baselineFrameOrdinal: 7
     )
 
-    #expect(session.presentationTranslationCandidate(requested: candidate) == candidate)
+    #expect(session.outputTranslationCandidate(requested: candidate) == candidate)
 
     // A submitted frame the writer never committed: reconcile rolls the
     // baseline back and clears the one-shot latch.
@@ -242,13 +242,13 @@ struct ScrollTranslationCandidateTests {
     )
     session.reconcile(lastCommittedSequence: 2)
 
-    #expect(session.presentationTranslationCandidate(requested: candidate) == nil)
-    #expect(session.presentationDamage(requested: PresentationDamage(dirtyRows: [0])) == nil)
+    #expect(session.outputTranslationCandidate(requested: candidate) == nil)
+    #expect(session.hostDamage(requested: HostDamage(dirtyRows: [0])) == nil)
 
     // The next plan re-arms the latch after consuming (ignoring) the stale
     // hint — from then on candidates flow again.
     session.requestedDamageTrustsBaseline = true
-    #expect(session.presentationTranslationCandidate(requested: candidate) == candidate)
+    #expect(session.outputTranslationCandidate(requested: candidate) == candidate)
   }
 
   // MARK: - Wheel-notch integration
@@ -324,7 +324,7 @@ private final class ScrollTranslationHarness {
 
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: terminalSize),
+      host: FrameRecordingTerminalHost(surfaceSize: terminalSize),
       terminalInputReader: TranslationInputReader(),
       signalReader: TranslationSignalReader(),
       scheduler: FrameScheduler(),

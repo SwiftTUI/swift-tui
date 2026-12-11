@@ -58,7 +58,7 @@ through the compatibility line.
 The public `Contracts/1` kit names Swift source, wire, WASM and Android C/JNI
 profiles separately. Hosts use supported Host SPI for typed presentation identity
 and owned image payloads. A native host can install a main-actor clipboard
-reader on its hosted raster surface with `setClipboardReader(_:)`, so focused
+reader on its raster host with `setClipboardReader(_:)`, so focused
 paste commands read the current system clipboard. Existing initializers are
 unchanged. Downstream tests use the supported Testing facade and
 StyleFixtures. Private renderer/graph access, raw internal Runners/Testing probes

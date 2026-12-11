@@ -1855,7 +1855,7 @@ extension FrameworkStressVisualEffectsTests {
       }
     }
 
-    func damage(_ damage: PresentationDamage, covers rect: CellRect) -> Bool {
+    func damage(_ damage: ArtifactDamage, covers rect: CellRect) -> Bool {
       guard rect.size.width > 0, rect.size.height > 0 else {
         return true
       }
@@ -1939,7 +1939,7 @@ extension FrameworkStressVisualEffectsTests {
       }
     }
 
-    func damage(_ damage: PresentationDamage, covers rect: CellRect) -> Bool {
+    func damage(_ damage: ArtifactDamage, covers rect: CellRect) -> Bool {
       guard rect.size.width > 0, rect.size.height > 0 else {
         return true
       }

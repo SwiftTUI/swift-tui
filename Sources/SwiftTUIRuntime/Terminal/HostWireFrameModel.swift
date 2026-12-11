@@ -75,11 +75,11 @@ package struct HostWireFrameModel {
 
   package let geometryRevision: HostGeometryRevision?
   package let viewportRevision: UInt64?
-  package let sequence: UInt64?
+  package let sequence: SemanticFrameSequence?
   package let gridSize: CellSize
   package let preferredLayoutSize: CellSize?
   package let focusedIdentity: Identity?
-  package let damage: PresentationDamage?
+  package let damage: HostDamage?
   /// The derived focus indicator (`nil` when the frame carried no
   /// semantic snapshot). Emission gates stay adapter-owned: web emits only
   /// when a focused identity exists; Android always emits.
@@ -238,10 +238,10 @@ package struct HostWireFrameModel {
 
   package init(
     surface: RasterSurface,
-    sequence: UInt64?,
+    sequence: SemanticFrameSequence?,
     semanticSnapshot: SemanticSnapshot?,
     focusedIdentity: Identity?,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     preferredLayoutSize: CellSize?,
     terminalStyle: TerminalRenderStyle? = nil,
     geometryRevision: HostGeometryRevision? = nil,
@@ -498,7 +498,7 @@ extension HostWireFrameModel {
   /// that does not demand a full repaint.
   package enum DeltaDecision {
     case full
-    case delta(PresentationDamage)
+    case delta(HostDamage)
   }
 
   package func deltaDecision(

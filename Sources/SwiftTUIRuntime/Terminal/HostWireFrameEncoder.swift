@@ -82,7 +82,7 @@ package enum HostWireFrameEncoder {
 
   package static func encode(
     _ surface: RasterSurface,
-    damage: PresentationDamage?
+    damage: HostDamage?
   ) -> String {
     var state = HostWireCapabilities().negotiatedEncodingState()
     return encode(surface, damage: damage, state: &state)
@@ -106,7 +106,7 @@ package enum HostWireFrameEncoder {
 
   package static func encode(
     _ surface: RasterSurface,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     fallbackBackground: Color = TerminalAppearance.fallback.backgroundColor,
     state: inout HostWireEncodingState
   ) -> String {
@@ -122,14 +122,14 @@ package enum HostWireFrameEncoder {
   }
 
   package static func encode(
-    _ frame: SemanticHostFrame
+    _ frame: SemanticFrame
   ) -> String {
     var state = HostWireCapabilities().negotiatedEncodingState()
     return encode(frame, state: &state)
   }
 
   package static func encode(
-    _ frame: SemanticHostFrame,
+    _ frame: SemanticFrame,
     fallbackBackground: Color = TerminalAppearance.fallback.backgroundColor,
     state: inout HostWireEncodingState
   ) -> String {
@@ -142,10 +142,10 @@ package enum HostWireFrameEncoder {
 
   package static func encode(
     _ surface: RasterSurface,
-    sequence: UInt64?,
+    sequence: SemanticFrameSequence?,
     semanticSnapshot: SemanticSnapshot?,
     focusedIdentity: Identity?,
-    damage: PresentationDamage?,
+    damage: HostDamage?,
     preferredLayoutSize: CellSize? = nil,
     fallbackBackground: Color = TerminalAppearance.fallback.backgroundColor,
     state: inout HostWireEncodingState
@@ -314,7 +314,7 @@ package enum HostWireFrameEncoder {
       json += ",\"viewportRevision\":\(revision)"
     }
     if let sequence = model.sequence {
-      json += ",\"sequence\":\(sequence)"
+      json += ",\"sequence\":\(sequence.rawValue)"
     }
     json += ",\"width\":\(max(0, model.gridSize.width))"
     json += ",\"height\":\(max(0, model.gridSize.height))"
@@ -365,7 +365,7 @@ package enum HostWireFrameEncoder {
 
   private static func encodeDelta(
     _ model: HostWireFrameModel,
-    damage: PresentationDamage,
+    damage: HostDamage,
     fallbackBackground: Color,
     state: inout HostWireEncodingState
   ) throws -> String? {
@@ -410,7 +410,7 @@ package enum HostWireFrameEncoder {
       json += ",\"viewportRevision\":\(revision)"
     }
     if let sequence = model.sequence {
-      json += ",\"sequence\":\(sequence)"
+      json += ",\"sequence\":\(sequence.rawValue)"
     }
     json += ",\"width\":\(max(0, model.gridSize.width))"
     json += ",\"height\":\(max(0, model.gridSize.height))"
@@ -565,7 +565,7 @@ package enum HostWireFrameEncoder {
   }
 
   private static func encodeDamage(
-    _ damage: PresentationDamage
+    _ damage: HostDamage
   ) throws -> String {
     let fields = [
       "\"textRows\":[\(try HostWireBudget.joined(damage.textRows.lazy.map(encodeDamageTextRow)))]",
@@ -576,7 +576,7 @@ package enum HostWireFrameEncoder {
   }
 
   private static func encodeDamageTextRow(
-    _ row: PresentationDamage.TextRow
+    _ row: HostDamage.TextRow
   ) -> String {
     let ranges = row.columnRanges.map { range in
       "[\(range.lowerBound),\(range.upperBound)]"

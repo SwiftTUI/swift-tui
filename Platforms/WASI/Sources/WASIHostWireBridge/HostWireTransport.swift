@@ -1,9 +1,9 @@
 @_spi(Runners) package import SwiftTUIRuntime
 import Synchronization
 
-package final class HostWireTransport: HostGeometryPresentationSurface,
-  RasterPresentationSurface, ClipboardWritingPresentationSurface,
-  SemanticHostFramePresentationSurface,
+package final class HostWireTransport: LayoutConfigurationHost,
+  RasterHost, ClipboardWritingHost,
+  SemanticFrameHost,
   Sendable
 {
   private struct State: Sendable {
@@ -11,7 +11,7 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
     var paragraphSpacing: Int = 0
     var surfaceSize: CellSize
     var renderStyle: TerminalRenderStyle
-    var graphicsCapabilities: TerminalGraphicsCapabilities
+    var cellPixelSize: PixelSize?
     var pointerInputCapabilities: PointerInputCapabilities
     var encodingState: HostWireEncodingState
     /// The page's last `pointer:panning=` declaration. Held separately from
@@ -24,15 +24,6 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
   private let state: Mutex<State>
   private let outputFileDescriptor: Int32
   private let writeLock = Mutex(())
-
-  package let capabilityProfile = TerminalCapabilityProfile(
-    glyphLevel: .unicode,
-    colorLevel: .trueColor,
-    emitsStyleEscapeSequences: false,
-    supportsHyperlinks: true,
-    supportsMouseReporting: true,
-    supportsSynchronizedOutput: false
-  )
 
   /// The host's declared wire capabilities.
   ///
@@ -59,7 +50,7 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
       State(
         surfaceSize: HostWireBudget.initialSize(surfaceSize),
         renderStyle: renderStyle,
-        graphicsCapabilities: .none,
+        cellPixelSize: nil,
         pointerInputCapabilities: Self.pointerInputCapabilities(
           for: nil,
           supportsScrollPanning: false
@@ -82,8 +73,8 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
     state.withLock(\.renderStyle.theme)
   }
 
-  package var graphicsCapabilities: TerminalGraphicsCapabilities {
-    state.withLock(\.graphicsCapabilities)
+  package var cellPixelSize: PixelSize? {
+    state.withLock(\.cellPixelSize)
   }
 
   package var pointerInputCapabilities: PointerInputCapabilities {
@@ -94,7 +85,7 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
     state.withLock { state in
       HostLayoutConfiguration(
         size: state.surfaceSize, appearance: state.renderStyle.appearance,
-        theme: state.renderStyle.theme, graphics: state.graphicsCapabilities,
+        theme: state.renderStyle.theme, cellPixelSize: state.cellPixelSize,
         pointer: state.pointerInputCapabilities,
         geometry: HostGeometryStamp(session: 0, revision: state.geometryRevision),
         reduceMotion: state.renderStyle.reduceMotion,
@@ -114,7 +105,7 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
       state.geometryRevision = request.revision
       state.paragraphSpacing = request.paragraphSpacing
       state.surfaceSize = request.size
-      state.graphicsCapabilities.cellPixelSize = request.cellPixelSize
+      state.cellPixelSize = request.cellPixelSize
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
         for: request.cellPixelSize, supportsScrollPanning: state.supportsScrollPanning
       )
@@ -130,7 +121,7 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
     state.withLock { state in
       guard state.geometryRevision == 0 else { return }
       state.surfaceSize = surfaceSize
-      state.graphicsCapabilities.cellPixelSize = cellPixelSize
+      state.cellPixelSize = cellPixelSize
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
         for: cellPixelSize,
         supportsScrollPanning: state.supportsScrollPanning
@@ -150,7 +141,7 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
     state.withLock { state in
       state.supportsScrollPanning = supportsScrollPanning
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
-        for: state.graphicsCapabilities.cellPixelSize,
+        for: state.cellPixelSize,
         supportsScrollPanning: supportsScrollPanning
       )
     }
@@ -214,7 +205,7 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
   @discardableResult
   package func present(
     _ surface: RasterSurface
-  ) throws -> TerminalPresentationMetrics {
+  ) throws -> HostOutputMetrics {
     let bytes = state.withLock { state in
       Array(
         HostWireFrameEncoder.encode(
@@ -234,7 +225,7 @@ package final class HostWireTransport: HostGeometryPresentationSurface,
   }
 
   @discardableResult
-  package func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  package func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     let bytes = state.withLock { state in
       Array(
         HostWireFrameEncoder.encode(

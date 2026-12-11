@@ -326,7 +326,7 @@ private final class LatencyHarness {
 
     runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: terminalSize),
+      host: FrameRecordingTerminalHost(surfaceSize: terminalSize),
       terminalInputReader: LatencyHarnessInputReader(),
       signalReader: LatencyHarnessSignalReader(),
       scheduler: FrameScheduler(),

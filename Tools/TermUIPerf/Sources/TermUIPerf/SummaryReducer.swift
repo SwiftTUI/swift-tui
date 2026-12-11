@@ -57,8 +57,8 @@ public enum SummaryReducer {
       workerLayoutComputeMs: PerfDistribution(values: frames.compactMap(\.workerLayoutComputeMs)),
       workerRasterEnqueueMs: PerfDistribution(values: frames.compactMap(\.workerRasterEnqueueMs)),
       workerRasterComputeMs: PerfDistribution(values: frames.compactMap(\.workerRasterComputeMs)),
-      presentationDurationMs: PerfDistribution(
-        values: committedFrames.compactMap(\.presentationDurationMs)
+      presentDurationMs: PerfDistribution(
+        values: committedFrames.compactMap(\.presentDurationMs)
       ),
       headPrepareMs: PerfDistribution(values: committedFrames.compactMap(\.headPrepareMs)),
       headGraphCheckpointCreateMs: PerfDistribution(

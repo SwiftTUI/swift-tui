@@ -24,7 +24,7 @@ import SwiftTUICore
 /// answered these inputs, not that any particular redraw was caused by any
 /// particular one.
 ///
-/// Write completion is not here — it happens after commit, on the presentation
+/// Write completion is not here — it happens after commit, on the output
 /// writer's queue. It is reported in the sibling `presents.tsv`, joined to this
 /// file on the `frame` column.
 ///
@@ -308,7 +308,7 @@ package enum FrameDiagnosticsTSVFormatting {
     let mainActorTimings = record.mainActorTimings
     let mainActorBlockedMs = formatMs(mainActorTimings?.blocked)
     let mainActorSuspendedMs = formatMs(mainActorTimings?.suspended)
-    let presentMs = formatMs(record.presentationDuration)
+    let presentMs = formatMs(record.presentDuration)
     let totalMs = formatMs(record.totalFrameDuration)
     let elidedHeadTotalMs = formatMs(record.elidedHeadTotalDuration)
     let elidedGraphCheckpointCreateMs = formatMs(
@@ -337,7 +337,7 @@ package enum FrameDiagnosticsTSVFormatting {
       } ?? "-"
     // Nil means unbounded damage only when the frame actually presented.
     let damageRows =
-      record.damageRowCount.map(String.init) ?? (record.presentationStrategy == "-" ? "-" : "full")
+      record.damageRowCount.map(String.init) ?? (record.presentStrategy == "-" ? "-" : "full")
     let damageRangeAwareRows = record.damageRangeAwareRowCount.map(String.init) ?? "-"
     let damageSpans = record.damageTextSpanCount.map(String.init) ?? "-"
     let damageCells = record.damageTextCellCount.map(String.init) ?? "-"
@@ -468,7 +468,7 @@ package enum FrameDiagnosticsTSVFormatting {
       record.newestDesiredAtDrop.map(String.init) ?? "-",
       record.dropReconciliationMode,
       record.dropReconciliationEffects,
-      record.presentationRecoveryAfterDrop ? "1" : "0",
+      record.presentRecoveryAfterDrop ? "1" : "0",
       String(record.inputEventsQueuedDuringRenderSuspension),
       String(record.answeredInputCount),
       formatMs(record.inputToCommitFirst),
@@ -486,11 +486,11 @@ package enum FrameDiagnosticsTSVFormatting {
       formatMs(record.ingress.acquisition.oldestPendingAge),
       String(record.ingress.acquisition.drainPassFrameIndex),
       formatMs(record.ingress.acquisition.drainPassElapsed),
-      record.presentationStrategy,
+      record.presentStrategy,
       presentMs,
-      String(record.presentationBytesWritten),
-      String(record.presentationLinesTouched),
-      String(record.presentationCellsChanged),
+      String(record.presentBytesWritten),
+      String(record.presentLinesTouched),
+      String(record.presentCellsChanged),
       record.rasterPath,
       record.rasterReuseBarriers.isEmpty
         ? "-" : record.rasterReuseBarriers.joined(separator: "+"),
@@ -501,12 +501,12 @@ package enum FrameDiagnosticsTSVFormatting {
       damageGraphics,
       record.damageRequiresFullTextRepaint ? "1" : "0",
       record.damageRequiresFullGraphicsReplay ? "1" : "0",
-      record.presentationUsedSynchronizedOutput ? "1" : "0",
-      record.presentationGraphicsReplayScope,
-      String(record.presentationGraphicsAttachmentsReplayed),
-      record.presentationEditOperationLowering,
-      String(record.presentationEditOperationCount),
-      String(record.presentationScrollRegionOperationCount),
+      record.presentUsedSynchronizedOutput ? "1" : "0",
+      record.presentGraphicsReplayScope,
+      String(record.presentGraphicsAttachmentsReplayed),
+      record.presentEditOperationLowering,
+      String(record.presentEditOperationCount),
+      String(record.presentScrollRegionOperationCount),
       formatTranslationCandidate(record.translationCandidate),
       formatCommittedTranslation(
         record.committedTranslation,

@@ -6,19 +6,21 @@
 public struct RenderSnapshot: Equatable, Sendable {
   public var rasterSurface: RasterSurface
   public var semanticSnapshot: SemanticSnapshot
-  public var presentationDamage: PresentationDamage?
+  /// The rows that differ from the renderer's previous frame. A host that
+  /// shows every frame of this renderer can repaint only these rows.
+  public var hostDamage: HostDamage?
   public var diagnostics: FrameDiagnostics
   package var phaseArtifacts: FrameArtifacts?
 
   public init(
     rasterSurface: RasterSurface,
     semanticSnapshot: SemanticSnapshot,
-    presentationDamage: PresentationDamage? = nil,
+    hostDamage: HostDamage? = nil,
     diagnostics: FrameDiagnostics = .init()
   ) {
     self.rasterSurface = rasterSurface
     self.semanticSnapshot = semanticSnapshot
-    self.presentationDamage = presentationDamage
+    self.hostDamage = hostDamage
     self.diagnostics = diagnostics
     phaseArtifacts = nil
   }
@@ -26,7 +28,7 @@ public struct RenderSnapshot: Equatable, Sendable {
   package init(artifacts: FrameArtifacts) {
     rasterSurface = artifacts.rasterSurface
     semanticSnapshot = artifacts.semanticSnapshot
-    presentationDamage = artifacts.presentationDamage
+    hostDamage = artifacts.artifactDamage.map { HostDamage($0) }
     diagnostics = artifacts.diagnostics
     phaseArtifacts = artifacts
   }
@@ -34,7 +36,7 @@ public struct RenderSnapshot: Equatable, Sendable {
   public static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.rasterSurface == rhs.rasterSurface
       && lhs.semanticSnapshot == rhs.semanticSnapshot
-      && lhs.presentationDamage == rhs.presentationDamage
+      && lhs.hostDamage == rhs.hostDamage
   }
 }
 

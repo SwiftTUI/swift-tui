@@ -30,8 +30,8 @@ extension CommittedFrameArtifactBuilder {
       invalidatedIdentities: input.draft.frameContext.invalidatedIdentities,
       resolveWork: input.draft.resolveContext.resolveWorkMetricsRecorder?.snapshot,
       layoutWork: input.tail.diagnostics.layoutWork,
-      presentationDamage: input.tail.presentationDamage,
-      presentationSurfaceWidth: input.tail.raster.size.width,
+      artifactDamage: input.tail.artifactDamage,
+      rasterSurfaceWidth: input.tail.raster.size.width,
       phaseTimings: input.phaseTimings,
       headTimings: input.headTimings,
       renderGenerations: .init(
@@ -48,7 +48,7 @@ extension CommittedFrameArtifactBuilder {
       dropEligibilityBlockers: dropEligibilityBlockers
     )
     diagnostics.runtime.registrations = input.runtimeRegistrationDiagnostics
-    diagnostics.presentation.rasterReuse = .init(
+    diagnostics.raster.rasterReuse = .init(
       path: input.tail.diagnostics.rasterPath,
       barriers: input.tail.diagnostics.rasterReuseBarriers.sorted { $0.rawValue < $1.rawValue }
     )

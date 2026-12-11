@@ -82,13 +82,13 @@ struct FocusContextRuntimeTests {
 
 @MainActor
 private final class FocusContextRuntimeHarness {
-  private let terminal: RecordingPresentationSurface
+  private let terminal: FrameRecordingTerminalHost
   private let runLoop: RunLoop<Int, FocusContextRuntimeRoot>
   private var acquiredFrames = 0
 
   init() {
     let terminalSize = CellSize(width: 72, height: 14)
-    let terminal = RecordingPresentationSurface(surfaceSize: terminalSize)
+    let terminal = FrameRecordingTerminalHost(surfaceSize: terminalSize)
     let rootIdentity = testIdentity("FocusContextRuntimeRoot")
     var environmentValues = EnvironmentValues()
     environmentValues.terminalAppearance = terminal.appearance
@@ -96,7 +96,7 @@ private final class FocusContextRuntimeHarness {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: FocusContextInputReader(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

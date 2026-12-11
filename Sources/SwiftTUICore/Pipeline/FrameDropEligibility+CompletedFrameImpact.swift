@@ -15,7 +15,7 @@ extension FrameDropEligibility {
     package var animation = false
     package var workerOrCache = false
     package var retainedBaselines = false
-    package var presentationRecovery = false
+    package var presentRecovery = false
     package var diagnostics = false
     package var unclassified = false
 
@@ -41,8 +41,8 @@ extension FrameDropEligibility {
         animation = true
       case .retainedLayoutBaseline, .retainedRasterBaseline:
         retainedBaselines = true
-      case .presentationFullRepaint, .graphicsReplay, .undeliveredPresentationDamage:
-        presentationRecovery = true
+      case .hostFullRepaint, .graphicsReplay, .undeliveredHostDamage:
+        presentRecovery = true
       case .diagnosticsFullRecord:
         diagnostics = true
       case .unobservable:
@@ -66,7 +66,7 @@ extension FrameDropEligibility {
         && !animation
         && !workerOrCache
         && !retainedBaselines
-        && !presentationRecovery
+        && !presentRecovery
         && !diagnostics
         && !unclassified
     }
@@ -80,7 +80,7 @@ extension FrameDropEligibility {
       animation = animation || other.animation
       workerOrCache = workerOrCache || other.workerOrCache
       retainedBaselines = retainedBaselines || other.retainedBaselines
-      presentationRecovery = presentationRecovery || other.presentationRecovery
+      presentRecovery = presentRecovery || other.presentRecovery
       diagnostics = diagnostics || other.diagnostics
       unclassified = unclassified || other.unclassified
     }

@@ -91,7 +91,7 @@ struct TransitionIdleFrameDeadlineAsyncTests {
       host: host, scheduler: scheduler, watch: watch, pacer: pacer, exitKey: exitKey)
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: script,
       signalReader: AsyncIdleSignals(),
       scheduler: scheduler,
@@ -589,7 +589,7 @@ private struct AsyncIdleScene: View {
 /// A surface that keeps the text of every frame it is given and notifies a
 /// signal for each.
 @MainActor
-private final class AsyncIdleHost: PresentationSurface {
+private final class AsyncIdleHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -611,14 +611,14 @@ private final class AsyncIdleHost: PresentationSurface {
     }
   }
 
-  nonisolated func enableRawMode() throws {}
-  nonisolated func disableRawMode() throws {}
-  nonisolated func write(_: String) throws {}
+  nonisolated func enterSession() throws {}
+  nonisolated func exitSession() throws {}
+  nonisolated func writeInvalidatingBaseline(_: String) throws {}
   nonisolated func clearScreen() throws {}
   nonisolated func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  nonisolated func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  nonisolated func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let lines = surface.lines
     // The run loop presents on the main actor.
     MainActor.assumeIsolated {

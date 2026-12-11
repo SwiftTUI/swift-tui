@@ -170,22 +170,22 @@ private struct SetCPaletteFixture: View {
   }
 }
 
-private final class SetCPaletteSurface: PresentationSurface {
+private final class SetCPaletteSurface: TerminalHost {
   var size = CellSize(width: 72, height: 30)
   var surfaceSize: CellSize { size }
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
   private(set) var frame = ""
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_ output: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_ output: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to point: CellPoint) throws {}
 
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frame = surface.lines.joined(separator: "\n")
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       linesTouched: surface.size.height,
       cellsChanged: surface.size.width * surface.size.height, strategy: .fullRepaint)
   }
@@ -213,7 +213,7 @@ private enum SetCPalette {
   {
     let identity = testIdentity(name)
     let loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: identity, presentationSurface: host,
+      rootIdentity: identity, host: host,
       terminalInputReader: SetCPaletteInput(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])

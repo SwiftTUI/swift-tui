@@ -73,7 +73,7 @@ package enum RasterPaintLayerContent: Equatable, Sendable {
 ///
 /// Raster owns the final cell grid, style runs as cell styles, attachments,
 /// image attachments, and raster metadata. It carries no layout or semantic
-/// authority: presentation damage and drawn-identity diagnostics are retained
+/// authority: artifact damage and drawn-identity diagnostics are retained
 /// beside the surface, not read back as pipeline truth.
 public struct RasterSurface: Equatable, Sendable {
   public var size: CellSize

@@ -25,7 +25,7 @@ extension RunLoop {
     // right where dragging pans — on a desktop pointer host the same motion is
     // an ordinary click-drag, and the scroll view would refuse the handed-off
     // `.down` anyway, so the control would be cancelled for nothing.
-    guard presentationSurface.pointerInputCapabilities.supportsScrollPanning,
+    guard host.pointerInputCapabilities.supportsScrollPanning,
       pointerInteraction.capturedRouteID == nil,
       pointerInteraction.armedRouteID != nil,
       let dragStartLocation = pointerInteraction.dragStartLocation

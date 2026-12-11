@@ -92,7 +92,7 @@ struct JSONFrameRendererTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: JSONRuntimeInputReader(events: [
         .key(KeyPress(.character("c"), modifiers: .ctrl))
       ]),
@@ -112,8 +112,8 @@ struct JSONFrameRendererTests {
     let object = try decodeJSONObject(output)
 
     #expect(result.exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
-    #expect(!surface.didEnableRawMode)
-    #expect(!surface.didDisableRawMode)
+    #expect(!surface.didEnterSession)
+    #expect(!surface.didExitSession)
     #expect(surface.presentedSurfaces.isEmpty)
     #expect(object["type"] as? String == "frame")
     #expect(
@@ -124,12 +124,12 @@ struct JSONFrameRendererTests {
   }
 }
 
-private final class JSONRuntimeTestSurface: PresentationSurface {
+private final class JSONRuntimeTestSurface: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
-  private(set) var didEnableRawMode = false
-  private(set) var didDisableRawMode = false
+  private(set) var didEnterSession = false
+  private(set) var didExitSession = false
   private(set) var writes: [String] = []
   private(set) var presentedSurfaces: [RasterSurface] = []
 
@@ -137,15 +137,15 @@ private final class JSONRuntimeTestSurface: PresentationSurface {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {
-    didEnableRawMode = true
+  func enterSession() throws {
+    didEnterSession = true
   }
 
-  func disableRawMode() throws {
-    didDisableRawMode = true
+  func exitSession() throws {
+    didExitSession = true
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     writes.append(output)
   }
 
@@ -154,9 +154,9 @@ private final class JSONRuntimeTestSurface: PresentationSurface {
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentedSurfaces.append(surface)
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: surface.lines.count,
       cellsChanged: 0

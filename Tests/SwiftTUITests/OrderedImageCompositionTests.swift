@@ -141,7 +141,7 @@ struct OrderedImageCompositionTests {
     let upper = try attachment("upper", color: Color(red: 0, green: 0, blue: 1), mode: .multiply)
     let surface = RasterSurface(
       size: .init(width: 1, height: 1), cells: [[.empty]], imageAttachments: [lower, upper])
-    let host = HostedRasterSurface(
+    let host = NativeRasterHost(
       surfaceSize: surface.size, appearance: .fallback, onFrame: { _ in })
     try host.present(surface)
     let delivered = await host.waitForSurface()
@@ -206,7 +206,7 @@ struct OrderedImageCompositionTests {
     let replay = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
       .rasterizeCollectingVisibleIdentities(
         after.drawTree, minimumSize: .zero,
-        previousSurface: before.rasterSurface, damage: .init(textRows: [.init(row: 0)]))
+        previousSurface: before.rasterSurface, reuseHint: .init(dirtyRows: [0]))
     #expect(replay.path == .incremental)
     let compositor = ImageBlendCompositor()
     let fresh = compositor.orderedAttachments(in: after.rasterSurface, fallbackBackground: .white)

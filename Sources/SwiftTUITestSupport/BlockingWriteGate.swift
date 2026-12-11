@@ -5,7 +5,7 @@ import Synchronization
 /// released, so a test can park one frame in flight and deterministically
 /// supersede the frames queued behind it.
 ///
-/// The presentation writer's `write` is a *synchronous* method running on the
+/// The output writer's `write` is a *synchronous* method running on the
 /// writer's own dispatch queue; to keep a frame in flight, that thread must
 /// genuinely stall. A semaphore is the correct primitive for that — this is not
 /// the async-bridge anti-pattern the test-sync ratchet targets, which is why

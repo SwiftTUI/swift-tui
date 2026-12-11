@@ -63,12 +63,12 @@
         outputFileDescriptor: pipe.fileHandleForWriting.fileDescriptor,
         renderStyle: .init(appearance: .fallback)
       )
-      let damage = PresentationDamage(
+      let damage = HostDamage(
         textRows: [.init(row: 1, columnRanges: [0..<1])]
       )
 
       let metrics = try host.present(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 31,
           raster: Self.basicSurface(),
           semantics: .init(),
@@ -144,12 +144,12 @@
         // second is the one whose shape the declaration decides.
         _ = try host.present(Self.basicSurface())
         _ = try host.present(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 2,
             raster: Self.changedSurface(),
             semantics: .init(),
             focusedIdentity: nil,
-            rasterDamage: PresentationDamage(textRows: [.init(row: 1, columnRanges: [0..<1])])
+            rasterDamage: HostDamage(textRows: [.init(row: 1, columnRanges: [0..<1])])
           )
         )
         pipe.fileHandleForWriting.closeFile()
@@ -176,7 +176,7 @@
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
           Self.basicSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 1, columnRanges: [0..<1])]),
+          damage: HostDamage(textRows: [.init(row: 1, columnRanges: [0..<1])]),
           state: &state
         )
       )
@@ -194,14 +194,14 @@
       let first = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
           Self.imageSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
       let second = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
           Self.imageSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -224,7 +224,7 @@
       var state = HostWireEncodingState(deltaEnabled: true)
       _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
 
-      let damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
+      let damage = HostDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
           Self.changedSurface(),
@@ -261,22 +261,22 @@
 
       _ = try transport.present(Self.basicSurface())
       _ = try transport.present(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 2,
           raster: Self.changedSurface(),
           semantics: .init(),
           focusedIdentity: nil,
-          rasterDamage: PresentationDamage(textRows: [.init(row: 1)])
+          rasterDamage: HostDamage(textRows: [.init(row: 1)])
         )
       )
       transport.requestResync(.init(scope: .keyframe))
       _ = try transport.present(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 3,
           raster: Self.changedSurface(),
           semantics: .init(),
           focusedIdentity: nil,
-          rasterDamage: PresentationDamage(textRows: [.init(row: 1)])
+          rasterDamage: HostDamage(textRows: [.init(row: 1)])
         )
       )
       pipe.fileHandleForWriting.closeFile()
@@ -302,7 +302,7 @@
       let delta = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
           Self.changedSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])]),
+          damage: HostDamage(textRows: [.init(row: 1, columnRanges: [1..<2])]),
           state: &state
         )
       )
@@ -320,7 +320,7 @@
     func deltaEnabledEncoderEmitsDuplicateDamagedRowsOnce() throws {
       var state = HostWireEncodingState(deltaEnabled: true)
       _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
-      var damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
+      var damage = HostDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
       damage.textRows.append(.init(row: 1, columnRanges: [0..<1]))
 
       let frame = try Self.decodedSurfaceFrame(
@@ -342,7 +342,7 @@
       _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
-          Self.changedSurface(), damage: PresentationDamage(textRows: [.init(row: row)]),
+          Self.changedSurface(), damage: HostDamage(textRows: [.init(row: row)]),
           state: &state
         )
       )
@@ -358,7 +358,7 @@
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
           Self.changedSurface(),
-          damage: PresentationDamage(
+          damage: HostDamage(
             textRows: [.init(row: 1, columnRanges: [1..<2])],
             requiresFullTextRepaint: true
           ),
@@ -379,7 +379,7 @@
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
           Self.wideSurface(),
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -394,7 +394,7 @@
     func deltaFrameIsSmallerThanEquivalentFullFrameForOneDirtyRow() throws {
       let base = Self.largeSurface(dirtyRowText: "unchanged")
       let changed = Self.largeSurface(dirtyRowText: "changed  ")
-      let damage = PresentationDamage(textRows: [.init(row: 5, columnRanges: [0..<8])])
+      let damage = HostDamage(textRows: [.init(row: 5, columnRanges: [0..<8])])
       var state = HostWireEncodingState(deltaEnabled: true)
       _ = HostWireFrameEncoder.encode(base, state: &state)
 
@@ -408,7 +408,7 @@
     func belowBudgetDeltaKeepsEstablishedByteShape() {
       var state = HostWireEncodingState(deltaEnabled: true, epochID: 1)
       _ = HostWireFrameEncoder.encode(Self.basicSurface(), state: &state)
-      let damage = PresentationDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
+      let damage = HostDamage(textRows: [.init(row: 1, columnRanges: [1..<2])])
 
       let output = HostWireFrameEncoder.encode(
         Self.changedSurface(),
@@ -501,7 +501,7 @@
           sequence: 2,
           semanticSnapshot: nil,
           focusedIdentity: nil,
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -524,7 +524,7 @@
           sequence: 3,
           semanticSnapshot: nil,
           focusedIdentity: nil,
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -559,7 +559,7 @@
           sequence: 2,
           semanticSnapshot: nil,
           focusedIdentity: nil,
-          damage: PresentationDamage(textRows: [.init(row: 0)]),
+          damage: HostDamage(textRows: [.init(row: 0)]),
           state: &state
         )
       )
@@ -574,7 +574,7 @@
     @Test("300 animated 80x24 frames keep style epochs and record bytes bounded")
     func animatedFramesKeepStyleEpochsAndRecordBytesBounded() throws {
       let size = CellSize(width: 80, height: 24)
-      let damage = PresentationDamage(
+      let damage = HostDamage(
         textRows: (0..<size.height).map { .init(row: $0) }
       )
       var state = HostWireEncodingState(deltaEnabled: true)
@@ -585,7 +585,7 @@
       for frameIndex in 0..<300 {
         let output = HostWireFrameEncoder.encode(
           Self.animatedStyleSurface(frameIndex: frameIndex, size: size),
-          sequence: UInt64(frameIndex + 1),
+          sequence: .init(rawValue: UInt64(frameIndex + 1)),
           semanticSnapshot: nil,
           focusedIdentity: nil,
           damage: damage,
@@ -612,7 +612,7 @@
       let size = CellSize(width: 80, height: 24)
       let frameCount = 300
       let styledCellCount = 200
-      let damage = PresentationDamage(
+      let damage = HostDamage(
         textRows: [
           .init(row: 0, columnRanges: [0..<80]),
           .init(row: 1, columnRanges: [0..<80]),
@@ -630,7 +630,7 @@
             styledCellCount: styledCellCount,
             size: size
           ),
-          sequence: UInt64(frameIndex + 1),
+          sequence: .init(rawValue: UInt64(frameIndex + 1)),
           semanticSnapshot: nil,
           focusedIdentity: nil,
           damage: damage,
@@ -692,7 +692,7 @@
 
       _ = HostWireFrameEncoder.encode(
         Self.singleCellSurface(size: resizedSize, style: Self.wireStyle(identifier: 20_000)),
-        damage: PresentationDamage(textRows: [.init(row: 0)]),
+        damage: HostDamage(textRows: [.init(row: 0)]),
         state: &state
       )
 
@@ -780,7 +780,7 @@
       let mixed = group.child(.named("mixed"))
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 11,
             raster: Self.basicSurface(),
             semantics: SemanticSnapshot(
@@ -882,7 +882,7 @@
         identity: root.child(.named("status")), parentIdentity: root, rect: rect, role: .status,
         label: "Ready")
       let record = HostWireFrameEncoder.encode(
-        SemanticHostFrame(
+        SemanticFrame(
           sequence: 1,
           raster: Self.basicSurface(),
           semantics: SemanticSnapshot(
@@ -904,7 +904,7 @@
     func encoderEmitsAccessibilityAnnouncements() throws {
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 12,
             raster: Self.basicSurface(),
             semantics: SemanticSnapshot(
@@ -934,7 +934,7 @@
       let list = root.child(.named("list"))
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 13,
             raster: Self.basicSurface(),
             semantics: SemanticSnapshot(
@@ -966,7 +966,7 @@
     func encoderOmitsScrollRegionsWhenEmpty() throws {
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
-          SemanticHostFrame(
+          SemanticFrame(
             sequence: 14,
             raster: Self.basicSurface(),
             semantics: SemanticSnapshot(),
@@ -1152,12 +1152,12 @@
       #expect(state.knownImageIDs.count == 300)
     }
 
-    @Test("encoder emits presentation damage for browser partial redraws")
-    func encoderEmitsPresentationDamage() throws {
+    @Test("encoder emits host damage for browser partial redraws")
+    func encoderEmitsHostDamage() throws {
       let frame = try Self.decodedSurfaceFrame(
         HostWireFrameEncoder.encode(
           Self.basicSurface(),
-          damage: PresentationDamage(
+          damage: HostDamage(
             textRows: [
               .init(row: 1, columnRanges: [0..<1, 1..<2])
             ]
@@ -1724,8 +1724,8 @@
         causeSummary: causeSummary,
         renderGenerations: .init(render: .init(UInt64(frameNumber))),
         desiredGeneration: UInt64(frameNumber),
-        presentationStrategy: "incremental",
-        presentationDuration: .zero,
+        presentStrategy: "incremental",
+        presentDuration: .zero,
         totalFrameDuration: .zero
       )
     }

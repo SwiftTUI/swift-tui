@@ -82,7 +82,7 @@ private struct ReloadForwardedTabRoot: View {
 @MainActor
 private final class ReloadFidelityHarness {
   let session: HotReloadSession
-  let surface = RecordingPresentationSurface(surfaceSize: .init(width: 40, height: 10))
+  let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 40, height: 10))
   let loop: RunLoop<Int, HotReloadHost>
   var frames = 0
 
@@ -91,7 +91,7 @@ private final class ReloadFidelityHarness {
     self.session = session
     let identity = Identity(components: ["ReloadFidelity"])
     loop = RunLoop(
-      rootIdentity: identity, presentationSurface: surface,
+      rootIdentity: identity, host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),

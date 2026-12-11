@@ -12,7 +12,7 @@
     let handle = AndroidHostHandleRegistry.register(host)
     defer { swift_tui_android_destroy(handle) }
     host.start()
-    let initial = await host.surface.waitForFrame { !$0.semantics.accessibilityNodes.isEmpty }
+    let initial = await host.rasterHost.waitForFrame { !$0.semantics.accessibilityNodes.isEmpty }
     let target = try #require(
       initial.semantics.accessibilityNodes.first { $0.label == "Add" }?.actionTarget)
     let encodedTarget = try #require(
@@ -23,13 +23,13 @@
       }
     }
     try #require(send("\u{1E}accessibility:1:\(encodedTarget):activate\n") == 1)
-    let accepted = await host.surface.waitForFrame {
+    let accepted = await host.rasterHost.waitForFrame {
       $0.semantics.accessibilityActionResponse?.requestID == 1
     }
     #expect(accepted.semantics.accessibilityActionResponse?.result == .accepted)
     #expect(accepted.raster.lines.joined().contains("Count 1"))
     try #require(send("\u{1E}accessibility:2:removed:activate\n") == 1)
-    let refused = await host.surface.waitForFrame {
+    let refused = await host.rasterHost.waitForFrame {
       $0.semantics.accessibilityActionResponse?.requestID == 2
     }
     #expect(refused.semantics.accessibilityActionResponse?.result == .staleTarget)

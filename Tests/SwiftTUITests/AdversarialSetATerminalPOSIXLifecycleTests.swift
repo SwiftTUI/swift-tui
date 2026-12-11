@@ -245,10 +245,10 @@
           defer { _ = close(input) }
           let output = descriptors[1]
           try await MainActor.run {
-            let host = TerminalHost(
+            let host = POSIXTerminalHost(
               inputFileDescriptor: input, outputFileDescriptor: output,
               capabilityProfile: .previewUnicode, environment: [:])
-            try host.write("peer gone")
+            try host.writeInvalidatingBaseline("peer gone")
           }
         }
       }

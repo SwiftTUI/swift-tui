@@ -113,7 +113,7 @@ enum CommittedFrameArtifactBuilder {
         hasCompleteBarrierSignals: true,
         redundantHandlerInstallationsAreVisualOnly:
           redundantHandlerInstallationsAreVisualOnly,
-        honorsUndeliveredPresentationDamage:
+        honorsUndeliveredHostDamage:
           PresentedProgressGuardConfiguration.isEnabled
       ))
   }
@@ -170,7 +170,7 @@ enum CommittedFrameArtifactBuilder {
       semanticSnapshot: tail.semantics,
       drawTree: tail.draw,
       rasterSurface: tail.raster,
-      presentationDamage: tail.presentationDamage,
+      artifactDamage: tail.artifactDamage,
       drawnIdentities: tail.drawnIdentities,
       commitEffects: commit,
       diagnostics: diagnostics

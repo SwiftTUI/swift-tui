@@ -110,7 +110,7 @@ struct RendererOwnershipLifetimeTests {
   func finishedSessionReleasesRenderer() async throws {
     let probe = RendererOwnershipProbe()
     let root = testIdentity("SessionRendererOwnership")
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 24, height: 4))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 24, height: 4))
     let scheduler = FrameScheduler()
     let state = StateContainer(initialState: 0, invalidationIdentities: [root])
     let focusTracker = FocusTracker(invalidationIdentities: [root])
@@ -164,11 +164,11 @@ struct RendererOwnershipLifetimeTests {
   }
 
   private func runSession(
-    _ probe: RendererOwnershipProbe, root: Identity, surface: RecordingPresentationSurface,
+    _ probe: RendererOwnershipProbe, root: Identity, surface: FrameRecordingTerminalHost,
     scheduler: FrameScheduler, state: StateContainer<Int>, focusTracker: FocusTracker
   ) async throws -> RunLoopExitReason {
     let runLoop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       inputReader: ScriptedAutonomousWakeInputReader(
         frameSignal: surface.frameSignal,
         steps: [

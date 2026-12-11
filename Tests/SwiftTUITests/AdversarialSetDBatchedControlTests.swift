@@ -21,12 +21,12 @@ struct AdversarialSetDBatchedControlTests {
     default: keys = [.init(.character("A")), .init(.character("界"))]
     }
     let input: [InputEvent] = [.key(.init(.tab))] + keys.map { .key($0) }
-    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 40, height: 8))
+    let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 40, height: 8))
     let scheduler = FrameScheduler()
     let focus = FocusTracker(invalidationIdentities: [root])
     focus.invalidator = scheduler
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: SetDFiniteInput(input), signalReader: ImmediateFinishSignalReader(),
       scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),

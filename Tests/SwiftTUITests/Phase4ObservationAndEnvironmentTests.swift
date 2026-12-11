@@ -1038,7 +1038,7 @@ struct Phase4ObservationAndEnvironmentTests {
         BindableFormView(model: model)
       },
       sessionName: "Phase4ObservationAndEnvironmentTests.BindableRuntime",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: Phase4ScriptedInputReader(
         events: [
           KeyPress(.return),
@@ -1115,7 +1115,7 @@ struct Phase4ObservationAndEnvironmentTests {
         AppearanceProbeView()
       },
       sessionName: "Phase4ObservationAndEnvironmentTests.AppearanceRuntime",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: Phase4ScriptedInputReader(
         events: [
           KeyPress(.return),
@@ -1142,7 +1142,7 @@ struct Phase4ObservationAndEnvironmentTests {
         TerminalSizeProbeView()
       },
       sessionName: "Phase4ObservationAndEnvironmentTests.TerminalSizeRuntime",
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: Phase4ScriptedInputReader(events: [KeyPress(.character("c"), modifiers: .ctrl)]),
       signalReader: Phase4EmptySignalReader()
     )
@@ -1824,24 +1824,24 @@ private final class Phase4ScopeRecorder {
   var identity: Identity?
 }
 
-private final class Phase4RecordingTerminalHost: PresentationSurface {
+private final class Phase4RecordingTerminalHost: TerminalHost {
   let surfaceSize = CellSize(width: 60, height: 18)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
   private(set) var frames: [String] = []
   private var lastPresentedSurface: RasterSurface?
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let renderer = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile)
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(capabilityProfile: capabilityProfile).plan(
+    let plan = TerminalOutputPlanner(capabilityProfile: capabilityProfile).plan(
       previousSurface: lastPresentedSurface,
       currentSurface: surface
     )
@@ -1851,7 +1851,7 @@ private final class Phase4RecordingTerminalHost: PresentationSurface {
     let bytesWritten: Int =
       switch plan.strategy {
       case .fullRepaint:
-        TerminalPresentationMetrics.fullRepaint(
+        HostOutputMetrics.fullRepaint(
           for: surface,
           capabilityProfile: capabilityProfile
         ).bytesWritten
@@ -1862,7 +1862,7 @@ private final class Phase4RecordingTerminalHost: PresentationSurface {
         }
       }
 
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: bytesWritten,
       linesTouched: surface.size.height,
       cellsChanged: surface.size.width * surface.size.height,
@@ -1871,7 +1871,7 @@ private final class Phase4RecordingTerminalHost: PresentationSurface {
   }
 }
 
-private final class Phase4MutableAppearanceTerminalHost: PresentationSurface {
+private final class Phase4MutableAppearanceTerminalHost: TerminalHost {
   let surfaceSize = CellSize(width: 60, height: 18)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   private(set) var appearance: TerminalAppearance
@@ -1888,17 +1888,17 @@ private final class Phase4MutableAppearanceTerminalHost: PresentationSurface {
     self.nextAppearance = nextAppearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let renderer = TerminalSurfaceRenderer(capabilityProfile: capabilityProfile)
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(capabilityProfile: capabilityProfile).plan(
+    let plan = TerminalOutputPlanner(capabilityProfile: capabilityProfile).plan(
       previousSurface: lastPresentedSurface,
       currentSurface: surface
     )
@@ -1912,7 +1912,7 @@ private final class Phase4MutableAppearanceTerminalHost: PresentationSurface {
     let bytesWritten: Int =
       switch plan.strategy {
       case .fullRepaint:
-        TerminalPresentationMetrics.fullRepaint(
+        HostOutputMetrics.fullRepaint(
           for: surface,
           capabilityProfile: capabilityProfile
         ).bytesWritten
@@ -1923,7 +1923,7 @@ private final class Phase4MutableAppearanceTerminalHost: PresentationSurface {
         }
       }
 
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: bytesWritten,
       linesTouched: surface.size.height,
       cellsChanged: surface.size.width * surface.size.height,
@@ -1991,7 +1991,7 @@ private func runObservableRuntimeHarness<V: View>(
 
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: terminal,
+    host: terminal,
     terminalInputReader: Phase4ScriptedTerminalInputReader(events: events),
     signalReader: Phase4EmptySignalReader(),
     scheduler: FrameScheduler(),

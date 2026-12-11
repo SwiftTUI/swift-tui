@@ -16,7 +16,7 @@ struct AdversarialSetDResizeControlTests {
     let scheduler = FrameScheduler()
     let focus = FocusTracker(invalidationIdentities: [root])
     let loop = RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       terminalInputReader: SetDFiniteInput([]), signalReader: nil, scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus, viewBuilder: { _, _ in SetDControlForm(kind: kind, model: model) })
@@ -62,19 +62,19 @@ struct AdversarialSetDResizeControlTests {
   }
 }
 
-final class SetDResizableSurface: PresentationSurface {
+final class SetDResizableSurface: TerminalHost {
   let supportsUserExit = true
   var surfaceSize = CellSize(width: 40, height: 8)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
   var raster: RasterSurface?
   var presentCount = 0
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
-  func present(_ surface: RasterSurface) throws -> PresentationMetrics {
+  func writeInvalidatingBaseline(_: String) throws {}
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     raster = surface
     presentCount += 1
     return .init(

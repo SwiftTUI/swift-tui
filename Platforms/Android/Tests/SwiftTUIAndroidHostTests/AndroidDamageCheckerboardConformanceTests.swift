@@ -15,7 +15,7 @@
     let height = 4
     let expectedMaximumRangesPerRow = (width + 1) / 2
     let checkerboardRanges = stride(from: 0, to: width, by: 2).map { $0..<($0 + 1) }
-    let checkerboardDamage = PresentationDamage(
+    let checkerboardDamage = HostDamage(
       textRows: (0..<height).map {
         .init(row: $0, columnRanges: checkerboardRanges)
       }
@@ -43,7 +43,7 @@
       for offset in 0..<commitCount {
         try presentCheckerboardFrame(
           on: host,
-          sequence: UInt64(offset + 2),
+          sequence: .init(rawValue: UInt64(offset + 2)),
           width: width,
           height: height,
           character: offset.isMultiple(of: 2) ? "B" : "C",
@@ -94,18 +94,18 @@
   @MainActor
   private func presentCheckerboardFrame(
     on host: AndroidHostSceneHost,
-    sequence: UInt64,
+    sequence: SemanticFrameSequence,
     width: Int,
     height: Int,
     character: Character,
-    damage: PresentationDamage?
+    damage: HostDamage?
   ) throws {
     let cells = Array(
       repeating: Array(repeating: RasterCell(character: character), count: width),
       count: height
     )
-    _ = try host.surface.present(
-      SemanticHostFrame(
+    _ = try host.rasterHost.present(
+      SemanticFrame(
         sequence: sequence,
         raster: RasterSurface(
           size: .init(width: width, height: height),

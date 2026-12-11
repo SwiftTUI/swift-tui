@@ -37,7 +37,7 @@ struct WebSocketHostWireTransportTests {
     #expect(host.updateGeometry(first, connectionToken: 1))
     let captured = host.captureHostLayoutConfiguration()
     #expect(captured.size == first.size)
-    #expect(captured.graphics.cellPixelSize == first.cellPixelSize)
+    #expect(captured.cellPixelSize == first.cellPixelSize)
     #expect(!host.updateGeometry(first, connectionToken: 1))
     let second = try #require(
       HostGeometryRequest(
@@ -69,7 +69,8 @@ struct WebSocketHostWireTransportTests {
   func reconnectDropsThePreviousSessionsAccessibilityAcknowledgement() async throws {
     let sink = RecordingByteSink()
     let host = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
-    func frame(sequence: UInt64, session: UInt64, requestID: UInt64) -> SemanticHostFrame {
+    func frame(sequence: SemanticFrameSequence, session: UInt64, requestID: UInt64) -> SemanticFrame
+    {
       var frame = Self.steadyFrame(sequence: sequence)
       frame.hostGeometryStamp = .init(session: session, revision: 0)
       frame.semantics.accessibilityActionResponse = .init(
@@ -124,8 +125,8 @@ struct WebSocketHostWireTransportTests {
     // The consumer completes one write for every two new frames. Every send
     // makes progress, so a per-send timeout cannot bound this imbalance.
     for step in 0..<16 {
-      try transport.present(Self.steadyFrame(sequence: UInt64(2 + step * 2)))
-      try transport.present(Self.steadyFrame(sequence: UInt64(3 + step * 2)))
+      try transport.present(Self.steadyFrame(sequence: .init(rawValue: UInt64(2 + step * 2))))
+      try transport.present(Self.steadyFrame(sequence: .init(rawValue: UInt64(3 + step * 2))))
       #expect(transport.outboundBacklog.records <= WebHostOutboundBudget.recordLimit)
       #expect(transport.outboundBacklog.bytes <= WebHostOutboundBudget.byteLimit)
       await channel.completeOutput(token: token, byteCount: current.count, succeeded: true)
@@ -135,7 +136,7 @@ struct WebSocketHostWireTransportTests {
       lastGeneration = try #require(frame["gen"] as? Int)
     }
     for sequence in 34...200 {
-      try transport.present(Self.imageFrame(sequence: UInt64(sequence)))
+      try transport.present(Self.imageFrame(sequence: .init(rawValue: UInt64(sequence))))
       #expect(transport.outboundBacklog.records <= WebHostOutboundBudget.recordLimit)
       #expect(transport.outboundBacklog.bytes <= WebHostOutboundBudget.byteLimit)
     }
@@ -276,8 +277,8 @@ struct WebSocketHostWireTransportTests {
     #expect(records.last?.contains("queued before capabilities") == true)
   }
 
-  @Test("semantic host-frame present emits a full host wire frame with accessibilityTree")
-  func semanticHostFramePresentEmitsFullFrameWithAccessibilityTree() async throws {
+  @Test("semantic frame present emits a full host wire frame with accessibilityTree")
+  func semanticFramePresentEmitsFullFrameWithAccessibilityTree() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 1),
@@ -287,7 +288,7 @@ struct WebSocketHostWireTransportTests {
     let button = root.child(.named("button"))
 
     let metrics = try transport.present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: 21,
         raster: Self.basicSurface("OK"),
         semantics: SemanticSnapshot(
@@ -329,8 +330,8 @@ struct WebSocketHostWireTransportTests {
       errorMessage: [Identity(components: ["error"])])
     for sequence in 1...2 {
       try transport.present(
-        SemanticHostFrame(
-          sequence: UInt64(sequence),
+        SemanticFrame(
+          sequence: .init(rawValue: UInt64(sequence)),
           raster: Self.basicSurface("OK"),
           semantics: SemanticSnapshot(accessibilityNodes: [node]),
           focusedIdentity: nil))
@@ -460,9 +461,9 @@ struct WebSocketHostWireTransportTests {
   }
 
   private static func steadyFrame(
-    sequence: UInt64
-  ) -> SemanticHostFrame {
-    SemanticHostFrame(
+    sequence: SemanticFrameSequence
+  ) -> SemanticFrame {
+    SemanticFrame(
       sequence: sequence,
       raster: RasterSurface(
         size: CellSize(width: 2, height: 1),
@@ -470,22 +471,22 @@ struct WebSocketHostWireTransportTests {
       ),
       semantics: SemanticSnapshot(),
       focusedIdentity: nil,
-      rasterDamage: PresentationDamage(
-        textRows: [PresentationDamage.TextRow(row: 0, columnRanges: [0..<1])]
+      rasterDamage: HostDamage(
+        textRows: [HostDamage.TextRow(row: 0, columnRanges: [0..<1])]
       )
     )
   }
 
   private static func imageFrame(
-    sequence: UInt64
-  ) -> SemanticHostFrame {
+    sequence: SemanticFrameSequence
+  ) -> SemanticFrame {
     let pngBytes: [UInt8] = Array(
       Data(
         base64Encoded:
           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAEElEQVR4AQEFAPr/AP8AAP8FAAH/+lyI0QAAAABJRU5ErkJggg=="
       )!
     )
-    return SemanticHostFrame(
+    return SemanticFrame(
       sequence: sequence,
       raster: RasterSurface(
         size: CellSize(width: 2, height: 1),
@@ -505,22 +506,22 @@ struct WebSocketHostWireTransportTests {
     )
   }
 
-  @Test("semantic host-frame present emits damage and partial repaint metrics")
-  func semanticHostFramePresentEmitsDamageAndPartialMetrics() async throws {
+  @Test("semantic frame present emits damage and partial repaint metrics")
+  func semanticFramePresentEmitsDamageAndPartialMetrics() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketHostWireTransport(
       surfaceSize: .init(width: 2, height: 2),
       sink: sink
     )
-    let damage = PresentationDamage(
+    let damage = HostDamage(
       textRows: [
         .init(row: 1, columnRanges: [0..<1])
       ]
     )
 
-    let hostFrameSurface: any SemanticHostFramePresentationSurface = transport
+    let hostFrameSurface: any SemanticFrameHost = transport
     let metrics = try hostFrameSurface.present(
-      SemanticHostFrame(
+      SemanticFrame(
         sequence: 22,
         raster: RasterSurface(size: .init(width: 2, height: 2), lines: ["OK", "  "]),
         semantics: SemanticSnapshot(),

@@ -51,7 +51,7 @@ struct PortalContentLifecycleParityTests {
     let terminal = PortalParityHost()
     let runLoop = RunLoop<Int, PortalOnChangeFixture>(
       rootIdentity: root,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: InjectedTerminalInputReader(),
       scheduler: FrameScheduler(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
@@ -83,24 +83,24 @@ struct PortalContentLifecycleParityTests {
   }
 }
 
-/// Minimal raster-only presentation surface for driving the async frame-driver
+/// Minimal raster-only host for driving the async frame-driver
 /// entry point.
-private final class PortalParityHost: PresentationSurface {
+private final class PortalParityHost: TerminalHost {
   let surfaceSize = CellSize(width: 40, height: 12)
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
   var graphicsCapabilities: TerminalGraphicsCapabilities { .init() }
   var theme: Theme? { nil }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
-    TerminalPresentationMetrics(
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
+    HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: surface.lines.count,
       cellsChanged: 0

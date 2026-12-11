@@ -27,12 +27,12 @@
     @Test func setB351OverBudgetClipboardWriteIsRefused() throws {
       let host = try AndroidHostSceneHost(app: SetBStaticApp())
       let big = String(repeating: "a", count: HostWireBudget.recordBytes + 1)
-      let accepted = try host.surface.writeClipboard(big)
+      let accepted = try host.rasterHost.writeClipboard(big)
       do {
         #expect(!accepted)
         #expect(setBClipboardSize(host) == 0)
       }
-      #expect(try host.surface.writeClipboard("small"))
+      #expect(try host.rasterHost.writeClipboard("small"))
       #expect(setBClipboardSize(host) == 5)
       let copy = setBClipboardCopy(host, capacity: 5)
       #expect(copy.returned == 5)
@@ -44,8 +44,8 @@
     // NUL and non-BMP scalars, and the drain happens exactly once.
     @Test func setB352ClipboardKeepsTheLatestWriteByteExact() throws {
       let host = try AndroidHostSceneHost(app: SetBStaticApp())
-      #expect(try host.surface.writeClipboard("first"))
-      #expect(try host.surface.writeClipboard("a\u{0}b\u{1F600}"))
+      #expect(try host.rasterHost.writeClipboard("first"))
+      #expect(try host.rasterHost.writeClipboard("a\u{0}b\u{1F600}"))
       let expected: [UInt8] = [0x61, 0x00, 0x62, 0xF0, 0x9F, 0x98, 0x80]
       #expect(setBClipboardSize(host) == expected.count)
       let copy = setBClipboardCopy(host, capacity: expected.count)
@@ -62,7 +62,7 @@
       let handle = AndroidHostHandleRegistry.register(host)
       defer { swift_tui_android_destroy(handle) }
       swift_tui_android_start(handle)
-      _ = await host.surface.waitForFrame()
+      _ = await host.rasterHost.waitForFrame()
       await Task.yield()
       #expect(setBAction(handle, "\u{1E}accessibility:1:nope:activate\n") == 1)
       try await setBStopAndSettle(host)
@@ -84,7 +84,7 @@
       defer { swift_tui_android_destroy(handle) }
       #expect(setBAction(handle, "\u{1E}accessibility:7:nope:activate\n") == 1)
       swift_tui_android_start(handle)
-      let answered = await host.surface.waitForFrame { frame in
+      let answered = await host.rasterHost.waitForFrame { frame in
         frame.semantics.accessibilityActionResponse?.requestID == 7
       }
       let response = answered.semantics.accessibilityActionResponse
@@ -141,9 +141,9 @@
         let node = AccessibilityNode(
           identity: Identity(components: ["label"]),
           rect: .init(origin: .zero, size: .init(width: 1, height: 1)), role: .group, label: label)
-        _ = try host.surface.present(
-          SemanticHostFrame(
-            sequence: UInt64(index + 1),
+        _ = try host.rasterHost.present(
+          SemanticFrame(
+            sequence: .init(rawValue: UInt64(index + 1)),
             raster: RasterSurface(size: .init(width: 1, height: 1), cells: setBCells(["A"])),
             semantics: SemanticSnapshot(accessibilityNodes: [node]), focusedIdentity: nil,
             rasterDamage: setBRowDamage(0, [0..<1])))
@@ -164,9 +164,9 @@
         rect: .init(origin: .zero, size: .init(width: 1, height: 1)), role: .group,
         label: String(repeating: "x", count: HostWireBudget.recordBytes))
       for sequence in 1...3 {
-        _ = try host.surface.present(
-          SemanticHostFrame(
-            sequence: UInt64(sequence),
+        _ = try host.rasterHost.present(
+          SemanticFrame(
+            sequence: .init(rawValue: UInt64(sequence)),
             raster: RasterSurface(size: .init(width: 1, height: 1), cells: setBCells(["A"])),
             semantics: SemanticSnapshot(accessibilityNodes: [node]), focusedIdentity: nil))
         let required = setBSizeQuery(handle)
@@ -276,7 +276,7 @@
       let handle = AndroidHostHandleRegistry.register(host)
       defer { swift_tui_android_destroy(handle) }
       swift_tui_android_start(handle)
-      let initial = await host.surface.waitForFrame { frame in
+      let initial = await host.rasterHost.waitForFrame { frame in
         frame.semantics.accessibilityNodes.contains { $0.label == "Add" }
       }
       let target = try #require(
@@ -284,11 +284,11 @@
       let encoded = try #require(
         target.addingPercentEncoding(withAllowedCharacters: .alphanumerics))
       try #require(setBAction(handle, "\u{1E}accessibility:1:\(encoded):activate\n") == 1)
-      _ = await host.surface.waitForFrame { $0.raster.lines.joined().contains("Count 1") }
+      _ = await host.rasterHost.waitForFrame { $0.raster.lines.joined().contains("Count 1") }
       try await setBStopAndSettle(host)
       let before = await setBFrames(host).count
       swift_tui_android_start(handle)
-      let restarted = await host.surface.waitForFrames { $0.count > before }
+      let restarted = await host.rasterHost.waitForFrames { $0.count > before }
       #expect(
         restarted.last?.raster.lines.joined().contains("Count 0") == true,
         "\(restarted.last?.raster.lines.joined() ?? "no frame")")
@@ -318,7 +318,7 @@
       let handle = AndroidHostHandleRegistry.register(host)
       defer { swift_tui_android_destroy(handle) }
       swift_tui_android_start(handle)
-      _ = await host.surface.waitForFrame()
+      _ = await host.rasterHost.waitForFrame()
       await Task.yield()
       let consumedBefore = try setBCopyRecord(handle)
       let consumedSequence = try #require(host.latestFrame?.sequence)
@@ -328,7 +328,7 @@
       host.resize(columns: 40, rows: 10, cellPixelWidth: 8, cellPixelHeight: 16)
       let before = await setBFrames(host).count
       swift_tui_android_start(handle)
-      let restarted = await host.surface.waitForFrames { $0.count > before }
+      let restarted = await host.rasterHost.waitForFrames { $0.count > before }
       await Task.yield()
       #expect(
         restarted.last?.raster.size.width == 40,
@@ -376,8 +376,8 @@
   // The surface's frame history (32 frames) is the signal source: `waitForFrames`
   // with `{ _ in true }` returns it immediately and serves as the frame counter.
   @MainActor
-  private func setBFrames(_ host: AndroidHostSceneHost) async -> [SemanticHostFrame] {
-    await host.surface.waitForFrames { _ in true }
+  private func setBFrames(_ host: AndroidHostSceneHost) async -> [SemanticFrame] {
+    await host.rasterHost.waitForFrames { _ in true }
   }
 
   // Stops the session, waits for its run loop, then lets the host's own task
@@ -394,13 +394,13 @@
   @MainActor
   private func setBPresent(
     _ host: AndroidHostSceneHost,
-    sequence: UInt64,
+    sequence: SemanticFrameSequence,
     cells: [[RasterCell]],
-    damage: PresentationDamage? = nil
+    damage: HostDamage? = nil
   ) async throws {
     let width = cells.first?.count ?? 0
-    _ = try host.surface.present(
-      SemanticHostFrame(
+    _ = try host.rasterHost.present(
+      SemanticFrame(
         sequence: sequence,
         raster: RasterSurface(size: .init(width: width, height: cells.count), cells: cells),
         semantics: SemanticSnapshot(),
@@ -415,8 +415,8 @@
     lines.map { line in line.map { RasterCell(character: $0) } }
   }
 
-  private func setBRowDamage(_ row: Int, _ ranges: [Range<Int>]) -> PresentationDamage {
-    PresentationDamage(textRows: [.init(row: row, columnRanges: ranges)])
+  private func setBRowDamage(_ row: Int, _ ranges: [Range<Int>]) -> HostDamage {
+    HostDamage(textRows: [.init(row: row, columnRanges: ranges)])
   }
 
   private func setBSizeQuery(_ handle: Int64) -> Int32 {

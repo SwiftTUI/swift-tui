@@ -36,7 +36,7 @@ struct AdversarialSetBSceneTests {
       #expect(throws: AppLaunchError.noScenes) {
         _ = try HostedSceneSession(
           for: app, sceneID: "window",
-          surface: HostedRasterSurface(
+          host: NativeRasterHost(
             surfaceSize: .init(width: 8, height: 2), appearance: .fallback, onFrame: { _ in }))
       }
     }
@@ -71,7 +71,7 @@ struct AdversarialSetBSceneTests {
   @Test func setB313NoFocusIndicatorFollowsStop() async throws {
     let recorder = SetBFocusRecorder()
     let session = try HostedSceneSession(
-      for: SetBFocusApp(), sceneID: "primary", surface: setBHostedSurface(),
+      for: SetBFocusApp(), sceneID: "primary", host: setBHostedSurface(),
       onFocusIndicatorChange: { recorder.record($0) })
     let task = Task { try await session.start() }
     await recorder.updates.wait(until: { recorder.indicators.last?.semantics == .activate })
@@ -134,7 +134,7 @@ struct AdversarialSetBSceneTests {
   @Test func setB316InputSentBeforeStartIsDelivered() async throws {
     let recorder = SetBHostedRecorder()
     let session = try HostedSceneSession(
-      for: SetBCounterApp(), sceneID: "primary", surface: setBHostedSurface(recorder))
+      for: SetBCounterApp(), sceneID: "primary", host: setBHostedSurface(recorder))
     session.send(.key(SetBKeys.increment))
     session.send([.key(SetBKeys.increment)])
     let task = Task { try await session.start() }
@@ -149,7 +149,7 @@ struct AdversarialSetBSceneTests {
   @Test func setB317RestartAfterStopAcceptsInput() async throws {
     let recorder = SetBHostedRecorder()
     let session = try HostedSceneSession(
-      for: SetBCounterApp(), sceneID: "primary", surface: setBHostedSurface(recorder))
+      for: SetBCounterApp(), sceneID: "primary", host: setBHostedSurface(recorder))
     let first = Task { try await session.start() }
     await recorder.updates.wait(until: { recorder.latestText.contains("Count 0") })
     try #require(recorder.latestText.contains("Count 0"), "\(recorder.latestText)")
@@ -181,7 +181,7 @@ struct AdversarialSetBSceneTests {
   // presentation failure must not stop the terminal's frame or the scene.
   @Test func setB318ThrowingBrowserCompanionDoesNotStarveTheTerminal() throws {
     let terminal = SetBSharedTerminal()
-    let surface = SharedSceneSurface(terminal: terminal, terminalIsAttached: true)
+    let surface = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     let companion = SetBCompanionSurface(fails: false)
     surface.attachBrowser(companion, isConnected: { true })
     _ = try surface.present(SetBFrames.frame(sequence: 1, text: "alpha"))
@@ -216,8 +216,8 @@ struct AdversarialSetBSceneTests {
     let endpoint = SharedSceneEndpoint(
       descriptor: .init(id: "shared", title: "Shared", isDefault: true),
       resources: SceneSessionResources(
-        presentationSurface: terminal as any PresentationSurfaceMetricsProvider,
-        terminalInputReader: reader, sceneSurface: .custom("setb-scenes")),
+        host: terminal as any HostMetricsProvider,
+        terminalInputReader: reader, sceneHostKind: .custom("setb-scenes")),
       isPrimary: true)
     let received = SetBEventLog()
     let stream = endpoint.input.scopedInputEvents()
@@ -230,13 +230,13 @@ struct AdversarialSetBSceneTests {
       consumer.cancel()
       endpoint.stop()
     }
-    try endpoint.surface.enableRawMode()
+    try endpoint.host.enterSession()
     reader.send(.key(KeyPress(.character("a"))))
     await received.updates.wait(until: { !received.events.isEmpty })
     try #require(received.keys == [KeyPress(.character("a"))], "\(received.events)")
     try endpoint.setTerminalAttached(false)
-    #expect(!endpoint.surface.terminalIsAttached)
-    #expect(terminal.rawModeEvents == ["enable", "disable"], "\(terminal.rawModeEvents)")
+    #expect(!endpoint.host.terminalIsAttached)
+    #expect(terminal.sessionEvents == ["enter", "exit"], "\(terminal.sessionEvents)")
     terminal.failsNextEnable = true
     #expect(throws: SetBTerminalFailure.self) {
       try endpoint.setTerminalAttached(true)
@@ -251,7 +251,7 @@ struct AdversarialSetBSceneTests {
       received.keys == [KeyPress(.character("a")), KeyPress(.character("c"))],
       "\(received.events)")
     do {
-      #expect(!endpoint.surface.terminalIsAttached)
+      #expect(!endpoint.host.terminalIsAttached)
     }
   }
 
@@ -268,8 +268,8 @@ struct AdversarialSetBSceneTests {
     let result = try await selection.run(
       sessionName: "SetBScenes.DoubleRequest",
       resources: SceneSessionResources(
-        presentationSurface: terminal as any PresentationSurfaceMetricsProvider,
-        terminalInputReader: input, sceneSurface: .custom("setb-scenes")),
+        host: terminal as any HostMetricsProvider,
+        terminalInputReader: input, sceneHostKind: .custom("setb-scenes")),
       stateContainer: StateContainer(
         initialState: SceneSessionState(), invalidationIdentities: [selection.rootIdentity]),
       focusTracker: FocusTracker(invalidationIdentities: [selection.rootIdentity]))
@@ -280,7 +280,7 @@ struct AdversarialSetBSceneTests {
     #expect(terminal.frames.first?.contains("first frame") == true, "\(terminal.frames)")
     #expect(recorder.results == [true, true])
     #expect(recorder.requests == [.programmatic], "\(recorder.requests)")
-    #expect(terminal.rawModeEvents == ["enable", "disable"], "\(terminal.rawModeEvents)")
+    #expect(terminal.sessionEvents == ["enter", "exit"], "\(terminal.sessionEvents)")
   }
 }
 
@@ -407,7 +407,7 @@ private final class SetBHostedRecorder {
     frames.last?.lines.joined(separator: "\n") ?? ""
   }
 
-  func record(_ frame: SemanticHostFrame) {
+  func record(_ frame: SemanticFrame) {
     frames.append(frame.raster)
     updates.notify()
   }
@@ -467,15 +467,15 @@ private final class SetBFlag {
 
 // MARK: - Surfaces
 
-private func setBHostedSurface(_ recorder: SetBHostedRecorder? = nil) -> HostedRasterSurface {
-  HostedRasterSurface(
+private func setBHostedSurface(_ recorder: SetBHostedRecorder? = nil) -> NativeRasterHost {
+  NativeRasterHost(
     surfaceSize: .init(width: 24, height: 6), appearance: .fallback,
     onFrame: { frame in recorder?.record(frame) })
 }
 
 private enum SetBFrames {
-  static func frame(sequence: UInt64, text: String) -> SemanticHostFrame {
-    SemanticHostFrame(
+  static func frame(sequence: SemanticFrameSequence, text: String) -> SemanticFrame {
+    SemanticFrame(
       sequence: sequence,
       raster: RasterSurface(size: .init(width: text.count, height: 1), lines: [text]),
       semantics: SemanticSnapshot(),
@@ -483,50 +483,48 @@ private enum SetBFrames {
   }
 }
 
-private final class SetBSharedTerminal: PresentationSurface {
+private final class SetBSharedTerminal: TerminalHost {
   var surfaceSize = CellSize(width: 30, height: 3)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
   var failsNextEnable = false
   private(set) var frames: [String] = []
-  private(set) var rawModeEvents: [String] = []
+  private(set) var sessionEvents: [String] = []
 
-  func enableRawMode() throws {
-    rawModeEvents.append("enable")
+  func enterSession() throws {
+    sessionEvents.append("enter")
     if failsNextEnable {
       failsNextEnable = false
       throw SetBTerminalFailure()
     }
   }
 
-  func disableRawMode() throws {
-    rawModeEvents.append("disable")
+  func exitSession() throws {
+    sessionEvents.append("exit")
   }
 
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frames.append(surface.lines.joined(separator: "\n"))
     return .fullRepaint(for: surface, capabilityProfile: capabilityProfile)
   }
 }
 
-private final class SetBCompanionSurface: SemanticHostFramePresentationSurface {
+private final class SetBCompanionSurface: SemanticFrameHost {
   let surfaceSize = CellSize(width: 30, height: 3)
-  let capabilityProfile = TerminalCapabilityProfile.trueColor
-  let appearance = TerminalAppearance.fallback
   let fails: Bool
-  private(set) var presented: [UInt64] = []
+  private(set) var presented: [SemanticFrameSequence] = []
 
   init(fails: Bool) {
     self.fails = fails
   }
 
   @discardableResult
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     if fails {
       throw SetBCompanionFailure()
     }

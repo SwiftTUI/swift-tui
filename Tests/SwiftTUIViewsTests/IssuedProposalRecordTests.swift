@@ -441,7 +441,7 @@ struct IssuedProposalRecordTests {
         bounds: .init(origin: .zero, size: sessionMeasured.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     let session = LayoutReuseSession(
@@ -587,7 +587,7 @@ struct IssuedProposalRecordTests {
         bounds: .init(origin: .zero, size: measured.measuredSize)
       ),
       rasterSurface: .init(),
-      presentationDamage: nil,
+      artifactDamage: nil,
       commitEffects: .init()
     )
     return LayoutReuseSession(

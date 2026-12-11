@@ -9,7 +9,7 @@ extension RunLoop {
     frameInstant: MonotonicInstant = .now(),
     hostConfiguration: HostLayoutConfiguration? = nil
   ) -> ResolveContext {
-    let hostConfiguration = hostConfiguration ?? presentationSurface.hostLayoutConfiguration()
+    let hostConfiguration = hostConfiguration ?? host.hostLayoutConfiguration()
     synchronizeInputCapabilities()
     let causeSummary = scheduledFrame.causes
       .map(\.rawValue)
@@ -20,7 +20,7 @@ extension RunLoop {
     effectiveEnvironmentValues.theme = hostConfiguration.theme
     effectiveEnvironmentValues.terminalSize = hostConfiguration.size
     effectiveEnvironmentValues.hostParagraphSpacing = hostConfiguration.paragraphSpacing
-    if let cellPixelSize = hostConfiguration.graphics.cellPixelSize {
+    if let cellPixelSize = hostConfiguration.cellPixelSize {
       effectiveEnvironmentValues.cellPixelMetrics = CellPixelMetrics(
         width: cellPixelSize.width,
         height: cellPixelSize.height,
@@ -43,7 +43,7 @@ extension RunLoop {
       || usesTerminalCursorForTextInput
     if effectiveEnvironmentValues.openLinkAction.isPlaceholder {
       effectiveEnvironmentValues.openLinkAction = systemOpenLinkAction(
-        presentingOn: presentationSurface)
+        presentingOn: host)
     }
     if effectiveEnvironmentValues.requestTermination.isPlaceholder {
       effectiveEnvironmentValues.requestTermination = runtimeRequestTerminationAction()
@@ -136,10 +136,10 @@ extension RunLoop {
   func effectiveAccessibilityPreferences(
     hostConfiguration: HostLayoutConfiguration? = nil
   ) -> AccessibilityPreferences {
-    let host = hostConfiguration ?? presentationSurface.hostLayoutConfiguration()
+    let configuration = hostConfiguration ?? host.hostLayoutConfiguration()
     var preferences = runtimeConfiguration.accessibilityPreferences.inheriting(
-      host.accessibilityPreferences.inheriting(
-        AccessibilityPreferences(reduceMotion: host.reduceMotion)))
+      configuration.accessibilityPreferences.inheriting(
+        AccessibilityPreferences(reduceMotion: configuration.reduceMotion)))
     if runtimeConfiguration.motion == .reduced {
       preferences.reduceMotion = true
     }
@@ -151,7 +151,7 @@ extension RunLoop {
       return proposalOverride
     }
 
-    let size = hostConfiguration?.size ?? presentationSurface.surfaceSize
+    let size = hostConfiguration?.size ?? host.surfaceSize
     return .init(width: size.width, height: size.height)
   }
 }

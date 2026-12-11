@@ -55,7 +55,7 @@ struct AdversarialSetAProfilingBoundaryTests {
       frameSink.record(sample(7))
       let before = try String(contentsOfFile: path, encoding: .utf8)
       #expect(before.hasPrefix(FrameDiagnosticsTSVFormatting.headerFields.joined(separator: "\t")))
-      ProfilingRegistry.shared.presentationWriteSink?.record(presentation(7))
+      ProfilingRegistry.shared.outputWriteSink?.record(presentation(7))
       let after = try String(contentsOfFile: path, encoding: .utf8)
       do {
         #expect(after.hasPrefix(FrameDiagnosticsTSVFormatting.headerFields.joined(separator: "\t")))
@@ -82,7 +82,7 @@ struct AdversarialSetAProfilingBoundaryTests {
             .tsv(path: b.appendingPathComponent("frames.tsv").path),
           ]))
       try #require(ProfilingRegistry.shared.frameSink).record(sample(8))
-      try #require(ProfilingRegistry.shared.presentationWriteSink).record(presentation(8))
+      try #require(ProfilingRegistry.shared.outputWriteSink).record(presentation(8))
       for directory in [a, b] {
         #expect(
           try String(contentsOf: directory.appendingPathComponent("frames.tsv"), encoding: .utf8)
@@ -304,7 +304,7 @@ struct AdversarialSetAProfilingBoundaryTests {
     // Hypothesis: completion and supersession writers race the lazy header or interleave partial rows in their shared output descriptor.
     let url = temporaryURL()
     defer { try? FileManager.default.removeItem(at: url) }
-    let sink = try #require(PresentationWriteTSVSink(path: url.path))
+    let sink = try #require(TerminalOutputWriteTSVSink(path: url.path))
     await withTaskGroup(of: Void.self) { group in
       for number in 1...64 {
         group.addTask {
@@ -318,7 +318,7 @@ struct AdversarialSetAProfilingBoundaryTests {
     }
     let rows = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
     try #require(rows.count == 65)
-    #expect(rows.first == PresentationWriteTSVSink.headerFields.joined(separator: "\t"))
+    #expect(rows.first == TerminalOutputWriteTSVSink.headerFields.joined(separator: "\t"))
     let fields = rows.dropFirst().map {
       $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
     }
@@ -416,12 +416,12 @@ struct AdversarialSetAProfilingBoundaryTests {
   }
   private func withSavedProfilingRegistry(_ operation: () throws -> Void) rethrows {
     let oldFrame = ProfilingRegistry.shared.frameSink
-    let oldWrites = ProfilingRegistry.shared.presentationWriteSink
+    let oldWrites = ProfilingRegistry.shared.outputWriteSink
     ProfilingRegistry.shared.frameSink = nil
-    ProfilingRegistry.shared.presentationWriteSink = nil
+    ProfilingRegistry.shared.outputWriteSink = nil
     defer {
       ProfilingRegistry.shared.frameSink = oldFrame
-      ProfilingRegistry.shared.presentationWriteSink = oldWrites
+      ProfilingRegistry.shared.outputWriteSink = oldWrites
     }
     try operation()
   }
@@ -437,7 +437,7 @@ struct AdversarialSetAProfilingBoundaryTests {
         animationControllerActiveAnimationCount: 0, animationControllerHasPendingWork: false,
         cancelledRenderCount: 0))
   }
-  private func presentation(_ number: Int) -> PresentationWriteSample {
+  private func presentation(_ number: Int) -> TerminalOutputWriteSample {
     .init(
       frame: number, submittedAt: .zero, writtenAt: .init(offset: .milliseconds(1)), bytes: 10,
       outcome: .written)

@@ -44,11 +44,11 @@ cache. The same rendered content reuses its ID within the selected framework;
 changed blend inputs may change it. Do not parse the ID or assume a particular
 hash algorithm or persistent stability across framework releases.
 
-`SemanticHostFramePresentationSurface` accepts committed values directly, with
+`SemanticFrameHost` accepts committed values directly, with
 the standard capabilities supplied by its default witness. Metrics-provider
 default witnesses remain available to an external conformer. A host owns its
 presentation and callbacks; it need not serialize and decode a frame in process.
-The explicit `HostedRasterSurfaceFrameDelivery.assumedMainActor` option requires
+The explicit `NativeRasterHostFrameDelivery.assumedMainActor` option requires
 the producer to call from the main actor and checks that promise in optimized
 builds. The ordinary initializer schedules callbacks on the main actor.
 

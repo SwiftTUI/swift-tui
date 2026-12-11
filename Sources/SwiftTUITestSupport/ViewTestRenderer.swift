@@ -49,7 +49,7 @@ public import SwiftTUIRuntime
     return RenderSnapshot(
       rasterSurface: frame.rasterSurface,
       semanticSnapshot: frame.semanticSnapshot,
-      presentationDamage: frame.presentationDamage,
+      hostDamage: frame.hostDamage,
       diagnostics: frame.diagnostics
     )
   }

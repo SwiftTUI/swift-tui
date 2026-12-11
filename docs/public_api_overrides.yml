@@ -156,19 +156,21 @@ classifications:
     - SwiftTUIRuntime.AnyScene
     - SwiftTUIRuntime.App
     - SwiftTUIRuntime.AppLaunchError
-    - SwiftTUIRuntime.ClipboardWritingPresentationSurface
+    - SwiftTUIRuntime.ClipboardWritingHost
     - SwiftTUIRuntime.ConditionalScene
     - SwiftTUIRuntime.DefaultRenderer
     - SwiftTUIRuntime.EmptyScene
     - SwiftTUIRuntime.ExitKeyBindings
     - SwiftTUIRuntime.FrameDiagnosticRecord
-    - SwiftTUIRuntime.HostedRasterSurface
     - SwiftTUIRuntime.HostedSceneSession
     - SwiftTUIRuntime.HostedSceneSessionError
     - SwiftTUIRuntime.HostedSurfaceConfirmedSlack
     - SwiftTUIRuntime.HostedSurfaceSizeNegotiation
     - SwiftTUIRuntime.HostedSurfaceSizeNegotiator
+    - SwiftTUIRuntime.HostFrameOptions
     - SwiftTUIRuntime.HostLengthSize
+    - SwiftTUIRuntime.HostMetricsProvider
+    - SwiftTUIRuntime.HostOutputMetrics
     - SwiftTUIRuntime.InProcessSignalReader
     - SwiftTUIRuntime.InputEvent
     - SwiftTUIRuntime.InputReader
@@ -177,12 +179,11 @@ classifications:
     - SwiftTUIRuntime.KeyParser
     - SwiftTUIRuntime.MouseButton
     - SwiftTUIRuntime.MouseEvent
+    - SwiftTUIRuntime.NativeRasterHost
     - SwiftTUIRuntime.Never
     - SwiftTUIRuntime.PasteEvent
-    - SwiftTUIRuntime.PresentationMetrics
-    - SwiftTUIRuntime.PresentationSurface
-    - SwiftTUIRuntime.PresentationSurfaceMetricsProvider
-    - SwiftTUIRuntime.RasterPresentationSurface
+    - SwiftTUIRuntime.POSIXTerminalHost
+    - SwiftTUIRuntime.RasterHost
     - SwiftTUIRuntime.RenderSnapshot
     - SwiftTUIRuntime.RunLoop
     - SwiftTUIRuntime.RunLoopExitReason
@@ -194,13 +195,13 @@ classifications:
     - SwiftTUIRuntime.SceneBuilder
     - SwiftTUIRuntime.SceneDescriptor
     - SwiftTUIRuntime.SceneManifest
-    - SwiftTUIRuntime.SemanticHostFrame
-    - SwiftTUIRuntime.SemanticHostFrameCapabilities
+    - SwiftTUIRuntime.SemanticFrame
+    - SwiftTUIRuntime.SemanticFrameSequence
     - SwiftTUIRuntime.SignalReading
     - SwiftTUIPrimitives.RuntimeSignal
     - SwiftTUIRuntime.StateKeyHandler
     - SwiftTUIRuntime.TerminalCapabilityProfile
-    - SwiftTUIRuntime.TerminalCommandPresentationSurface
+    - SwiftTUIRuntime.TerminalCommandHost
     - SwiftTUIRuntime.TerminalControlMessage
     - SwiftTUIRuntime.TerminalGraphicsCapabilities
     - SwiftTUIRuntime.TerminalHost
@@ -208,7 +209,6 @@ classifications:
     - SwiftTUIRuntime.WebTerminalHost
     - SwiftTUIRuntime.TerminalInputParser
     - SwiftTUIRuntime.TerminalInputReading
-    - SwiftTUIRuntime.TerminalPresentationMetrics
     - SwiftTUIRuntime.TerminalSurfaceRenderer
     - SwiftTUIRuntime.TupleScene
     - SwiftTUIRuntime.VariadicScene
@@ -664,6 +664,7 @@ classifications:
     - SwiftTUIPrimitives.AnyID
     - SwiftTUIPrimitives.AnyShapeStyle
     - SwiftTUIPrimitives.AppearanceSource
+    - SwiftTUICore.ArtifactDamageDiagnostics
     - SwiftTUIPrimitives.Axis
     - SwiftTUIPrimitives.AxisSet
     - SwiftTUIPrimitives.BaseStyle
@@ -742,7 +743,7 @@ classifications:
     - SwiftTUICore.FrameDiagnosticCounts
     - SwiftTUICore.FrameDiagnosticDrop
     - SwiftTUICore.FrameDiagnosticInput
-    - SwiftTUICore.FrameDiagnosticPresentation
+    - SwiftTUICore.FrameDiagnosticRaster
     - SwiftTUICore.FrameDiagnosticRuntime
     - SwiftTUICore.FrameDiagnosticTiming
     - SwiftTUICore.FrameDiagnosticWork
@@ -765,6 +766,7 @@ classifications:
     - SwiftTUIPrimitives.HexFormat
     - SwiftTUIPrimitives.HexLetterCase
     - SwiftTUIPrimitives.HorizontalAlignment
+    - SwiftTUICore.HostDamage
     - SwiftTUIPrimitives.HoverPhase
     - SwiftTUIPrimitives.HueInterpolationPath
     - SwiftTUIPrimitives.Identity
@@ -829,8 +831,6 @@ classifications:
     - SwiftTUIGraph.PreferenceKey
     - SwiftTUICore.PreformattedTextLine
     - SwiftTUICore.PreformattedTextRun
-    - SwiftTUICore.PresentationDamage
-    - SwiftTUICore.PresentationDamageDiagnostics
     - SwiftTUIPrimitives.ProposedDimension
     - SwiftTUIPrimitives.ProposedSize
     - SwiftTUIPrimitives.RadialGradient

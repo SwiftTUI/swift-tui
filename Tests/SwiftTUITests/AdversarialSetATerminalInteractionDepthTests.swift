@@ -727,7 +727,7 @@ private final class DepthHarness<Content: View> {
     let scheduler = FrameScheduler()
     let focus = FocusTracker(invalidationIdentities: [root])
     loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: root, presentationSurface: surface,
+      rootIdentity: root, host: surface,
       inputReader: DepthInput(), signalReader: DepthSignals(), scheduler: scheduler,
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [root]),
       focusTracker: focus,
@@ -817,19 +817,19 @@ private final class DepthHarness<Content: View> {
 
 private enum DepthFixtureError: Error { case missing }
 
-private final class DepthTerminalSurface: PresentationSurface {
+private final class DepthTerminalSurface: TerminalHost {
   let supportsUserExit = true
   var surfaceSize: CellSize
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
   var surface: RasterSurface?
   init(size: CellSize) { surfaceSize = size }
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
-  func present(_ surface: RasterSurface) throws -> PresentationMetrics {
+  func writeInvalidatingBaseline(_: String) throws {}
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     self.surface = surface
     return .init(
       linesTouched: surface.size.height, cellsChanged: surface.size.width * surface.size.height)

@@ -69,7 +69,7 @@
         selection: selection,
         isPrimary: true,
         resources: SceneSessionResources(
-          presentationSurface: MetricsOnlyPresentationSurface(),
+          host: MetricsOnlyHost(),
           terminalInputReader: EmptyTerminalInputReader(),
           signalReader: reader
         ),
@@ -104,7 +104,7 @@
         selection: selection,
         isPrimary: true,
         resources: SceneSessionResources(
-          presentationSurface: MetricsOnlyPresentationSurface(),
+          host: MetricsOnlyHost(),
           terminalInputReader: EmptyTerminalInputReader(),
           signalReader: nil
         ),
@@ -142,12 +142,9 @@
     }
   }
 
-  private final class MetricsOnlyPresentationSurface: PresentationSurfaceMetricsProvider {
+  private final class MetricsOnlyHost: HostMetricsProvider {
     let surfaceSize = CellSize(width: 40, height: 12)
-    let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
-    let appearance: TerminalAppearance = .fallback
     let theme: Theme? = nil
-    let graphicsCapabilities: TerminalGraphicsCapabilities = .none
     let pointerInputCapabilities = PointerInputCapabilities()
   }
 

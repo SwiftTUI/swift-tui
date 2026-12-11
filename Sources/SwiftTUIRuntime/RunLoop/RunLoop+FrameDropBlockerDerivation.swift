@@ -41,7 +41,7 @@ extension RunLoop {
         artifacts: artifacts,
         additionalBlockers: additionalBlockers,
         hasCompleteBarrierSignals: false,
-        honorsUndeliveredPresentationDamage:
+        honorsUndeliveredHostDamage:
           PresentedProgressGuardConfiguration.isEnabled
       )
     ).blockers

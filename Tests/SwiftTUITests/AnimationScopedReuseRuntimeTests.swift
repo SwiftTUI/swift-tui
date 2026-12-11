@@ -19,7 +19,7 @@ struct AnimationScopedReuseRuntimeTests {
     let counter = ScopedReuseEvaluationCounter()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScopedReuseEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -75,7 +75,7 @@ struct AnimationScopedReuseRuntimeTests {
     let siblingCounter = ScopedReuseEvaluationCounter()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScopedReuseEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -161,7 +161,7 @@ extension AnimationScopedReuseRuntimeTests {
     let scheduler = FrameScheduler()
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: ScopedReuseEmptyInputReader(),
       signalReader: nil,
       scheduler: scheduler,
@@ -338,7 +338,7 @@ private final class ScopedReuseEvaluationCounter {
   }
 }
 
-private final class ScopedReuseProbeTerminalHost: PresentationSurface {
+private final class ScopedReuseProbeTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -348,14 +348,14 @@ private final class ScopedReuseProbeTerminalHost: PresentationSurface {
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     presentedFrames.append(surface.lines.joined(separator: "\n"))
     return .init(
       bytesWritten: 0,

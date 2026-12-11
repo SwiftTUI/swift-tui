@@ -58,11 +58,11 @@ struct HostedSceneSessionTests {
   @Test("validation scrolls the focused field and its error into a narrow hosted viewport")
   func validationScrollAfterNativeFocusReveal() async throws {
     let recorder = SemanticFrameRecorder()
-    let surface = HostedRasterSurface(
+    let surface = NativeRasterHost(
       surfaceSize: CellSize(width: 32, height: 5), appearance: .fallback,
       onFrame: { recorder.record($0) })
     let session = try HostedSceneSession(
-      for: ValidationScrollApp(), sceneID: "validation", surface: surface)
+      for: ValidationScrollApp(), sceneID: "validation", host: surface)
     let task = Task { try await session.start() }
     defer { session.stop() }
 
@@ -243,7 +243,7 @@ struct HostedSceneSessionTests {
     let session = try HostedSceneSession(
       for: ExitBindingApp(exitKey: exitKey, editsText: editsText),
       sceneID: WindowIdentifier("primary"),
-      surface: hostedSurface(surfaceRecorder: recorder),
+      host: hostedSurface(surfaceRecorder: recorder),
       runtimeIssueSink: RuntimeIssueSink { issues.append($0) }
     )
     let task = Task { try await session.start() }
@@ -268,14 +268,14 @@ struct HostedSceneSessionTests {
     #expect(try await task.value == .inputEnded)
   }
 
-  @Test("hosted scene session rerenders when the hosted raster surface refreshes")
+  @Test("hosted scene session rerenders when the native raster host refreshes")
   func hostedSceneSessionRerendersOnSurfaceRefresh() async throws {
     let recorder = SurfaceRecorder()
     let surface = hostedSurface(surfaceRecorder: recorder)
     let session = try HostedSceneSession(
       for: HostedApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: surface
+      host: surface
     )
 
     let task = Task {
@@ -303,7 +303,7 @@ struct HostedSceneSessionTests {
     let session = try HostedSceneSession(
       for: CounterSurfaceApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: hostedSurface(surfaceRecorder: recorder)
+      host: hostedSurface(surfaceRecorder: recorder)
     )
 
     let task = Task {
@@ -328,14 +328,14 @@ struct HostedSceneSessionTests {
   @Test("hosted scene session forwards live scroll-region offsets in semantic frames")
   func hostedSceneSessionForwardsScrollOffsets() async throws {
     // This is the path the native SwiftUI and Android hosts consume: the
-    // SemanticHostFrame delivered to `onFrame` must carry each scroll region's
+    // SemanticFrame delivered to `onFrame` must carry each scroll region's
     // live offset (enriched from the scroll-position registry), so those hosts
     // can route nested scrolling the way the web host already does.
     let recorder = SemanticFrameRecorder()
     let session = try HostedSceneSession(
       for: ScrollSurfaceApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: hostedSurface(semanticRecorder: recorder)
+      host: hostedSurface(semanticRecorder: recorder)
     )
 
     let task = Task {
@@ -364,7 +364,7 @@ struct HostedSceneSessionTests {
     _ = try await task.value
   }
 
-  @Test("hosted raster surface forwards focused text clipboard writes")
+  @Test("native raster host forwards focused text clipboard writes")
   func hostedRasterSurfaceForwardsFocusedTextClipboardWrites() async throws {
     let surfaceRecorder = SurfaceRecorder()
     let clipboardRecorder = ClipboardRecorder()
@@ -372,7 +372,7 @@ struct HostedSceneSessionTests {
     let session = try HostedSceneSession(
       for: ClipboardSurfaceApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: hostedSurface(
+      host: hostedSurface(
         surfaceRecorder: surfaceRecorder,
         clipboardRecorder: clipboardRecorder
       ),
@@ -396,14 +396,14 @@ struct HostedSceneSessionTests {
     #expect(exitReason == .inputEnded)
   }
 
-  @Test("hosted raster surface publishes damage-bearing semantic frames beside raster surfaces")
+  @Test("native raster host publishes damage-bearing semantic frames beside raster surfaces")
   func hostedRasterSurfacePublishesDamageBearingSemanticFramesBesideRasterSurfaces() async throws {
     let surfaceRecorder = SurfaceRecorder()
     let semanticRecorder = SemanticFrameRecorder()
     let session = try HostedSceneSession(
       for: AccessibilitySurfaceApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: hostedSurface(
+      host: hostedSurface(
         surfaceRecorder: surfaceRecorder,
         semanticRecorder: semanticRecorder
       )
@@ -431,13 +431,13 @@ struct HostedSceneSessionTests {
     #expect(taskExitReason == .inputEnded)
   }
 
-  @Test("hosted raster surface damage matches the committed raster diff")
+  @Test("native raster host damage matches the committed raster diff")
   func hostedRasterSurfaceDamageMatchesCommittedRasterDiff() async throws {
     let surface = hostedSurface()
     let session = try HostedSceneSession(
       for: CounterSurfaceApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: surface
+      host: surface
     )
 
     let task = Task {
@@ -475,7 +475,7 @@ struct HostedSceneSessionTests {
         == RasterSurfaceDamageDiff.diff(
           previous: previous.raster,
           current: second.raster
-        )
+        ).map { HostDamage($0) }
     )
 
     let stopExitReason = try await session.stopAndWait()
@@ -491,7 +491,7 @@ struct HostedSceneSessionTests {
       _ = try HostedSceneSession(
         for: HostedApp(),
         sceneID: WindowIdentifier("missing"),
-        surface: hostedSurface()
+        host: hostedSurface()
       )
       Issue.record("Expected a missing-scene error")
     } catch let error as HostedSceneSessionError {
@@ -508,7 +508,7 @@ struct HostedSceneSessionTests {
     let session = try HostedSceneSession(
       for: HostedApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: surface
+      host: surface
     )
 
     let task = Task {
@@ -559,7 +559,7 @@ struct HostedSceneSessionTests {
     let session = try HostedSceneSession(
       for: FocusIndicatorApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: hostedSurface(),
+      host: hostedSurface(),
       onFocusIndicatorChange: { indicator in
         recorder.record(indicator)
       }
@@ -591,7 +591,7 @@ struct HostedSceneSessionTests {
     let session = try HostedSceneSession(
       for: HostedApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: hostedSurface()
+      host: hostedSurface()
     )
 
     let exitReason = try await session.stopAndWait()
@@ -608,7 +608,7 @@ struct HostedSceneSessionTests {
     let session = try HostedSceneSession(
       for: HostedApp(),
       sceneID: WindowIdentifier("primary"),
-      surface: hostedSurface(surfaceRecorder: recorder)
+      host: hostedSurface(surfaceRecorder: recorder)
     )
 
     let task = Task {
@@ -630,8 +630,8 @@ struct HostedSceneSessionTests {
     surfaceRecorder: SurfaceRecorder? = nil,
     semanticRecorder: SemanticFrameRecorder? = nil,
     clipboardRecorder: ClipboardRecorder? = nil
-  ) -> HostedRasterSurface {
-    HostedRasterSurface(
+  ) -> NativeRasterHost {
+    NativeRasterHost(
       surfaceSize: .init(width: 24, height: 6),
       appearance: .fallback,
       onFrame: { frame in
@@ -649,7 +649,7 @@ struct HostedSceneSessionTests {
 }
 
 private func rasterText(
-  in frame: SemanticHostFrame
+  in frame: SemanticFrame
 ) -> String {
   frame.raster.lines.joined(separator: "\n")
 }
@@ -679,11 +679,11 @@ private final class SurfaceRecorder {
 private final class SemanticFrameRecorder {
   private(set) var frames:
     [(
-      sequence: UInt64,
+      sequence: SemanticFrameSequence,
       surface: RasterSurface,
       snapshot: SemanticSnapshot,
       focused: Identity?,
-      damage: PresentationDamage?
+      damage: HostDamage?
     )] =
       []
 
@@ -702,7 +702,7 @@ private final class SemanticFrameRecorder {
   }
 
   func record(
-    _ frame: SemanticHostFrame
+    _ frame: SemanticFrame
   ) {
     frames.append(
       (

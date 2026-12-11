@@ -229,16 +229,16 @@ public enum WASIRunner {
         case .resync(let request):
           host.requestResync(request)
           // Repair must progress even when the app has no further input or
-          // animation. Encoding state alone only affects the next presentation.
+          // animation. Encoding state alone only affects the next present.
           signalReader.send(.windowChange)
         }
       }
 
       let resources = SceneSessionResources(
-        presentationSurface: host,
+        host: host,
         terminalInputReader: inputReader,
         signalReader: signalReader,
-        sceneSurface: .hostWire,
+        sceneHostKind: .hostWire,
         frameSink: wasiFrameDiagnosticsEnabled { name in
           environmentValue(named: name)
         }
@@ -275,13 +275,13 @@ public enum WASIRunner {
       }
 
       let resources = SceneSessionResources(
-        presentationSurface: host,
+        host: host,
         terminalInputReader: inputReader,
         signalReader: signalReader,
-        sceneSurface: .ghosttyWeb
+        sceneHostKind: .ghosttyWeb
       )
       resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        try? host.write(HostWireFrameEncoder.encodeRuntimeIssue(issue))
+        try? host.writeInvalidatingBaseline(HostWireFrameEncoder.encodeRuntimeIssue(issue))
       }
       return resources
     }

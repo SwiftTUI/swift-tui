@@ -57,13 +57,13 @@ struct Phase5ReliabilityGatesTests {
 
 private struct Phase5PresentationFrame {
   let diagnostics: FrameDiagnostics
-  let presentation: TerminalPresentationMetrics
+  let presentation: HostOutputMetrics
 }
 
 @MainActor
 private final class Phase5PresentationHarness {
   private let renderer: DefaultRenderer
-  private let host: TerminalHost
+  private let host: POSIXTerminalHost
 
   init(
     capabilityProfile: TerminalCapabilityProfile = .previewUnicode
@@ -71,7 +71,7 @@ private final class Phase5PresentationHarness {
     renderer = DefaultRenderer(
       layoutEngine: .init(cache: MeasurementCache())
     )
-    host = TerminalHost(
+    host = POSIXTerminalHost(
       inputFileDescriptor: 0,
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 16, height: 2),
@@ -90,7 +90,7 @@ private final class Phase5PresentationHarness {
     // that arrives before the writer takes the previous frame supersedes it,
     // and must then repaint what that frame would have written. Settle the
     // writer so the next render is planned against this frame (STUI-1540).
-    try host.drainPendingPresentation()
+    try host.drainPendingOutput()
     return .init(diagnostics: artifacts.diagnostics, presentation: presentation)
   }
 }

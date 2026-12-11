@@ -29,7 +29,7 @@ extension RunLoop {
   /// how the scheduler already coalesces causes.
   ///
   /// An input with no arrival, or under a scheduler that keeps no request
-  /// tally, cannot be attributed. It still owes a presentation when it left
+  /// tally, cannot be attributed. It still owes a present when it left
   /// a frame pending.
   @discardableResult
   package func handle(_ event: RuntimeEvent) -> RunLoopExitReason? {
@@ -56,9 +56,9 @@ extension RunLoop {
   }
 
   func shouldFlushOnExit(
-    _ reason: RunLoopExitReason, owedPresentation: Bool, hadReadyFrame: Bool
+    _ reason: RunLoopExitReason, owedPresent: Bool, hadReadyFrame: Bool
   ) -> Bool {
-    if owedPresentation { return true }
+    if owedPresent { return true }
     if case .signal = reason { return hadReadyFrame }
     return false
   }
@@ -67,7 +67,7 @@ extension RunLoop {
   /// is dropped here, immediately before dispatch. An input that names its
   /// origin is dispatched with that origin bound for the handlers it reaches.
   private func dispatch(_ event: RuntimeEvent) -> RunLoopExitReason? {
-    reconcileHostGeometry(presentationSurface.hostLayoutConfiguration().geometry)
+    reconcileHostGeometry(host.hostLayoutConfiguration().geometry)
     switch event.payload {
     case .inputEnded:
       return .inputEnded
@@ -133,7 +133,7 @@ extension RunLoop {
           requestID: requestID, actionTarget: request.actionTarget, result: result)
         let consumedByReader =
           InputDispatchContext.origin != .browser
-          && (presentationSurface as? any TerminalReaderResponseReceiving)?.receiveReaderResponse(
+          && (host as? any TerminalReaderResponseReceiving)?.receiveReaderResponse(
             response) == true
         if !consumedByReader {
           latestAccessibilityActionResponse = response

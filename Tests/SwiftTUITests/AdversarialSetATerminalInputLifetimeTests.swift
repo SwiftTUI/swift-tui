@@ -494,11 +494,11 @@
       // pump, so a drained event still dispatches after its connection retires.
       let root = testIdentity("SetA1025")
       let input = InjectedTerminalInputReader()
-      let host = RecordingPresentationSurface(surfaceSize: .init(width: 24, height: 3))
+      let host = FrameRecordingTerminalHost(surfaceSize: .init(width: 24, height: 3))
       let scheduler = FrameScheduler(mergePressurePacingEnabled: false)
       let state = StateContainer(initialState: 0, invalidationIdentities: [root])
       let loop = RunLoop(
-        rootIdentity: root, presentationSurface: host, terminalInputReader: input,
+        rootIdentity: root, host: host, terminalInputReader: input,
         scheduler: scheduler, stateContainer: state,
         focusTracker: FocusTracker(invalidationIdentities: [root]),
         keyHandler: { key, _, state in

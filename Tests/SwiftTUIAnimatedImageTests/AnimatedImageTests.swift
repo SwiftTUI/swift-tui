@@ -172,7 +172,7 @@ struct AnimatedImageTests {
 
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       inputReader: inputReader,
       signalReader: nil,
       scheduler: FrameScheduler(),
@@ -240,7 +240,7 @@ struct AnimatedImageTests {
 
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       inputReader: inputReader,
       signalReader: nil,
       scheduler: FrameScheduler(),
@@ -387,7 +387,7 @@ struct AnimatedImageTests {
   }
 }
 
-private final class AnimatedImageRecordingHost: PresentationSurface {
+private final class AnimatedImageRecordingHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
   let appearance: TerminalAppearance = .fallback
@@ -403,14 +403,14 @@ private final class AnimatedImageRecordingHost: PresentationSurface {
     surfaceSize = size
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     for attachment in surface.imageAttachments {
       guard let reference = attachment.resolvedReference else {
         continue
@@ -426,7 +426,7 @@ private final class AnimatedImageRecordingHost: PresentationSurface {
     MainActor.assumeIsolated {
       frameSignal.notify()
     }
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0,
       linesTouched: surface.size.height,
       cellsChanged: surface.size.width * surface.size.height,

@@ -239,7 +239,7 @@ private func frame(
     semanticSnapshot: .init(),
     drawTree: drawTree(from: resolvedTree),
     rasterSurface: .init(),
-    presentationDamage: nil,
+    artifactDamage: nil,
     drawnIdentities: [],
     commitEffects: .init()
   )

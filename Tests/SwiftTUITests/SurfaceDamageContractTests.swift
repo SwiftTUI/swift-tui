@@ -20,7 +20,7 @@ struct SurfaceDamageContractTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       terminalInputReader: SurfaceDamageEmptyInputReader(),
       signalReader: SurfaceDamageEmptySignalReader(),
       stateContainer: stateContainer,
@@ -95,10 +95,10 @@ struct SurfaceDamageContractTests {
     assertDamageEqualsActualDiff(
       previous: first.rasterSurface,
       current: second.rasterSurface,
-      damage: second.presentationDamage
+      damage: second.hostDamage
     )
-    let diagnostics = second.presentationDamage.map {
-      PresentationDamageDiagnostics(
+    let diagnostics = second.phaseArtifacts?.artifactDamage.map {
+      ArtifactDamageDiagnostics(
         damage: $0,
         surfaceWidth: second.rasterSurface.size.width
       )
@@ -146,11 +146,11 @@ private struct SurfaceDamageTextFixture: View {
 
 private struct SurfaceDamageRecordedFrame {
   var surface: RasterSurface
-  var damage: PresentationDamage?
+  var damage: HostDamage?
 }
 
 private final class SurfaceDamageRecordingSurface:
-  PresentationSurface, DamageAwarePresentationSurface
+  TerminalHost, DamageAwareHost
 {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
@@ -161,25 +161,25 @@ private final class SurfaceDamageRecordingSurface:
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     records.append(.init(surface: surface, damage: nil))
-    return TerminalPresentationMetrics.rasterHostMetrics(for: surface, damage: nil)
+    return HostOutputMetrics.rasterHostMetrics(for: surface, damage: nil)
   }
 
   @discardableResult
   func present(
     _ surface: RasterSurface,
-    damage: PresentationDamage?
-  ) throws -> TerminalPresentationMetrics {
+    damage: HostDamage?
+  ) throws -> HostOutputMetrics {
     records.append(.init(surface: surface, damage: damage))
-    return TerminalPresentationMetrics.rasterHostMetrics(for: surface, damage: damage)
+    return HostOutputMetrics.rasterHostMetrics(for: surface, damage: damage)
   }
 }
 
@@ -202,10 +202,11 @@ private final class SurfaceDamageEmptySignalReader: SignalReading {
 private func assertDamageEqualsActualDiff(
   previous: RasterSurface,
   current: RasterSurface,
-  damage: PresentationDamage?,
+  damage: HostDamage?,
   sourceLocation: SourceLocation = #_sourceLocation
 ) {
   let expected = RasterSurfaceDamageDiff.diff(previous: previous, current: current)
+    .map { HostDamage($0) }
   #expect(
     damage == expected,
     "expected host damage to equal actual raster diff",

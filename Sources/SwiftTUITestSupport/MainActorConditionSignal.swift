@@ -50,8 +50,8 @@ import Synchronization
   private var waiters: [Waiter] = []
   private var nextID: UInt64 = 0
 
-  /// `nonisolated` so a non-`MainActor` owner (such as a test presentation
-  /// surface created off the actor) can construct the signal; every *use* of
+  /// `nonisolated` so a non-`MainActor` owner (such as a test
+  /// host created off the actor) can construct the signal; every *use* of
   /// the signal still happens on the `MainActor`.
   @_spi(Testing) public nonisolated init() {}
 

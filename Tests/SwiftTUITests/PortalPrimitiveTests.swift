@@ -32,7 +32,7 @@ struct PortalPrimitiveTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
       stateContainer: StateContainer(
@@ -90,7 +90,7 @@ struct PortalPrimitiveTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
       stateContainer: StateContainer(
@@ -137,7 +137,7 @@ struct PortalPrimitiveTests {
       ])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       inputReader: inputReader,
       signalReader: PortalPrimitiveEmptySignalReader(),
       stateContainer: StateContainer(
@@ -219,7 +219,7 @@ private struct PortalSingleSpinnerProbe: View {
   }
 }
 
-private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
+private final class PortalPrimitiveRecordingTerminalHost: TerminalHost {
   let surfaceSize: CellSize
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -240,18 +240,18 @@ private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
     self.appearance = appearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     let renderer = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     )
     let rendered = renderer.render(surface)
-    let plan = TerminalPresentationPlanner(
+    let plan = TerminalOutputPlanner(
       capabilityProfile: capabilityProfile
     ).plan(
       previousSurface: lastPresentedSurface,
@@ -260,7 +260,7 @@ private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
     let bytesWritten: Int =
       switch plan.strategy {
       case .fullRepaint:
-        TerminalPresentationMetrics.fullRepaint(
+        HostOutputMetrics.fullRepaint(
           for: surface,
           capabilityProfile: capabilityProfile
         ).bytesWritten
@@ -271,11 +271,11 @@ private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
             + rowBatch.renderedBatch.utf8.count
         }
       }
-    let metrics = TerminalPresentationMetrics(
+    let metrics = HostOutputMetrics(
       bytesWritten: bytesWritten,
       linesTouched: plan.linesTouched,
       cellsChanged: plan.cellsChanged,
-      strategy: plan.strategy == .fullRepaint ? .fullRepaint : .incremental
+      strategy: plan.strategy
     )
     frames.append(rendered.replacingOccurrences(of: "\r\n", with: "\n"))
     lastPresentedSurface = surface
@@ -283,7 +283,7 @@ private final class PortalPrimitiveRecordingTerminalHost: PresentationSurface {
     return metrics
   }
 
-  func write(_ output: String) throws {
+  func writeInvalidatingBaseline(_ output: String) throws {
     frames.append(output.replacingOccurrences(of: "\r\n", with: "\n"))
     notifyFrameObservers()
   }

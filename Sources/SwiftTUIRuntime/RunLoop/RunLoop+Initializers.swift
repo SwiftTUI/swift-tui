@@ -4,7 +4,7 @@ import SwiftTUIViews
 extension RunLoop {
   package convenience init(
     rootIdentity: Identity,
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -26,7 +26,7 @@ extension RunLoop {
           extractsAccessibilityWarnings: runtimeConfiguration.output != .tui
         )
       ),
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -46,7 +46,7 @@ extension RunLoop {
   package convenience init(
     rootIdentity: Identity,
     renderer: DefaultRenderer,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -61,11 +61,11 @@ extension RunLoop {
     exitKeyBindings: ExitKeyBindings = .default,
     viewBuilder: DeferredStateBodyBuilder<State, Content>
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -84,7 +84,7 @@ extension RunLoop {
 
   package convenience init(
     rootIdentity: Identity,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -99,10 +99,10 @@ extension RunLoop {
     exitKeyBindings: ExitKeyBindings = .default,
     viewBuilder: DeferredStateBodyBuilder<State, Content>
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
       rootIdentity: rootIdentity,
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -121,7 +121,7 @@ extension RunLoop {
 
   package convenience init(
     rootIdentity: Identity,
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     inputReader: any InputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -138,7 +138,7 @@ extension RunLoop {
   ) {
     self.init(
       rootIdentity: rootIdentity,
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: KeyboardInputAdapter(inputReader: inputReader),
       signalReader: signalReader,
       scheduler: scheduler,
@@ -157,7 +157,7 @@ extension RunLoop {
 
   package convenience init(
     rootIdentity: Identity,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     inputReader: any InputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -172,10 +172,10 @@ extension RunLoop {
     exitKeyBindings: ExitKeyBindings = .default,
     viewBuilder: DeferredStateBodyBuilder<State, Content>
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
       rootIdentity: rootIdentity,
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       inputReader: inputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -196,7 +196,7 @@ extension RunLoop {
   public convenience init(
     rootIdentity: Identity,
     renderer: DefaultRenderer,
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -213,7 +213,7 @@ extension RunLoop {
     self.init(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -234,7 +234,7 @@ extension RunLoop {
   /// Creates a run loop from a strongly typed `View` builder.
   public convenience init(
     rootIdentity: Identity,
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -255,7 +255,7 @@ extension RunLoop {
           extractsAccessibilityWarnings: RuntimeConfiguration.default.output != .tui
         )
       ),
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -275,7 +275,7 @@ extension RunLoop {
   public convenience init(
     rootIdentity: Identity,
     renderer: DefaultRenderer,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -289,11 +289,11 @@ extension RunLoop {
     exitKeyBindings: ExitKeyBindings = .default,
     viewBuilder: @escaping (_ state: State, _ focusedIdentity: Identity?) -> Content
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -312,7 +312,7 @@ extension RunLoop {
   /// Creates a run loop from a strongly typed `View` builder.
   public convenience init(
     rootIdentity: Identity,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -326,10 +326,10 @@ extension RunLoop {
     exitKeyBindings: ExitKeyBindings = .default,
     viewBuilder: @escaping (_ state: State, _ focusedIdentity: Identity?) -> Content
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
       rootIdentity: rootIdentity,
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       terminalInputReader: terminalInputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -350,7 +350,7 @@ extension RunLoop {
   public convenience init(
     rootIdentity: Identity,
     renderer: DefaultRenderer,
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     inputReader: any InputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -367,7 +367,7 @@ extension RunLoop {
     self.init(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: KeyboardInputAdapter(inputReader: inputReader),
       signalReader: signalReader,
       scheduler: scheduler,
@@ -387,7 +387,7 @@ extension RunLoop {
   /// input source.
   public convenience init(
     rootIdentity: Identity,
-    presentationSurface: any PresentationSurfaceMetricsProvider,
+    host: any HostMetricsProvider,
     inputReader: any InputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -403,7 +403,7 @@ extension RunLoop {
   ) {
     self.init(
       rootIdentity: rootIdentity,
-      presentationSurface: presentationSurface,
+      host: host,
       terminalInputReader: KeyboardInputAdapter(inputReader: inputReader),
       signalReader: signalReader,
       scheduler: scheduler,
@@ -424,7 +424,7 @@ extension RunLoop {
   public convenience init(
     rootIdentity: Identity,
     renderer: DefaultRenderer,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     inputReader: any InputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -438,11 +438,11 @@ extension RunLoop {
     exitKeyBindings: ExitKeyBindings = .default,
     viewBuilder: @escaping (_ state: State, _ focusedIdentity: Identity?) -> Content
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       inputReader: inputReader,
       signalReader: signalReader,
       scheduler: scheduler,
@@ -462,7 +462,7 @@ extension RunLoop {
   /// input source.
   public convenience init(
     rootIdentity: Identity,
-    presentationSurface: any PresentationSurface,
+    host: any TerminalHost,
     inputReader: any InputReading,
     signalReader: (any SignalReading)? = nil,
     scheduler: any FrameScheduling = FrameScheduler(),
@@ -476,10 +476,10 @@ extension RunLoop {
     exitKeyBindings: ExitKeyBindings = .default,
     viewBuilder: @escaping (_ state: State, _ focusedIdentity: Identity?) -> Content
   ) {
-    let metricsSurface: any PresentationSurfaceMetricsProvider = presentationSurface
+    let metricsHost: any HostMetricsProvider = host
     self.init(
       rootIdentity: rootIdentity,
-      presentationSurface: metricsSurface,
+      host: metricsHost,
       inputReader: inputReader,
       signalReader: signalReader,
       scheduler: scheduler,

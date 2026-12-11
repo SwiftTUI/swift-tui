@@ -1338,7 +1338,7 @@ extension FrameworkStressAccessibilityFocusTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: surface,
+      host: surface,
       inputReader: StressAF025EmptyKeyReader(),
       signalReader: StressAF025EmptySignalReader(),
       scheduler: scheduler,
@@ -1359,7 +1359,7 @@ extension FrameworkStressAccessibilityFocusTests {
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     for generation in 1...12 {
-      surface.semanticHostFrameCapabilities =
+      surface.hostFrameOptions =
         generation.isMultiple(of: 2) ? [.accessibilityAnnouncements] : []
       let firstNewFrame = surface.frames.count
       #expect(runLoop.handleKeyPress(KeyPress(.return)) == nil)
@@ -1393,17 +1393,15 @@ private struct StressAF025Fixture: View {
   }
 }
 
-private final class StressAF025Surface: SemanticHostFramePresentationSurface {
+private final class StressAF025Surface: SemanticFrameHost {
   let surfaceSize = CellSize(width: 48, height: 7)
-  let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
-  let appearance: TerminalAppearance = .fallback
-  var semanticHostFrameCapabilities: SemanticHostFrameCapabilities = []
-  private(set) var frames: [SemanticHostFrame] = []
+  var hostFrameOptions: HostFrameOptions = []
+  private(set) var frames: [SemanticFrame] = []
 
   @discardableResult
-  func present(_ frame: SemanticHostFrame) throws -> PresentationMetrics {
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     frames.append(frame)
-    return PresentationMetrics(
+    return HostOutputMetrics(
       linesTouched: frame.raster.size.height,
       cellsChanged: frame.raster.size.width * frame.raster.size.height
     )

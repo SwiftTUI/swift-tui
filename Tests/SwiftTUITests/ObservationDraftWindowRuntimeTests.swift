@@ -42,7 +42,7 @@ struct ObservationDraftWindowRuntimeTests {
   func writeDuringHeldTailStillDrivesNextFrame() async throws {
     let model = DraftWindowModel()
     let rootIdentity = testIdentity("DraftWindowRoot")
-    let terminal = RecordingPresentationSurface(
+    let terminal = FrameRecordingTerminalHost(
       surfaceSize: CellSize(width: 32, height: 4)
     )
     let inputReader = InjectedTerminalInputReader()
@@ -59,7 +59,7 @@ struct ObservationDraftWindowRuntimeTests {
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
       renderer: renderer,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: inputReader,
       scheduler: scheduler,
       stateContainer: StateContainer(

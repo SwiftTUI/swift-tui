@@ -129,13 +129,13 @@
           value(object, "rows", context: context),
           context: "\(context).rows"
         )
-        let damage = try presentationDamage(
+        let damage = try hostDamage(
           value(object, "damage", context: context),
           context: "\(context).damage"
         )
-        _ = try host.surface.present(
-          SemanticHostFrame(
-            sequence: UInt64(sequence),
+        _ = try host.rasterHost.present(
+          SemanticFrame(
+            sequence: .init(rawValue: UInt64(sequence)),
             raster: try rasterSurface(width: width, height: height, rows: rows, context: context),
             semantics: SemanticSnapshot(),
             focusedIdentity: nil,
@@ -221,15 +221,15 @@
       return RasterSurface(size: .init(width: width, height: height), cells: raster)
     }
 
-    private func presentationDamage(
+    private func hostDamage(
       _ value: HostWireConformanceJSON,
       context: String
-    ) throws -> PresentationDamage? {
+    ) throws -> HostDamage? {
       guard value != .null else { return nil }
       let object = try value.object(keys: ["rows"], context: context)
       let rows = try self.value(object, "rows", context: context).array(
         context: "\(context).rows")
-      var textRows: [PresentationDamage.TextRow] = []
+      var textRows: [HostDamage.TextRow] = []
       for (index, rowValue) in rows.enumerated() {
         let rowContext = "\(context).rows[\(index)]"
         let row = try rowValue.object(keys: ["row", "ranges"], context: rowContext)
@@ -245,7 +245,7 @@
         }
         textRows.append(.init(row: rowIndex, columnRanges: decoded))
       }
-      return PresentationDamage(textRows: textRows)
+      return HostDamage(textRows: textRows)
     }
 
     private func value(

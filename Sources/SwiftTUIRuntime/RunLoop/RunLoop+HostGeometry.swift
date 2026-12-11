@@ -49,7 +49,7 @@ extension RunLoop {
   /// The producer's current request AND the applied interaction map must
   /// match. Checking only arrival time or only one of these admits stale hits.
   func acceptsHostPointer(_ event: MouseEvent) -> Bool {
-    let current = presentationSurface.hostLayoutConfiguration().geometry
+    let current = host.hostLayoutConfiguration().geometry
     reconcileHostGeometry(current)
     let accepted: Bool
     if currentInputOrigin == .terminal {

@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-/// The host-neutral **serialization seam** for a ``SemanticHostFrame``.
+/// The host-neutral **serialization seam** for a ``SemanticFrame``.
 ///
 /// Non-terminal hosts (WASI/WebHost, Android) serialize a committed frame
 /// into the converged host wire (`HostWireFrameEncoder`; the legacy
@@ -12,7 +12,7 @@ import SwiftTUICore
 /// targets, named coordinate spaces, accessibility warnings) are
 /// routing/diagnostic data that hosts do not serialize.
 ///
-/// Historically each host's encoder reached into `SemanticHostFrame`/
+/// Historically each host's encoder reached into `SemanticFrame`/
 /// `SemanticSnapshot` independently, so a field added to the host contract
 /// had to be wired into two encoders by hand — and a forgotten one silently
 /// dropped data on one host with no compile error. `HostFrameProjection` is
@@ -30,7 +30,7 @@ import SwiftTUICore
 package struct HostFrameProjection: Equatable, Sendable {
   package var hostGeometryStamp: HostGeometryStamp?
   /// Monotonic producer sequence; hosts use it to detect stale async work.
-  package var sequence: UInt64
+  package var sequence: SemanticFrameSequence
 
   /// The committed raster surface (size, cells, image attachments).
   package var raster: RasterSurface
@@ -49,11 +49,11 @@ package struct HostFrameProjection: Equatable, Sendable {
   package var focusedIdentity: Identity?
 
   /// Per-frame raster damage relative to the previous committed frame.
-  package var rasterDamage: PresentationDamage?
+  package var rasterDamage: HostDamage?
 
   /// Projects `frame` for host serialization. The single seam through which both
   /// host encoders read frame/semantic data.
-  package init(_ frame: SemanticHostFrame) {
+  package init(_ frame: SemanticFrame) {
     hostGeometryStamp = frame.hostGeometryStamp
     sequence = frame.sequence
     raster = frame.raster
@@ -64,7 +64,7 @@ package struct HostFrameProjection: Equatable, Sendable {
   }
 }
 
-extension SemanticHostFrame {
+extension SemanticFrame {
   /// The host serialization projection of this frame. See ``HostFrameProjection``.
   package var hostProjection: HostFrameProjection {
     HostFrameProjection(self)

@@ -220,7 +220,7 @@ struct AdversarialSetCObserverTests {
     let root = testIdentity("setC036-loop")
     let loop = RunLoop(
       rootIdentity: root,
-      presentationSurface: RecordingPresentationSurface(surfaceSize: .init(width: 30, height: 4)),
+      host: FrameRecordingTerminalHost(surfaceSize: .init(width: 30, height: 4)),
       terminalInputReader: SetCInitialEmptyInput(),
       signalReader: ImmediateFinishSignalReader(),
       scheduler: FrameScheduler(),

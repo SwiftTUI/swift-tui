@@ -17,7 +17,7 @@
   // Campaign two F3 pass 2 (setE129–setE135): raw-mode entry failure. The run
   // loop's session cleanup is installed before raw-mode entry, and a surface
   // whose entry failed rolled itself back (STUI-1182, STUI-1121). These cases
-  // drive the real TerminalHost under RunLoop with a recording controller, and
+  // drive the real POSIXTerminalHost under RunLoop with a recording controller, and
   // the real POSIX controller on a PTY inside disposable exit-test children.
 
   @MainActor
@@ -27,33 +27,33 @@
     func rawEntryFailure(id: Int) async throws {
       let sink = try FileHandle(forUpdating: URL(fileURLWithPath: "/dev/null"))
       let controller = SetERawController()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: sink.fileDescriptor, outputFileDescriptor: sink.fileDescriptor,
         fallbackSize: .init(width: 20, height: 4), controller: controller,
         capabilityProfile: .trueColor, environment: [:])
       defer {
         controller.clearErrors()
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
         do { try sink.close() } catch { Issue.record("fixture descriptor close failed: \(error)") }
       }
       host.readerMode = id == 135
       let ownedBefore = DiagnosticScreenOwnership.isScreenOwned
       switch id {
       case 129: controller.state.withLock { $0.enterErrors = 1 }
-      case 135: controller.failWrite(TerminalHostEscapeSequences.showCursor)
+      case 135: controller.failWrite(TerminalEscapeSequences.showCursor)
       default:
-        controller.failWrite(TerminalHostEscapeSequences.enterAlternateScreen)
+        controller.failWrite(TerminalEscapeSequences.enterAlternateScreen)
         if id == 131 || id == 132 {
           // The rollback's reset bytes fail too: a dead output descriptor.
-          controller.failWrite(TerminalHostEscapeSequences.exitAlternateScreen)
+          controller.failWrite(TerminalEscapeSequences.exitAlternateScreen)
         }
       }
       if id == 131 {
-        #expect(throws: SetERawError.write) { try host.enableRawMode() }
+        #expect(throws: SetERawError.write) { try host.enterSession() }
         #expect(controller.snapshot.enters == 1)
         #expect(controller.snapshot.restores == 1)
         controller.clearErrors()
-        try host.enableRawMode()
+        try host.enterSession()
         // STUI-1300 (repaired): a failed entry always clears the session.
         #expect(controller.snapshot.enters == 2, "the retry performed no raw-mode entry")
         return
@@ -74,8 +74,8 @@
         let writes = controller.snapshot.writes
         let resetIndex = try #require(
           writes.lastIndex {
-            $0.contains(TerminalHostEscapeSequences.showCursor)
-              && $0.contains(TerminalHostEscapeSequences.disableBracketedPaste)
+            $0.contains(TerminalEscapeSequences.showCursor)
+              && $0.contains(TerminalEscapeSequences.disableBracketedPaste)
           })
         #expect(resetIndex == writes.count - 1, "\(writes)")
       }
@@ -101,18 +101,18 @@
           defer { for fd in [master, slave] { _ = close(fd) } }
           var saved = termios()
           try #require(unsafe tcgetattr(slave, &saved) == 0)
-          let host = TerminalHost(
+          let host = POSIXTerminalHost(
             inputFileDescriptor: slave, outputFileDescriptor: slave,
             fallbackSize: .init(width: 20, height: 4), capabilityProfile: .trueColor,
             environment: ["SWIFTTUI_KITTY_KEYBOARD": "0"])
-          try host.enableRawMode()
+          try host.enterSession()
           var raw = termios()
           try #require(unsafe tcgetattr(slave, &raw) == 0)
           #expect(raw.c_lflag & tcflag_t(ICANON | ECHO) == 0)
           let rawControls = setEControlCharacters(raw)
           #expect(rawControls.vmin == 1)
           #expect(rawControls.vtime == 0)
-          try host.disableRawMode()
+          try host.exitSession()
           var restored = termios()
           try #require(unsafe tcgetattr(slave, &restored) == 0)
           // PENDIN is kernel-maintained state (termios(4)): the line
@@ -143,11 +143,11 @@
           defer { for fd in input + output { _ = close(fd) } }
           let flags = fcntl(output[0], F_GETFL)
           try #require(fcntl(output[0], F_SETFL, flags | O_NONBLOCK) == 0)
-          let host = TerminalHost(
+          let host = POSIXTerminalHost(
             inputFileDescriptor: input[0], outputFileDescriptor: output[1],
             fallbackSize: .init(width: 20, height: 4), capabilityProfile: .trueColor,
             environment: ["SWIFTTUI_KITTY_KEYBOARD": "0"])
-          #expect(throws: TerminalHostError.self) { try host.enableRawMode() }
+          #expect(throws: TerminalHostError.self) { try host.enterSession() }
           var byte: UInt8 = 0
           let count = unsafe read(output[0], &byte, 1)
           #expect(count == -1 && (errno == EAGAIN || errno == EWOULDBLOCK))
@@ -169,21 +169,21 @@
       let readFlags = fcntl(output[0], F_GETFL)
       try #require(fcntl(output[0], F_SETFL, readFlags | O_NONBLOCK) == 0)
       let controller = SetERawController()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: sink.fileDescriptor, outputFileDescriptor: output[1],
         fallbackSize: .init(width: 20, height: 4), controller: controller,
         capabilityProfile: .trueColor, environment: [:])
       defer {
         controller.clearErrors()
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
-      controller.failWrite(TerminalHostEscapeSequences.enterAlternateScreen)
-      controller.failWrite(TerminalHostEscapeSequences.exitAlternateScreen)
-      #expect(throws: SetERawError.write) { try host.enableRawMode() }
+      controller.failWrite(TerminalEscapeSequences.enterAlternateScreen)
+      controller.failWrite(TerminalEscapeSequences.exitAlternateScreen)
+      #expect(throws: SetERawError.write) { try host.enterSession() }
       controller.clearErrors()
-      try host.enableRawMode()
+      try host.enterSession()
       #expect(controller.snapshot.enters == 2, "the retry performed no raw-mode entry")
-      try host.disableRawMode()
+      try host.exitSession()
       TerminalProcessExitCleanupRegistry.runForTesting()
       var byte: UInt8 = 0
       let count = unsafe read(output[0], &byte, 1)
@@ -196,23 +196,23 @@
     @Test func setE131RetryAfterFailedRestoreKeepsTheOriginalSnapshot() throws {
       let sink = try FileHandle(forUpdating: URL(fileURLWithPath: "/dev/null"))
       let controller = SetERawController()
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: sink.fileDescriptor, outputFileDescriptor: sink.fileDescriptor,
         fallbackSize: .init(width: 20, height: 4), controller: controller,
         capabilityProfile: .trueColor, environment: [:])
       defer {
         controller.clearErrors()
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
         do { try sink.close() } catch { Issue.record("fixture descriptor close failed: \(error)") }
       }
-      controller.failWrite(TerminalHostEscapeSequences.enterAlternateScreen)
+      controller.failWrite(TerminalEscapeSequences.enterAlternateScreen)
       controller.state.withLock { $0.restoreErrors = 1 }
-      #expect(throws: SetERawError.write) { try host.enableRawMode() }
+      #expect(throws: SetERawError.write) { try host.enterSession() }
       #expect(controller.snapshot.restoredEntries == [1])
       controller.clearErrors()
-      try host.enableRawMode()
+      try host.enterSession()
       #expect(controller.snapshot.enters == 2, "the retry performed no raw-mode entry")
-      try host.disableRawMode()
+      try host.exitSession()
       #expect(
         controller.snapshot.restoredEntries == [1, 1],
         "leaving raw mode restored the snapshot captured while raw")
@@ -252,13 +252,13 @@
     var acceptsTerminationAfter: Bool
     var tasksStarted: Int
 
-    static func run(host: TerminalHost, id: Int) async throws -> SetERawSession {
+    static func run(host: POSIXTerminalHost, id: Int) async throws -> SetERawSession {
       let probe = SetERawProbe()
       let input = InjectedTerminalInputReader(mouseFlushScheduling: .manual)
       let signals = InProcessSignalReader()
       let identity = testIdentity("setE", String(id))
       let loop = RunLoop(
-        rootIdentity: identity, presentationSurface: host, terminalInputReader: input,
+        rootIdentity: identity, host: host, terminalInputReader: input,
         signalReader: signals, scheduler: FrameScheduler(),
         stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
         focusTracker: FocusTracker(invalidationIdentities: [identity]),

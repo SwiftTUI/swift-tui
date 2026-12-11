@@ -112,7 +112,7 @@ struct AdversarialSetARasterTranslationTests {
     #expect(previous.cells[2][0].character == "├")
     let result = rasterizer.rasterizeCollectingVisibleIdentities(
       new, minimumSize: bounds.size, previousSurface: previous,
-      damage: .init(dirtyRows: [1, 2, 3]), verifyIncrementalRasterDamage: false)
+      reuseHint: .init(dirtyRows: [1, 2, 3]), verifyIncrementalRasterDamage: false)
     #expect(result.path == .incremental)
     #expect(result.surface.cells == raster(new, size: bounds.size).cells)
     #expect(result.surface.cells[2][0].character == "│")
@@ -340,7 +340,7 @@ struct AdversarialSetARasterTranslationTests {
     #expect(result.output.surface.cells == raster(new).cells)
     #expect(
       result.output.surface.cells[9][6].character != result.output.surface.cells[12][6].character)
-    let damage = try #require(result.output.presentationDamage)
+    let damage = try #require(result.output.artifactDamage)
     #expect(Set(plan.translatedRows).isSubset(of: damage.dirtyRows))
   }
 
@@ -518,7 +518,7 @@ struct AdversarialSetARasterTranslationTests {
   {
     let rasterizer = Rasterizer(incrementalVerificationPolicy: .trustSoundDamage)
     let previousSurface = rasterizer.rasterize(previous, minimumSize: size)
-    let plan = FrameTailPresentationDamageResolver.translationPlan(
+    let plan = RasterReuseHintResolver.translationPlan(
       candidate: .init(
         routeIdentity: testIdentity("setARasterTranslation", "list"),
         band: overrideBand ?? band, dy: dy), surfaceSize: previousSurface.size,
@@ -527,7 +527,7 @@ struct AdversarialSetARasterTranslationTests {
     // automatic repair so the fresh-raster assertions can observe an unsound served row.
     let output = rasterizer.rasterizeCollectingVisibleIdentities(
       current, minimumSize: currentSize ?? size, previousSurface: previousSurface,
-      damage: .init(dirtyRows: Set(0..<max(size.height, currentSize?.height ?? 0))),
+      reuseHint: .init(dirtyRows: Set(0..<max(size.height, currentSize?.height ?? 0))),
       verifyIncrementalRasterDamage: false, translation: plan)
     return (output, plan)
   }

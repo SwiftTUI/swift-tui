@@ -154,7 +154,7 @@ struct FrameTailInput {
   /// but a non-empty set marks the frame as animation-rewritten, and the
   /// resolver barriers it rather than extend its soundness argument across the
   /// animation stages (see the barrier comment in
-  /// `FrameTailPresentationDamageResolver.resolve`).
+  /// `RasterReuseHintResolver.resolve`).
   var animationRedrawIdentities: Set<Identity> = []
   /// Identity union of the frame's active animation segments, latched at
   /// input construction. The measure-cutoff pre-pass excludes dirty roots
@@ -282,7 +282,7 @@ struct FrameTailRasterOutput {
   var path: RasterPath
   var surface: RasterSurface
   var drawnIdentities: Set<Identity>
-  var presentationDamage: PresentationDamage?
+  var artifactDamage: ArtifactDamage?
   var incrementalMismatch: Rasterizer.IncrementalRasterMismatch?
   var duration: Duration
 }
@@ -305,7 +305,7 @@ struct FrameTailOutput {
   var draw: DrawNode
   var raster: RasterSurface
   var drawnIdentities: Set<Identity>
-  var presentationDamage: PresentationDamage?
+  var artifactDamage: ArtifactDamage?
   /// Non-nil when the incremental-repaint verification oracle caught (and
   /// repaired) an incomplete-damage mismatch this frame. The main-actor frame
   /// coordinator records it on the soundness probe — the tail itself may run

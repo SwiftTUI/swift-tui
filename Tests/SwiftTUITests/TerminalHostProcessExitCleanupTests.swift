@@ -1,5 +1,5 @@
 // Excluded from Windows builds (Windows plan, Stage 6 item 3): drives
-// TerminalHost cleanup through POSIX pipe descriptors and child-process
+// POSIXTerminalHost cleanup through POSIX pipe descriptors and child-process
 // signal semantics with no Windows analogue in this shape.
 #if !os(Windows)
 
@@ -29,31 +29,31 @@
         closePipe(&outputPipe)
       }
       let controller = ProcessExitCleanupController(failOnPaste: true, failCleanup: failCleanup)
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd, outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24), controller: controller,
         capabilityProfile: .trueColor)
       host.readerMode = reader
-      #expect(throws: CleanupWriteError.self) { try host.enableRawMode() }
+      #expect(throws: CleanupWriteError.self) { try host.enterSession() }
       #expect(controller.restores.value == 1)
       let immediate = controller.writes.value.joined()
       if !failCleanup {
         // Failure cleanup must not clear the primary screen if alternate-screen
         // entry itself failed. Clearing belongs only to normal shutdown.
         #expect(
-          controller.writes.value.last?.contains(TerminalHostEscapeSequences.clearScreen) == false)
-        #expect(immediate.contains(TerminalHostEscapeSequences.disableBracketedPaste))
-        #expect(immediate.contains(TerminalHostEscapeSequences.showCursor))
-        #expect(immediate.contains(TerminalHostEscapeSequences.exitAlternateScreen) == !reader)
+          controller.writes.value.last?.contains(TerminalEscapeSequences.clearScreen) == false)
+        #expect(immediate.contains(TerminalEscapeSequences.disableBracketedPaste))
+        #expect(immediate.contains(TerminalEscapeSequences.showCursor))
+        #expect(immediate.contains(TerminalEscapeSequences.exitAlternateScreen) == !reader)
       }
       TerminalProcessExitCleanupRegistry.runForTesting()
       closeFileDescriptor(&outputPipe.writeEnd)
       let fallback = try readUTF8(from: outputPipe.readEnd)
       #expect(fallback.isEmpty == !failCleanup)
       if failCleanup {
-        #expect(fallback.contains(TerminalHostEscapeSequences.disableBracketedPaste))
-        #expect(fallback.contains(TerminalHostEscapeSequences.showCursor))
-        #expect(fallback.contains(TerminalHostEscapeSequences.exitAlternateScreen) == !reader)
+        #expect(fallback.contains(TerminalEscapeSequences.disableBracketedPaste))
+        #expect(fallback.contains(TerminalEscapeSequences.showCursor))
+        #expect(fallback.contains(TerminalEscapeSequences.exitAlternateScreen) == !reader)
       }
     }
 
@@ -66,12 +66,12 @@
         closePipe(&outputPipe)
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd, fallbackSize: .init(width: 80, height: 24),
         controller: ProcessExitCleanupController(), capabilityProfile: .trueColor)
       host.readerMode = true
-      try host.enableRawMode()
+      try host.enterSession()
       TerminalProcessExitCleanupRegistry.runForTesting()
       closeFileDescriptor(&outputPipe.writeEnd)
       #expect(try readUTF8(from: outputPipe.readEnd) == "\u{001B}[?2004l\u{001B}[?25h\u{001B}[0m")
@@ -87,7 +87,7 @@
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
 
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24),
@@ -95,12 +95,12 @@
         capabilityProfile: .trueColor
       )
 
-      try host.enableRawMode()
+      try host.enterSession()
       // Leave raw mode before the pipes close: an enabled host keeps its
       // screen-ownership entry, whose captured pipe identity a later test's
       // pipe can reuse (macOS recycles pipe objects), refusing its writes.
       defer {
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
 
       TerminalProcessExitCleanupRegistry.runForTesting()
@@ -124,7 +124,7 @@
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
 
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24),
@@ -133,12 +133,12 @@
         pointerPrecisionPolicy: .forceTerminalPixels
       )
 
-      try host.enableRawMode()
+      try host.enterSession()
       // Leave raw mode before the pipes close: an enabled host keeps its
       // screen-ownership entry, whose captured pipe identity a later test's
       // pipe can reuse (macOS recycles pipe objects), refusing its writes.
       defer {
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
 
       TerminalProcessExitCleanupRegistry.runForTesting()
@@ -162,7 +162,7 @@
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
 
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24),
@@ -170,12 +170,12 @@
         capabilityProfile: .trueColor
       )
 
-      try host.enableRawMode()
+      try host.enterSession()
       // Leave raw mode before the pipes close: an enabled host keeps its
       // screen-ownership entry, whose captured pipe identity a later test's
       // pipe can reuse (macOS recycles pipe objects), refusing its writes.
       defer {
-        do { try host.disableRawMode() } catch { Issue.record("fixture cleanup failed: \(error)") }
+        do { try host.exitSession() } catch { Issue.record("fixture cleanup failed: \(error)") }
       }
       try host.setPointerHoverEnabled(true)
 
@@ -200,7 +200,7 @@
         TerminalProcessExitCleanupRegistry.runForTesting()
       }
 
-      let host = TerminalHost(
+      let host = POSIXTerminalHost(
         inputFileDescriptor: inputPipe.readEnd,
         outputFileDescriptor: outputPipe.writeEnd,
         fallbackSize: .init(width: 80, height: 24),
@@ -208,8 +208,8 @@
         capabilityProfile: .trueColor
       )
 
-      try host.enableRawMode()
-      try host.disableRawMode()
+      try host.enterSession()
+      try host.exitSession()
 
       TerminalProcessExitCleanupRegistry.runForTesting()
       closeFileDescriptor(&outputPipe.writeEnd)
@@ -258,10 +258,10 @@
     }
 
     func write(_ output: String, to _: Int32) throws {
-      if failOnPaste && output == TerminalHostEscapeSequences.enableBracketedPaste {
+      if failOnPaste && output == TerminalEscapeSequences.enableBracketedPaste {
         throw CleanupWriteError.failed
       }
-      if failCleanup && output.contains(TerminalHostEscapeSequences.disableBracketedPaste) {
+      if failCleanup && output.contains(TerminalEscapeSequences.disableBracketedPaste) {
         throw CleanupWriteError.failed
       }
       writes.withLock { $0.append(output) }

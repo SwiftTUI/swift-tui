@@ -16,7 +16,7 @@ struct ProfilingEncodingContractTests {
     var record = FrameDiagnosticRecord(frameNumber: 42, causeSummary: "input\r\nnext\tcolumn")
     record.firstCustomLayoutFallbackIdentity = "Root/\u{0}\r\n\towner"
     record.damageTextCellCount = 73
-    record.presentationDuration = .microseconds(-250)
+    record.presentDuration = .microseconds(-250)
     sink.emit(.frame(record))
     let object = try #require(
       JSONSerialization.jsonObject(with: Data(contentsOf: path)) as? [String: Any])
@@ -47,10 +47,10 @@ struct ProfilingEncodingContractTests {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
     let oldFrame = ProfilingRegistry.shared.frameSink
-    let oldWrites = ProfilingRegistry.shared.presentationWriteSink
+    let oldWrites = ProfilingRegistry.shared.outputWriteSink
     defer {
       ProfilingRegistry.shared.frameSink = oldFrame
-      ProfilingRegistry.shared.presentationWriteSink = oldWrites
+      ProfilingRegistry.shared.outputWriteSink = oldWrites
     }
     let activation = ProfileActivation()
     defer { activation.finish() }
@@ -65,7 +65,7 @@ struct ProfilingEncodingContractTests {
         ]))
     // A JSONL destination occupies the conventional name even though it has
     // not emitted a record yet. Completion must select an independent file.
-    try #require(ProfilingRegistry.shared.presentationWriteSink).record(
+    try #require(ProfilingRegistry.shared.outputWriteSink).record(
       .init(frame: 8, submittedAt: .zero, writtenAt: .zero, bytes: 3, outcome: .written))
     #expect(try Data(contentsOf: occupied).isEmpty)
     let sidecar = directory.appendingPathComponent("presents.tsv.presents.tsv")

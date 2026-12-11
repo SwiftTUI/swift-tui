@@ -205,7 +205,9 @@ struct AdversarialSetAReaderTests {
     let node = field(text: "a😀bc")
     var reader = editing(node)
     _ = reader.command("select 4 1")
-    for sequence in UInt64(2)...5 { _ = reader.model.update(frame(sequence, [node])) }
+    for sequence in UInt64(2)...5 {
+      _ = reader.model.update(frame(.init(rawValue: sequence), [node]))
+    }
     #expect(
       reader.command("save").request?.action
         == .selectText(
@@ -231,7 +233,9 @@ struct AdversarialSetAReaderTests {
     return reader
   }
 
-  private func frame(_ sequence: UInt64, _ nodes: [AccessibilityNode]) -> SemanticHostFrame {
+  private func frame(_ sequence: SemanticFrameSequence, _ nodes: [AccessibilityNode])
+    -> SemanticFrame
+  {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 20, height: 4), lines: []),
       semantics: .init(accessibilityNodes: nodes), focusedIdentity: nil)

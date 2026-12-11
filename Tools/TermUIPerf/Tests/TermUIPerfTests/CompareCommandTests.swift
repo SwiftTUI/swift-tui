@@ -154,7 +154,7 @@ struct CompareCommandTests {
       workerLayoutComputeMs: PerfDistribution(values: [4, 5, 6]),
       workerRasterEnqueueMs: PerfDistribution(values: [1, 1, 2]),
       workerRasterComputeMs: PerfDistribution(values: [2, 3, 4]),
-      presentationDurationMs: PerfDistribution(values: [1, 2]),
+      presentDurationMs: PerfDistribution(values: [1, 2]),
       completedDropCount: 2,
       customLayoutFallbackCount: 3,
       layoutDependentMainActorFallbackCount: 4

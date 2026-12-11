@@ -295,7 +295,7 @@ struct FocusTransitionTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: FocusTestInputReader(events: []),
       signalReader: FocusTestSignalReader(),
       scheduler: FrameScheduler(),
@@ -372,7 +372,7 @@ struct FocusTransitionTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: FocusTestInputReader(events: []),
       signalReader: FocusTestSignalReader(),
       scheduler: FrameScheduler(),
@@ -440,7 +440,7 @@ struct FocusTransitionTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: FocusTestInputReader(events: []),
       signalReader: FocusTestSignalReader(),
       scheduler: FrameScheduler(),
@@ -502,7 +502,7 @@ struct FocusTransitionTests {
     let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: terminal,
+      host: terminal,
       terminalInputReader: FocusTestInputReader(events: []),
       signalReader: FocusTestSignalReader(),
       scheduler: FrameScheduler(),
@@ -550,7 +550,7 @@ struct FocusTransitionTests {
 
 // MARK: - Test support types
 
-private final class FocusTestTerminalHost: PresentationSurface {
+private final class FocusTestTerminalHost: TerminalHost {
   var surfaceSize: CellSize { surfaceSizeProvider() }
   let capabilityProfile: TerminalCapabilityProfile
   let appearance: TerminalAppearance
@@ -569,23 +569,23 @@ private final class FocusTestTerminalHost: PresentationSurface {
     self.appearance = appearance
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
   @discardableResult
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     latestSurface = surface
-    return TerminalPresentationMetrics(
+    return HostOutputMetrics(
       bytesWritten: 0, linesTouched: surface.lines.count, cellsChanged: 0)
   }
 }
 
-extension FocusTestTerminalHost: DamageAwarePresentationSurface {
-  func present(_ surface: RasterSurface, damage: PresentationDamage?) throws
-    -> TerminalPresentationMetrics
+extension FocusTestTerminalHost: DamageAwareHost {
+  func present(_ surface: RasterSurface, damage: HostDamage?) throws
+    -> HostOutputMetrics
   {
     try present(surface)
   }

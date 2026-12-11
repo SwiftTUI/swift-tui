@@ -305,14 +305,15 @@ struct AdversarialSetBRasterTests {
     #expect(previous.lines == ["ABC"])
     #expect(fresh.lines == ["AXC"])
 
-    // The diff names the one changed column, and that damage is enough for
-    // the incremental path to reproduce the fresh surface.
+    // The diff names the one changed column, and its row is enough for the
+    // incremental path to reproduce the fresh surface.
     let damage = RasterSurfaceDamageDiff.diff(previous: previous, current: fresh)
-    let expectedDamage = PresentationDamage(textRows: [.init(row: 0, columnRanges: [1..<2])])
+    let expectedDamage = ArtifactDamage(textRows: [.init(row: 0, columnRanges: [1..<2])])
     #expect(damage == expectedDamage, "\(String(describing: damage))")
 
     let incremental = rasterizer.rasterizeCollectingVisibleIdentities(
-      after, minimumSize: bounds.size, previousSurface: previous, damage: damage)
+      after, minimumSize: bounds.size, previousSurface: previous,
+      reuseHint: damage.map { RasterReuseHint(dirtyRows: $0.dirtyRows) })
     #expect(incremental.path == .incremental)
     #expect(incremental.incrementalMismatch == nil)
     #expect(incremental.surface == fresh)
