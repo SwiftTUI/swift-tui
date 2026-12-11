@@ -31,6 +31,17 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   still hold, and no invalidation lies inside the subtree.
   `ReuseDecision.memoized` names a serve by it. The **memo gate** is the
   function that decides it, `ViewGraph.memoizedReusableSnapshot`.
+- **Memo comparison** — `MemoValueComparator.compareForReuse` is the
+  comparison that the memo gate makes. It dispatches on the comparison plan of
+  the type. `compareForReuseEquatableTier` is its `Equatable` tier, and its
+  path for a value with no cached plan. `diagnosticReflectiveCompare` is the
+  reflective comparison. Only the memo shadow oracle and tests call it.
+- **Memo reuse predicate** — `ViewNode.canMemoReuse(transaction:)` is the
+  node-level check of the memo gate. It leaves the environment out, because
+  the gate settles the environment last, by a classified verdict. The memo
+  shadow oracle calls
+  `canMemoReuseWithEqualEnvironment(environment:transaction:)`, which also
+  requires the whole committed environment snapshot to be equal.
 - **Signature cache** — The third reuse mechanism, apart from retained reuse
   and memo reuse and outside the reuse door. A caller that the invalidation
   tracker cannot see stores a resolved subtree in `ViewGraph.signatureCache`

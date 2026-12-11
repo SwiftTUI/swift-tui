@@ -553,7 +553,7 @@ func beginMemoObservation<V: View>(
       graphNode, identity: context.identity,
       invalidatedIdentities: context.effectiveInvalidatedIdentities) != true
   else { return nil }
-  switch MemoValueComparator.compare(prior, view) {
+  switch MemoValueComparator.diagnosticReflectiveCompare(prior, view) {
   case .blocked(let reason):
     MemoSkipTrace.recordBlocked(reason)
     return nil
@@ -561,7 +561,7 @@ func beginMemoObservation<V: View>(
     return nil
   case .equal:
     guard
-      graphNode.canMemoReuse(
+      graphNode.canMemoReuseWithEqualEnvironment(
         environment: context.environment,
         transaction: context.transaction
       )

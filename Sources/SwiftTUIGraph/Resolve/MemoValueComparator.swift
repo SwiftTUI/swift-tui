@@ -2,33 +2,34 @@
 ///
 /// There are **two comparators that MUST stay consistent**:
 ///
-/// 1. ``compareEquatable(_:_:)`` — the **production** gate path. `Equatable`-only:
-///    it returns `.equal`/`.changed` via the view value's own `==`, and `nil` for
-///    a non-`Equatable` value (so the gate skips it). Framework containers
-///    (`VStack`/`HStack`/`ForEach`, none `Equatable`) are never reflected over —
-///    the A/B evidence (doc 003) is decisive that reflecting every container
-///    regresses `resolve_ms`, so memoization is a true `Equatable` opt-in.
-/// 2. ``compare(_:_:)`` and its `Mirror` helpers — the reflective diagnostic
-///    comparator. It exists *solely* for the sampled `MemoSkipTrace` shadow oracle
-///    and the comparator unit tests; production memo reuse never calls it. It
-///    models SwiftUI's input-equality with an `Equatable` fast-path → reference
-///    identity → field-wise `Mirror` → `.blocked` for closures/`AnyView`/opaque
-///    leaves, to measure the *reflective addressable* population the production
-///    gate deliberately declines.
+/// 1. ``compareForReuse(_:_:)`` in `MemoComparisonPlan.swift` — the
+///    **production** gate. It dispatches on a per-type plan built once
+///    (`Equatable`, POD byte compare, field plans) and returns `nil` for a
+///    value it cannot judge (so the gate skips it). Its `Equatable` tier, and
+///    its path for a value with no cached plan, is
+///    ``compareForReuseEquatableTier(_:_:)``: `.equal`/`.changed` via the view
+///    value's own `==`, and `nil` for a non-`Equatable` value. Framework
+///    containers (`VStack`/`HStack`/`ForEach`, none `Equatable`) are never
+///    reflected over per compare — the A/B evidence (doc 003) is decisive
+///    that reflecting every container regresses `resolve_ms`.
+/// 2. ``diagnosticReflectiveCompare(_:_:)`` and its `Mirror` helpers — the
+///    reflective diagnostic comparator. It exists *solely* for the sampled
+///    `MemoSkipTrace` shadow oracle and the comparator unit tests; production
+///    memo reuse never calls it. It models SwiftUI's input-equality with an
+///    `Equatable` fast-path → reference identity → field-wise `Mirror` →
+///    `.blocked` for closures/`AnyView`/opaque leaves, to measure the
+///    *reflective addressable* population the production gate deliberately
+///    declines.
 ///
 /// **Invariant:** for any pair of values both comparators can judge, they must
 /// agree on `.equal` — the oracle is only meaningful if it verifies the same
 /// equality the gate trusts. The shared `Equatable` fast path (``openEquatable``)
 /// guarantees this for `Equatable` values. Do not give the reflective path a
 /// production reuse caller, and do not let the two diverge on `Equatable` values.
-///
-/// A third path — ``compareForReuse(_:_:)`` in `MemoComparisonPlan.swift` —
-/// widens the production gate beyond `Equatable` via per-type plans built once
-/// (POD byte compare, field plans). Its tiers are equal-or-stricter than the
-/// reflective diagnostic (padding may false-*unequal*; never false-equal), and
-/// its `Equatable` tier routes through the same ``openEquatable`` trampoline,
-/// so the agree-on-`.equal` invariant extends to it. The historical A/B
-/// evidence stands: per-compare `Mirror` reflection stays diagnostic-only.
+/// The plan tiers beyond `Equatable` are equal-or-stricter than the reflective
+/// diagnostic (padding may false-*unequal*; never false-equal), so the
+/// agree-on-`.equal` invariant extends to them. The historical A/B evidence
+/// stands: per-compare `Mirror` reflection stays diagnostic-only.
 /// See `docs/plans/2026-06-17-002-memoized-body-reevaluation-proposal.md` and
 /// the org plan `docs/plans/2026-08-07-001-implicit-structural-memoization-plan.md`.
 package enum MemoComparison: Equatable {
@@ -49,12 +50,13 @@ package enum MemoBlockReason: String, Equatable, Sendable {
 // ``EquatableView``'s `content`).
 @MainActor
 package enum MemoValueComparator {
-  /// `Equatable`-only comparison for the production memo gate: returns
-  /// `.equal`/`.changed` for an `Equatable` value via its `==`, and `nil` for a
-  /// non-`Equatable` value — signalling the gate to *skip* the node rather than
-  /// pay the reflective ``compare(_:_:)`` cost (kept diagnostic-only; see the
-  /// type doc).
-  package static func compareEquatable(_ lhs: Any, _ rhs: Any) -> MemoComparison? {
+  /// The `Equatable` tier of the production memo gate's ``compareForReuse(_:_:)``,
+  /// and its path for a value with no cached plan: returns `.equal`/`.changed`
+  /// for an `Equatable` value via its `==`, and `nil` for a non-`Equatable`
+  /// value — signalling the gate to *skip* the node rather than pay the
+  /// reflective ``diagnosticReflectiveCompare(_:_:)`` cost (kept
+  /// diagnostic-only; see the type doc).
+  package static func compareForReuseEquatableTier(_ lhs: Any, _ rhs: Any) -> MemoComparison? {
     guard type(of: lhs) == type(of: rhs) else {
       return .changed
     }
@@ -67,13 +69,14 @@ package enum MemoValueComparator {
   /// The implicit-existential-opening trampoline (Swift 5.7+): binds `T` to the
   /// existential's concrete type so the `==` is type-safe. Mirrors
   /// `StateSlot.makeEquatableComparatorImpl`. Shared by the production
-  /// ``compareEquatable(_:_:)`` and diagnostic ``compare(_:_:)``.
+  /// ``compareForReuseEquatableTier(_:_:)`` and diagnostic
+  /// ``diagnosticReflectiveCompare(_:_:)``.
   ///
   /// May dispatch to a `@MainActor`-isolated `==` (e.g. ``EquatableView``'s,
   /// whose `content` is a main-actor `View` value). Because the conformance is
   /// laundered through `Any`, strict concurrency cannot prove the caller's
   /// isolation here — which is why the whole comparator is `@MainActor`. Do NOT
-  /// make this (or `compareEquatable`) callable from a nonisolated context.
+  /// make this (or `compareForReuseEquatableTier`) callable from a nonisolated context.
   private static func openEquatable(_ lhs: any Equatable, _ rhs: Any) -> Bool {
     func compare<T: Equatable>(_ l: T) -> Bool {
       guard let r = rhs as? T else { return false }
@@ -85,12 +88,12 @@ package enum MemoValueComparator {
   // ─────────────────────────────────────────────────────────────────────────
   // Reflective diagnostic comparator. Used solely by the sampled `MemoSkipTrace`
   // shadow oracle and the comparator unit tests — production reuse goes through
-  // `compareEquatable`. MUST agree with `compareEquatable` on `.equal` for
-  // `Equatable` values (the shared `openEquatable` fast path guarantees this).
+  // `compareForReuse`. MUST agree with `compareForReuseEquatableTier` on `.equal`
+  // for `Equatable` values (the shared `openEquatable` fast path guarantees this).
   // ─────────────────────────────────────────────────────────────────────────
 
   /// Compares two view values that are expected to be the same concrete type.
-  package static func compare(_ lhs: Any, _ rhs: Any) -> MemoComparison {
+  package static func diagnosticReflectiveCompare(_ lhs: Any, _ rhs: Any) -> MemoComparison {
     // A type change is a structural change. (Should not happen for the same
     // node across frames, but stay total.)
     guard type(of: lhs) == type(of: rhs) else {
@@ -128,7 +131,8 @@ package enum MemoValueComparator {
     // Enums need case-aware comparison: the generic field-wise descent below
     // ignores child *labels*, but for an enum the single child's label IS the
     // case name — so `.loaded(x)` and `.failed(x)` would otherwise false-equal.
-    // (`Equatable` enums never reach here; they take the fast path in `compare`.)
+    // (`Equatable` enums never reach here; they take the fast path in
+    // `diagnosticReflectiveCompare`.)
     if lhsMirror.displayStyle == .enum {
       return compareEnumCase(lhsMirror, rhsMirror)
     }
@@ -166,7 +170,7 @@ package enum MemoValueComparator {
       {
         continue
       }
-      switch compare(lhsChild.value, rhsChild.value) {
+      switch diagnosticReflectiveCompare(lhsChild.value, rhsChild.value) {
       case .equal:
         continue
       case .changed:
@@ -206,7 +210,7 @@ package enum MemoValueComparator {
       guard lhsChild.label == rhsChild.label else {
         return .changed
       }
-      switch compare(lhsChild.value, rhsChild.value) {
+      switch diagnosticReflectiveCompare(lhsChild.value, rhsChild.value) {
       case .equal:
         continue
       case .changed:

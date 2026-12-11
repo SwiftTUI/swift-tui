@@ -265,7 +265,7 @@ struct MemoComparisonPlanTests {
     ]
     for (lhs, rhs) in pairs {
       let planVerdict = planCompare(lhs, rhs)
-      let diagnosticVerdict = MemoValueComparator.compare(lhs, rhs)
+      let diagnosticVerdict = MemoValueComparator.diagnosticReflectiveCompare(lhs, rhs)
       // The invariant is one-directional soundness: a plan `.equal` requires
       // the diagnostic to agree; a plan may be stricter (padding) but these
       // fixtures have none, so the verdicts must match exactly.

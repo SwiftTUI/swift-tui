@@ -4,8 +4,9 @@ import Testing
 
 /// Property-style lock on the two-comparator agreement contract (F114): for
 /// any pair of values BOTH comparators can judge (`Equatable` values), the
-/// production gate (`compareEquatable`) and the reflective diagnostic
-/// comparator (`compare`) must agree — the `MemoSkipTrace` shadow oracle is
+/// production gate's `Equatable` tier (`compareForReuseEquatableTier`) and the
+/// reflective diagnostic comparator (`diagnosticReflectiveCompare`) must
+/// agree — the `MemoSkipTrace` shadow oracle is
 /// only meaningful if it verifies the same equality the production gate
 /// trusts. Previously enforced only by the shared fast path plus
 /// hand-written examples in `MemoValueComparatorTests`.
@@ -77,8 +78,8 @@ struct MemoComparatorAgreementTests {
   @Test("production and diagnostic comparators agree on every generated Equatable pair")
   func comparatorsAgreeOnGeneratedPairs() {
     for (name, lhs, rhs, expectedEqual) in Self.generatedPairs {
-      let production = MemoValueComparator.compareEquatable(lhs, rhs)
-      let diagnostic = MemoValueComparator.compare(lhs, rhs)
+      let production = MemoValueComparator.compareForReuseEquatableTier(lhs, rhs)
+      let diagnostic = MemoValueComparator.diagnosticReflectiveCompare(lhs, rhs)
 
       #expect(
         production == (expectedEqual ? .equal : .changed),

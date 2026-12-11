@@ -60,11 +60,11 @@ struct DynamicPropertyMemoClassificationTests {
     // independently authored wrapper values.
     let first = CustomWrapperHost(constant: 1, label: "same")
     let second = CustomWrapperHost(constant: 1, label: "same")
-    #expect(MemoValueComparator.compare(first, second) == .changed)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(first, second) == .changed)
 
     // A genuine data change outside the wrapper storage still reads as one.
     let changed = CustomWrapperHost(constant: 1, label: "different")
-    #expect(MemoValueComparator.compare(first, changed) == .changed)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(first, changed) == .changed)
   }
 
   @Test("@Namespace storage is classified as wrapper storage")
@@ -74,7 +74,7 @@ struct DynamicPropertyMemoClassificationTests {
     // differing only in that box identity mis-compared as `.changed`.
     let first = NamespaceHost(label: "same")
     let second = NamespaceHost(label: "same")
-    #expect(MemoValueComparator.compare(first, second) == .equal)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(first, second) == .equal)
   }
 
   @Test("directly-declared @State storage stays classified as wrapper storage")
@@ -90,7 +90,7 @@ struct DynamicPropertyMemoClassificationTests {
     }
     let first = StateHost(label: "same")
     let second = StateHost(label: "same")
-    #expect(MemoValueComparator.compare(first, second) == .equal)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(first, second) == .equal)
   }
 
   @Test("diagnostic storage omission requires marker certification on both children")
@@ -98,7 +98,7 @@ struct DynamicPropertyMemoClassificationTests {
     let certified = ErasedStorageHost(_storage: State(initialValue: 0), label: "same")
     let uncertified = ErasedStorageHost(_storage: Binding.constant(0), label: "same")
 
-    #expect(MemoValueComparator.compare(certified, uncertified) == .changed)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(certified, uncertified) == .changed)
   }
 
   @Test("diagnostic storage omission requires the same marker-backed child type")
@@ -106,6 +106,6 @@ struct DynamicPropertyMemoClassificationTests {
     let state = ErasedStorageHost(_storage: State(initialValue: 0), label: "same")
     let focus = ErasedStorageHost(_storage: FocusState<Bool>(), label: "same")
 
-    #expect(MemoValueComparator.compare(state, focus) == .changed)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(state, focus) == .changed)
   }
 }

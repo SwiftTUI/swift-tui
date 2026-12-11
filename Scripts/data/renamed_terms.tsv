@@ -47,3 +47,7 @@ ResolvedNodeReuseCacheTraceTests	SignatureCacheTraceTests	type	internal	all	R3
 ReuseCacheCascadeEvictionTests	SignatureCacheCascadeEvictionTests	type	internal	all	R3
 Tests/SwiftTUIGraphTests/ResolvedNodeReuseCacheTraceTests.swift	Tests/SwiftTUIGraphTests/SignatureCacheTraceTests.swift	file	internal	all	R3
 Tests/SwiftTUIGraphTests/ReuseCacheCascadeEvictionTests.swift	Tests/SwiftTUIGraphTests/SignatureCacheCascadeEvictionTests.swift	file	internal	all	R3
+compareEquatable	compareForReuseEquatableTier	member	internal	all	R4
+compare	diagnosticReflectiveCompare	member	internal	manual	R4
+canMemoReuse	canMemoReuseWithEqualEnvironment	member	internal	manual	R5
+canMemoReuseIgnoringEnvironment	canMemoReuse	member	internal	all	R5

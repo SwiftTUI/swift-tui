@@ -3136,7 +3136,7 @@ package final class ViewGraph {
       // Environment is deliberately absent here and settled last, by
       // `environmentReuseVerdict` below: whole-snapshot equality is only one
       // of its outcomes.
-      node.canMemoReuseIgnoringEnvironment(transaction: transaction),
+      node.canMemoReuse(transaction: transaction),
       // Reads require current state/observation certificates, and no
       // environment read of a key excluded from the snapshot (focus/press).
       // Snapshot-covered environment reads are verified by the environment
