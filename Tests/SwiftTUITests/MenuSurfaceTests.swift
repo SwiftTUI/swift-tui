@@ -87,7 +87,7 @@ struct MenuSurfaceTests {
     // cannot visually cover the "BELOW" sentinel — and measure the
     // Text's row before and after expansion. If the menu were
     // inline-expanding, the Text would slide down by N rows.
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let menu =
       VStack(alignment: .leading, spacing: 0) {
         Menu("Actions") {
@@ -109,7 +109,7 @@ struct MenuSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: env,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 30, height: 24)
@@ -124,7 +124,7 @@ struct MenuSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: env,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 30, height: 24)
@@ -141,7 +141,7 @@ struct MenuSurfaceTests {
 
   @Test("Menu toggles open and renders authored commands as an overlay")
   func menuTogglesOpenAndRendersAuthoredCommands() {
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let menu = Menu("Actions") {
       Button("Open") {}
       Divider().id(testIdentity("MenuDivider"))
@@ -163,7 +163,7 @@ struct MenuSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: env,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 30, height: 20)
@@ -177,7 +177,7 @@ struct MenuSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: env,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 30, height: 20)
@@ -209,7 +209,7 @@ struct MenuSurfaceTests {
 
   @Test("Menu overlay measures intrinsically even when rows contain shortcut hint spacers")
   func menuOverlayMeasuresIntrinsicallyWithShortcutHintSpacers() {
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let menu = Menu("Actions") {
       Button("Save") {}
         .systemHint("Ctrl+S")
@@ -227,7 +227,7 @@ struct MenuSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: env,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 40, height: 12)
@@ -240,7 +240,7 @@ struct MenuSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: env,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 40, height: 12)

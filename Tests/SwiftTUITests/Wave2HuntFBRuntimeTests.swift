@@ -233,9 +233,9 @@ struct Wave2HuntFBRuntimeTests {
     var env = EnvironmentValues()
     env.terminalSize = CellSize(width: 20, height: 10)
     var ctx = ResolveContext(identity: root, environmentValues: env)
-    ctx.localPointerHandlerRegistry = LocalPointerHandlerRegistry()
-    ctx.localGestureRegistry = LocalGestureRegistry()
-    ctx.localGestureStateRegistry = LocalGestureStateRegistry()
+    ctx.draftPointerHandlerRegistry = PointerHandlerRegistry()
+    ctx.draftGestureRegistry = GestureRegistry()
+    ctx.draftGestureStateRegistry = GestureStateRegistry()
 
     let rect = Rect(origin: .zero, size: .init(width: 20, height: 10))
     let painted = ShapeGeometry.trimmed(.circle, from: 0, to: 0.5)

@@ -117,7 +117,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
         bindingSourceID: binding.bindingSourceID
       )
       if context.environmentValues.isEnabled {
-        let scrollCommandRegistry = context.scrollCommandRegistry
+        let liveScrollPositionRegistry = context.liveScrollPositionRegistry
         let registerScrollKeyHandler: (Identity, ScrollIndicatorAxis?) -> Void = {
           identity, targetAxis in
           intake.registerKeyPressHandler(identity: identity) { keyPress in
@@ -126,8 +126,8 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
             }
             let event = keyPress.key
             // Home can reset its own binding even before geometry is published.
-            if keyPress.key == .home, let scrollCommandRegistry,
-              scrollCommandRegistry.scrollTo(
+            if keyPress.key == .home, let liveScrollPositionRegistry,
+              liveScrollPositionRegistry.scrollTo(
                 x: axes.contains(.horizontal) && targetAxis != .vertical ? 0 : nil,
                 y: axes.contains(.vertical) && targetAxis != .horizontal ? 0 : nil,
                 scopeIdentity: context.identity)
@@ -138,15 +138,15 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
             // is in play, trailing only for a horizontal-only view or its
             // horizontal indicator. The edge command also refines itself
             // once the frame measures the content it lands on.
-            if keyPress.key == .end, let scrollCommandRegistry {
+            if keyPress.key == .end, let liveScrollPositionRegistry {
               let vertical =
                 targetAxis == .vertical || (targetAxis == nil && axes.contains(.vertical))
               let edge: Edge = vertical ? .bottom : .trailing
               guard axes.contains(vertical ? .vertical : .horizontal) else { return false }
-              return scrollCommandRegistry.scrollToEdge(edge, scopeIdentity: context.identity)
+              return liveScrollPositionRegistry.scrollToEdge(edge, scopeIdentity: context.identity)
             }
             if keyPress.key == .pageUp || keyPress.key == .pageDown,
-              let scrollCommandRegistry
+              let liveScrollPositionRegistry
             {
               let vertical =
                 targetAxis == .vertical
@@ -154,7 +154,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
               let command: ScrollAccessibilityCommand =
                 keyPress.key == .pageUp
                 ? (vertical ? .up : .left) : (vertical ? .down : .right)
-              return command.perform(in: scrollCommandRegistry, identity: context.identity)
+              return command.perform(in: liveScrollPositionRegistry, identity: context.identity)
             }
 
             let current = binding.wrappedValue
@@ -166,8 +166,8 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
             // bound offset grows past the content edge and reverse keys
             // spin before the viewport moves. The wheel path clamps the
             // same way via its pointer scroll context.
-            if let scrollCommandRegistry {
-              let clamped = scrollCommandRegistry.clampedOffset(
+            if let liveScrollPositionRegistry {
+              let clamped = liveScrollPositionRegistry.clampedOffset(
                 ScrollOffset(x: next.x, y: next.y),
                 scopeIdentity: context.identity
               )

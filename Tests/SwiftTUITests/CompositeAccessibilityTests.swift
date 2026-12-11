@@ -22,7 +22,7 @@ struct CompositeAccessibilityTests {
       try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     #expect(
-      harness.runLoop.localActionRegistry.hasActivationHandler(
+      harness.runLoop.liveActionRegistry.hasActivationHandler(
         identity: testIdentity("AuthoredTabs")))
     try key(.arrowRight)
     if overflow { try key(.arrowRight) }

@@ -282,7 +282,7 @@ struct AnimatedImageTests {
       frames: frames,
       frameDelays: [.milliseconds(20), .milliseconds(20)]
     )
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.accessibilityReduceMotion = true
 
@@ -291,7 +291,7 @@ struct AnimatedImageTests {
       context: ResolveContext(
         identity: Identity(components: ["animated-image.reduced-motion"]),
         environmentValues: environmentValues,
-        localTaskRegistry: taskRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -311,7 +311,7 @@ struct AnimatedImageTests {
       frames: frames,
       frameDelays: [.milliseconds(20), .milliseconds(20)]
     )
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.stableOutput = true
 
@@ -320,7 +320,7 @@ struct AnimatedImageTests {
       context: ResolveContext(
         identity: Identity(components: ["animated-image.stable-output"]),
         environmentValues: environmentValues,
-        localTaskRegistry: taskRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -341,7 +341,7 @@ struct AnimatedImageTests {
       frames: frames,
       frameDelays: [.milliseconds(20), .milliseconds(20)]
     )
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.accessibilityReduceMotion = true
 
@@ -351,7 +351,7 @@ struct AnimatedImageTests {
       context: ResolveContext(
         identity: Identity(components: ["animated-image.blended-reduced-motion"]),
         environmentValues: environmentValues,
-        localTaskRegistry: taskRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       )
     )

@@ -67,7 +67,7 @@ struct MotionAndProgressPolicyTests {
     #expect(context.environmentValues.renderingReduceMotion == true)
     #expect(context.transaction.animationRequest == .disabled)
 
-    let tasks = LocalTaskRegistry()
+    let tasks = TaskRegistry()
     _ = renderArtifacts(
       Spinner(),
       environmentValues: policyEnvironment(stableOutput: true),
@@ -106,7 +106,7 @@ struct MotionAndProgressPolicyTests {
 
   @Test("reduced motion suppresses spinner task ticks")
   func reducedMotionSuppressesSpinnerTaskTicks() {
-    let normalRegistry = LocalTaskRegistry()
+    let normalRegistry = TaskRegistry()
     _ = renderArtifacts(
       Spinner()
         .spinnerStyle(
@@ -116,7 +116,7 @@ struct MotionAndProgressPolicyTests {
       identity: testIdentity("NormalSpinner")
     )
 
-    let reducedRegistry = LocalTaskRegistry()
+    let reducedRegistry = TaskRegistry()
     let reducedSurface = renderedSurface(
       Spinner()
         .spinnerStyle(
@@ -172,14 +172,14 @@ struct MotionAndProgressPolicyTests {
 
   @Test("reduced motion suppresses PhaseAnimator task ticks")
   func reducedMotionSuppressesPhaseAnimatorTaskTicks() {
-    let normalRegistry = LocalTaskRegistry()
+    let normalRegistry = TaskRegistry()
     _ = renderArtifacts(
       phaseAnimatorProbe(),
       taskRegistry: normalRegistry,
       identity: testIdentity("NormalPhaseAnimator")
     )
 
-    let reducedRegistry = LocalTaskRegistry()
+    let reducedRegistry = TaskRegistry()
     let reducedSurface = renderedSurface(
       phaseAnimatorProbe(),
       environmentValues: policyEnvironment(accessibilityReduceMotion: true),
@@ -194,7 +194,7 @@ struct MotionAndProgressPolicyTests {
 
   @Test("stable output suppresses PhaseAnimator without setting accessibility motion")
   func stableOutputSuppressesPhaseAnimatorTaskTicks() {
-    let registry = LocalTaskRegistry()
+    let registry = TaskRegistry()
     let values = policyEnvironment(stableOutput: true)
     let surface = renderedSurface(
       phaseAnimatorProbe(),
@@ -369,7 +369,7 @@ private func matchedGeometryProbe(swapped: Bool) -> some View {
 private func renderedSurface<V: View>(
   _ view: V,
   environmentValues: EnvironmentValues = .init(),
-  taskRegistry: LocalTaskRegistry? = nil,
+  taskRegistry: TaskRegistry? = nil,
   identity: Identity
 ) -> String {
   renderArtifacts(
@@ -384,7 +384,7 @@ private func renderedSurface<V: View>(
 private func renderArtifacts<V: View>(
   _ view: V,
   environmentValues: EnvironmentValues = .init(),
-  taskRegistry: LocalTaskRegistry? = nil,
+  taskRegistry: TaskRegistry? = nil,
   identity: Identity
 ) -> RenderSnapshot {
   DefaultRenderer().render(
@@ -392,7 +392,7 @@ private func renderArtifacts<V: View>(
     context: ResolveContext(
       identity: identity,
       environmentValues: environmentValues,
-      localTaskRegistry: taskRegistry,
+      draftTaskRegistry: taskRegistry,
       applyEnvironmentValues: true
     ),
     proposal: .init(width: 40, height: 8)

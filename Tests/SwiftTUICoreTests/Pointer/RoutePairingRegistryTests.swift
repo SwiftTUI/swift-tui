@@ -12,7 +12,7 @@ struct RoutePairingRegistryTests {
     let stale = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
     let live = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
     let probe = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 12))
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
     var received: [String] = []
     registry.restore(
       [
@@ -78,7 +78,7 @@ struct RoutePairingRegistryTests {
     let identity = testIdentity("PairingRoot", "control")
     let staleRoute = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
     let freshRoute = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
 
     var received: [String] = []
     registry.register(routeID: staleRoute) { _ in
@@ -126,7 +126,7 @@ struct RoutePairingRegistryTests {
     let identity = testIdentity("PairingRoot", "hoverable")
     let olderRoute = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 9))
     let fresherRoute = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 5))
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
 
     var received: [String] = []
     // Restore with distinct recencies: insertion evicts the strictly staler
@@ -161,7 +161,7 @@ struct RoutePairingRegistryTests {
   func stackedHoverLevelsAllReceiveEachPhase() {
     let identity = testIdentity("PairingRoot", "stackedHover")
     let route = RouteID(identity: identity, ownerNodeID: ViewNodeID(rawValue: 7))
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
 
     var received: [String] = []
     // One route key carrying a two-level stack — the shape stacked
@@ -190,7 +190,7 @@ struct RoutePairingRegistryTests {
   @Test("stacked key press priority follows persisted ordinals, not owner node IDs")
   func stackedKeyPressPriorityFollowsPersistedOrdinals() {
     let identity = testIdentity("PairingRoot", "focused")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
 
     var received: [String] = []
     let innerOwner = RuntimeRegistrationOwnerKey(
@@ -279,7 +279,7 @@ struct RoutePairingRegistryTests {
     // Paste has no matcher — bucket order alone selects the consumer, so an
     // ordinal inversion silently redirects every paste.
     let identity = testIdentity("PairingRoot", "pasteTarget")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
 
     var received: [String] = []
     let innerOwner = RuntimeRegistrationOwnerKey(
@@ -327,7 +327,7 @@ struct RoutePairingRegistryTests {
     // past it, so a level that genuinely re-registers (its record was pruned)
     // joins the back of the stack instead of colliding into a tie.
     let identity = testIdentity("PairingRoot", "restoredThenFresh")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
 
     var received: [String] = []
     let restoredOwner = RuntimeRegistrationOwnerKey(

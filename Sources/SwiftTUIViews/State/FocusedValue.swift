@@ -187,7 +187,7 @@ public struct FocusedValueWritingModifier<Value: Sendable>: IterativePrimitiveVi
       if let value {
         var focusedValues = FocusedValues()
         focusedValues[keyPath: keyPath] = value
-        context.localFocusedValuesRegistry?.register(
+        context.draftFocusedValuesRegistry?.register(
           identity: node.identity,
           descendantIdentities: Set(node.collectIdentities()),
           values: focusedValues

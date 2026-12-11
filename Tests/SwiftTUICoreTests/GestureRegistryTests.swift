@@ -6,10 +6,10 @@ import Testing
 
 @MainActor
 @Suite
-struct LocalGestureRegistryTests {
+struct GestureRegistryTests {
   @Test("Registered recognizers are retrievable by identity")
   func registerAndRetrieve() {
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "root")])
     let recognizer = AnyGestureRecognizer(NoopRecognizer())
 
@@ -19,7 +19,7 @@ struct LocalGestureRegistryTests {
 
   @Test("removeSubtrees clears descendants but not siblings")
   func removeSubtrees() {
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let parent = Identity(components: [IdentityComponent(rawValue: "p")])
     let child = parent.child(IdentityComponent(rawValue: "c"))
     let sibling = Identity(components: [IdentityComponent(rawValue: "s")])
@@ -37,7 +37,7 @@ struct LocalGestureRegistryTests {
 
   @Test("Teardown is invoked when a recognizer is removed via subtree removal")
   func teardownOnRemove() {
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "r")])
     let tracker = TearDownTracker()
     registry.register(
@@ -50,7 +50,7 @@ struct LocalGestureRegistryTests {
 
   @Test("Re-registering the same identity tears down the previous recognizer")
   func replaceTearsDownPrevious() {
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "r")])
     let first = TearDownTracker()
     let second = TearDownTracker()
@@ -70,7 +70,7 @@ struct LocalGestureRegistryTests {
     // the family's two-term fallback would mint an unowned key, and
     // prune(keeping:) force-drops nil-viewNodeID owners, tearing down the
     // mid-interaction recognizer.
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "drag")])
     let tracker = TearDownTracker()
     tracker.phase = .began
@@ -98,7 +98,7 @@ struct LocalGestureRegistryTests {
     // The hazard the triple-fallback guards against, pinned as behavior: an
     // owner key without a viewNodeID cannot prove liveness, so prune drops
     // the identity even mid-interaction and tears the recognizer down.
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "unowned")])
     let tracker = TearDownTracker()
     tracker.phase = .began
@@ -121,7 +121,7 @@ struct LocalGestureRegistryTests {
     // recognizer must keep its interaction state but adopt the record's
     // authored callbacks — otherwise dispatch keeps writing through bindings
     // the view has since re-authored.
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "drag")])
     let owner = RuntimeRegistrationOwnerKey(viewNodeID: ViewNodeID(rawValue: 1), identity: identity)
     let fired = FiredLog()
@@ -151,7 +151,7 @@ struct LocalGestureRegistryTests {
     // that predates the active recognizer's own authoring. Adopting it would
     // regress callbacks backward (the branch-swap regression), so the mint
     // gate must refuse.
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "drag")])
     let owner = RuntimeRegistrationOwnerKey(viewNodeID: ViewNodeID(rawValue: 1), identity: identity)
     let fired = FiredLog()
@@ -180,7 +180,7 @@ struct LocalGestureRegistryTests {
     // The per-frame double restore: the same committed record is re-installed
     // twice in one frame. The second pass carries the same mint the first
     // already adopted, so it must not adopt again.
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let identity = Identity(components: [IdentityComponent(rawValue: "drag")])
     let owner = RuntimeRegistrationOwnerKey(viewNodeID: ViewNodeID(rawValue: 1), identity: identity)
 
@@ -200,7 +200,7 @@ struct LocalGestureRegistryTests {
 
   @Test("prune keeps live-owned recognizers and drops departed-owned ones")
   func pruneSplitsByOwnerLiveness() {
-    let registry = LocalGestureRegistry()
+    let registry = GestureRegistry()
     let keptIdentity = Identity(components: [IdentityComponent(rawValue: "kept")])
     let droppedIdentity = Identity(components: [IdentityComponent(rawValue: "dropped")])
     let keptTracker = TearDownTracker()

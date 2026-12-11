@@ -122,10 +122,10 @@ struct HandlerDescriptorIntakeOrderTests {
     let ambient =
       ambientMatches
       ? owner : graph.beginEvaluation(identity: ambientIdentity, invalidator: nil)
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     var context = ResolveContext(identity: ownerIdentity)
     context.viewGraph = usesGraph ? graph : nil
-    context.localScrollPositionRegistry = registry
+    context.draftScrollPositionRegistry = registry
     let intake = HandlerDescriptorIntake(context: context)
     var offset = ScrollOffset.zero
     ViewNodeContext.withValue(ambient) {

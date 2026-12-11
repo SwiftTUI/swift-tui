@@ -14,7 +14,7 @@ struct ScrollIndicatorDraggingTests {
     }
 
     let box = ScrollBox()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     let rootIdentity = testIdentity("ScrollIndicatorDragRoot")
     let scrollIdentity = testIdentity("PreciseScroll")
     var environmentValues = EnvironmentValues()
@@ -25,7 +25,7 @@ struct ScrollIndicatorDraggingTests {
       environmentValues: environmentValues,
       applyEnvironmentValues: true
     )
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     let artifacts = DefaultRenderer().render(
       ScrollView(

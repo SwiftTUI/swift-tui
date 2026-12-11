@@ -169,7 +169,7 @@ extension RunLoop {
   func deferCarriedLifecycle(_ carried: [LifecycleCommitEntry]) {
     defer {
       lifecycleCoordinator.pruneDepartedRegistrations(
-        in: renderer.viewGraph, lifecycle: localLifecycleRegistry, tasks: localTaskRegistry,
+        in: renderer.viewGraph, lifecycle: liveLifecycleRegistry, tasks: liveTaskRegistry,
         carrying: deferredLifecycleCarryForward)
     }
     guard !carried.isEmpty else {
@@ -177,8 +177,8 @@ extension RunLoop {
     }
     let carriedHandlers = lifecycleCoordinator.applyCarriedHandlers(
       carried,
-      currentLifecycleRegistry: localLifecycleRegistry,
-      currentTaskRegistry: localTaskRegistry
+      currentLifecycleRegistry: liveLifecycleRegistry,
+      currentTaskRegistry: liveTaskRegistry
     )
     reportRuntimeIssues(carriedHandlers.issues)
     appendLifecycleCarryForward(
@@ -365,14 +365,14 @@ extension RunLoop {
   /// — release it so it stops receiving events and its armed deadline cannot
   /// fire.
   private func releaseDepartedActiveGestures() {
-    let departedActiveGestureIdentities = localGestureRegistry.activeRecognizers()
+    let departedActiveGestureIdentities = liveGestureRegistry.activeRecognizers()
       .filter { identity, recognizer in
         recognizer.isActive
           && pairedInteractionRegion(for: primaryRouteID(for: identity)) == nil
       }
       .map { $0.0 }
     if !departedActiveGestureIdentities.isEmpty {
-      localGestureRegistry.removeDepartedRecognizers(departedActiveGestureIdentities)
+      liveGestureRegistry.removeDepartedRecognizers(departedActiveGestureIdentities)
     }
   }
 
@@ -391,10 +391,10 @@ extension RunLoop {
     let shouldApplyDefaultFocus =
       focusTracker.currentFocusIdentity == nil && !focusTracker.isPreservingNoFocus
       || (nextModalFocusScopePath != nil && nextModalFocusScopePath != previousModalFocusScopePath)
-    let desiredFocusRequest = localFocusBindingRegistry.desiredFocusRequest(
+    let desiredFocusRequest = liveFocusBindingRegistry.desiredFocusRequest(
       allowedIdentities: Set(snapshot.focusRegions.map(\.identity))
     )
-    let defaultFocusRequest = localDefaultFocusRegistry.desiredFocusRequest(
+    let defaultFocusRequest = liveDefaultFocusRegistry.desiredFocusRequest(
       focusRegions: snapshot.focusRegions,
       shouldApplyInitialDefault: desiredFocusRequest == .none && shouldApplyDefaultFocus
     )
@@ -414,7 +414,7 @@ extension RunLoop {
     guard let focusedIdentity = focusTracker.currentFocusIdentity,
       let focusedRegion = focusTracker.focusRegions.first(where: { $0.identity == focusedIdentity })
     else { return false }
-    if localScrollPositionRegistry.revealFocusAfterGeometryChange(
+    if liveScrollPositionRegistry.revealFocusAfterGeometryChange(
       focusedRegion,
       previousRoutes: previous.scrollRoutes,
       previousTargets: previous.scrollTargets,
@@ -424,7 +424,7 @@ extension RunLoop {
     {
       return true
     }
-    return localScrollPositionRegistry.revealCollectionFocusAfterResize(
+    return liveScrollPositionRegistry.revealCollectionFocusAfterResize(
       focusedRegion,
       currentFocusedRegion: snapshot.focusRegions.first {
         $0.identity == focusedIdentity
@@ -566,9 +566,9 @@ extension RunLoop {
     // re-render, and the re-registered site's pending request moves the
     // tracker next iteration.
     if requests.isEmpty {
-      changes.armedArrivalDefault = localFocusBindingRegistry.consumeArrivalDefaults()
+      changes.armedArrivalDefault = liveFocusBindingRegistry.consumeArrivalDefaults()
     } else {
-      localFocusBindingRegistry.discardArrivalDefaults()
+      liveFocusBindingRegistry.discardArrivalDefaults()
     }
   }
 
@@ -581,11 +581,11 @@ extension RunLoop {
   ) {
     let snapshot = renderedArtifacts.semanticSnapshot
     changes.accessibilityFocusChanged = accessibilityFocusCoordinator.synchronize(
-      snapshot: snapshot, registry: localFocusBindingRegistry)
-    changes.focusStateChanged = localFocusBindingRegistry.sync(
+      snapshot: snapshot, registry: liveFocusBindingRegistry)
+    changes.focusStateChanged = liveFocusBindingRegistry.sync(
       actualFocusedIdentity: focusTracker.currentFocusIdentity
     )
-    let resolvedFocusedValues = localFocusedValuesRegistry.focusedValues(
+    let resolvedFocusedValues = liveFocusedValuesRegistry.focusedValues(
       for: focusTracker.currentFocusIdentity,
       in: renderedArtifacts.resolvedTree
     )
@@ -593,7 +593,7 @@ extension RunLoop {
     // its closures, including equal values re-created by a live publisher.
     changes.focusedValuesChanged = !resolvedFocusedValues.focusSyncEquals(currentFocusedValues)
     currentFocusedValues = resolvedFocusedValues
-    changes.scrollPositionChanged = localScrollPositionRegistry.sync(
+    changes.scrollPositionChanged = liveScrollPositionRegistry.sync(
       focusedIdentity: focusTracker.currentFocusIdentity,
       focusRegions: snapshot.focusRegions,
       scrollRoutes: snapshot.commandScrollRoutes,

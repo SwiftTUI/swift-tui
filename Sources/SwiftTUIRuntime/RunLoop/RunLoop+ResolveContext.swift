@@ -102,26 +102,26 @@ extension RunLoop {
       environmentValues: effectiveEnvironmentValues,
       transaction: transactionSnapshot,
       invalidatedIdentities: focusNarrowedInvalidationIdentities(for: scheduledFrame),
-      localActionRegistry: localActionRegistry,
-      localKeyHandlerRegistry: localKeyHandlerRegistry,
-      localLifecycleRegistry: localLifecycleRegistry,
-      localTaskRegistry: localTaskRegistry,
+      draftActionRegistry: liveActionRegistry,
+      draftKeyHandlerRegistry: liveKeyHandlerRegistry,
+      draftLifecycleRegistry: liveLifecycleRegistry,
+      draftTaskRegistry: liveTaskRegistry,
       applyEnvironmentValues: true
     )
     context.animationSegments = animationSegments
     context.rootEvaluationReason = scheduledFrame.rootEvaluationReason
-    context.localPointerHandlerRegistry = localPointerHandlerRegistry
-    context.localTerminationRegistry = localTerminationRegistry
-    context.localGestureRegistry = localGestureRegistry
-    context.localGestureStateRegistry = localGestureStateRegistry
-    context.localDefaultFocusRegistry = localDefaultFocusRegistry
-    context.localFocusBindingRegistry = localFocusBindingRegistry
-    context.localFocusedValuesRegistry = localFocusedValuesRegistry
-    context.localScrollPositionRegistry = localScrollPositionRegistry
-    context.liveScrollPositionRegistry = localScrollPositionRegistry
-    context.localPreferenceObservationRegistry = localPreferenceObservationRegistry
-    context.commandRegistry = commandRegistry
-    context.dropDestinationRegistry = dropDestinationRegistry
+    context.draftPointerHandlerRegistry = livePointerHandlerRegistry
+    context.draftTerminationRegistry = liveTerminationRegistry
+    context.draftGestureRegistry = liveGestureRegistry
+    context.draftGestureStateRegistry = liveGestureStateRegistry
+    context.draftDefaultFocusRegistry = liveDefaultFocusRegistry
+    context.draftFocusBindingRegistry = liveFocusBindingRegistry
+    context.draftFocusedValuesRegistry = liveFocusedValuesRegistry
+    context.draftScrollPositionRegistry = liveScrollPositionRegistry
+    context.propagated.liveScrollPositionRegistry = liveScrollPositionRegistry
+    context.draftPreferenceObservationRegistry = livePreferenceObservationRegistry
+    context.draftCommandRegistry = liveCommandRegistry
+    context.draftDropDestinationRegistry = liveDropDestinationRegistry
     context.invalidationProxy = .init(invalidator: scheduler)
     context.observationBridge = observationBridge
     context.requestDeadline = { [weak scheduler] in scheduler?.requestDeadline($0) }

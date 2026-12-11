@@ -118,9 +118,9 @@ struct Wave2TextInputBoundaryKeyTests {
 
   private func makeRegistry(
     _ name: String, box: TextBox
-  ) -> (LocalKeyHandlerRegistry, Identity, DefaultRenderer) {
+  ) -> (KeyHandlerRegistry, Identity, DefaultRenderer) {
     let identity = testIdentity("wave2a", name)
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
     let renderer = DefaultRenderer()
@@ -130,7 +130,7 @@ struct Wave2TextInputBoundaryKeyTests {
       context: .init(
         identity: testIdentity("wave2a", name, "root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )

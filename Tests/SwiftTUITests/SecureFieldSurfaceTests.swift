@@ -16,7 +16,7 @@ struct SecureFieldSurfaceTests {
     }
 
     let box = SecretBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("SecretField")
 
@@ -35,7 +35,7 @@ struct SecureFieldSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -78,7 +78,7 @@ struct SecureFieldSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -97,7 +97,7 @@ struct SecureFieldSurfaceTests {
 
     let box = SecretBox()
     let identity = testIdentity("MovedCaretSecretField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
 
@@ -116,7 +116,7 @@ struct SecureFieldSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )

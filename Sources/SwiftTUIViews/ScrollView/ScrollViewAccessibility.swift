@@ -54,7 +54,7 @@ package enum ScrollAccessibilityCommand: String, CaseIterable {
   }
 
   @MainActor
-  package func perform(in registry: LocalScrollPositionRegistry, identity: Identity) -> Bool {
+  package func perform(in registry: ScrollPositionRegistry, identity: Identity) -> Bool {
     switch self {
     case .top: return registry.scrollToEdge(.top, scopeIdentity: identity)
     case .bottom: return registry.scrollToEdge(.bottom, scopeIdentity: identity)

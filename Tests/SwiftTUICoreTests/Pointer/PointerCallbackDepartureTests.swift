@@ -16,7 +16,7 @@ struct PointerCallbackDepartureTests {
     let owner = RuntimeRegistrationOwnerKey(
       viewNodeID: condition == 3 ? nil : node, identity: identity
     )
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
     let calls = PointerDepartureCalls()
     if isWheel {
       registry.restoreWheel(

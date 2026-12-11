@@ -11,7 +11,7 @@ struct FocusArrivalLifetimeTests {
 
   @Test(arguments: [false, true])
   func publicationPreservesArrivalButLifetimeRemovalDoesNot(ownerless: Bool) {
-    let registry = LocalFocusBindingRegistry()
+    let registry = FocusBindingRegistry()
     let root = testIdentity("Arrival")
     let target = root.child(.named("Target"))
     let key = FocusBindingKey(owner: nil, suffix: .navigator(target))

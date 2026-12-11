@@ -17,21 +17,21 @@ extension RunLoop {
 
   package var runtimeRegistrations: RuntimeRegistrationSet {
     RuntimeRegistrationSet(
-      actionRegistry: localActionRegistry,
-      keyHandlerRegistry: localKeyHandlerRegistry,
-      terminationRegistry: localTerminationRegistry,
-      pointerHandlerRegistry: localPointerHandlerRegistry,
-      gestureRegistry: localGestureRegistry,
-      gestureStateRegistry: localGestureStateRegistry,
-      defaultFocusRegistry: localDefaultFocusRegistry,
-      focusBindingRegistry: localFocusBindingRegistry,
-      focusedValuesRegistry: localFocusedValuesRegistry,
-      scrollPositionRegistry: localScrollPositionRegistry,
-      lifecycleRegistry: localLifecycleRegistry,
-      taskRegistry: localTaskRegistry,
-      preferenceObservationRegistry: localPreferenceObservationRegistry,
-      commandRegistry: commandRegistry,
-      dropDestinationRegistry: dropDestinationRegistry
+      actionRegistry: liveActionRegistry,
+      keyHandlerRegistry: liveKeyHandlerRegistry,
+      terminationRegistry: liveTerminationRegistry,
+      pointerHandlerRegistry: livePointerHandlerRegistry,
+      gestureRegistry: liveGestureRegistry,
+      gestureStateRegistry: liveGestureStateRegistry,
+      defaultFocusRegistry: liveDefaultFocusRegistry,
+      focusBindingRegistry: liveFocusBindingRegistry,
+      focusedValuesRegistry: liveFocusedValuesRegistry,
+      scrollPositionRegistry: liveScrollPositionRegistry,
+      lifecycleRegistry: liveLifecycleRegistry,
+      taskRegistry: liveTaskRegistry,
+      preferenceObservationRegistry: livePreferenceObservationRegistry,
+      commandRegistry: liveCommandRegistry,
+      dropDestinationRegistry: liveDropDestinationRegistry
     )
   }
 
@@ -104,7 +104,7 @@ extension RunLoop {
   package func terminationDisposition(
     for exitReason: RunLoopExitReason
   ) -> TerminationDisposition {
-    let disposition = localTerminationRegistry.dispatch(
+    let disposition = liveTerminationRegistry.dispatch(
       TerminationRequest(exitReason),
       preferredPath: currentFocusScopePath()
     )

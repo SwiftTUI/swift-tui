@@ -421,7 +421,7 @@ package final class ViewGraphFrameDraft {
   package func commitScrollGeometry(
     scrollRoutes: [ScrollRoute],
     scrollTargets: [ScrollTarget],
-    resolvedScrollPositionRegistry: LocalScrollPositionRegistry?
+    resolvedScrollPositionRegistry: ScrollPositionRegistry?
   ) {
     // Standalone rendering has no host registry; its resolved registrations own the offsets.
     let registry = liveRegistrations.scrollPositionRegistry ?? resolvedScrollPositionRegistry

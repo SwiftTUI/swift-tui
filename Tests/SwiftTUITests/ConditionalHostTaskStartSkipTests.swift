@@ -15,7 +15,7 @@ import Testing
 /// per node (in `Set` iteration order), so a replace-per-identity restore let
 /// the last-iterated node erase its sibling's registrations — and the erased
 /// task's committed `.taskStart` skipped at commit and silently never ran.
-/// `LocalTaskRegistry.restore` now merges per identity by descriptor id.
+/// `TaskRegistry.restore` now merges per identity by descriptor id.
 ///
 /// Observed in the wild (racy — hash-seed dependent, roughly a third of
 /// launches) as `[lifecycle.taskStartSkipped] … committed task

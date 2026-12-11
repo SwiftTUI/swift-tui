@@ -399,13 +399,13 @@ struct Wave2HuntFAStateEventTests {
   @Test func w2fa015SnapshotDispatchSurvivesReleasedRenderer() throws {
     let view = W2FASnapshotCounter()
     // Control: the first renderer stays alive across the dispatch.
-    let liveRegistry = LocalActionRegistry()
+    let liveRegistry = ActionRegistry()
     let liveRenderer = DefaultRenderer()
     defer { withExtendedLifetime(liveRenderer) {} }
     let live = liveRenderer.render(
       view,
       context: .init(
-        identity: testIdentity("w2fa015-live"), localActionRegistry: liveRegistry,
+        identity: testIdentity("w2fa015-live"), draftActionRegistry: liveRegistry,
         applyEnvironmentValues: true))
     try #require(live.rasterSurface.lines.contains { $0.contains("Count 0") })
     let liveAction = try #require(live.semanticSnapshot.focusRegions.first?.identity)
@@ -415,7 +415,7 @@ struct Wave2HuntFAStateEventTests {
     #expect(liveSecond.rasterSurface.lines.contains { $0.contains("Count 1") })
 
     let released = W2FASnapshotCounter()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let action = try #require(
       W2FA.renderWithReleasedRenderer(released, registry: registry, name: "w2fa015"))
     W2FA.withRetiredWriteDiagnostics {
@@ -1207,12 +1207,12 @@ private enum W2FA {
   /// Renders once through a renderer that is released before this returns,
   /// and answers the first focus region (the button's action identity).
   static func renderWithReleasedRenderer<V: View>(
-    _ view: V, registry: LocalActionRegistry, name: String
+    _ view: V, registry: ActionRegistry, name: String
   ) -> Identity? {
     let artifacts = DefaultRenderer().render(
       view,
       context: .init(
-        identity: testIdentity(name), localActionRegistry: registry,
+        identity: testIdentity(name), draftActionRegistry: registry,
         applyEnvironmentValues: true))
     return artifacts.semanticSnapshot.focusRegions.first?.identity
   }

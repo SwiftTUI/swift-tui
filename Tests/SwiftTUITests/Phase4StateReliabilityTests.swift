@@ -14,12 +14,12 @@ struct Phase4StateReliabilityTests {
     let view = Phase4StatefulCounterView()
     let firstRenderer = DefaultRenderer()
     let secondRenderer = DefaultRenderer()
-    let firstActionRegistry = LocalActionRegistry()
-    let secondActionRegistry = LocalActionRegistry()
+    let firstActionRegistry = ActionRegistry()
+    let secondActionRegistry = ActionRegistry()
 
     let firstContext = ResolveContext(
       identity: testIdentity("Root", "CounterA"),
-      localActionRegistry: firstActionRegistry,
+      draftActionRegistry: firstActionRegistry,
       applyEnvironmentValues: true
     )
     let firstArtifacts = firstRenderer.render(
@@ -32,7 +32,7 @@ struct Phase4StateReliabilityTests {
 
     let secondContext = ResolveContext(
       identity: testIdentity("Root", "CounterB"),
-      localActionRegistry: secondActionRegistry,
+      draftActionRegistry: secondActionRegistry,
       applyEnvironmentValues: true
     )
     let secondArtifacts = secondRenderer.render(
@@ -63,12 +63,12 @@ struct Phase4StateReliabilityTests {
   func stateButtonActionsInvalidateOnlyOwningSubtree() throws {
     let invalidator = Phase4StateRecordingInvalidator()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy

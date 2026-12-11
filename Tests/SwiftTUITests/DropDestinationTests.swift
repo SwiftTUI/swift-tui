@@ -15,7 +15,7 @@ struct DropDestinationTests {
       .dropDestination { _ in true }
 
     var context = ResolveContext(identity: testIdentity("drop-root"))
-    context.dropDestinationRegistry = registry
+    context.draftDropDestinationRegistry = registry
     let resolved = Resolver().resolve(AnyView(panel), in: context)
 
     let panelNode = findPanelNode(in: resolved)

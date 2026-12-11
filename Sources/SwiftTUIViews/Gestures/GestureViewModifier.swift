@@ -116,8 +116,8 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
         return [node]
       }
 
-      guard let gestureRegistry = context.localGestureRegistry,
-        let pointerRegistry = context.localPointerHandlerRegistry
+      guard let gestureRegistry = context.draftGestureRegistry,
+        let pointerRegistry = context.draftPointerHandlerRegistry
       else {
         if TransitionPhaseScratchScope.isActive {
           // A phase of a transition body evaluated for drawing only. No
@@ -145,7 +145,7 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
 
       let buildContext = GestureRecognizerBuildContext(
         attachingIdentity: routeIdentity,
-        gestureStateRegistry: context.localGestureStateRegistry,
+        gestureStateRegistry: context.draftGestureStateRegistry,
         requestDeadline: context.requestDeadline ?? { _ in },
         makeDeadline: context.makeGestureDeadline
       )
@@ -157,7 +157,7 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
       // this clear, the per-identity bindings array grows unboundedly
       // across frames, retaining discarded `GestureStateBox` instances.
       if !gestureRegistry.hasCurrentPassRecognizer(for: routeIdentity) {
-        context.localGestureStateRegistry?.clearBindings(for: routeIdentity)
+        context.draftGestureStateRegistry?.clearBindings(for: routeIdentity)
       }
 
       // The combinator decorators (`onEnded`/`onChanged`/`map`/`updating`)
@@ -178,7 +178,7 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
 
       // Forward pointer events through the recognizer. The handler
       // closure looks up the *current* recognizer from
-      // `LocalGestureRegistry` at dispatch time rather than capturing
+      // `GestureRegistry` at dispatch time rather than capturing
       // the one built above by value: `.gesture(_:)` rebuilds the tree
       // on every body evaluation, but `register(identity:recognizer:)`
       // preserves an `isActive` recognizer across rebuilds — so the
@@ -188,8 +188,8 @@ public struct GestureAttachmentModifier<G: Gesture>: IterativePrimitiveViewModif
       // Dispatch through the LIVE registry, not this frame's draft: the draft
       // is discarded at commit while this closure outlives it, and the live
       // entry can later differ from what the draft authored (see
-      // `ResolveContext.gestureDispatchRegistry`).
-      let gestureRegistryRef = context.gestureDispatchRegistry ?? gestureRegistry
+      // `ResolveContext.liveGestureRegistry`).
+      let gestureRegistryRef = context.liveGestureRegistry ?? gestureRegistry
       let handlerIdentity = routeIdentity
       pointerRegistry.register(routeID: routeID, structuralKey: node.identity) { event in
         guard let current = gestureRegistryRef.recognizer(for: handlerIdentity) else {

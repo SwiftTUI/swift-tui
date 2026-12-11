@@ -158,7 +158,7 @@ final class SetDLiveHarness<Content: View> {
   }
 
   var actionRegistrationCount: Int {
-    runLoop.localActionRegistry.snapshot().count
+    runLoop.liveActionRegistry.snapshot().count
   }
 }
 

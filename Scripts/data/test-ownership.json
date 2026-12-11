@@ -426,15 +426,15 @@
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
-    "Tests/SwiftTUICoreTests/LocalGestureRegistryTests.swift": {
+    "Tests/SwiftTUICoreTests/GestureRegistryTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
-    "Tests/SwiftTUICoreTests/LocalPointerHandlerRegistryTests.swift": {
+    "Tests/SwiftTUICoreTests/PointerHandlerRegistryTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
-    "Tests/SwiftTUICoreTests/LocalScrollPositionRegistryTests.swift": {
+    "Tests/SwiftTUICoreTests/ScrollPositionRegistryTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
@@ -798,11 +798,11 @@
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
-    "Tests/SwiftTUIGraphTests/LocalFocusedValuesRegistryTests.swift": {
+    "Tests/SwiftTUIGraphTests/FocusedValuesRegistryTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
-    "Tests/SwiftTUIGraphTests/LocalTerminationRegistryTests.swift": {
+    "Tests/SwiftTUIGraphTests/TerminationRegistryTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },

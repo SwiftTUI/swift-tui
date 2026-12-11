@@ -14,7 +14,7 @@ package struct CollectionScrollCurrency {
   package let identity: Identity
   private let estimatedGeometry: CollectionScrollGeometry
   private let ownerNode: SwiftTUICore.ViewNode?
-  private let registry: LocalScrollPositionRegistry?
+  private let registry: ScrollPositionRegistry?
   /// The window the layout would show for a given viewport height with no
   /// anchor stored: its first display line (the selection-centred fallback)
   /// and how many lines are actually usable once overflow indicators and
@@ -36,7 +36,7 @@ package struct CollectionScrollCurrency {
     identity: Identity,
     geometry: CollectionScrollGeometry,
     ownerNode: SwiftTUICore.ViewNode?,
-    registry: LocalScrollPositionRegistry?,
+    registry: ScrollPositionRegistry?,
     minimumRowLineSpan: Int? = nil,
     windowMetrics:
       @escaping @MainActor (Int, CollectionScrollGeometry) -> (

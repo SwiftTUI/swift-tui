@@ -36,7 +36,7 @@ struct AdversarialSetBScrollTests {
       .listStyle(SetBListStyle()).scrollIndicators(.hidden).focusable().frame(height: 2)
     }
     defer { harness.shutdown() }
-    let registry = harness.runLoop.localScrollPositionRegistry
+    let registry = harness.runLoop.liveScrollPositionRegistry
     let identity = try #require(
       harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try harness.focusText("«0»:0")
@@ -103,7 +103,7 @@ struct AdversarialSetBScrollTests {
         .listStyle(SetBListStyle()).scrollIndicators(.hidden).focusable().frame(height: 3)
     }
     defer { harness.shutdown() }
-    let registry = harness.runLoop.localScrollPositionRegistry
+    let registry = harness.runLoop.liveScrollPositionRegistry
     let identity = try #require(
       harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try harness.focusText("«0»:0")
@@ -137,7 +137,7 @@ struct AdversarialSetBScrollTests {
       SetBFirstRowBottomList()
     }
     defer { harness.shutdown() }
-    let registry = harness.runLoop.localScrollPositionRegistry
+    let registry = harness.runLoop.liveScrollPositionRegistry
     let identity = try #require(
       harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try harness.focusText("«0»")
@@ -254,7 +254,7 @@ struct AdversarialSetBScrollTests {
       SetBResizableSelectableList()
     }
     defer { harness.shutdown() }
-    let registry = harness.runLoop.localScrollPositionRegistry
+    let registry = harness.runLoop.liveScrollPositionRegistry
     let identity = try #require(
       harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try harness.focusText("«0»")
@@ -308,7 +308,7 @@ struct AdversarialSetBScrollTests {
       .listStyle(SetBListStyle()).scrollIndicators(.hidden).frame(height: 4)
     }
     defer { harness.shutdown() }
-    let registry = harness.runLoop.localScrollPositionRegistry
+    let registry = harness.runLoop.liveScrollPositionRegistry
     let point = try #require(harness.point(forText: "«0»"))
     let fling = try setBSeedFling(harness, velocity: 80)
 
@@ -341,7 +341,7 @@ struct AdversarialSetBScrollTests {
       SetBHeterogeneousList()
     }
     defer { harness.shutdown() }
-    let registry = harness.runLoop.localScrollPositionRegistry
+    let registry = harness.runLoop.liveScrollPositionRegistry
     try harness.focusText("«0»:0")
     let point = try #require(harness.point(forText: "«0»:0"))
 

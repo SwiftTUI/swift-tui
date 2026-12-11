@@ -204,8 +204,8 @@ struct LayoutAndRenderingPipelineTests {
     }
 
     let counters = CounterBox()
-    let lifecycleRegistry = LocalLifecycleRegistry()
-    let taskRegistry = LocalTaskRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
+    let taskRegistry = TaskRegistry()
 
     let artifacts = DefaultRenderer().render(
       Text("Load")
@@ -214,8 +214,8 @@ struct LayoutAndRenderingPipelineTests {
         .task(priority: .userInitiated) { counters.taskCount += 1 },
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
-        localTaskRegistry: taskRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -260,7 +260,7 @@ struct LayoutAndRenderingPipelineTests {
     }
 
     let counters = CounterBox()
-    let lifecycleRegistry = LocalLifecycleRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
     let changeHandlerID = lifecycleRegistry.registerChange(
       identity: testIdentity("Root"),
       ordinal: 0
@@ -278,7 +278,7 @@ struct LayoutAndRenderingPipelineTests {
         ]
       ),
       currentLifecycleRegistry: lifecycleRegistry,
-      currentTaskRegistry: LocalTaskRegistry()
+      currentTaskRegistry: TaskRegistry()
     )
 
     #expect(counters.changeCount == 1)

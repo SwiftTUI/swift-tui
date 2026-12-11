@@ -1,5 +1,5 @@
 /// Holds gesture recognizers attached to the view tree. Mirrors the
-/// structure of `LocalPointerHandlerRegistry` and `LocalActionRegistry`:
+/// structure of `PointerHandlerRegistry` and `ActionRegistry`:
 /// keyed by the attaching `Identity`, drained on subtree teardown.
 package enum GestureAttachmentRole: Equatable, Sendable {
   case ordinary
@@ -14,15 +14,15 @@ private struct GestureRegistration {
 }
 
 @MainActor
-package final class LocalGestureRegistry: Equatable {
+package final class GestureRegistry: Equatable {
   private var recognizers: [Identity: AnyGestureRecognizer] = [:]
   private var ownersByIdentity: [Identity: RuntimeRegistrationOwnerKey] = [:]
 
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalGestureRegistry,
-    rhs: LocalGestureRegistry
+    lhs: GestureRegistry,
+    rhs: GestureRegistry
   ) -> Bool {
     lhs === rhs
   }
@@ -393,7 +393,7 @@ package final class LocalGestureRegistry: Equatable {
           // identity whose owner has `viewNodeID == nil`, so collapsing this
           // to the family's two-term form would strand and tear down a
           // mid-interaction recognizer on the next prune pass. Pinned by
-          // LocalGestureRegistryTests "restore with an empty owner map
+          // GestureRegistryTests "restore with an empty owner map
           // preserves an active recognizer's live owner across prune".
           self.ownersByIdentity[identity] =
             ownersByIdentity[identity] ?? self.ownersByIdentity[identity]

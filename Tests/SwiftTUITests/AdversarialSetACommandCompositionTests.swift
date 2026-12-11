@@ -284,7 +284,7 @@ struct AdversarialSetACommandCompositionTests {
     model.flag = false
     try h.renderAfterExternalMutation()
     #expect(!h.frame.contains("Departing tool"))
-    #expect(!h.runLoop.localActionRegistry.hasHandler(identity: action))
+    #expect(!h.runLoop.liveActionRegistry.hasHandler(identity: action))
     #expect(!h.runLoop.focusTracker.focusRegions.contains { $0.identity == button.identity })
   }
 

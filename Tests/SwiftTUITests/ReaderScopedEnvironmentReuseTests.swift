@@ -127,15 +127,15 @@ struct ReaderScopedEnvironmentReuseTests {
       }
     }
     let renderer = makeRenderer()
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     _ = renderer.render(
       Root(theme: "first"),
       context: .init(
-        identity: rootIdentity, localActionRegistry: actions, applyEnvironmentValues: true))
+        identity: rootIdentity, draftActionRegistry: actions, applyEnvironmentValues: true))
     _ = renderer.render(
       Root(theme: "second"),
       context: .init(
-        identity: rootIdentity, invalidatedIdentities: [rootIdentity], localActionRegistry: actions,
+        identity: rootIdentity, invalidatedIdentities: [rootIdentity], draftActionRegistry: actions,
         applyEnvironmentValues: true))
     #expect(toleratedBoundary(in: renderer))
     let target = try #require(actions.snapshot().keys.first)

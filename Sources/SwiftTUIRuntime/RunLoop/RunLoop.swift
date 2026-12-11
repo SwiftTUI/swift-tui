@@ -29,21 +29,21 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package let runtimeConfiguration: RuntimeConfiguration
   package let proposalOverride: ProposedSize?
   package let exitKeyBindings: ExitKeyBindings
-  package let localActionRegistry = LocalActionRegistry()
-  package let localPointerHandlerRegistry = LocalPointerHandlerRegistry()
-  package let localGestureRegistry = LocalGestureRegistry()
-  package let localGestureStateRegistry = LocalGestureStateRegistry()
-  package let localDefaultFocusRegistry = LocalDefaultFocusRegistry()
-  package let localFocusBindingRegistry = LocalFocusBindingRegistry()
-  package let localFocusedValuesRegistry = LocalFocusedValuesRegistry()
-  package let localScrollPositionRegistry = LocalScrollPositionRegistry()
-  package let localPreferenceObservationRegistry = LocalPreferenceObservationRegistry()
-  package let localKeyHandlerRegistry = LocalKeyHandlerRegistry()
-  package let localTerminationRegistry = LocalTerminationRegistry()
-  package let localLifecycleRegistry = LocalLifecycleRegistry()
-  package let localTaskRegistry = LocalTaskRegistry()
-  package let commandRegistry = CommandRegistry()
-  package let dropDestinationRegistry = DropDestinationRegistry()
+  package let liveActionRegistry = ActionRegistry()
+  package let livePointerHandlerRegistry = PointerHandlerRegistry()
+  package let liveGestureRegistry = GestureRegistry()
+  package let liveGestureStateRegistry = GestureStateRegistry()
+  package let liveDefaultFocusRegistry = DefaultFocusRegistry()
+  package let liveFocusBindingRegistry = FocusBindingRegistry()
+  package let liveFocusedValuesRegistry = FocusedValuesRegistry()
+  package let liveScrollPositionRegistry = ScrollPositionRegistry()
+  package let livePreferenceObservationRegistry = PreferenceObservationRegistry()
+  package let liveKeyHandlerRegistry = KeyHandlerRegistry()
+  package let liveTerminationRegistry = TerminationRegistry()
+  package let liveLifecycleRegistry = LifecycleRegistry()
+  package let liveTaskRegistry = TaskRegistry()
+  package let liveCommandRegistry = CommandRegistry()
+  package let liveDropDestinationRegistry = DropDestinationRegistry()
   package let lifecycleCoordinator = LifecycleCoordinator()
   package var progressProbe: RunLoopProgressProbe?
   /// Retains the tracker's invalidation filter: `FocusTracker.invalidator` is
@@ -131,7 +131,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var cancelledHostGeometryGestureCount: UInt64 = 0
   /// Run-loop-owned scroll momentum (fling) physics. Ticked on the animation
   /// deadline cadence and fed integer offset deltas into
-  /// `localScrollPositionRegistry`; momentum is physics, not an animation tween,
+  /// `liveScrollPositionRegistry`; momentum is physics, not an animation tween,
   /// so it deliberately does not route through the animation controller. See
   /// `RunLoop+ScrollMomentum.swift`.
   package let scrollMomentum = ScrollMomentumController()
@@ -139,7 +139,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// seed a fling from a coalescing-robust trailing-window velocity estimate.
   package var scrollPanVelocitySampler = PointerVelocitySampler()
   package var hoveredPointerRouteID: RouteID?
-  package var hoveredPointerHandlers: [LocalPointerHandlerRegistry.HoverHandler] = []
+  package var hoveredPointerHandlers: [PointerHandlerRegistry.HoverHandler] = []
   /// The most recent pointer event's location. Hover is recomputed only on
   /// pointer events; the focus-sync hover reconcile re-hit-tests this stored
   /// location after a frame moves geometry under a stationary pointer.
@@ -343,7 +343,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     )
     registerMemoryMetricProviders()
     // A scroll command that defers to the next layout requests that frame.
-    localScrollPositionRegistry.deferredCommandInvalidator = scheduler
+    liveScrollPositionRegistry.deferredCommandInvalidator = scheduler
   }
 
   private func registerMemoryMetricProviders() {

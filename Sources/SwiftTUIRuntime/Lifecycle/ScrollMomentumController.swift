@@ -9,7 +9,7 @@ import SwiftTUICore
 /// inputs). It is also not a view concern, so it does not live in `ScrollView`
 /// (a `PrimitiveView` with no `body`). Instead the run loop ticks this controller
 /// on the same 33 ms deadline cadence it uses for animations, and feeds the
-/// resulting integer offset deltas through `LocalScrollPositionRegistry.scrollBy`
+/// resulting integer offset deltas through `ScrollPositionRegistry.scrollBy`
 /// — the existing imperative, edge-clamping scroll-mutation API. No synthetic
 /// `.scrolled` events are involved.
 ///

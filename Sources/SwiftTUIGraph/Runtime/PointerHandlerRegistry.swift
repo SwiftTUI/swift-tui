@@ -102,7 +102,7 @@ package protocol RoleAwarePointerDispatching: AnyObject {
 }
 
 @MainActor
-package final class LocalPointerHandlerRegistry: Equatable {
+package final class PointerHandlerRegistry: Equatable {
   package typealias Handler = @MainActor (LocalPointerEvent) -> PointerDispatchOutcome
   package typealias HoverHandler = @MainActor @Sendable (HoverPhase) -> Void
 
@@ -132,7 +132,7 @@ package final class LocalPointerHandlerRegistry: Equatable {
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalPointerHandlerRegistry, rhs: LocalPointerHandlerRegistry
+    lhs: PointerHandlerRegistry, rhs: PointerHandlerRegistry
   )
     -> Bool
   {

@@ -913,7 +913,7 @@ struct AsyncFrameTailRenderingTests {
 
   @Test("layout-realized async commits publish realized action registrations")
   func layoutDependentAsyncCommitsPublishRealizedActionRegistrations() async throws {
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     var didTap = false
 
     let artifacts = await DefaultRenderer().renderAsync(
@@ -924,7 +924,7 @@ struct AsyncFrameTailRenderingTests {
       },
       context: .init(
         identity: testIdentity("AsyncGeometryActionRoot"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: false
       ),
       proposal: .init(width: 24, height: 5)
@@ -2429,7 +2429,7 @@ struct AsyncFrameTailRenderingTests {
     let initialBinding = KeyBinding(key: .character("i"), modifiers: .ctrl)
     let draftBinding = KeyBinding(key: .character("d"), modifiers: .ctrl)
     var context = ResolveContext(identity: rootIdentity)
-    context.commandRegistry = commandRegistry
+    context.draftCommandRegistry = commandRegistry
 
     _ = renderer.render(
       AsyncFrameHeadDraftKeyCommandView(
@@ -2678,7 +2678,7 @@ struct AsyncFrameTailRenderingTests {
     let draftBinding = KeyBinding(key: .character("d"), modifiers: .ctrl)
     let commandScope = try #require(
       runLoop.currentFocusScopePath().first {
-        runLoop.commandRegistry.keyCommand(at: $0, matching: initialBinding) != nil
+        runLoop.liveCommandRegistry.keyCommand(at: $0, matching: initialBinding) != nil
       }
     )
 
@@ -2707,7 +2707,7 @@ struct AsyncFrameTailRenderingTests {
     await gate.waitUntilBlocked()
 
     #expect(
-      runLoop.commandRegistry.keyCommand(at: commandScope, matching: draftBinding)?
+      runLoop.liveCommandRegistry.keyCommand(at: commandScope, matching: draftBinding)?
         .isEnabled == false
     )
 
@@ -2717,7 +2717,7 @@ struct AsyncFrameTailRenderingTests {
     }
 
     #expect(
-      runLoop.commandRegistry.keyCommand(at: commandScope, matching: draftBinding)?
+      runLoop.liveCommandRegistry.keyCommand(at: commandScope, matching: draftBinding)?
         .isEnabled == true
     )
     _ = runLoop.handleKeyPress(KeyPress(.character("d"), modifiers: .ctrl))
@@ -2755,12 +2755,12 @@ struct AsyncFrameTailRenderingTests {
     let siblingABinding = KeyBinding(key: .character("a"), modifiers: .ctrl)
     let siblingBBinding = KeyBinding(key: .character("b"), modifiers: .ctrl)
     let siblingAScope = try #require(
-      runLoop.commandRegistry.snapshot().keyCommandsByScope.first {
+      runLoop.liveCommandRegistry.snapshot().keyCommandsByScope.first {
         $0.value[siblingABinding] != nil
       }?.key
     )
     let siblingBScope = try #require(
-      runLoop.commandRegistry.snapshot().keyCommandsByScope.first {
+      runLoop.liveCommandRegistry.snapshot().keyCommandsByScope.first {
         $0.value[siblingBBinding] != nil
       }?.key
     )
@@ -2788,14 +2788,14 @@ struct AsyncFrameTailRenderingTests {
     await gate.waitUntilBlocked()
 
     #expect(
-      runLoop.commandRegistry.dispatch(
+      runLoop.liveCommandRegistry.dispatch(
         key: siblingABinding,
         along: [siblingAScope]
       )
     )
     #expect(recorder.events.contains("sibling-a"))
     #expect(
-      runLoop.commandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
+      runLoop.liveCommandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
         .isEnabled == false
     )
 
@@ -2805,11 +2805,11 @@ struct AsyncFrameTailRenderingTests {
     }
 
     #expect(
-      runLoop.commandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
+      runLoop.liveCommandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
         .isEnabled == true
     )
     #expect(
-      runLoop.commandRegistry.dispatch(
+      runLoop.liveCommandRegistry.dispatch(
         key: siblingBBinding,
         along: [siblingBScope]
       )
@@ -3333,23 +3333,23 @@ struct AsyncFrameTailRenderingTests {
     let siblingBBinding = KeyBinding(key: .character("b"), modifiers: .ctrl)
     let enableBinding = KeyBinding(key: .character("e"), modifiers: .ctrl)
     let siblingAScope = try #require(
-      runLoop.commandRegistry.snapshot().keyCommandsByScope.first {
+      runLoop.liveCommandRegistry.snapshot().keyCommandsByScope.first {
         $0.value[siblingABinding] != nil
       }?.key
     )
     let siblingBScope = try #require(
-      runLoop.commandRegistry.snapshot().keyCommandsByScope.first {
+      runLoop.liveCommandRegistry.snapshot().keyCommandsByScope.first {
         $0.value[siblingBBinding] != nil
       }?.key
     )
     let enableScope = try #require(
-      runLoop.commandRegistry.snapshot().keyCommandsByScope.first {
+      runLoop.liveCommandRegistry.snapshot().keyCommandsByScope.first {
         $0.value[enableBinding] != nil
       }?.key
     )
 
     #expect(
-      runLoop.commandRegistry.dispatch(
+      runLoop.liveCommandRegistry.dispatch(
         key: enableBinding,
         along: [enableScope]
       )
@@ -3366,19 +3366,19 @@ struct AsyncFrameTailRenderingTests {
 
     recorder.reset()
     #expect(
-      runLoop.commandRegistry.dispatch(
+      runLoop.liveCommandRegistry.dispatch(
         key: siblingABinding,
         along: [siblingAScope]
       )
     )
     #expect(recorder.events.contains("sibling-a"))
-    _ = runLoop.commandRegistry.dispatch(
+    _ = runLoop.liveCommandRegistry.dispatch(
       key: siblingBBinding,
       along: [siblingBScope]
     )
     #expect(!recorder.events.contains("sibling-b-new"))
     #expect(
-      runLoop.commandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
+      runLoop.liveCommandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
         .isEnabled == false
     )
 
@@ -3387,11 +3387,11 @@ struct AsyncFrameTailRenderingTests {
     try runLoop.renderPendingFramesSync(acquiredFrames: &committedFrames)
 
     #expect(
-      runLoop.commandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
+      runLoop.liveCommandRegistry.keyCommand(at: siblingBScope, matching: siblingBBinding)?
         .isEnabled == true
     )
     #expect(
-      runLoop.commandRegistry.dispatch(
+      runLoop.liveCommandRegistry.dispatch(
         key: siblingBBinding,
         along: [siblingBScope]
       )
@@ -3627,7 +3627,7 @@ struct AsyncFrameTailRenderingTests {
     let initialBinding = KeyBinding(key: .character("i"), modifiers: .ctrl)
     let draftBinding = KeyBinding(key: .character("d"), modifiers: .ctrl)
     var context = ResolveContext(identity: rootIdentity)
-    context.commandRegistry = commandRegistry
+    context.draftCommandRegistry = commandRegistry
 
     _ = renderer.render(
       AsyncFrameHeadDraftKeyCommandView(
@@ -5028,7 +5028,7 @@ private func focusLeafmostAsyncFrameHeadAbortScaffoldRegion<State, V: View>(
 ) {
   guard
     let leafmost = runLoop.routingSemanticSnapshot.focusRegions.filter({
-      runLoop.localActionRegistry.hasHandler(identity: $0.identity)
+      runLoop.liveActionRegistry.hasHandler(identity: $0.identity)
     }).max(
       by: { $0.scopePath.count < $1.scopePath.count }
     )

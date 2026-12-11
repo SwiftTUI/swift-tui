@@ -189,12 +189,12 @@ extension RunLoop {
     identity: Identity,
     event: LocalPointerEvent
   ) -> RoutedPointerDispatch {
-    let resolvedPreferredRouteID = localPointerHandlerRegistry.handlerRouteID(
+    let resolvedPreferredRouteID = livePointerHandlerRegistry.handlerRouteID(
       pairingWith: preferredRouteID
     )
     let preferredOutcome =
       resolvedPreferredRouteID.map {
-        localPointerHandlerRegistry.dispatch(routeID: $0, event: event)
+        livePointerHandlerRegistry.dispatch(routeID: $0, event: event)
       } ?? .ignored
     if preferredOutcome.wantsPointerStream {
       return RoutedPointerDispatch(
@@ -208,12 +208,12 @@ extension RunLoop {
       startingAt: identity,
       excluding: preferredRouteID
     ) {
-      let resolvedFallbackRouteID = localPointerHandlerRegistry.handlerRouteID(
+      let resolvedFallbackRouteID = livePointerHandlerRegistry.handlerRouteID(
         pairingWith: fallbackRouteID
       )
       let outcome =
         resolvedFallbackRouteID.map {
-          localPointerHandlerRegistry.dispatch(routeID: $0, event: event)
+          livePointerHandlerRegistry.dispatch(routeID: $0, event: event)
         } ?? .ignored
       if outcome.wantsPointerStream {
         return RoutedPointerDispatch(
@@ -279,10 +279,10 @@ extension RunLoop {
       return nil
     }
 
-    return localActionRegistry.snapshot().keys
+    return liveActionRegistry.snapshot().keys
       .filter { candidate in
         candidate.isDescendant(of: identity)
-          && localActionRegistry.hasActivationHandler(identity: candidate)
+          && liveActionRegistry.hasActivationHandler(identity: candidate)
       }
       .min { lhs, rhs in
         let lhsDepth = lhs.depth
@@ -314,7 +314,7 @@ extension RunLoop {
       if candidate != identity, mintsFocusRegion(candidate) {
         return nil
       }
-      if localActionRegistry.hasActivationHandler(identity: candidate) {
+      if liveActionRegistry.hasActivationHandler(identity: candidate) {
         return candidate
       }
       assertNoInfiniteIdentityLoop(candidate)
@@ -347,7 +347,7 @@ extension RunLoop {
   ) -> Identity? {
     var current: Identity? = identity
     while let candidate = current {
-      if localActionRegistry.hasActivationHandler(identity: candidate),
+      if liveActionRegistry.hasActivationHandler(identity: candidate),
         handlerRegionPermitsPointerActivation(candidate, at: location)
       {
         return candidate
@@ -379,10 +379,10 @@ extension RunLoop {
       return containingIdentity
     }
 
-    return localActionRegistry.snapshot().keys
+    return liveActionRegistry.snapshot().keys
       .filter { candidate in
         candidate.isDescendant(of: identity)
-          && localActionRegistry.hasActivationHandler(identity: candidate)
+          && liveActionRegistry.hasActivationHandler(identity: candidate)
           && handlerRegion(candidate, contains: location)
       }
       .min { lhs, rhs in

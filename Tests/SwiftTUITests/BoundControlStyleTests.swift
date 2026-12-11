@@ -131,12 +131,12 @@ struct BoundControlStyleTests {
 
   @Test("circular progress inherits spinner style and suppresses tasks under reduced motion")
   func circularSpinnerPolicy() {
-    let tasks = LocalTaskRegistry()
+    let tasks = TaskRegistry()
     var environment = EnvironmentValues()
     environment.accessibilityReduceMotion = false
     let context = ResolveContext(
       identity: testIdentity("Root"), environmentValues: environment,
-      localTaskRegistry: tasks, applyEnvironmentValues: true)
+      draftTaskRegistry: tasks, applyEnvironmentValues: true)
     let normal = DefaultRenderer().render(
       ProgressView("Working").progressViewStyle(.circular).spinnerStyle(.lineCompass),
       context: context, proposal: .init(width: 24, height: 8))
@@ -145,13 +145,13 @@ struct BoundControlStyleTests {
     // treatment's first frame, not the automatic spinner's.
     #expect(normal.rasterSurface.lines.joined().contains("│"))
     #expect(!tasks.snapshot().isEmpty)
-    let reducedTasks = LocalTaskRegistry()
+    let reducedTasks = TaskRegistry()
     environment.accessibilityReduceMotion = true
     let reduced = DefaultRenderer().render(
       ProgressView("Working").progressViewStyle(.circular),
       context: .init(
         identity: testIdentity("Root"), environmentValues: environment,
-        localTaskRegistry: reducedTasks, applyEnvironmentValues: true),
+        draftTaskRegistry: reducedTasks, applyEnvironmentValues: true),
       proposal: .init(width: 24, height: 8))
     #expect(reduced.rasterSurface.lines.joined().contains("Working"))
     #expect(reducedTasks.snapshot().isEmpty)

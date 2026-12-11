@@ -41,13 +41,13 @@ struct AdversarialSetCCrossRepairTests {
       rootIdentity: testIdentity("setC288"), size: .init(width: 40, height: 10)
     ) { SetCXWheelNavigationRoot(log: log) }
     defer { h.shutdown() }
-    let baseline = h.runLoop.localPointerHandlerRegistry.snapshotWheel().count
+    let baseline = h.runLoop.livePointerHandlerRegistry.snapshotWheel().count
     _ = try h.clickText("Push")
     let point = try #require(h.point(forText: "dest wheel"))
     _ = try h.scrollPointer(at: point, deltaY: 1)
     try #require(log.destinationWheel == 1)
     _ = try h.clickText("Back")
-    #expect(h.runLoop.localPointerHandlerRegistry.snapshotWheel().count == baseline)
+    #expect(h.runLoop.livePointerHandlerRegistry.snapshotWheel().count == baseline)
     _ = try h.scrollPointer(at: point, deltaY: 1)
     #expect(log.destinationWheel == 1)
   }

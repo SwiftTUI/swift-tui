@@ -23,10 +23,10 @@ struct StyleRouteContractTests {
   func duplicateRouteReportsAndFirstInstallationWins() throws {
     let selectionBox = SelectionBox()
     let renderer = DefaultRenderer()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     let tabsIdentity = testIdentity("Tabs")
     var context = ResolveContext(identity: testIdentity("Root"))
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     let artifacts = renderer.render(
       contractTabView(selection: selectionBox.binding)
@@ -80,7 +80,7 @@ struct StyleRouteContractTests {
     let selectionBox = SelectionBox()
     let tabsIdentity = testIdentity("Tabs")
     var context = ResolveContext(identity: testIdentity("Root"))
-    context.localPointerHandlerRegistry = LocalPointerHandlerRegistry()
+    context.draftPointerHandlerRegistry = PointerHandlerRegistry()
 
     let artifacts = DefaultRenderer().render(
       contractTabView(selection: selectionBox.binding)
@@ -104,9 +104,9 @@ struct StyleRouteContractTests {
   func alternativesShareOneRoute() {
     let selectionBox = SelectionBox()
     let tabsIdentity = testIdentity("Tabs")
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     var context = ResolveContext(identity: testIdentity("Root"))
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     let artifacts = DefaultRenderer().render(
       contractTabView(selection: selectionBox.binding)
@@ -184,9 +184,9 @@ struct StyleRouteContractTests {
   func omittedRouteKeepsKeyboardNavigation() {
     let selectionBox = SelectionBox()
     let tabsIdentity = testIdentity("Tabs")
-    let keyRegistry = LocalKeyHandlerRegistry()
-    let actionRegistry = LocalActionRegistry()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let keyRegistry = KeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
 
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = tabsIdentity
@@ -194,11 +194,11 @@ struct StyleRouteContractTests {
     var context = ResolveContext(
       identity: testIdentity("Root"),
       environmentValues: environmentValues,
-      localActionRegistry: actionRegistry,
-      localKeyHandlerRegistry: keyRegistry,
+      draftActionRegistry: actionRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     let artifacts = DefaultRenderer().render(
       contractTabView(selection: selectionBox.binding)
@@ -236,9 +236,9 @@ struct StyleRouteContractTests {
       isSelected: true,
       isFocused: false
     )
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     var context = ResolveContext(identity: testIdentity("Fixture"))
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     let artifacts = DefaultRenderer().render(
       item.route {
@@ -286,9 +286,9 @@ struct StyleRouteContractTests {
       }
     )
 
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     var context = ResolveContext(identity: testIdentity("Fixture"))
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     let artifacts = DefaultRenderer().render(
       RouteOncePerItemTabViewStyle().makeBody(configuration: configuration),

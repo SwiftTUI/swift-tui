@@ -43,7 +43,7 @@ package func rehomeAdoptedOwnerKeys<Key>(
 }
 
 package struct ActionNodeRecord: RuntimeNodeRecord {
-  package var registrations: [Identity: LocalActionRegistry.Registration] = [:]
+  package var registrations: [Identity: ActionRegistry.Registration] = [:]
   package var owners: [Identity: RuntimeRegistrationOwnerKey] = [:]
 
   package init() {}
@@ -67,8 +67,8 @@ package struct ActionNodeRecord: RuntimeNodeRecord {
   @MainActor
   package mutating func record(
     identity: Identity,
-    handler: @escaping LocalActionRegistry.Handler,
-    accessibilityHandler: LocalActionRegistry.AccessibilityHandler? = nil,
+    handler: @escaping ActionRegistry.Handler,
+    accessibilityHandler: ActionRegistry.AccessibilityHandler? = nil,
     hasActivationHandler: Bool = true,
     followUpInvalidationIdentity: Identity?,
     owner: RuntimeRegistrationOwnerKey
@@ -128,9 +128,9 @@ package struct ContributedHandlerNodeRecord<Handler>: RuntimeNodeRecord {
 package struct KeyHandlerNodeRecord: RuntimeNodeRecord {
   package var owners: [Identity: RuntimeRegistrationOwnerKey] = [:]
   package var keyPress = ContributedHandlerNodeRecord<
-    LocalKeyHandlerRegistry.KeyPressRegistration
+    KeyHandlerRegistry.KeyPressRegistration
   >()
-  package var paste = ContributedHandlerNodeRecord<LocalKeyHandlerRegistry.PasteHandler>()
+  package var paste = ContributedHandlerNodeRecord<KeyHandlerRegistry.PasteHandler>()
 
   package init() {}
 
@@ -155,7 +155,7 @@ package struct KeyHandlerNodeRecord: RuntimeNodeRecord {
 }
 
 package struct TerminationNodeRecord: RuntimeNodeRecord {
-  package var handlers: [Identity: [LocalTerminationRegistry.Handler]] = [:]
+  package var handlers: [Identity: [TerminationRegistry.Handler]] = [:]
   package var owners: [Identity: RuntimeRegistrationOwnerKey] = [:]
 
   package init() {}
@@ -179,7 +179,7 @@ package struct TerminationNodeRecord: RuntimeNodeRecord {
   @MainActor
   package mutating func record(
     identity: Identity,
-    handler: @escaping LocalTerminationRegistry.Handler
+    handler: @escaping TerminationRegistry.Handler
   ) {
     owners[identity] = .current(identity: identity)
     handlers[identity, default: []].append(handler)
@@ -187,15 +187,15 @@ package struct TerminationNodeRecord: RuntimeNodeRecord {
 }
 
 package struct PointerNodeRecord: RuntimeNodeRecord {
-  package var handlers: [RouteID: LocalPointerHandlerRegistry.Handler] = [:]
+  package var handlers: [RouteID: PointerHandlerRegistry.Handler] = [:]
   package var handlerOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
   // Ordered stack per route: stacked `.onPointerHover` levels on one chain
   // node share the exact route key, and every level must keep receiving
   // phases — a single-slot map would silently drop all but the last-recorded
   // level. The capture-session reset keeps the append idempotent per pass.
-  package var hoverHandlers: [RouteID: [LocalPointerHandlerRegistry.HoverHandler]] = [:]
+  package var hoverHandlers: [RouteID: [PointerHandlerRegistry.HoverHandler]] = [:]
   package var hoverOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
-  package var wheelHandlers: [RouteID: [LocalPointerHandlerRegistry.Handler]] = [:]
+  package var wheelHandlers: [RouteID: [PointerHandlerRegistry.Handler]] = [:]
   package var wheelOwners: [RouteID: RuntimeRegistrationOwnerKey] = [:]
   package var wheelStructuralRoutes: [Identity: RouteID] = [:]
   /// Latest route recorded per authored site (the registering modifier's
@@ -267,7 +267,7 @@ package struct PointerNodeRecord: RuntimeNodeRecord {
   package mutating func record(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.Handler
+    handler: @escaping PointerHandlerRegistry.Handler
   ) {
     if let structuralKey {
       if let previousRoute = structuralRoutes[structuralKey], previousRoute != routeID {
@@ -284,7 +284,7 @@ package struct PointerNodeRecord: RuntimeNodeRecord {
   package mutating func recordHover(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.HoverHandler
+    handler: @escaping PointerHandlerRegistry.HoverHandler
   ) {
     if let structuralKey {
       if let previousRoute = hoverStructuralRoutes[structuralKey], previousRoute != routeID {
@@ -304,7 +304,7 @@ package struct PointerNodeRecord: RuntimeNodeRecord {
   package mutating func recordWheel(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.Handler
+    handler: @escaping PointerHandlerRegistry.Handler
   ) {
     if let structuralKey {
       if let previousRoute = wheelStructuralRoutes[structuralKey], previousRoute != routeID {
@@ -339,7 +339,7 @@ package struct GestureNodeRecord: RuntimeNodeRecord {
   ///
   /// ``absorbAdopted(_:)`` merges the departing node's `owners` forward
   /// verbatim, so an adopted recognizer keeps an owner key naming a node that
-  /// is no longer live. `LocalGestureRegistry.prune(keeping:)` proves
+  /// is no longer live. `GestureRegistry.prune(keeping:)` proves
   /// departure from that key's `viewNodeID` alone, so the adopted recognizer
   /// is torn down on the next liveness pass even though a live node now
   /// carries its record. Adoption IS the ownership transfer: the key has to
@@ -508,7 +508,7 @@ package struct TaskNodeRecord: RuntimeNodeRecord {
   package mutating func absorbAdopted(_ departing: TaskNodeRecord) {
     // Collapsed modifier nodes may contribute different task descriptors to
     // one identity. Preserve every descriptor; the adopter wins only when
-    // both records name the same task slot, matching LocalTaskRegistry.restore.
+    // both records name the same task slot, matching TaskRegistry.restore.
     for (identity, adopted) in departing.registrations {
       var current = registrations[identity] ?? []
       let currentIDs = Set(current.map { $0.descriptor.typedID })
@@ -822,8 +822,8 @@ package struct NodeHandlers {
 
   package mutating func recordAction(
     identity: Identity,
-    handler: @escaping LocalActionRegistry.Handler,
-    accessibilityHandler: LocalActionRegistry.AccessibilityHandler? = nil,
+    handler: @escaping ActionRegistry.Handler,
+    accessibilityHandler: ActionRegistry.AccessibilityHandler? = nil,
     hasActivationHandler: Bool = true,
     followUpInvalidationIdentity: Identity?
   ) {
@@ -839,8 +839,8 @@ package struct NodeHandlers {
 
   package mutating func recordAction(
     identity: Identity,
-    handler: @escaping LocalActionRegistry.Handler,
-    accessibilityHandler: LocalActionRegistry.AccessibilityHandler? = nil,
+    handler: @escaping ActionRegistry.Handler,
+    accessibilityHandler: ActionRegistry.AccessibilityHandler? = nil,
     hasActivationHandler: Bool = true,
     followUpInvalidationIdentity: Identity?,
     owner: RuntimeRegistrationOwnerKey
@@ -858,7 +858,7 @@ package struct NodeHandlers {
   package mutating func recordKeyPressHandler(
     identity: Identity,
     ordinal: UInt64,
-    registration: LocalKeyHandlerRegistry.KeyPressRegistration
+    registration: KeyHandlerRegistry.KeyPressRegistration
   ) {
     keyHandler.keyPress.record(
       identity: identity, ordinal: ordinal,
@@ -869,14 +869,14 @@ package struct NodeHandlers {
   package mutating func recordPasteHandler(
     identity: Identity,
     ordinal: UInt64,
-    handler: @escaping LocalKeyHandlerRegistry.PasteHandler
+    handler: @escaping KeyHandlerRegistry.PasteHandler
   ) {
     keyHandler.paste.record(identity: identity, ordinal: ordinal, handler: handler)
   }
 
   package mutating func recordTerminationHandler(
     identity: Identity,
-    handler: @escaping LocalTerminationRegistry.Handler
+    handler: @escaping TerminationRegistry.Handler
   ) {
     termination.record(identity: identity, handler: handler)
   }
@@ -884,7 +884,7 @@ package struct NodeHandlers {
   package mutating func recordPointerHandler(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.Handler
+    handler: @escaping PointerHandlerRegistry.Handler
   ) {
     pointer.record(routeID: routeID, structuralKey: structuralKey, handler: handler)
   }
@@ -892,7 +892,7 @@ package struct NodeHandlers {
   package mutating func recordPointerHoverHandler(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.HoverHandler
+    handler: @escaping PointerHandlerRegistry.HoverHandler
   ) {
     pointer.recordHover(routeID: routeID, structuralKey: structuralKey, handler: handler)
   }
@@ -900,7 +900,7 @@ package struct NodeHandlers {
   package mutating func recordPointerWheelHandler(
     routeID: RouteID,
     structuralKey: Identity? = nil,
-    handler: @escaping LocalPointerHandlerRegistry.Handler
+    handler: @escaping PointerHandlerRegistry.Handler
   ) {
     pointer.recordWheel(routeID: routeID, structuralKey: structuralKey, handler: handler)
   }

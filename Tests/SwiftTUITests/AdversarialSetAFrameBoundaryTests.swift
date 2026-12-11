@@ -183,10 +183,10 @@ struct AdversarialSetAFrameBoundaryTests {
         }.sheetStyle(.dropdown)
     }
     defer { h.shutdown() }
-    let initialActions = h.runLoop.localActionRegistry.snapshot().count
+    let initialActions = h.runLoop.liveActionRegistry.snapshot().count
     let draft = h.prepare(phase: 1)
     h.runLoop.renderer.abortPreparedFrameHeadForCancellationTesting(draft)
-    #expect(h.runLoop.localActionRegistry.snapshot().count == initialActions)
+    #expect(h.runLoop.liveActionRegistry.snapshot().count == initialActions)
     #expect(h.runLoop.handleKeyPress(.init(.return)) == nil)
     try h.render()
     #expect(probe.events == ["background"])
@@ -227,7 +227,7 @@ struct AdversarialSetAFrameBoundaryTests {
     let stale = h.prepare()
     h.setState(1)
     try h.render()
-    try #require(h.runLoop.localActionRegistry.snapshot().count > 0)
+    try #require(h.runLoop.liveActionRegistry.snapshot().count > 0)
     h.runLoop.renderer.abortPreparedFrameHeadForCancellationTesting(stale)
     #expect(h.runLoop.handleKeyPress(.init(.return)) == nil)
     try h.render()

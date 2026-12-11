@@ -12,7 +12,7 @@ extension RunLoop {
   package func drainGestureDeadlines(at instant: MonotonicInstant) {
     var invalidatedIdentities: Set<Identity> = []
     let routedIdentity = pointerInteraction.pointerHandlerIdentity
-    for (identity, recognizer) in localGestureRegistry.activeRecognizers() {
+    for (identity, recognizer) in liveGestureRegistry.activeRecognizers() {
       let outcome = recognizer.handleDeadlineClassified(at: instant)
       if outcome != .ignored {
         invalidatedIdentities.insert(identity)

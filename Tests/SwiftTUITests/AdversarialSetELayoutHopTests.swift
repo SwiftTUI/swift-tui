@@ -26,8 +26,8 @@ struct AdversarialSetELayoutHopTests {
       let snapshot = await renderer.renderAsync(
         SetEHopRoot(model: model, probe: probe),
         context: ResolveContext(
-          identity: root, localActionRegistry: LocalActionRegistry(),
-          localKeyHandlerRegistry: nil, applyEnvironmentValues: true))
+          identity: root, draftActionRegistry: ActionRegistry(),
+          draftKeyHandlerRegistry: nil, applyEnvironmentValues: true))
       return snapshot.rasterSurface.lines.joined(separator: "\n")
     }
     #expect(await render().contains("A count 0"))

@@ -537,7 +537,7 @@ private func refreshToolbarItemActionRegistrations(
       // sourceIdentity locates the contribution, not the body that authored
       // its action. Untracked writes need the runtime's root backstop.
       followUpInvalidationIdentity: nil,
-      in: stripContext.localActionRegistry
+      in: stripContext.draftActionRegistry
     )
   }
 }

@@ -50,7 +50,7 @@ extension RunLoop {
       // seam where the commit is known, so deferred plans always find
       // their closures in the retained store.
       lifecycleCoordinator.absorbPublishedRegistrations(
-        localLifecycleRegistry.snapshot()
+        liveLifecycleRegistry.snapshot()
       )
     case .skipped:
       // Cancelled before start, dropped completed, or skipped for a stale

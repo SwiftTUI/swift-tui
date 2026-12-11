@@ -1061,11 +1061,11 @@ package final class ViewGraph {
 
   package func refreshActionRegistration(
     identity: Identity,
-    handler: @escaping LocalActionRegistry.Handler,
+    handler: @escaping ActionRegistry.Handler,
     followUpInvalidationIdentity: Identity?,
-    in actionRegistry: LocalActionRegistry?
+    in actionRegistry: ActionRegistry?
   ) {
-    let registration = LocalActionRegistry.Registration(
+    let registration = ActionRegistry.Registration(
       handler: handler,
       followUpInvalidationIdentity: followUpInvalidationIdentity
     )
@@ -1165,7 +1165,7 @@ package final class ViewGraph {
   package func occurrenceActionRegistration(
     ownerNodeID: ViewNodeID,
     identity: Identity
-  ) -> LocalActionRegistry.Registration? {
+  ) -> ActionRegistry.Registration? {
     nodeIfExists(for: ownerNodeID)?.registeredHandlers.action.registrations[identity]
   }
 

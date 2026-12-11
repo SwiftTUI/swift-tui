@@ -179,7 +179,7 @@ struct SelectiveServedHostParityTests {
     for generation in 1...4 {
       let frame = try harness.clickText("Rebuild Owner")
       #expect(frame.contains("generation \(generation)"), "the owner did not rebuild:\n\(frame)")
-      let snapshot = harness.runLoop.localDefaultFocusRegistry.snapshot()
+      let snapshot = harness.runLoop.liveDefaultFocusRegistry.snapshot()
       #expect(
         snapshot.scopes.count == 1,
         "generation \(generation): \(snapshot.scopes.count) default-focus scopes published"

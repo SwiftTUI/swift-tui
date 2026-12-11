@@ -20,7 +20,7 @@ struct KeyCommandTests {
       )
 
     var context = ResolveContext(identity: testIdentity("key-command-root"))
-    context.commandRegistry = registry
+    context.draftCommandRegistry = registry
     let resolved = Resolver().resolve(AnyView(panel), in: context)
 
     let panelNode = findPanelNode(in: resolved)
@@ -50,7 +50,7 @@ struct KeyCommandTests {
       )
 
     var context = ResolveContext(identity: testIdentity("key-command-root"))
-    context.commandRegistry = registry
+    context.draftCommandRegistry = registry
     let resolved = Resolver().resolve(AnyView(panel), in: context)
 
     let panelNode = findPanelNode(in: resolved)
@@ -78,7 +78,7 @@ struct KeyCommandTests {
       )
 
     var context = ResolveContext(identity: testIdentity("key-command-root"))
-    context.commandRegistry = registry
+    context.draftCommandRegistry = registry
     let resolved = Resolver().resolve(AnyView(panel), in: context)
 
     let panelNode = findPanelNode(in: resolved)
@@ -108,7 +108,7 @@ struct KeyCommandTests {
       )
 
     var context = ResolveContext(identity: testIdentity("key-command-root"))
-    context.commandRegistry = registry
+    context.draftCommandRegistry = registry
     let resolved = Resolver().resolve(AnyView(panel), in: context)
 
     let panelNode = findPanelNode(in: resolved)
@@ -432,7 +432,7 @@ struct KeyCommandDispatchTests {
     let backBinding = KeyBinding(key: .character("b"), modifiers: .ctrl)
     #expect(
       runLoop.currentFocusScopePath().contains {
-        runLoop.commandRegistry.keyCommand(at: $0, matching: backBinding) != nil
+        runLoop.liveCommandRegistry.keyCommand(at: $0, matching: backBinding) != nil
       }
     )
 

@@ -42,7 +42,7 @@ struct PaletteStyleRuntimeTests {
       #expect(probe.dismissals == cycle)
       #expect(harness.runLoop.focusTracker.currentFocusIdentity == paletteLaunchID)
       #expect(
-        !harness.runLoop.localPointerHandlerRegistry.snapshot().keys.contains {
+        !harness.runLoop.livePointerHandlerRegistry.snapshot().keys.contains {
           $0.identity.components.contains("PaletteCommand")
         })
       probe.configuration?.commands.first?.perform()

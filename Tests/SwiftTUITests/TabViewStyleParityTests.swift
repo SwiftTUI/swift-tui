@@ -19,10 +19,10 @@ struct TabViewStyleParityTests {
       set: { selectionBox.value = $0 }
     )
     let renderer = DefaultRenderer()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     let tabsIdentity = testIdentity("Tabs")
     var context = ResolveContext(identity: testIdentity("Root"))
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     let surface = renderer.render(
       parityTabView(selection: selection)
@@ -67,10 +67,10 @@ struct TabViewStyleParityTests {
       set: { selectionBox.value = $0 }
     )
     let renderer = DefaultRenderer()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     let tabsIdentity = testIdentity("Tabs")
     var context = ResolveContext(identity: testIdentity("Root"))
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     _ = renderer.render(
       overflowParityTabView(selection: selection)

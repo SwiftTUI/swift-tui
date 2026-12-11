@@ -105,7 +105,7 @@ package struct DefaultFocusRegistrationSnapshot: Equatable, Sendable {
 }
 
 @MainActor
-package final class LocalDefaultFocusRegistry: Equatable {
+package final class DefaultFocusRegistry: Equatable {
   private var scopes: [DefaultFocusScopeRegistrationSnapshot] = []
   private var candidates: [DefaultFocusCandidateRegistrationSnapshot] = []
   private var pendingResetNamespace: MatchedGeometryNamespace?
@@ -113,8 +113,8 @@ package final class LocalDefaultFocusRegistry: Equatable {
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalDefaultFocusRegistry,
-    rhs: LocalDefaultFocusRegistry
+    lhs: DefaultFocusRegistry,
+    rhs: DefaultFocusRegistry
   ) -> Bool {
     lhs === rhs
   }
@@ -397,7 +397,7 @@ package struct FocusBindingRegistrationSnapshot: Sendable {
 }
 
 @MainActor
-package final class LocalFocusBindingRegistry: Equatable {
+package final class FocusBindingRegistry: Equatable {
   private struct RegisteredTarget: Hashable {
     var key: FocusBindingKey
     var identity: Identity
@@ -419,8 +419,8 @@ package final class LocalFocusBindingRegistry: Equatable {
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalFocusBindingRegistry,
-    rhs: LocalFocusBindingRegistry
+    lhs: FocusBindingRegistry,
+    rhs: FocusBindingRegistry
   ) -> Bool {
     lhs === rhs
   }
@@ -657,7 +657,7 @@ package final class LocalFocusBindingRegistry: Equatable {
   /// Re-sorts the append-ordered registration list into canonical identity
   /// order (stable within an identity), matching a full rebuild's order after a
   /// scoped `.subtrees` restore. See
-  /// ``LocalDefaultFocusRegistry/normalizeOrderByIdentity()``.
+  /// ``DefaultFocusRegistry/normalizeOrderByIdentity()``.
   package func normalizeOrderByIdentity() {
     sources = sources.enumerated().sorted { lhs, rhs in
       if lhs.element.identity != rhs.element.identity {

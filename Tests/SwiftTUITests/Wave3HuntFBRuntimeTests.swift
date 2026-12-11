@@ -443,13 +443,13 @@ struct Wave3HuntFBStateTests {
   @Test func w3fb015SnapshotBindingWriteSurvivesReleasedRenderer() throws {
     // Control: the first renderer stays alive across the dispatch.
     let alive = W3FBBindingParent()
-    let aliveRegistry = LocalActionRegistry()
+    let aliveRegistry = ActionRegistry()
     let aliveRenderer = DefaultRenderer()
     defer { withExtendedLifetime(aliveRenderer) {} }
     let first = aliveRenderer.render(
       alive,
       context: .init(
-        identity: testIdentity("w3fb015-alive"), localActionRegistry: aliveRegistry,
+        identity: testIdentity("w3fb015-alive"), draftActionRegistry: aliveRegistry,
         applyEnvironmentValues: true))
     try #require(first.rasterSurface.lines.contains { $0.contains("Count 0") })
     let aliveAction = try #require(first.semanticSnapshot.focusRegions.first?.identity)
@@ -461,7 +461,7 @@ struct Wave3HuntFBStateTests {
       "alive: \(aliveSecond.rasterSurface.lines)")
 
     let released = W3FBBindingParent()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let action = try #require(
       W3FB.renderWithReleasedRenderer(released, registry: registry, name: "w3fb015"))
     W3FB.withRetiredWriteDiagnostics { #expect(registry.dispatch(identity: action)) }
@@ -479,13 +479,13 @@ struct Wave3HuntFBStateTests {
   @Test func w3fb016SnapshotLazyRowDispatchSurvivesReleasedRenderer() throws {
     // Control: the first renderer stays alive across the dispatch.
     let alive = W3FBLazyCounters()
-    let aliveRegistry = LocalActionRegistry()
+    let aliveRegistry = ActionRegistry()
     let aliveRenderer = DefaultRenderer()
     defer { withExtendedLifetime(aliveRenderer) {} }
     let first = aliveRenderer.render(
       alive,
       context: .init(
-        identity: testIdentity("w3fb016-alive"), localActionRegistry: aliveRegistry,
+        identity: testIdentity("w3fb016-alive"), draftActionRegistry: aliveRegistry,
         applyEnvironmentValues: true))
     // The first focus region is the ScrollView, which publishes no action;
     // dispatch the first button, as the released variant below does.
@@ -501,7 +501,7 @@ struct Wave3HuntFBStateTests {
       "alive: \(aliveSecond.rasterSurface.lines)")
 
     let view = W3FBLazyCounters()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let regions = W3FB.focusRegionsWithReleasedRenderer(
       view, registry: registry, name: "w3fb016")
     try #require(!regions.isEmpty)
@@ -522,7 +522,7 @@ struct Wave3HuntFBStateTests {
   @Test(arguments: [false, true])
   func w3fb017SnapshotWriteDoesNotSeedLaterLiveMount(rendererAlive: Bool) throws {
     let view = W3FBSnapshotCounter()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let name = "w3fb017-\(rendererAlive ? "alive" : "released")"
     var keeper: DefaultRenderer?
     let action: Identity
@@ -532,7 +532,7 @@ struct Wave3HuntFBStateTests {
       let artifacts = renderer.render(
         view,
         context: .init(
-          identity: testIdentity(name), localActionRegistry: registry,
+          identity: testIdentity(name), draftActionRegistry: registry,
           applyEnvironmentValues: true))
       action = try #require(artifacts.semanticSnapshot.focusRegions.first?.identity)
     } else {
@@ -592,7 +592,7 @@ struct Wave4FDSnapshotStateTests {
   // Two binding writes between released snapshots accumulate (STUI-1265).
   @Test func bindingWritesAccumulateAcrossReleasedSnapshots() throws {
     let view = W3FBBindingParent()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let action = try #require(
       W3FB.renderWithReleasedRenderer(view, registry: registry, name: "w4fd-accumulate"))
     W3FB.withRetiredWriteDiagnostics {
@@ -609,7 +609,7 @@ struct Wave4FDSnapshotStateTests {
   // The binding route of a released snapshot never seeds a live mount.
   @Test func releasedSnapshotBindingWriteDoesNotSeedLiveMount() throws {
     let view = W3FBBindingParent()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let action = try #require(
       W3FB.renderWithReleasedRenderer(view, registry: registry, name: "w4fd-binding-live"))
     W3FB.withRetiredWriteDiagnostics { #expect(registry.dispatch(identity: action)) }
@@ -624,7 +624,7 @@ struct Wave4FDSnapshotStateTests {
   // the later snapshot still continues the first one.
   @Test func snapshotContinuitySurvivesInterveningLiveMount() throws {
     let view = W3FBSnapshotCounter()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     let action = try #require(
       W3FB.renderWithReleasedRenderer(view, registry: registry, name: "w4fd-intervening"))
     W3FB.withRetiredWriteDiagnostics { #expect(registry.dispatch(identity: action)) }
@@ -1530,12 +1530,12 @@ private enum W3FB {
   }
 
   static func focusRegionsWithReleasedRenderer<V: View>(
-    _ view: V, registry: LocalActionRegistry, name: String
+    _ view: V, registry: ActionRegistry, name: String
   ) -> [Identity] {
     let artifacts = DefaultRenderer().render(
       view,
       context: .init(
-        identity: testIdentity(name), localActionRegistry: registry,
+        identity: testIdentity(name), draftActionRegistry: registry,
         applyEnvironmentValues: true))
     return artifacts.semanticSnapshot.focusRegions.map(\.identity)
   }
@@ -1552,12 +1552,12 @@ private enum W3FB {
   }
 
   static func renderWithReleasedRenderer<V: View>(
-    _ view: V, registry: LocalActionRegistry, name: String
+    _ view: V, registry: ActionRegistry, name: String
   ) -> Identity? {
     let artifacts = DefaultRenderer().render(
       view,
       context: .init(
-        identity: testIdentity(name), localActionRegistry: registry,
+        identity: testIdentity(name), draftActionRegistry: registry,
         applyEnvironmentValues: true))
     return artifacts.semanticSnapshot.focusRegions.first?.identity
   }

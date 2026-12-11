@@ -68,7 +68,7 @@ func setECensus<Content: View>(_ h: StressRuntimeHarness<Content>) -> [String: I
     counts[key.family.rawValue, default: 0] += count
   }
   // Count every stacked wheel contribution independently of the publication oracle.
-  counts["wheel"] = h.runLoop.localPointerHandlerRegistry.snapshotWheel().values.reduce(0) {
+  counts["wheel"] = h.runLoop.livePointerHandlerRegistry.snapshotWheel().values.reduce(0) {
     $0 + $1.count
   }
   counts["focus"] = h.focusRegionCount

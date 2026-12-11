@@ -77,7 +77,7 @@ private final class SpinnerCancellationHarness {
   let runner = TaskRunner()
   let invalidator = SpinnerCancellationInvalidator()
   private let renderer = DefaultRenderer()
-  private let registry = LocalTaskRegistry()
+  private let registry = TaskRegistry()
   private let identity = testIdentity("SpinnerCancellation")
   var graph: ViewGraph { renderer.viewGraph }
 
@@ -120,7 +120,7 @@ private final class SpinnerCancellationHarness {
     var context = ResolveContext(
       identity: identity,
       invalidatedIdentities: [identity],
-      localTaskRegistry: registry,
+      draftTaskRegistry: registry,
       applyEnvironmentValues: true
     )
     context.invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)

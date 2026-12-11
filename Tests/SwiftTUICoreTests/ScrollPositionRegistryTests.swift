@@ -5,12 +5,12 @@ import Testing
 
 @MainActor
 @Suite
-struct LocalScrollPositionRegistryTests {
+struct ScrollPositionRegistryTests {
   @Test(
     "a target command after focus reveal uses the offset that placed its rectangle",
     arguments: ScrollTargetPublication.allCases)
   private func targetCommandAfterFocusReveal(publication: ScrollTargetPublication) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scroll = testIdentity("ValidationForm")
     let field = scroll.child(.named("Field"))
     let input = field.child(.named("Input"))
@@ -61,7 +61,7 @@ struct LocalScrollPositionRegistryTests {
     "a registered route with missing geometry never selects a nested route",
     arguments: [false, true])
   func missingGeometryDoesNotRedirectCommands(reRooted: Bool) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let reader = testIdentity("MissingGeometryReader")
     let outer = reader.child(.named("Outer"))
     let inner = reRooted ? testIdentity("ReRootedInner") : outer.child(.named("Inner"))
@@ -93,7 +93,7 @@ struct LocalScrollPositionRegistryTests {
     "elided publication preserves targets without replaying offset corrections",
     arguments: [false, true])
   func preservedGeometryRetainsTargets(fullPublication: Bool) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let identity = testIdentity("PreservedGeometry")
     let target = identity.child(.named("Target"))
     var offset = ScrollOffset(y: 4)
@@ -140,7 +140,7 @@ struct LocalScrollPositionRegistryTests {
     arguments: [false, true]
   )
   func commandsOnlySuppressTheirOwnRoute(targetsOtherRoute: Bool) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scroll = testIdentity("CommandScope", "Scroll")
     let other = testIdentity("CommandScope", "Other")
     let focus = scroll.child(.named("Button"))
@@ -184,7 +184,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("new focus retains priority over an equal-offset command")
   func newFocusRevealsAfterEqualOffsetCommand() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scroll = testIdentity("NewFocusCommand")
     let first = scroll.child(.named("First"))
     let next = scroll.child(.named("Next"))
@@ -210,7 +210,7 @@ struct LocalScrollPositionRegistryTests {
     arguments: [false, true], [false, true]
   )
   func repeatedCollectionCommandRefinement(replacesTarget: Bool, newerInput: Bool) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let identity = testIdentity("RepeatedCollectionCommand")
     let first = ScrollTargetQuery(identity: identity.child(.named("First")))
     let second =
@@ -281,7 +281,7 @@ struct LocalScrollPositionRegistryTests {
   private func collectionResizeFocusRecoveryHonorsScrollAnchor(
     hasNewerAnchor: Bool, change: CollectionRecoveryChange
   ) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("ResizeCollection")
     let focusedIdentity = testIdentity("ResizeCollection", "Row", "8")
     let graph = ViewGraph()
@@ -424,7 +424,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("collection recovery rejects a departed owner and preserves an unrelated scroll binding")
   func collectionRecoveryRequiresTheCurrentOwner() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let collection = testIdentity("ReplacedCollection")
     let sibling = testIdentity("SiblingCollection")
     let departedOwner = ViewNodeID(rawValue: 1)
@@ -484,7 +484,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("focused rect below viewport scrolls by the minimum reveal delta")
   func focusedRectBelowViewportScrollsByMinimumRevealDelta() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
     var offset = ScrollOffset.zero
@@ -518,7 +518,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("focused rect above viewport scrolls by the minimum reveal delta")
   func focusedRectAboveViewportScrollsByMinimumRevealDelta() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
     var offset = ScrollOffset(x: 0, y: 5)
@@ -552,7 +552,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("visible focused rect does not scroll")
   func visibleFocusedRectDoesNotScroll() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
     var offset = ScrollOffset(x: 0, y: 2)
@@ -586,7 +586,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("visible focused rect preserves the producer's usable-viewport offset")
   func visibleFocusedRectPreservesProducerOffset() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
     // Two indicator lines leave six usable rows in an eight-line viewport.
@@ -654,7 +654,7 @@ struct LocalScrollPositionRegistryTests {
   func focusRevealPreservesOffsetOnUnmovedAxis(
     currentOffset: ScrollOffset, targetOrigin: CellPoint, expectedOffset: ScrollOffset
   ) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
     var offset = currentOffset
@@ -695,7 +695,7 @@ struct LocalScrollPositionRegistryTests {
     arguments: [false, true], [18, 11]
   )
   func focusRevealAfterViewportGrowth(horizontal: Bool, targetCoordinate: Int) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("ResizedScroll")
     let focusedIdentity = testIdentity("ResizedScroll", "Content", "Target")
     // A twenty-cell document scrolled to the end of a four-cell viewport
@@ -737,7 +737,7 @@ struct LocalScrollPositionRegistryTests {
     "committed offset corrections preserve focus without overriding new scroll input",
     arguments: ScrollNormalizationInput.allCases)
   private func focusRevealDistinguishesOffsetCorrections(input: ScrollNormalizationInput) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("NormalizedScroll")
     let focusedIdentity = testIdentity("NormalizedScroll", "Target")
     let owner = ViewNodeID(rawValue: 1)
@@ -791,7 +791,7 @@ struct LocalScrollPositionRegistryTests {
   /// view. It is a one-shot response to a focus/cursor change.
   @Test("focus-reveal does not fight a user scroll that moves the focused control out of view")
   func focusRevealDoesNotFightUserScroll() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
     var offset = ScrollOffset.zero
@@ -845,7 +845,7 @@ struct LocalScrollPositionRegistryTests {
   /// a *different* control that is off-screen.
   @Test("focus-reveal still fires when focus changes to a new off-screen control")
   func focusRevealStillFiresOnFocusChange() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let firstButton = testIdentity("Scroll", "Content", "ButtonA")
     let secondButton = testIdentity("Scroll", "Content", "ButtonB")
@@ -889,7 +889,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("scrollTo target below viewport uses the minimum reveal delta")
   func scrollToTargetBelowViewportUsesMinimumRevealDelta() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let targetIdentity = testIdentity("Scroll", "Content", "Target")
     var offset = ScrollOffset.zero
@@ -928,7 +928,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("unanchored scrollTo a visible target preserves the producer's offset")
   func unanchoredScrollToVisibleTargetPreservesProducerOffset() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let targetIdentity = testIdentity("Scroll", "Content", "Target")
     var offset = ScrollOffset(x: 0, y: 6)
@@ -970,7 +970,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("scrollTo target with bottom anchor aligns to the viewport bottom")
   func scrollToTargetBottomAnchorAlignsToViewportBottom() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let targetIdentity = testIdentity("Scroll", "Content", "Target")
     var offset = ScrollOffset.zero
@@ -1009,7 +1009,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("scrollTo target clamps anchored offsets at content edges")
   func scrollToTargetClampsAnchoredOffsetsAtContentEdges() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let targetIdentity = testIdentity("Scroll", "Content", "Target")
     var offset = ScrollOffset.zero
@@ -1048,7 +1048,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("scrollTo missing target is a no-op")
   func scrollToMissingTargetIsNoOp() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     var offset = ScrollOffset(x: 1, y: 2)
 
@@ -1080,7 +1080,7 @@ struct LocalScrollPositionRegistryTests {
 
   @Test("focused text input cursor anchor can reveal a descendant scroll route")
   func focusedTextInputCursorAnchorRevealsDescendantScrollRoute() {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let focusedIdentity = testIdentity("TextEditor")
     let scrollIdentity = testIdentity("TextEditor", "ScrollView")
     var offset = ScrollOffset.zero
@@ -1125,7 +1125,7 @@ struct LocalScrollPositionRegistryTests {
     "routesWithCurrentOffsets clamps published offsets without mutating their owner",
     arguments: [4, 8])
   func routesWithCurrentOffsetsFillsLiveOffset(contentWidth: Int) {
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let registered = testIdentity("Scroll")
     let unregistered = testIdentity("Other")
     var offset = ScrollOffset(x: 1, y: 4)

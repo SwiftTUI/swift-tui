@@ -74,12 +74,12 @@ its own identity/occurrence scope and current producer. The graph's grouped
 fragments during worker conversion. Core windowed measurement schedules fragment
 runs on its work stack and records exact fragment allocations separately from
 dense logical-element estimates. The scroll placement applies anchor corrections;
-`LocalScrollPositionRegistry` synchronizes bindings only for committed geometry.
+`ScrollPositionRegistry` synchronizes bindings only for committed geometry.
 
 `SwiftTUIGraph/Semantics/CollectionScrollGeometry.swift` describes collection row
 extents in display lines. Core publishes measured rows and the usable viewport
 together in `CollectionScrollLayout`; collection input handlers consume that
-geometry through `LocalScrollPositionRegistry`. Indexed collections retain
+geometry through `ScrollPositionRegistry`. Indexed collections retain
 sparse measurements and estimate unrealized rows without evaluating the dataset.
 Hosted collection measurement hints and list/table layout use the same sparse
 row extents as input handlers; separator fitting remains a layout policy.
@@ -1066,7 +1066,7 @@ shared wire encoder publishes clipped, unambiguous bounds without copying text.
 Public accessibility value/trait/action modifiers live in
 `Sources/SwiftTUIViews/Modifiers/AccessibilityAuthoringModifiers.swift`. They compose
 with primitive registrations through `HandlerDescriptorIntake` and the committed
-`LocalActionRegistry`; browser-specific action presentation stays in the web host.
+`ActionRegistry`; browser-specific action presentation stays in the web host.
 
 Accessibility grouping, ordering and unpainted representations originate in
 `Sources/SwiftTUIViews/Modifiers/AccessibilityStructureModifiers.swift`.

@@ -11,7 +11,7 @@ struct AnyViewResilienceTests {
   @Test("same erased static type preserves state across rerenders")
   func sameErasedTypePreservesStateAcrossRerenders() throws {
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     let initial = renderer.render(
       AnyView(
@@ -22,7 +22,7 @@ struct AnyViewResilienceTests {
       ),
       context: .init(
         identity: testIdentity("StableAnyView"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -41,7 +41,7 @@ struct AnyViewResilienceTests {
       ),
       context: .init(
         identity: testIdentity("StableAnyView"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -52,13 +52,13 @@ struct AnyViewResilienceTests {
   @Test("erased type swap destroys old state and starts new state")
   func erasedTypeSwapDestroysOldStateAndStartsNewState() throws {
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     let initial = renderer.render(
       AnyViewTypeSwapRoot(kind: .text),
       context: .init(
         identity: testIdentity("TypeSwap"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -72,7 +72,7 @@ struct AnyViewResilienceTests {
       AnyViewTypeSwapRoot(kind: .stack),
       context: .init(
         identity: testIdentity("TypeSwap"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -107,11 +107,11 @@ struct AnyViewResilienceTests {
   @Test("action inside scoped AnyView invalidates original owner")
   func actionInsideAnyViewInvalidatesOriginalOwner() throws {
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let invalidator = AnyViewRecordingInvalidator()
     var context = ResolveContext(
       identity: testIdentity("ScopedOwner"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     context.invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
@@ -134,7 +134,7 @@ struct AnyViewResilienceTests {
       ScopedAnyViewActionOwner(),
       context: .init(
         identity: testIdentity("ScopedOwner"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -164,7 +164,7 @@ struct AnyViewResilienceTests {
       ScopedAnyViewActionOwner(),
       context: .init(
         identity: testIdentity("ScopedOwner"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -183,13 +183,13 @@ struct AnyViewResilienceTests {
   func focusableDescendantInsideAnyViewRemainsReachable() throws {
     let recorder = AnyViewEventRecorder()
     let renderer = DefaultRenderer()
-    let firstRegistry = LocalActionRegistry()
+    let firstRegistry = ActionRegistry()
 
     let initial = renderer.render(
       AnyView(AnyViewFocusableAction(recorder: recorder)),
       context: .init(
         identity: testIdentity("FocusableAnyView"),
-        localActionRegistry: firstRegistry,
+        draftActionRegistry: firstRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -199,12 +199,12 @@ struct AnyViewResilienceTests {
     )
     #expect(firstRegistry.dispatch(identity: firstActionIdentity))
 
-    let secondRegistry = LocalActionRegistry()
+    let secondRegistry = ActionRegistry()
     let updated = renderer.render(
       AnyView(AnyViewFocusableAction(recorder: recorder)),
       context: .init(
         identity: testIdentity("FocusableAnyView"),
-        localActionRegistry: secondRegistry,
+        draftActionRegistry: secondRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -219,13 +219,13 @@ struct AnyViewResilienceTests {
   @Test("nested AnyView uses each erased type boundary")
   func nestedAnyViewUsesEachErasedTypeBoundary() throws {
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     let initial = renderer.render(
       NestedAnyViewRoot(innerKind: .text),
       context: .init(
         identity: testIdentity("NestedAnyView"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -239,7 +239,7 @@ struct AnyViewResilienceTests {
       NestedAnyViewRoot(innerKind: .text),
       context: .init(
         identity: testIdentity("NestedAnyView"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -253,7 +253,7 @@ struct AnyViewResilienceTests {
       NestedAnyViewRoot(innerKind: .stack),
       context: .init(
         identity: testIdentity("NestedAnyView"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -280,13 +280,13 @@ struct AnyViewResilienceTests {
   @Test("explicit ID inside AnyView does not defeat type-swap teardown")
   func explicitIDInsideAnyViewDoesNotDefeatTypeSwapTeardown() throws {
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     let initial = renderer.render(
       ExplicitIDAnyViewRoot(kind: .text),
       context: .init(
         identity: testIdentity("ExplicitIDAnyView"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -299,7 +299,7 @@ struct AnyViewResilienceTests {
       ExplicitIDAnyViewRoot(kind: .stack),
       context: .init(
         identity: testIdentity("ExplicitIDAnyView"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )
@@ -311,13 +311,13 @@ struct AnyViewResilienceTests {
   @Test("ForEach inside AnyView keeps element identities")
   func forEachInsideAnyViewKeepsElementIdentities() throws {
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     let initial = renderer.render(
       AnyViewForEachRoot(items: [1, 2, 3]),
       context: .init(
         identity: testIdentity("ForEachAnyView"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -331,7 +331,7 @@ struct AnyViewResilienceTests {
       AnyViewForEachRoot(items: [3, 2, 1]),
       context: .init(
         identity: testIdentity("ForEachAnyView"),
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       )
     )

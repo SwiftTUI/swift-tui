@@ -101,7 +101,7 @@ struct AdversarialSetBTextInputTests {
   @Test func setB103CRLFBreaksTheEditorRowWhereTheCaretMapBreaksIt() throws {
     for (name, text) in [("CRLF", "ab\r\ncd"), ("CR", "ab\rcd")] {
       let box = SetBTextProbe(text)
-      let registry = LocalKeyHandlerRegistry()
+      let registry = KeyHandlerRegistry()
       let identity = testIdentity("SetBTextInput", "Editor-\(name)")
       var environment = EnvironmentValues()
       environment.focusedIdentity = identity
@@ -111,7 +111,7 @@ struct AdversarialSetBTextInputTests {
         TextEditor(text: box.binding()).id(identity).frame(width: 10, height: 4),
         context: .init(
           identity: testIdentity("Root"), environmentValues: environment,
-          localKeyHandlerRegistry: registry, applyEnvironmentValues: true))
+          draftKeyHandlerRegistry: registry, applyEnvironmentValues: true))
       let lines = artifacts.rasterSurface.lines
       let node = try #require(
         artifacts.semanticSnapshot.accessibilityNodes.first { $0.role == .textEditor }, "\(name)")
@@ -257,7 +257,7 @@ struct AdversarialSetBTextInputTests {
     let box = SetBTextProbe("")
     let identity = testIdentity("SetBTextInput", "Prompt")
     for focused in [false, true] {
-      let registry = LocalKeyHandlerRegistry()
+      let registry = KeyHandlerRegistry()
       var environment = EnvironmentValues()
       if focused { environment.focusedIdentity = identity }
       let renderer = DefaultRenderer()
@@ -266,7 +266,7 @@ struct AdversarialSetBTextInputTests {
         TextField("Name", text: box.binding()).id(identity).textFieldStyle(.plain),
         context: .init(
           identity: testIdentity("Root"), environmentValues: environment,
-          localKeyHandlerRegistry: registry, applyEnvironmentValues: true),
+          draftKeyHandlerRegistry: registry, applyEnvironmentValues: true),
         proposal: .init(width: 20, height: 1))
       let line = artifacts.rasterSurface.lines.first ?? ""
       do {
@@ -280,7 +280,7 @@ struct AdversarialSetBTextInputTests {
   @Test func setB109SingleLineFieldClipsToItsFrameAndKeepsTheCaretVisible() {
     let box = SetBTextProbe("abcdefghij")
     let identity = testIdentity("SetBTextInput", "Overflow")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environment = EnvironmentValues()
     environment.focusedIdentity = identity
     let renderer = DefaultRenderer()
@@ -293,7 +293,7 @@ struct AdversarialSetBTextInputTests {
       },
       context: .init(
         identity: testIdentity("Root"), environmentValues: environment,
-        localKeyHandlerRegistry: registry, applyEnvironmentValues: true),
+        draftKeyHandlerRegistry: registry, applyEnvironmentValues: true),
       proposal: .init(width: 20, height: 1))
     let line = artifacts.rasterSurface.lines.first ?? ""
     let barIndex = line.firstIndex(of: "|").map { line.distance(from: line.startIndex, to: $0) }

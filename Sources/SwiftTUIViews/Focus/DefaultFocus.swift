@@ -57,7 +57,7 @@ public struct PreferredDefaultFocusModifier: IterativePrimitiveViewModifier, Sen
     return content.resolveWork(in: context).map { completed in
       let node = completed
       if prefersDefaultFocus {
-        context.localDefaultFocusRegistry?.registerCandidate(
+        context.draftDefaultFocusRegistry?.registerCandidate(
           namespace: namespace,
           identity: node.identity
         )
@@ -77,7 +77,7 @@ public struct DefaultFocusScopeModifier: IterativePrimitiveViewModifier, Sendabl
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
       var node = completed
-      context.localDefaultFocusRegistry?.registerScope(
+      context.draftDefaultFocusRegistry?.registerScope(
         namespace: namespace,
         identity: node.identity
       )
@@ -234,7 +234,7 @@ private func recordArrivalDefault<Value: Equatable>(
     graph: context.viewGraph,
     ownerNodeID: currentStateOwnerScope()?.viewNode?.viewNodeID,
     contextIdentity: context.identity)
-  context.focusArrivalRegistry?.recordArrivalDefault(
+  context.liveFocusBindingRegistry?.recordArrivalDefault(
     DefaultFocusArrivalSnapshot(
       bindingKey: binding.bindingKey,
       ownerIdentity: ownerIdentity,

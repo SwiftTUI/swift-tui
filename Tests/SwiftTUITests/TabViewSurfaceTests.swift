@@ -291,8 +291,8 @@ struct TabViewSurfaceTests {
 
   @Test("TabView arrow navigation preserves selection until activation")
   func tabViewArrowNavigationPreservesSelectionUntilActivation() {
-    let keyRegistry = LocalKeyHandlerRegistry()
-    let actionRegistry = LocalActionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
 
     final class SelectionBox {
       var value = "home"
@@ -321,8 +321,8 @@ struct TabViewSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: actionRegistry,
-        localKeyHandlerRegistry: keyRegistry,
+        draftActionRegistry: actionRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 32, height: 4)
@@ -338,8 +338,8 @@ struct TabViewSurfaceTests {
 
   @Test("TabView focused tab survives a rerender before activation")
   func tabViewFocusedTabSurvivesRerenderBeforeActivation() {
-    let keyRegistry = LocalKeyHandlerRegistry()
-    let actionRegistry = LocalActionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
     let invalidator = RecordingInvalidator()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
     let renderer = DefaultRenderer()
@@ -360,8 +360,8 @@ struct TabViewSurfaceTests {
     var context = ResolveContext(
       identity: testIdentity("Root"),
       environmentValues: environmentValues,
-      localActionRegistry: actionRegistry,
-      localKeyHandlerRegistry: keyRegistry,
+      draftActionRegistry: actionRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
     context.invalidationProxy = invalidationProxy
@@ -459,8 +459,8 @@ struct TabViewSurfaceTests {
 
   @Test("TabView focus background only follows the focused tab")
   func tabViewFocusBackgroundOnlyFollowsFocusedTab() throws {
-    let keyRegistry = LocalKeyHandlerRegistry()
-    let actionRegistry = LocalActionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
     let invalidator = RecordingInvalidator()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
     let renderer = DefaultRenderer()
@@ -481,8 +481,8 @@ struct TabViewSurfaceTests {
     var context = ResolveContext(
       identity: testIdentity("Root"),
       environmentValues: environmentValues,
-      localActionRegistry: actionRegistry,
-      localKeyHandlerRegistry: keyRegistry,
+      draftActionRegistry: actionRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
     context.invalidationProxy = invalidationProxy
@@ -692,7 +692,7 @@ struct TabViewSurfaceTests {
       set: { selectionBox.value = $0 }
     )
     let renderer = DefaultRenderer()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = CellSize(width: 24, height: 8)
 
@@ -700,7 +700,7 @@ struct TabViewSurfaceTests {
       identity: testIdentity("Root"),
       environmentValues: environmentValues
     )
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     _ = renderer.render(
       overflowTabView(selection: selection),
@@ -771,8 +771,8 @@ struct TabViewSurfaceTests {
       get: { selectionBox.value },
       set: { selectionBox.value = $0 }
     )
-    let keyRegistry = LocalKeyHandlerRegistry()
-    let actionRegistry = LocalActionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = CellSize(width: 24, height: 8)
@@ -781,8 +781,8 @@ struct TabViewSurfaceTests {
     let context = ResolveContext(
       identity: testIdentity("Root"),
       environmentValues: environmentValues,
-      localActionRegistry: actionRegistry,
-      localKeyHandlerRegistry: keyRegistry,
+      draftActionRegistry: actionRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
 
@@ -819,7 +819,7 @@ struct TabViewSurfaceTests {
       set: { selectionBox.value = $0 }
     )
     let renderer = DefaultRenderer()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = CellSize(width: 24, height: 8)
 
@@ -827,7 +827,7 @@ struct TabViewSurfaceTests {
       identity: testIdentity("Root"),
       environmentValues: environmentValues
     )
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     _ = renderer.render(
       longOverflowTabView(selection: selection),
@@ -870,7 +870,7 @@ struct TabViewSurfaceTests {
       set: { selectionBox.value = $0 }
     )
     let renderer = DefaultRenderer()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = CellSize(width: 24, height: 8)
 
@@ -878,7 +878,7 @@ struct TabViewSurfaceTests {
       identity: testIdentity("Root"),
       environmentValues: environmentValues
     )
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     _ = renderer.render(
       longOverflowTabView(selection: selection),
@@ -931,7 +931,7 @@ struct TabViewSurfaceTests {
       set: { selectionBox.value = $0 }
     )
     let renderer = DefaultRenderer()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = CellSize(width: 80, height: 24)
 
@@ -939,7 +939,7 @@ struct TabViewSurfaceTests {
       identity: testIdentity("Root"),
       environmentValues: environmentValues
     )
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
 
     _ = renderer.render(
       galleryLikeOverflowTabView(selection: selection),

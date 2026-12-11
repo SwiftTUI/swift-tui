@@ -92,7 +92,7 @@ extension RunLoop {
     var enriched = snapshot
     enriched.accessibilityActionResponse = latestAccessibilityActionResponse
     guard !snapshot.scrollRoutes.isEmpty else { return enriched }
-    enriched.scrollRoutes = localScrollPositionRegistry.routesWithCurrentOffsets(
+    enriched.scrollRoutes = liveScrollPositionRegistry.routesWithCurrentOffsets(
       snapshot.scrollRoutes
     )
     return enriched

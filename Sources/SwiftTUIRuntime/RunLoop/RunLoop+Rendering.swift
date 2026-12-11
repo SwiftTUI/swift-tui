@@ -144,7 +144,7 @@ extension RunLoop {
         // per-pass absorb in `acquireFrameArtifactsAsync`; without it this
         // driver and production disagree about what survives a re-render.
         lifecycleCoordinator.absorbPublishedRegistrations(
-          localLifecycleRegistry.snapshot()
+          liveLifecycleRegistry.snapshot()
         )
         let focusSync = try observeCallbackInvalidations(under: drainPolicy) {
           try processFocusSyncIteration(renderedArtifacts, convergence: &convergence)
@@ -439,13 +439,13 @@ extension RunLoop {
       // registrations (STUI-1298).
       lifecycleCoordinator.applyCommittedFrame(
         plan: artifacts.commitEffects,
-        currentLifecycleRegistry: localLifecycleRegistry,
-        currentTaskRegistry: localTaskRegistry,
+        currentLifecycleRegistry: liveLifecycleRegistry,
+        currentTaskRegistry: liveTaskRegistry,
         carriedEntryCount: convergence.lifecycleCarryForward.count
       )
     }
     lifecycleCoordinator.pruneDepartedRegistrations(
-      in: renderer.viewGraph, lifecycle: localLifecycleRegistry, tasks: localTaskRegistry)
+      in: renderer.viewGraph, lifecycle: liveLifecycleRegistry, tasks: liveTaskRegistry)
     reportRuntimeIssues(lifecycle.value)
     let callbacks = observeCallbackInvalidations(under: drainPolicy) {
       // AFTER the lifecycle dispatch, so a completion's state writes get their
@@ -468,10 +468,10 @@ extension RunLoop {
       focusTrackerInvalidationFilter?.clearPendingMoveEndpoints()
       // A frame was genuinely applied: the pre-start cancel run is broken.
       consecutivePreStartCancelCount = 0
-      let preferenceObservationChanged = localPreferenceObservationRegistry.applyChanges(
+      let preferenceObservationChanged = livePreferenceObservationRegistry.applyChanges(
         since: previousPreferenceObservations, committedTree: artifacts.resolvedTree
       )
-      previousPreferenceObservations = localPreferenceObservationRegistry.snapshot()
+      previousPreferenceObservations = livePreferenceObservationRegistry.snapshot()
       flushPostActionInvalidations()
       return preferenceObservationChanged
     }
@@ -567,7 +567,7 @@ extension RunLoop {
   }
 
   package func updateTerminalPointerHoverModeIfNeeded() throws {
-    let shouldEnable = localPointerHandlerRegistry.hasHoverSubscribers
+    let shouldEnable = livePointerHandlerRegistry.hasHoverSubscribers
     guard shouldEnable != terminalPointerHoverEnabled else {
       return
     }

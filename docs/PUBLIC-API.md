@@ -376,8 +376,8 @@ These migration-era APIs are no longer public:
   `StateViewBuilder`.
 - Concrete wrapper-view types such as `IDView`, `PaddingView`, `FrameView`,
   `OverlayView`, `BackgroundView`, and `TagValueView`.
-- Runtime registry and replay types — `LocalActionRegistry`,
-  `LocalKeyHandlerRegistry`, `LocalLifecycleRegistry`, `LocalTaskRegistry`,
+- Runtime registry and replay types — `ActionRegistry`,
+  `KeyHandlerRegistry`, `LifecycleRegistry`, `TaskRegistry`,
   `TaskRegistration`, `LifecycleHandlerSnapshot`, and `LocalKeyEvent`.
 - The global hotkey seam — `HotkeyRegistry`, `HotkeyBinding`, and the
   keyboard-help compatibility APIs. Global, always-on key bindings are now bound

@@ -249,10 +249,10 @@ struct MatchedGeometrySizeTests {
     // The matched node is a Button: give the one-shot renderer a live action
     // registry so the registration-publication oracle sees the same
     // registration on scoped restore as on a full rebuild.
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     func context(_ transaction: TransactionSnapshot = .init()) -> ResolveContext {
       var context = ResolveContext(identity: rootIdentity, transaction: transaction)
-      context.localActionRegistry = actions
+      context.draftActionRegistry = actions
       return context
     }
 

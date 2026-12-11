@@ -33,15 +33,15 @@ public final class AnyGestureStateBinding {
 /// identity can register multiple bindings (a gesture tree with
 /// several `.updating($state)` nodes).
 @MainActor
-package final class LocalGestureStateRegistry: Equatable {
+package final class GestureStateRegistry: Equatable {
   private var bindingsByIdentity: [Identity: [AnyGestureStateBinding]] = [:]
   private var ownersByIdentity: [Identity: RuntimeRegistrationOwnerKey] = [:]
 
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalGestureStateRegistry,
-    rhs: LocalGestureStateRegistry
+    lhs: GestureStateRegistry,
+    rhs: GestureStateRegistry
   ) -> Bool {
     lhs === rhs
   }

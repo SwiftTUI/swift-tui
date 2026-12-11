@@ -23,7 +23,7 @@ public enum TerminationDisposition: Equatable, Sendable {
 }
 
 @MainActor
-package final class LocalTerminationRegistry: Equatable {
+package final class TerminationRegistry: Equatable {
   package typealias Handler = @MainActor (TerminationRequest) -> TerminationDisposition
 
   private var store = IdentityKeyedRegistryStorage<[Handler]>()
@@ -31,8 +31,8 @@ package final class LocalTerminationRegistry: Equatable {
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalTerminationRegistry,
-    rhs: LocalTerminationRegistry
+    lhs: TerminationRegistry,
+    rhs: TerminationRegistry
   ) -> Bool {
     lhs === rhs
   }

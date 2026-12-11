@@ -540,8 +540,8 @@ struct SwiftUISurfaceTests {
     }
 
     let counters = CounterBox()
-    let lifecycleRegistry = LocalLifecycleRegistry()
-    let taskRegistry = LocalTaskRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
+    let taskRegistry = TaskRegistry()
 
     let resolved = Resolver().resolve(
       Text("Load")
@@ -550,8 +550,8 @@ struct SwiftUISurfaceTests {
         .task(priority: .high) { counters.taskCount += 1 },
       in: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
-        localTaskRegistry: taskRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -602,7 +602,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ChangeBox()
-    let lifecycleRegistry = LocalLifecycleRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
     let renderer = DefaultRenderer()
 
     func makeView(_ value: Int) -> some View {
@@ -616,7 +616,7 @@ struct SwiftUISurfaceTests {
       makeView(1),
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -640,7 +640,7 @@ struct SwiftUISurfaceTests {
       makeView(2),
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -663,7 +663,7 @@ struct SwiftUISurfaceTests {
       makeView(2),
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -688,7 +688,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ChangeBox()
-    let lifecycleRegistry = LocalLifecycleRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
     let renderer = DefaultRenderer()
 
     func makeView(_ value: Int) -> some View {
@@ -717,7 +717,7 @@ struct SwiftUISurfaceTests {
         makeView(value),
         context: .init(
           identity: testIdentity("Root"),
-          localLifecycleRegistry: lifecycleRegistry,
+          draftLifecycleRegistry: lifecycleRegistry,
           applyEnvironmentValues: true
         )
       )
@@ -791,14 +791,14 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ChangeBox()
-    let lifecycleRegistry = LocalLifecycleRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
     let renderer = DefaultRenderer()
 
     let artifacts = renderer.render(
       StatefulOnChangeFixture(box: box),
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -1136,7 +1136,7 @@ struct SwiftUISurfaceTests {
 
   @Test("@State persists on the same view instance when local button actions fire")
   func statePersistsAcrossRepeatedResolutionOfTheSameViewInstance() throws {
-    let localActionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let view = BodyBasedStatefulCounter()
 
     let renderer = DefaultRenderer()
@@ -1145,7 +1145,7 @@ struct SwiftUISurfaceTests {
       view,
       context: .init(
         identity: testIdentity("Root"),
-        localActionRegistry: localActionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -1154,7 +1154,7 @@ struct SwiftUISurfaceTests {
 
     let actionIdentity = try #require(
       initialArtifacts.semanticSnapshot.focusRegions.first?.identity)
-    #expect(localActionRegistry.dispatch(identity: actionIdentity))
+    #expect(actionRegistry.dispatch(identity: actionIdentity))
 
     let updatedArtifacts = DefaultRenderer().render(
       view,
@@ -1169,7 +1169,7 @@ struct SwiftUISurfaceTests {
   // reaches the next snapshot of the same view value.
   @Test("a snapshot dispatch to a removed owner reaches a later snapshot of the same instance")
   func snapshotDispatchToRemovedOwnerReachesLaterSnapshot() throws {
-    let localActionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let visibility = SnapshotCounterVisibility()
     let view = RemovableSnapshotCounter(visibility: visibility)
 
@@ -1179,7 +1179,7 @@ struct SwiftUISurfaceTests {
       view,
       context: .init(
         identity: testIdentity("Root"),
-        localActionRegistry: localActionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -1192,7 +1192,7 @@ struct SwiftUISurfaceTests {
     #expect(hidden.rasterSurface.lines.contains("Hidden"))
 
     withSnapshotDispatchDiagnostics {
-      #expect(localActionRegistry.dispatch(identity: actionIdentity))
+      #expect(actionRegistry.dispatch(identity: actionIdentity))
     }
 
     visibility.isShown = true
@@ -1205,7 +1205,7 @@ struct SwiftUISurfaceTests {
 
   @Test("@State projected bindings drive controls on the same view instance")
   func stateProjectedBindingsDriveControls() throws {
-    let localKeyHandlerRegistry = LocalKeyHandlerRegistry()
+    let keyHandlerRegistry = KeyHandlerRegistry()
     let view = BodyBasedStatefulField()
 
     let renderer = DefaultRenderer()
@@ -1214,17 +1214,17 @@ struct SwiftUISurfaceTests {
       view,
       context: .init(
         identity: testIdentity("Root"),
-        localKeyHandlerRegistry: localKeyHandlerRegistry,
+        draftKeyHandlerRegistry: keyHandlerRegistry,
         applyEnvironmentValues: true
       )
     )
 
     let fieldIdentity = try #require(initialArtifacts.semanticSnapshot.focusRegions.first?.identity)
     #expect(
-      localKeyHandlerRegistry.dispatch(identity: fieldIdentity, keyPress: KeyPress(.character("H")))
+      keyHandlerRegistry.dispatch(identity: fieldIdentity, keyPress: KeyPress(.character("H")))
     )
     #expect(
-      localKeyHandlerRegistry.dispatch(identity: fieldIdentity, keyPress: KeyPress(.character("i")))
+      keyHandlerRegistry.dispatch(identity: fieldIdentity, keyPress: KeyPress(.character("i")))
     )
 
     let updatedArtifacts = DefaultRenderer().render(
@@ -1238,12 +1238,12 @@ struct SwiftUISurfaceTests {
   @Test(
     "@State reads in body use graph-owned slots when a view is re-rendered through bindings")
   func stateReadsInBodyUseGraphOwnedSlots() throws {
-    let localActionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let view = BodyBasedStatefulCounter()
     let context = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: localActionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
 
@@ -1256,7 +1256,7 @@ struct SwiftUISurfaceTests {
 
     let actionIdentity = try #require(
       initialArtifacts.semanticSnapshot.focusRegions.first?.identity)
-    #expect(localActionRegistry.dispatch(identity: actionIdentity))
+    #expect(actionRegistry.dispatch(identity: actionIdentity))
 
     let updatedArtifacts = renderer.render(
       view,
@@ -1271,14 +1271,14 @@ struct SwiftUISurfaceTests {
   )
   func stateButtonActionsStayBoundToTheirOriginalRuntimeScope() throws {
     let view = BodyBasedStatefulCounter()
-    let firstActionRegistry = LocalActionRegistry()
-    let secondActionRegistry = LocalActionRegistry()
+    let firstActionRegistry = ActionRegistry()
+    let secondActionRegistry = ActionRegistry()
     let firstRenderer = DefaultRenderer()
     let secondRenderer = DefaultRenderer()
 
     let firstContext = ResolveContext(
       identity: testIdentity("RootA"),
-      localActionRegistry: firstActionRegistry,
+      draftActionRegistry: firstActionRegistry,
       applyEnvironmentValues: true
     )
     let firstArtifacts = firstRenderer.render(
@@ -1291,7 +1291,7 @@ struct SwiftUISurfaceTests {
 
     let secondContext = ResolveContext(
       identity: testIdentity("RootB"),
-      localActionRegistry: secondActionRegistry,
+      draftActionRegistry: secondActionRegistry,
       applyEnvironmentValues: true
     )
     let secondArtifacts = secondRenderer.render(
@@ -2436,7 +2436,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ToggleBox()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("AccentToggle")
 
@@ -2454,7 +2454,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: registry,
+        draftActionRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -2474,8 +2474,8 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ValueBox()
-    let actionRegistry = LocalActionRegistry()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("CountStepper")
 
@@ -2493,8 +2493,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: actionRegistry,
-        localKeyHandlerRegistry: keyRegistry,
+        draftActionRegistry: actionRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -2534,7 +2534,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ValueBox()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("ValueSlider")
 
@@ -2552,7 +2552,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: keyRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -2582,8 +2582,8 @@ struct SwiftUISurfaceTests {
 
     let stepperBox = StepperBox()
     let sliderBox = SliderBox()
-    let actionRegistry = LocalActionRegistry()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("DoubleSlider")
 
@@ -2616,8 +2616,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: actionRegistry,
-        localKeyHandlerRegistry: keyRegistry,
+        draftActionRegistry: actionRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -2643,7 +2643,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = SliderBox()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("ContinuousSlider")
 
@@ -2662,7 +2662,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: keyRegistry,
+        draftKeyHandlerRegistry: keyRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -2707,10 +2707,10 @@ struct SwiftUISurfaceTests {
     }
 
     let box = SliderBox()
-    let pointerRegistry = LocalPointerHandlerRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
     let controlIdentity = testIdentity("PreciseSlider")
     var context = ResolveContext(identity: testIdentity("Root"))
-    context.localPointerHandlerRegistry = pointerRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
     let renderer = DefaultRenderer()
     defer { withExtendedLifetime(renderer) {} }
     _ = renderer.render(
@@ -2866,7 +2866,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = TextBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("NameField")
 
@@ -2884,7 +2884,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -2915,7 +2915,7 @@ struct SwiftUISurfaceTests {
 
     let box = TextBox()
     let identity = testIdentity("MovedCaretNameField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
 
@@ -2934,7 +2934,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -2952,7 +2952,7 @@ struct SwiftUISurfaceTests {
 
     let box = TextBox()
     let identity = testIdentity("BackspaceMovedCaretNameField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
 
@@ -2971,7 +2971,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -2989,7 +2989,7 @@ struct SwiftUISurfaceTests {
 
     let box = TextBox()
     let identity = testIdentity("HomeEndNameField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
 
@@ -3008,7 +3008,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -3082,7 +3082,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ExpansionBox()
-    let registry = LocalActionRegistry()
+    let registry = ActionRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("Disclosure")
 
@@ -3102,7 +3102,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: registry,
+        draftActionRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -3173,7 +3173,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = SelectionBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("PresetPicker")
 
@@ -3198,7 +3198,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -3218,7 +3218,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = SelectionBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("ModePicker")
 
@@ -3240,7 +3240,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -3258,7 +3258,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = SelectionBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("RadioPicker")
 
@@ -3281,7 +3281,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -3359,7 +3359,7 @@ struct SwiftUISurfaceTests {
       context: .init(identity: testIdentity("CollapsedMenuPicker"))
     )
 
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("MenuPicker")
     let renderer = DefaultRenderer()
@@ -3381,7 +3381,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("ExpandedMenuPicker"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -3495,8 +3495,8 @@ struct SwiftUISurfaceTests {
     }
 
     let box = SelectionBox()
-    let registry = LocalKeyHandlerRegistry()
-    let actionRegistry = LocalActionRegistry()
+    let registry = KeyHandlerRegistry()
+    let actionRegistry = ActionRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("PresetList")
 
@@ -3518,8 +3518,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: actionRegistry,
-        localKeyHandlerRegistry: registry,
+        draftActionRegistry: actionRegistry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -3805,7 +3805,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = SelectionBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("MetricsTable")
 
@@ -3837,7 +3837,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -4098,7 +4098,7 @@ struct SwiftUISurfaceTests {
 
   @Test("read-only Table skips focus and selection markers while still rendering rows")
   func readOnlyTableSkipsSelectionChrome() {
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("ReadOnlyTable")
 
@@ -4124,7 +4124,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -4527,19 +4527,19 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ScrollBox()
-    let actionRegistry = LocalActionRegistry()
-    let scrollRegistry = LocalScrollPositionRegistry()
+    let actionRegistry = ActionRegistry()
+    let scrollRegistry = ScrollPositionRegistry()
     let renderer = DefaultRenderer()
     let targetIdentity = testIdentity("ReaderTargetRow")
     let buttonIdentity = testIdentity("ReaderJumpButton")
     let rootIdentity = testIdentity("ScrollViewReaderRoot")
     let context = ResolveContext(
       identity: rootIdentity,
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     var renderContext = context
-    renderContext.localScrollPositionRegistry = scrollRegistry
+    renderContext.draftScrollPositionRegistry = scrollRegistry
 
     let view = ScrollViewReader { proxy in
       VStack(alignment: .leading, spacing: 0) {
@@ -4587,8 +4587,8 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ScrollBox()
-    let keyRegistry = LocalKeyHandlerRegistry()
-    let scrollRegistry = LocalScrollPositionRegistry()
+    let keyRegistry = KeyHandlerRegistry()
+    let scrollRegistry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("KeyboardBoundaryScroll")
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = scrollIdentity
@@ -4596,10 +4596,10 @@ struct SwiftUISurfaceTests {
     var context = ResolveContext(
       identity: testIdentity("KeyboardBoundaryRoot"),
       environmentValues: environmentValues,
-      localKeyHandlerRegistry: keyRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
-    context.localScrollPositionRegistry = scrollRegistry
+    context.draftScrollPositionRegistry = scrollRegistry
 
     let view =
       ScrollView(
@@ -4831,7 +4831,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ScrollBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     let indicatorIdentity = verticalScrollIndicatorIdentity(for: testIdentity("Scrollable"))
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = indicatorIdentity
@@ -4861,7 +4861,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -4881,7 +4881,7 @@ struct SwiftUISurfaceTests {
     }
 
     let box = ScrollBox()
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = testIdentity("Scrollable")
 
@@ -4908,7 +4908,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -4998,7 +4998,7 @@ struct SwiftUISurfaceTests {
       var didTap = false
     }
     let tapBox = TapBox()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     let renderer = DefaultRenderer()
     defer { withExtendedLifetime(renderer) {} }
@@ -5018,7 +5018,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -5054,7 +5054,7 @@ struct SwiftUISurfaceTests {
       var didTap = false
     }
     let tapBox = TapBox()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     defer { withExtendedLifetime(renderer) {} }
     let artifacts = renderer.render(
@@ -5065,7 +5065,7 @@ struct SwiftUISurfaceTests {
       .buttonStyle(.plain),
       context: .init(
         identity: testIdentity("Plain"),
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -5094,7 +5094,7 @@ struct SwiftUISurfaceTests {
       var didTap = false
     }
     let tapBox = TapBox()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     let renderer = DefaultRenderer()
     defer { withExtendedLifetime(renderer) {} }
@@ -5107,7 +5107,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -5143,7 +5143,7 @@ struct SwiftUISurfaceTests {
     }
 
     let recorder = OpenLinkRecorder()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.openLinkAction = OpenLinkAction { destination in
       recorder.record(destination)
@@ -5158,7 +5158,7 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localActionRegistry: actionRegistry,
+        draftActionRegistry: actionRegistry,
         applyEnvironmentValues: true
       )
     )
@@ -5633,14 +5633,14 @@ struct SwiftUISurfaceTests {
     let terminalSize = CellSize(width: 20, height: 8)
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = terminalSize
-    let taskRegistry = LocalTaskRegistry()
+    let taskRegistry = TaskRegistry()
 
     let artifacts = DefaultRenderer().render(
       ToastTaskProbe(terminalSize: terminalSize),
       context: .init(
         identity: testIdentity("ToastTaskProbe"),
         environmentValues: environmentValues,
-        localTaskRegistry: taskRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: terminalSize.width, height: terminalSize.height)

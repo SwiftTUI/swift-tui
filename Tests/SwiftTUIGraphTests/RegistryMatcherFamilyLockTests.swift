@@ -48,39 +48,39 @@ struct RegistryMatcherFamilyLockTests {
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalKeyHandlerRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/KeyHandlerRegistry.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalGestureRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/GestureRegistry.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalGestureStateRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/GestureStateRegistry.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalPointerHandlerRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/PointerHandlerRegistry.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalFocusBindingRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/FocusBindingRegistry.swift",
       family: .focusDetachedOwner
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalFocusedValuesRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/FocusedValuesRegistry.swift",
       family: .focusDetachedOwner
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalScrollPositionRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/ScrollPositionRegistry.swift",
       family: .identityPrefix
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalLifecycleRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/LifecycleRegistry.swift",
       family: .identityPrefix
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LocalPreferenceObservationRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Runtime/PreferenceObservationRegistry.swift",
       family: .identityPrefix
     ),
   ]
@@ -115,7 +115,7 @@ struct RegistryMatcherFamilyLockTests {
     // Family 2: a focus snapshot published at a detached identity is removed
     // when its PUBLISHER's subtree tears down — otherwise the scoped restore
     // stacks one copy per commit (the F04 stacking shape).
-    let focusRegistry = LocalFocusedValuesRegistry()
+    let focusRegistry = FocusedValuesRegistry()
     var values = FocusedValues()
     values[TotalityProbeFocusedValueKey.self] = "probe"
     focusRegistry.restore([
@@ -135,7 +135,7 @@ struct RegistryMatcherFamilyLockTests {
     // Family 1: an owner-key registration at the same detached identity is
     // keyed by that identity's own owner projection — the publisher's subtree
     // is not its lifetime anchor, so the same removal must NOT touch it.
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     actionRegistry.register(identity: detached, handler: { true })
     actionRegistry.removeSubtrees(rootedAt: [publisher])
     #expect(

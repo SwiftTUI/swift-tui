@@ -585,7 +585,7 @@ private func wave4fjVisibleRowCount(
   _ geometry: CollectionScrollGeometry, window: Range<Int>
 ) -> Int {
   let identity = testIdentity("Wave4FJVisibleRows")
-  let registry = LocalScrollPositionRegistry()
+  let registry = ScrollPositionRegistry()
   var route = ScrollRoute(
     identity: identity,
     viewportRect: CellRect(origin: .zero, size: CellSize(width: 20, height: window.count)),

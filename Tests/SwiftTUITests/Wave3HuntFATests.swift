@@ -1962,8 +1962,8 @@ final class W3FATabModel {
 func w3faContext(_ root: Identity) -> ResolveContext {
   ResolveContext(
     identity: root,
-    localActionRegistry: LocalActionRegistry(),
-    localKeyHandlerRegistry: nil,
+    draftActionRegistry: ActionRegistry(),
+    draftKeyHandlerRegistry: nil,
     applyEnvironmentValues: true
   )
 }

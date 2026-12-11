@@ -114,18 +114,18 @@ struct HandlerDescriptorIntakeTotalityTests {
 
   /// ResolveContext registry accessors that are NOT forwarded by the intake,
   /// with the reason they are exempt:
-  /// - `localGestureRegistry` / `localGestureStateRegistry` — recognizer
+  /// - `draftGestureRegistry` / `draftGestureStateRegistry` — recognizer
   ///   objects and `@GestureState` binding boxes (reference state, not
   ///   escaping user closures); the gesture dispatch scope is established by
   ///   the decorators + `withRegistrationEnvironmentScope`.
-  /// - `localFocusBindingRegistry` / `localFocusedValuesRegistry` /
-  ///   `localDefaultFocusRegistry` — data registrations (see above).
+  /// - `draftFocusBindingRegistry` / `draftFocusedValuesRegistry` /
+  ///   `draftDefaultFocusRegistry` — data registrations (see above).
   private static let intakeExemptRegistryAccessors: Set<String> = [
-    "localGestureRegistry",
-    "localGestureStateRegistry",
-    "localFocusBindingRegistry",
-    "localFocusedValuesRegistry",
-    "localDefaultFocusRegistry",
+    "draftGestureRegistry",
+    "draftGestureStateRegistry",
+    "draftFocusBindingRegistry",
+    "draftFocusedValuesRegistry",
+    "draftDefaultFocusRegistry",
   ]
 
   @Test("withImperativeStateOwnerScope appears only at the intake and named dispatch seams")
@@ -174,7 +174,7 @@ struct HandlerDescriptorIntakeTotalityTests {
     )
 
     let accessorPattern = try Regex(
-      #"package var (local\w*Registry|commandRegistry|dropDestinationRegistry)\b"#
+      #"package var (draft\w*Registry)\b"#
     )
     var declaredAccessors: Set<String> = []
     for match in resolveContextSource.matches(of: accessorPattern) {
@@ -197,6 +197,27 @@ struct HandlerDescriptorIntakeTotalityTests {
     #expect(
       unaccounted.isEmpty,
       "New registry accessors must be forwarded by HandlerDescriptorIntake or explicitly exempted: \(unaccounted.sorted())"
+    )
+  }
+
+  @Test("every ResolveContext registry accessor says whether it is the draft or the live one")
+  func registryAccessorsNameTheirLifetime() throws {
+    let source = try String(
+      contentsOf: repositoryRoot().appendingPathComponent(
+        "Sources/SwiftTUIViews/Environment/ResolveContext.swift"
+      ),
+      encoding: .utf8
+    )
+    let accessorPattern = try Regex(#"package var (\w*Registry)\b"#)
+    let accessors = Set(
+      source.matches(of: accessorPattern).map { String(source[$0.output[1].range!]) }
+    )
+    #expect(accessors.contains("draftActionRegistry"))
+    #expect(accessors.contains("liveGestureRegistry"))
+    let unprefixed = accessors.filter { !$0.hasPrefix("draft") && !$0.hasPrefix("live") }
+    #expect(
+      unprefixed.isEmpty,
+      "A registration written to a draft is discarded with its frame, so the accessor must say which registry it gives: \(unprefixed.sorted())"
     )
   }
 }

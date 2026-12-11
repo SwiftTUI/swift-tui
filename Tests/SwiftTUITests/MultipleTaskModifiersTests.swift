@@ -14,9 +14,9 @@ struct MultipleTaskModifiersTests {
   func collapsedIdlessTasks() {
     struct Inner: View { var body: some View { Text("tasks").task {} } }
     let renderer = DefaultRenderer()
-    let registry = LocalTaskRegistry()
+    let registry = TaskRegistry()
     let context = ResolveContext(
-      identity: testIdentity("CollapsedTasks"), localTaskRegistry: registry,
+      identity: testIdentity("CollapsedTasks"), draftTaskRegistry: registry,
       applyEnvironmentValues: true)
     let first = renderer.render(Inner().task {}, context: context)
     #expect(startedDescriptors(first).count == 2)
@@ -78,17 +78,17 @@ struct MultipleTaskModifiersTests {
 
   private func render(_ view: some View) -> (
     artifacts: RenderSnapshot,
-    lifecycleRegistry: LocalLifecycleRegistry,
-    taskRegistry: LocalTaskRegistry
+    lifecycleRegistry: LifecycleRegistry,
+    taskRegistry: TaskRegistry
   ) {
-    let lifecycleRegistry = LocalLifecycleRegistry()
-    let taskRegistry = LocalTaskRegistry()
+    let lifecycleRegistry = LifecycleRegistry()
+    let taskRegistry = TaskRegistry()
     let artifacts = DefaultRenderer().render(
       view,
       context: .init(
         identity: testIdentity("Root"),
-        localLifecycleRegistry: lifecycleRegistry,
-        localTaskRegistry: taskRegistry,
+        draftLifecycleRegistry: lifecycleRegistry,
+        draftTaskRegistry: taskRegistry,
         applyEnvironmentValues: true
       )
     )

@@ -65,7 +65,7 @@ struct ViewportLifecycleMigrationTests {
     defer { harness.shutdown() }
     try await waitForMigration { probe.starts == 1 }
     #expect(probe.appears == 1)
-    let identity = try #require(harness.runLoop.localTaskRegistry.snapshot().keys.first)
+    let identity = try #require(harness.runLoop.liveTaskRegistry.snapshot().keys.first)
     var nodeID = try #require(
       harness.runLoop.renderer.viewGraph.node(at: identity)?.viewNodeID)
     for count in 0..<6 {

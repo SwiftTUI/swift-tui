@@ -10,10 +10,10 @@ struct MenuAnchorPlacementTests {
   @Test("an open menu follows its source and clamps above the lower viewport edge")
   func sourcePlacement() throws {
     let renderer = DefaultRenderer()
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let id = testIdentity("AnchoredMenu")
     let context = ResolveContext(
-      identity: testIdentity("MenuAnchorRoot"), localActionRegistry: actions,
+      identity: testIdentity("MenuAnchorRoot"), draftActionRegistry: actions,
       applyEnvironmentValues: true)
     func frame(x: Int, y: Int) -> RenderSnapshot {
       renderer.render(

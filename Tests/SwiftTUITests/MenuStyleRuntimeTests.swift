@@ -24,13 +24,13 @@ struct MenuStyleRuntimeTests {
 
   @Test("a disabled inline menu keeps its Escape dismissal handler")
   func disabledEscape() throws {
-    let actions = LocalActionRegistry()
-    let keys = LocalKeyHandlerRegistry()
+    let actions = ActionRegistry()
+    let keys = KeyHandlerRegistry()
     let renderer = DefaultRenderer()
     let identity = testIdentity("DisabledInlineMenu")
     let context = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actions, localKeyHandlerRegistry: keys, applyEnvironmentValues: true)
+      draftActionRegistry: actions, draftKeyHandlerRegistry: keys, applyEnvironmentValues: true)
     func frame(disabled: Bool) -> RenderSnapshot {
       renderer.render(
         Menu("Commands") { Button("Run command") {} }
@@ -121,13 +121,13 @@ struct MenuStyleRuntimeTests {
   @Test("disabled menus reject primitive activation and style binding writes")
   func disabled() {
     let probe = MenuConfigurationProbe()
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let id = testIdentity("Menu")
     let renderer = DefaultRenderer()
     let view = Menu("Commands") { Text("Presented child") }
       .menuStyle(InspectMenuStyle(probe: probe)).disabled(true).id(id)
     let context = ResolveContext(
-      identity: testIdentity("Root"), localActionRegistry: actions,
+      identity: testIdentity("Root"), draftActionRegistry: actions,
       applyEnvironmentValues: true)
     _ = renderer.render(view, context: context)
     #expect(!actions.hasHandler(identity: id))
@@ -154,13 +154,13 @@ struct MenuStyleRuntimeTests {
 
   @Test("a presented body without content or a portal falls back and reports")
   func missingRequiredContent() {
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let renderer = DefaultRenderer()
     let id = testIdentity("Menu")
     let view = Menu("Commands") { Text("Presented child") }
       .menuStyle(MissingMenuContentStyle()).id(id)
     let context = ResolveContext(
-      identity: testIdentity("Root"), localActionRegistry: actions,
+      identity: testIdentity("Root"), draftActionRegistry: actions,
       applyEnvironmentValues: true)
     _ = renderer.render(view, context: context, proposal: .init(width: 40, height: 12))
     #expect(actions.dispatch(identity: id))
@@ -212,13 +212,13 @@ struct MenuStyleRuntimeTests {
 
   @Test("invalid anchored sizing falls back to the automatic presentation")
   func invalidPresentation() {
-    let actions = LocalActionRegistry()
+    let actions = ActionRegistry()
     let renderer = DefaultRenderer()
     let id = testIdentity("Menu")
     let view = Menu("Commands") { Text("Presented child") }
       .menuStyle(ConsumerMenuStyle(presentation: .init(minimumWidth: -1))).id(id)
     let context = ResolveContext(
-      identity: testIdentity("Root"), localActionRegistry: actions,
+      identity: testIdentity("Root"), draftActionRegistry: actions,
       applyEnvironmentValues: true)
     let closed = renderer.render(view, context: context, proposal: .init(width: 40, height: 12))
     #expect(

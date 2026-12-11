@@ -7,7 +7,7 @@ import Testing
 /// Reproduction for the gallery "wheel scroll stalls partway, must click a
 /// surface to continue" bug.
 ///
-/// Root cause: the focus-sync loop runs `LocalScrollPositionRegistry.sync` on
+/// Root cause: the focus-sync loop runs `ScrollPositionRegistry.sync` on
 /// EVERY committed frame, which re-reveals the currently-focused descendant.
 /// After the user clicks a content control (focusing it) and then wheel-scrolls,
 /// focus-reveal fights the wheel: the instant the focused control passes the
@@ -67,7 +67,7 @@ struct ScrollWheelStallReproTests {
     }
 
     func committedY() -> Int {
-      runLoop.localScrollPositionRegistry
+      runLoop.liveScrollPositionRegistry
         .routesWithCurrentOffsets(runLoop.routingSemanticSnapshot.scrollRoutes)
         .first?.contentOffset.y ?? -1
     }

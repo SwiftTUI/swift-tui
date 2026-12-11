@@ -71,17 +71,17 @@ struct AdversarialSetCScrollCollectionTests {
       }
     }
     defer { h.shutdown() }
-    try #require(h.runLoop.localPointerHandlerRegistry.snapshotWheel().count == 1)
+    try #require(h.runLoop.livePointerHandlerRegistry.snapshotWheel().count == 1)
     box.show = false
     _ = try h.renderAfterExternalMutation()
-    #expect(h.runLoop.localPointerHandlerRegistry.snapshotWheel().isEmpty)
+    #expect(h.runLoop.livePointerHandlerRegistry.snapshotWheel().isEmpty)
     box.show = true
     _ = try h.renderAfterExternalMutation()
-    #expect(h.runLoop.localPointerHandlerRegistry.snapshotWheel().count == 1)
+    #expect(h.runLoop.livePointerHandlerRegistry.snapshotWheel().count == 1)
     for _ in 0..<stressIterations(full: 24, hotPath: 6) {
       box.token += 1
       _ = try h.renderAfterExternalMutation()
-      #expect(h.runLoop.localPointerHandlerRegistry.snapshotWheel().count == 1)
+      #expect(h.runLoop.livePointerHandlerRegistry.snapshotWheel().count == 1)
     }
     let point = try #require(h.point(forText: "Row"))
     _ = try h.scrollPointer(at: point, deltaY: 1)

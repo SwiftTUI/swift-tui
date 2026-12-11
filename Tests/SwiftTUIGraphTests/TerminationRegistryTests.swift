@@ -2,24 +2,24 @@ import Testing
 
 @testable import SwiftTUIGraph
 
-/// First unit coverage for `LocalTerminationRegistry` (F109) — previously the
+/// First unit coverage for `TerminationRegistry` (F109) — previously the
 /// only registry with none. Termination handlers decide whether a session may
 /// end, so the dispatch ordering (preferred path leafmost-first, then
 /// remaining identities deepest-first; stacked handlers newest-first; first
 /// `.cancel` wins) and the lifecycle paths are pinned directly.
 @MainActor
-@Suite("LocalTerminationRegistry")
-struct LocalTerminationRegistryTests {
+@Suite("TerminationRegistry")
+struct TerminationRegistryTests {
   @Test("dispatch allows termination when no handler cancels")
   func dispatchAllowsByDefault() {
-    let registry = LocalTerminationRegistry()
+    let registry = TerminationRegistry()
     registry.register(identity: testIdentity("Root")) { _ in .allow }
     #expect(registry.dispatch(.inputEnded, preferredPath: []) == .allow)
   }
 
   @Test("the first cancelling handler short-circuits dispatch")
   func firstCancelWinsAndShortCircuits() {
-    let registry = LocalTerminationRegistry()
+    let registry = TerminationRegistry()
     var consultedAfterCancel = false
     // Deeper identity is consulted first (deepest-first fallback ordering);
     // its .cancel must stop the walk before the shallow handler runs.
@@ -35,7 +35,7 @@ struct LocalTerminationRegistryTests {
 
   @Test("the preferred path is consulted leafmost-first, before other identities")
   func preferredPathIsConsultedLeafmostFirst() {
-    let registry = LocalTerminationRegistry()
+    let registry = TerminationRegistry()
     var order: [String] = []
     let root = testIdentity("Root")
     let leaf = testIdentity("Root", "Tab", "Editor")
@@ -63,7 +63,7 @@ struct LocalTerminationRegistryTests {
 
   @Test("stacked handlers on one identity run newest-first")
   func stackedHandlersRunNewestFirst() {
-    let registry = LocalTerminationRegistry()
+    let registry = TerminationRegistry()
     var order: [String] = []
     let identity = testIdentity("Root")
     registry.register(identity: identity) { _ in
@@ -82,7 +82,7 @@ struct LocalTerminationRegistryTests {
 
   @Test("removeSubtrees drops descendants' handlers and keeps the sibling's")
   func removeSubtreesSplitsSubtreeFromSibling() {
-    let registry = LocalTerminationRegistry()
+    let registry = TerminationRegistry()
     var consulted: [String] = []
     let parent = testIdentity("Root", "Parent")
     registry.register(identity: testIdentity("Root", "Parent", "Child")) { _ in
@@ -102,7 +102,7 @@ struct LocalTerminationRegistryTests {
 
   @Test("reset drops every handler")
   func resetDropsEverything() {
-    let registry = LocalTerminationRegistry()
+    let registry = TerminationRegistry()
     var consulted = false
     registry.register(identity: testIdentity("Root")) { _ in
       consulted = true
@@ -117,7 +117,7 @@ struct LocalTerminationRegistryTests {
 
   @Test("restore replaces an identity's handler stack; empty restore is a no-op")
   func restoreReplacesPerIdentityAndEmptyRestoreIsNoOp() {
-    let registry = LocalTerminationRegistry()
+    let registry = TerminationRegistry()
     let identity = testIdentity("Root")
     var consulted: [String] = []
     registry.register(identity: identity) { _ in
@@ -127,7 +127,7 @@ struct LocalTerminationRegistryTests {
 
     // Restore replaces the identity's stack (snapshot semantics), it does not
     // append to it.
-    let replacement: LocalTerminationRegistry.Handler = { _ in
+    let replacement: TerminationRegistry.Handler = { _ in
       consulted.append("restored")
       return .allow
     }

@@ -145,7 +145,7 @@ package struct CollectionAccessibilityNavigation {
     }
 
     let requestGeneration = state.requestGeneration
-    context.localFocusBindingRegistry?.register(
+    context.draftFocusBindingRegistry?.register(
       identity: reviewIdentity,
       bindingKey: .init(owner: owner?.stateOwnerHandle, suffix: .navigator(navigatorIdentity)),
       hasPendingRequest: state.requestPending,

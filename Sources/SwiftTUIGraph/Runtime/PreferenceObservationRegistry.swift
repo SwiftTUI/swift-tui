@@ -89,15 +89,15 @@ where Key.Value: Equatable {
 }
 
 @MainActor
-package final class LocalPreferenceObservationRegistry: Equatable {
+package final class PreferenceObservationRegistry: Equatable {
   private var registrations: [PreferenceObservationKey: PreferenceObservationRegistrationSnapshot] =
     [:]
 
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalPreferenceObservationRegistry,
-    rhs: LocalPreferenceObservationRegistry
+    lhs: PreferenceObservationRegistry,
+    rhs: PreferenceObservationRegistry
   ) -> Bool {
     lhs === rhs
   }

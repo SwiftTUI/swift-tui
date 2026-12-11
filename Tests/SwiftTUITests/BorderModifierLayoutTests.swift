@@ -170,13 +170,13 @@ struct BorderModifierLayoutTests {
 
   @Test("default inset border does not enlarge its hit region")
   func defaultInsetHitRegionDoesNotGrow() throws {
-    let pointerRegistry = LocalPointerHandlerRegistry()
-    let gestureRegistry = LocalGestureRegistry()
-    let gestureStateRegistry = LocalGestureStateRegistry()
+    let pointerRegistry = PointerHandlerRegistry()
+    let gestureRegistry = GestureRegistry()
+    let gestureStateRegistry = GestureStateRegistry()
     var context = ResolveContext(identity: testIdentity("BorderDefaultHitRegion"))
-    context.localPointerHandlerRegistry = pointerRegistry
-    context.localGestureRegistry = gestureRegistry
-    context.localGestureStateRegistry = gestureStateRegistry
+    context.draftPointerHandlerRegistry = pointerRegistry
+    context.draftGestureRegistry = gestureRegistry
+    context.draftGestureStateRegistry = gestureStateRegistry
 
     let artifacts = DefaultRenderer().render(
       VStack(spacing: 0) {

@@ -57,7 +57,7 @@ public enum KeyEvent: Equatable, Hashable, Sendable {
 }
 
 @MainActor
-package final class LocalKeyHandlerRegistry: Equatable {
+package final class KeyHandlerRegistry: Equatable {
   package typealias KeyPressHandler = @MainActor (KeyPress) -> Bool
   package typealias FocusedKeyPressHandler =
     @MainActor (KeyPress, Identity) -> FocusedKeyPressResult
@@ -172,7 +172,7 @@ package final class LocalKeyHandlerRegistry: Equatable {
 
   package init() {}
 
-  nonisolated package static func == (lhs: LocalKeyHandlerRegistry, rhs: LocalKeyHandlerRegistry)
+  nonisolated package static func == (lhs: KeyHandlerRegistry, rhs: KeyHandlerRegistry)
     -> Bool
   {
     lhs === rhs

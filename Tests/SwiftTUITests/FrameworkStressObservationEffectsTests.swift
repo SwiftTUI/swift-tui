@@ -1640,7 +1640,7 @@ extension FrameworkStressObservationEffectsTests {
 
     for generation in 1...16 {
       _ = try harness.clickText("Replace Task ID Type 029")
-      let registrations = harness.runLoop.localTaskRegistry.snapshot().values.flatMap { $0 }
+      let registrations = harness.runLoop.liveTaskRegistry.snapshot().values.flatMap { $0 }
       let registration = try #require(registrations.first)
       #expect(registrations.count == 1)
       probe.events.removeAll(keepingCapacity: true)
@@ -1693,7 +1693,7 @@ extension FrameworkStressObservationEffectsTests {
 
     for generation in 1...16 {
       _ = try harness.clickText("Toggle Leading Task 030")
-      let registrations = harness.runLoop.localTaskRegistry.snapshot().values.flatMap { $0 }
+      let registrations = harness.runLoop.liveTaskRegistry.snapshot().values.flatMap { $0 }
       let expectedCount = generation.isMultiple(of: 2) ? 2 : 1
       #expect(registrations.count == expectedCount)
       probe.events.removeAll(keepingCapacity: true)
@@ -1767,7 +1767,7 @@ extension FrameworkStressObservationEffectsTests {
 
     for generation in 1...16 {
       _ = try harness.clickText("Advance Task Environment 031")
-      let registrations = harness.runLoop.localTaskRegistry.snapshot().values.flatMap { $0 }
+      let registrations = harness.runLoop.liveTaskRegistry.snapshot().values.flatMap { $0 }
       let registration = try #require(registrations.first)
       #expect(registrations.count == 1)
       probe.events.removeAll(keepingCapacity: true)

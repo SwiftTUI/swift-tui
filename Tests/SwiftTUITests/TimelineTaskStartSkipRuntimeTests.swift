@@ -133,7 +133,7 @@ private final class ShimmerSkipHarness {
   }
 
   var registeredDescriptorIDs: [String] {
-    runLoop.localTaskRegistry.snapshot().values
+    runLoop.liveTaskRegistry.snapshot().values
       .flatMap { $0.map(\.descriptor.id) }
       .sorted()
   }

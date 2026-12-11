@@ -65,7 +65,7 @@ struct CollectionScrollCurrencyTests {
       rootIdentity: testIdentity("FooterOffsetEnd"), size: .init(width: 32, height: 12)
     ) { SectionEdgeCurrencyRows() }
     defer { harness.shutdown() }
-    let registry = harness.runLoop.localScrollPositionRegistry
+    let registry = harness.runLoop.liveScrollPositionRegistry
     let identity = try #require(
       harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(identity)
@@ -144,7 +144,7 @@ struct CollectionScrollCurrencyTests {
     let point = try #require(harness.point(forText: "«0»a"))
     for _ in 0..<40 {
       let route = try #require(
-        harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
+        harness.runLoop.liveScrollPositionRegistry.routesWithCurrentOffsets(
           harness.runLoop.routingSemanticSnapshot.scrollRoutes
         ).first)
       let maximum = max(0, route.contentBounds.size.height - route.viewportRect.size.height)
@@ -530,7 +530,7 @@ struct CollectionScrollCurrencyTests {
     graph.beginFrame()
     let ownerNode = graph.beginEvaluation(identity: identity, invalidator: nil)
 
-    let registry = LocalScrollPositionRegistry()
+    let registry = ScrollPositionRegistry()
     let route = ScrollRoute(
       identity: identity,
       viewportRect: .init(origin: .zero, size: .init(width: 20, height: 6)),
@@ -919,7 +919,7 @@ struct CollectionScrollCurrencyTests {
 
     func publishedRoute() throws -> ScrollRoute {
       try #require(
-        harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
+        harness.runLoop.liveScrollPositionRegistry.routesWithCurrentOffsets(
           harness.runLoop.routingSemanticSnapshot.scrollRoutes
         ).first)
     }

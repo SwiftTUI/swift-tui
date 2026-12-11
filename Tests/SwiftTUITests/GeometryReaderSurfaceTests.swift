@@ -293,7 +293,7 @@ struct GeometryReaderSurfaceTests {
     let renderer = DefaultRenderer()
     var environmentValues = EnvironmentValues()
     environmentValues.terminalSize = CellSize(width: 20, height: 6)
-    let firstActionRegistry = LocalActionRegistry()
+    let firstActionRegistry = ActionRegistry()
     let identity = testIdentity("GeometryState")
 
     let first = renderer.render(
@@ -301,7 +301,7 @@ struct GeometryReaderSurfaceTests {
       context: ResolveContext(
         identity: identity,
         environmentValues: environmentValues,
-        localActionRegistry: firstActionRegistry,
+        draftActionRegistry: firstActionRegistry,
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 20, height: 6)
@@ -315,7 +315,7 @@ struct GeometryReaderSurfaceTests {
       context: ResolveContext(
         identity: identity,
         environmentValues: environmentValues,
-        localActionRegistry: LocalActionRegistry(),
+        draftActionRegistry: ActionRegistry(),
         applyEnvironmentValues: true
       ),
       proposal: .init(width: 30, height: 6)

@@ -221,7 +221,7 @@ struct PickerMenuFocusEffectTests {
       context: .init(
         identity: Identity(components: [.named("MenuPickerFocusEffect")]),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: LocalKeyHandlerRegistry(),
+        draftKeyHandlerRegistry: KeyHandlerRegistry(),
         applyEnvironmentValues: true
       )
     )

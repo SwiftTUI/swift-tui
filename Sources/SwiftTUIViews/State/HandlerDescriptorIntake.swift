@@ -143,17 +143,17 @@ package struct HandlerDescriptorIntake {
   package func registerAction(
     identity: Identity,
     followUpInvalidationIdentity followUp: Identity?? = nil,
-    accessibilityHandler: LocalActionRegistry.AccessibilityHandler? = nil,
+    accessibilityHandler: ActionRegistry.AccessibilityHandler? = nil,
     handler: @escaping @MainActor () -> Bool
   ) {
     let scope = dispatchScope
-    var wrappedAccessibility: LocalActionRegistry.AccessibilityHandler?
+    var wrappedAccessibility: ActionRegistry.AccessibilityHandler?
     if let accessibilityHandler {
       wrappedAccessibility = { action in
         withImperativeStateOwnerScope(scope) { accessibilityHandler(action) }
       }
     }
-    context.localActionRegistry?.register(
+    context.draftActionRegistry?.register(
       identity: identity,
       handler: {
         withImperativeStateOwnerScope(scope) {
@@ -172,7 +172,7 @@ package struct HandlerDescriptorIntake {
     contribution: @escaping @MainActor (AccessibilityAction) -> AccessibilityActionOutcome?
   ) {
     let scope = dispatchScope
-    context.localActionRegistry?.composeAccessibility(
+    context.draftActionRegistry?.composeAccessibility(
       identity: identity, preservingExisting: preservingExisting,
       followUpInvalidationIdentity: followUpInvalidationIdentity
     ) { action in
@@ -182,12 +182,12 @@ package struct HandlerDescriptorIntake {
 
   package func registerKeyPressHandler(
     identity: Identity,
-    phase: LocalKeyHandlerRegistry.KeyPressPhase = .control,
+    phase: KeyHandlerRegistry.KeyPressPhase = .control,
     requiresFocusedTarget: Bool = false,
     handler: @escaping @MainActor (KeyPress) -> Bool
   ) {
     let scope = dispatchScope
-    context.localKeyHandlerRegistry?.register(
+    context.draftKeyHandlerRegistry?.register(
       identity: identity,
       phase: phase,
       requiresFocusedTarget: requiresFocusedTarget,
@@ -201,10 +201,10 @@ package struct HandlerDescriptorIntake {
 
   package func registerFocusedKeyPressHandler(
     identity: Identity,
-    handler: @escaping LocalKeyHandlerRegistry.FocusedKeyPressHandler
+    handler: @escaping KeyHandlerRegistry.FocusedKeyPressHandler
   ) {
     let scope = dispatchScope
-    context.localKeyHandlerRegistry?.register(
+    context.draftKeyHandlerRegistry?.register(
       identity: identity,
       focusedKeyPressHandler: { press, focus in
         withImperativeStateOwnerScope(scope) { handler(press, focus) }
@@ -217,7 +217,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor (String) -> Bool
   ) {
     let scope = dispatchScope
-    context.localKeyHandlerRegistry?.register(
+    context.draftKeyHandlerRegistry?.register(
       identity: identity,
       pasteHandler: { content in
         withImperativeStateOwnerScope(scope) {
@@ -235,7 +235,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor (LocalPointerEvent) -> PointerDispatchOutcome
   ) {
     let scope = dispatchScope
-    context.localPointerHandlerRegistry?.register(
+    context.draftPointerHandlerRegistry?.register(
       routeID: routeID,
       structuralKey: structuralKey,
       handler: { event in
@@ -252,7 +252,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor (LocalPointerEvent) -> PointerDispatchOutcome
   ) {
     let scope = dispatchScope
-    context.localPointerHandlerRegistry?.registerWheel(
+    context.draftPointerHandlerRegistry?.registerWheel(
       routeID: routeID,
       structuralKey: structuralKey,
       handler: { event in
@@ -269,7 +269,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor @Sendable (HoverPhase) -> Void
   ) {
     let scope = dispatchScope
-    context.localPointerHandlerRegistry?.registerHover(
+    context.draftPointerHandlerRegistry?.registerHover(
       routeID: routeID,
       structuralKey: structuralKey,
       handler: { phase in
@@ -287,7 +287,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor (TerminationRequest) -> TerminationDisposition
   ) {
     let scope = dispatchScope
-    context.localTerminationRegistry?.register(
+    context.draftTerminationRegistry?.register(
       identity: identity,
       handler: { request in
         withImperativeStateOwnerScope(scope) {
@@ -307,7 +307,7 @@ package struct HandlerDescriptorIntake {
     action: @escaping @MainActor @Sendable () -> Void
   ) {
     let dispatchScope = dispatchScope
-    context.commandRegistry?.registerKeyCommand(
+    context.draftCommandRegistry?.registerKeyCommand(
       at: scope,
       binding: binding,
       description: description,
@@ -327,7 +327,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor @Sendable ([DroppedPath], DropContext) -> Bool
   ) {
     let dispatchScope = dispatchScope
-    context.dropDestinationRegistry?.register(
+    context.draftDropDestinationRegistry?.register(
       at: scope,
       handler: { paths, dropContext in
         withImperativeStateOwnerScope(dispatchScope) {
@@ -374,7 +374,7 @@ package struct HandlerDescriptorIntake {
     // The scroll route and its replay record belong to the resolved container.
     let ownerNode = context.viewGraph?.node(at: identity) ?? ViewNodeContext.current
     ViewNodeContext.withValue(ownerNode) {
-      context.localScrollPositionRegistry?.register(
+      context.draftScrollPositionRegistry?.register(
         identity: identity,
         axes: axes,
         currentOffset: currentOffset,
@@ -400,7 +400,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor @Sendable () -> Void
   ) -> LifecycleHandlerID? {
     let scope = dispatchScope
-    return context.localLifecycleRegistry?.registerAppear(
+    return context.draftLifecycleRegistry?.registerAppear(
       identity: identity,
       ordinal: ordinal,
       handler: {
@@ -417,7 +417,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor @Sendable () -> Void
   ) -> LifecycleHandlerID? {
     let scope = dispatchScope
-    return context.localLifecycleRegistry?.registerDisappear(
+    return context.draftLifecycleRegistry?.registerDisappear(
       identity: identity,
       ordinal: ordinal,
       handler: {
@@ -434,7 +434,7 @@ package struct HandlerDescriptorIntake {
     handler: @escaping @MainActor @Sendable () -> Void
   ) -> LifecycleHandlerID? {
     let scope = dispatchScope
-    return context.localLifecycleRegistry?.registerChange(
+    return context.draftLifecycleRegistry?.registerChange(
       identity: identity,
       ordinal: ordinal,
       handler: {
@@ -453,7 +453,7 @@ package struct HandlerDescriptorIntake {
     operation: @escaping @MainActor @Sendable () async -> Void
   ) {
     let scope = dispatchScope
-    context.localTaskRegistry?.register(
+    context.draftTaskRegistry?.register(
       identity: identity,
       registration: .init(
         descriptor: descriptor,
@@ -476,7 +476,7 @@ package struct HandlerDescriptorIntake {
     action: @escaping @MainActor (K.Value) -> Void
   ) where K.Value: Equatable {
     let scope = dispatchScope
-    context.localPreferenceObservationRegistry?.register(
+    context.draftPreferenceObservationRegistry?.register(
       identity: identity,
       key: key,
       value: value,

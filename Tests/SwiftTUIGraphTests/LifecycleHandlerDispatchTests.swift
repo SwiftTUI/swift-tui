@@ -31,7 +31,7 @@ struct LifecycleHandlerDispatchTests {
     let nodeA = try #require(graph.node(at: testIdentity("DispatchRoot", "A")))
     let nodeB = try #require(graph.node(at: testIdentity("DispatchRoot", "B")))
 
-    let registry = LocalLifecycleRegistry()
+    let registry = LifecycleRegistry()
     let log = FireLog()
     var handlerIDs: [LifecycleHandlerID] = []
     for ordinal in 0..<24 {
@@ -80,7 +80,7 @@ struct LifecycleHandlerDispatchTests {
     let nodeA = try #require(graph.node(at: testIdentity("SnapshotRoot", "A")))
     let nodeB = try #require(graph.node(at: testIdentity("SnapshotRoot", "B")))
 
-    let registry = LocalLifecycleRegistry()
+    let registry = LifecycleRegistry()
     let log = FireLog()
     var handlerIDs: [LifecycleHandlerID] = []
     for ordinal in 0..<24 {
@@ -121,7 +121,7 @@ struct LifecycleHandlerDispatchTests {
     )
     let node = try #require(graph.node(at: testIdentity("TeardownRoot", "Owner")))
 
-    let registry = LocalLifecycleRegistry()
+    let registry = LifecycleRegistry()
     let log = FireLog()
     var handlerID: LifecycleHandlerID = ""
     ViewNodeContext.withCurrentValue(node) {

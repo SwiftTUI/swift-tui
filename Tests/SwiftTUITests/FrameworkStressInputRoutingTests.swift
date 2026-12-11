@@ -180,7 +180,7 @@ extension FrameworkStressInputRoutingTests {
     defer { harness.shutdown() }
 
     _ = try harness.focus(StressInput007Fixture.focusIdentity)
-    var values = harness.runLoop.localFocusedValuesRegistry.focusedValues(
+    var values = harness.runLoop.liveFocusedValuesRegistry.focusedValues(
       for: StressInput007Fixture.focusIdentity
     )
     #expect(values.stressInput007A == "A")
@@ -189,7 +189,7 @@ extension FrameworkStressInputRoutingTests {
     _ = try harness.clickText("Remove focused B")
     _ = harness.runLoop.focusTracker.setFocus(to: StressInput007Fixture.focusIdentity)
     _ = try harness.render()
-    values = harness.runLoop.localFocusedValuesRegistry.focusedValues(
+    values = harness.runLoop.liveFocusedValuesRegistry.focusedValues(
       for: StressInput007Fixture.focusIdentity
     )
 
@@ -247,7 +247,7 @@ private struct StressInput007Fixture: View {
 extension FrameworkStressInputRoutingTests {
   @Test("Registry reset discards resetFocus requests owned by the departed namespace")
   func stressInputRouting008DefaultFocusResetRequestDiesWithNamespace() throws {
-    // Hypothesis: LocalDefaultFocusRegistry.reset clears registrations but
+    // Hypothesis: DefaultFocusRegistry.reset clears registrations but
     // leaves pendingResetNamespace armed, allowing a later namespace reuse to
     // receive a reset request issued by a departed scope.
     let harness = try StressRuntimeHarness(
@@ -260,7 +260,7 @@ extension FrameworkStressInputRoutingTests {
 
     let namespace = MatchedGeometryNamespace(8)
     let candidate = testIdentity("StressInput008", "Candidate")
-    let registry = harness.runLoop.localDefaultFocusRegistry
+    let registry = harness.runLoop.liveDefaultFocusRegistry
     registry.requestReset(in: namespace)
     registry.reset()
     registry.registerCandidate(namespace: namespace, identity: candidate)
@@ -537,7 +537,7 @@ extension FrameworkStressInputRoutingTests {
 
     let stale = testIdentity("StressInput005", "Stale")
     let live = testIdentity("StressInput005", "Live")
-    let registry = harness.runLoop.localFocusBindingRegistry
+    let registry = harness.runLoop.liveFocusBindingRegistry
     registry.register(
       identity: stale,
       bindingKey: .init(owner: nil, suffix: .navigator(testIdentity("stale"))),
@@ -1827,7 +1827,7 @@ extension FrameworkStressInputRoutingTests {
         canScrollX: false,
         canScrollY: true,
         now: start,
-        bindingSourceID: harness.runLoop.localScrollPositionRegistry.bindingSourceID(
+        bindingSourceID: harness.runLoop.liveScrollPositionRegistry.bindingSourceID(
           for: StressInput031Fixture.scrollIdentity
         )
       )
@@ -1838,7 +1838,7 @@ extension FrameworkStressInputRoutingTests {
       to: start.advanced(by: .milliseconds(100))
     )
     for tick in ticks {
-      _ = harness.runLoop.localScrollPositionRegistry.scrollBy(
+      _ = harness.runLoop.liveScrollPositionRegistry.scrollBy(
         x: tick.deltaX,
         y: tick.deltaY,
         scopeIdentity: tick.identity

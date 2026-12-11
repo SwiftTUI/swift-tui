@@ -188,7 +188,7 @@ package protocol RuntimeRegistry: AnyObject {
   func normalizeOrderByIdentity()
 
   /// Drops registrations owned by nodes that are no longer live. Overridden by
-  /// the gesture registries and by ``LocalKeyHandlerRegistry``; no-op
+  /// the gesture registries and by ``KeyHandlerRegistry``; no-op
   /// elsewhere. The key registry's leg was added after reviewing the F101
   /// sequencing below and does not disturb it: that hazard is the pointer
   /// registry's live captures and hover recency, while key handlers are
@@ -203,7 +203,7 @@ package protocol RuntimeRegistry: AnyObject {
   /// which is sequenced immediately after `pruneOrphanedGestures` and must
   /// stay there. Its ONE liveness leg is the paired sweep
   /// `pruneOrphanedGestures` runs after this fan-out
-  /// (``LocalPointerHandlerRegistry/removeUnpairedGestureFamilyRoutes(pairedIdentities:keeping:)``),
+  /// (``PointerHandlerRegistry/removeUnpairedGestureFamilyRoutes(pairedIdentities:keeping:)``),
   /// scoped to gesture-family routes whose recognizer is gone and whose
   /// owner node departed. A future `prune` override here must review that
   /// sequencing.

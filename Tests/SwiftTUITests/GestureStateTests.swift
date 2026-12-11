@@ -62,9 +62,9 @@ struct GestureStateTests {
     #expect(box.currentValue() == 0)
   }
 
-  @Test("LocalGestureStateRegistry drains bindings on subtree removal")
+  @Test("GestureStateRegistry drains bindings on subtree removal")
   func drainOnRemove() {
-    let registry = LocalGestureStateRegistry()
+    let registry = GestureStateRegistry()
     let identity = Identity(components: ["r"])
     let box = GestureStateBox<Int>(seed: 0, slotOrdinal: 0)
     // Set a non-seed value so the box has something to reset.
@@ -74,9 +74,9 @@ struct GestureStateTests {
     #expect(box.currentValue() == 0)  // reset fired during removal
   }
 
-  @Test("LocalGestureStateRegistry bindings(for:) returns registered bindings")
+  @Test("GestureStateRegistry bindings(for:) returns registered bindings")
   func bindingsRetrieval() {
-    let registry = LocalGestureStateRegistry()
+    let registry = GestureStateRegistry()
     let identity = Identity(components: ["r"])
     let box = GestureStateBox<Int>(seed: 0, slotOrdinal: 0)
     registry.register(identity: identity, binding: box.eraseToAnyBinding())

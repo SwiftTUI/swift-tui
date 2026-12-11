@@ -14,14 +14,14 @@ import Testing
 /// `prune(keeping:)` override, the no-op characterization below flips and
 /// forces a review of the FocusSync sequencing it would interact with.
 @MainActor
-@Suite("LocalPointerHandlerRegistry liveness characterization")
-struct LocalPointerHandlerRegistryTests {
+@Suite("PointerHandlerRegistry liveness characterization")
+struct PointerHandlerRegistryTests {
   @Test("prune(keeping:) is a deliberate no-op — even for unowned handlers")
   func pruneIsANoOpForPointerHandlers() {
     // Contrast with the gesture registries: the same nil-viewNodeID owner
     // shape that gesture prune force-drops survives here, because pointer
     // route cleanup belongs to the run loop's paired-region pass (F101).
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
     let pressRoute = RouteID(identity: Identity(components: [IdentityComponent(rawValue: "b")]))
     let hoverRoute = RouteID(identity: Identity(components: [IdentityComponent(rawValue: "h")]))
     // No ViewNodeContext in a unit test: `.current` owners carry no
@@ -39,7 +39,7 @@ struct LocalPointerHandlerRegistryTests {
 
   @Test("removeSubtrees remains the registry's structural teardown path")
   func removeSubtreesTearsDownHandlers() {
-    let registry = LocalPointerHandlerRegistry()
+    let registry = PointerHandlerRegistry()
     let parent = Identity(components: [IdentityComponent(rawValue: "p")])
     let childRoute = RouteID(identity: parent.child(IdentityComponent(rawValue: "c")))
     let siblingRoute = RouteID(identity: Identity(components: [IdentityComponent(rawValue: "s")]))

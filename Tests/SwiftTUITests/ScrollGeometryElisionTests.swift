@@ -69,7 +69,7 @@ struct ScrollGeometryElisionTests {
     #expect(h.runLoop.renderer.elidedFrameCount == before + 1)
     #expect(rendered == 1)
     #expect(
-      h.runLoop.localScrollPositionRegistry.viewportRect(scopeIdentity: outerID)
+      h.runLoop.liveScrollPositionRegistry.viewportRect(scopeIdentity: outerID)
         == outer.viewportRect)
 
     // Dispatch before rendering: a committed tail would repair the missing
@@ -100,7 +100,7 @@ struct ScrollGeometryElisionTests {
     _ = try h.focus(identity)
     offsets.outerValue = .init(x: 3, y: 4)
     _ = try h.renderAfterExternalMutation()
-    h.runLoop.localScrollPositionRegistry.updateGeometry(scrollRoutes: [], scrollTargets: [])
+    h.runLoop.liveScrollPositionRegistry.updateGeometry(scrollRoutes: [], scrollTargets: [])
     #expect(h.runLoop.handleKeyPress(KeyPress(.home)) == nil)
     #expect(offsets.outerValue == .zero)
   }

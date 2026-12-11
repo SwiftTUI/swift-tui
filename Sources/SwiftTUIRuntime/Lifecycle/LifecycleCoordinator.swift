@@ -102,8 +102,8 @@ package final class LifecycleCoordinator {
   @discardableResult
   func applyCommittedFrame(
     plan: CommitEffects,
-    currentLifecycleRegistry: LocalLifecycleRegistry,
-    currentTaskRegistry: LocalTaskRegistry,
+    currentLifecycleRegistry: LifecycleRegistry,
+    currentTaskRegistry: TaskRegistry,
     carriedEntryCount: Int = 0
   ) -> [RuntimeIssue] {
     var skipIssues: [RuntimeIssue] = []
@@ -152,7 +152,7 @@ package final class LifecycleCoordinator {
   /// Keep the live publication plus fallbacks for sites the graph still owns.
   /// Run after carried callbacks so they can use the outgoing registrations.
   func pruneDepartedRegistrations(
-    in graph: ViewGraph, lifecycle: LocalLifecycleRegistry, tasks: LocalTaskRegistry,
+    in graph: ViewGraph, lifecycle: LifecycleRegistry, tasks: TaskRegistry,
     carrying entries: [LifecycleCommitEntry] = []
   ) {
     let live = lifecycle.snapshot()
@@ -254,8 +254,8 @@ package final class LifecycleCoordinator {
   /// the carry, so start supersession sees them with the next frame's plan.
   func applyCarriedHandlers(
     _ entries: [LifecycleCommitEntry],
-    currentLifecycleRegistry: LocalLifecycleRegistry,
-    currentTaskRegistry: LocalTaskRegistry
+    currentLifecycleRegistry: LifecycleRegistry,
+    currentTaskRegistry: TaskRegistry
   ) -> (remaining: [LifecycleCommitEntry], issues: [RuntimeIssue]) {
     var handlers: [LifecycleCommitEntry] = []
     var remaining: [LifecycleCommitEntry] = []
@@ -307,8 +307,8 @@ package final class LifecycleCoordinator {
 
   private func apply(
     _ entry: LifecycleCommitEntry,
-    currentLifecycleRegistry: LocalLifecycleRegistry,
-    currentTaskRegistry: LocalTaskRegistry,
+    currentLifecycleRegistry: LifecycleRegistry,
+    currentTaskRegistry: TaskRegistry,
     isCarried: Bool,
     skipIssues: inout [RuntimeIssue]
   ) {
@@ -435,7 +435,7 @@ package final class LifecycleCoordinator {
   /// same descriptor may be running.
   private func supersededTaskStartIndices(
     in entries: [LifecycleCommitEntry],
-    currentTaskRegistry: LocalTaskRegistry
+    currentTaskRegistry: TaskRegistry
   ) -> Set<Int> {
     var lastCancelIndexByKey: [SupersededTaskKey: Int] = [:]
     for (index, entry) in entries.enumerated() {

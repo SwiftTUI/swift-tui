@@ -53,7 +53,7 @@ struct AdversarialSetEActiveRouteLifetimeTests {
       try #require(!h.frame.contains("Subject"))
       try #require(probe.rootBodies == rootBodies)
       try #require(h.gestureRecognizerCount == 0)
-      try #require(h.runLoop.localGestureRegistry.activeIdentitySnapshot().isEmpty)
+      try #require(h.runLoop.liveGestureRegistry.activeIdentitySnapshot().isEmpty)
       #expect(setECensus(h) == baseline)
       let callbacks = probe.changes + probe.wheels + probe.hovers
       _ = try h.scrollPointer(at: point, deltaY: 1)

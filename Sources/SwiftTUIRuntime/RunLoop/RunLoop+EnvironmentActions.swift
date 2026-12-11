@@ -58,8 +58,8 @@ extension RunLoop {
     ResetFocusAction(
       snapshotLabel: "ResetFocusAction.runtime",
       isPlaceholder: false,
-      handler: { [weak scheduler, localDefaultFocusRegistry, rootIdentity] namespace in
-        localDefaultFocusRegistry.requestReset(in: namespace)
+      handler: { [weak scheduler, liveDefaultFocusRegistry, rootIdentity] namespace in
+        liveDefaultFocusRegistry.requestReset(in: namespace)
         scheduler?.requestInvalidation(of: [rootIdentity])
         return true
       }

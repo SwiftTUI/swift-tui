@@ -52,7 +52,7 @@ extension RunLoop {
   ) -> Bool {
     switch mouseEvent.kind {
     case .moved:
-      return localPointerHandlerRegistry.hasHoverSubscribers
+      return livePointerHandlerRegistry.hasHoverSubscribers
         || pointerInteraction.isRouting
     case .down, .up, .dragged, .cancelled:
       return true
@@ -339,7 +339,7 @@ extension RunLoop {
     {
       return registration.handler()
     }
-    return localActionRegistry.dispatch(identity: identity)
+    return liveActionRegistry.dispatch(identity: identity)
   }
 
   package func handleMouseMove(
@@ -572,10 +572,10 @@ extension RunLoop {
           contentBounds: scrollBody.contentBounds
         )
       }
-      guard let resolved = localPointerHandlerRegistry.handlerRouteID(pairingWith: candidate),
+      guard let resolved = livePointerHandlerRegistry.handlerRouteID(pairingWith: candidate),
         visitedHandlerRoutes.insert(resolved).inserted
       else { continue }
-      if localPointerHandlerRegistry.dispatch(routeID: resolved, event: candidateEvent)
+      if livePointerHandlerRegistry.dispatch(routeID: resolved, event: candidateEvent)
         .wantsPointerStream
       {
         scheduler.requestInvalidation(

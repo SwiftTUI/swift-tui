@@ -19,14 +19,14 @@ package struct FocusedValuesRegistrationSnapshot: Sendable {
 }
 
 @MainActor
-package final class LocalFocusedValuesRegistry: Equatable {
+package final class FocusedValuesRegistry: Equatable {
   private var registrations: [FocusedValuesRegistrationSnapshot] = []
 
   package init() {}
 
   nonisolated package static func == (
-    lhs: LocalFocusedValuesRegistry,
-    rhs: LocalFocusedValuesRegistry
+    lhs: FocusedValuesRegistry,
+    rhs: FocusedValuesRegistry
   ) -> Bool {
     lhs === rhs
   }

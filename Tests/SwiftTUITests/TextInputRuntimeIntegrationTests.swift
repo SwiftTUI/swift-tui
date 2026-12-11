@@ -100,7 +100,7 @@ struct TextInputRuntimeIntegrationTests {
 
     let box = TextBox()
     let identity = testIdentity("RuntimeTextField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
 
@@ -119,7 +119,7 @@ struct TextInputRuntimeIntegrationTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )
@@ -140,7 +140,7 @@ struct TextInputRuntimeIntegrationTests {
 
     let box = SecretBox()
     let identity = testIdentity("RuntimeSecureField")
-    let registry = LocalKeyHandlerRegistry()
+    let registry = KeyHandlerRegistry()
     var environmentValues = EnvironmentValues()
     environmentValues.focusedIdentity = identity
 
@@ -159,7 +159,7 @@ struct TextInputRuntimeIntegrationTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
-        localKeyHandlerRegistry: registry,
+        draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
       )
     )

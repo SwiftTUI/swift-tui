@@ -173,11 +173,11 @@ extension RunLoop {
         $0.identity == focusedIdentity
       })?.modalFocusScopePath?.last
     )
-    for phase in [LocalKeyHandlerRegistry.KeyPressPhase.interception, .control]
+    for phase in [KeyHandlerRegistry.KeyPressPhase.interception, .control]
     where phase == .interception || allowsControlHandling {
       let identities = phase == .interception ? Array(path.reversed()) : path
       for identity in identities {
-        if localKeyHandlerRegistry.dispatch(
+        if liveKeyHandlerRegistry.dispatch(
           identity: identity, keyPress: keyPress, phase: phase, focusedIdentity: focusedIdentity,
           requestFocus: { requestKeyFocus($0) }
         ) {
@@ -217,7 +217,7 @@ extension RunLoop {
     {
       let binding = KeyBinding(key: keyPress.key, modifiers: keyPress.modifiers)
       let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
-      if commandRegistry.dispatch(key: binding, along: commandDispatchScopePath()) {
+      if liveCommandRegistry.dispatch(key: binding, along: commandDispatchScopePath()) {
         requestDispatchBackstopInvalidation(
           schedulerInvalidationGenerationBeforeDispatch: invalidationGenerationBeforeDispatch
         )
@@ -405,7 +405,7 @@ extension RunLoop {
       setPressedIdentity(focusedIdentity, transient: true)
       if let actionIdentity = focusedActivationIdentity {
         let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
-        let handled = localActionRegistry.dispatch(identity: actionIdentity)
+        let handled = liveActionRegistry.dispatch(identity: actionIdentity)
         if handled {
           recordFollowUpInvalidation(
             for: actionIdentity,
@@ -439,7 +439,7 @@ extension RunLoop {
     }
     if let focusedIdentity = focusTracker.currentFocusIdentity {
       let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
-      if localKeyHandlerRegistry.dispatchPaste(
+      if liveKeyHandlerRegistry.dispatchPaste(
         identity: focusedIdentity,
         content: pasteEvent.content
       ) {
@@ -517,7 +517,7 @@ extension RunLoop {
         $0.identity == focusedIdentity
       })?.modalFocusScopePath?.last
     )
-    where localKeyHandlerRegistry.hasHandler(identity: identity, phase: .interception) {
+    where liveKeyHandlerRegistry.hasHandler(identity: identity, phase: .interception) {
       return true
     }
     let region = focusTracker.focusRegions.first { region in
@@ -548,7 +548,7 @@ extension RunLoop {
     context: DropContext
   ) -> Bool {
     if let scopePath = spatialDropScopePath(for: context) {
-      return dropDestinationRegistry.dispatch(
+      return liveDropDestinationRegistry.dispatch(
         paths: paths,
         context: context,
         along: scopePath
@@ -569,7 +569,7 @@ extension RunLoop {
     context: DropContext
   ) -> Bool {
     let focusPath = currentFocusScopePath()
-    if dropDestinationRegistry.dispatch(
+    if liveDropDestinationRegistry.dispatch(
       paths: paths,
       context: context,
       along: focusPath
@@ -578,7 +578,7 @@ extension RunLoop {
     }
     let activePath = routingSemanticSnapshot.activeCommandScopePath
     guard activePath != focusPath else { return false }
-    return dropDestinationRegistry.dispatch(
+    return liveDropDestinationRegistry.dispatch(
       paths: paths,
       context: context,
       along: activePath

@@ -44,14 +44,14 @@ public enum GestureRecognizerEventDisposition: Equatable, Sendable {
 /// They do not create it directly.
 public struct GestureRecognizerBuildContext: Sendable {
   public let attachingIdentity: Identity
-  package let gestureStateRegistry: LocalGestureStateRegistry?
+  package let gestureStateRegistry: GestureStateRegistry?
   public let requestDeadline: @MainActor @Sendable (MonotonicInstant) -> Void
 
   package let makeDeadline: @MainActor @Sendable () -> FrameDeadlineHandle
 
   package init(
     attachingIdentity: Identity,
-    gestureStateRegistry: LocalGestureStateRegistry?,
+    gestureStateRegistry: GestureStateRegistry?,
     requestDeadline: @escaping @MainActor @Sendable (MonotonicInstant) -> Void,
     makeDeadline: (@MainActor @Sendable () -> FrameDeadlineHandle)? = nil
   ) {
@@ -193,7 +193,7 @@ public final class AnyGestureRecognizer {
 
   /// Monotonic authoring order across every recognizer the process builds.
   /// A recognizer authored by a later resolve pass carries a strictly
-  /// greater mint, giving `LocalGestureRegistry.restore` a freshness order
+  /// greater mint, giving `GestureRegistry.restore` a freshness order
   /// between a preserved mid-interaction recognizer and the committed
   /// record being re-installed over it: authored callbacks are adopted only
   /// from a strictly fresher record, never from a stale one re-published on
@@ -231,7 +231,7 @@ public final class AnyGestureRecognizer {
 
   public var phase: GestureRecognizerPhase { _phase() }
 
-  /// Whether the recognizer is mid-interaction. `LocalGestureRegistry`
+  /// Whether the recognizer is mid-interaction. `GestureRegistry`
   /// uses this to preserve state when `.gesture(_:)` re-resolves during
   /// an active gesture.
   public var isActive: Bool { _isActive() }

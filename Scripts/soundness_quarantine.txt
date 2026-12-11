@@ -105,7 +105,7 @@
 # 3. action-dispatch-miss 1 -> 0, ROW REMOVED. The single line came from
 #    `DormantTabStateTests.nestedTabViewRejoinsArchivedPayloadLifetimes`
 #    asserting `!actions.dispatch(...)` -- a deliberate negative probe. The
-#    test was never failing: `LocalActionRegistry.dispatch` records the alarm
+#    test was never failing: `ActionRegistry.dispatch` records the alarm
 #    on a lookup MISS, so the probe fired exactly when the assertion PASSED.
 #    The assertion now reads `hasHandler`, which is also what it claims to
 #    test (`dispatch` conflates "no handler" with "handler returned false").

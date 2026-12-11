@@ -350,12 +350,12 @@ struct AdversarialSetAIdentityCurrencyTests {
 
   @Test func setA774ReplacingOneRegistryChangesItsAggregatePublicationTarget() {
     // Hypothesis: publication-target currency identifies the aggregate wrapper rather than every persistent member registry.
-    let action = LocalActionRegistry()
-    let keys = LocalKeyHandlerRegistry()
+    let action = ActionRegistry()
+    let keys = KeyHandlerRegistry()
     let original = RuntimeRegistrationSet(actionRegistry: action, keyHandlerRegistry: keys)
     let sameMembers = RuntimeRegistrationSet(actionRegistry: action, keyHandlerRegistry: keys)
     let replacement = RuntimeRegistrationSet(
-      actionRegistry: LocalActionRegistry(), keyHandlerRegistry: keys)
+      actionRegistry: ActionRegistry(), keyHandlerRegistry: keys)
     let baseline = original.targetIdentity
     #expect(sameMembers.targetIdentity == baseline)
     #expect(replacement.targetIdentity != baseline)
@@ -365,9 +365,9 @@ struct AdversarialSetAIdentityCurrencyTests {
 
   @Test func setA775ASparseScratchSetCopiesMembershipWithoutSharingRegistryStorage() throws {
     // Hypothesis: a sparse publication scratch either invents absent families or shares a live member's mutable registrations.
-    let action = LocalActionRegistry()
+    let action = ActionRegistry()
     let target = RuntimeRegistrationSet(
-      actionRegistry: action, terminationRegistry: LocalTerminationRegistry(),
+      actionRegistry: action, terminationRegistry: TerminationRegistry(),
       commandRegistry: CommandRegistry())
     let scratch = RuntimeRegistrationSet.scratch(mirroringMembershipOf: target)
     let scratchAction = try #require(scratch.actionRegistry)

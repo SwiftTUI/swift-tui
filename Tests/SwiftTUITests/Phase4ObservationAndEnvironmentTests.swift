@@ -285,11 +285,11 @@ struct Phase4ObservationAndEnvironmentTests {
     bridge.attachInvalidator(invalidator)
 
     let renderer = DefaultRenderer()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let keyRegistry = KeyHandlerRegistry()
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localKeyHandlerRegistry: keyRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
     initialContext.observationBridge = bridge
@@ -306,7 +306,7 @@ struct Phase4ObservationAndEnvironmentTests {
     var updatedContext = ResolveContext(
       identity: testIdentity("Root"),
       invalidatedIdentities: invalidator.requests[0],
-      localKeyHandlerRegistry: keyRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
     updatedContext.observationBridge = bridge
@@ -323,7 +323,7 @@ struct Phase4ObservationAndEnvironmentTests {
     var finalContext = ResolveContext(
       identity: testIdentity("Root"),
       invalidatedIdentities: invalidator.requests[0],
-      localKeyHandlerRegistry: keyRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
     finalContext.observationBridge = bridge
@@ -556,11 +556,11 @@ struct Phase4ObservationAndEnvironmentTests {
     bridge.attachInvalidator(invalidator)
 
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.observationBridge = bridge
@@ -601,13 +601,13 @@ struct Phase4ObservationAndEnvironmentTests {
   )
   func alertActionButtonsPreserveTheOriginalStateOwner() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -641,13 +641,13 @@ struct Phase4ObservationAndEnvironmentTests {
   @Test("sheet presentations preserve the original state owner when activated")
   func sheetPresentationsPreserveTheOriginalStateOwner() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -691,11 +691,11 @@ struct Phase4ObservationAndEnvironmentTests {
     bridge.attachInvalidator(invalidator)
 
     let renderer = DefaultRenderer()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.observationBridge = bridge
@@ -734,13 +734,13 @@ struct Phase4ObservationAndEnvironmentTests {
   @Test("ForEach content closures preserve the original state owner")
   func forEachContentClosuresPreserveTheOriginalStateOwner() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -769,13 +769,13 @@ struct Phase4ObservationAndEnvironmentTests {
   @Test("EnvironmentReader content closures preserve the original state owner")
   func environmentReaderContentClosuresPreserveTheOriginalStateOwner() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -804,13 +804,13 @@ struct Phase4ObservationAndEnvironmentTests {
   @Test("ScrollView stored content preserves the original state owner")
   func scrollViewStoredContentPreservesTheOriginalStateOwner() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -839,13 +839,13 @@ struct Phase4ObservationAndEnvironmentTests {
   @Test("Split-pane layouts preserve stored builder panels under stateful actions")
   func splitPaneLayoutPreservesStoredBuilderPanels() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -874,13 +874,13 @@ struct Phase4ObservationAndEnvironmentTests {
   @Test("OutlineGroup row builders preserve the original state owner")
   func outlineGroupRowBuildersPreserveTheOriginalStateOwner() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
-      localActionRegistry: actionRegistry,
+      draftActionRegistry: actionRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -908,7 +908,7 @@ struct Phase4ObservationAndEnvironmentTests {
 
   @Test("WindowGroup stored content preserves captured authoring scope")
   func windowGroupStoredContentPreservesCapturedAuthoringScope() throws {
-    let actionRegistry = LocalActionRegistry()
+    let actionRegistry = ActionRegistry()
     let renderer = DefaultRenderer()
     let scopeIdentity = testIdentity("WindowGroupAuthoring")
     let scopeRecorder = Phase4ScopeRecorder()
@@ -948,7 +948,7 @@ struct Phase4ObservationAndEnvironmentTests {
   @Test("Picker arrow-key handlers preserve the original state owner")
   func pickerArrowKeyHandlersPreserveTheOriginalStateOwner() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
@@ -958,7 +958,7 @@ struct Phase4ObservationAndEnvironmentTests {
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
       environmentValues: environmentValues,
-      localKeyHandlerRegistry: keyRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -989,7 +989,7 @@ struct Phase4ObservationAndEnvironmentTests {
   @Test("Stepper arrow-key handlers preserve the original state owner")
   func stepperArrowKeyHandlersPreserveTheOriginalStateOwner() throws {
     let invalidator = Phase4RecordingInvalidator()
-    let keyRegistry = LocalKeyHandlerRegistry()
+    let keyRegistry = KeyHandlerRegistry()
     let renderer = DefaultRenderer()
     let invalidationProxy = ResolveInvalidationProxy(invalidator: invalidator)
 
@@ -999,7 +999,7 @@ struct Phase4ObservationAndEnvironmentTests {
     var initialContext = ResolveContext(
       identity: testIdentity("Root"),
       environmentValues: environmentValues,
-      localKeyHandlerRegistry: keyRegistry,
+      draftKeyHandlerRegistry: keyRegistry,
       applyEnvironmentValues: true
     )
     initialContext.invalidationProxy = invalidationProxy
@@ -1161,7 +1161,7 @@ private struct WindowGroupAuthoringScopeSelection {
 @MainActor
 private struct WindowGroupAuthoringScopeVisitor: WindowSceneConfigurationVisitor {
   let renderer: DefaultRenderer
-  let actionRegistry: LocalActionRegistry
+  let actionRegistry: ActionRegistry
 
   mutating func visit<Content: View>(
     descriptor _: SceneDescriptor,
@@ -1173,7 +1173,7 @@ private struct WindowGroupAuthoringScopeVisitor: WindowSceneConfigurationVisitor
           configuration.makeScopedRootView(),
           context: .init(
             identity: configuration.rootIdentity,
-            localActionRegistry: actionRegistry,
+            draftActionRegistry: actionRegistry,
             applyEnvironmentValues: true
           )
         )

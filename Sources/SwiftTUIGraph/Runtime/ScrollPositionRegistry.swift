@@ -81,7 +81,7 @@ package struct ScrollPositionRegistrationSnapshot {
 }
 
 @MainActor
-package final class LocalScrollPositionRegistry: Equatable {
+package final class ScrollPositionRegistry: Equatable {
   private var registrations: [Identity: ScrollPositionRegistrationSnapshot] = [:]
   private var latestScrollRoutes: [ScrollRoute] = []
   private var latestScrollTargets: [ScrollTarget] = []
@@ -172,8 +172,8 @@ package final class LocalScrollPositionRegistry: Equatable {
   }
 
   nonisolated package static func == (
-    lhs: LocalScrollPositionRegistry,
-    rhs: LocalScrollPositionRegistry
+    lhs: ScrollPositionRegistry,
+    rhs: ScrollPositionRegistry
   ) -> Bool {
     lhs === rhs
   }

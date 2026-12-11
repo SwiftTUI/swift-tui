@@ -8,10 +8,10 @@ struct RuntimeRegistrationTargetIdentityTests {
   @Test("a released registry cannot lend its token to a replacement at the same lookup key")
   func releasedRegistryCannotLendTokenToReplacement() {
     let table = RuntimeRegistryIdentityTokenTable()
-    let lookupKeyAnchor = LocalActionRegistry()
+    let lookupKeyAnchor = ActionRegistry()
     let reusedLookupKey = ObjectIdentifier(lookupKeyAnchor)
 
-    var priorRegistry: LocalActionRegistry? = LocalActionRegistry()
+    var priorRegistry: ActionRegistry? = ActionRegistry()
     weak let releasedRegistry = priorRegistry
     let priorToken = table.token(
       for: priorRegistry!,
@@ -20,7 +20,7 @@ struct RuntimeRegistrationTargetIdentityTests {
     priorRegistry = nil
     #expect(releasedRegistry == nil)
 
-    let replacementRegistry = LocalActionRegistry()
+    let replacementRegistry = ActionRegistry()
     let replacementToken = table.token(
       for: replacementRegistry,
       lookupKey: reusedLookupKey

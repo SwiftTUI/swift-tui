@@ -2,7 +2,7 @@
 /// lookup key in `CommandRegistry`.
 ///
 /// Distinct from the public `KeyPress` input-event type in
-/// `LocalKeyHandlerRegistry.swift`. `KeyPress` represents a key event
+/// `KeyHandlerRegistry.swift`. `KeyPress` represents a key event
 /// arriving from the runtime; `KeyBinding` is the registration key a
 /// command claims. Phase 4's `keyCommand` dispatch adapter translates
 /// `KeyPress` → `KeyBinding` at the dispatch boundary, so consolidation

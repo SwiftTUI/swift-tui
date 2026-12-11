@@ -4977,41 +4977,41 @@ final class StressRuntimeHarness<Content: View> {
   }
 
   var lifecycleRegistrationCount: Int {
-    let snapshot = runLoop.localLifecycleRegistry.snapshot()
+    let snapshot = runLoop.liveLifecycleRegistry.snapshot()
     return snapshot.appearRegistrations.count
       + snapshot.disappearRegistrations.count
       + snapshot.changeRegistrations.count
   }
 
   var actionRegistrationCount: Int {
-    runLoop.localActionRegistry.snapshot().count
+    runLoop.liveActionRegistry.snapshot().count
   }
 
   var pointerHandlerCount: Int {
-    runLoop.localPointerHandlerRegistry.snapshot().count
+    runLoop.livePointerHandlerRegistry.snapshot().count
   }
 
   var pointerHoverHandlerCount: Int {
-    runLoop.localPointerHandlerRegistry.snapshotHover().values.reduce(0) { $0 + $1.count }
+    runLoop.livePointerHandlerRegistry.snapshotHover().values.reduce(0) { $0 + $1.count }
   }
 
   var gestureRecognizerCount: Int {
-    runLoop.localGestureRegistry.snapshot().count
+    runLoop.liveGestureRegistry.snapshot().count
   }
 
   var gestureStateBindingCount: Int {
-    runLoop.localGestureStateRegistry.snapshot().values.reduce(0) { count, bindings in
+    runLoop.liveGestureStateRegistry.snapshot().values.reduce(0) { count, bindings in
       count + bindings.count
     }
   }
 
   var defaultFocusRegistrationCount: Int {
-    let snapshot = runLoop.localDefaultFocusRegistry.snapshot()
+    let snapshot = runLoop.liveDefaultFocusRegistry.snapshot()
     return snapshot.scopes.count + snapshot.candidates.count
   }
 
   var focusBindingRegistrationCount: Int {
-    runLoop.localFocusBindingRegistry.snapshot().count
+    runLoop.liveFocusBindingRegistry.snapshot().count
   }
 
   var focusRegionCount: Int {
@@ -5023,11 +5023,11 @@ final class StressRuntimeHarness<Content: View> {
   }
 
   var preferenceObservationRegistrationCount: Int {
-    runLoop.localPreferenceObservationRegistry.snapshot().count
+    runLoop.livePreferenceObservationRegistry.snapshot().count
   }
 
   var terminationHandlerCount: Int {
-    runLoop.localTerminationRegistry.snapshot().values.reduce(0) {
+    runLoop.liveTerminationRegistry.snapshot().values.reduce(0) {
       count,
       handlers in
       count + handlers.count
@@ -5035,7 +5035,7 @@ final class StressRuntimeHarness<Content: View> {
   }
 
   var keyPressHandlerCount: Int {
-    runLoop.localKeyHandlerRegistry.snapshotKeyPressHandlers().values.reduce(0) {
+    runLoop.liveKeyHandlerRegistry.snapshotKeyPressHandlers().values.reduce(0) {
       count,
       handlers in
       count + handlers.count
@@ -5043,7 +5043,7 @@ final class StressRuntimeHarness<Content: View> {
   }
 
   var pasteHandlerCount: Int {
-    runLoop.localKeyHandlerRegistry.snapshotPasteHandlers().values.reduce(0) {
+    runLoop.liveKeyHandlerRegistry.snapshotPasteHandlers().values.reduce(0) {
       count,
       handlers in
       count + handlers.count
@@ -5051,17 +5051,17 @@ final class StressRuntimeHarness<Content: View> {
   }
 
   var focusedValueRegistrationCount: Int {
-    runLoop.localFocusedValuesRegistry.snapshot().count
+    runLoop.liveFocusedValuesRegistry.snapshot().count
   }
 
   var focusedValueDescendantIdentityCount: Int {
-    runLoop.localFocusedValuesRegistry.snapshot().reduce(0) { count, registration in
+    runLoop.liveFocusedValuesRegistry.snapshot().reduce(0) { count, registration in
       count + registration.descendantIdentities.count
     }
   }
 
   var keyCommandRegistrationCount: Int {
-    runLoop.commandRegistry.snapshot().keyCommandsByScope.values.reduce(0) {
+    runLoop.liveCommandRegistry.snapshot().keyCommandsByScope.values.reduce(0) {
       count,
       commands in
       count + commands.count
@@ -5069,15 +5069,15 @@ final class StressRuntimeHarness<Content: View> {
   }
 
   var dropDestinationRegistrationCount: Int {
-    runLoop.dropDestinationRegistry.snapshot().handlersByScope.count
+    runLoop.liveDropDestinationRegistry.snapshot().handlersByScope.count
   }
 
   var scrollPositionRegistrationCount: Int {
-    runLoop.localScrollPositionRegistry.snapshot().count
+    runLoop.liveScrollPositionRegistry.snapshot().count
   }
 
   var scrollRevealAnchorCount: Int {
-    runLoop.localScrollPositionRegistry.revealAnchorCount
+    runLoop.liveScrollPositionRegistry.revealAnchorCount
   }
 
   func shutdown() {
