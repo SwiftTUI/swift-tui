@@ -485,7 +485,7 @@ content host and keeps short content intrinsic.
 `Primitives/ControlGroupStyles.swift` composes horizontal, vertical, and compact
 menu hosts. `Foundation/CapturedSubviewSequenceView.swift` expands authored
 children separately while `CapturedSubviewRetention.swift` keeps their logical
-identity under the declaring group. Graph's `Resolve/RetainedSubviewState.swift`
+identity under the declaring group. Graph's `Resolve/HostlessContentState.swift`
 retains persistent slots, including authored reference values, for omitted
 content. Runtime captures those slots before departure and publishes them only
 with an accepted commit. Runtime registrations and presentation hosts depart
@@ -576,7 +576,7 @@ and source-file-set changes require a restart. The app acknowledges a committed 
 the driver's optional JSON event log its timing endpoint. Native release and
 WASI builds contain no loader, signal hook or public `HotReloadExport` API.
 
-Viewport lifecycle carry follows a uniquely matched visible identity when its
+Viewport row transfer follows a uniquely matched visible identity when its
 backing node changes. `ViewGraphLifecyclePlanning.swift` emits task transfers
 for unchanged descriptors and keeps replacements keyed to their old cancel and
 new start owners. `LifecycleCoordinator` applies these transfers at commit;

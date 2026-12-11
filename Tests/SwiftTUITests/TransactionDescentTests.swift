@@ -201,7 +201,7 @@ private enum BodyRoot {
     let snapshot = controller.debugStateSnapshot()
     var curves: [AnimatableSlot: Animation] = [:]
     for key in snapshot.activeAnimationKeys {
-      guard case .property(let slot) = key.scope,
+      guard case .treeSlot(let slot) = key.scope,
         let animation = snapshot.activeAnimationBoxesByKey[key]?.unwrap(as: Animation.self)
       else { continue }
       curves[slot] = animation

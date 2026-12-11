@@ -132,7 +132,7 @@ struct DefaultPresenceTransitionTests {
   func insertion() {
     let controller = change(from: false, to: true)
     #expect(
-      controller.debugStateSnapshot().activeAnimationKeys.filter { $0.scope == .property(.opacity) }
+      controller.debugStateSnapshot().activeAnimationKeys.filter { $0.scope == .treeSlot(.opacity) }
         .count == 1)
   }
 
@@ -186,7 +186,7 @@ struct DefaultPresenceTransitionTests {
         proposal: proposal, frameInstant: start.advanced(by: .milliseconds(500)))
       let key = try #require(
         controller.debugStateSnapshot().activeAnimationKeys.first {
-          $0.scope == .property(.opacity)
+          $0.scope == .treeSlot(.opacity)
         })
       let node = try #require(
         AnimationTreeQueries.findResolvedSubtree(

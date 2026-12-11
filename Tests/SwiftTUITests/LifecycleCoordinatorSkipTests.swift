@@ -31,7 +31,7 @@ struct LifecycleCoordinatorSkipTests {
     defer { harness.shutdown() }
     let coordinator = harness.runLoop.lifecycleCoordinator
     func counts() -> [Int] {
-      let handlers = coordinator.previousLifecycleHandlers
+      let handlers = coordinator.retainedLifecycleHandlers
       return [
         handlers.appearRegistrations.count, handlers.changeRegistrations.count,
         coordinator.retainedTaskRegistrations.count,
@@ -96,7 +96,7 @@ struct LifecycleCoordinatorSkipTests {
     }
     coordinator.absorbPublishedRegistrations(registry.snapshot())
     coordinator.pruneDepartedRegistrations(in: graph, lifecycle: registry, tasks: tasks)
-    #expect(Set(coordinator.previousLifecycleHandlers.changeRegistrations.keys) == [newID])
+    #expect(Set(coordinator.retainedLifecycleHandlers.changeRegistrations.keys) == [newID])
     coordinator.shutdown()
     #expect(coordinator.retainedTaskRegistrations.isEmpty)
   }

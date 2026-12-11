@@ -27,9 +27,9 @@ struct ScopedTransactionBodyTests {
     }
 
     let scopes = Set(controller.debugStateSnapshot().activeAnimationKeys.map(\.scope))
-    #expect(scopes.contains(.property(.offset)), "the offset applied in body animates")
+    #expect(scopes.contains(.treeSlot(.offset)), "the offset applied in body animates")
     #expect(
-      !scopes.contains(.property(.foregroundShapeStyle)),
+      !scopes.contains(.treeSlot(.foregroundShapeStyle)),
       "the color on the wrapped content snaps"
     )
   }
@@ -53,9 +53,9 @@ struct ScopedTransactionBodyTests {
     }
 
     let scopes = Set(controller.debugStateSnapshot().activeAnimationKeys.map(\.scope))
-    #expect(scopes.contains(.property(.offset)), "the wrapped offset animates with the outer scope")
+    #expect(scopes.contains(.treeSlot(.offset)), "the wrapped offset animates with the outer scope")
     #expect(
-      !scopes.contains(.property(.opacity)),
+      !scopes.contains(.treeSlot(.opacity)),
       "the opacity applied in body snaps under the scoped disablesAnimations"
     )
   }

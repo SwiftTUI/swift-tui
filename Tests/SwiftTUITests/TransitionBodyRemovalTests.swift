@@ -2212,7 +2212,7 @@ private final class RemovalProbe<Content: View> {
   func animationIdentities(slot: AnimatableSlot) -> Set<Identity> {
     Set(
       controller.debugStateSnapshot().activeAnimationKeys
-        .filter { $0.scope == .property(slot) }.map(\.identity))
+        .filter { $0.scope == .treeSlot(slot) }.map(\.identity))
   }
 
   /// Whether a removal in flight is keyed on a node that is still in the

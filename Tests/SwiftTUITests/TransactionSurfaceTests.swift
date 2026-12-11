@@ -65,7 +65,7 @@ struct TransactionSurfaceTests {
     }
     var scopes = Set(controller.debugStateSnapshot().activeAnimationKeys.map(\.scope))
     #expect(
-      !scopes.contains(.property(.opacity)),
+      !scopes.contains(.treeSlot(.opacity)),
       "the write inside withTransaction(\\.disablesAnimations, true) must snap"
     )
 
@@ -74,8 +74,8 @@ struct TransactionSurfaceTests {
       _ = try harness.renderAfterExternalMutation()
     }
     scopes = Set(controller.debugStateSnapshot().activeAnimationKeys.map(\.scope))
-    #expect(scopes.contains(.property(.offset)), "the plain withAnimation write animates")
-    #expect(!scopes.contains(.property(.opacity)))
+    #expect(scopes.contains(.treeSlot(.offset)), "the plain withAnimation write animates")
+    #expect(!scopes.contains(.treeSlot(.opacity)))
   }
 
   @Test("withTransaction(keyPath:) keeps the enclosing scope's continuity and custom values")

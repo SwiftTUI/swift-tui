@@ -31,14 +31,14 @@ extension RunLoop {
   /// Resolve preemption and veto before flushing or stopping owned work.
   package func resolveExit(for exitReason: RunLoopExitReason) -> ExitResolution {
     if let programmatic = consumeProgrammaticTerminationRequest() {
-      lifecycleCoordinator.beginShutdown()
+      lifecycleCoordinator.cancelTasksForShutdown()
       return .proceed(programmatic)
     }
     if terminationDisposition(for: exitReason) == .cancel {
       scheduler.requestInvalidation(of: [rootIdentity])
       return .cancelled
     }
-    lifecycleCoordinator.beginShutdown()
+    lifecycleCoordinator.cancelTasksForShutdown()
     return .proceed(exitReason)
   }
 

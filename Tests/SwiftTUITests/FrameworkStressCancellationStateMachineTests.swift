@@ -355,7 +355,7 @@ extension FrameworkStressCancellationStateMachineTests {
     // Hypothesis: a removal from live can be misclassified as a concurrent insertion.
     let baseline = ["a": 1, "b": 2]
     let live = ["b": 2]
-    let carried = ConcurrentRegistrationCarry.sinceBaseline(live: live, baseline: baseline)
+    let carried = AnimationRegistrationCarry.sinceBaseline(live: live, baseline: baseline)
     #expect(carried.isEmpty)
   }
 }
@@ -365,7 +365,7 @@ extension FrameworkStressCancellationStateMachineTests {
   func cancellationState022RestoredRegistrationsWinCollisions() {
     // Hypothesis: reapply can overwrite a draft-owned value after several carried keys.
     var target = ["a": 100, "b": 200]
-    ConcurrentRegistrationCarry.reapply(["x": 1, "a": 2, "y": 3, "b": 4], into: &target)
+    AnimationRegistrationCarry.reapply(["x": 1, "a": 2, "y": 3, "b": 4], into: &target)
     #expect(target == ["a": 100, "b": 200, "x": 1, "y": 3])
   }
 }
@@ -375,9 +375,9 @@ extension FrameworkStressCancellationStateMachineTests {
   func cancellationState023EmptyBaselineCarriesEveryLiveRegistration() {
     // Hypothesis: an empty snapshot can trigger an empty fast path and lose all concurrent work.
     let live = Dictionary(uniqueKeysWithValues: (0..<100).map { ($0, "v\($0)") })
-    let carried = ConcurrentRegistrationCarry.sinceBaseline(live: live, baseline: [:])
+    let carried = AnimationRegistrationCarry.sinceBaseline(live: live, baseline: [:])
     var target: [Int: String] = [:]
-    ConcurrentRegistrationCarry.reapply(carried, into: &target)
+    AnimationRegistrationCarry.reapply(carried, into: &target)
     #expect(target == live)
   }
 }
@@ -390,9 +390,9 @@ extension FrameworkStressCancellationStateMachineTests {
     for generation in 0..<100 {
       let baseline = live
       live[generation] = generation
-      let carried = ConcurrentRegistrationCarry.sinceBaseline(live: live, baseline: baseline)
+      let carried = AnimationRegistrationCarry.sinceBaseline(live: live, baseline: baseline)
       var restored = baseline
-      ConcurrentRegistrationCarry.reapply(carried, into: &restored)
+      AnimationRegistrationCarry.reapply(carried, into: &restored)
       #expect(restored == live)
       live = restored
     }
@@ -402,17 +402,17 @@ extension FrameworkStressCancellationStateMachineTests {
 extension FrameworkStressCancellationStateMachineTests {
   @Test("stress cancellation state machine 025 colliding hashes preserve distinct registrations")
   func cancellationState025CollidingHashesPreserveDistinctRegistrations() {
-    // Hypothesis: carry-forward filtering can accidentally use hash identity instead of equality.
+    // Hypothesis: the carry's filtering can accidentally use hash identity instead of equality.
     struct Key: Hashable {
       let value: Int
       func hash(into hasher: inout Hasher) { hasher.combine(0) }
     }
     let baseline = [Key(value: 0): "zero"]
     let live = Dictionary(uniqueKeysWithValues: (0..<64).map { (Key(value: $0), "\($0)") })
-    let carried = ConcurrentRegistrationCarry.sinceBaseline(live: live, baseline: baseline)
+    let carried = AnimationRegistrationCarry.sinceBaseline(live: live, baseline: baseline)
     #expect(carried.count == 63)
     var target = baseline
-    ConcurrentRegistrationCarry.reapply(carried, into: &target)
+    AnimationRegistrationCarry.reapply(carried, into: &target)
     #expect(target.count == 64)
   }
 }

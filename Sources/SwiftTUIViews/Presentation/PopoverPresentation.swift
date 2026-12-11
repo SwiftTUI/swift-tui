@@ -111,11 +111,11 @@ package struct BuiltinPopoverPresentationModifier<PopoverContent: View>:
       in: context
     ) { background, triggerIdentity in
       let presentation = styleInputs.resolvedPopoverPresentation(style: popoverStyle)
-      let sourceIdentity = background.identity
+      let backgroundIdentity = background.identity
       let portalEntryID = presentationAttachment(for: background, token: .family(.popover))
       let item = popoverPresentationItem(
         id: portalEntryID,
-        sourceIdentity: sourceIdentity,
+        sourceIdentity: backgroundIdentity,
         attachmentAnchor: attachmentAnchor,
         arrowEdge: arrowEdge,
         modalPolicy: .disablesBaseInteraction,
@@ -134,7 +134,7 @@ package struct BuiltinPopoverPresentationModifier<PopoverContent: View>:
         },
         onDismiss: onDismiss
       )
-      return popoverDeclarationValue(item, sourceIdentity: sourceIdentity)
+      return popoverDeclarationValue(item, backgroundIdentity: backgroundIdentity)
     }
   }
 }

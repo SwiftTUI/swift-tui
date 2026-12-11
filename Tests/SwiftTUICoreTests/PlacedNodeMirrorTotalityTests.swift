@@ -51,7 +51,6 @@ struct PlacedNodeMirrorTotalityTests {
       "bounds": "placement-owned geometry (the type doc: placement owns final bounds)",
       "contentBounds": "placement-owned geometry",
       "clipBounds": "placement-owned geometry (clipping)",
-      "zIndex": "placement-owned geometry (z-order)",
       "children": "placement-owned (child placement)",
       "subtreeNodeCount": "derived cache recomputed from placement geometry",
       "subtreeBounds": "derived cache recomputed from placement geometry",

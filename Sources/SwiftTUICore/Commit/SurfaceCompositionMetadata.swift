@@ -39,8 +39,7 @@ package struct SurfaceTopologySignature: Equatable, Sendable {
           role: node.surfaceComposition.role,
           stableKey: node.surfaceComposition.stableKey,
           invalidationScope: node.surfaceComposition.invalidationScope,
-          bounds: node.bounds,
-          zIndex: node.zIndex
+          bounds: node.bounds
         )
       )
     }
@@ -56,7 +55,6 @@ package struct SurfaceTopologyEntry: Equatable, Sendable, Comparable {
   package var stableKey: String?
   package var invalidationScope: SurfaceInvalidationScope
   package var bounds: CellRect
-  package var zIndex: Double
 
   package static func < (lhs: Self, rhs: Self) -> Bool {
     comparisonTuple(lhs).lexicographicallyPrecedes(comparisonTuple(rhs))
@@ -69,7 +67,6 @@ package struct SurfaceTopologyEntry: Equatable, Sendable, Comparable {
       String(describing: entry.invalidationScope),
       "\(entry.bounds.origin.x),\(entry.bounds.origin.y)",
       "\(entry.bounds.size.width),\(entry.bounds.size.height)",
-      "\(entry.zIndex)",
     ]
   }
 }

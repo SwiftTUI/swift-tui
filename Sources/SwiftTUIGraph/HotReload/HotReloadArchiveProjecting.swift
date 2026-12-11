@@ -13,7 +13,7 @@ extension Optional: HotReloadArchiveProjecting where Wrapped: HotReloadArchivePr
   }
 }
 
-extension RetainedSubviewState: HotReloadArchiveProjecting {
+extension HostlessContentState: HotReloadArchiveProjecting {
   package func hotReloadArchives() -> [DormantStateArchive] {
     let records = restorationRecords.map { record in
       DormantStateArchive.NodeRecord(

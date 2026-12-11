@@ -5,10 +5,10 @@ import SwiftTUIViews
 package final class LifecycleCoordinator {
   private let taskRunner: TaskRunner
   private let assertsOnTaskStartSkip: Bool
-  private(set) var previousLifecycleHandlers = LifecycleHandlerSnapshot()
+  private(set) var retainedLifecycleHandlers = LifecycleHandlerSnapshot()
 
   /// Retained task-registration store, the task twin of
-  /// ``previousLifecycleHandlers``. Same loss shape, same remedy: a re-minted
+  /// ``retainedLifecycleHandlers``. Same loss shape, same remedy: a re-minted
   /// node that adopts a reused resolved artifact never re-runs registration
   /// capture, so publication can drop a task registration frames before the
   /// committed tree stops naming its descriptor — and the committed
@@ -138,8 +138,8 @@ package final class LifecycleCoordinator {
     // once its disappear dispatches — and re-registrations replace their
     // retained entries. Prune before absorbing so a same-frame remount's
     // fresh registrations survive their identity's disappear.
-    previousLifecycleHandlers.prune(under: disappearedIdentities)
-    previousLifecycleHandlers.absorbNewer(currentLifecycleRegistry.snapshot())
+    retainedLifecycleHandlers.prune(under: disappearedIdentities)
+    retainedLifecycleHandlers.absorbNewer(currentLifecycleRegistry.snapshot())
     for identity in disappearedIdentities {
       retainedTaskRegistrations.removeValue(forKey: identity)
     }
@@ -188,9 +188,9 @@ package final class LifecycleCoordinator {
         }
       }
     }
-    prune(&previousLifecycleHandlers.appearRegistrations, published: live.appearRegistrations)
-    prune(&previousLifecycleHandlers.disappearRegistrations, published: live.disappearRegistrations)
-    prune(&previousLifecycleHandlers.changeRegistrations, published: live.changeRegistrations)
+    prune(&retainedLifecycleHandlers.appearRegistrations, published: live.appearRegistrations)
+    prune(&retainedLifecycleHandlers.disappearRegistrations, published: live.disappearRegistrations)
+    prune(&retainedLifecycleHandlers.changeRegistrations, published: live.changeRegistrations)
     let pending = Set(
       entries.compactMap { entry -> Identity? in
         if case .taskStart = entry.operation { return entry.identity }
@@ -219,7 +219,7 @@ package final class LifecycleCoordinator {
   func absorbPublishedRegistrations(
     _ snapshot: LifecycleHandlerSnapshot
   ) {
-    previousLifecycleHandlers.absorbNewer(snapshot)
+    retainedLifecycleHandlers.absorbNewer(snapshot)
   }
 
   /// Cancels the tasks a committed pass retired, at that pass's commit, when
@@ -278,14 +278,19 @@ package final class LifecycleCoordinator {
     return (remaining, issues)
   }
 
-  func beginShutdown() {
-    taskRunner.beginShutdown()
+  /// Cancels every running task and refuses later task starts. The retained
+  /// handlers and task registrations stay: a quitting run loop calls this
+  /// before its last frames, and those frames still dispatch their handlers.
+  func cancelTasksForShutdown() {
+    taskRunner.cancelTasksForShutdown()
   }
 
+  /// Ends the coordinator. Cancels the tasks as ``cancelTasksForShutdown()``
+  /// does, then clears the retained handlers and task registrations.
   func shutdown() {
-    beginShutdown()
+    cancelTasksForShutdown()
     retainedTaskRegistrations.removeAll()
-    previousLifecycleHandlers = .init()
+    retainedLifecycleHandlers = .init()
   }
 
   package var activeTaskDescriptors: [Identity: [TaskDescriptor]] {
@@ -319,7 +324,7 @@ package final class LifecycleCoordinator {
         // absorbed the planning pass's publication at that pass's commit
         // (`absorbPublishedRegistrations`). Run that closure against the state
         // the pass committed, before the view's disappear (STUI-1298).
-        if isCarried, let handler = previousLifecycleHandlers.appearHandler(for: handlerID) {
+        if isCarried, let handler = retainedLifecycleHandlers.appearHandler(for: handlerID) {
           CommittedOwnerHandlerScope.run(handler)
           continue
         }
@@ -327,7 +332,7 @@ package final class LifecycleCoordinator {
       }
     case .disappear(let handlerIDs):
       for handlerID in handlerIDs {
-        guard let handler = previousLifecycleHandlers.disappearHandler(for: handlerID) else {
+        guard let handler = retainedLifecycleHandlers.disappearHandler(for: handlerID) else {
           recordHandlerSkip(.disappear, entry: entry, handlerID: handlerID, into: &skipIssues)
           continue
         }
@@ -343,14 +348,14 @@ package final class LifecycleCoordinator {
         // removed resolves like a carried appear (STUI-1298). It is the
         // planning pass's own registration, not the reuse-adoption fallback
         // below.
-        if isCarried, let handler = previousLifecycleHandlers.changeHandler(for: handlerID) {
+        if isCarried, let handler = retainedLifecycleHandlers.changeHandler(for: handlerID) {
           CommittedOwnerHandlerScope.run(handler)
           continue
         }
         // Mirror the disappear path's previous-snapshot dispatch: content
         // that did not re-register this frame still owes its committed
         // callback (see changeHandlerSnapshotFallbackCount).
-        if let handler = previousLifecycleHandlers.changeHandler(for: handlerID) {
+        if let handler = retainedLifecycleHandlers.changeHandler(for: handlerID) {
           changeHandlerSnapshotFallbackCount += 1
           handler()
           continue

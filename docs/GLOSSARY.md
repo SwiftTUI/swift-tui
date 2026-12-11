@@ -75,6 +75,70 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   `SoundnessProbeConfiguration` exposes these checks. Stress tests use their
   assertions. The canonical inventory is [SOUNDNESS-ORACLES.md](SOUNDNESS-ORACLES.md).
 
+## Lifecycle & tasks
+
+- **Retained lifecycle handlers** — `LifecycleCoordinator.retainedLifecycleHandlers`
+  holds the appear, disappear and change handlers that committed frames
+  registered. The store is cumulative. It is not the handlers of the previous
+  frame: an entry stays until the disappear of its subtree dispatches or its
+  identity leaves the graph, and a newer registration replaces it.
+  `retainedTaskRegistrations` is the same store for tasks.
+- **Shutdown** — `cancelTasksForShutdown()` cancels every running task and
+  refuses later task starts. The retained handlers stay, so the last frames of
+  a quitting app still dispatch their handlers. `shutdown()` does the same and
+  then clears the retained handlers and task registrations.
+- **Lifecycle carry-forward** — The run loop keeps the lifecycle entries of a
+  committed pass that it has not applied yet, and applies them with a later
+  frame. A focus-sync re-render and an acquisition that presents nothing both
+  produce such entries. `RunLoop.deferredLifecycleCarryForward` holds them
+  between acquisitions, and `LifecycleCarryForward.append` keeps task
+  transfers in order. This is the only "carry-forward" of lifecycle work.
+- **Viewport row transfer** — A lazy container records the lifecycle state of
+  each visible row under a key: the row's node, or its identity when no node
+  is indexed. When a visible row's identity was recorded under another key,
+  `ViewGraphLifecyclePlanner` moves the record to the new key. The row does
+  not disappear and appear again; its unchanged tasks move to the new node as
+  `taskTransfer` events. This happens in the graph and is not the run loop's
+  carry-forward.
+- **Animation registration carry** — `AnimationRegistrationCarry` keeps the
+  completion and animation registrations that an async task made on the live
+  `AnimationController` while a frame was in flight. The frame's publish
+  restores the controller from the draft, and the carry applies those
+  registrations again. It is animation-only.
+- **Tree-slot animation, body-data animation** — Two of the kinds of
+  `AnimationKind`, and the scopes of `AnimationKey.Scope` with the same names.
+  A `.treeSlot` animation interpolates one `AnimatableSlot` of a node, and
+  each sample is written to that slot of the resolved tree. A `.bodyData`
+  animation interpolates the `animatableData` of a view or a view modifier
+  that conforms to `Animatable`: the frame head samples it, and the owner's
+  body runs again with the sample. It writes to no tree. Prose that says
+  "property animation" means the first, and "value animation" the second.
+- **Hostless content state** — `HostlessContentState` holds the persistent
+  state slots of captured content while no host shows that content, for
+  example a label that a style omits. The declaring container owns it. Its
+  records hold live slots, and it keeps no graph node, evaluator, dependency or
+  runtime registration. A `DormantStateArchive` is a different thing: detached
+  copies of the persistent slots of a dormant lazy payload, such as an
+  unselected tab.
+- **Background identity, trigger identity** — A presentation modifier resolves
+  two siblings: the background, which is the view that the modifier is
+  attached to, and a zero-size trigger leaf that reads the activation state.
+  `PresentationCoordinatorDeclaration.backgroundIdentity` is the identity of
+  the background. The portal uses it as the source identity of the
+  declaration's entries (`PortalEntryID.sourceIdentity`). The trigger identity
+  is the identity of the trigger leaf. A dismiss invalidates the trigger
+  identity, so only the leaf resolves again. A toast has no trigger leaf: its
+  dismiss invalidates its background. An imperative presentation has a source
+  identity and no background.
+- **Presentation kind** — `PresentationKind` names what a presentation is:
+  `alert`, `confirmationDialog`, `menu`, `sheet`, `fullScreenCover`,
+  `popover`, `popoverTip` or `toast`. A `PresentationToken` has the kind that
+  was declared. Six coordinators host the eight kinds, and
+  `PresentationKind.coordinatorKind` gives the kind of the coordinator: the
+  sheet coordinator also hosts a full-screen cover, and the popover
+  coordinator also hosts a popover tip. `overlayEntryKindName` is the fixed
+  name of that coordinator's overlay entries, such as `SheetPresentation`.
+
 ## Cross-host wire
 
 - **Capability declaration** — A connected host declares the features that it

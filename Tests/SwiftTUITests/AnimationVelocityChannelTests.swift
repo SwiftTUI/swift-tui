@@ -220,7 +220,7 @@ struct AnimationVelocityChannelTests {
     }
 
     let offsetKey = try #require(
-      controller.debugStateSnapshot().activeAnimationKeys.first { $0.scope == .property(.offset) }
+      controller.debugStateSnapshot().activeAnimationKeys.first { $0.scope == .treeSlot(.offset) }
     )
     let seeded = controller.initialVelocity(forIdentity: offsetKey.identity, slot: .offset)
     // The drag moved +x and the release springs back toward 0, so along the

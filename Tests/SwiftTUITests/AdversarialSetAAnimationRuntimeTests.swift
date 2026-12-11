@@ -19,9 +19,9 @@ struct AdversarialSetAAnimationRuntimeTests {
     _ = try withAnimationSinks(c) { try h.clickText("Snap nested") }
     #expect(c.activeAnimationCount == 0)
     _ = try withAnimationSinks(c) { try h.clickText("Animate outer") }
-    #expect(c.debugStateSnapshot().activeAnimationKeys.contains { $0.scope == .property(.offset) })
+    #expect(c.debugStateSnapshot().activeAnimationKeys.contains { $0.scope == .treeSlot(.offset) })
     #expect(
-      !c.debugStateSnapshot().activeAnimationKeys.contains { $0.scope == .property(.opacity) })
+      !c.debugStateSnapshot().activeAnimationKeys.contains { $0.scope == .treeSlot(.opacity) })
     try clock.advance(by: .seconds(3))
     #expect(c.activeAnimationCount == 0)
   }
@@ -34,8 +34,8 @@ struct AdversarialSetAAnimationRuntimeTests {
     let clock = SetAAnimationClock(h)
     _ = try withAnimationSinks(c) { try h.clickText("Change both") }
     let scopes = Set(c.debugStateSnapshot().activeAnimationKeys.map(\.scope))
-    #expect(scopes.contains(.property(.offset)))
-    #expect(!scopes.contains(.property(.opacity)))
+    #expect(scopes.contains(.treeSlot(.offset)))
+    #expect(!scopes.contains(.treeSlot(.opacity)))
     try clock.advance(by: .seconds(3))
   }
 

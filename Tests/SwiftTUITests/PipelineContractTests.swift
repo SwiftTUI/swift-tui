@@ -200,15 +200,13 @@ struct PipelineContractTests {
       role: first.role,
       stableKey: first.stableKey,
       invalidationScope: first.invalidationScope,
-      bounds: bounds,
-      zIndex: 0
+      bounds: bounds
     )
     let secondEntry = SurfaceTopologyEntry(
       role: second.role,
       stableKey: second.stableKey,
       invalidationScope: second.invalidationScope,
-      bounds: bounds,
-      zIndex: 0
+      bounds: bounds
     )
 
     #expect(firstEntry.stableKey == "surface-key-32879")
@@ -226,15 +224,13 @@ struct PipelineContractTests {
       role: .detachedOverlayEntry,
       stableKey: nil,
       invalidationScope: .compositedBounds,
-      bounds: bounds,
-      zIndex: 0
+      bounds: bounds
     )
     let emptyKeyEntry = SurfaceTopologyEntry(
       role: .detachedOverlayEntry,
       stableKey: "",
       invalidationScope: .compositedBounds,
-      bounds: bounds,
-      zIndex: 0
+      bounds: bounds
     )
 
     #expect(nilKeyEntry != emptyKeyEntry)

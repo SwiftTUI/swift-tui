@@ -543,8 +543,8 @@ struct FrameworkStressViewportLifecyclePlanningTests {
     #expect(departed.events.map(\.operation) == [.disappear(handlerIDs: ["new-disappear"])])
   }
 
-  @Test("stress viewport lifecycle 018 empty metadata does not enter carried state")
-  func viewportLifecycle018EmptyMetadataDoesNotEnterCarriedState() {
+  @Test("stress viewport lifecycle 018 empty metadata records no viewport row")
+  func viewportLifecycle018EmptyMetadataRecordsNoViewportRow() {
     let summary = lifecycleSummary(testIdentity("Row"), metadata: .init())
 
     let plan = lifecyclePlan(visible: [summary])

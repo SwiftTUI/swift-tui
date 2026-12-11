@@ -350,12 +350,12 @@ private enum SetDMask {
       let slots = Set(
         debug.activeAnimationKeys
           .compactMap { key -> AnimatableSlot? in
-            guard case .property(let slot) = key.scope else { return nil }
+            guard case .treeSlot(let slot) = key.scope else { return nil }
             return slot
           })
       var curves: [AnimatableSlot: Animation] = [:]
       for (key, box) in debug.activeAnimationBoxesByKey {
-        if case .property(let slot) = key.scope { curves[slot] = box.unwrap(as: Animation.self) }
+        if case .treeSlot(let slot) = key.scope { curves[slot] = box.unwrap(as: Animation.self) }
       }
       @MainActor func advance(to target: MonotonicInstant) async throws {
         var turns = 0

@@ -27,7 +27,7 @@ struct ScopedStyleAnimationTests {
     try withAnimationSinks(controller) { _ = try harness.clickText("change") }
     #expect(
       controller.debugStateSnapshot().activeAnimationKeys.contains {
-        $0.scope == .property(.tintShapeStyle)
+        $0.scope == .treeSlot(.tintShapeStyle)
       })
     try withAnimationSinks(controller) { _ = try harness.clickText("remove") }
     #expect(controller.activeAnimationCount == 0)
@@ -164,7 +164,7 @@ struct ScopedStyleAnimationTests {
     let state = controller.debugStateSnapshot()
     let tree = try #require(state.previousTreeRoot)
     for key in state.activeAnimationKeys
-    where key.scope == .property(.foregroundShapeStyle) || key.scope == .property(.tintShapeStyle) {
+    where key.scope == .treeSlot(.foregroundShapeStyle) || key.scope == .treeSlot(.tintShapeStyle) {
       let node = try #require(
         AnimationTreeQueries.findResolvedSubtree(in: tree, identity: key.identity))
       #expect(node.drawPayload != .none, "nonpainting style owner: \(key.identity.path)")
@@ -178,8 +178,8 @@ struct ScopedStyleAnimationTests {
     let controller = harness.runLoop.renderer.internalAnimationController
     try withAnimationSinks(controller) { _ = try harness.clickText("change") }
     let keys = controller.debugStateSnapshot().activeAnimationKeys
-    #expect(keys.contains { $0.scope == .property(.foregroundShapeStyle) })
-    #expect(!keys.contains { $0.scope == .property(.offset) })
+    #expect(keys.contains { $0.scope == .treeSlot(.foregroundShapeStyle) })
+    #expect(!keys.contains { $0.scope == .treeSlot(.offset) })
     try expectPaintingStyleOwners(controller)
     try await harness.wait { controller.activeAnimationCount == 0 }
   }
@@ -221,8 +221,8 @@ struct ScopedStyleAnimationTests {
         Foreground(changed: true), context: .init(identity: root),
         proposal: proposal, frameInstant: start)
       let keys = controller.debugStateSnapshot().activeAnimationKeys
-      #expect(keys.contains { $0.scope == .property(.foregroundShapeStyle) })
-      #expect(!keys.contains { $0.scope == .property(.offset) })
+      #expect(keys.contains { $0.scope == .treeSlot(.foregroundShapeStyle) })
+      #expect(!keys.contains { $0.scope == .treeSlot(.offset) })
       #expect(!keys.contains { $0.identity.path.contains("VStack[1]") })
       let halfway = renderer.render(
         Foreground(changed: true), context: .init(identity: root),
@@ -280,7 +280,7 @@ struct ScopedStyleAnimationTests {
       _ = renderer.render(Tint(changed: true), context: .init(identity: root), frameInstant: start)
       #expect(
         controller.debugStateSnapshot().activeAnimationKeys.contains {
-          $0.scope == .property(.tintShapeStyle)
+          $0.scope == .treeSlot(.tintShapeStyle)
         })
       try expectPaintingStyleOwners(controller)
       _ = renderer.render(
@@ -316,8 +316,8 @@ struct ScopedStyleAnimationTests {
         Nested(changed: true), context: .init(identity: root), frameInstant: start)
     }
     let boxes = controller.debugStateSnapshot().activeAnimationBoxesByKey
-    let foreground = boxes.filter { $0.key.scope == .property(.foregroundShapeStyle) }
-    let tint = boxes.filter { $0.key.scope == .property(.tintShapeStyle) }
+    let foreground = boxes.filter { $0.key.scope == .treeSlot(.foregroundShapeStyle) }
+    let tint = boxes.filter { $0.key.scope == .treeSlot(.tintShapeStyle) }
     #expect(!foreground.isEmpty && !tint.isEmpty)
     #expect(
       foreground.values.allSatisfy { $0.unwrap(as: Animation.self)?.totalDuration == .seconds(2) })
@@ -348,7 +348,7 @@ struct ScopedStyleAnimationTests {
         frameInstant: start)
     }
     let keys = controller.debugStateSnapshot().activeAnimationKeys
-    #expect(keys.contains { $0.scope == .property(.offset) })
-    #expect(!keys.contains { $0.scope == .property(.foregroundShapeStyle) })
+    #expect(keys.contains { $0.scope == .treeSlot(.offset) })
+    #expect(!keys.contains { $0.scope == .treeSlot(.foregroundShapeStyle) })
   }
 }

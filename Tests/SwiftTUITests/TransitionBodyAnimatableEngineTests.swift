@@ -83,8 +83,8 @@ struct TransitionBodyAnimatableEngineTests {
         // identity and position.
         #expect(sink.sites.count == 4, "\(phase): \(sink.sites)")
         for key in sink.sites {
-          guard case .value(let ordinal) = key.scope else {
-            Issue.record("a site is named by a value key: \(key)")
+          guard case .bodyData(let ordinal) = key.scope else {
+            Issue.record("a site is named by a body-data key: \(key)")
             continue
           }
           #expect(

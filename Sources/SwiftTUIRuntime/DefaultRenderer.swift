@@ -669,8 +669,8 @@ public struct DefaultRenderer {
         redrawIdentities: redrawIdentities,
         drawnIdentities: frameTailRenderer.previousDrawnIdentities,
         // Redundant with the eligibility gate above (which returns nil unless
-        // every active animation is a `.property` and nothing is removing), but
-        // stated rather than assumed: the pre-head tick only advances property
+        // every active animation is a `.treeSlot` and nothing is removing), but
+        // stated rather than assumed: the pre-head tick only advances tree-slot
         // scopes.
         hasPlacedPassOwnedAnimationWork: animationController.hasPlacedPassOwnedAnimationWork
       )

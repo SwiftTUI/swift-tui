@@ -86,7 +86,7 @@ extension AnimationController {
   /// to `Animatable` (`AnimatableValueSite`).
   ///
   /// The animations themselves are entries of the active-animation map with
-  /// a `.value` key, so they are swept, superseded and counted like every
+  /// a `.bodyData` key, so they are swept, superseded and counted like every
   /// other animation. This struct holds what an animation does not: the
   /// target each site last resolved with, which is where the next change
   /// starts from, and the sample each animation in flight presents on the
@@ -600,11 +600,11 @@ extension AnimationController {
       -> ConcurrentRegistrations
     {
       ConcurrentRegistrations(
-        completions: ConcurrentRegistrationCarry.sinceBaseline(
+        completions: AnimationRegistrationCarry.sinceBaseline(
           live: completions,
           baseline: baseline.completions
         ),
-        registeredAnimations: ConcurrentRegistrationCarry.sinceBaseline(
+        registeredAnimations: AnimationRegistrationCarry.sinceBaseline(
           live: registeredAnimations,
           baseline: baseline.registeredAnimations
         )
@@ -614,8 +614,8 @@ extension AnimationController {
     /// Re-applies `carried` concurrent registrations into this (post-restore
     /// draft) ledger, never overwriting an entry the restored draft already holds.
     package mutating func reapply(_ carried: ConcurrentRegistrations) {
-      ConcurrentRegistrationCarry.reapply(carried.completions, into: &completions)
-      ConcurrentRegistrationCarry.reapply(carried.registeredAnimations, into: &registeredAnimations)
+      AnimationRegistrationCarry.reapply(carried.completions, into: &completions)
+      AnimationRegistrationCarry.reapply(carried.registeredAnimations, into: &registeredAnimations)
     }
 
     /// The carried async registrations between two ledger snapshots.

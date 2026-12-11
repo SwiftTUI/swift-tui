@@ -699,10 +699,12 @@ public struct ToastModifier<ToastContent: View>: IterativePrimitiveViewModifier 
         isActive: active,
         emitterIdentity: node.identity
       )
-      let sourceIdentity = node.identity
+      // A toast has no trigger leaf. The node it is attached to is its
+      // background, and that node is also what its dismiss invalidates.
+      let backgroundIdentity = node.identity
       var ordinals = node.preferenceValues[ToastAttachmentOrdinalsKey.self]
-      let attachmentOrdinal = ordinals[sourceIdentity, default: 0]
-      ordinals[sourceIdentity] = attachmentOrdinal + 1
+      let attachmentOrdinal = ordinals[backgroundIdentity, default: 0]
+      ordinals[backgroundIdentity] = attachmentOrdinal + 1
       node.preferenceValues[ToastAttachmentOrdinalsKey.self] = ordinals
       guard active else { return [node] }
       // Count declarations, including inactive ones, in their authored chain.
@@ -720,20 +722,20 @@ public struct ToastModifier<ToastContent: View>: IterativePrimitiveViewModifier 
         style: style,
         duration: duration,
         sourceEnvironmentValues: context.environmentValues,
-        dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, sourceIdentity] in
+        dismiss: { [isPresented, dismissAuthoringContext, dismissInvalidator, backgroundIdentity] in
           withAuthoringContext(dismissAuthoringContext) {
             isPresented.wrappedValue = false
           }
-          dismissInvalidator?.requestInvalidation(of: [sourceIdentity])
+          dismissInvalidator?.requestInvalidation(of: [backgroundIdentity])
         },
         onDismiss: onDismiss
       )
 
       var declaration = PresentationCoordinatorDeclaration(
-        sourceIdentity: sourceIdentity
+        backgroundIdentity: backgroundIdentity
       ) { registry in
         registry.toast.sync(
-          sourceIdentity: sourceIdentity,
+          sourceIdentity: backgroundIdentity,
           items: [item]
         )
       }

@@ -1165,14 +1165,14 @@ private final class TransitionBodyProbe<Inserted: View> {
   var animationSlots: Set<AnimatableSlot> {
     Set(
       controller.debugStateSnapshot().activeAnimationKeys.compactMap { key in
-        if case .property(let slot) = key.scope { slot } else { nil }
+        if case .treeSlot(let slot) = key.scope { slot } else { nil }
       })
   }
 
   func animationIdentities(slot: AnimatableSlot) -> Set<Identity> {
     Set(
       controller.debugStateSnapshot().activeAnimationKeys
-        .filter { $0.scope == .property(slot) }.map(\.identity))
+        .filter { $0.scope == .treeSlot(slot) }.map(\.identity))
   }
 
   /// The boundary nodes of the tree the controller last processed.

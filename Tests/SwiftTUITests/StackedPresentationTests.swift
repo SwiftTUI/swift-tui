@@ -166,12 +166,68 @@ struct StackedPresentationTests {
       ])
   }
 
+  @Test("each built-in coordinator hosts the kind that the mapping gives")
+  func eachCoordinatorHostsTheKindThatTheMappingGives() {
+    let coordinatorKinds: [PresentationKind] = [
+      AlertPresentationCoordinator.overlayKind,
+      ConfirmationDialogPresentationCoordinator.overlayKind,
+      SheetPresentationCoordinator.overlayKind,
+      PopoverPresentationCoordinator.overlayKind,
+      MenuPresentationCoordinator.overlayKind,
+      ToastPresentationCoordinator.overlayKind,
+    ]
+    // Six coordinators, each with its own kind, and no kind without one.
+    #expect(Set(coordinatorKinds).count == coordinatorKinds.count)
+    #expect(Set(coordinatorKinds) == Set(PresentationKind.allCases.map(\.coordinatorKind)))
+    for kind in coordinatorKinds {
+      #expect(kind.coordinatorKind == kind)
+    }
+  }
+
+  @Test("a prompt declaration reaches the coordinator of its kind")
+  func promptDeclarationReachesTheCoordinatorOfItsKind() throws {
+    let specs: [PromptPresentationSpec] = [
+      alertPromptPresentationSpec(),
+      confirmationDialogPromptPresentationSpec(),
+      menuPromptPresentationSpec(),
+      sheetPromptPresentationSpec(),
+      palettePromptPresentationSpec(),
+      fullScreenCoverPromptPresentationSpec(),
+    ]
+    #expect(
+      specs.map(\.token) == [.alert, .confirmationDialog, .menu, .sheet, .sheet, .fullScreenCover])
+    for spec in specs {
+      let registry = PresentationCoordinatorRegistry()
+      let source = testIdentity("PromptKind", spec.token.rawValue)
+      let item = PromptPresentationItem(
+        id: PortalEntryID(sourceIdentity: source, token: .family(spec.token)),
+        enablementPolicy: spec.enablementPolicy,
+        title: spec.token.rawValue,
+        surface: spec.prepareSurface(.init(identity: source)),
+        actionPayloads: [],
+        messagePayloads: [],
+        contentPayloads: [],
+        dismiss: {}
+      )
+      registry.reconcile([
+        .init(backgroundIdentity: source) { registry in spec.reconcile(registry, source, item) }
+      ])
+
+      let entry = try #require(registry.overlayEntries().first)
+      #expect(registry.overlayEntries().count == 1)
+      #expect(entry.portalEntryID?.token.kind == spec.token)
+      #expect(entry.kindName == spec.token.coordinatorKind.overlayEntryKindName)
+      #expect(
+        entry.id == .presentation(spec.token.coordinatorKind, item.portalEntryID.ownerStableKey))
+    }
+  }
+
   @Test("simultaneous families use priority and preserve order through refresh and rollback")
   func simultaneousFamilyPriority() {
     let registry = PresentationCoordinatorRegistry()
     let source = testIdentity("SimultaneousPresentations")
     let declarations: [PresentationCoordinatorDeclaration] = [
-      .init(sourceIdentity: source) { registry in
+      .init(backgroundIdentity: source) { registry in
         registry.alert.sync(
           sourceIdentity: source,
           items: [
