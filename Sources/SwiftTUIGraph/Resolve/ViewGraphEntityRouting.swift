@@ -27,7 +27,7 @@ extension ViewGraph {
     node.ownerGraph = self
     nodesByNodeID[viewNodeID] = node
     nodesByOwnerLifetimeID[node.ownerLifetimeID] = node
-    identityByNodeID[viewNodeID] = identity
+    identityByNodeID[viewNodeID] = ResolvedIdentity(rawValue: identity)
     if installIdentityIndex {
       setIndexedNode(viewNodeID, for: identity)
     }
@@ -59,15 +59,15 @@ extension ViewGraph {
         // correct across the move, and identity-keyed lookups (`onChange`'s
         // previous-value owner) read it mid-resolve, before the apply would
         // restore it.
-        if let previousIdentity = identityByNodeID[routedNodeID],
+        if let previousIdentity = identityByNodeID[routedNodeID]?.rawValue,
           previousIdentity != identity,
-          previousIdentity != routedNode.resolvedIdentity,
+          previousIdentity != routedNode.resolvedIdentity.rawValue,
           nodeIDByIdentity[previousIdentity] == routedNodeID
         {
           setIndexedNode(nil, for: previousIdentity)
         }
         setIndexedNode(routedNodeID, for: identity)
-        identityByNodeID[routedNodeID] = identity
+        identityByNodeID[routedNodeID] = ResolvedIdentity(rawValue: identity)
         bindEntityRoute(entityIdentity, to: routedNodeID)
         if identity != routedNode.identity {
           // Adopted across identities: the committed value's positional stamp

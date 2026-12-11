@@ -229,7 +229,7 @@ enum ViewGraphDirtyEvaluationPlanner {
     guard node.hasEvaluator else {
       return false
     }
-    guard node.resolvedIdentity != node.identity else {
+    guard node.resolvedIdentity.rawValue != node.identity else {
       return true
     }
     guard let ancestor = evaluationAncestor(of: node) else {

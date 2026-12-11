@@ -262,9 +262,9 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
       changedKeys: [keyA, keyB],
       environmentDependents: [keyA: [first, excluded], keyB: [second]],
       identityByNodeID: [
-        first: testIdentity("Root", "A", "Leaf"),
-        second: testIdentity("Root", "B"),
-        excluded: testIdentity("Root", "C"),
+        first: ResolvedIdentity(rawValue: testIdentity("Root", "A", "Leaf")),
+        second: ResolvedIdentity(rawValue: testIdentity("Root", "B")),
+        excluded: ResolvedIdentity(rawValue: testIdentity("Root", "C")),
       ]
     )
 

@@ -46,6 +46,15 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
 - **Foreign-parented child** — A node still lists this child, but another parent
   owns the live child. Upward walks cannot reach the original node through this
   child. Thus, the committed snapshot of the original node can become stale.
+- **Resolved identity** — A view node has two names. `ViewNode.identity` is the
+  `Identity` that the node was minted at. `ViewNode.resolvedIdentity` is the
+  identity of the node's committed `ResolvedNode`, as a `ResolvedIdentity`. The
+  two differ after an explicit `.id(_:)` re-root, a one-child flattening, a
+  custom resolvable view's rewrite or an entity route's move. The index
+  `identityByNodeID` answers with the resolved name. `ResolvedIdentity` is a
+  distinct type so that a comparison of the two kinds of name does not
+  compile; code that needs the resolved name as a plain `Identity` reads
+  `rawValue`.
 - **Equality relations of a payload** — `DrawPayload` and `LayoutBehavior` each
   have three relations with the same names. `==` is full equality.
   `isEquivalentForMeasurement(to:)` is true when the two values cannot measure

@@ -122,7 +122,7 @@ private func expectPreferenceDeltaEscalation<V: View>(
   )
   let graph = harness.runLoop.renderer.debugRuntimeSubsystemSnapshot().viewGraph
   let evaluatedPaths = graph.evaluatedNodeIDsThisFrame.compactMap {
-    graph.identityByNodeID[$0]?.path
+    graph.identityByNodeID[$0]?.rawValue.path
   }
   #expect(
     evaluatedPaths.contains { $0.hasPrefix("__TerminalUIPortalHost") },

@@ -19,7 +19,10 @@ extension ViewGraph {
     /// the node currently serving that lifetime in this checkpoint image.
     package var nodesByOwnerLifetimeID: [NodeOwnerLifetimeID: ViewNode] = [:]
     package var nodeIDByIdentity: [Identity: ViewNodeID] = [:]
-    package var identityByNodeID: [ViewNodeID: Identity] = [:]
+    /// Each node's name in the resolved tree. For a node that an entity route
+    /// moves during a resolve, this is the identity that the node resolves at,
+    /// until the apply records the identity of the committed value.
+    package var identityByNodeID: [ViewNodeID: ResolvedIdentity] = [:]
     package var nodeIDsByStructuralPath: [StructuralPath: Set<ViewNodeID>] = [:]
     package var entityRoutingTable: EntityRoutingTable = .init()
     package var lifetimeAnchors: LifetimeAnchorIndex = .init()

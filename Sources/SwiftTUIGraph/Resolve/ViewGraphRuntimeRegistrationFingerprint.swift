@@ -2,7 +2,7 @@
 package struct RuntimeRegistrationNodeFingerprint: Equatable, Sendable {
   package var viewNodeID: ViewNodeID
   package var subtreeRoot: Identity
-  package var resolvedIdentity: Identity
+  package var resolvedIdentity: ResolvedIdentity
   package var mutationGeneration: UInt64
 }
 
@@ -41,13 +41,13 @@ extension RuntimeRegistrationGraphFingerprint {
       }
       if let previousEntry {
         removalRoots.insert(previousEntry.subtreeRoot)
-        removalRoots.insert(previousEntry.resolvedIdentity)
+        removalRoots.insert(previousEntry.resolvedIdentity.rawValue)
       }
       if let currentEntry {
         removalRoots.insert(currentEntry.subtreeRoot)
-        removalRoots.insert(currentEntry.resolvedIdentity)
+        removalRoots.insert(currentEntry.resolvedIdentity.rawValue)
         restorationRoots.insert(currentEntry.subtreeRoot)
-        restorationRoots.insert(currentEntry.resolvedIdentity)
+        restorationRoots.insert(currentEntry.resolvedIdentity.rawValue)
       }
     }
 

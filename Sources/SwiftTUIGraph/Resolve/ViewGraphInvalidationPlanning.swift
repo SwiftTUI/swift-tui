@@ -66,7 +66,7 @@ enum ViewGraphInvalidationPlanner {
     within identities: Set<Identity>,
     changedKeys: Set<ObjectIdentifier>,
     environmentDependents: [ObjectIdentifier: Set<ViewNodeID>],
-    identityByNodeID: [ViewNodeID: Identity]
+    identityByNodeID: [ViewNodeID: ResolvedIdentity]
   ) -> Set<ViewNodeID> {
     ViewGraphDependencyIndex.environmentDependents(
       within: identities,

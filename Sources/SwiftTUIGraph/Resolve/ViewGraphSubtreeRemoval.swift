@@ -344,7 +344,7 @@ extension ViewGraph {
     }
     guard
       nodeIDByIdentity[node.identity] == node.viewNodeID
-        || nodeIDByIdentity[node.resolvedIdentity] == node.viewNodeID
+        || nodeIDByIdentity[node.resolvedIdentity.rawValue] == node.viewNodeID
         || entityRoutingTable.entityByNodeID[node.viewNodeID].map({ entity in
           entityRoutingTable.route(entity) == node.viewNodeID
         }) ?? false
@@ -411,11 +411,11 @@ extension ViewGraph {
     walk: SubtreeRemovalWalk
   ) {
     walk.reuseCacheEvictionRoots.append(node.identity)
-    if node.resolvedIdentity != node.identity {
-      walk.reuseCacheEvictionRoots.append(node.resolvedIdentity)
+    if node.resolvedIdentity.rawValue != node.identity {
+      walk.reuseCacheEvictionRoots.append(node.resolvedIdentity.rawValue)
     }
     if snapshot.identity != node.identity,
-      snapshot.identity != node.resolvedIdentity
+      snapshot.identity != node.resolvedIdentity.rawValue
     {
       walk.reuseCacheEvictionRoots.append(snapshot.identity)
     }
@@ -654,8 +654,8 @@ extension ViewGraph {
     if nodeIDByIdentity[node.identity] == node.viewNodeID {
       setIndexedNode(nil, for: node.identity)
     }
-    if nodeIDByIdentity[node.resolvedIdentity] == node.viewNodeID {
-      setIndexedNode(nil, for: node.resolvedIdentity)
+    if nodeIDByIdentity[node.resolvedIdentity.rawValue] == node.viewNodeID {
+      setIndexedNode(nil, for: node.resolvedIdentity.rawValue)
     }
     releaseEntityRoute(for: node.viewNodeID)
     lifetimeAnchors.removeNode(node.viewNodeID)

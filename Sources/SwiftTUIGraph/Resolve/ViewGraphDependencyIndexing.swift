@@ -49,7 +49,7 @@ package enum ViewGraphDependencyIndex {
     within roots: Set<Identity>,
     changedKeys: Set<ObjectIdentifier>,
     environmentDependents: [ObjectIdentifier: Set<ViewNodeID>],
-    identityByNodeID: [ViewNodeID: Identity]
+    identityByNodeID: [ViewNodeID: ResolvedIdentity]
   ) -> Set<ViewNodeID> {
     // Keep the precise reader `ViewNodeID`s end to end. `Identity` is needed only
     // to scope readers to the changed subtree(s), resolved here via the forward
@@ -74,9 +74,9 @@ package enum ViewGraphDependencyIndex {
   private static func isScoped(
     _ viewNodeID: ViewNodeID,
     within roots: Set<Identity>,
-    identityByNodeID: [ViewNodeID: Identity]
+    identityByNodeID: [ViewNodeID: ResolvedIdentity]
   ) -> Bool {
-    guard let identity = identityByNodeID[viewNodeID] else {
+    guard let identity = identityByNodeID[viewNodeID]?.rawValue else {
       return false
     }
     return roots.contains { root in

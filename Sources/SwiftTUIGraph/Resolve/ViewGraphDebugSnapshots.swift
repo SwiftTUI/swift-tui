@@ -12,7 +12,7 @@ extension ViewGraph {
     package var nodesByNodeID: [ViewNodeID: ViewNode.DebugTotalStateSnapshot]
     package var nodesByOwnerLifetimeID: [NodeOwnerLifetimeID: ViewNodeID]
     package var nodeIDByIdentity: [Identity: ViewNodeID]
-    package var identityByNodeID: [ViewNodeID: Identity]
+    package var identityByNodeID: [ViewNodeID: ResolvedIdentity]
     package var nodeIDsByStructuralPath: [StructuralPath: Set<ViewNodeID>]
     package var entityRoutingTable: EntityRoutingTable
     package var lifetimeAnchors: LifetimeAnchorIndex
@@ -76,7 +76,7 @@ extension ViewGraph {
     private func identities(
       for nodeIDs: Set<ViewNodeID>
     ) -> Set<Identity> {
-      Set(nodeIDs.compactMap { identityByNodeID[$0] })
+      Set(nodeIDs.compactMap { identityByNodeID[$0]?.rawValue })
     }
   }
 }
