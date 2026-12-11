@@ -19,9 +19,9 @@ struct CollectionAccessibilityTransportRegressionTests {
     var frames = 0
     func render() async throws {
       if asyncDriver {
-        try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+        try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
       } else {
-        try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+        try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
       }
       let nodes = harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
       #expect(Set(nodes.map(\.identity)).count == nodes.count)

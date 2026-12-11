@@ -233,6 +233,6 @@ private enum SetCPalette {
 
   static func drain(_ loop: SwiftTUIRuntime.RunLoop<Int, SetCPaletteFixture>) throws {
     var rendered = 0
-    try loop.renderPendingFramesSync(renderedFrames: &rendered)
+    try loop.renderPendingFramesSync(acquiredFrames: &rendered)
   }
 }

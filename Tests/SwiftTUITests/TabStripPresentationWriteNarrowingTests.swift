@@ -219,7 +219,7 @@ private final class StripWriteHarness<Root: View> {
   let contentCounter = EvaluationCounter()
   private let terminal: RecordingPresentationSurface
   private let runLoop: RunLoop<Int, Root>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init(
     rootLabel: String,
@@ -253,7 +253,7 @@ private final class StripWriteHarness<Root: View> {
     self.runLoop = runLoop
 
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     // Drain focus-adoption follow-up frames, then render once more from the
     // root so the steady-state frame includes the adopted focus presentation
@@ -277,9 +277,9 @@ private final class StripWriteHarness<Root: View> {
   /// schedules unexpectedly).
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
-      let before = renderedFrames
-      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
-      if renderedFrames == before {
+      let before = acquiredFrames
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
+      if acquiredFrames == before {
         return
       }
     }

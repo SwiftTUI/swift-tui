@@ -501,7 +501,7 @@ private final class CommittedTranslationHarness {
   let rootIdentity = testIdentity("CommittedTranslationFixture")
   let terminalSize: CellSize
   let runLoop: RunLoop<Int, AnyView>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init(
     fixture: Fixture = .plainScrollView,
@@ -577,7 +577,7 @@ private final class CommittedTranslationHarness {
 
     // Mount synchronously, mirroring `RunLoop.run()`'s pre-loop bootstrap.
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -597,7 +597,7 @@ private final class CommittedTranslationHarness {
   }
 
   func render() throws {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 }
 

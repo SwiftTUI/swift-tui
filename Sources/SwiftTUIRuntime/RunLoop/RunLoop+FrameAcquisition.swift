@@ -11,7 +11,7 @@ extension RunLoop {
   /// and are surfaced as `.skipped` here so the shared focus-sync loop and
   /// per-frame body never see them.
   ///
-  /// `renderedFrames` is passed by value: cancelled/dropped tails never
+  /// `acquiredFrames` is passed by value: cancelled/dropped tails never
   /// increment the committed frame count — only `applyAcquiredFrame` does,
   /// after acquisition succeeds — but the current count is still needed so
   /// the cancelled/dropped diagnostic records carry the correct frame number.
@@ -21,7 +21,7 @@ extension RunLoop {
     currentState: State,
     allowsSupersession: Bool,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
-    renderedFrames: Int,
+    acquiredFrames: Int,
     convergence: FocusSyncConvergenceState
   ) async -> FrameAcquisitionOutcome {
     let outcome = await renderFrameArtifactsForCurrentMode(
@@ -30,7 +30,7 @@ extension RunLoop {
       currentState: currentState,
       allowsSupersession: allowsSupersession,
       renderIntentDiagnostics: renderIntentDiagnostics,
-      renderedFrames: renderedFrames,
+      acquiredFrames: acquiredFrames,
       convergence: convergence
     )
     switch outcome {
@@ -66,7 +66,7 @@ extension RunLoop {
     currentState: State,
     allowsSupersession: Bool,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
-    renderedFrames: Int,
+    acquiredFrames: Int,
     convergence: FocusSyncConvergenceState
   ) async -> FrameAcquisitionOutcome {
     let hostConfiguration = presentationSurface.hostLayoutConfiguration()
@@ -135,7 +135,7 @@ extension RunLoop {
       renderOutcome,
       scheduledFrame: scheduledFrame,
       renderIntentDiagnostics: renderIntentDiagnostics,
-      renderedFrames: renderedFrames,
+      acquiredFrames: acquiredFrames,
       convergence: convergence
     ) {
       return skippedFrame

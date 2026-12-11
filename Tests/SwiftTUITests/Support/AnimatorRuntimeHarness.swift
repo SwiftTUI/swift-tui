@@ -18,7 +18,7 @@ final class AnimatorRuntimeHarness<Content: View> {
   let runLoop: SwiftTUIRuntime.RunLoop<Int, Content>
   private let scheduler: FrameScheduler
   private let rootIdentity: Identity
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private var didShutdown = false
   private let schedulerWake = MainActorConditionSignal()
   private let frameSink = AnimatorFrameDiagnosticSink()
@@ -93,7 +93,7 @@ final class AnimatorRuntimeHarness<Content: View> {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     return terminal.frames.last ?? ""
   }
 

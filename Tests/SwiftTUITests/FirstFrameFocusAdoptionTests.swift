@@ -311,7 +311,7 @@ final class FirstFrameHarness {
     surfaceSize: FirstFrameHarness.surfaceSize, capabilityProfile: .trueColor)
   let runLoop: RunLoop<Int, FirstFrameRoot>
   private let sink = FirstFrameSink()
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   /// - Parameter knownFocus: The focus regions and the focused identity that
   ///   the tracker holds before the first pass. A real session cannot have
@@ -380,15 +380,15 @@ final class FirstFrameHarness {
 
   func renderFirstFrameSynchronously() throws {
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   /// Renders until no further frame commits.
   func settle(maxDrains: Int = 5) throws {
     for _ in 0..<maxDrains {
-      let before = renderedFrames
-      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
-      if renderedFrames == before {
+      let before = acquiredFrames
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
+      if acquiredFrames == before {
         return
       }
     }

@@ -105,12 +105,12 @@ struct TerminalHostPresentationBatchingTests {
         for await _ in ticks.stream { break }
       }
     ) {
-      try runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     _ = focus.setFocus(to: editor)
-    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(runLoop.handleKeyPress(KeyPress(.arrowLeft)) == nil)
-    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     try host.drainPendingPresentation()
     let caret = try #require(
       runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == editor }?
@@ -119,7 +119,7 @@ struct TerminalHostPresentationBatchingTests {
 
     ticks.continuation.yield(())
     await scheduler.waitForPendingFrame()
-    try runLoop.renderPendingFramesSync(renderedFrames: &frames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     try host.drainPendingPresentation()
 
     let writes = controller.writes.dropFirst(beforeTick)

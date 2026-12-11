@@ -93,7 +93,7 @@ public import SwiftTUIRuntime
   private let rootIdentity: Identity
   /// The run loop's count of the frames it committed. The frame ordinals in
   /// its diagnostics continue from it.
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private var isDriving = false
   private var isShutDown = false
 
@@ -437,9 +437,9 @@ public import SwiftTUIRuntime
   ) throws {
     // A copy, so a callback that reads the harness during the pass does not
     // overlap an exclusive access to the stored count.
-    var frames = renderedFrames
-    defer { renderedFrames = frames }
-    try runLoop.renderPendingFramesSync(renderedFrames: &frames, drainPolicy: policy)
+    var frames = acquiredFrames
+    defer { acquiredFrames = frames }
+    try runLoop.renderPendingFramesSync(acquiredFrames: &frames, drainPolicy: policy)
   }
 }
 

@@ -315,7 +315,7 @@ private final class ScrollTranslationHarness {
   let rootIdentity = testIdentity("ScrollTranslationFixture")
   let terminalSize = CellSize(width: 24, height: 10)
   let runLoop: RunLoop<Int, AnyView>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init() throws {
     var environmentValues = EnvironmentValues()
@@ -352,7 +352,7 @@ private final class ScrollTranslationHarness {
 
     // Mount synchronously, mirroring `RunLoop.run()`'s pre-loop bootstrap.
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -372,7 +372,7 @@ private final class ScrollTranslationHarness {
   }
 
   func render() throws {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 }
 

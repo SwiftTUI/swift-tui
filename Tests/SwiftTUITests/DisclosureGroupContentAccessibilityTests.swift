@@ -48,7 +48,7 @@ struct DisclosureGroupContentAccessibilityTests {
         == .accepted)
     #expect(activations == 1)
     var frames = 0
-    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(activations == 1)
   }
 

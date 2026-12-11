@@ -316,7 +316,7 @@ private final class LatencyHarness {
   let sink = RecordingCommittedFrameSink()
   let rootIdentity = testIdentity("InputLatencyFixture")
   let runLoop: RunLoop<Int, AnyView>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init() throws {
     let terminalSize = CellSize(width: 24, height: 10)
@@ -355,7 +355,7 @@ private final class LatencyHarness {
 
     // Mount synchronously, mirroring `RunLoop.run()`'s pre-loop bootstrap.
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     sink.reset()
   }
@@ -373,7 +373,7 @@ private final class LatencyHarness {
   }
 
   func render() throws {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 }
 

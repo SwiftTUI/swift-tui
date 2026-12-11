@@ -27,7 +27,7 @@ struct RunLoopSoundnessReportingTests {
         tailJobState: state),
       scheduledFrame: frame,
       renderIntentDiagnostics: loop.nextRenderIntentDiagnostics(for: frame),
-      renderedFrames: 0,
+      acquiredFrames: 0,
       convergence: .init()
     )
     guard case .skipped = outcome else {
@@ -40,7 +40,7 @@ struct RunLoopSoundnessReportingTests {
 
     loop.scheduler.requestInvalidation(of: [loop.rootIdentity])
     var frames = 0
-    try loop.renderPendingFramesSync(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(frames > 0)
     #expect(issues.count == 1)
   }
@@ -56,13 +56,13 @@ struct RunLoopSoundnessReportingTests {
     SoundnessProbeConfiguration.recordDeltaCheckpointViolation("no pending frame")
     var frames = 0
     if synchronous {
-      try loop.renderPendingFramesSync(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
     } else {
-      try await loop.renderPendingFramesAsync(renderedFrames: &frames)
+      try await loop.renderPendingFramesAsync(acquiredFrames: &frames)
     }
     #expect(frames == 0)
     #expect(issues.count == 1)
-    try loop.renderPendingFramesSync(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(issues.count == 1)
   }
 

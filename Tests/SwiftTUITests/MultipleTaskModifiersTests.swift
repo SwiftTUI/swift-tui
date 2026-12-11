@@ -45,7 +45,7 @@ struct MultipleTaskModifiersTests {
     var frames = 0
     func render() throws {
       loop.scheduler.requestInvalidation(of: [identity])
-      try loop.renderPendingFramesSync(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     try render()
     #expect(loop.lifecycleCoordinator.activeTaskCount == 2)

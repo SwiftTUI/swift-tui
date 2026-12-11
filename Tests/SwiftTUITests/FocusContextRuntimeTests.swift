@@ -84,7 +84,7 @@ struct FocusContextRuntimeTests {
 private final class FocusContextRuntimeHarness {
   private let terminal: RecordingPresentationSurface
   private let runLoop: RunLoop<Int, FocusContextRuntimeRoot>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init() {
     let terminalSize = CellSize(width: 72, height: 14)
@@ -125,7 +125,7 @@ private final class FocusContextRuntimeHarness {
 
   func renderInitial() throws {
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -151,7 +151,7 @@ private final class FocusContextRuntimeHarness {
 
   func focus(_ identity: Identity) throws {
     _ = runLoop.focusTracker.setFocus(to: identity)
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   func handleTabWithoutRendering() {
@@ -160,7 +160,7 @@ private final class FocusContextRuntimeHarness {
 
   private func press(_ keyPress: KeyPress) throws {
     #expect(runLoop.handleKeyPress(keyPress) == nil)
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   private func press(

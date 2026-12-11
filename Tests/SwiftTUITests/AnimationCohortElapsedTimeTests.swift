@@ -172,7 +172,7 @@ private final class CohortHarness {
   let sink: CohortSampleSink
   let ledger = CohortLedger()
   let runLoop: SwiftTUIRuntime.RunLoop<Int, CohortFixture>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init(count: Int) throws {
     let sink = CohortSampleSink(clock: clock)
@@ -198,7 +198,7 @@ private final class CohortHarness {
   var frame: String { surface.frames.last ?? "" }
 
   func render() throws {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   /// Clicks "go" under the run loop's animation sinks so every new member's

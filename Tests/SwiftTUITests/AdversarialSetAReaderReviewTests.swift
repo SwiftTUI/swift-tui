@@ -417,7 +417,7 @@ struct AdversarialSetAReaderReviewTests {
 private final class SetAAnnouncementHarness {
   let surface = SetAAnnouncementSurface()
   let runLoop: SwiftTUIRuntime.RunLoop<Int, SetAAnnouncementFixture>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init() throws {
     let root = testIdentity("SetAAnnouncementHarness")
@@ -432,7 +432,7 @@ private final class SetAAnnouncementHarness {
       viewBuilder: { _, _ in SetAAnnouncementFixture() })
     focus.invalidator = scheduler
     scheduler.requestInvalidation(of: [root])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
   }
 
@@ -446,12 +446,12 @@ private final class SetAAnnouncementHarness {
         $0.identity == node.identity
       })
     _ = runLoop.focusTracker.setFocus(to: focus.identity)
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(
       runLoop.withRuntimeRegistrationScope {
         runLoop.handle(.input(.key(.init(.return))))
       } == nil)
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 
   func shutdown() { runLoop.lifecycleCoordinator.shutdown() }

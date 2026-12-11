@@ -57,12 +57,12 @@ struct ScrollWheelStallReproTests {
 
     // Mount.
     scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     var guardN = 0
     while scheduler.hasPendingFrame(at: .now()) && guardN < 50 {
-      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       guardN += 1
     }
 
@@ -81,7 +81,7 @@ struct ScrollWheelStallReproTests {
     func drain() async throws {
       var i = 0
       while scheduler.hasPendingFrame(at: .now()) && i < 12 {
-        _ = try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+        _ = try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
         i += 1
       }
     }

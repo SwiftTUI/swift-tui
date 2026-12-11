@@ -124,7 +124,7 @@ private final class CollectionProbeHarness {
   let sink = RecordingCollectionProbeSink()
   let rootIdentity = testIdentity("CollectionProbeFixture")
   let runLoop: RunLoop<Int, AnyView>
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init() throws {
     let terminalSize = CellSize(width: 24, height: 10)
@@ -160,7 +160,7 @@ private final class CollectionProbeHarness {
 
     // Mount synchronously, mirroring `RunLoop.run()`'s pre-loop bootstrap.
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     sink.reset()
   }
@@ -177,7 +177,7 @@ private final class CollectionProbeHarness {
   }
 
   func render() throws {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   }
 }
 

@@ -82,17 +82,17 @@ struct TabStripReuseStampCoherenceTests {
     )
     focusTracker.invalidator = scheduler
 
-    var renderedFrames = 0
+    var acquiredFrames = 0
     func drain() async throws {
       var iterations = 0
       while scheduler.hasPendingFrame(at: .now()) && iterations < 12 {
-        _ = try await runLoop.renderPendingFramesAsync(renderedFrames: &renderedFrames)
+        _ = try await runLoop.renderPendingFramesAsync(acquiredFrames: &acquiredFrames)
         iterations += 1
       }
     }
 
     scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     try await drain()
 

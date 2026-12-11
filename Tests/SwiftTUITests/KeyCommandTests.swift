@@ -293,11 +293,11 @@ struct KeyCommandDispatchTests {
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
-    #expect(renderedFrames > 0)
+    #expect(acquiredFrames > 0)
     #expect(surfaceText.contains("picker"))
     #expect(!surfaceText.contains("detail"))
   }
@@ -320,13 +320,13 @@ struct KeyCommandDispatchTests {
     #expect(runLoop.focusTracker.currentFocusIdentity == rowIdentity)
 
     _ = runLoop.handle(.input(.key(.return)))
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -351,8 +351,8 @@ struct KeyCommandDispatchTests {
     #expect(runLoop.focusTracker.currentFocusIdentity == rowIdentity)
 
     _ = runLoop.handle(.input(.key(.return)))
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
     // Phase 2: a bare command-host Panel is no longer a focus target, so focus
     // clears after the route change (no focusable leaf in the detail subtree).
@@ -362,8 +362,8 @@ struct KeyCommandDispatchTests {
     #expect(!runLoop.routingSemanticSnapshot.activeCommandScopePath.isEmpty)
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -389,16 +389,16 @@ struct KeyCommandDispatchTests {
     )
 
     _ = runLoop.handle(.input(.mouse(.init(kind: .down(.primary), location: Point(rowCenter)))))
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: Point(rowCenter)))))
-    renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -425,8 +425,8 @@ struct KeyCommandDispatchTests {
 
     _ = runLoop.handle(.input(.mouse(.init(kind: .down(.primary), location: Point(rowCenter)))))
     _ = runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: Point(rowCenter)))))
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     #expect(latestSurfaceText(for: runLoop).contains("detail"))
     #expect(!runLoop.currentFocusScopePath().isEmpty)
     let backBinding = KeyBinding(key: .character("b"), modifiers: .ctrl)
@@ -437,8 +437,8 @@ struct KeyCommandDispatchTests {
     )
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
-    renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(surfaceText.contains("Open"))
@@ -488,8 +488,8 @@ private func latestSurfaceText<State, V: View>(
 @MainActor
 private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-  var renderedFrames = 0
-  try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   runLoop.renderer.enableSelectiveEvaluation()
 }
 

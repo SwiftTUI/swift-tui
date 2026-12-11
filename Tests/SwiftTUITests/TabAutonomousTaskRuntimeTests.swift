@@ -105,7 +105,7 @@ private final class GeometryTaskHarness {
   private let terminal: AutonomousTaskRecordingHost
   private let runLoop: SwiftTUIRuntime.RunLoop<Int, GeometryTaskProbe>
   private let scheduler: FrameScheduler
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init() throws {
     let size = CellSize(width: 48, height: 12)
@@ -139,7 +139,7 @@ private final class GeometryTaskHarness {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     return try #require(terminal.frames.last)
   }
 

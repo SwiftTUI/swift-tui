@@ -607,15 +607,15 @@ private func makeTextInputRunLoop<V: View>(
 @MainActor
 private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-  var renderedFrames = 0
-  try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   runLoop.renderer.enableSelectiveEvaluation()
 }
 
 @MainActor
 private func renderPending<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
-  var renderedFrames = 0
-  try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 }
 
 @MainActor

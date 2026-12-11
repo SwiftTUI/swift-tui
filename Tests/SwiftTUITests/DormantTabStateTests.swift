@@ -1496,7 +1496,7 @@ struct DormantTabStateTests {
     let renderTask = Task { @MainActor in
       var frames = 0
       _ = try await harness.runLoop.renderPendingFramesAsync(
-        renderedFrames: &frames, eventPump: pump)
+        acquiredFrames: &frames, eventPump: pump)
       finished.fire()
     }
     let blocked = await firstFrameTailSignal(blocked: gate, orFinished: finished)

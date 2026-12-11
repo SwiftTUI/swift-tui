@@ -25,7 +25,7 @@ extension RunLoop {
     ingressAcquisition: IngressAcquisitionSnapshot,
     translationCandidate: ScrollTranslationCandidate?,
     committedTranslation: CommittedScrollTranslation?,
-    renderedFrames: Int
+    acquiredFrames: Int
   ) {
     guard let frameSink else {
       return
@@ -55,7 +55,7 @@ extension RunLoop {
     )
 
     let sample = CommittedFrameSample(
-      frameNumber: renderedFrames,
+      frameNumber: acquiredFrames,
       scheduledFrame: scheduledFrame,
       diagnostics: artifacts.diagnostics,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
@@ -89,7 +89,7 @@ extension RunLoop {
 
   @MainActor
   func emitElidedFrame(
-    renderedFrames: Int,
+    acquiredFrames: Int,
     scheduledFrame: ScheduledFrame,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics
   ) {
@@ -97,7 +97,7 @@ extension RunLoop {
       return
     }
     let sample = ElidedFrameSample(
-      frameNumber: renderedFrames,
+      frameNumber: acquiredFrames,
       scheduledFrame: scheduledFrame,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
       coalescedEventBatches: renderIntentDiagnostics.coalescedEventBatches,
@@ -115,7 +115,7 @@ extension RunLoop {
 
   @MainActor
   func emitCancelledFrameTail(
-    renderedFrames: Int,
+    acquiredFrames: Int,
     scheduledFrame: ScheduledFrame,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
     renderGeneration: RenderGeneration,
@@ -132,7 +132,7 @@ extension RunLoop {
     let inputEventsQueuedDuringRenderSuspension =
       renderSuspensionDiagnostics.drainInputEventsQueuedDuringSuspension()
     let sample = ZeroArtifactFrameSample(
-      frameNumber: renderedFrames + 1,
+      frameNumber: acquiredFrames + 1,
       scheduledFrame: scheduledFrame,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
       coalescedEventBatches: renderIntentDiagnostics.coalescedEventBatches,
@@ -160,7 +160,7 @@ extension RunLoop {
 
   @MainActor
   func emitDroppedCompletedFrame(
-    renderedFrames: Int,
+    acquiredFrames: Int,
     scheduledFrame: ScheduledFrame,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
     renderGeneration: RenderGeneration,
@@ -181,7 +181,7 @@ extension RunLoop {
     let inputEventsQueuedDuringRenderSuspension =
       renderSuspensionDiagnostics.drainInputEventsQueuedDuringSuspension()
     let sample = ZeroArtifactFrameSample(
-      frameNumber: renderedFrames + 1,
+      frameNumber: acquiredFrames + 1,
       scheduledFrame: scheduledFrame,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
       coalescedEventBatches: renderIntentDiagnostics.coalescedEventBatches,

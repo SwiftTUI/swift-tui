@@ -19,7 +19,7 @@ struct CompositeAccessibilityTests {
     var frames = 0
     func key(_ key: KeyEvent) throws {
       _ = harness.runLoop.handle(.input(.key(.init(key))))
-      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     #expect(
       harness.runLoop.localActionRegistry.hasActivationHandler(
@@ -43,7 +43,7 @@ struct CompositeAccessibilityTests {
     #expect(
       harness.runLoop.handleAccessibilityAction(.init(target: target, action: .custom("Inspect")))
         == .accepted)
-    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(harness.frame.contains("Authored 1"))
   }
 
@@ -70,7 +70,7 @@ struct CompositeAccessibilityTests {
       #expect(
         harness.runLoop.handleAccessibilityAction(.init(target: target, action: .activate))
           == .accepted)
-      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     let tabs = nodes().filter { $0.role == .tab }
     #expect(tabs.map(\.label) == ["Home", "Settings", "Activity"])
@@ -131,7 +131,7 @@ struct CompositeAccessibilityTests {
       let result = harness.runLoop.handleAccessibilityAction(
         .init(target: target, action: .activate))
       #expect(result == .accepted, "Action \(label) on \(target): \(result)")
-      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     for count in 1...8 {
       try send("Increment local")
@@ -166,7 +166,7 @@ struct CompositeAccessibilityTests {
       #expect(
         harness.runLoop.handleAccessibilityAction(.init(target: target, action: action))
           == .accepted)
-      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     let closed = try node("Commands")
     #expect(closed.role == .button)
@@ -226,7 +226,7 @@ struct CompositeAccessibilityTests {
         harness.runLoop.handleAccessibilityAction(
           AccessibilityActionRequest(target: target, action: .setValue(.boolean(true))))
           == .accepted)
-      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     try expand("Outer commands")
     try expand("Inner commands")
@@ -353,7 +353,7 @@ extension CompositeAccessibilityTests {
       #expect(
         harness.runLoop.handleAccessibilityAction(
           .init(target: try #require(target.actionTarget), action: action)) == .accepted)
-      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     let invoker = try node("Open review")
     try send(invoker, .focus)
@@ -410,7 +410,7 @@ extension CompositeAccessibilityTests {
       #expect(
         harness.runLoop.handleAccessibilityAction(
           .init(target: try #require(node.actionTarget), action: action)) == .accepted)
-      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     let open = try #require(nodes().first { $0.label == "Open detail" })
     try send(open, .focus)
@@ -456,7 +456,7 @@ extension CompositeAccessibilityTests {
     #expect(
       harness.runLoop.handleAccessibilityAction(
         .init(target: try #require(open.actionTarget), action: .activate)) == .accepted)
-    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     let surface = try #require(
       nodes().first { $0.control?.customActions.contains("Dismiss") == true })
     if variant < 6 {
@@ -478,7 +478,7 @@ extension CompositeAccessibilityTests {
     #expect(
       harness.runLoop.handleAccessibilityAction(
         .init(target: try #require(surface.actionTarget), action: .custom("Dismiss"))) == .accepted)
-    try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+    try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(!nodes().contains { $0.control?.customActions.contains("Dismiss") == true })
     #expect(nodes().contains { $0.label == "Dismissals 1" })
   }

@@ -88,8 +88,8 @@ struct GalleryStyleDispatchTests {
 
     // After two renders, PaletteCommandsPreferenceKey should have entries.
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     // A contentless palette hands no command list to the caller, so the probe
     // drives the real activation path instead of calling a captured closure:
@@ -102,7 +102,7 @@ struct GalleryStyleDispatchTests {
 
     _ = runLoop.handleKeyPress(KeyPress(.return))
     var activationFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &activationFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &activationFrames)
 
     #expect(GalleryStyleOuter.selectionSink.value == 1)
   }
@@ -121,8 +121,8 @@ struct GalleryStyleDispatchTests {
     for _ in 0..<10 {
       PaletteDupProbeRoot.tickSource.update { $0 += 1 }
       runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-      var renderedFrames = 0
-      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+      var acquiredFrames = 0
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     }
 
     // Observed on the rendered surface rather than through a content closure
@@ -179,7 +179,7 @@ struct GalleryStyleDispatchTests {
     #expect(reason == nil)
 
     var rendered = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &rendered)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     // Dropdown chrome: no title bar. The palette is contentless now, so its
@@ -206,7 +206,7 @@ struct GalleryStyleDispatchTests {
     #expect(reason == nil)
 
     var rendered = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &rendered)
 
     let surfaceText = latestSurfaceText(for: runLoop)
     #expect(!surfaceText.contains("Command palette"))
@@ -342,8 +342,8 @@ private func makeRunLoopLocal<V: View>(
 @MainActor
 private func renderInitial<State, V: View>(_ runLoop: RunLoop<State, V>) throws {
   runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
-  var renderedFrames = 0
-  try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+  var acquiredFrames = 0
+  try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
   runLoop.renderer.enableSelectiveEvaluation()
 }
 
@@ -354,7 +354,7 @@ private func settleGalleryPaletteEnvironment<State, V: View>(
   for _ in 0..<3 {
     runLoop.scheduler.requestInvalidation(of: [runLoop.rootIdentity])
     var rendered = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &rendered)
   }
 }
 

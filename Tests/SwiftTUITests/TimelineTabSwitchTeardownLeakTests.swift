@@ -123,7 +123,7 @@ private final class TimelineTabLeakHarness {
   let runLoop: SwiftTUIRuntime.RunLoop<Int, TimelineTabLeakFixture>
   private let scheduler: FrameScheduler
   private let rootIdentity = testIdentity("TimelineTabLeakRoot")
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private var didShutdown = false
 
   /// Pulsed from the scheduler's wake handler: the timeline `.task`'s state
@@ -182,7 +182,7 @@ private final class TimelineTabLeakHarness {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     return terminal.frames.last ?? ""
   }
 

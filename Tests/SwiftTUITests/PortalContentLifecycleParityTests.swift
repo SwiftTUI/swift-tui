@@ -63,17 +63,17 @@ struct PortalContentLifecycleParityTests {
     runLoop.scheduler.requestInvalidation(of: [root])
     defer { runLoop.lifecycleCoordinator.shutdown() }
     var frames = 0
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
 
     // The button occupies the first row; press and release over it so the
     // sheet opens through the same focus-changing path the sync arm uses.
     let target = Point(x: 2, y: 0)
     _ = runLoop.handle(
       RuntimeEvent.input(InputEvent.mouse(.init(kind: .down(.primary), location: target))))
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
     _ = runLoop.handle(
       RuntimeEvent.input(InputEvent.mouse(.init(kind: .up(.primary), location: target))))
-    try await runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+    try await runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
 
     #expect(probe.didPresent, "the sheet never presented under the async driver")
     #expect(

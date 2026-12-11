@@ -74,7 +74,7 @@ struct PipelineDriverParityTests {
       syncRunLoop.focusTracker.invalidator = syncRunLoop.scheduler
       syncRunLoop.scheduler.requestInvalidation(of: [syncRoot])
       var syncFrames = 0
-      try syncRunLoop.renderPendingFramesSync(renderedFrames: &syncFrames)
+      try syncRunLoop.renderPendingFramesSync(acquiredFrames: &syncFrames)
 
       // Asynchronous entry point.
       let asyncRoot = syncRoot
@@ -92,7 +92,7 @@ struct PipelineDriverParityTests {
       asyncRunLoop.focusTracker.invalidator = asyncRunLoop.scheduler
       asyncRunLoop.scheduler.requestInvalidation(of: [asyncRoot])
       var asyncFrames = 0
-      try await asyncRunLoop.renderPendingFramesAsync(renderedFrames: &asyncFrames)
+      try await asyncRunLoop.renderPendingFramesAsync(acquiredFrames: &asyncFrames)
 
       #expect(
         syncFrames == asyncFrames,

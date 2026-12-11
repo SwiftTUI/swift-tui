@@ -4903,7 +4903,7 @@ final class StressRuntimeHarness<Content: View> {
   private let terminal: StressRecordingHost
   let runLoop: SwiftTUIRuntime.RunLoop<Int, Content>
   private let rootIdentity: Identity
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private var didShutdown = false
 
   init(
@@ -5108,7 +5108,7 @@ final class StressRuntimeHarness<Content: View> {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     return try #require(terminal.frames.last)
   }
 

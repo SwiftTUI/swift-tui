@@ -236,9 +236,9 @@ struct StrokeDashPhaseAnimationTests {
       viewBuilder: { _, _ in RingTrimFixture(start: run.start, end: run.end) }
     )
     runLoop.frameClock = { [clock] in clock.now }
-    var renderedFrames = 0
+    var acquiredFrames = 0
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
     let startDots = Self.brailleDots(in: surface.frames.last ?? "")
 
@@ -249,20 +249,20 @@ struct StrokeDashPhaseAnimationTests {
     let controller = runLoop.renderer.internalAnimationController
     try withAnimationSinks(controller) {
       #expect(runLoop.handle(.input(.mouse(.init(kind: .down(.primary), location: point)))) == nil)
-      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
       #expect(runLoop.handle(.input(.mouse(.init(kind: .up(.primary), location: point)))) == nil)
-      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     }
     #expect(controller.activeAnimationCount > 0)
 
     // Each step lands on an overdue animation deadline, so the frame samples
     // the curve at the stepped clock.
     clock.advance(by: .milliseconds(500))
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     let midpointDots = Self.brailleDots(in: surface.frames.last ?? "")
 
     clock.advance(by: .milliseconds(600))
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     let endDots = Self.brailleDots(in: surface.frames.last ?? "")
     #expect(controller.activeAnimationCount == 0)
 

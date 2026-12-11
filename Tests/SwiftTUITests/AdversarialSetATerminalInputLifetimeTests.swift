@@ -517,7 +517,7 @@
       }
       var frames = 0
       scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFramesSync(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
       try #require(host.frames.last?.contains("Count 0") == true)
       let buffer = EventPumpBuffer()
       let old = InputConnectionLease()
@@ -533,7 +533,7 @@
       #expect(state.state == 0)
       _ = loop.handle(fresh)
       #expect(state.state == 1)
-      try loop.renderPendingFramesSync(renderedFrames: &frames)
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
       #expect(host.frames.last?.contains("Count 1") == true)
       #expect(loop.currentInputOrigin == nil)
     }

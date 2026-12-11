@@ -15,12 +15,12 @@ extension RunLoop {
 
   /// The synchronous frame driver, for direct event-pump re-entry and test
   /// helpers. It runs one drain pass on the caller's turn. A session takes
-  /// the asynchronous driver, ``renderPendingFramesAsync(renderedFrames:eventPump:drainPolicy:)``,
+  /// the asynchronous driver, ``renderPendingFramesAsync(acquiredFrames:eventPump:drainPolicy:)``,
   /// except in Android's synchronous render mode.
   /// Signal termination limits this drain to one acquisition, just as the
   /// async driver does. This path does not perform off-screen frame elision.
   package func renderPendingFramesSync(
-    renderedFrames: inout Int,
+    acquiredFrames: inout Int,
     eventPump: EventPump? = nil,
     drainPolicy: FrameDrainPolicy = .normal
   ) throws {
@@ -90,7 +90,7 @@ extension RunLoop {
       let renderIntentDiagnostics = nextRenderIntentDiagnostics(for: scheduledFrame)
       progressProbe?.record(
         .frameIntent,
-        frameNumber: renderedFrames + 1,
+        frameNumber: acquiredFrames + 1,
         desiredGeneration: renderIntentDiagnostics.desiredGeneration,
         coalescedEventBatches: renderIntentDiagnostics.coalescedEventBatches
       )
@@ -176,7 +176,7 @@ extension RunLoop {
         ingressAcquisition: ingressAcquisition,
         answeredInputs: inputs.answered,
         hasFrameSink: hasFrameSink,
-        renderedFrames: &renderedFrames,
+        acquiredFrames: &acquiredFrames,
         drainPolicy: drainPolicy
       )
       previousRenderedState = currentState
@@ -188,7 +188,7 @@ extension RunLoop {
         break
       }
     }
-    progressProbe?.record(.drainPassEnded, frameNumber: renderedFrames)
+    progressProbe?.record(.drainPassEnded, frameNumber: acquiredFrames)
   }
 
   /// Captures the drain-owned deadline cut for one frame-driver pass (the F41
@@ -201,7 +201,7 @@ extension RunLoop {
   /// deadlines armed before it began; deadlines armed during the pass
   /// (animation and momentum re-arms) are withheld — not lost — and the outer
   /// loop's live `hasPendingFrame`/`nextWakeInstant` view re-enters a fresh
-  /// pass for them promptly: `requestNextWake(using:renderedFrames:)` wakes
+  /// pass for them promptly: `requestNextWake(using:acquiredFrames:)` wakes
   /// the loop at once for a deadline that is due when the pass has ended.
   private func beginDeadlineDrainPass() -> (
     scheduler: any DrainPassDeadlineCutting, cut: DeadlineArmCut
@@ -394,7 +394,7 @@ extension RunLoop {
     ingressAcquisition: IngressAcquisitionSnapshot,
     answeredInputs: AnsweredInputs?,
     hasFrameSink: Bool,
-    renderedFrames: inout Int,
+    acquiredFrames: inout Int,
     drainPolicy: FrameDrainPolicy
   ) throws -> FrameCallbackInvalidations {
     var artifacts = acquiredArtifacts
@@ -414,7 +414,7 @@ extension RunLoop {
     )
     let scrollTranslation = scrollTranslation(
       for: artifacts,
-      frameOrdinal: renderedFrames + 1
+      frameOrdinal: acquiredFrames + 1
     )
     appliedHostGeometry = acquisition.geometry
     let presentationResult = try presentCommittedFrameWithDiagnosticsTiming(
@@ -424,10 +424,10 @@ extension RunLoop {
       translationCandidate: presentationScrollTranslationCandidate(
         committed: artifacts.committedScrollTranslation,
         presentTime: scrollTranslation.candidate,
-        frameOrdinal: renderedFrames + 1
+        frameOrdinal: acquiredFrames + 1
       ),
       hasFrameSink: hasFrameSink,
-      frameOrdinal: renderedFrames + 1
+      frameOrdinal: acquiredFrames + 1
     )
     presentedSemanticSnapshot = artifacts.semanticSnapshot
     recordPresentedRasterSurface(artifacts.rasterSurface)
@@ -496,10 +496,10 @@ extension RunLoop {
     observationBridge.prune(
       keeping: renderer.liveNodeIDSnapshot()
     )
-    renderedFrames += 1
+    acquiredFrames += 1
     progressProbe?.record(
       .frameCommitted,
-      frameNumber: renderedFrames,
+      frameNumber: acquiredFrames,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
       renderGeneration: artifacts.diagnostics.timing.renderGenerations.render.rawValue,
       tailJobState: acquisition.tailJobState
@@ -537,7 +537,7 @@ extension RunLoop {
       ingressAcquisition: ingressAcquisition,
       translationCandidate: scrollTranslation.candidate,
       committedTranslation: artifacts.committedScrollTranslation,
-      renderedFrames: renderedFrames
+      acquiredFrames: acquiredFrames
     )
 
     let pressedCleanup = observeCallbackInvalidations(under: drainPolicy) {
@@ -582,14 +582,14 @@ extension RunLoop {
 
   /// The asynchronous frame driver: the one a session runs. It runs one drain
   /// pass and can suspend in a frame's tail. The synchronous driver is
-  /// ``renderPendingFramesSync(renderedFrames:eventPump:drainPolicy:)``.
+  /// ``renderPendingFramesSync(acquiredFrames:eventPump:drainPolicy:)``.
   ///
   /// The drain policy owns acquisition limits, elapsed-work budgeting and
   /// whether a presented frame's callback invalidations require another frame.
   /// Skipped and elided acquisitions never satisfy an exit presentation.
   @discardableResult
   package func renderPendingFramesAsync(
-    renderedFrames: inout Int,
+    acquiredFrames: inout Int,
     eventPump: EventPump? = nil,
     drainPolicy: FrameDrainPolicy = .normal
   ) async throws -> RunLoopExitReason? {
@@ -672,7 +672,7 @@ extension RunLoop {
       let renderIntentDiagnostics = nextRenderIntentDiagnostics(for: scheduledFrame)
       progressProbe?.record(
         .frameIntent,
-        frameNumber: renderedFrames + 1,
+        frameNumber: acquiredFrames + 1,
         desiredGeneration: renderIntentDiagnostics.desiredGeneration,
         coalescedEventBatches: renderIntentDiagnostics.coalescedEventBatches
       )
@@ -705,7 +705,7 @@ extension RunLoop {
           // survive a newer invalidation because there will be no retry.
           allowsSupersession: eventPump != nil && drainPolicy != .signalExit,
           renderIntentDiagnostics: renderIntentDiagnostics,
-          renderedFrames: renderedFrames,
+          acquiredFrames: acquiredFrames,
           convergence: convergence
         )
         switch acquired {
@@ -751,15 +751,15 @@ extension RunLoop {
             renderer.internalAnimationController.lastTickResult,
             at: frameInstant
           )
-          renderedFrames += 1
+          acquiredFrames += 1
           emitElidedFrame(
-            renderedFrames: renderedFrames,
+            acquiredFrames: acquiredFrames,
             scheduledFrame: scheduledFrame,
             renderIntentDiagnostics: renderIntentDiagnostics
           )
           progressProbe?.record(
             .frameCommitted,
-            frameNumber: renderedFrames,
+            frameNumber: acquiredFrames,
             desiredGeneration: renderIntentDiagnostics.desiredGeneration
           )
           previousRenderedState = currentState
@@ -773,7 +773,7 @@ extension RunLoop {
           acquisition.completedFrameDropDecision = dropDecision
           progressProbe?.record(
             .frameAcquired,
-            frameNumber: renderedFrames + 1,
+            frameNumber: acquiredFrames + 1,
             desiredGeneration: renderIntentDiagnostics.desiredGeneration,
             renderGeneration: renderedArtifacts.diagnostics.timing.renderGenerations.render
               .rawValue,
@@ -810,7 +810,7 @@ extension RunLoop {
         ingressAcquisition: ingressAcquisition,
         answeredInputs: inputs.answered,
         hasFrameSink: hasFrameSink,
-        renderedFrames: &renderedFrames,
+        acquiredFrames: &acquiredFrames,
         drainPolicy: drainPolicy
       )
       previousRenderedState = currentState
@@ -821,7 +821,7 @@ extension RunLoop {
       // The pending-input yield that used to sit here runs at the top of the
       // loop, so skipped and elided acquisitions are covered too.
     }
-    progressProbe?.record(.drainPassEnded, frameNumber: renderedFrames)
+    progressProbe?.record(.drainPassEnded, frameNumber: acquiredFrames)
     return nil
   }
 

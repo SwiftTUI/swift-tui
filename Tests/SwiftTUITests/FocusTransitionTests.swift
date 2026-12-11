@@ -310,8 +310,8 @@ struct FocusTransitionTests {
 
     // Initial render — TabView gets focus by default
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     let tabViewIdentity = testIdentity("Tabs")
@@ -331,7 +331,7 @@ struct FocusTransitionTests {
 
     // Tab → focus moves to Picker
     _ = runLoop.handleKeyPress(KeyPress(.tab))
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let pickerIdentity = focusTracker.currentFocusIdentity
     #expect(
@@ -346,7 +346,7 @@ struct FocusTransitionTests {
 
     // Shift-Tab → focus moves back to TabView
     _ = runLoop.handleKeyPress(KeyPress(.tab, modifiers: .shift))
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     #expect(
       focusTracker.currentFocusIdentity == tabViewIdentity,
@@ -386,8 +386,8 @@ struct FocusTransitionTests {
     focusTracker.invalidator = runLoop.scheduler
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     let tabViewIdentity = testIdentity("Tabs")
@@ -395,7 +395,7 @@ struct FocusTransitionTests {
     for cycle in 1...5 {
       // Tab → Picker
       _ = runLoop.handleKeyPress(KeyPress(.tab))
-      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
       #expect(
         focusTracker.currentFocusIdentity != tabViewIdentity,
@@ -411,7 +411,7 @@ struct FocusTransitionTests {
 
       // Shift-Tab → TabView
       _ = runLoop.handleKeyPress(KeyPress(.tab, modifiers: .shift))
-      try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
       #expect(
         focusTracker.currentFocusIdentity == tabViewIdentity,
@@ -455,8 +455,8 @@ struct FocusTransitionTests {
 
     // Initial render
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     let initialFocus = focusTracker.currentFocusIdentity
@@ -465,7 +465,7 @@ struct FocusTransitionTests {
 
     // Tab → focus should move to next control
     _ = runLoop.handleKeyPress(KeyPress(.tab))
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let afterTabFocus = focusTracker.currentFocusIdentity
     let afterTabStyles = terminal.latestSurface?.styleRuns ?? []
@@ -478,7 +478,7 @@ struct FocusTransitionTests {
 
     // Shift-Tab → focus should move back
     _ = runLoop.handleKeyPress(KeyPress(.tab, modifiers: .shift))
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let afterShiftTabFocus = focusTracker.currentFocusIdentity
     let afterShiftTabStyles = terminal.latestSurface?.styleRuns ?? []
@@ -516,8 +516,8 @@ struct FocusTransitionTests {
     focusTracker.invalidator = runLoop.scheduler
 
     runLoop.scheduler.requestInvalidation(of: [rootIdentity])
-    var renderedFrames = 0
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    var acquiredFrames = 0
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     runLoop.renderer.enableSelectiveEvaluation()
 
     let initialLines = terminal.latestSurface!.lines
@@ -526,7 +526,7 @@ struct FocusTransitionTests {
     #expect(!initialLines.contains { $0.contains("Other body") })
 
     _ = runLoop.handleKeyPress(KeyPress(.arrowRight))
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let afterArrowLines = terminal.latestSurface!.lines
     #expect(
@@ -538,7 +538,7 @@ struct FocusTransitionTests {
     #expect(!afterArrowLines.contains { $0.contains("Other body") })
 
     _ = runLoop.handleKeyPress(KeyPress(.space))
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
 
     let afterSpaceLines = terminal.latestSurface!.lines
     #expect(

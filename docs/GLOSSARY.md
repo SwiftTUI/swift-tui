@@ -78,6 +78,11 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   session is about to wait with nothing to do: no event is queued, no
   termination request is pending, no frame is ready and no wake is armed.
   `RunLoopProgressProbe.idle()` waits for `run_loop_idle`.
+- **Acquired frames** — `acquiredFrames` counts the frames that a session
+  acquired and finished. An elided frame is in the count, although it presents
+  nothing. A skipped acquisition is not. Frame diagnostics use the count as the
+  frame number, and `RunLoopResult.renderedFrames` reports it to the caller of
+  `run()`.
 - **Frame drivers** — A frame driver runs one drain pass: it acquires the
   frames that are ready, up to the limit of its drain policy, and applies and
   presents each. There are two. `renderPendingFramesAsync` is the one a

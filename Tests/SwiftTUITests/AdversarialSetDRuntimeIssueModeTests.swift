@@ -106,7 +106,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
     try await withAnimationSinks(loop.renderer.internalAnimationController) {
       var rendered = 0
       scheduler.requestInvalidation(of: [root])
-      try loop.renderPendingFramesSync(renderedFrames: &rendered)
+      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
       loop.renderer.enableSelectiveEvaluation()
       try #require(loop.renderer.internalAnimationController.activeAnimationCount > 0)
       let remove = try #require(surface.raster.flatMap { setDCell(of: "remove", in: $0) })
@@ -115,16 +115,16 @@ struct AdversarialSetDRuntimeIssueModeTests {
           loop.withRuntimeRegistrationScope {
             loop.handle(.input(.mouse(.init(kind: kind, location: Point(remove)))))
           } == nil)
-        _ = try await loop.renderPendingFramesAsync(renderedFrames: &rendered, eventPump: nil)
+        _ = try await loop.renderPendingFramesAsync(acquiredFrames: &rendered, eventPump: nil)
       }
       try #require(surface.raster?.lines.joined().contains("item1") == false)
       log.writeStale()
       let elided = loop.renderer.elidedFrameCount
       scheduler.requestDeadline(frozen)
-      _ = try await loop.renderPendingFramesAsync(renderedFrames: &rendered, eventPump: nil)
+      _ = try await loop.renderPendingFramesAsync(acquiredFrames: &rendered, eventPump: nil)
       try #require(loop.renderer.elidedFrameCount > elided, "the deadline frame was elided")
       scheduler.requestInvalidation(of: [root])
-      _ = try await loop.renderPendingFramesAsync(renderedFrames: &rendered, eventPump: nil)
+      _ = try await loop.renderPendingFramesAsync(acquiredFrames: &rendered, eventPump: nil)
       #expect(issues.count(staleCode) == 1, "\(issues.issues.map(\.code))")
     }
   }

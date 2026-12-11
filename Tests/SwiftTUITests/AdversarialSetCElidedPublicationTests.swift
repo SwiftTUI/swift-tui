@@ -192,7 +192,7 @@ private enum SetCElision {
       let elidedBefore = h.runLoop.renderer.elidedFrameCount
       h.runLoop.scheduler.requestDeadline(clock.now)
       var rendered = 0
-      _ = try await h.runLoop.renderPendingFramesAsync(renderedFrames: &rendered, eventPump: nil)
+      _ = try await h.runLoop.renderPendingFramesAsync(acquiredFrames: &rendered, eventPump: nil)
       if expectElision {
         try #require(
           h.runLoop.renderer.elidedFrameCount > elidedBefore,

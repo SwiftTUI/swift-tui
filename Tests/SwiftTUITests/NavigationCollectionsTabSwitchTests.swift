@@ -368,7 +368,7 @@ private final class NavCollectionsTabHarness {
   let runLoop: SwiftTUIRuntime.RunLoop<Int, NavCollectionsFixture>
   private let scheduler: FrameScheduler
   private let rootIdentity = testIdentity("NavCollectionsTabRoot")
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
   private var didShutdown = false
 
   init() throws {
@@ -413,7 +413,7 @@ private final class NavCollectionsTabHarness {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     return terminal.frames.last ?? ""
   }
 

@@ -21,7 +21,7 @@ extension RunLoop {
     _ renderOutcome: CancellableRenderOutcome,
     scheduledFrame: ScheduledFrame,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
-    renderedFrames: Int,
+    acquiredFrames: Int,
     convergence: FocusSyncConvergenceState
   ) -> FrameAcquisitionOutcome? {
     switch renderOutcome.tailJobState {
@@ -40,7 +40,7 @@ extension RunLoop {
       cancelledRenderCount += 1
       replayCancelledFrameIntent(scheduledFrame)
       emitCancelledFrameTail(
-        renderedFrames: renderedFrames,
+        acquiredFrames: acquiredFrames,
         scheduledFrame: scheduledFrame,
         renderIntentDiagnostics: renderIntentDiagnostics,
         renderGeneration: renderOutcome.renderGeneration,
@@ -55,7 +55,7 @@ extension RunLoop {
           .internalAnimationController.lastTickResult.hasPendingWork
       )
       recordSkippedFrameProgress(
-        renderedFrames: renderedFrames,
+        acquiredFrames: acquiredFrames,
         renderIntentDiagnostics: renderIntentDiagnostics,
         renderOutcome: renderOutcome
       )
@@ -69,7 +69,7 @@ extension RunLoop {
       deferCarriedLifecycle(convergence.lifecycleCarryForward)
       replayCancelledFrameIntent(scheduledFrame)
       emitDroppedCompletedFrame(
-        renderedFrames: renderedFrames,
+        acquiredFrames: acquiredFrames,
         scheduledFrame: scheduledFrame,
         renderIntentDiagnostics: renderIntentDiagnostics,
         renderGeneration: renderOutcome.renderGeneration,
@@ -83,7 +83,7 @@ extension RunLoop {
           .internalAnimationController.lastTickResult.hasPendingWork
       )
       recordSkippedFrameProgress(
-        renderedFrames: renderedFrames,
+        acquiredFrames: acquiredFrames,
         renderIntentDiagnostics: renderIntentDiagnostics,
         renderOutcome: renderOutcome
       )
@@ -141,13 +141,13 @@ extension RunLoop {
   }
 
   private func recordSkippedFrameProgress(
-    renderedFrames: Int,
+    acquiredFrames: Int,
     renderIntentDiagnostics: RenderIntentCoalescingDiagnostics,
     renderOutcome: CancellableRenderOutcome
   ) {
     progressProbe?.record(
       .frameSkipped,
-      frameNumber: renderedFrames + 1,
+      frameNumber: acquiredFrames + 1,
       desiredGeneration: renderIntentDiagnostics.desiredGeneration,
       renderGeneration: renderOutcome.renderGeneration.rawValue,
       tailJobState: renderOutcome.tailJobState

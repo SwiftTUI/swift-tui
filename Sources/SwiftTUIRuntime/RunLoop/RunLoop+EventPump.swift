@@ -18,7 +18,7 @@ extension RunLoop {
     /// Enqueue instant of the oldest pending pump entry, if any.
     var oldestPendingArrival: () -> MonotonicInstant? = { nil }
     /// Puts a wake into `stream` now, so the run loop's next wait for an
-    /// event returns at once. See ``RunLoop/requestNextWake(using:renderedFrames:)``.
+    /// event returns at once. See ``RunLoop/requestNextWake(using:acquiredFrames:)``.
     var wakeNow: @Sendable () -> Void = {}
   }
 
@@ -284,26 +284,26 @@ extension RunLoop {
   /// without it.
   package func processPendingEventsSynchronously(
     from eventPump: EventPump,
-    renderedFrames: inout Int
+    acquiredFrames: inout Int
   ) throws -> RunLoopExitReason? {
-    var frames = renderedFrames
-    defer { renderedFrames = frames }
+    var frames = acquiredFrames
+    defer { acquiredFrames = frames }
     return try withRuntimeRegistrationScope {
       try processPendingEventsSynchronouslyInScope(
         from: eventPump,
-        renderedFrames: &frames
+        acquiredFrames: &frames
       )
     }
   }
 
   private func processPendingEventsSynchronouslyInScope(
     from eventPump: EventPump,
-    renderedFrames: inout Int
+    acquiredFrames: inout Int
   ) throws -> RunLoopExitReason? {
     if let exitReason = consumeProgrammaticTerminationRequest() {
       lifecycleCoordinator.beginShutdown()
       try renderPendingFramesSync(
-        renderedFrames: &renderedFrames, eventPump: eventPump,
+        acquiredFrames: &acquiredFrames, eventPump: eventPump,
         drainPolicy: FrameDrainPolicy(exitReason: exitReason))
       return consumeProgrammaticTerminationRequest() ?? exitReason
     }
@@ -311,7 +311,7 @@ extension RunLoop {
     _ = eventPump.pullInput()
     let pendingEvents = eventPump.drainEvents()
     guard !pendingEvents.isEmpty else {
-      try renderPendingFramesSync(renderedFrames: &renderedFrames, eventPump: eventPump)
+      try renderPendingFramesSync(acquiredFrames: &acquiredFrames, eventPump: eventPump)
       return consumeProgrammaticTerminationRequest()
     }
 
@@ -321,7 +321,7 @@ extension RunLoop {
     )
     progressProbe?.record(
       .eventDrain,
-      frameNumber: renderedFrames + 1,
+      frameNumber: acquiredFrames + 1,
       eventCount: renderEventDrain.events.count,
       coalescedEventBatches: renderEventDrain.coalescedEventBatches
     )
@@ -345,7 +345,7 @@ extension RunLoop {
           hadReadyFrame: hadReadyFrameBeforeEvent)
         {
           try renderPendingFramesSync(
-            renderedFrames: &renderedFrames,
+            acquiredFrames: &acquiredFrames,
             eventPump: eventPump,
             drainPolicy: FrameDrainPolicy(exitReason: effectiveExit))
         }
@@ -357,7 +357,7 @@ extension RunLoop {
       handledNonExitEvent = true
     }
 
-    try renderPendingFramesSync(renderedFrames: &renderedFrames, eventPump: eventPump)
+    try renderPendingFramesSync(acquiredFrames: &acquiredFrames, eventPump: eventPump)
     return consumeProgrammaticTerminationRequest()
   }
 

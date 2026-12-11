@@ -74,16 +74,16 @@ extension RunLoop {
   ///
   /// The first answer is where the run loop is idle. When the event pump
   /// holds no event either, and no termination request is pending, the
-  /// progress probe records `run_loop_idle` with `renderedFrames` as the
+  /// progress probe records `run_loop_idle` with `acquiredFrames` as the
   /// frame number.
   package func requestNextWake(
     using eventPump: EventPump,
-    renderedFrames: Int
+    acquiredFrames: Int
   ) {
     let now = MonotonicInstant.now()
     guard let nextWake = scheduler.nextWakeInstant(after: now) else {
       if !eventPump.hasPendingEvents(), !hasPendingProgrammaticTermination {
-        progressProbe?.record(.runLoopIdle, frameNumber: renderedFrames)
+        progressProbe?.record(.runLoopIdle, frameNumber: acquiredFrames)
       }
       return
     }

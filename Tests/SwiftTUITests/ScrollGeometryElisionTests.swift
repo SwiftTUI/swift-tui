@@ -65,7 +65,7 @@ struct ScrollGeometryElisionTests {
     }
     h.runLoop.scheduler.requestDeadline(frozenNow)
     var rendered = 0
-    _ = try await h.runLoop.renderPendingFramesAsync(renderedFrames: &rendered, eventPump: nil)
+    _ = try await h.runLoop.renderPendingFramesAsync(acquiredFrames: &rendered, eventPump: nil)
     #expect(h.runLoop.renderer.elidedFrameCount == before + 1)
     #expect(rendered == 1)
     #expect(

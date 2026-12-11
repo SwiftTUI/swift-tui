@@ -36,9 +36,9 @@ struct BrowserEditingAccessibilityTests {
     var frames = 0
     func render() async throws {
       if asyncDriver {
-        try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+        try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
       } else {
-        try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+        try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
       }
     }
     func node() throws -> AccessibilityNode {

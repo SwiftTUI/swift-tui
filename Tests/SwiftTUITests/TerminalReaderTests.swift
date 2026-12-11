@@ -436,7 +436,7 @@ struct TerminalReaderTests {
     defer { loop.lifecycleCoordinator.shutdown() }
     var frames = 0
     scheduler.requestInvalidation(of: [root])
-    try loop.renderPendingFramesSync(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     _ = reader.commands.command("find Increase")
     let request = try #require(reader.commands.command("activate").request)
     _ = loop.handle(
@@ -445,7 +445,7 @@ struct TerminalReaderTests {
         .accessibility(.init(target: request.target, action: .activate, requestID: 1)),
         origin: .browser))
     _ = loop.handle(.input(.accessibility(request), origin: .terminal))
-    try loop.renderPendingFramesSync(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(writes == 2)
     #expect(loop.latestAccessibilityActionResponse?.requestID == 1)
     #expect(reader.commands.pendingRequest == nil)

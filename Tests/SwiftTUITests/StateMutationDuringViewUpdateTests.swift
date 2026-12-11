@@ -45,7 +45,7 @@ struct StateMutationDuringViewUpdateTests {
 
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
-    try loop.renderPendingFramesSync(renderedFrames: &frames)
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
     #expect(surface.frames.last?.contains("count 1") == true)
     #expect(frames == 1)
     #expect(loop.scheduler.nextWakeInstant(after: .now()) == nil)

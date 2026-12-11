@@ -74,7 +74,7 @@ struct ToolbarStripPublicationTests {
 
     func render() throws {
       var rendered = 0
-      try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
+      try runLoop.renderPendingFramesSync(acquiredFrames: &rendered)
     }
 
     scheduler.requestInvalidation(of: [rootIdentity])

@@ -256,7 +256,7 @@ private final class ModalRoutingHarness {
   private let terminal: ModalRoutingRecordingHost
   private let runLoop: SwiftTUIRuntime.RunLoop<Int, ModalRoutingFixture>
   private let scheduler: FrameScheduler
-  private var renderedFrames = 0
+  private var acquiredFrames = 0
 
   init(kind: ModalRoutingKind, behindTabShell: Bool = false) throws {
     self.kind = kind
@@ -293,7 +293,7 @@ private final class ModalRoutingHarness {
 
   @discardableResult
   func render() throws -> String {
-    try runLoop.renderPendingFramesSync(renderedFrames: &renderedFrames)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     return try #require(terminal.frames.last)
   }
 

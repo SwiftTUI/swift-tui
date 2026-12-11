@@ -19,9 +19,9 @@ struct AccessibilityFocusStateTests {
     var frames = 0
     func render() async throws {
       if asyncDriver {
-        try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames)
+        try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &frames)
       } else {
-        try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+        try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
       }
     }
     func node(_ label: String) throws -> AccessibilityNode {
@@ -137,7 +137,7 @@ extension AccessibilityFocusStateTests {
       #expect(
         harness.runLoop.handleAccessibilityAction(.init(target: target, action: action))
           == .accepted)
-      try harness.runLoop.renderPendingFramesSync(renderedFrames: &frames)
+      try harness.runLoop.renderPendingFramesSync(acquiredFrames: &frames)
     }
     let background = try node("Background heading")
     #expect(background.navigationCategories == ["Chapters"])

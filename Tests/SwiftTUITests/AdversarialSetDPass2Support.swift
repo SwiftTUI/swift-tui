@@ -55,7 +55,7 @@ final class SetDLiveHarness<Content: View> {
   }
 
   func render() throws {
-    try runLoop.renderPendingFramesSync(renderedFrames: &rendered)
+    try runLoop.renderPendingFramesSync(acquiredFrames: &rendered)
   }
 
   /// One explicit root frame, for fixture models the graph cannot observe.

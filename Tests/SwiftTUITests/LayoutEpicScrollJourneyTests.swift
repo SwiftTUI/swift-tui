@@ -43,14 +43,14 @@ struct LayoutEpicScrollJourneyTests {
     let renderTask = Task { @MainActor in
       var frames = 0
       _ = try await harness.runLoop.renderPendingFramesAsync(
-        renderedFrames: &frames, eventPump: pump)
+        acquiredFrames: &frames, eventPump: pump)
     }
     await gate.waitUntilBlocked()
     for _ in 0..<5 { reverse() }
     gate.release()
     try await renderTask.value
     var frames = 0
-    _ = try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames, eventPump: pump)
+    _ = try await harness.runLoop.renderPendingFramesAsync(acquiredFrames: &frames, eventPump: pump)
     let after = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     #expect(after.contentBounds.origin.y == before.contentBounds.origin.y + 6)
     _ = try harness.scrollPointer(at: point, deltaY: -1)
