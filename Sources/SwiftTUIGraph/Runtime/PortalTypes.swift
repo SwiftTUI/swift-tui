@@ -1,17 +1,59 @@
+/// The kind of a presentation that an app declares and the portal shows.
+///
+/// There are eight kinds and six coordinators. A ``PresentationToken`` has
+/// the kind that was declared, and ``coordinatorKind`` gives the kind of the
+/// coordinator that hosts it.
+package enum PresentationKind: String, Hashable, Sendable, CaseIterable {
+  case alert, confirmationDialog, menu, sheet, fullScreenCover, popover, popoverTip, toast
+
+  /// The kind of the coordinator that hosts this kind. The sheet coordinator
+  /// also hosts a full-screen cover, and the popover coordinator also hosts a
+  /// popover tip. Each other kind has its own coordinator.
+  package var coordinatorKind: PresentationKind {
+    switch self {
+    case .fullScreenCover: .sheet
+    case .popoverTip: .popover
+    case .alert, .confirmationDialog, .menu, .sheet, .popover, .toast: self
+    }
+  }
+
+  /// The name of the overlay entries that this kind's coordinator makes. It
+  /// is the view kind of an entry's node and the start of the entry's
+  /// identity component, so the six spellings must not change.
+  package var overlayEntryKindName: String {
+    switch self {
+    case .alert: "AlertPresentation"
+    case .confirmationDialog: "ConfirmationDialogPresentation"
+    case .sheet, .fullScreenCover: "SheetPresentation"
+    case .popover, .popoverTip: "PopoverPresentation"
+    case .menu: "MenuPresentation"
+    case .toast: "ToastPresentation"
+    }
+  }
+}
+
 /// The modifier or item that owns a portal attachment.
 package enum PresentationToken: Hashable, Sendable, CustomStringConvertible {
-  package enum Family: String, Sendable {
-    case alert, confirmationDialog, menu, sheet, fullScreenCover, popover, popoverTip
-  }
-  case family(Family)
-  case item(Family, AnyID)
+  case family(PresentationKind)
+  case item(PresentationKind, AnyID)
+  /// A toast, by its position among the toast declarations on its source. A
+  /// toast never has the token `.family(.toast)`.
   case toast(ordinal: Int)
   case imperative(String)
 
+  /// The kind that was declared. An imperative token has none.
+  package var kind: PresentationKind? {
+    switch self {
+    case .family(let kind), .item(let kind, _): kind
+    case .toast: .toast
+    case .imperative: nil
+    }
+  }
+
   package var description: String {
     switch self {
-    case .family(let family): family.rawValue
-    case .item(let family, let value): "\(family.rawValue):\(value.reflectedValue)"
+    case .family(let kind): kind.rawValue
+    case .item(let kind, let value): "\(kind.rawValue):\(value.reflectedValue)"
     case .toast(let ordinal): ordinal == 0 ? "toast" : "toast[\(ordinal)]"
     case .imperative(let name): name
     }

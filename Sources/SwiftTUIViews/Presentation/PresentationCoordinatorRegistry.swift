@@ -149,7 +149,7 @@ where C.Item: PortalPresentationItem, C.Item.ID: Sendable {
         activationOrdinal: activationOrdinal,
         stableTieBreaker: stableID.description
       ),
-      kindName: C.overlayKind.rawValue,
+      kindName: C.overlayKind.overlayEntryKindName,
       modalPolicy: coordinator.modalPolicy(for: item),
       acceptsEscape: coordinator.dismissAction(for: item) != nil,
       dismiss: coordinator.dismissAction(for: item),

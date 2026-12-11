@@ -1,7 +1,7 @@
 import SwiftTUICore
 
 package struct PromptPresentationSpec: Sendable {
-  package var token: PresentationToken.Family
+  package var token: PresentationKind
   package var defaultDismissTitle: String
   package var enablementPolicy: PresentationEnablementPolicy
   package var prepareSurface: @MainActor @Sendable (ResolveContext) -> PreparedPortalSurface
@@ -31,7 +31,7 @@ package func confirmationDialogPromptPresentationSpec() -> PromptPresentationSpe
 }
 
 private func promptPresentationSpec(
-  token: PresentationToken.Family,
+  token: PresentationKind,
   alignment: Alignment,
   accessibilityRole: AccessibilityRole,
   defaultDismissTitle: String,

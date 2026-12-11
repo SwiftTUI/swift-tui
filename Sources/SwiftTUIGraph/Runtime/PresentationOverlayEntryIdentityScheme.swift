@@ -1,19 +1,13 @@
-package enum PresentationOverlayKind: String, Hashable, Sendable {
-  case alert = "AlertPresentation"
-  case confirmationDialog = "ConfirmationDialogPresentation"
-  case sheet = "SheetPresentation"
-  case popover = "PopoverPresentation"
-  case menu = "MenuPresentation"
-  case toast = "ToastPresentation"
-}
-
 package enum OverlayEntryKey: Hashable, Sendable, CustomStringConvertible {
-  case presentation(PresentationOverlayKind, PortalEntryID.OwnerKey)
+  /// An entry of the coordinator of `kind` for one owner. The kind is the
+  /// coordinator's kind (``PresentationKind/coordinatorKind``), not the kind
+  /// that was declared: the owner's token has the declared kind.
+  case presentation(PresentationKind, PortalEntryID.OwnerKey)
   case unowned(String)
 
   package var description: String {
     switch self {
-    case .presentation(let kind, let owner): "\(kind.rawValue):\(owner)"
+    case .presentation(let kind, let owner): "\(kind.overlayEntryKindName):\(owner)"
     case .unowned(let name): name
     }
   }

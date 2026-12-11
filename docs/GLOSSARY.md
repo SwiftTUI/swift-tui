@@ -130,6 +130,14 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   identity, so only the leaf resolves again. A toast has no trigger leaf: its
   dismiss invalidates its background. An imperative presentation has a source
   identity and no background.
+- **Presentation kind** — `PresentationKind` names what a presentation is:
+  `alert`, `confirmationDialog`, `menu`, `sheet`, `fullScreenCover`,
+  `popover`, `popoverTip` or `toast`. A `PresentationToken` has the kind that
+  was declared. Six coordinators host the eight kinds, and
+  `PresentationKind.coordinatorKind` gives the kind of the coordinator: the
+  sheet coordinator also hosts a full-screen cover, and the popover
+  coordinator also hosts a popover tip. `overlayEntryKindName` is the fixed
+  name of that coordinator's overlay entries, such as `SheetPresentation`.
 
 ## Cross-host wire
 

@@ -172,7 +172,9 @@ package enum PresentationOverlayCompositionPolicy: Sendable {
 package protocol ManagedPresentationCoordinator: PresentationCoordinator
 where Item: PortalPresentationItem {
   static var modalPolicy: PortalModalPolicy { get }
-  static var overlayKind: PresentationOverlayKind { get }
+  /// The kind that this coordinator hosts. It is one of the six kinds that
+  /// ``PresentationKind/coordinatorKind`` returns.
+  static var overlayKind: PresentationKind { get }
   static var overlayCompositionPolicy: PresentationOverlayCompositionPolicy { get }
 
   var isActive: Bool { get }

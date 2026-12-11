@@ -341,7 +341,7 @@ package func presentationAttachment(
   )
 }
 
-package func presentationAttachmentID(for sourceIdentity: Identity, token: PresentationToken.Family)
+package func presentationAttachmentID(for sourceIdentity: Identity, token: PresentationKind)
   -> PortalEntryID
 {
   PortalEntryID(sourceIdentity: sourceIdentity, token: .family(token))

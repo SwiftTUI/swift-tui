@@ -74,3 +74,70 @@ struct PresentationOverlayEntryIdentitySchemeTests {
     )
   }
 }
+
+/// One enum names the kind of a presentation. A token carries the kind that
+/// was declared, and `coordinatorKind` gives the kind of the coordinator that
+/// hosts it. The strings that the kinds produce are parts of identities, so
+/// these tests pin them.
+@Suite("Presentation kind")
+struct PresentationKindTests {
+  @Test("eight kinds map to the six coordinator kinds")
+  func eightKindsMapToSixCoordinatorKinds() {
+    #expect(
+      PresentationKind.allCases == [
+        .alert, .confirmationDialog, .menu, .sheet, .fullScreenCover, .popover, .popoverTip,
+        .toast,
+      ])
+    #expect(
+      Set(PresentationKind.allCases.map(\.coordinatorKind)) == [
+        .alert, .confirmationDialog, .menu, .sheet, .popover, .toast,
+      ])
+    #expect(PresentationKind.fullScreenCover.coordinatorKind == .sheet)
+    #expect(PresentationKind.popoverTip.coordinatorKind == .popover)
+    for kind in PresentationKind.allCases {
+      // A coordinator's kind is the kind of its own coordinator.
+      #expect(kind.coordinatorKind.coordinatorKind == kind.coordinatorKind)
+      // A kind has the entry name of its coordinator.
+      #expect(kind.overlayEntryKindName == kind.coordinatorKind.overlayEntryKindName)
+    }
+  }
+
+  @Test("the six overlay entry names keep their spelling")
+  func overlayEntryNamesKeepTheirSpelling() {
+    #expect(PresentationKind.alert.overlayEntryKindName == "AlertPresentation")
+    #expect(
+      PresentationKind.confirmationDialog.overlayEntryKindName
+        == "ConfirmationDialogPresentation")
+    #expect(PresentationKind.sheet.overlayEntryKindName == "SheetPresentation")
+    #expect(PresentationKind.popover.overlayEntryKindName == "PopoverPresentation")
+    #expect(PresentationKind.menu.overlayEntryKindName == "MenuPresentation")
+    #expect(PresentationKind.toast.overlayEntryKindName == "ToastPresentation")
+
+    let owner = PortalEntryID(
+      sourceIdentity: testIdentity("Scene", "Owner"), token: .family(.fullScreenCover)
+    ).ownerStableKey
+    #expect(
+      OverlayEntryKey.presentation(.sheet, owner).description == "SheetPresentation:\(owner)")
+    #expect(owner.description.hasSuffix("#fullScreenCover"))
+  }
+
+  @Test("a token keeps its spelling and gives its kind")
+  func tokenKeepsItsSpellingAndGivesItsKind() {
+    #expect(
+      PresentationKind.allCases.map(\.rawValue) == [
+        "alert", "confirmationDialog", "menu", "sheet", "fullScreenCover", "popover",
+        "popoverTip", "toast",
+      ])
+    #expect(PresentationToken.family(.sheet).description == "sheet")
+    #expect(PresentationToken.family(.fullScreenCover).description == "fullScreenCover")
+    #expect(PresentationToken.item(.popoverTip, AnyID(3)).description == "popoverTip:3")
+    #expect(PresentationToken.toast(ordinal: 0).description == "toast")
+    #expect(PresentationToken.toast(ordinal: 2).description == "toast[2]")
+    #expect(PresentationToken.imperative("palette").description == "palette")
+
+    #expect(PresentationToken.family(.alert).kind == .alert)
+    #expect(PresentationToken.item(.popoverTip, AnyID(3)).kind == .popoverTip)
+    #expect(PresentationToken.toast(ordinal: 2).kind == .toast)
+    #expect(PresentationToken.imperative("palette").kind == nil)
+  }
+}
