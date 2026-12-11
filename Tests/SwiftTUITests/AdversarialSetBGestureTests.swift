@@ -300,7 +300,7 @@ struct AdversarialSetBGestureTests {
     defer { harness.shutdown() }
     let trackIdentity = sliderTrackIdentity(for: control)
     let track = try #require(
-      harness.runLoop.latestSemanticSnapshot.interactionRegions.first {
+      harness.runLoop.routingSemanticSnapshot.interactionRegions.first {
         $0.identity == trackIdentity
       })
     #expect(track.rect.size.width > 3)
@@ -429,7 +429,7 @@ struct AdversarialSetBGestureTests {
     }
     try render()
     let region = try #require(
-      loop.latestSemanticSnapshot.interactionRegions.max { $0.hitTestOrder < $1.hitTestOrder })
+      loop.routingSemanticSnapshot.interactionRegions.max { $0.hitTestOrder < $1.hitTestOrder })
     let origin = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
     let moved = Point(x: origin.x + 2, y: origin.y)
     func send(_ kind: MouseEvent.Kind, at point: Point, revision: UInt64) {

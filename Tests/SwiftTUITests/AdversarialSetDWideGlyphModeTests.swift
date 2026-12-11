@@ -118,7 +118,7 @@ struct AdversarialSetDWideGlyphModeTests {
       .scrollIndicators(.hidden)
     }
     defer { h.shutdown() }
-    let scroll = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let scroll = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     try h.focus(scroll)
     try h.key(.end)
     #expect(h.frame.contains("日39"), "\(h.frame)")
@@ -184,7 +184,7 @@ struct AdversarialSetDWideGlyphModeTests {
     }
     defer { h.shutdown() }
     let scroll = try #require(
-      h.runLoop.latestSemanticSnapshot.scrollRoutes.max {
+      h.runLoop.routingSemanticSnapshot.scrollRoutes.max {
         $0.viewportRect.size.height < $1.viewportRect.size.height
       }?.identity)
     try h.focus(scroll)

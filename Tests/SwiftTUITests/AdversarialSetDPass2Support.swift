@@ -145,7 +145,7 @@ final class SetDLiveHarness<Content: View> {
   }
 
   func accessibilityNode(label: String) -> AccessibilityNode? {
-    runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label }
+    runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label }
   }
 
   func activate(label: String) throws -> AccessibilityActionResult? {

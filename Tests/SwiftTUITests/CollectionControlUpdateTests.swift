@@ -28,18 +28,18 @@ struct CollectionControlUpdateTests {
       _ = try harness.clickText("Away")
       try #require(harness.frame.contains("R100"), "\(harness.frame)")
       #expect(
-        !harness.runLoop.latestSemanticSnapshot.focusRegions.contains {
+        !harness.runLoop.routingSemanticSnapshot.focusRegions.contains {
           $0.identity == originalIdentity
         })
       #expect(
-        !harness.runLoop.latestSemanticSnapshot.interactionRegions.contains {
+        !harness.runLoop.routingSemanticSnapshot.interactionRegions.contains {
           $0.identity == originalIdentity
         })
 
       _ = try harness.clickText(generation == 1 ? "Grow" : "Shrink")
       #expect(!harness.frame.contains("T\(generation)"))
       #expect(
-        !harness.runLoop.latestSemanticSnapshot.focusRegions.contains {
+        !harness.runLoop.routingSemanticSnapshot.focusRegions.contains {
           $0.identity == originalIdentity
         })
 
@@ -51,11 +51,11 @@ struct CollectionControlUpdateTests {
       let neighborIdentity = try harness.focusIdentity(forText: "R002")
       #expect(targetIdentity == originalIdentity)
       let target = try #require(
-        harness.runLoop.latestSemanticSnapshot.focusRegions.first {
+        harness.runLoop.routingSemanticSnapshot.focusRegions.first {
           $0.identity == targetIdentity
         })
       let neighbor = try #require(
-        harness.runLoop.latestSemanticSnapshot.focusRegions.first {
+        harness.runLoop.routingSemanticSnapshot.focusRegions.first {
           $0.identity == neighborIdentity
         })
       let expectedWidth = horizontal ? (generation == 1 ? 16 : 8) : 12

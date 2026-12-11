@@ -30,7 +30,7 @@ struct CollectionBookkeepingTests {
     let listPoint = try #require(harness.point(forText: "«1»"))
     _ = try harness.scrollPointer(at: listPoint, deltaY: 1)
     let listIdentity = try #require(
-      harness.runLoop.latestSemanticSnapshot.scrollRoutes
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes
         .map(\.identity)
         .first { $0.description.contains("BandFromGeometry") }
     )

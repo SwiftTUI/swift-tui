@@ -1490,7 +1490,7 @@ private enum W3FB {
 
   static func review<V: View>(_ h: StressRuntimeHarness<V>) throws -> AccessibilityNode {
     try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Review items"
       })
   }
@@ -1499,7 +1499,7 @@ private enum W3FB {
     -> AccessibilityNode
   {
     try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Select row \(row)"
       }, "\(h.frame)")
   }

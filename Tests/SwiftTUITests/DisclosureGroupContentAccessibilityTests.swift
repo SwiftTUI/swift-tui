@@ -33,7 +33,7 @@ struct DisclosureGroupContentAccessibilityTests {
       }.disclosureGroupStyle(CombiningContentDisclosureStyle())
     }
     defer { harness.shutdown() }
-    let nodes = harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+    let nodes = harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     let combined = try #require(
       nodes.first {
         $0.control?.customActions.contains("Child action") == true

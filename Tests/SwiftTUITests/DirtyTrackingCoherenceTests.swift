@@ -40,7 +40,7 @@ struct DirtyTrackingCoherenceTests {
     #expect(!runLoop.hasGraphDirtyWork)
 
     let incrementButtonIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.first?.identity)
+      runLoop.routingSemanticSnapshot.focusRegions.first?.identity)
     #expect(runLoop.localActionRegistry.dispatch(identity: incrementButtonIdentity))
 
     #expect(scheduler.hasPendingFrame(at: .now()))

@@ -76,7 +76,7 @@ struct AccessibilityCompositionContractTests {
     }
     defer { h.shutdown() }
     let group = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Settings"
       })
     #expect(group.properties?.valueDescription == "3")

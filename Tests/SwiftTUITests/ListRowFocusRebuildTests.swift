@@ -103,7 +103,7 @@ struct ListRowFocusRebuildTests {
   private func rowFocusRegionIdentities<Content: View>(
     _ harness: StressRuntimeHarness<Content>
   ) -> [String] {
-    harness.runLoop.latestSemanticSnapshot.focusRegions
+    harness.runLoop.routingSemanticSnapshot.focusRegions
       .map(\.identity.description)
       .filter { $0.contains("ListRow[") }
       .map { String($0.split(separator: "/").last ?? "") }

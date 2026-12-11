@@ -415,7 +415,7 @@ final class FirstFrameHarness {
     guard let focused = runLoop.focusTracker.currentFocusIdentity else {
       return false
     }
-    return runLoop.latestSemanticSnapshot.focusRegions.first?.identity == focused
+    return runLoop.routingSemanticSnapshot.focusRegions.first?.identity == focused
   }
 
   func focusLanded(on expected: FirstFrameFocus) -> Bool {
@@ -427,7 +427,7 @@ final class FirstFrameHarness {
       return focused == identity
     case .insideModalScope(let excluded):
       guard let focused, focused != excluded,
-        let scope = runLoop.latestSemanticSnapshot.activeModalScopePath?.last
+        let scope = runLoop.routingSemanticSnapshot.activeModalScopePath?.last
       else { return false }
       return focused == scope || focused.isDescendant(of: scope)
     }

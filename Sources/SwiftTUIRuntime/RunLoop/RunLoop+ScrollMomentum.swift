@@ -42,7 +42,7 @@ extension RunLoop {
     defer { scrollPanVelocitySampler.clear() }
 
     guard !reducesScrollMotion,
-      !latestSemanticSnapshot.scrollRoutes.contains(where: {
+      !routingSemanticSnapshot.scrollRoutes.contains(where: {
         $0.identity == routeIdentity && $0.reducesMotion
       }),
       let context = scrollContext(for: routeIdentity)
@@ -89,7 +89,7 @@ extension RunLoop {
     }
     for identity in scrollMomentum.activeIdentities {
       guard
-        let route = latestSemanticSnapshot.scrollRoutes.first(where: { $0.identity == identity }),
+        let route = routingSemanticSnapshot.scrollRoutes.first(where: { $0.identity == identity }),
         !route.reducesMotion
       else {
         scrollMomentum.cancel(identity)
@@ -114,10 +114,11 @@ extension RunLoop {
     scrollMomentum.cancel(forDescendant: identity)
     // Explicit IDs can re-root a focused control outside the scroll route's
     // lexical identity. The committed semantic target records its real host.
-    if let target = latestSemanticSnapshot.scrollTargets.first(where: { $0.identity == identity }) {
+    if let target = routingSemanticSnapshot.scrollTargets.first(where: { $0.identity == identity })
+    {
       scrollMomentum.cancel(forDescendant: target.scrollIdentity)
     }
-    if let owner = latestSemanticSnapshot.focusRegions.first(where: { $0.identity == identity })?
+    if let owner = routingSemanticSnapshot.focusRegions.first(where: { $0.identity == identity })?
       .ownerIdentity
     {
       scrollMomentum.cancel(forDescendant: owner)

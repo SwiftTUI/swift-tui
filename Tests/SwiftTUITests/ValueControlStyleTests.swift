@@ -241,7 +241,7 @@ struct ValueControlStyleTests {
     _ = try harness.pressKey(KeyPress(.arrowRight))
     #expect(stepper.value == 1)
     #expect(
-      !harness.runLoop.latestSemanticSnapshot.interactionRegions.contains {
+      !harness.runLoop.routingSemanticSnapshot.interactionRegions.contains {
         $0.identity.description.contains("SliderTrack")
           || $0.identity.description.contains("StepperDecrement")
           || $0.identity.description.contains("StepperIncrement")

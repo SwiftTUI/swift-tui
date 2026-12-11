@@ -68,11 +68,11 @@ struct ScrollWheelStallReproTests {
 
     func committedY() -> Int {
       runLoop.localScrollPositionRegistry
-        .routesWithCurrentOffsets(runLoop.latestSemanticSnapshot.scrollRoutes)
+        .routesWithCurrentOffsets(runLoop.routingSemanticSnapshot.scrollRoutes)
         .first?.contentOffset.y ?? -1
     }
     func route() -> ScrollRoute? {
-      runLoop.latestSemanticSnapshot.scrollRoutes.first
+      runLoop.routingSemanticSnapshot.scrollRoutes.first
     }
     let trueMaxY = max(
       0, (route()?.contentBounds.size.height ?? 0) - (route()?.viewportRect.size.height ?? 0))
@@ -100,7 +100,7 @@ struct ScrollWheelStallReproTests {
     // Click the button to focus it (exactly what a user does when they click a
     // control mid-scroll). Its on-screen interaction region is now visible.
     guard
-      let btnRect = runLoop.latestSemanticSnapshot.interactionRegions
+      let btnRect = runLoop.routingSemanticSnapshot.interactionRegions
         .first(where: { $0.identity.description.contains("FOCUSBTN") })?.rect
     else {
       Issue.record("FOCUSME button not on-screen after scrolling it into view")

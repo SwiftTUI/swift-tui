@@ -59,7 +59,7 @@ struct SelectiveServedHostParityTests {
       }
       defer { harness.shutdown() }
       let frame = try harness.pressKey(KeyPress(.character("a")))
-      let snapshot = harness.runLoop.latestSemanticSnapshot
+      let snapshot = harness.runLoop.routingSemanticSnapshot
       #expect(frame.contains("###"))
       #expect(!frame.contains("Sem"))
       let labels = snapshot.accessibilityNodes.compactMap(\.label)
@@ -160,8 +160,8 @@ struct SelectiveServedHostParityTests {
       """
     )
     #expect(
-      selective.runLoop.latestSemanticSnapshot.interactionRegions.map(\.identity.path)
-        == control.runLoop.latestSemanticSnapshot.interactionRegions.map(\.identity.path)
+      selective.runLoop.routingSemanticSnapshot.interactionRegions.map(\.identity.path)
+        == control.runLoop.routingSemanticSnapshot.interactionRegions.map(\.identity.path)
     )
   }
 
@@ -363,7 +363,7 @@ private func baseInteractionRegionPaths<V: View>(
   _ harness: StressRuntimeHarness<V>,
   rootIdentity: Identity
 ) -> [String] {
-  harness.runLoop.latestSemanticSnapshot.interactionRegions
+  harness.runLoop.routingSemanticSnapshot.interactionRegions
     .map(\.identity.path)
     .filter { $0.hasPrefix(rootIdentity.path) }
 }

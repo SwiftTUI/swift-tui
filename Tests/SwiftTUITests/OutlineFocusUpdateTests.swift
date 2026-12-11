@@ -146,7 +146,7 @@ struct OutlineFocusUpdateTests {
     _ = try harness.focusText("Retiring child")
     let retiredIdentity = try #require(harness.runLoop.focusTracker.currentFocusIdentity)
     let retiredTarget = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Retiring child"
       }?.actionTarget)
 
@@ -154,7 +154,7 @@ struct OutlineFocusUpdateTests {
       _ = try harness.pressKey(KeyPress(.character("r"), modifiers: .ctrl))
     } else {
       let collapseTarget = try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == "Collapse item 1 at level 1"
         }?.actionTarget)
       #expect(
@@ -167,7 +167,7 @@ struct OutlineFocusUpdateTests {
     #expect(
       !harness.runLoop.focusTracker.focusRegions.contains { $0.identity == retiredIdentity })
     #expect(
-      !harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.actionTarget == retiredTarget || $0.label == "Retiring child"
       })
     for action in [AccessibilityAction.focus, .activate] {

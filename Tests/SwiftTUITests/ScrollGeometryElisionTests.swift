@@ -40,14 +40,14 @@ struct ScrollGeometryElisionTests {
     let frozenNow = MonotonicInstant.now()
     h.runLoop.frameClock = { frozenNow }
     let outerID = try #require(
-      h.runLoop.latestSemanticSnapshot.commandScrollRoutes.first {
+      h.runLoop.routingSemanticSnapshot.commandScrollRoutes.first {
         $0.viewportRect.size.height == 6
       }?.identity)
     _ = try h.focus(outerID)
     offsets.outerValue.y = 1
     offsets.innerValue.y = 2
     _ = try h.renderAfterExternalMutation()
-    let routes = h.runLoop.latestSemanticSnapshot.commandScrollRoutes
+    let routes = h.runLoop.routingSemanticSnapshot.commandScrollRoutes
     let outer = try #require(routes.first { $0.identity == outerID })
     let maximum = max(0, outer.contentBounds.size.height - outer.viewportRect.size.height)
     let before = h.runLoop.renderer.elidedFrameCount
@@ -96,7 +96,7 @@ struct ScrollGeometryElisionTests {
       }
     }
     defer { h.shutdown() }
-    let identity = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try h.focus(identity)
     offsets.outerValue = .init(x: 3, y: 4)
     _ = try h.renderAfterExternalMutation()

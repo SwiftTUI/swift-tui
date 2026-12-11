@@ -192,7 +192,7 @@ struct AdversarialSetAControlBoundaryTests {
     #expect(box.value == 2)
     #expect(box.writes == 0)
     #expect(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains { $0.label == "Menu" })
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains { $0.label == "Menu" })
   }
 
   @Test func setA392DisabledPickerCannotActivateItsOptionRoutes() throws {
@@ -279,7 +279,7 @@ struct AdversarialSetAControlBoundaryTests {
       #expect(frame.contains("8/10"))
     }
     let node = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Transfer" })
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Transfer" })
     #expect(node.control?.value == .number(0.8))
   }
 
@@ -296,7 +296,7 @@ struct AdversarialSetAControlBoundaryTests {
       }
     }
     defer { h.shutdown() }
-    let nodes = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+    let nodes = h.runLoop.presentedSemanticSnapshot.accessibilityNodes
     let progress = nodes.filter { $0.role == .progressBar }
     #expect(progress.count == 1)
     #expect(progress.first?.control?.value == .number(0.25))
@@ -327,7 +327,7 @@ struct AdversarialSetAControlBoundaryTests {
     try h.clickText("Guarded")
     try h.renderAfterExternalMutation()
     let node = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Guarded" })
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Guarded" })
     #expect(box.writes == 1)
     #expect(box.value == false)
     #expect(node.control?.value == .boolean(false))

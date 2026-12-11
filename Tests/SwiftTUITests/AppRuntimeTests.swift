@@ -959,7 +959,7 @@ struct AppRuntimeTests {
     _ = try render()
     let fieldIdentity = try #require(focusTracker.currentFocusIdentity)
     let fieldRegion = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.first { $0.identity == fieldIdentity }
+      runLoop.routingSemanticSnapshot.focusRegions.first { $0.identity == fieldIdentity }
     )
     #expect(fieldRegion.focusInteractions == .edit)
 

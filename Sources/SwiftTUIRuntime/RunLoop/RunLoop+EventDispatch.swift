@@ -163,7 +163,7 @@ extension RunLoop {
       from: focusedIdentity,
       ownerNodeID: pendingKeyFocus?.ownerNodeID ?? focusTracker.currentFocusOwnerNodeID,
       ownerIdentity: pendingKeyFocus?.ownerIdentity ?? focusTracker.currentFocusOwnerIdentity,
-      stoppingAt: latestSemanticSnapshot.focusRegions.first(where: {
+      stoppingAt: routingSemanticSnapshot.focusRegions.first(where: {
         $0.identity == focusedIdentity
       })?.modalFocusScopePath?.last
     )
@@ -236,7 +236,7 @@ extension RunLoop {
     }
     let focusedInteractions =
       focusedIdentity.flatMap { identity in
-        latestSemanticSnapshot.focusRegions.first(where: { $0.identity == identity })
+        routingSemanticSnapshot.focusRegions.first(where: { $0.identity == identity })
       }?.focusInteractions ?? .automatic
 
     // Exit bindings under text-edit focus. For a modified exit binding, the
@@ -507,7 +507,7 @@ extension RunLoop {
     for identity in renderer.viewGraph.keyEventHostingPath(
       from: focusedIdentity, ownerNodeID: focusTracker.currentFocusOwnerNodeID,
       ownerIdentity: focusTracker.currentFocusOwnerIdentity,
-      stoppingAt: latestSemanticSnapshot.focusRegions.first(where: {
+      stoppingAt: routingSemanticSnapshot.focusRegions.first(where: {
         $0.identity == focusedIdentity
       })?.modalFocusScopePath?.last
     )
@@ -570,7 +570,7 @@ extension RunLoop {
     ) {
       return true
     }
-    let activePath = latestSemanticSnapshot.activeCommandScopePath
+    let activePath = routingSemanticSnapshot.activeCommandScopePath
     guard activePath != focusPath else { return false }
     return dropDestinationRegistry.dispatch(
       paths: paths,
@@ -592,7 +592,7 @@ extension RunLoop {
       return nil
     }
 
-    return latestSemanticSnapshot.focusRegions
+    return routingSemanticSnapshot.focusRegions
       .filter { region in region.rect.contains(point) }
       .max { lhs, rhs in lhs.scopePath.count < rhs.scopePath.count }?
       .scopePath
@@ -607,7 +607,7 @@ extension RunLoop {
     guard let focusedIdentity = focusTracker.currentFocusIdentity else {
       return []
     }
-    return latestSemanticSnapshot.focusRegions
+    return routingSemanticSnapshot.focusRegions
       .first(where: { $0.identity == focusedIdentity })?
       .scopePath ?? []
   }
@@ -627,6 +627,6 @@ extension RunLoop {
     if !focusPath.isEmpty {
       return focusPath
     }
-    return latestSemanticSnapshot.activeCommandScopePath
+    return routingSemanticSnapshot.activeCommandScopePath
   }
 }

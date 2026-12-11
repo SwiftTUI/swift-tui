@@ -62,6 +62,15 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   `CommitEffectsBuilder` builds it. It is not a diff, and it does not reach a
   host.
 
+## Run loop, input and focus
+
+- **Routing and presented semantic snapshots** — The run loop keeps two
+  `SemanticSnapshot` values. `routingSemanticSnapshot` is what input routes
+  against: the snapshot of the frame being applied, or a focus-convergence
+  candidate that awaits a rerender. `presentedSemanticSnapshot` is the snapshot
+  of the last frame that a host was given. Only the presented snapshot
+  resolves an accessibility action token.
+
 ## Lifetimes & teardown
 
 - **Lifetime anchor** — `LifetimeAnchorIndex` records why a stored node can stay

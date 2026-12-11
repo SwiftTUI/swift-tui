@@ -36,7 +36,7 @@ struct CompositeAccessibilityTests {
     #expect(harness.frame.contains("Authored 0"))
     // A fresh resolve must replace callbacks rather than retain old chains.
     let node = try #require(
-      harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.identity == testIdentity("AuthoredTabs")
       })
     let target = try #require(node.actionTarget)
@@ -58,7 +58,7 @@ struct CompositeAccessibilityTests {
     defer { harness.shutdown() }
     var frames = 0
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func node(_ label: String) throws -> AccessibilityNode {
       try #require(
@@ -120,10 +120,10 @@ struct CompositeAccessibilityTests {
     var frames = 0
     func node(_ label: String) throws -> AccessibilityNode {
       try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == label
         },
-        "Missing \(label); labels \(harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.compactMap(\.label))"
+        "Missing \(label); labels \(harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.compactMap(\.label))"
       )
     }
     func send(_ label: String) throws {
@@ -154,7 +154,7 @@ struct CompositeAccessibilityTests {
     defer { harness.shutdown() }
     var frames = 0
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func node(_ label: String) throws -> AccessibilityNode {
       try #require(
@@ -215,7 +215,7 @@ struct CompositeAccessibilityTests {
     defer { harness.shutdown() }
     var frames = 0
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func node(_ label: String) throws -> AccessibilityNode {
       try #require(nodes().first { $0.label == label })
@@ -342,7 +342,7 @@ extension CompositeAccessibilityTests {
     defer { harness.shutdown() }
     var frames = 0
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func node(_ label: String) throws -> AccessibilityNode {
       try #require(
@@ -404,7 +404,7 @@ extension CompositeAccessibilityTests {
     defer { harness.shutdown() }
     var frames = 0
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     func send(_ node: AccessibilityNode, _ action: AccessibilityAction) throws {
       #expect(
@@ -450,7 +450,7 @@ extension CompositeAccessibilityTests {
     defer { harness.shutdown() }
     var frames = 0
     func nodes() -> [AccessibilityNode] {
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes
     }
     let open = try #require(nodes().first { $0.label == "Open presentation" })
     #expect(

@@ -115,7 +115,7 @@ struct ImperativeAuthoringContextDispatchTests {
     try renderInitial(primary.runLoop)
     try renderInitial(secondary.runLoop)
 
-    let region = try #require(primary.runLoop.latestSemanticSnapshot.interactionRegions.first)
+    let region = try #require(primary.runLoop.routingSemanticSnapshot.interactionRegions.first)
     let startCell = centerPoint(of: region.rect)
     let start = Point(startCell)
     let dragged = Point(CellPoint(x: startCell.x + 4, y: startCell.y + 1))
@@ -206,7 +206,7 @@ struct ImperativeAuthoringContextDispatchTests {
 
     try renderInitial(primary.runLoop)
 
-    let region = try #require(primary.runLoop.latestSemanticSnapshot.interactionRegions.first)
+    let region = try #require(primary.runLoop.routingSemanticSnapshot.interactionRegions.first)
     let startCell = centerPoint(of: region.rect)
     let start = Point(startCell)
     let dragged = Point(CellPoint(x: startCell.x + 3, y: startCell.y))
@@ -1186,7 +1186,7 @@ private func renderPending<State, V: View>(_ runLoop: RunLoop<State, V>) throws 
 private func focusLeafmostFocusable<State, V: View>(
   in runLoop: RunLoop<State, V>
 ) {
-  if let actionable = runLoop.latestSemanticSnapshot.focusRegions
+  if let actionable = runLoop.routingSemanticSnapshot.focusRegions
     .filter({ runLoop.localActionRegistry.hasHandler(identity: $0.identity) })
     .max(by: { $0.scopePath.count < $1.scopePath.count })
   {
@@ -1194,7 +1194,7 @@ private func focusLeafmostFocusable<State, V: View>(
     return
   }
   guard
-    let leafmost = runLoop.latestSemanticSnapshot.focusRegions
+    let leafmost = runLoop.routingSemanticSnapshot.focusRegions
       .max(by: { $0.scopePath.count < $1.scopePath.count })
   else { return }
   _ = runLoop.focusTracker.setFocus(to: leafmost.identity)

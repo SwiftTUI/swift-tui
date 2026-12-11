@@ -616,11 +616,11 @@ struct RunLoopDrainFairnessTests {
     }
     try await waitUntil { surface.frames.last?.contains("First") == true }
     let firstRegion = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first {
+      runLoop.routingSemanticSnapshot.interactionRegions.first {
         $0.identity == firstControl || $0.identity.isDescendant(of: firstControl)
       })
     let firstFocus = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.first {
+      runLoop.routingSemanticSnapshot.focusRegions.first {
         $0.identity == firstControl || $0.identity.isDescendant(of: firstControl)
       })
     let pointer = Point(

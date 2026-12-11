@@ -310,7 +310,7 @@ struct KeyCommandDispatchTests {
     try renderInitial(runLoop)
 
     let rowIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity).first {
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity).first {
         $0.description.contains("ListRow[0]")
       })
     // Focus the row before activating. Hosting-region Panels are no longer focus
@@ -341,7 +341,7 @@ struct KeyCommandDispatchTests {
     try renderInitial(runLoop)
 
     let rowIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity).first {
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity).first {
         $0.description.contains("ListRow[0]")
       })
     // Focus the row before activating. Hosting-region Panels are no longer focus
@@ -359,7 +359,7 @@ struct KeyCommandDispatchTests {
     // The Ctrl+B command must still fire — via the active/visible-context scope
     // chain, not the focus chain.
     #expect(runLoop.currentFocusScopePath().isEmpty)
-    #expect(!runLoop.latestSemanticSnapshot.activeCommandScopePath.isEmpty)
+    #expect(!runLoop.routingSemanticSnapshot.activeCommandScopePath.isEmpty)
 
     _ = runLoop.handle(.input(.key(.character("b"), modifiers: .ctrl)))
     renderedFrames = 0
@@ -378,11 +378,11 @@ struct KeyCommandDispatchTests {
     try renderInitial(runLoop)
 
     let rowIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity).first {
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity).first {
         $0.description.contains("ListRow[0]")
       })
     let rowRegion = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { $0.identity == rowIdentity })
+      runLoop.routingSemanticSnapshot.interactionRegions.first { $0.identity == rowIdentity })
     let rowCenter = CellPoint(
       x: rowRegion.rect.origin.x + rowRegion.rect.size.width / 2,
       y: rowRegion.rect.origin.y + rowRegion.rect.size.height / 2
@@ -413,11 +413,11 @@ struct KeyCommandDispatchTests {
     try renderInitial(runLoop)
 
     let rowIdentity = try #require(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity).first {
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity).first {
         $0.description.contains("ListRow[0]")
       })
     let rowRegion = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { $0.identity == rowIdentity })
+      runLoop.routingSemanticSnapshot.interactionRegions.first { $0.identity == rowIdentity })
     let rowCenter = CellPoint(
       x: rowRegion.rect.origin.x + rowRegion.rect.size.width / 2,
       y: rowRegion.rect.origin.y + rowRegion.rect.size.height / 2

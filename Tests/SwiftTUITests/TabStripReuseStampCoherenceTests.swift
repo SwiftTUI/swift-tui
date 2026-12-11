@@ -101,7 +101,7 @@ struct TabStripReuseStampCoherenceTests {
     // strands the content slot's committed value on the superseded pairing
     // shape.
     let stripRegion = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first {
+      runLoop.routingSemanticSnapshot.interactionRegions.first {
         $0.identity.description.contains("TabItem[1]")
       },
       "expected the second strip tab to publish an interaction region"

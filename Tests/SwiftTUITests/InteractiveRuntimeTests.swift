@@ -2250,7 +2250,7 @@ struct InteractiveRuntimeTests {
       }
       .frame(width: 12, height: 6)
     }
-    let route = try #require(runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let route = try #require(runLoop.routingSemanticSnapshot.scrollRoutes.first)
     #expect(
       runLoop.scrollMomentum.begin(
         identity: route.identity, offsetVelocity: .init(dx: 0, dy: 60),

@@ -83,10 +83,14 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var nextTerminalHandoffSessionGeneration: UInt64 = 0
   package var activeTerminalHandoffSessionGeneration: UInt64?
 
-  package var latestSemanticSnapshot = SemanticSnapshot()
-  /// The last published action tokens. Focus-convergence candidates may replace
-  /// `latestSemanticSnapshot` while awaiting a rerender, but cannot issue tokens.
-  package var publishedAccessibilitySnapshot = SemanticSnapshot()
+  /// The snapshot that input routes against. It is the snapshot of the frame
+  /// being applied, or a focus-convergence candidate that awaits a rerender, so
+  /// it can be ahead of what a host was given.
+  package var routingSemanticSnapshot = SemanticSnapshot()
+  /// The snapshot of the last frame that was presented to a host, and the
+  /// authority for accessibility action tokens. A focus-convergence candidate
+  /// may replace `routingSemanticSnapshot`, but it cannot issue tokens.
+  package var presentedSemanticSnapshot = SemanticSnapshot()
   package var accessibilityTargetLifetimes = AccessibilityTargetLifetimes()
   package let accessibilityFocusCoordinator = AccessibilityFocusCoordinator()
   /// The most recent keyboard focus traversal, kept until the next input

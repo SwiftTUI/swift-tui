@@ -194,7 +194,7 @@ struct AdversarialSetAEditorRuntimeTests {
       }
     }
     defer { h.shutdown() }
-    let nodes = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter {
+    let nodes = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter {
       $0.role == .textField
     }
     #expect(nodes.count == 2)
@@ -342,7 +342,7 @@ struct AdversarialSetAEditorRuntimeTests {
 
   private func editor<V: View>(in h: StressRuntimeHarness<V>) throws -> AccessibilityNode {
     try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.role == .textField || $0.role == .textEditor || $0.role == .secureField
       })
   }

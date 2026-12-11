@@ -114,12 +114,12 @@ extension RunLoop {
     if scheduledFrame.hasExplicitAnimationTransactions {
       blockers.insert(.animationTransaction)
     }
-    if artifacts.semanticSnapshot.focusRegions != latestSemanticSnapshot.focusRegions {
+    if artifacts.semanticSnapshot.focusRegions != routingSemanticSnapshot.focusRegions {
       blockers.insert(.focusGraph)
     }
-    if artifacts.semanticSnapshot.scrollRoutes != latestSemanticSnapshot.scrollRoutes
-      || artifacts.semanticSnapshot.scrollTargets != latestSemanticSnapshot.scrollTargets
-      || artifacts.semanticSnapshot.selectionRoutes != latestSemanticSnapshot.selectionRoutes
+    if artifacts.semanticSnapshot.scrollRoutes != routingSemanticSnapshot.scrollRoutes
+      || artifacts.semanticSnapshot.scrollTargets != routingSemanticSnapshot.scrollTargets
+      || artifacts.semanticSnapshot.selectionRoutes != routingSemanticSnapshot.selectionRoutes
     {
       blockers.insert(.scrollSync)
     }
@@ -130,14 +130,14 @@ extension RunLoop {
     artifacts: FrameArtifacts
   ) -> Bool {
     let snapshot = artifacts.semanticSnapshot
-    return snapshot.interactionRegions == latestSemanticSnapshot.interactionRegions
-      && snapshot.focusRegions == latestSemanticSnapshot.focusRegions
-      && snapshot.accessibilityActionRegions == latestSemanticSnapshot.accessibilityActionRegions
-      && snapshot.navigationRoutes == latestSemanticSnapshot.navigationRoutes
-      && snapshot.scrollRoutes == latestSemanticSnapshot.scrollRoutes
-      && snapshot.scrollTargets == latestSemanticSnapshot.scrollTargets
-      && snapshot.selectionRoutes == latestSemanticSnapshot.selectionRoutes
-      && snapshot.namedCoordinateSpaces == latestSemanticSnapshot.namedCoordinateSpaces
+    return snapshot.interactionRegions == routingSemanticSnapshot.interactionRegions
+      && snapshot.focusRegions == routingSemanticSnapshot.focusRegions
+      && snapshot.accessibilityActionRegions == routingSemanticSnapshot.accessibilityActionRegions
+      && snapshot.navigationRoutes == routingSemanticSnapshot.navigationRoutes
+      && snapshot.scrollRoutes == routingSemanticSnapshot.scrollRoutes
+      && snapshot.scrollTargets == routingSemanticSnapshot.scrollTargets
+      && snapshot.selectionRoutes == routingSemanticSnapshot.selectionRoutes
+      && snapshot.namedCoordinateSpaces == routingSemanticSnapshot.namedCoordinateSpaces
   }
 
   private func recordSkippedFrameProgress(

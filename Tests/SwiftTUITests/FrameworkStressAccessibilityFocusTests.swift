@@ -17,7 +17,7 @@ struct FrameworkStressAccessibilityFocusTests {}
 private func accessibilityFocusNodes<Content: View>(
   in harness: StressRuntimeHarness<Content>
 ) -> [AccessibilityNode] {
-  harness.runLoop.latestSemanticSnapshot.accessibilityNodes
+  harness.runLoop.routingSemanticSnapshot.accessibilityNodes
 }
 
 // MARK: - Attempt 001: retained accessibility hint refresh
@@ -776,13 +776,13 @@ extension FrameworkStressAccessibilityFocusTests {
     }
 
     let target = try #require(
-      harness.runLoop.latestSemanticSnapshot.focusRegions.first {
+      harness.runLoop.routingSemanticSnapshot.focusRegions.first {
         $0.identity == StressAF016Fixture.targetIdentity
       }
     )
     #expect(target.focusInteractions == .edit)
     #expect(
-      harness.runLoop.latestSemanticSnapshot.focusRegions.filter {
+      harness.runLoop.routingSemanticSnapshot.focusRegions.filter {
         $0.identity == StressAF016Fixture.targetIdentity
       }.count == 1)
   }
@@ -829,7 +829,7 @@ extension FrameworkStressAccessibilityFocusTests {
 
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == nil)
     #expect(
-      !harness.runLoop.latestSemanticSnapshot.focusRegions.contains {
+      !harness.runLoop.routingSemanticSnapshot.focusRegions.contains {
         $0.identity == StressAF017Fixture.targetIdentity
       })
   }
@@ -875,7 +875,7 @@ extension FrameworkStressAccessibilityFocusTests {
 
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == StressAF018Fixture.targetIdentity)
     let target = try #require(
-      harness.runLoop.latestSemanticSnapshot.focusRegions.first {
+      harness.runLoop.routingSemanticSnapshot.focusRegions.first {
         $0.identity == StressAF018Fixture.targetIdentity
       }
     )
@@ -942,7 +942,7 @@ extension FrameworkStressAccessibilityFocusTests {
     }
 
     #expect(
-      harness.runLoop.latestSemanticSnapshot.focusRegions.map(\.identity) == [
+      harness.runLoop.routingSemanticSnapshot.focusRegions.map(\.identity) == [
         StressAF019Fixture.firstIdentity,
         StressAF019Fixture.middleIdentity,
         StressAF019Fixture.lastIdentity,
@@ -1286,7 +1286,7 @@ extension FrameworkStressAccessibilityFocusTests {
     for generation in 1...12 {
       _ = try harness.clickText("Toggle target hit testing")
       let pointerHitTestingExpected = generation.isMultiple(of: 2)
-      let snapshot = harness.runLoop.latestSemanticSnapshot
+      let snapshot = harness.runLoop.routingSemanticSnapshot
       #expect(
         snapshot.focusRegions.contains { $0.identity == StressAF024Fixture.targetIdentity }
       )
@@ -1296,11 +1296,11 @@ extension FrameworkStressAccessibilityFocusTests {
     }
 
     #expect(
-      harness.runLoop.latestSemanticSnapshot.focusRegions.filter {
+      harness.runLoop.routingSemanticSnapshot.focusRegions.filter {
         $0.identity == StressAF024Fixture.targetIdentity
       }.count == 1)
     #expect(
-      harness.runLoop.latestSemanticSnapshot.interactionRegions.filter {
+      harness.runLoop.routingSemanticSnapshot.interactionRegions.filter {
         $0.identity == StressAF024Fixture.targetIdentity
       }.count == 1)
   }

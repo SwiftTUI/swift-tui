@@ -582,7 +582,7 @@ struct AdversarialSetACollectionBoundaryTests {
   }
 
   private func nodes<V: View>(in h: StressRuntimeHarness<V>) -> [AccessibilityNode] {
-    h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+    h.runLoop.presentedSemanticSnapshot.accessibilityNodes
   }
 
   private func node<V: View>(

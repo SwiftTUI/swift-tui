@@ -94,7 +94,7 @@ struct DuplicateAccessibilityStructureTests {
       }
     }
     defer { harness.shutdown() }
-    let groups = harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter {
+    let groups = harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter {
       $0.control?.customActions.isEmpty == false
     }
     #expect(groups.map(\.label) == ["First, Go", "Second, Go"])

@@ -113,7 +113,7 @@ struct TerminalHostPresentationBatchingTests {
     try runLoop.renderPendingFrames(renderedFrames: &frames)
     try host.drainPendingPresentation()
     let caret = try #require(
-      runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.identity == editor }?
+      runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == editor }?
         .cursorAnchor)
     let beforeTick = controller.writes.count
 

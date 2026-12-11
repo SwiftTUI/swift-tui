@@ -203,7 +203,7 @@ struct ScrollViewViewportSizingTests {
       ) { ViewportChanges(lazy: lazy) }
       defer { harness.shutdown() }
       func route() throws -> ScrollRoute {
-        try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+        try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
       }
       #expect(try route().viewportRect.size.height == 10)
       _ = try harness.clickText("Short")

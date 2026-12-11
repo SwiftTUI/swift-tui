@@ -91,7 +91,7 @@ struct AdversarialSetAInteractionTests {
         .overlay { Text("Cover").allowsHitTesting(false) }
     }
     defer { h.shutdown() }
-    let region = try #require(h.runLoop.latestSemanticSnapshot.focusRegions.first)
+    let region = try #require(h.runLoop.routingSemanticSnapshot.focusRegions.first)
     try h.click(Point(x: Double(region.rect.origin.x + 1), y: Double(region.rect.origin.y)))
     #expect(log.events == ["under"])
   }
@@ -125,7 +125,7 @@ struct AdversarialSetAInteractionTests {
     try #require(log.events == ["hit"], "The point inside the explicit shape must activate")
     log.events.removeAll()
     try h.click(.init(x: 12, y: 0))
-    let hitRects = h.runLoop.latestSemanticSnapshot.interactionRegions.map(\.rect)
+    let hitRects = h.runLoop.routingSemanticSnapshot.interactionRegions.map(\.rect)
     do {
       #expect(
         log.events.isEmpty,
@@ -156,8 +156,8 @@ struct AdversarialSetAInteractionTests {
     try h.paste("old")
     try #require(log.firstText == "old")
     try command("r", in: h)
-    try #require(h.runLoop.latestSemanticSnapshot.focusRegions.count == 1)
-    let survivor = try #require(h.runLoop.latestSemanticSnapshot.focusRegions.first)
+    try #require(h.runLoop.routingSemanticSnapshot.focusRegions.count == 1)
+    let survivor = try #require(h.runLoop.routingSemanticSnapshot.focusRegions.first)
     try h.focus(survivor.identity)
     try h.paste("new")
     #expect(log.firstText == "old")

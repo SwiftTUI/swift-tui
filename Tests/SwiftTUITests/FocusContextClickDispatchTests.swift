@@ -125,7 +125,7 @@ private final class ClickDispatchHarness {
     drainBetweenPressAndRelease: Bool = false
   ) async throws {
     let region = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { region in
+      runLoop.routingSemanticSnapshot.interactionRegions.first { region in
         region.identity == identity || region.identity.isDescendant(of: identity)
       },
       "no interaction region for \(identity)"

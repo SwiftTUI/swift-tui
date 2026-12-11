@@ -186,13 +186,13 @@ struct AdversarialSetAAnimationRuntimeTests {
     let c = h.runLoop.renderer.internalAnimationController
     let clock = SetAAnimationClock(h)
     #expect(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Departing"
       })
     _ = try withAnimationSinks(c) { try h.clickText("Hide") }
     #expect(!c.debugStateSnapshot().removingIdentities.isEmpty)
     #expect(
-      !h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !h.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Departing"
       })
     try clock.advance(by: .seconds(3))
@@ -216,7 +216,7 @@ struct AdversarialSetAAnimationRuntimeTests {
     }
     #expect(p.events.filter { $0 == "pressed" }.count == 1, "\(p.events)")
     #expect(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter { $0.label == "Departing" }
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter { $0.label == "Departing" }
         .count == 1)
     #expect(c.debugStateSnapshot().removingIdentities.isEmpty)
   }

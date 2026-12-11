@@ -347,7 +347,7 @@ struct AdversarialSetCScrollCollectionTests {
     defer { h.shutdown() }
     func activate(_ label: String) throws -> AccessibilityActionResult? {
       guard
-        let target = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first(where: {
+        let target = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first(where: {
           $0.label == label
         })?.actionTarget
       else { return nil }
@@ -377,7 +377,7 @@ struct AdversarialSetCScrollCollectionTests {
     defer { h.shutdown() }
     func selector(_ row: Int) throws -> AccessibilityNode {
       try #require(
-        h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == "Select row \(row)"
         }, "\(shape): \(h.frame)")
     }
@@ -385,7 +385,7 @@ struct AdversarialSetCScrollCollectionTests {
     #expect(try selector(3).isEnabled, "\(shape)")
     let disabled = try selector(2)
     #expect(!disabled.isEnabled, "\(shape)")
-    let wire = try SetCWire.accessibilityEntries(h.runLoop.publishedAccessibilitySnapshot, h.frame)
+    let wire = try SetCWire.accessibilityEntries(h.runLoop.presentedSemanticSnapshot, h.frame)
     let entry = try #require(wire.first { $0["label"] as? String == "Select row 2" }, "\(shape)")
     #expect(entry["isEnabled"] as? Bool == false, "\(shape): \(entry)")
     let target = try #require(disabled.actionTarget)
@@ -445,7 +445,7 @@ struct AdversarialSetCScrollCollectionTests {
     let labels = swapped ? ["Right rows", "Left rows"] : ["Left rows", "Right rows"]
     let targets = try labels.map { label in
       try #require(
-        h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == label
         }?.actionTarget)
     }
@@ -478,7 +478,7 @@ private enum SetCVariableLazy {
 
   /// The committed route's own maximum offset (content minus viewport).
   static func maximumOffset<V: View>(_ h: StressRuntimeHarness<V>) throws -> Int {
-    let route = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let route = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     return max(0, route.contentBounds.size.height - route.viewportRect.size.height)
   }
 }
@@ -704,7 +704,7 @@ struct Wave4ScrollCommandRepairTests {
       rootIdentity: testIdentity("wave4b03"), size: .init(width: 24, height: 8)
     ) { W4ModelRows(model: model) }
     defer { h.shutdown() }
-    let route = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let route = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try h.focus(route)
     model.offset = .init(x: 0, y: 14)
     _ = try h.renderAfterExternalMutation()
@@ -1078,7 +1078,7 @@ extension Wave4ScrollCommandRepairTests {
       W4DisabledFirstRoot(first: first, second: second, withSecond: true)
     }
     defer { h.shutdown() }
-    let snapshot = h.runLoop.latestSemanticSnapshot
+    let snapshot = h.runLoop.routingSemanticSnapshot
     try #require(snapshot.scrollRoutes.count == 1, "\(snapshot.scrollRoutes.map(\.identity))")
     let disabledCell = try #require(h.point(forText: "a2"))
     #expect(

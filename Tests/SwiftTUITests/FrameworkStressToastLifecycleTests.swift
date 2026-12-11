@@ -1108,7 +1108,7 @@ extension FrameworkStressToastLifecycleTests {
       #expect(harness.runLoop.focusTracker.currentFocusIdentity == expectedFocus)
       #expect(harness.focusRegionCount == baselineRegions)
       // Assistive Dismiss remains available without an ordinary Tab stop.
-      let status = harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      let status = harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.role == .status
       }
       #expect(

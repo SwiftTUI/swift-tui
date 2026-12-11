@@ -132,7 +132,7 @@ struct AdversarialSetBCommandTests {
     defer { h.shutdown() }
     try #require(h.frame.contains("Bump"), "\(h.frame)")
     _ = try h.clickText("Bump")
-    let node = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+    let node = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
       $0.label == "Bump"
     }
     do {

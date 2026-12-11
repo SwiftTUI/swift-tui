@@ -48,7 +48,7 @@ struct LazyStackViewportCacheTests {
       #expect(h.frame.contains("vrow \(burst * 30)"), "\(h.frame)")
       let route = try #require(
         h.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
-          h.runLoop.latestSemanticSnapshot.scrollRoutes
+          h.runLoop.routingSemanticSnapshot.scrollRoutes
         ).first)
       #expect(route.contentOffset.y == min(burst * 30, 178))
     }
@@ -253,7 +253,7 @@ struct LazyStackViewportCacheTests {
     defer { h.shutdown() }
     func currentOffset() -> Int? {
       h.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
-        h.runLoop.latestSemanticSnapshot.scrollRoutes
+        h.runLoop.routingSemanticSnapshot.scrollRoutes
       ).first?.contentOffset.y
     }
     _ = try h.scrollPointer(at: .init(x: 2.5, y: 3.5), deltaY: offset)

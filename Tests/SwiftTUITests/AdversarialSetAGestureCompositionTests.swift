@@ -203,7 +203,7 @@ struct AdversarialSetAGestureCompositionTests {
       }
     }
     defer { h.shutdown() }
-    let spaces = h.runLoop.latestSemanticSnapshot.namedCoordinateSpaces
+    let spaces = h.runLoop.routingSemanticSnapshot.namedCoordinateSpaces
     let numeric = try #require(spaces[.named(1)])
     let string = try #require(spaces[.named("1")])
     try #require(numeric.origin.y != string.origin.y)
@@ -311,7 +311,7 @@ struct AdversarialSetAGestureCompositionTests {
     defer { h.shutdown() }
     let p = try point(h)
     let region = try #require(
-      h.runLoop.latestSemanticSnapshot.interactionRegions.last {
+      h.runLoop.routingSemanticSnapshot.interactionRegions.last {
         $0.rect.contains(p.containingCell)
       })
     let precise = Point(x: Double(p.containingCell.x) + 0.125, y: Double(p.containingCell.y) + 0.75)

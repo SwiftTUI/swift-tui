@@ -24,7 +24,7 @@ struct CollectionFocusRecoveryTests {
     }
     let focusedIdentity = harness.runLoop.focusTracker.currentFocusIdentity
     let routes = harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
-      harness.runLoop.latestSemanticSnapshot.scrollRoutes)
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes)
     let firstRoute = try #require(
       routes.min { $0.viewportRect.origin.x < $1.viewportRect.origin.x })
     let secondRoute = try #require(
@@ -45,7 +45,7 @@ struct CollectionFocusRecoveryTests {
     #expect(harness.frame.contains("B«0»:2"), "B publishes its changed height:\n\(harness.frame)")
     let unchangedFirstRoute = try #require(
       harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
-        harness.runLoop.latestSemanticSnapshot.scrollRoutes
+        harness.runLoop.routingSemanticSnapshot.scrollRoutes
       ).first {
         $0.identity == firstRoute.identity
       })
@@ -98,7 +98,7 @@ struct CollectionFocusRecoveryTests {
       #expect(harness.runLoop.focusTracker.currentFocusIdentity == focusedIdentity)
       try requireRecoveryFocus("«7»:0", selection: "selected=7", in: harness)
       #expect(harness.frame.contains("«7»:1"), "\(harness.frame)")
-      let route = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+      let route = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
       #expect(route.viewportRect.size.height == height)
       _ = try harness.pressKey(KeyPress(.return))
       #expect(harness.frame.contains("activated=7 count=\(phase + 1)"), "\(harness.frame)")
@@ -130,7 +130,7 @@ struct CollectionFocusRecoveryTests {
     _ = try harness.pressKey(KeyPress(.character("g"), modifiers: .ctrl))
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == focusedIdentity)
     try requireRecoveryFocus("«7»:0", selection: "selected=7", in: harness)
-    let route = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let route = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     let lines = harness.frame.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
     let leadingLine = try #require(lines.firstIndex { $0.contains("«7»:0") })
     #expect(leadingLine == route.viewportRect.origin.y, "\(harness.frame)")
@@ -174,12 +174,12 @@ struct CollectionFocusRecoveryTests {
     #expect(harness.frame.contains("total=17"))
     let focusedIdentity = harness.runLoop.focusTracker.currentFocusIdentity
     let viewport = try #require(
-      harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.viewportRect)
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.viewportRect)
 
     // Twelve rows retain seventeen authored cells: row 6 gains three, row 9 loses three.
     _ = try harness.pressKey(KeyPress(.character("r"), modifiers: .ctrl))
     #expect(harness.frame.contains("total=17"))
-    #expect(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.viewportRect == viewport)
+    #expect(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.viewportRect == viewport)
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == focusedIdentity)
     try requireRecoveryFocus("«7»:0", selection: "selected=7", in: harness)
     #expect(harness.frame.contains("«7»:2"), "\(harness.frame)")

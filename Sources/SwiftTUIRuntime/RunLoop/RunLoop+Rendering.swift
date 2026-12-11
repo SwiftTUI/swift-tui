@@ -404,7 +404,7 @@ extension RunLoop {
     appendPendingAccessibilityAnnouncements(to: &artifacts)
     accessibilityTargetLifetimes.stamp(&artifacts.semanticSnapshot)
     accessibilityFocusCoordinator.present(in: &artifacts.semanticSnapshot)
-    latestSemanticSnapshot = artifacts.semanticSnapshot
+    routingSemanticSnapshot = artifacts.semanticSnapshot
 
     let focusPresentation = artifacts.semanticSnapshot.focusPresentation(
       for: focusTracker.currentFocusIdentity
@@ -426,7 +426,7 @@ extension RunLoop {
       hasFrameSink: hasFrameSink,
       frameOrdinal: renderedFrames + 1
     )
-    publishedAccessibilitySnapshot = artifacts.semanticSnapshot
+    presentedSemanticSnapshot = artifacts.semanticSnapshot
     recordPresentedRasterSurface(artifacts.rasterSurface)
     previousPresentedScrollLedger = scrollTranslation.ledger
     let lifecycle = observeCallbackInvalidations(under: drainPolicy) {

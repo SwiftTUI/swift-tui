@@ -234,12 +234,12 @@ struct AdversarialSetBControlTests {
     defer { h.shutdown() }
     #expect(h.focusRegionCount == 1, "\(h.runLoop.focusTracker.focusRegions.map(\.identity))")
     #expect(
-      h.runLoop.latestSemanticSnapshot.interactionRegions.isEmpty,
+      h.runLoop.routingSemanticSnapshot.interactionRegions.isEmpty,
       "no pointer region for an empty body")
     _ = try h.focus(identity)
     _ = try h.pressKey(KeyPress(.return))
     #expect(counter.value == 1, "\(counter.value)")
-    let node = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+    let node = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
       $0.role == .button
     }
     #expect(node?.label == "Save", "\(String(describing: node))")

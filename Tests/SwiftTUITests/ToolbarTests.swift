@@ -54,7 +54,7 @@ struct ToolbarTests {
     ) { UntrackedToolbarFixture(box: box) }
     defer { harness.shutdown() }
     #expect(harness.frame.contains("count:0"))
-    let button = try #require(harness.runLoop.latestSemanticSnapshot.focusRegions.last)
+    let button = try #require(harness.runLoop.routingSemanticSnapshot.focusRegions.last)
     harness.runLoop.focusTracker.setFocus(to: button.identity)
     _ = try harness.render()
     for expected in 1...2 {

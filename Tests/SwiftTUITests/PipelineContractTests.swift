@@ -308,13 +308,13 @@ struct PipelineContractTests {
 
     #expect(focusTracker.currentFocusIdentity == testIdentity("PipelineContractFocus", "Second"))
     #expect(
-      runLoop.latestSemanticSnapshot.focusRegions.map(\.identity)
+      runLoop.routingSemanticSnapshot.focusRegions.map(\.identity)
         .contains(testIdentity("PipelineContractFocus", "Second")))
 
     stateContainer.replace(with: PipelineContractFocusState(showsSecond: false))
     try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
 
-    let focusRegionIDs = runLoop.latestSemanticSnapshot.focusRegions.map(\.identity)
+    let focusRegionIDs = runLoop.routingSemanticSnapshot.focusRegions.map(\.identity)
     #expect(focusRegionIDs.contains(testIdentity("PipelineContractFocus", "First")))
     #expect(!focusRegionIDs.contains(testIdentity("PipelineContractFocus", "Second")))
     #expect(focusTracker.currentFocusIdentity == testIdentity("PipelineContractFocus", "First"))

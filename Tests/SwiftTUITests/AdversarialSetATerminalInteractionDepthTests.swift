@@ -160,16 +160,16 @@ struct AdversarialSetATerminalInteractionDepthTests {
     defer { h.shutdown() }
     try h.focusText("Page row 0")
     let oldWindow = try #require(
-      h.loop.latestSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
+      h.loop.routingSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
     try h.resize(width: 40, height: 11)
     let resized = try #require(
-      h.loop.latestSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
+      h.loop.routingSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
     try #require(resized.visibleLines.count > oldWindow.visibleLines.count)
     try #require(resized.visibleLines.lowerBound == 0)
     try #require(resized.geometry.lineRange(forRow: 0).count == 1)
     try h.key(.pageDown)
     let after = try #require(
-      h.loop.latestSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
+      h.loop.routingSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
     // List publishes a logical row window; contentBounds is not a translated document rectangle.
     let expectedFirst = resized.visibleLines.count - 1
     #expect(
@@ -214,10 +214,10 @@ struct AdversarialSetATerminalInteractionDepthTests {
     try h.key(.end)
     try #require(h.frame.contains("End row 29"))
     let oldWindow = try #require(
-      h.loop.latestSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
+      h.loop.routingSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
     try h.resize(width: 40, height: 12)
     let after = try #require(
-      h.loop.latestSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
+      h.loop.routingSemanticSnapshot.scrollRoutes.first?.collectionScrollLayout)
     #expect(after.visibleLines.count > oldWindow.visibleLines.count)
     #expect(
       after.visibleLines.upperBound == after.geometry.displayLineCount,
@@ -292,7 +292,7 @@ struct AdversarialSetATerminalInteractionDepthTests {
     try h.focusValue("last-modal")
     let lastOwner = try #require(h.loop.focusTracker.currentFocusIdentity)
     let closeOwner = try #require(
-      h.loop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.loop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Close" && $0.role == .button
       }?.identity)
     let count = h.loop.focusTracker.focusRegions.count
@@ -784,7 +784,7 @@ private final class DepthHarness<Content: View> {
   }
   func focusValue(_ value: String) throws {
     let node = try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      loop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.control?.value == .text(value)
       })
     try focus(node)
@@ -800,16 +800,16 @@ private final class DepthHarness<Content: View> {
   func focusLabel(_ label: String) throws {
     try focus(
       try #require(
-        loop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label }))
+        loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label }))
   }
   func focusedNode() throws -> AccessibilityNode? {
-    loop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+    loop.presentedSemanticSnapshot.accessibilityNodes.first {
       $0.identity == loop.focusTracker.currentFocusIdentity
     }
   }
   func editor() throws -> AccessibilityNode {
     try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      loop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.role == .textField || $0.role == .textEditor
       })
   }

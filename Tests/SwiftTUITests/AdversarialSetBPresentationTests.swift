@@ -70,7 +70,7 @@ struct AdversarialSetBPresentationTests {
     _ = try h.clickText("Lock and open")
     try #require(h.frame.contains("Alert L"), "\(h.frame)")
     let dismiss = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.role == .button && $0.label == "Dismiss L"
       })
     _ = try h.clickText("Dismiss L")

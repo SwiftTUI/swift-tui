@@ -279,14 +279,14 @@ private final class PaletteClosePinHarness {
   private func click(
     region predicate: (InteractionRegion) -> Bool
   ) async throws {
-    let matched = runLoop.latestSemanticSnapshot.interactionRegions.first(
+    let matched = runLoop.routingSemanticSnapshot.interactionRegions.first(
       where: predicate
     )
     let region = try #require(
       matched,
       """
       no matching interaction region; regions: \
-      \(runLoop.latestSemanticSnapshot.interactionRegions.map {
+      \(runLoop.routingSemanticSnapshot.interactionRegions.map {
         "\($0.identity.path)@\($0.rect)"
       }.joined(separator: ", "))
       """

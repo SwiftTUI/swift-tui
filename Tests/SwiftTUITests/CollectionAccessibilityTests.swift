@@ -39,7 +39,7 @@ struct CollectionAccessibilityTests {
     defer { harness.shutdown() }
     func target(_ name: String) throws -> String {
       try #require(
-        harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == name }?
+        harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == name }?
           .actionTarget)
     }
     let child = try target("Child")
@@ -53,7 +53,7 @@ struct CollectionAccessibilityTests {
         .init(target: try target("Collapse item 1 at level 1"), action: .activate)) == .accepted)
     _ = try harness.render()
     #expect(
-      !harness.runLoop.latestSemanticSnapshot.accessibilityNodes.contains { $0.label == "Child" })
+      !harness.runLoop.routingSemanticSnapshot.accessibilityNodes.contains { $0.label == "Child" })
     #expect(
       harness.runLoop.handleAccessibilityAction(.init(target: child, action: .activate))
         == .staleTarget)
@@ -151,7 +151,7 @@ struct CollectionAccessibilityTests {
     defer { harness.shutdown() }
     func target(_ name: String) throws -> String {
       try #require(
-        harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == name }?
+        harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == name }?
           .actionTarget)
     }
     let second = try target("Select row 2")
@@ -160,7 +160,7 @@ struct CollectionAccessibilityTests {
         == .accepted)
     _ = try harness.render()
     #expect(selected == [2] && writes == 1 && nestedWrites == 0)
-    let selectedNode = harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+    let selectedNode = harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
       $0.label == "Select row 2"
     }
     #expect(selectedNode?.control?.value == .boolean(true))
@@ -229,7 +229,7 @@ struct CollectionAccessibilityTests {
     }
     defer { harness.shutdown() }
     let target = try #require(
-      harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Select row 2"
       }?.actionTarget)
     #expect(

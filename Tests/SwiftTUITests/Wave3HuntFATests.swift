@@ -678,7 +678,7 @@ struct Wave3HuntFALazyInvalidationTests {
     ) { W3FATwoStacks(firstCount: 4, log: log) }
     defer { h.shutdown() }
     func node(_ label: String) -> AccessibilityNode? {
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label }
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label }
     }
     #expect(node("second 1") == nil)
     try #require(try W3FALazy.wheel(h, until: { $0.contains("second 2") }), "\(h.frame)")

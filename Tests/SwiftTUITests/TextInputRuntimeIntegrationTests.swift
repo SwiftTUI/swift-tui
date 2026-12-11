@@ -328,7 +328,7 @@ struct TextInputRuntimeIntegrationTests {
       let prefix = String(surface.lines[row][..<column])
       let expected = CellPoint(x: prefix.reduce(0) { $0 + cellWidth(of: $1) } + 1, y: row)
       let node = try #require(
-        runtime.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+        runtime.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
           $0.identity == identity
         })
       #expect(node.cursorAnchor == expected)

@@ -58,7 +58,7 @@ struct Wave2HuntFAScrollTableTests {
     let target = visible[visible.count - 2]
     let rowNumber = try #require(Int(target.dropFirst())) + 1
     let node = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Select row \(rowNumber)"
       })
     let actionTarget = try #require(node.actionTarget)
@@ -176,7 +176,7 @@ struct Wave2HuntFAScrollTableTests {
     defer { list.shutdown() }
     func button(_ h: StressRuntimeHarness<some View>, _ label: String) throws -> AccessibilityNode {
       try #require(
-        h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == label })
+        h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == label })
     }
     #expect(try button(list, "Select row 2").isEnabled == false, "List control")
     #expect(try button(table, "Select row 1").isEnabled == true)
@@ -298,7 +298,7 @@ struct Wave2HuntFAScrollTableTests {
     }
     defer { h.shutdown() }
     _ = try h.pressKey(.init(.end))
-    let route = try #require(h.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let route = try #require(h.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     let maximum = max(0, route.contentBounds.size.width - route.viewportRect.size.width)
     #expect(h.frame.contains("Z"), "\(h.frame)")
     #expect(offset.value.x == maximum, "\(offset.value) of \(maximum)")
@@ -318,7 +318,7 @@ struct Wave2HuntFAScrollTableTests {
     }
     defer { h.shutdown() }
     let target = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      h.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Lazy rows"
       }?.actionTarget)
     let result = h.runLoop.handleAccessibilityAction(
@@ -851,7 +851,7 @@ struct Wave2HuntFAFocusIdentityTests {
     where seen.insert(identity).inserted {
       _ = try h.focus(identity)
       let focused = try #require(h.runLoop.focusTracker.currentFocusIdentity)
-      let matches = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter {
+      let matches = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter {
         $0.runtimeFocusIdentity == focused
       }
       if matches.isEmpty { missing.append(focused.path) }
@@ -878,7 +878,7 @@ struct Wave2HuntFAFocusIdentityTests {
     _ = try h.focusText("alpha")
     _ = try h.pressKey(.init(.arrowDown))
     let focused = try #require(h.runLoop.focusTracker.currentFocusIdentity)
-    let matches = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter {
+    let matches = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter {
       $0.runtimeFocusIdentity == focused
     }
     #expect(state.listSelectionValue == "beta")

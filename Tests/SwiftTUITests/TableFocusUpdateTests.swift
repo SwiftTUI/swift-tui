@@ -112,7 +112,7 @@ struct TableFocusUpdateTests {
     }
     defer { harness.shutdown() }
     let tableIdentity = try #require(
-      harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(tableIdentity)
 
     func requireRow(_ row: Int, phase: Int, lines: Int) throws {
@@ -209,7 +209,7 @@ struct TableFocusUpdateTests {
       for _ in 0..<48 {
         if harness.frame.contains(label) { return }
         let viewport = try #require(
-          harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.viewportRect)
+          harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.viewportRect)
         let point = Point(
           x: Double(viewport.origin.x + viewport.size.width / 2),
           y: Double(viewport.origin.y + viewport.size.height / 2))
@@ -221,7 +221,7 @@ struct TableFocusUpdateTests {
 
     try reveal("Cell6 v0", delta: 1)
     let initialButton = try #require(
-      harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.role == .button && $0.label == "Cell6 v0"
       })
     _ = try harness.focus(initialButton.identity)
@@ -241,7 +241,7 @@ struct TableFocusUpdateTests {
     #expect(!harness.frame.contains("Cell6 v"))
     try reveal("Cell6 v2", delta: -1)
     let revealedButton = try #require(
-      harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.role == .button && $0.label == "Cell6 v2"
       })
     _ = try harness.focus(revealedButton.identity)
@@ -252,12 +252,12 @@ struct TableFocusUpdateTests {
     _ = try harness.pressKey(KeyPress(.character("d"), modifiers: .ctrl))
     #expect(harness.frame.contains("disabled=true"), "\(harness.frame)")
     #expect(
-      !harness.runLoop.latestSemanticSnapshot.focusRegions.contains {
+      !harness.runLoop.routingSemanticSnapshot.focusRegions.contains {
         $0.identity == currentButton
       })
     #expect(harness.runLoop.focusTracker.currentFocusIdentity != currentButton)
     let disabledButton = try #require(
-      harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.role == .button && $0.label == "Cell6 v2"
       })
     let disabledTarget = try #require(disabledButton.actionTarget)
@@ -267,12 +267,12 @@ struct TableFocusUpdateTests {
     #expect(ledger.actions == ["6:1", "6:2"])
     let liveRow = try #require(
       [5, 7, 4, 8].first { row in
-        harness.runLoop.latestSemanticSnapshot.accessibilityNodes.contains {
+        harness.runLoop.routingSemanticSnapshot.accessibilityNodes.contains {
           $0.role == .button && $0.label == "Cell\(row) v2"
         }
       })
     let liveButton = try #require(
-      harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first {
+      harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.role == .button && $0.label == "Cell\(liveRow) v2"
       })
     _ = try harness.focus(liveButton.identity)

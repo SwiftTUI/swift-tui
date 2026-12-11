@@ -316,7 +316,7 @@ struct AdversarialSetBTextInputTests {
     }
     defer { harness.shutdown() }
     let node = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.role == .textField
       })
     let target = try #require(node.actionTarget)

@@ -31,7 +31,7 @@ struct DuplicateDefaultFocusTests {
       root.duplicateEntityIdentityRuntimeIssues().contains {
         $0.typedCode == .Identity.duplicateEntity
       })
-    let regions = harness.runLoop.latestSemanticSnapshot.focusRegions
+    let regions = harness.runLoop.routingSemanticSnapshot.focusRegions
     try #require(regions.count == 2)
     let initial = try #require(harness.runLoop.focusTracker.currentFocusIdentity)
     #expect(initial == regions[0].identity)
@@ -40,7 +40,8 @@ struct DuplicateDefaultFocusTests {
     _ = try harness.pressKey(.init(.character("r")))
     _ = try harness.renderAfterExternalMutation()
     #expect(
-      harness.runLoop.latestSemanticSnapshot.focusRegions.map(\.identity) == regions.map(\.identity)
+      harness.runLoop.routingSemanticSnapshot.focusRegions.map(\.identity)
+        == regions.map(\.identity)
     )
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == initial)
   }

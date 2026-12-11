@@ -488,7 +488,7 @@ struct AdversarialSetDClipTrimModeTests {
         .clipShape(SetDMaskShape(fraction: 0.3))
     }
     defer { h.shutdown() }
-    let region = try #require(h.runLoop.latestSemanticSnapshot.interactionRegions.first)
+    let region = try #require(h.runLoop.routingSemanticSnapshot.interactionRegions.first)
     let far = CellPoint(
       x: region.rect.origin.x + region.rect.size.width - 2, y: region.rect.origin.y)
     try #require(h.raster?.cells[far.y][far.x].character == " ", "the far cell is clipped away")

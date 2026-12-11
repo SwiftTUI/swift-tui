@@ -34,7 +34,7 @@ import Testing
     loop.scheduler.requestSignal(named: "SIGWINCH")
     try await render()
     let previousSave = try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Save" })
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
     // Browser text-spacing overrides can arrive after the grid resize.
     // This same-grid change must reflow before a subsequent focus request.
     host.paragraphSpacing = 2
@@ -42,13 +42,13 @@ import Testing
     loop.scheduler.requestSignal(named: "SIGWINCH")
     try await render()
     let node = try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Save" })
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
     #expect(node.rect.origin.y == previousSave.rect.origin.y + 2)
     let target = try #require(node.actionTarget)
     #expect(loop.handleAccessibilityAction(.init(target: target, action: .focus)) == .accepted)
     try await render()
     let focused = try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == "Save" })
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
     let frame = try #require(host.frames.last).raster.lines.joined(separator: "\n")
     #expect(focused.rect.origin.y >= 0)
     #expect(focused.rect.origin.y + focused.rect.size.height <= 16)
@@ -102,7 +102,7 @@ import Testing
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
     try loop.renderPendingFrames(renderedFrames: &rendered)
-    let regions = loop.latestSemanticSnapshot.focusRegions
+    let regions = loop.routingSemanticSnapshot.focusRegions
     try #require(regions.count == 3)
     _ = loop.handle(.input(.key(KeyPress(.tab, modifiers: []))))
     #expect(loop.pendingFocusTraversal?.landedIdentity == regions[1].identity)
@@ -133,7 +133,7 @@ import Testing
     var rendered = 0
     try loop.renderPendingFrames(renderedFrames: &rendered)
     let region = try #require(
-      loop.latestSemanticSnapshot.interactionRegions.max { $0.hitTestOrder < $1.hitTestOrder })
+      loop.routingSemanticSnapshot.interactionRegions.max { $0.hitTestOrder < $1.hitTestOrder })
     let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
     func send(_ kind: MouseEvent.Kind) {
       var event = MouseEvent(kind: kind, location: point)
@@ -259,7 +259,7 @@ import Testing
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
     try loop.renderPendingFrames(renderedFrames: &rendered)
-    let region = try #require(loop.latestSemanticSnapshot.interactionRegions.first)
+    let region = try #require(loop.routingSemanticSnapshot.interactionRegions.first)
     let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
     func mouse(_ kind: MouseEvent.Kind, _ revision: UInt64, session: UInt64 = 7) -> MouseEvent {
       var event = MouseEvent(kind: kind, location: point)
@@ -346,7 +346,7 @@ import Testing
     var rendered = 0
     try loop.renderPendingFrames(renderedFrames: &rendered)
     let target = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first {
+      loop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Name"
       }?.actionTarget)
     func send(_ value: String, session: UInt64, requestID: UInt64) throws {
@@ -463,7 +463,7 @@ extension HostGeometryRuntimeTests {
       try loop.renderPendingFrames(renderedFrames: &rendered)
     }
     func click(origin: InputOrigin, stamp: HostGeometryStamp? = nil) throws {
-      let region = try #require(loop.latestSemanticSnapshot.interactionRegions.first)
+      let region = try #require(loop.routingSemanticSnapshot.interactionRegions.first)
       let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
       for kind in [MouseEvent.Kind.down(.primary), .up(.primary)] {
         var event = MouseEvent(kind: kind, location: point)
@@ -638,7 +638,7 @@ extension HostGeometryRuntimeTests {
     var rendered = 0
     try loop.renderPendingFrames(renderedFrames: &rendered)
     let target = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first {
+      loop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Name"
       }?.actionTarget)
     _ = loop.handle(.input(.accessibility(.init(target: target, action: .focus))))
@@ -683,7 +683,7 @@ extension HostGeometryRuntimeTests {
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
     try loop.renderPendingFrames(renderedFrames: &rendered)
-    let region = try #require(loop.latestSemanticSnapshot.interactionRegions.first)
+    let region = try #require(loop.routingSemanticSnapshot.interactionRegions.first)
     let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
     func send(_ kind: MouseEvent.Kind, origin: InputOrigin) {
       var event = MouseEvent(kind: kind, location: point)

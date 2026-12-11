@@ -214,7 +214,7 @@ struct AdversarialSetDPresentationModeTests {
     // Correction C4: the base route's viewport also contains s0; take the
     // innermost (smallest) route.
     let route = try #require(
-      h.runLoop.latestSemanticSnapshot.scrollRoutes.filter { $0.viewportRect.contains(s0) }
+      h.runLoop.routingSemanticSnapshot.scrollRoutes.filter { $0.viewportRect.contains(s0) }
         .min { $0.viewportRect.size.height < $1.viewportRect.size.height })
     try h.focus(route.identity)
     try h.key(.end)

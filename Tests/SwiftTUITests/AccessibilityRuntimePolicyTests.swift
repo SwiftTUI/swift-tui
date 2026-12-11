@@ -214,7 +214,7 @@ struct AccessibilityRuntimePolicyTests {
 
     // The secure field withholds `textInput` but still owns a text caret.
     let node = try #require(
-      runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.identity == secureFieldID }
+      runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == secureFieldID }
     )
     #expect(focusTracker.currentFocusIdentity == secureFieldID)
     #expect(node.textInput == nil)
@@ -300,7 +300,7 @@ struct AccessibilityRuntimePolicyTests {
 
     let expected = try #require(
       AccessibilityRuntimePolicy().focusedCursorPoint(
-        in: runLoop.latestSemanticSnapshot,
+        in: runLoop.routingSemanticSnapshot,
         focusedIdentity: focusTracker.currentFocusIdentity
       )
     )
@@ -366,7 +366,7 @@ struct AccessibilityRuntimePolicyTests {
     #expect(focusTracker.currentFocusIdentity == hiddenID)
     #expect(
       AccessibilityRuntimePolicy().focusedCursorPoint(
-        in: runLoop.latestSemanticSnapshot,
+        in: runLoop.routingSemanticSnapshot,
         focusedIdentity: focusTracker.currentFocusIdentity
       ) == nil
     )
@@ -424,7 +424,7 @@ struct AccessibilityRuntimePolicyTests {
     try loop.renderPendingFrames(renderedFrames: &frames)
     _ = loop.handle(.input(.key(.init(.tab))))
     try loop.renderPendingFrames(renderedFrames: &frames)
-    let nodes = loop.latestSemanticSnapshot.accessibilityNodes.filter { $0.role == .textField }
+    let nodes = loop.routingSemanticSnapshot.accessibilityNodes.filter { $0.role == .textField }
     #expect(nodes.count == 2)
     let second = try #require(nodes.last)
     #expect(nodes.first?.identity == second.identity)
@@ -434,7 +434,7 @@ struct AccessibilityRuntimePolicyTests {
     #expect(terminal.movedCursorPoints.last == anchor)
     #expect(
       AccessibilityRuntimePolicy().focusedCursorPoint(
-        in: loop.latestSemanticSnapshot, focusedIdentity: tracker.currentFocusIdentity) == anchor)
+        in: loop.routingSemanticSnapshot, focusedIdentity: tracker.currentFocusIdentity) == anchor)
     #expect(
       HostWireFrameModel.WireAccessibilityNode(
         second,
@@ -465,12 +465,12 @@ struct AccessibilityRuntimePolicyTests {
     var frames = 0
     try loop.renderPendingFrames(renderedFrames: &frames)
     let initialNode = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.role == .button })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button })
     let target = try #require(initialNode.actionTarget)
     #expect(loop.handleAccessibilityAction(.init(target: target, action: .focus)) == .accepted)
     try loop.renderPendingFrames(renderedFrames: &frames)
     let node = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.role == .button })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button })
     #expect(tracker.currentFocusIdentity == node.actionIdentity)
     let anchor = try #require(node.cursorAnchor)
     #expect(anchor.x >= node.rect.origin.x && anchor.x < node.rect.maxX)
@@ -506,7 +506,7 @@ struct AccessibilityRuntimePolicyTests {
     try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
 
     let node = try #require(
-      runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.identity == textFieldID }
+      runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == textFieldID }
     )
     let cursorAnchor = try #require(node.cursorAnchor)
 
@@ -543,7 +543,7 @@ struct AccessibilityRuntimePolicyTests {
     try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
 
     let node = try #require(
-      runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.identity == secureFieldID }
+      runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == secureFieldID }
     )
     let cursorAnchor = try #require(node.cursorAnchor)
     let surface = terminal.latestSurface?.lines.joined(separator: "\n") ?? ""
@@ -553,7 +553,7 @@ struct AccessibilityRuntimePolicyTests {
     #expect(terminal.movedCursorPoints.last == cursorAnchor)
     #expect(!surface.contains("secret"))
     #expect(
-      !String(describing: runLoop.latestSemanticSnapshot.accessibilityNodes).contains("secret"))
+      !String(describing: runLoop.routingSemanticSnapshot.accessibilityNodes).contains("secret"))
   }
 
   @Test("run loop anchors cursor-following to a TextEditor caret")
@@ -581,7 +581,7 @@ struct AccessibilityRuntimePolicyTests {
     try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
 
     let node = try #require(
-      runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.identity == textEditorID }
+      runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == textEditorID }
     )
     let cursorAnchor = try #require(node.cursorAnchor)
 
@@ -592,7 +592,7 @@ struct AccessibilityRuntimePolicyTests {
     _ = runLoop.handle(.input(.key(.init(.arrowLeft))))
     try runLoop.renderPendingFrames(renderedFrames: &renderedFrames)
     let moved = try #require(
-      runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.identity == textEditorID })
+      runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.identity == textEditorID })
     #expect(moved.textInput?.selection == 3..<3)
     #expect(moved.cursorAnchor?.x == cursorAnchor.x - 1)
     #expect(cursorAnchor != node.rect.origin)
@@ -914,7 +914,7 @@ struct AccessibilityActionRuntimeTests {
     try loop.renderPendingFrames(renderedFrames: &frames)
     func send(_ name: String, _ action: AccessibilityAction) throws {
       let target = try #require(
-        loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == name }?.actionTarget)
+        loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == name }?.actionTarget)
       _ = loop.handle(
         .input(.accessibility(.init(target: target, action: action, requestID: UInt64(frames)))))
       try loop.renderPendingFrames(renderedFrames: &frames)
@@ -922,12 +922,12 @@ struct AccessibilityActionRuntimeTests {
     for name in ["Inline mode", "Menu mode", "Radio mode", "Segmented mode"] {
       try send(name, .focus)
       let option = try #require(
-        loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == name }?
+        loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == name }?
           .control?.selection?.options.first { $0.label == "Second" })
       try send(name, .setValue(.text(option.id)))
     }
     let fourth = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Segmented mode" }?
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Segmented mode" }?
         .control?.selection?.options.first { $0.label == "Fourth" })
     try send("Segmented mode", .setValue(.text(fourth.id)))
     try send("Reset choices", .focus)
@@ -936,7 +936,7 @@ struct AccessibilityActionRuntimeTests {
     try send("Toggle second choices", .activate)
     try send("Toggle second choices", .activate)
     #expect(
-      loop.latestSemanticSnapshot.accessibilityNodes.filter { $0.role == .picker }.allSatisfy {
+      loop.routingSemanticSnapshot.accessibilityNodes.filter { $0.role == .picker }.allSatisfy {
         $0.control?.selection?.options.count == 4
       })
   }
@@ -993,7 +993,7 @@ struct AccessibilityActionRuntimeTests {
     }
     func node() throws -> AccessibilityNode {
       try #require(
-        loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Choose mode" })
+        loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Choose mode" })
     }
     func choices() throws -> [AccessibilitySelectionOption] {
       try #require(node().control?.selection?.options)
@@ -1078,7 +1078,7 @@ struct AccessibilityActionRuntimeTests {
       surface.semanticFrames.last?.semantics.accessibilityActionResponse
         == .init(requestID: 1, target: "missing", result: .staleTarget))
     let target = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first {
+      loop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.role == .button
       }?.actionTarget)
     _ = loop.handle(.input(.accessibility(.init(target: target, action: .focus, requestID: 2))))
@@ -1121,7 +1121,7 @@ struct AccessibilityActionRuntimeTests {
     var frames = 0
     try loop.renderPendingFrames(renderedFrames: &frames)
     let node = try #require(
-      loop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.role == .secureField })
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.role == .secureField })
     let target = try #require(node.actionTarget)
     let identity = try #require(node.actionIdentity)
     #expect(node.control?.actions.contains(.selectText) == false)
@@ -1205,7 +1205,7 @@ struct AccessibilityActionRuntimeTests {
 
     func node(_ name: String) throws -> AccessibilityNode {
       try #require(
-        loop.latestSemanticSnapshot.accessibilityNodes.first {
+        loop.routingSemanticSnapshot.accessibilityNodes.first {
           $0.identity == testIdentity(name)
         })
     }
@@ -1230,7 +1230,7 @@ struct AccessibilityActionRuntimeTests {
     #expect(try node("Count").control?.value == .number(4))
     #expect(try node("Name").control?.value == .text("Ada"))
     #expect(try node("Secret").control?.value == nil)
-    #expect(!String(describing: loop.latestSemanticSnapshot).contains("hidden value"))
+    #expect(!String(describing: loop.routingSemanticSnapshot).contains("hidden value"))
     #expect(try node("Gain").actionTarget == sliderTarget)
     #expect(try request("Gain", .setValue(.number(8))) == .accepted)
     #expect(try request("Toggle", .setValue(.boolean(false))) == .accepted)
@@ -1272,7 +1272,7 @@ struct AccessibilityActionRuntimeTests {
     _ = try request("Modal", .activate)
     try loop.renderPendingFrames(renderedFrames: &frames)
     #expect(
-      !loop.latestSemanticSnapshot.accessibilityNodes.contains {
+      !loop.routingSemanticSnapshot.accessibilityNodes.contains {
         $0.identity == testIdentity("Toggle")
       })
     #expect(
@@ -1308,7 +1308,7 @@ struct AccessibilityActionRuntimeTests {
     try loop.renderPendingFrames(renderedFrames: &frames)
 
     let target = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first {
+      loop.routingSemanticSnapshot.accessibilityNodes.first {
         $0.identity == testIdentity("Bounded")
       }?.actionTarget)
     let result = loop.handleAccessibilityAction(
@@ -1347,7 +1347,7 @@ struct CustomAccessibilityActionTests {
     var frames = 0
     try loop.renderPendingFrames(renderedFrames: &frames)
     let link = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.role == .link })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .link })
     let target = try #require(link.actionTarget)
     #expect(link.control?.opensLink == false)
     #expect(loop.handleAccessibilityAction(.init(target: target, action: .activate)) == .accepted)
@@ -1377,9 +1377,9 @@ struct CustomAccessibilityActionTests {
     var frames = 0
     try loop.renderPendingFrames(renderedFrames: &frames)
     let original = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Original" })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Original" })
     let override = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Override" })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Override" })
     #expect(override.properties?.selected == false)
     #expect(
       loop.handleAccessibilityAction(
@@ -1417,7 +1417,7 @@ struct CustomAccessibilityActionTests {
       try loop.renderPendingFrames(renderedFrames: &frames)
     }
     func rating() throws -> AccessibilityNode {
-      try #require(loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
+      try #require(loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
     }
     try render()
     let target = try #require(rating().actionTarget)
@@ -1657,12 +1657,12 @@ struct AccessibilityStructureRuntimeTests {
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
     try loop.renderPendingFrames(renderedFrames: &frames)
-    let nodes = loop.latestSemanticSnapshot.accessibilityNodes
+    let nodes = loop.routingSemanticSnapshot.accessibilityNodes
     let virtual = try #require(nodes.first { $0.label == "Semantic rating" })
     #expect(!nodes.contains { $0.label == "Visual rating" })
     #expect(!focus.focusRegions.contains { $0.identity == virtual.actionIdentity })
     #expect(
-      !loop.latestSemanticSnapshot.interactionRegions.contains {
+      !loop.routingSemanticSnapshot.interactionRegions.contains {
         $0.identity == virtual.actionIdentity
       })
     #expect(
@@ -1697,7 +1697,7 @@ struct AccessibilityStructureRuntimeTests {
     var frames = 0
     try loop.renderPendingFrames(renderedFrames: &frames)
     let node = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.control != nil })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.control != nil })
     #expect(node.label == "Ada, Available, Send challenge")
     #expect(node.control?.customActions == ["Send challenge"])
     #expect(
@@ -1737,7 +1737,7 @@ struct AccessibilityStructureRuntimeTests {
     loop.scheduler.requestInvalidation(of: [root])
     var frames = 0
     try loop.renderPendingFrames(renderedFrames: &frames)
-    let labels = loop.latestSemanticSnapshot.accessibilityNodes.compactMap(\.label).filter {
+    let labels = loop.routingSemanticSnapshot.accessibilityNodes.compactMap(\.label).filter {
       !$0.isEmpty
     }
     #expect(labels == ["Chart", "First", "Later", "Summary", "A", "B"])
@@ -1781,7 +1781,7 @@ struct AccessibilityStructureRuntimeTests {
     }
     func target() throws -> String {
       try #require(
-        loop.latestSemanticSnapshot.accessibilityNodes.first {
+        loop.routingSemanticSnapshot.accessibilityNodes.first {
           $0.label == "Virtual action"
         }?.actionTarget)
     }
@@ -1842,7 +1842,7 @@ struct AccessibilityStructureRuntimeTests {
     }
     try render()
     let group = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.control != nil })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.control != nil })
     #expect(group.control?.customActions == ["Run", "Run (2)"])
     let target = try #require(group.actionTarget)
     #expect(
@@ -1854,7 +1854,7 @@ struct AccessibilityStructureRuntimeTests {
     #expect(
       loop.handleAccessibilityAction(.init(target: target, action: .custom("Run"))) == .staleTarget)
     let replacement = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.control != nil })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.control != nil })
     #expect(replacement.control?.customActions == ["Run"])
     #expect(
       loop.handleAccessibilityAction(
@@ -1949,7 +1949,7 @@ struct OmittedAccessibilitySlotTests {
       try loop.renderPendingFrames(renderedFrames: &frames)
     }
     try render()
-    let nodes = loop.latestSemanticSnapshot.accessibilityNodes
+    let nodes = loop.routingSemanticSnapshot.accessibilityNodes
     let labels = nodes.compactMap(\.label).filter { !$0.isEmpty }
     #expect(
       labels == [
@@ -1959,7 +1959,7 @@ struct OmittedAccessibilitySlotTests {
     #expect(
       nodes.first { $0.label == "Person name" }?.properties?.valueDescription == "Ada Lovelace")
     #expect(!labels.contains("private"))
-    #expect(loop.latestSemanticSnapshot.accessibilityActionRegions.isEmpty)
+    #expect(loop.routingSemanticSnapshot.accessibilityActionRegions.isEmpty)
     let button = try #require(nodes.first { $0.label == "First name" })
     #expect(
       loop.handleAccessibilityAction(
@@ -1968,7 +1968,7 @@ struct OmittedAccessibilitySlotTests {
     prefix = "Updated"
     try render()
     #expect(
-      loop.latestSemanticSnapshot.accessibilityNodes.filter { $0.label == "Updated name" }.count
+      loop.routingSemanticSnapshot.accessibilityNodes.filter { $0.label == "Updated name" }.count
         == 1)
     let painted = terminal.latestSurface?.lines.joined(separator: "\n") ?? ""
     #expect(!painted.contains("Updated") && !painted.contains("Ada"))
@@ -2007,7 +2007,7 @@ extension OmittedAccessibilitySlotTests {
       try loop.renderPendingFrames(renderedFrames: &frames)
     }
     func name() -> String? {
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?.label
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?.label
     }
     try render()
     #expect(name() == "Stateful name 0")
@@ -2063,17 +2063,17 @@ extension OmittedAccessibilitySlotTests {
     let lines = terminal.latestSurface?.lines.filter { $0.contains("Stateful name 1") } ?? []
     #expect(lines.count == 2)
     #expect(
-      loop.latestSemanticSnapshot.accessibilityNodes.filter { $0.label == "Stateful name 1" }.count
+      loop.routingSemanticSnapshot.accessibilityNodes.filter { $0.label == "Stateful name 1" }.count
         == 1)
     omitted = true
     try render()
     #expect(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?.label
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?.label
         == "Stateful name 1")
     omitted = false
     try render()
     #expect(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?.label
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?.label
         == "Stateful name 1")
     #expect(terminal.latestSurface?.lines.contains { $0.contains("Stateful name 0") } == true)
   }
@@ -2117,7 +2117,7 @@ extension OmittedAccessibilitySlotTests {
       omitted = !placed
       try render()
       let node = try #require(
-        loop.latestSemanticSnapshot.accessibilityNodes.first { $0.role == .group })
+        loop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .group })
       #expect(node.label == "Stateful name 2" + (multiple ? " tail" : ""), "placed=\(placed)")
       #expect(
         node.properties?.valueDescription == "Stateful name 1" + (multiple ? " tail" : ""),
@@ -2147,7 +2147,7 @@ extension CustomAccessibilityActionTests {
       try loop.renderPendingFrames(renderedFrames: &frames)
     }
     func rating() throws -> AccessibilityNode {
-      try #require(loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
+      try #require(loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
     }
     try render()
     let first = try #require(rating().actionTarget)
@@ -2187,10 +2187,10 @@ extension CustomAccessibilityActionTests {
     loop.scheduler.requestInvalidation(of: [root])
     try loop.renderPendingFrames(renderedFrames: &frames)
     let node = try #require(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" })
     let issued = try #require(node.actionTarget)
     var candidate = DefaultRenderer().renderArtifacts(Text("Candidate"))
-    candidate.semanticSnapshot = loop.latestSemanticSnapshot
+    candidate.semanticSnapshot = loop.routingSemanticSnapshot
     for index in candidate.semanticSnapshot.accessibilityNodes.indices {
       if let target = candidate.semanticSnapshot.accessibilityNodes[index].actionTarget {
         candidate.semanticSnapshot.accessibilityNodes[index].actionTarget = String(
@@ -2200,13 +2200,13 @@ extension CustomAccessibilityActionTests {
     var convergence = type(of: loop).FocusSyncConvergenceState()
     _ = try loop.processFocusSyncIteration(candidate, convergence: &convergence)
     #expect(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" }?.actionTarget
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" }?.actionTarget
         != issued)
     #expect(loop.handleAccessibilityAction(.init(target: issued, action: .increment)) == .accepted)
     loop.scheduler.requestInvalidation(of: [root])
     try loop.renderPendingFrames(renderedFrames: &frames)
     #expect(
-      loop.latestSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" }?.control?.value
+      loop.routingSemanticSnapshot.accessibilityNodes.first { $0.label == "Rating" }?.control?.value
         == .number(3))
   }
 }
@@ -2224,7 +2224,7 @@ struct Wave4FJDuplicateRuntimeIdentityTests {
   }
 
   private static func nodes<V: View>(_ h: SetDLiveHarness<V>) -> [AccessibilityNode] {
-    h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes
+    h.runLoop.presentedSemanticSnapshot.accessibilityNodes
   }
 
   // wave4j20: duplicate static text and its first copy.
@@ -2388,7 +2388,7 @@ extension Wave4FJDuplicateRuntimeIdentityTests {
       }
     }
     defer { h.shutdown() }
-    let selectors = h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter {
+    let selectors = h.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter {
       $0.label == "Select row 1"
     }
     try #require(selectors.count == 2)

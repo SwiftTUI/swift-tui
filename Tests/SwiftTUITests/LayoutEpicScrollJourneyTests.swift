@@ -22,7 +22,7 @@ struct LayoutEpicScrollJourneyTests {
     }
     let point = try #require(harness.point(forText: "line 2"))
     _ = try harness.scrollPointer(at: point, deltaY: 15)
-    let before = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let before = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     let gate = AsyncFrameTailBlockingGate(blockingEntry: 1)
     harness.runLoop.renderer.setFrameTailRenderHooks(.init(beforeRaster: { gate.beforeRaster() }))
     defer {
@@ -51,10 +51,10 @@ struct LayoutEpicScrollJourneyTests {
     try await renderTask.value
     var frames = 0
     _ = try await harness.runLoop.renderPendingFramesAsync(renderedFrames: &frames, eventPump: pump)
-    let after = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let after = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     #expect(after.contentBounds.origin.y == before.contentBounds.origin.y + 6)
     _ = try harness.scrollPointer(at: point, deltaY: -1)
-    let final = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let final = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     #expect(final.contentBounds.origin.y == after.contentBounds.origin.y + 1)
   }
 
@@ -126,9 +126,9 @@ struct LayoutEpicScrollJourneyTests {
     _ = try harness.clickText("line 2")
     for _ in 0..<15 { _ = try harness.scrollPointer(at: point, deltaY: 1) }
     for _ in 0..<10 {
-      let before = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+      let before = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
       _ = try harness.scrollPointer(at: point, deltaY: -1)
-      let after = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+      let after = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
       #expect(after.contentBounds.origin.y == before.contentBounds.origin.y + 1)
       #expect(after.contentBounds.size == before.contentBounds.size)
     }

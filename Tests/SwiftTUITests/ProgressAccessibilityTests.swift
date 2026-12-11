@@ -142,7 +142,7 @@ struct ProgressAccessibilityTests {
     defer { harness.shutdown() }
     for count in 1...3 {
       _ = try harness.clickText("Advance")
-      let nodes = harness.runLoop.latestSemanticSnapshot.accessibilityNodes
+      let nodes = harness.runLoop.routingSemanticSnapshot.accessibilityNodes
       let progress = try #require(
         nodes.first { $0.role == .progressBar && $0.label == "Download files" })
       #expect(progress.control?.value == .number(Double(count) / 3))
@@ -150,7 +150,7 @@ struct ProgressAccessibilityTests {
       let spinner = try #require(nodes.first { $0.role == .progressBar && $0.label == "Activity" })
       #expect(spinner.properties?.valueDescription == (count == 3 ? "Completed" : "In progress"))
       #expect(nodes.filter { $0.role == .progressBar }.count == 2)
-      #expect(harness.runLoop.latestSemanticSnapshot.accessibilityAnnouncements.isEmpty)
+      #expect(harness.runLoop.routingSemanticSnapshot.accessibilityAnnouncements.isEmpty)
     }
   }
 

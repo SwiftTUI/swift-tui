@@ -26,7 +26,7 @@ struct AccessibilityFocusStateTests {
     }
     func node(_ label: String) throws -> AccessibilityNode {
       try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == label
         })
     }
@@ -40,7 +40,7 @@ struct AccessibilityFocusStateTests {
     let keyboard = harness.runLoop.focusTracker.currentFocusIdentity
     #expect(keyboard != nil)
     #expect(
-      !harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.isAccessibilityFocused
       })
     let heading = try node("Review heading")
@@ -52,23 +52,23 @@ struct AccessibilityFocusStateTests {
     #expect(try node("Review heading").isAccessibilityFocused)
     #expect(try node("Review heading; keyboard true").role == .group)
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == keyboard)
-    #expect(harness.runLoop.publishedAccessibilitySnapshot.accessibilityFocusRequest == nil)
+    #expect(harness.runLoop.presentedSemanticSnapshot.accessibilityFocusRequest == nil)
 
     try await send("Request disabled")
     #expect(try node("Unavailable").isAccessibilityFocused)
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == keyboard)
     let generation = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityFocusRequest?.generation)
+      harness.runLoop.presentedSemanticSnapshot.accessibilityFocusRequest?.generation)
     try await send("Repaint")
     #expect(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityFocusRequest?.generation
+      harness.runLoop.presentedSemanticSnapshot.accessibilityFocusRequest?.generation
         == generation)
     // A late blur from the old node cannot clear the newer semantic focus.
     try await send("Review heading", .accessibilityBlur)
     #expect(try node("Unavailable").isAccessibilityFocused)
     try await send("Unavailable", .accessibilityBlur)
     #expect(
-      !harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.isAccessibilityFocused
       })
 
@@ -77,7 +77,7 @@ struct AccessibilityFocusStateTests {
     try await send("Toggle review content")
     #expect(try node("Review none; keyboard true").role == .group)
     #expect(
-      !harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.isAccessibilityFocused
       })
     try await send("Toggle review content")
@@ -87,7 +87,7 @@ struct AccessibilityFocusStateTests {
     try await send("Request heading")
     #expect(try node("Review heading").isAccessibilityFocused)
     try await send("Clear review")
-    #expect(harness.runLoop.publishedAccessibilitySnapshot.accessibilityFocusRequest?.target == nil)
+    #expect(harness.runLoop.presentedSemanticSnapshot.accessibilityFocusRequest?.target == nil)
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == keyboard)
   }
 }
@@ -129,7 +129,7 @@ extension AccessibilityFocusStateTests {
     var frames = 0
     func node(_ name: String) throws -> AccessibilityNode {
       try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first { $0.label == name }
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == name }
       )
     }
     func dispatch(_ name: String, _ action: AccessibilityAction) throws {
@@ -150,11 +150,11 @@ extension AccessibilityFocusStateTests {
       .init(target: oldTarget, action: .accessibilityFocus))
     #expect(result == .outOfScope || result == .staleTarget)
     #expect(
-      !harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Background heading" && $0.isAccessibilityFocused
       })
     #expect(
-      !harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.label == "Background heading" || $0.label == "Show dialog"
       })
     let keyboard = harness.runLoop.focusTracker.currentFocusIdentity
@@ -163,7 +163,7 @@ extension AccessibilityFocusStateTests {
     #expect(harness.runLoop.focusTracker.currentFocusIdentity == keyboard)
     try dispatch("Close dialog", .activate)
     #expect(
-      !harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.contains {
+      !harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.contains {
         $0.isAccessibilityFocused
       })
     #expect(try node("Review background false; dialog false").role == .group)

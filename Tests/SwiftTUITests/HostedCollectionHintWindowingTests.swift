@@ -264,7 +264,7 @@ struct HostedCollectionHintWindowingTests {
 
     func contentHeight() throws -> Int {
       try #require(
-        harness.runLoop.latestSemanticSnapshot.scrollRoutes.map(\.contentBounds.size.height)
+        harness.runLoop.routingSemanticSnapshot.scrollRoutes.map(\.contentBounds.size.height)
           .max())
     }
     let initialHeight = try contentHeight()

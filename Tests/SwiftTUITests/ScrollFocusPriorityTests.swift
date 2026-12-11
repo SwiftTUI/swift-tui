@@ -116,7 +116,7 @@ struct ScrollFocusPriorityTests {
     try #require(harness.frame.contains("TARGET"))
     let previousOuterOffset = outer.value
     let target = try #require(
-      harness.runLoop.latestSemanticSnapshot.scrollTargets.first {
+      harness.runLoop.routingSemanticSnapshot.scrollTargets.first {
         $0.identity == NestedFocusPriorityFixture.targetIdentity
       })
     try #require(
@@ -144,7 +144,7 @@ struct ScrollFocusPriorityTests {
     try #require(harness.frame.contains("TARGET"))
     let previousOuterOffset = outer.value
     let target = try #require(
-      harness.runLoop.latestSemanticSnapshot.scrollTargets.first {
+      harness.runLoop.routingSemanticSnapshot.scrollTargets.first {
         $0.identity == NestedFocusPriorityFixture.targetIdentity
       })
     try #require(

@@ -43,7 +43,7 @@ struct BrowserEditingAccessibilityTests {
     }
     func node() throws -> AccessibilityNode {
       try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.label == "Editor" && $0.control != nil
         })
     }
@@ -109,7 +109,7 @@ struct BrowserEditingAccessibilityTests {
     }
     defer { harness.shutdown() }
     let target = try #require(
-      harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.label == "Editor"
       }?.actionTarget)
     #expect(

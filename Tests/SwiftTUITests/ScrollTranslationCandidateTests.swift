@@ -264,7 +264,7 @@ struct ScrollTranslationCandidateTests {
     let notchFrame = try #require(harness.sink.committedSamples.last)
     #expect(notchFrame.frameNumber > mountFrame.frameNumber)
 
-    let route = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let route = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     let surfaceBounds = CellRect(origin: .zero, size: harness.terminalSize)
     let candidate = try #require(notchFrame.translationCandidate)
     #expect(candidate.dy == -1, "a one-notch scroll-down slides content up one row")

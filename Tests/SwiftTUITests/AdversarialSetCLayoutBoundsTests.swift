@@ -679,7 +679,7 @@ private func setCOriginParentFrame(
     size: .init(width: 20, height: 6)
   ) { setCOriginParent(placement.view(extreme: extreme)) }
   defer { harness.shutdown() }
-  return (harness.frame, harness.runLoop.latestSemanticSnapshot)
+  return (harness.frame, harness.runLoop.routingSemanticSnapshot)
 }
 
 @MainActor

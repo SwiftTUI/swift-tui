@@ -50,7 +50,7 @@ struct PipelineDriverParityTests {
   /// point and one through the asynchronous `renderPendingFramesAsync` entry
   /// point over equivalent `RunLoop`s. Both entry points delegate to the same
   /// shared per-frame body (ADR-0021); this pins that their observable
-  /// committed result — the frame count and `latestSemanticSnapshot` — stays
+  /// committed result — the frame count and `routingSemanticSnapshot` — stays
   /// identical.
   @Test("Sync and async frame-driver entry points commit equivalent frames")
   func frameDriverEntryPointParity() async throws {
@@ -98,7 +98,7 @@ struct PipelineDriverParityTests {
         syncFrames == asyncFrames,
         "\(entry.name): sync and async entry points must commit the same frame count")
       #expect(
-        syncRunLoop.latestSemanticSnapshot == asyncRunLoop.latestSemanticSnapshot,
+        syncRunLoop.routingSemanticSnapshot == asyncRunLoop.routingSemanticSnapshot,
         "\(entry.name): sync and async entry points must commit the same semantic snapshot")
     }
   }

@@ -25,7 +25,7 @@ struct PickerMenuFocusEffectTests {
     defer { h.shutdown() }
     #expect(h.frame.contains("▾"))
     let region = try #require(
-      h.runLoop.publishedAccessibilitySnapshot.interactionRegions.first {
+      h.runLoop.presentedSemanticSnapshot.interactionRegions.first {
         $0.identity.path.contains("PickerTrigger")
       })
     let point = Point(x: Double(region.rect.origin.x), y: Double(region.rect.origin.y))
@@ -70,7 +70,7 @@ struct PickerMenuFocusEffectTests {
 
     func select(_ label: String) throws {
       let picker = try #require(
-        harness.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+        harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
           $0.control?.selection != nil
         })
       let option = try #require(picker.control?.selection?.options.first { $0.label == label })

@@ -253,11 +253,11 @@ extension RunLoop {
     let snapshot = renderedArtifacts.semanticSnapshot
     let previous = PreviousFrameSemantics(
       modalFocusScopePath: activeModalFocusScopePath(
-        in: latestSemanticSnapshot.focusRegions),
-      scrollRoutes: latestSemanticSnapshot.scrollRoutes,
-      scrollTargets: latestSemanticSnapshot.scrollTargets
+        in: routingSemanticSnapshot.focusRegions),
+      scrollRoutes: routingSemanticSnapshot.scrollRoutes,
+      scrollTargets: routingSemanticSnapshot.scrollTargets
     )
-    latestSemanticSnapshot = snapshot
+    routingSemanticSnapshot = snapshot
     try reconcilePointerInteractionsWithRenderedTree()
 
     let requests = focusSyncRequests(

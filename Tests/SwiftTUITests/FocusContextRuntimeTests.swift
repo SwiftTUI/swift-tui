@@ -120,7 +120,7 @@ private final class FocusContextRuntimeHarness {
   }
 
   var currentFocusRegions: Set<Identity> {
-    Set(runLoop.latestSemanticSnapshot.focusRegions.map(\.identity))
+    Set(runLoop.routingSemanticSnapshot.focusRegions.map(\.identity))
   }
 
   func renderInitial() throws {

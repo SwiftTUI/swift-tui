@@ -509,7 +509,7 @@ struct AdversarialSetASemanticsTests {
   private func node<V: View>(_ label: String, in h: StressRuntimeHarness<V>) throws
     -> AccessibilityNode
   {
-    try node(label, in: h.runLoop.publishedAccessibilitySnapshot)
+    try node(label, in: h.runLoop.presentedSemanticSnapshot)
   }
 
   private func harness<V: View>(

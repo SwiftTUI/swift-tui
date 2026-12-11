@@ -23,7 +23,7 @@ extension RunLoop {
       return true
     }
 
-    let candidateRegion = latestSemanticSnapshot.focusRegions.first {
+    let candidateRegion = routingSemanticSnapshot.focusRegions.first {
       $0.identity == focusIdentity
     }
     guard let candidateRect = candidateRegion?.rect else {
@@ -36,7 +36,7 @@ extension RunLoop {
       Int128(rect.size.width) * Int128(rect.size.height)
     }
     let candidateArea = area(candidateRect)
-    let hasSmallerDescendant = latestSemanticSnapshot.focusRegions.contains { region in
+    let hasSmallerDescendant = routingSemanticSnapshot.focusRegions.contains { region in
       guard region.identity != focusIdentity,
         region.rect.contains(location.cell),
         region.identity.isDescendant(of: focusIdentity)
@@ -61,7 +61,7 @@ extension RunLoop {
     deltaX: Int = 0,
     deltaY: Int = 0
   ) -> ScrollRoute? {
-    let routes = latestSemanticSnapshot.scrollRoutes
+    let routes = routingSemanticSnapshot.scrollRoutes
       .filter { route in
         guard
           !excludedIdentities.contains(route.identity),
@@ -73,7 +73,7 @@ extension RunLoop {
       }
 
     let scrollViewIdentities = Set(
-      latestSemanticSnapshot.selectionRoutes.lazy
+      routingSemanticSnapshot.selectionRoutes.lazy
         .filter { $0.role == .scrollView }
         .map(\.identity)
     )
@@ -96,7 +96,7 @@ extension RunLoop {
     at location: PointerLocation
   ) -> HitTarget? {
     guard
-      let region = latestSemanticSnapshot.interactionRegions
+      let region = routingSemanticSnapshot.interactionRegions
         .filter({ $0.contains(location) })
         .max(by: InteractionRegion.isBehind)
     else {
@@ -112,7 +112,7 @@ extension RunLoop {
   package func interactionRegion(
     routeID: RouteID
   ) -> InteractionRegion? {
-    latestSemanticSnapshot.interactionRegions.first { region in
+    routingSemanticSnapshot.interactionRegions.first { region in
       region.routeID == routeID
     }
   }
@@ -131,7 +131,7 @@ extension RunLoop {
     if let exact = interactionRegion(routeID: routeID) {
       return exact
     }
-    return latestSemanticSnapshot.interactionRegions
+    return routingSemanticSnapshot.interactionRegions
       .filter { $0.routeID.pairsIgnoringOwner(with: routeID) }
       .max { $0.hitTestOrder < $1.hitTestOrder }
   }
@@ -141,7 +141,7 @@ extension RunLoop {
   ) -> Identity? {
     var current: Identity? = identity
     while let candidate = current {
-      if latestSemanticSnapshot.focusRegions.contains(where: { $0.identity == candidate }) {
+      if routingSemanticSnapshot.focusRegions.contains(where: { $0.identity == candidate }) {
         return candidate
       }
       self.assertNoInfiniteIdentityLoop(candidate)
@@ -155,7 +155,7 @@ extension RunLoop {
   ) -> LocalPointerScrollContext? {
     var current: Identity? = identity
     while let candidate = current {
-      if let route = latestSemanticSnapshot.scrollRoutes.first(where: { $0.identity == candidate })
+      if let route = routingSemanticSnapshot.scrollRoutes.first(where: { $0.identity == candidate })
       {
         return .init(
           viewportRect: route.viewportRect,
@@ -270,9 +270,9 @@ extension RunLoop {
     // unrelated descendant action is not a substitute activation target.
     // A ScrollView is a navigation container, so it can still forward
     // activation into its content (including a sheet's default action).
-    if latestSemanticSnapshot.focusRegions.first(where: { $0.identity == identity })?
+    if routingSemanticSnapshot.focusRegions.first(where: { $0.identity == identity })?
       .focusInteractions == .edit,
-      !latestSemanticSnapshot.selectionRoutes.contains(where: {
+      !routingSemanticSnapshot.selectionRoutes.contains(where: {
         $0.identity == identity && $0.role == .scrollView
       })
     {
@@ -324,7 +324,7 @@ extension RunLoop {
   }
 
   private func mintsFocusRegion(_ identity: Identity) -> Bool {
-    latestSemanticSnapshot.focusRegions.contains { $0.identity == identity }
+    routingSemanticSnapshot.focusRegions.contains { $0.identity == identity }
   }
 
   /// Pointer-safe variant of `containingActivationIdentity(for:)`: an ancestor
@@ -399,7 +399,7 @@ extension RunLoop {
     _ identity: Identity,
     contains location: PointerLocation
   ) -> Bool {
-    latestSemanticSnapshot.interactionRegions.contains { region in
+    routingSemanticSnapshot.interactionRegions.contains { region in
       region.identity == identity && region.contains(location)
     }
   }
@@ -411,7 +411,7 @@ extension RunLoop {
     at location: PointerLocation
   ) -> Bool {
     var mintsRegion = false
-    for region in latestSemanticSnapshot.interactionRegions
+    for region in routingSemanticSnapshot.interactionRegions
     where region.identity == identity {
       if region.contains(location) {
         return true

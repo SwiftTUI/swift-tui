@@ -236,7 +236,7 @@ struct StyledControlAccessibilityTests {
     for generation in 1...3 {
       _ = try harness.clickText("Local \(generation - 1)")
       #expect(
-        harness.runLoop.latestSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?
+        harness.runLoop.routingSemanticSnapshot.accessibilityNodes.first { $0.role == .button }?
           .label
           == "Local \(generation)")
     }
@@ -304,7 +304,8 @@ struct StyledControlAccessibilityTests {
     for generation in 1...3 {
       _ = try harness.clickText("Advance")
       #expect(
-        harness.runLoop.latestSemanticSnapshot.accessibilityNodes.last { $0.role == .button }?.label
+        harness.runLoop.routingSemanticSnapshot.accessibilityNodes.last { $0.role == .button }?
+          .label
           == "Generation \(generation)")
     }
   }

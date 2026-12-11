@@ -408,7 +408,7 @@ struct AdversarialSetAReaderReviewTests {
   {
     .init(
       sequence: sequence, raster: .init(size: .init(width: 40, height: 8), lines: []),
-      semantics: h.runLoop.publishedAccessibilitySnapshot,
+      semantics: h.runLoop.presentedSemanticSnapshot,
       focusedIdentity: h.runLoop.focusTracker.currentFocusIdentity)
   }
 }
@@ -438,7 +438,7 @@ private final class SetAAnnouncementHarness {
 
   func activate(_ title: String) throws {
     let node = try #require(
-      runLoop.publishedAccessibilitySnapshot.accessibilityNodes.first {
+      runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.role == .button && $0.label == title
       })
     let focus = try #require(

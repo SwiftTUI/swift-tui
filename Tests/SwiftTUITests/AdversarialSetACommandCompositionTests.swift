@@ -523,7 +523,7 @@ struct AdversarialSetACommandCompositionTests {
 
   private func nodes<V: View>(_ title: String, in h: StressRuntimeHarness<V>) -> [AccessibilityNode]
   {
-    h.runLoop.publishedAccessibilitySnapshot.accessibilityNodes.filter {
+    h.runLoop.presentedSemanticSnapshot.accessibilityNodes.filter {
       $0.role == .button && $0.label == title
     }
   }

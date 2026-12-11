@@ -49,7 +49,7 @@ struct CollectionScrollCurrencyTests {
     }
     defer { harness.shutdown() }
     _ = try harness.clickText("Jump")
-    let viewport = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+    let viewport = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
     let lines = harness.frame.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
     let first = try #require(lines.firstIndex { $0.contains("«1»:0") }, "\(harness.frame)")
     let expected = anchor == .top ? 0 : anchor == .center ? 4 : 8
@@ -66,11 +66,12 @@ struct CollectionScrollCurrencyTests {
     ) { SectionEdgeCurrencyRows() }
     defer { harness.shutdown() }
     let registry = harness.runLoop.localScrollPositionRegistry
-    let identity = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+    let identity = try #require(
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(identity)
     _ = try harness.pressKey(KeyPress(.end))
     let endOffset = try #require(
-      registry.routesWithCurrentOffsets(harness.runLoop.latestSemanticSnapshot.scrollRoutes).first?
+      registry.routesWithCurrentOffsets(harness.runLoop.routingSemanticSnapshot.scrollRoutes).first?
         .contentOffset)
     _ = try harness.pressKey(KeyPress(.home))
     _ = registry.scrollBy(x: 0, y: 100, scopeIdentity: identity)
@@ -78,7 +79,7 @@ struct CollectionScrollCurrencyTests {
     #expect(harness.frame.contains("footer:0"), "\(harness.frame)")
     #expect(harness.frame.contains("footer:1"), "\(harness.frame)")
     #expect(
-      registry.routesWithCurrentOffsets(harness.runLoop.latestSemanticSnapshot.scrollRoutes).first?
+      registry.routesWithCurrentOffsets(harness.runLoop.routingSemanticSnapshot.scrollRoutes).first?
         .contentOffset == endOffset)
     #expect(registry.collectionScrollLayout(scopeIdentity: identity)?.anchor == .end)
   }
@@ -144,7 +145,7 @@ struct CollectionScrollCurrencyTests {
     for _ in 0..<40 {
       let route = try #require(
         harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
-          harness.runLoop.latestSemanticSnapshot.scrollRoutes
+          harness.runLoop.routingSemanticSnapshot.scrollRoutes
         ).first)
       let maximum = max(0, route.contentBounds.size.height - route.viewportRect.size.height)
       if route.contentOffset.y >= maximum { break }
@@ -165,7 +166,7 @@ struct CollectionScrollCurrencyTests {
     defer { harness.shutdown() }
 
     let listIdentity = try #require(
-      harness.runLoop.latestSemanticSnapshot.scrollRoutes.first?.identity)
+      harness.runLoop.routingSemanticSnapshot.scrollRoutes.first?.identity)
     _ = try harness.focus(listIdentity)
     _ = try harness.pressKey(KeyPress(.home))
     for line in 0..<3 {
@@ -221,7 +222,7 @@ struct CollectionScrollCurrencyTests {
     }
 
     func requireTarget(firstCell: Int) throws {
-      let viewport = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+      let viewport = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
       let lines = harness.frame.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
       let first = try #require(lines.firstIndex { $0.contains("«50»:0") })
       let last = try #require(lines.firstIndex { $0.contains("«50»:2") })
@@ -352,7 +353,7 @@ struct CollectionScrollCurrencyTests {
       try requireMeasuredCurrencyRow(1, lines: 1, collection: collection, in: harness)
       let lines = harness.frame.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
       let firstCell = try #require(lines.firstIndex { $0.contains("«1»:0") })
-      let viewport = try #require(harness.runLoop.latestSemanticSnapshot.scrollRoutes.first)
+      let viewport = try #require(harness.runLoop.routingSemanticSnapshot.scrollRoutes.first)
       #expect(
         firstCell == viewport.viewportRect.origin.y,
         "a row taller than the viewport aligns its start with the body:\n\(harness.frame)"
@@ -919,7 +920,7 @@ struct CollectionScrollCurrencyTests {
     func publishedRoute() throws -> ScrollRoute {
       try #require(
         harness.runLoop.localScrollPositionRegistry.routesWithCurrentOffsets(
-          harness.runLoop.latestSemanticSnapshot.scrollRoutes
+          harness.runLoop.routingSemanticSnapshot.scrollRoutes
         ).first)
     }
     #expect(try publishedRoute().contentOffset.y == 0, "the top must chain wheel-up")

@@ -2495,7 +2495,7 @@ struct AsyncFrameTailRenderingTests {
 
       #expect(recorder.events.contains("preference:pref-0"))
       #expect(runLoop.focusTracker.currentFocusIdentity != nil)
-      #expect(!runLoop.latestSemanticSnapshot.scrollRoutes.isEmpty)
+      #expect(!runLoop.routingSemanticSnapshot.scrollRoutes.isEmpty)
 
       focusLeafmostAsyncFrameHeadAbortScaffoldRegion(in: runLoop)
       _ = runLoop.handleKeyPress(KeyPress(.space, modifiers: []))
@@ -2916,7 +2916,7 @@ struct AsyncFrameTailRenderingTests {
     var initialFrames = 0
     try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
     let scrollRoute = try #require(
-      runLoop.latestSemanticSnapshot.scrollRoutes.first { route in
+      runLoop.routingSemanticSnapshot.scrollRoutes.first { route in
         route.identity == scrollIdentity
       }
     )
@@ -3004,7 +3004,7 @@ struct AsyncFrameTailRenderingTests {
     var initialFrames = 0
     try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
     let buttonRect = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { region in
+      runLoop.routingSemanticSnapshot.interactionRegions.first { region in
         // Pairing (not exact) match: the snapshot's region carries the minting
         // node's `ownerNodeID`; the test addresses it by identity + kind.
         region.routeID.pairsIgnoringOwner(with: primaryRouteID(for: buttonIdentity))
@@ -3085,10 +3085,10 @@ struct AsyncFrameTailRenderingTests {
     var initialFrames = 0
     try await runLoop.renderPendingFramesAsync(renderedFrames: &initialFrames)
     let dragRect = try #require(
-      runLoop.latestSemanticSnapshot.interactionRegions.first { region in
+      runLoop.routingSemanticSnapshot.interactionRegions.first { region in
         region.identity == dragIdentity
       }?.rect
-        ?? runLoop.latestSemanticSnapshot.interactionRegions.first?.rect
+        ?? runLoop.routingSemanticSnapshot.interactionRegions.first?.rect
     )
     let startLocation = asyncFrameHeadCenterPoint(of: dragRect)
     let dragLocation = Point(
@@ -5026,7 +5026,7 @@ private func focusLeafmostAsyncFrameHeadAbortScaffoldRegion<State, V: View>(
   in runLoop: SwiftTUIRuntime.RunLoop<State, V>
 ) {
   guard
-    let leafmost = runLoop.latestSemanticSnapshot.focusRegions.filter({
+    let leafmost = runLoop.routingSemanticSnapshot.focusRegions.filter({
       runLoop.localActionRegistry.hasHandler(identity: $0.identity)
     }).max(
       by: { $0.scopePath.count < $1.scopePath.count }
