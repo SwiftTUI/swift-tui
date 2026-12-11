@@ -1,3 +1,4 @@
+@_spi(Testing) import SwiftTUITestSupport
 import Testing
 
 @testable import SwiftTUICore
@@ -62,6 +63,130 @@ struct RendererOwnershipLifetimeTests {
     #expect(probe.graph == nil)
   }
 
+  /// A renderer is one set of frame state. Two holders of it render into the
+  /// same graph, number their passes from the same sequence, and read the
+  /// same counters.
+  @Test("two holders of a renderer share its frame state")
+  func rendererHoldersShareFrameState() {
+    let first = DefaultRenderer()
+    let second = first
+    let context = ResolveContext(identity: testIdentity("SharedRenderer"))
+    let proposal = ProposedSize(width: 20, height: 2)
+
+    let one = first.renderArtifacts(Text("One"), context: context, proposal: proposal)
+    let two = second.renderArtifacts(Text("Two"), context: context, proposal: proposal)
+    #expect(
+      two.diagnostics.timing.renderGenerations.render.rawValue
+        == one.diagnostics.timing.renderGenerations.render.rawValue + 1)
+    #expect(first.viewGraph === second.viewGraph)
+    #expect(first.frameTailRenderer === second.frameTailRenderer)
+    #expect(
+      first.frameTailRenderer.retainedInput(invalidatedIdentities: []).previousRasterSurface
+        == two.rasterSurface)
+
+    second.recordElidedFrame()
+    #expect(first.elidedFrameCount == 1)
+  }
+
+  /// Each render path hands closures that hold the renderer to the stage
+  /// executor. None of them may outlive the frame.
+  @Test(
+    "a renderer is released after a frame of each path",
+    arguments: RendererOwnershipPath.allCases)
+  func rendererIsReleasedAfterEachPath(path: RendererOwnershipPath) async {
+    let probe = RendererOwnershipProbe()
+    await renderOneFrame(path, probe)
+    #expect(probe.frameTail == nil)
+    #expect(probe.animationController == nil)
+    #expect(probe.graph == nil)
+  }
+
+  /// The run loop gives the focus tracker a filter whose closure holds the
+  /// renderer. A host that keeps the tracker, the scheduler, the state
+  /// container and the surface after the session must not keep the renderer.
+  @Test("a finished session releases its renderer while the host keeps its parts")
+  func finishedSessionReleasesRenderer() async throws {
+    let probe = RendererOwnershipProbe()
+    let root = testIdentity("SessionRendererOwnership")
+    let surface = RecordingPresentationSurface(surfaceSize: .init(width: 24, height: 4))
+    let scheduler = FrameScheduler()
+    let state = StateContainer(initialState: 0, invalidationIdentities: [root])
+    let focusTracker = FocusTracker(invalidationIdentities: [root])
+    let exitReason = try await runSession(
+      probe, root: root, surface: surface, scheduler: scheduler, state: state,
+      focusTracker: focusTracker)
+    #expect(exitReason == .userExit(KeyPress(.character("c"), modifiers: .ctrl)))
+    #expect(probe.frameTail == nil)
+    #expect(probe.animationController == nil)
+    #expect(probe.graph == nil)
+    withExtendedLifetime((surface, scheduler, state, focusTracker)) {}
+  }
+
+  @Test("resetting the view test renderer releases the renderer it replaces")
+  func viewTestRendererResetReleasesRenderer() {
+    let probe = RendererOwnershipProbe()
+    let renderer = ViewTestRenderer()
+    _ = renderer.render(
+      RendererOwnershipBody(probe: probe), proposal: .init(width: 20, height: 2))
+    #expect(probe.owner != nil)
+    renderer.reset()
+    #expect(probe.owner == nil)
+  }
+
+  private func renderOneFrame(
+    _ path: RendererOwnershipPath, _ probe: RendererOwnershipProbe
+  ) async {
+    let renderer = DefaultRenderer()
+    probe.record(renderer)
+    let context = ResolveContext(identity: testIdentity("RendererPath", "\(path)"))
+    let proposal = ProposedSize(width: 20, height: 2)
+    // The measured size of a `GeometryReader` is read during layout, so the
+    // layout stage needs the prepared graph and runs on the main actor.
+    let content = GeometryReader { _ in Text("Content") }
+    switch path {
+    case .oneShot:
+      _ = renderer.render(content, context: context, proposal: proposal)
+    case .async:
+      _ = await renderer.renderAsync(content, context: context, proposal: proposal)
+    case .cancellable:
+      let outcome = await renderer.renderAsyncCancellable(
+        content, context: context, proposal: proposal,
+        completedFramePolicy: .dropCompletedVisualOnly, shouldCancelQueued: { false })
+      #expect(outcome.ending == .committed)
+    case .discardedHead:
+      let draft = renderer.prepareFrameHeadForCancellationTesting(
+        content, context: context, proposal: proposal)
+      renderer.abortPreparedFrameHead(draft)
+    }
+  }
+
+  private func runSession(
+    _ probe: RendererOwnershipProbe, root: Identity, surface: RecordingPresentationSurface,
+    scheduler: FrameScheduler, state: StateContainer<Int>, focusTracker: FocusTracker
+  ) async throws -> RunLoopExitReason {
+    let runLoop = RunLoop(
+      rootIdentity: root, presentationSurface: surface,
+      inputReader: ScriptedAutonomousWakeInputReader(
+        frameSignal: surface.frameSignal,
+        steps: [
+          .press(KeyPress(.tab)),
+          .press(KeyPress(.return)),
+          .awaitCondition { surface.frames.last?.contains("pressed 1") == true },
+        ]),
+      signalReader: ImmediateFinishSignalReader(),
+      scheduler: scheduler, stateContainer: state, focusTracker: focusTracker,
+      proposal: .init(width: 24, height: 4)
+    ) { value, _ in
+      VStack {
+        Text("pressed \(value)")
+        Button("First") { state.mutate { $0 = 1 } }
+        Button("Second") { state.mutate { $0 = 1 } }
+      }
+    }
+    probe.record(runLoop.renderer)
+    return try await runLoop.run().exitReason
+  }
+
   private func renderPlainText(_ probe: RendererOwnershipProbe) {
     let renderer = DefaultRenderer()
     probe.graph = renderer.viewGraph
@@ -110,10 +235,25 @@ struct RendererOwnershipLifetimeTests {
   }
 }
 
+enum RendererOwnershipPath: CaseIterable {
+  case oneShot
+  case async
+  case cancellable
+  case discardedHead
+}
+
 @MainActor
 private final class RendererOwnershipProbe {
   weak var graph: ViewGraph?
+  weak var frameTail: FrameTailRenderer?
+  weak var animationController: AnimationController?
   weak var owner: SwiftTUICore.ViewNode?
+
+  func record(_ renderer: DefaultRenderer) {
+    graph = renderer.viewGraph
+    frameTail = renderer.frameTailRenderer
+    animationController = renderer.internalAnimationController
+  }
 }
 
 private struct RendererOwnershipBody: View {
