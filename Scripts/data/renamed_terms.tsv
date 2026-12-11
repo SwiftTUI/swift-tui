@@ -390,3 +390,13 @@ presentationRecorder	paintLayerRecorder	member	internal	all	L1
 presentationEffects	paintEffects	member	internal	all	L1
 appendPresentationLayerTopologyDiffs	appendPaintLayerTopologyDiffs	member	internal	all	L1
 Sources/SwiftTUICore/Raster/RasterPresentationLayerRecorder.swift	Sources/SwiftTUICore/Raster/RasterPaintLayerRecorder.swift	file	internal	all	L1
+ResolvedPresentationProjection	SampledTreeProjection	type	internal	all	L1
+currentResolvedPresentationProjection	currentSampledTreeProjection	member	internal	all	L1
+projectResolvedPresentation	projectSampledTree	member	internal	all	L1
+reapplyCurrentResolvedPresentation	reapplyCurrentSampledTree	member	internal	all	L1
+presentationValue	sampledValue	member	internal	all	L1
+processRealizedPresentation	processRealizedSamples	member	internal	all	L1
+realizedPresentationTargets	realizedSampleTargets	member	internal	all	L1
+realizedPresentationOwners	realizedSampleOwners	member	internal	all	L1
+presentationAnimationTransaction	realizedAnimationTransaction	member	internal	all	L1
+installResolvedPresentation	installWrapperNodes	member	internal	all	L1

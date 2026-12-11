@@ -591,15 +591,15 @@ struct AnimatableValueEngineTests {
     // Interpolating evaluates nothing. The geometry is asked for once, when
     // the sample is turned into what a node is written with.
     #expect(log.values.isEmpty)
-    let presented = AnimationPropertyValueApplication.presentationValue(of: sample, for: .shapeData)
+    let written = AnimationPropertyValueApplication.sampledValue(of: sample, for: .shapeData)
     #expect(log.values == [0.25])
     #expect(log.marks == [2])
-    let geometry = try #require(presented.unwrap(as: SampledShapeGeometry.self)?.geometry)
+    let geometry = try #require(written.unwrap(as: SampledShapeGeometry.self)?.geometry)
     #expect(geometry == EngineWedge(fraction: 0.25, mark: 2, log: EngineLog()).geometry)
     // A sample of any other slot is written as it is.
     let opacity = AnyAnimatable(0.5)
     #expect(
-      AnimationPropertyValueApplication.presentationValue(of: opacity, for: .opacity) == opacity)
+      AnimationPropertyValueApplication.sampledValue(of: opacity, for: .opacity) == opacity)
   }
 }
 

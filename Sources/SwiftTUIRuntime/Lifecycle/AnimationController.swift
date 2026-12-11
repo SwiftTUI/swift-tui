@@ -29,9 +29,9 @@ package final class AnimationController: Sendable {
 
   private var activeAnimations: [AnimationKey: ActiveAnimation] = [:]
   private var removingNodes: [ViewNodeID: RemovalEntry] = [:]
-  /// Presentation values sampled by the most recent `applyInterpolations`.
+  /// The values sampled by the most recent `applyInterpolations`.
   /// Reused by late-preference reconciliation without advancing curves again.
-  private var currentResolvedPresentationProjection = ResolvedPresentationProjection()
+  private var currentSampledTreeProjection = SampledTreeProjection()
   package private(set) var lastTickResult: AnimationTickResult = .init()
   /// Nodes visited by the most recent resolved-tree snapshot/diff census.
   /// Deadline-only F149 skips report zero.
@@ -348,7 +348,7 @@ package final class AnimationController: Sendable {
       bodyInsertions: bodyInsertions,
       activeAnimations: activeAnimations,
       removingNodes: removingNodes,
-      currentResolvedPresentationProjection: currentResolvedPresentationProjection,
+      currentSampledTreeProjection: currentSampledTreeProjection,
       lastTickResult: lastTickResult,
       resolvedTreeProcessingSkipCount: resolvedTreeProcessingSkipCount,
       lastResolvedTreeProcessedNodeCount: lastResolvedTreeProcessedNodeCount,
@@ -366,7 +366,7 @@ package final class AnimationController: Sendable {
     bodyInsertions = checkpoint.bodyInsertions
     activeAnimations = checkpoint.activeAnimations
     removingNodes = checkpoint.removingNodes
-    currentResolvedPresentationProjection = checkpoint.currentResolvedPresentationProjection
+    currentSampledTreeProjection = checkpoint.currentSampledTreeProjection
     lastTickResult = checkpoint.lastTickResult
     resolvedTreeProcessingSkipCount = checkpoint.resolvedTreeProcessingSkipCount
     lastResolvedTreeProcessedNodeCount = checkpoint.lastResolvedTreeProcessedNodeCount
@@ -1491,7 +1491,7 @@ package final class AnimationController: Sendable {
         // prefix. Follow the actual previous tree, not string ancestry.
         candidate =
           previousParentByIdentity[current]
-          ?? previousFrame.realizedPresentationOwners[current]
+          ?? previousFrame.realizedSampleOwners[current]
       }
       return false
     }
@@ -2299,8 +2299,8 @@ package final class AnimationController: Sendable {
         && !exitOverlayIdentities.contains(key.identity)
         && removalBodyOwners[key.identity] == nil
         && !(key.isValue && (valueSiteIsLive(key) || removalOwnedValueKeys.contains(key)))
-        && !(previousFrame.realizedPresentationTargets[key] != nil
-          && previousFrame.realizedPresentationOwners[key.identity].map {
+        && !(previousFrame.realizedSampleTargets[key] != nil
+          && previousFrame.realizedSampleOwners[key.identity].map {
             newIdentities.contains($0)
           }
             == true)
@@ -4502,10 +4502,11 @@ package final class AnimationController: Sendable {
     activeAnimations[AnimationKey(identity: identity, slot: slot)]?.initialVelocity
   }
 
-  /// Diffs presentation values realized outside the head's resolved tree.
+  /// Diffs and samples the values that layout realized outside the head's
+  /// resolved tree.
   /// The frame draft owns their targets and curves until commit; layout keeps
   /// destination values while this pass returns the current painted samples.
-  package func processRealizedPresentation(
+  package func processRealizedSamples(
     in placed: PlacedNode,
     transactionPlan: FrameAnimationTransactionPlan,
     at timestamp: MonotonicInstant, surfaceSize: CellSize? = nil
@@ -4562,18 +4563,18 @@ package final class AnimationController: Sendable {
         if isResolved && slot != .cellPlacement {
           // Retained eager placement can carry an earlier head sample.
           let byNode = node.viewNodeID.flatMap {
-            currentResolvedPresentationProjection.interpolatedByNodeID[$0]?[slot]
+            currentSampledTreeProjection.interpolatedByNodeID[$0]?[slot]
           }
           samples[key] =
             byNode
-            ?? currentResolvedPresentationProjection.interpolatedByIdentity[node.identity]?[slot]
+            ?? currentSampledTreeProjection.interpolatedByIdentity[node.identity]?[slot]
             ?? previousSnapshots[node.identity]?[slot]
           continue
         }
         targets[key] = target
         owners[node.identity] = owner
         samples[key] = target
-        var transaction = node.presentationAnimationTransaction ?? .init()
+        var transaction = node.realizedAnimationTransaction ?? .init()
         let frameTransaction = transactionPlan.transaction(for: node.identity)
         if transaction.animationRequest == .inherit {
           transaction.animationRequest = frameTransaction.animationRequest
@@ -4606,7 +4607,7 @@ package final class AnimationController: Sendable {
         {
           registeredAnimations[box] = animation
         }
-        var previous = previousFrame.realizedPresentationTargets[key]
+        var previous = previousFrame.realizedSampleTargets[key]
         if slot == .cellPlacement,
           let old = previous?.unwrap(as: CellPlacementValue.self),
           let new = target.unwrap(as: CellPlacementValue.self), !old.sharesSpace(with: new)
@@ -4624,14 +4625,14 @@ package final class AnimationController: Sendable {
     // Leaving the realized window releases both the curve and its completion
     // ownership. Re-entry starts at the current model, without an offscreen sample.
     var completedBoxes: Set<AnimationBox> = []
-    for key in previousFrame.realizedPresentationTargets.keys where targets[key] == nil {
+    for key in previousFrame.realizedSampleTargets.keys where targets[key] == nil {
       if let entry = activeAnimations.removeValue(forKey: key) {
         completedBoxes.insert(entry.animationBox)
         releaseBatch(entry.batchID, logicalAlreadyReleased: entry.isLogicallyReleased)
       }
     }
-    previousFrame.realizedPresentationTargets = targets
-    previousFrame.realizedPresentationOwners = owners
+    previousFrame.realizedSampleTargets = targets
+    previousFrame.realizedSampleOwners = owners
 
     var keysToRemove: [AnimationKey] = []
     var completedBatches: [CompletedBatchRelease] = []
@@ -4815,7 +4816,7 @@ package final class AnimationController: Sendable {
         || !removingNodes.isEmpty
         || !pendingEmptyBatchCompletions.isEmpty
     else {
-      currentResolvedPresentationProjection = .init()
+      currentSampledTreeProjection = .init()
       lastTickResult = AnimationTickResult()
       lastPropertyInterpolationVisitedNodeCount = 0
       return lastTickResult
@@ -4880,10 +4881,10 @@ package final class AnimationController: Sendable {
             break
           case .completed:
             removalBodySamples[owner, default: [:]][key.identity, default: [:]][slot] =
-              AnimationPropertyValueApplication.presentationValue(of: to, for: slot)
+              AnimationPropertyValueApplication.sampledValue(of: to, for: slot)
           case .progressed(let progress):
             removalBodySamples[owner, default: [:]][key.identity, default: [:]][slot] =
-              AnimationPropertyValueApplication.presentationValue(
+              AnimationPropertyValueApplication.sampledValue(
                 of: AnimationPropertyValueApplication.interpolate(
                   from: from, to: to, progress: progress),
                 for: slot)
@@ -4892,7 +4893,7 @@ package final class AnimationController: Sendable {
           }
           continue
         }
-        if previousFrame.realizedPresentationTargets[key] != nil {
+        if previousFrame.realizedSampleTargets[key] != nil {
           // The tail owns this curve's single evaluation after row realization.
           hasPendingWork = true
           latestDeadline = timestamp.advanced(by: frameInterval)
@@ -4914,7 +4915,7 @@ package final class AnimationController: Sendable {
           continue
         case .completed:
           // Animation complete — snap to final value; the step purged it.
-          let value = AnimationPropertyValueApplication.presentationValue(of: to, for: slot)
+          let value = AnimationPropertyValueApplication.sampledValue(of: to, for: slot)
           if let ownerViewNodeID = animation.ownerViewNodeID {
             interpolatedByNodeID[ownerViewNodeID, default: [:]][slot] = value
             interpolatedIdentityByNodeID[ownerViewNodeID] =
@@ -4926,7 +4927,7 @@ package final class AnimationController: Sendable {
         case .progressed(let progress):
           // The data of an `Animatable` shape becomes geometry here, on the
           // main actor, once for this sample.
-          let value = AnimationPropertyValueApplication.presentationValue(
+          let value = AnimationPropertyValueApplication.sampledValue(
             of: AnimationPropertyValueApplication.interpolate(
               from: from,
               to: to,
@@ -5120,7 +5121,7 @@ package final class AnimationController: Sendable {
 
     pruneCompletedAnimationRegistrations(completedAnimationBoxes)
 
-    currentResolvedPresentationProjection = ResolvedPresentationProjection(
+    currentSampledTreeProjection = SampledTreeProjection(
       interpolatedByNodeID: interpolatedByNodeID,
       interpolatedIdentityByNodeID: interpolatedIdentityByNodeID,
       interpolatedByIdentity: interpolatedByIdentity,
@@ -5195,9 +5196,9 @@ package final class AnimationController: Sendable {
   /// actually presents. Every late-preference pass reinserts the saved overlay.
   func snapshotIndexedRemovalSourcesForWorker() {
     // processResolvedTree refreshed this index from the current canonical tree.
-    for (parent, removals) in currentResolvedPresentationProjection.removalInjectionsByParent
+    for (parent, removals) in currentSampledTreeProjection.removalInjectionsByParent
     where previousIdentities.contains(parent) {
-      currentResolvedPresentationProjection.removalInjectionsByParent[parent] = removals.map {
+      currentSampledTreeProjection.removalInjectionsByParent[parent] = removals.map {
         guard $0.snapshot.customLayoutFallbackSummary.mainActorOnlyIndexedChildSourceCount > 0
         else { return $0 }
         return ($0.childIndex, indexedChildSourceWorkerSnapshot(of: $0.snapshot))
@@ -5205,15 +5206,15 @@ package final class AnimationController: Sendable {
     }
   }
 
-  /// Re-applies the resolved presentation sampled by the most recent tick to a
-  /// freshly reconciled canonical tree. This does not sample time, advance
+  /// Writes the samples of the most recent tick into a freshly reconciled
+  /// canonical tree, which makes it the sampled tree. This does not sample time, advance
   /// custom animation state, mutate active-animation bookkeeping, or dispatch
   /// completions.
   @discardableResult
-  package func reapplyCurrentResolvedPresentation(
+  package func reapplyCurrentSampledTree(
     to tree: inout ResolvedNode
   ) -> Set<Identity> {
-    let projection = currentResolvedPresentationProjection
+    let projection = currentSampledTreeProjection
     var visitedNodeCount = 0
     var appliedIdentities: Set<Identity> = []
     tree = AnimationPropertyValueApplication.applyInterpolatedValues(
@@ -5306,7 +5307,7 @@ package final class AnimationController: Sendable {
     frameHead.reset()
     activeAnimations.removeAll(keepingCapacity: true)
     removingNodes.removeAll(keepingCapacity: true)
-    currentResolvedPresentationProjection = .init()
+    currentSampledTreeProjection = .init()
     lastTickResult = .init()
     resolvedTreeProcessingSkipCount = 0
     lastResolvedTreeProcessedNodeCount = 0

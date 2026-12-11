@@ -47,7 +47,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
   ) -> (placed: PlacedNode, overlay: PlacedAnimationOverlaySnapshot) {
     let placed = layout.baselinePlaced
     let animationController = draft.animationDraft.controller
-    let samples = animationController.processRealizedPresentation(
+    let samples = animationController.processRealizedSamples(
       in: placed,
       transactionPlan: .init(
         base: draft.frameContext.transaction,
@@ -193,10 +193,10 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
   ) -> ReconciledFrameTailLayout {
     LatePreferenceReconciliationStage(
       policy: latePreferenceReconciliationPolicy,
-      projectResolvedPresentation: { canonical in
-        var presented = canonical
-        draft.animationDraft.controller.reapplyCurrentResolvedPresentation(to: &presented)
-        return presented
+      projectSampledTree: { canonical in
+        var sampled = canonical
+        draft.animationDraft.controller.reapplyCurrentSampledTree(to: &sampled)
+        return sampled
       }
     ).run(initialInput: draft.frameTailInput) { input in
       frameTailRenderer.renderLayout(
@@ -406,10 +406,10 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
   ) async -> AsyncLatePreferenceReconciliationOutput {
     await LatePreferenceReconciliationStage(
       policy: latePreferenceReconciliationPolicy,
-      projectResolvedPresentation: { canonical in
-        var presented = canonical
-        animationController.reapplyCurrentResolvedPresentation(to: &presented)
-        return presented
+      projectSampledTree: { canonical in
+        var sampled = canonical
+        animationController.reapplyCurrentSampledTree(to: &sampled)
+        return sampled
       },
       onFrameGraph: { reconcile in
         guard let suspendedHead else {

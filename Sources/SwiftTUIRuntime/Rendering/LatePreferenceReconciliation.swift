@@ -51,7 +51,7 @@ struct LatePreferenceReconciliationStage {
   /// Makes the sampled tree from a canonical tree: purely reapplies the
   /// values the animation stage already sampled. It must not advance curves
   /// or mutate animation bookkeeping.
-  var projectResolvedPresentation: @MainActor (ResolvedNode) -> ResolvedNode
+  var projectSampledTree: @MainActor (ResolvedNode) -> ResolvedNode
   /// Reconciling resolves views into the graph, so it must run against the
   /// graph this frame commits. The default runs in place: right for the
   /// one-shot renderer and for an asynchronous stage that keeps its prepared
@@ -61,11 +61,11 @@ struct LatePreferenceReconciliationStage {
 
   init(
     policy: LatePreferenceReconciliationPolicy,
-    projectResolvedPresentation: @escaping @MainActor (ResolvedNode) -> ResolvedNode = { $0 },
+    projectSampledTree: @escaping @MainActor (ResolvedNode) -> ResolvedNode = { $0 },
     onFrameGraph: @escaping FrameGraphScope = { $0() }
   ) {
     self.policy = policy
-    self.projectResolvedPresentation = projectResolvedPresentation
+    self.projectSampledTree = projectSampledTree
     self.onFrameGraph = onFrameGraph
   }
 
@@ -209,8 +209,8 @@ struct LatePreferenceReconciliationStage {
     let canonicalRealized = input.canonicalResolved.applyingLayoutDependentRealizations(
       realizations)
     let reconciliation = reconcileConsumers(in: canonicalRealized)
-    let presented = projectResolvedPresentation(reconciliation.resolved)
-    let runtimeIssues = layoutRuntimeIssues(input: input, resolved: presented)
+    let sampled = projectSampledTree(reconciliation.resolved)
+    let runtimeIssues = layoutRuntimeIssues(input: input, resolved: sampled)
 
     if reconciliation.requiresRelayout {
       return .needsRelayout(
@@ -235,12 +235,12 @@ struct LatePreferenceReconciliationStage {
 
     var finalInput = input
     finalInput.canonicalResolved = reconciliation.resolved
-    finalInput.sampledResolved = presented
+    finalInput.sampledResolved = sampled
     return .finished(
       ReconciledFrameTailLayout(
         input: finalInput,
         layout: layout,
-        sampledResolved: presented,
+        sampledResolved: sampled,
         runtimeIssues: runtimeIssues
       )
     )
@@ -257,16 +257,16 @@ struct LatePreferenceReconciliationStage {
       input.layoutPassContext.layoutDependentRealizationsByIdentity
     )
     let reconciliation = reconcileConsumers(in: realized)
-    let presented = projectResolvedPresentation(reconciliation.resolved)
+    let sampled = projectSampledTree(reconciliation.resolved)
     if !reconciliation.requiresRelayout {
       var finalInput = input
       finalInput.canonicalResolved = reconciliation.resolved
-      finalInput.sampledResolved = presented
+      finalInput.sampledResolved = sampled
       return ReconciledFrameTailLayout(
         input: finalInput,
         layout: layout,
-        sampledResolved: presented,
-        runtimeIssues: layoutRuntimeIssues(input: input, resolved: presented)
+        sampledResolved: sampled,
+        runtimeIssues: layoutRuntimeIssues(input: input, resolved: sampled)
       )
     }
 
@@ -297,17 +297,17 @@ struct LatePreferenceReconciliationStage {
       input.layoutPassContext.layoutDependentRealizationsByIdentity
     )
     let reconciliation = reconcileConsumers(in: realized)
-    let presented = projectResolvedPresentation(reconciliation.resolved)
+    let sampled = projectSampledTree(reconciliation.resolved)
     if !reconciliation.requiresRelayout {
       var finalInput = input
       finalInput.canonicalResolved = reconciliation.resolved
-      finalInput.sampledResolved = presented
+      finalInput.sampledResolved = sampled
       return .init(
         layout: ReconciledFrameTailLayout(
           input: finalInput,
           layout: layout,
-          sampledResolved: presented,
-          runtimeIssues: layoutRuntimeIssues(input: input, resolved: presented)
+          sampledResolved: sampled,
+          runtimeIssues: layoutRuntimeIssues(input: input, resolved: sampled)
         ),
         suspensionDuration: .zero
       )
@@ -342,15 +342,15 @@ struct LatePreferenceReconciliationStage {
       input.layoutPassContext.layoutDependentRealizationsByIdentity
     )
     let reconciliation = reconcileConsumers(in: realized)
-    let presented = projectResolvedPresentation(reconciliation.resolved)
+    let sampled = projectSampledTree(reconciliation.resolved)
     var finalInput = input
     finalInput.canonicalResolved = reconciliation.resolved
-    finalInput.sampledResolved = presented
+    finalInput.sampledResolved = sampled
     return ReconciledFrameTailLayout(
       input: finalInput,
       layout: layout,
-      sampledResolved: presented,
-      runtimeIssues: layoutRuntimeIssues(input: input, resolved: presented) + [
+      sampledResolved: sampled,
+      runtimeIssues: layoutRuntimeIssues(input: input, resolved: sampled) + [
         latePreferenceReconciliationLimitIssue(
           rootIdentity: input.rootIdentity,
           relayoutPassBudget: budget
@@ -364,7 +364,7 @@ struct LatePreferenceReconciliationStage {
     basedOn input: FrameTailInput,
     canonicalResolved: ResolvedNode
   ) -> FrameTailInput {
-    let presented = projectResolvedPresentation(canonicalResolved)
+    let sampled = projectSampledTree(canonicalResolved)
     let layoutPassContext = LayoutPassContext(
       customLayoutCacheStore: input.layoutPassContext.customLayoutCacheStore,
       layoutReuse: input.retained.layoutReuse,
@@ -380,7 +380,7 @@ struct LatePreferenceReconciliationStage {
     return FrameTailInput(
       generation: input.generation,
       canonicalResolved: canonicalResolved,
-      sampledResolved: presented,
+      sampledResolved: sampled,
       proposal: input.proposal,
       rootIdentity: input.rootIdentity,
       retained: input.retained,

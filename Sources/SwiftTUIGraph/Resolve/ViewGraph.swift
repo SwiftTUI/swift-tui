@@ -2632,15 +2632,15 @@ package final class ViewGraph {
     )
   }
 
-  /// Installs parent-authored presentation layers around an already resolved
-  /// child. Keep the live child topology aligned with the returned value: a
+  /// Installs the wrapper nodes that a parent puts around an already resolved
+  /// child, such as the row and the cells of a hosted table. Keep the live child topology aligned with the returned value: a
   /// later positional stamp/rebuild must not pair a new wrapper with the
   /// original control's style-body node. Existing evaluated interiors retain
   /// their nodes, registrations and declared-child replay boundaries.
-  package func installResolvedPresentation(_ resolved: ResolvedNode) -> ResolvedNode {
+  package func installWrapperNodes(_ resolved: ResolvedNode) -> ResolvedNode {
     var resolved = resolved
     resolved.children = resolved.children.map { child in
-      child.viewNodeID == nil ? installResolvedPresentation(child) : child
+      child.viewNodeID == nil ? installWrapperNodes(child) : child
     }
     let node = nodeForResolvedNode(resolved)
     let children = resolved.children.map(nodeForResolvedNode)
@@ -4686,8 +4686,7 @@ package final class ViewGraph {
     )
 
     if !plan.removedChildren.isEmpty {
-      // Parent-authored presentation can move an immediate child below a new
-      // wrapper. Preserve every live owner reachable through the arriving
+      // A parent can move an immediate child below a new wrapper node. Preserve every live owner reachable through the arriving
       // structure, not only owners still at the same depth. The unchanged
       // topology fast path does not walk descendants.
       var work = resolved.children

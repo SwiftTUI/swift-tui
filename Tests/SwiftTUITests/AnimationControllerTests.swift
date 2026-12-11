@@ -1110,24 +1110,24 @@ struct AnimationPipelineIntegrationTests {
       timestamp: t0
     )
 
-    var sampledPresentation = canonicalTarget
+    var sampledTree = canonicalTarget
     let tickBeforeProjection = controller.applyInterpolations(
-      to: &sampledPresentation,
+      to: &sampledTree,
       at: t0.advanced(by: .milliseconds(250))
     )
     let sampledColor = try #require(
-      Self.extractResolvedForegroundColor(sampledPresentation)
+      Self.extractResolvedForegroundColor(sampledTree)
     )
     #expect(sampledColor != .red)
     #expect(sampledColor != orange)
 
     // Model a toolbar/late-preference pass rebuilding the canonical target.
-    // Reprojection must paint the exact already-sampled presentation onto that
+    // Reprojection must paint exactly the same samples onto that
     // fresh canonical value without a second curve evaluation or tick mutation.
-    var reconciledPresentation = canonicalTarget
-    _ = controller.reapplyCurrentResolvedPresentation(to: &reconciledPresentation)
+    var reconciledTree = canonicalTarget
+    _ = controller.reapplyCurrentSampledTree(to: &reconciledTree)
     let reprojectedColor = try #require(
-      Self.extractResolvedForegroundColor(reconciledPresentation)
+      Self.extractResolvedForegroundColor(reconciledTree)
     )
     #expect(reprojectedColor == sampledColor)
     #expect(controller.lastTickResult.hasPendingWork == tickBeforeProjection.hasPendingWork)
@@ -1890,7 +1890,7 @@ struct AnimationControllerPropertyTests {
     #expect(!source.canRunOnWorker)
 
     // With no placed snapshot, the transition injects its previous resolved
-    // subtree. This source therefore belongs only to the sampled presentation.
+    // subtree. This source therefore belongs only to the sampled tree.
     let previous = ResolvedNode(
       identity: root, kind: .view(.vStack),
       children: [

@@ -20,13 +20,14 @@ extension AnimationController {
   /// insertions, removals, and matched-geometry swaps on the next frame.
   package struct PreviousFrameState: Sendable {
     package var snapshots: [Identity: AnimatableSnapshot] = [:]
-    /// Presentation values realized during layout are absent from the head snapshot.
+    /// The animation targets that layout realized. The head snapshot does not
+    /// have them.
     /// Keep only the placed window; offscreen/replaced rows are pruned at the tail.
-    package var realizedPresentationTargets: [AnimationKey: AnyAnimatable] = [:]
+    package var realizedSampleTargets: [AnimationKey: AnyAnimatable] = [:]
     /// The nearest resolved ancestor owns a layout-realized row's lifetime.
     /// A surviving owner permits viewport eviction to complete its animations;
     /// a departed owner makes them part of the orphan-completion prune.
-    package var realizedPresentationOwners: [Identity: Identity] = [:]
+    package var realizedSampleOwners: [Identity: Identity] = [:]
     /// Per-slot rings of values written under `Transaction.tracksVelocity`,
     /// seeding the next `.animate(spring)` on the same slot (plan
     /// 2026-08-25-002 T4). Lives here so the frame-head draft's samples ride
@@ -66,8 +67,8 @@ extension AnimationController {
     /// and set members so a reset on the hot path doesn't re-allocate.
     package mutating func reset() {
       snapshots.removeAll(keepingCapacity: true)
-      realizedPresentationTargets.removeAll(keepingCapacity: true)
-      realizedPresentationOwners.removeAll(keepingCapacity: true)
+      realizedSampleTargets.removeAll(keepingCapacity: true)
+      realizedSampleOwners.removeAll(keepingCapacity: true)
       velocitySamplers.removeAll(keepingCapacity: true)
       treeRoot = nil
       placedRoot = nil
@@ -263,13 +264,14 @@ extension AnimationController {
     }
   }
 
-  /// The already-sampled resolved-tree presentation for one animation tick.
+  /// The samples of one animation tick, as they are written into the resolved
+  /// tree to make the sampled tree.
   ///
   /// Late-preference reconciliation may rebuild the canonical resolved tree
   /// after the animation stage. Re-projecting this value is intentionally a
   /// pure tree rewrite: it never evaluates an animation curve a second time,
   /// advances custom animation state, or fires completions twice.
-  package struct ResolvedPresentationProjection: Sendable {
+  package struct SampledTreeProjection: Sendable {
     package var interpolatedByNodeID: [ViewNodeID: [AnimatableSlot: AnyAnimatable]] = [:]
     package var interpolatedIdentityByNodeID: [ViewNodeID: Identity] = [:]
     package var interpolatedByIdentity: [Identity: [AnimatableSlot: AnyAnimatable]] = [:]

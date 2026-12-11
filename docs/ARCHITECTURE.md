@@ -734,7 +734,7 @@ displacement while the layout reuse baseline stays unchanged.
 
 The same main-actor seam after layout enrolls numeric text and tint from realized
 collection rows in the animation ledger and reprojects the head's current
-samples onto eager rows. `PlacedNodeResolvedMetadata.presentationAnimationTransaction`
+samples onto eager rows. `PlacedNodeResolvedMetadata.realizedAnimationTransaction`
 carries text transitions' and tinted painting nodes' authored intent through
 sparse placed metadata storage. Layout reuse keeps destination values and geometry; the placed
 overlay snapshot owns each frame's text roll and tint sample. Eviction drops

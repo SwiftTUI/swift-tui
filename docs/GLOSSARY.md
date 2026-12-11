@@ -241,6 +241,10 @@ behind a `Binding`. Each of the five has its own scope.
   the frame's animation samples to a copy of it. That copy is the sampled tree
   (`sampledResolved`). Measure, place and draw read the sampled tree. Work
   that writes back to the view graph reads the canonical tree.
+  `SampledTreeProjection` keeps the samples of the tick. When late-preference
+  reconciliation makes a new canonical tree, the same samples are written into
+  it, so no curve is evaluated twice. Rows that only layout realizes are not in
+  the resolved tree. `processRealizedSamples` samples them after layout.
 - **Baseline and effective placed tree** — Layout places the sampled tree. The
   result is the baseline placed tree (`baselinePlaced`). It is kept for layout
   reuse and for animation capture. The raster stage puts the frame's transient
@@ -461,6 +465,11 @@ The graph's frame ID is a different number again; see **Frame ID**.
   identity, so only the leaf resolves again. A toast has no trigger leaf: its
   dismiss invalidates its background. An imperative presentation has a source
   identity and no background.
+- **Presentation** — A sheet, an alert, a dialog, a popover, a menu or a toast,
+  together with the portal that shows it. The noun has no other meaning. The
+  value that a style returns is its resolved style, and the resolved tree with
+  its animation samples is the sampled tree. The verb is an ordinary word: the
+  run loop presents a frame to the host.
 - **Presentation kind** — `PresentationKind` names what a presentation is:
   `alert`, `confirmationDialog`, `menu`, `sheet`, `fullScreenCover`,
   `popover`, `popoverTip` or `toast`. A `PresentationToken` has the kind that

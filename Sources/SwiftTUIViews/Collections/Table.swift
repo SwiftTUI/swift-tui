@@ -206,7 +206,7 @@ extension Table {
         joinGlyph: inputs.tableStyle.borderGlyphs.columnJoin
       )
       if let graph = context.viewGraph {
-        resolvedContent.children = resolvedContent.children.map(graph.installResolvedPresentation)
+        resolvedContent.children = resolvedContent.children.map(graph.installWrapperNodes)
       }
     }
     // See the matching note on `CollectionSelectionPolicy.selectedIndex`
