@@ -69,3 +69,4 @@ ModifierContentInputs	ModifierResolveInputs	type	internal	all	V4
 ResolveWorkTracker	ResolveWorkMetricsRecorder	type	internal	all	V5
 resolveWorkTracker	resolveWorkMetricsRecorder	member	internal	all	V5
 OSAllocatedUnfairLock	PlatformLock	type	internal	path:swift-tui/**,org/**	V19
+controlFocusRow	makeControlFocusRow	member	internal	all	V25

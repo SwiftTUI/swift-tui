@@ -148,6 +148,14 @@ vocabulary (sextant, gifeditor, git-viz) lives with those apps in
   iteration. They are entity scope, occurrence, explicit identity, authoring
   scope, and route attachment. These parts previously changed independently.
 
+## Controls
+
+- **makeControlFocusRow** — This package function builds the standard
+  interactive row: the focus rail, then the content, with an optional
+  highlight behind them. Lists, menus, pickers, and tab strips call it.
+  `ControlStyleRow` is a different thing. It is a view that composes a row
+  from public style values for the bodies of the built-in control styles.
+
 ## Support types
 
 - **PlatformLock** — This package class is a lock around one state value. It
