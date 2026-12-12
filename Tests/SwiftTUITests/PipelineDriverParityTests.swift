@@ -50,7 +50,7 @@ struct PipelineDriverParityTests {
   /// Drives one frame through the synchronous `renderPendingFramesSync` entry
   /// point and one through the asynchronous `renderPendingFramesAsync` entry
   /// point over equivalent `RunLoop`s. Both entry points delegate to the same
-  /// shared per-frame body (ADR-0021); this pins that their observable
+  /// shared per-frame body; this pins that their observable
   /// committed result — the frame count and `routingSemanticSnapshot` — stays
   /// identical.
   @Test("Sync and async frame-driver entry points commit equivalent frames")

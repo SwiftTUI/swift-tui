@@ -3,7 +3,8 @@
 # D72 tripwire: the frame-tail tree walkers must stay iterative.
 #
 # The frame tail runs on plain DispatchQueue workers with the small
-# default Dispatch stack (and synchronously on the caller under WASI, ADR-0020).
+# default Dispatch stack (and synchronously on the caller under WASI; see
+# docs/ARCHITECTURE.md, "Where the frame tail runs").
 # Recursive walkers over unbounded-depth subtrees — node-hosted collection rows,
 # deep custom-layout chains — overflow it, release-only and input-shape
 # dependent, with no attribution. Two such overflows already shipped and were

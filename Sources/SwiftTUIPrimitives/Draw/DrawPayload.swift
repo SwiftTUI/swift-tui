@@ -1,4 +1,7 @@
-/// The payload attached to a draw node.
+/// What a node gives the draw phase to paint.
+///
+/// A resolved node carries the payload to its placed node, and the draw phase
+/// reads it there. A draw node has no payload: it has draw commands.
 ///
 /// A payload has three equality relations. `LayoutBehavior` has the same three
 /// under the same names.

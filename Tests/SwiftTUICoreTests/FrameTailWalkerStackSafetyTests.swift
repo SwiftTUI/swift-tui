@@ -10,7 +10,8 @@ import Testing
 ///
 /// The tail runs on plain `DispatchQueue` workers, whose threads carry the
 /// small default Dispatch stack, and on WASI it runs synchronously on the
-/// caller (ADR-0020). Two stack overflows already landed point fixes here —
+/// caller (docs/ARCHITECTURE.md, "Where the frame tail runs"). Two stack
+/// overflows already landed point fixes here —
 /// `isEquivalentForMeasurement` became a heap-backed loop (45ffdc44) and
 /// `MeasurementWorkItem` became `indirect` (0ed2028f) — but the same retained
 /// layout path kept calling *sibling* recursive walkers over the same deep

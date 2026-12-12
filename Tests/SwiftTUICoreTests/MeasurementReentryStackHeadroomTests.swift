@@ -11,8 +11,8 @@ import Testing
 /// The frame tail offloads a tree whose engine re-entry nesting is at most
 /// the runtime's worker budget (two; `FrameTailRenderer`'s
 /// `workerEngineReentryNestingBudget`) onto a Dispatch worker with the
-/// platform's small default stack, about 512 KiB on Darwin; ADR-0020 rules
-/// out sizing that thread. Every re-entry level keeps the measurement driver,
+/// platform's small default stack, about 512 KiB on Darwin, which a queue
+/// cannot change. Every re-entry level keeps the measurement driver,
 /// the scheduler and the author callback live at once, and -Onone allocates
 /// each function's temporaries statically, so the per-level cost is set by
 /// the largest live frames rather than by the work. The campaign-two
