@@ -467,7 +467,9 @@ struct RunLoopTestHarnessTests {
   @Test("the surface declines a link and has no clipboard, so a test starts no program")
   func hostActionsAreDeclined() throws {
     let log = HarnessLog()
-    let harness = try RunLoopTestHarness(size: CellSize(width: 20, height: 2)) {
+    let harness = try RunLoopTestHarness(
+      size: CellSize(width: 20, height: 2), expecting: [.Clipboard.writeFailed]
+    ) {
       HarnessHostActionsScene(log: log)
     }
     defer { harness.shutdown() }
@@ -480,6 +482,7 @@ struct RunLoopTestHarnessTests {
     // No clipboard takes the text.
     try harness.press(KeyPress(.character("w")))
     #expect(log.answers == [false, false])
+    #expect(harness.runtimeIssues.map(\.typedCode) == [.Clipboard.writeFailed])
   }
 
   // MARK: - Transitions

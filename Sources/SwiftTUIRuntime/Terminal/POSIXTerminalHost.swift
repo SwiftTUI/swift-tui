@@ -424,7 +424,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     package func readClipboard() throws -> String? {
-      systemClipboardText()
+      try systemClipboardText()
     }
 
     public func clearScreen() throws {

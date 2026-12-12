@@ -247,9 +247,13 @@ struct WebSocketHostWireTransportTests {
   func oversizedRecordFailsAdmission() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
-    #expect(
-      try !transport.writeClipboard(
-        String(repeating: "x", count: WebHostOutboundBudget.byteLimit)))
+    do {
+      _ = try transport.writeClipboard(
+        String(repeating: "x", count: WebHostOutboundBudget.byteLimit))
+      Issue.record("the transport took the record")
+    } catch let failure as ClipboardFailure {
+      #expect(failure.reason == .overWireBudget)
+    }
     #expect(transport.outboundBacklog.bytes == 0)
     try await transport.drain()
     #expect(await sink.strings().isEmpty)

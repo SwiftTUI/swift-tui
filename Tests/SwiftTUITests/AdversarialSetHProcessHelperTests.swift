@@ -57,7 +57,7 @@
     // here so the run never reads the operator's clipboard.
     @Test(.enabled(if: setHIsLinux, "macOS reads the real pasteboard"))
     func setH097ClipboardReadIsNilOffMacOS() {
-      #expect(systemClipboardText() == nil)
+      #expect(throws: ClipboardFailure.self) { try systemClipboardText() }
     }
 
     @Test func setH098AbsoluteMissingCommandReturnsFalse() {

@@ -192,7 +192,9 @@ package final class HostWireTransport: LayoutConfigurationHost,
   @MainActor
   package func writeClipboard(_ text: String) throws -> Bool {
     let output = HostWireFrameEncoder.encodeClipboard(text)
-    guard output != HostWireBudget.rejectionRecord else { return false }
+    guard output != HostWireBudget.rejectionRecord else {
+      throw ClipboardFailure(.overWireBudget, detail: "\(text.utf8.count) bytes")
+    }
     let bytes = Array(output.utf8)
     try writeBytes(bytes)
     return true

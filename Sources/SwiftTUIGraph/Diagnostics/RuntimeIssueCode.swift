@@ -25,6 +25,14 @@ extension RuntimeIssue {
       }
     }
 
+    /// The default clipboard actions. The reason says why they could not act.
+    public enum Clipboard {
+      /// The text did not reach the clipboard, and the action answered `false`.
+      public static let writeFailed = Code(rawValue: "clipboard.writeFailed")
+      /// The clipboard could not be read, so a paste inserted nothing.
+      public static let readFailed = Code(rawValue: "clipboard.readFailed")
+    }
+
     public enum Collection {
       public static let ambiguousSelectionTag = Code(rawValue: "collection.ambiguousSelectionTag")
       public static let eagerLargeCollection = Code(rawValue: "collection.eagerLargeCollection")

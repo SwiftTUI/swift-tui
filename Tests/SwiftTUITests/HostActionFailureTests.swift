@@ -11,32 +11,53 @@ struct HostActionFailureTests {
 
   @Test("a clipboard write that the host cannot do answers false")
   func clipboardWrite() {
-    for (host, _) in [
-      (BareHost(), "noClipboard"),
-      (ActionHost(write: .success(false)), "refused"),
-      (ActionHost(write: .failure(Broken())), "transport"),
-    ] as [(BareHost, String)] {
+    for (host, reason) in [
+      (BareHost(), .noClipboard),
+      (ActionHost(write: .success(false)), .refused),
+      (ActionHost(write: .failure(Broken())), .transport),
+      (ActionHost(write: .failure(ClipboardFailure(.overWireBudget))), .overWireBudget),
+    ] as [(BareHost, ClipboardFailure.Reason)] {
       let loop = makeLoop(host)
-      #expect(loop.runtimeClipboardWriteAction()("text") == false)
+      for _ in 0..<3 { #expect(loop.runtimeClipboardWriteAction()("secret") == false) }
+      expectIssue(of: loop, .Clipboard.writeFailed, .init(reason), repeats: 2)
     }
     let loop = makeLoop(ActionHost(write: .success(true)))
     #expect(loop.runtimeClipboardWriteAction()("text"))
+    #expect(loop.reportedRuntimeIssues.isEmpty)
     loop.terminalHandoffInProgress = true
     #expect(loop.runtimeClipboardWriteAction()("text") == false)
+    expectIssue(
+      of: loop, .Clipboard.writeFailed, .init(ClipboardFailure.Reason.terminalHandoff))
   }
 
   @Test("a clipboard read that the host cannot do answers nil")
   func clipboardRead() {
-    for (host, _) in [
-      (BareHost(), "noClipboard"),
-      (ActionHost(read: .failure(Broken())), "transport"),
-    ] as [(BareHost, String)] {
+    for (host, reason) in [
+      (BareHost(), .noClipboard),
+      (ActionHost(read: .failure(Broken())), .transport),
+    ] as [(BareHost, ClipboardFailure.Reason)] {
       let loop = makeLoop(host)
       #expect(loop.runtimeClipboardReadAction()() == nil)
+      expectIssue(of: loop, .Clipboard.readFailed, .init(reason))
     }
     let empty = makeLoop(ActionHost(read: .success(nil)))
     #expect(empty.runtimeClipboardReadAction()() == nil)
+    #expect(empty.reportedRuntimeIssues.isEmpty, "a clipboard without text is not an issue")
   }
+
+  #if os(macOS)
+    @Test("the command that reads the system's clipboard says why it failed")
+    func clipboardCommand() throws {
+      let missing = "/nonexistent/swifttui-clipboard"
+      #expect(throws: ClipboardFailure.self) { try readCommandOutput(missing) }
+      #expect(throws: ClipboardFailure.self) { try readCommandOutput("/usr/bin/false") }
+      #expect(try readCommandOutput("/usr/bin/true") == "")
+      do { _ = try readCommandOutput(missing) } catch {
+        #expect(error.reason == .commandFailed)
+        #expect(error.detail?.hasPrefix(missing) == true)
+      }
+    }
+  #endif
 
   @Test("a link that the host does not open answers false")
   func links() throws {
@@ -46,6 +67,20 @@ struct HostActionFailureTests {
     let open = loop.resolveContext(for: frame).environmentValues.openLinkAction
     #expect(open("https://example.test/secret") == false)
     #expect(open("") == false)
+  }
+
+  /// Expects that `loop` reported this issue and no other, and that the report
+  /// does not hold what the application wrote.
+  private func expectIssue(
+    of loop: RunLoop<Int, Text>, _ code: RuntimeIssue.Code, _ reason: RuntimeIssue.Reason,
+    repeats: Int = 0, sourceLocation: SourceLocation = #_sourceLocation
+  ) {
+    let entries = loop.reportedRuntimeIssues.entries
+    #expect(entries.map(\.issue.typedCode) == [code], sourceLocation: sourceLocation)
+    #expect(entries.map(\.issue.reason) == [reason], sourceLocation: sourceLocation)
+    #expect(entries.map(\.repeatCount) == [repeats], sourceLocation: sourceLocation)
+    #expect(
+      !entries.contains { $0.issue.description.contains("secret") }, sourceLocation: sourceLocation)
   }
 
   private func makeLoop(_ host: BareHost) -> RunLoop<Int, Text> {
@@ -81,8 +116,8 @@ private class BareHost: TerminalHost {
 private final class ActionHost: BareHost, ClipboardWritingHost, ClipboardReadingHost,
   LinkOpeningHost
 {
-  let write: Result<Bool, any Error>
-  let read: Result<String?, any Error>
+  private let write: Result<Bool, any Error>
+  private let read: Result<String?, any Error>
   init(
     write: Result<Bool, any Error> = .success(true),
     read: Result<String?, any Error> = .success(nil)

@@ -184,16 +184,17 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
 
   @MainActor @discardableResult
   package func writeClipboard(_ text: String) throws -> Bool {
-    if let externalReaderOutput {
-      return try (externalReaderOutput as? any ClipboardWritingHost)?.writeClipboard(
-        text) ?? false
+    let host = externalReaderOutput.map { $0 as? any ClipboardWritingHost }
+    guard let host = host ?? (terminal as? any ClipboardWritingHost) else {
+      throw ClipboardFailure(.noClipboard)
     }
-    return try (terminal as? any ClipboardWritingHost)?.writeClipboard(text) ?? false
+    return try host.writeClipboard(text)
   }
   @MainActor package func readClipboard() throws -> String? {
-    if let externalReaderOutput {
-      return try (externalReaderOutput as? any ClipboardReadingHost)?.readClipboard()
+    let host = externalReaderOutput.map { $0 as? any ClipboardReadingHost }
+    guard let host = host ?? (terminal as? any ClipboardReadingHost) else {
+      throw ClipboardFailure(.noClipboard)
     }
-    return try (terminal as? any ClipboardReadingHost)?.readClipboard()
+    return try host.readClipboard()
   }
 }

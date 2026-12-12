@@ -309,7 +309,9 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
   @MainActor
   package func writeClipboard(_ text: String) throws -> Bool {
     let output = HostWireFrameEncoder.encodeClipboard(text)
-    guard output != HostWireBudget.rejectionRecord else { return false }
+    guard output != HostWireBudget.rejectionRecord else {
+      throw ClipboardFailure(.overWireBudget, detail: "\(text.utf8.count) bytes")
+    }
     return sendBytes(Array(output.utf8))
   }
 
