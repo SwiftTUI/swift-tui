@@ -176,6 +176,8 @@ Scripts/test_gate.sh, which call this script with the same arguments. They are:
   - stable-doc source-path guardrails
   - explicit layout work-stack guardrails
   - per-step watchdog self-test
+  - every test launch must run at least one test (Scripts/run_selected_tests.sh,
+    plus its self-test)
   - serialized-execution check for the runtime lane (plus its self-test)
   - per-test duration ratchet for the runtime shards (plus its self-test;
     SWIFTTUI_STRESS_FULL=1 runs the full churn-loop counts and skips it)
@@ -472,7 +474,11 @@ run_swift() {
     esac
   fi
 
-  swiftly run swift "$@"
+  if [ "${1:-}" = test ]; then
+    "$repo_root/Scripts/run_selected_tests.sh" swiftly run swift "$@"
+  else
+    swiftly run swift "$@"
+  fi
 }
 
 # The broad runtime lane runs serialized — `--no-parallel`, the only spelling

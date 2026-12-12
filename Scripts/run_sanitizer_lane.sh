@@ -101,7 +101,7 @@ Darwin)
   ;;
 esac
 
-set -- swiftly run swift test --build-system native --sanitize "$sanitizer" --scratch-path "$scratch" --no-parallel
+set -- Scripts/run_selected_tests.sh swiftly run swift test --build-system native --sanitize "$sanitizer" --scratch-path "$scratch" --no-parallel
 if [ -n "$jobs" ]; then set -- "$@" --jobs "$jobs"; fi
 if [ -n "$filter" ]; then set -- "$@" --filter "$filter"; fi
 

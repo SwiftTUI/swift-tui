@@ -96,8 +96,12 @@ runtime_shard_manifest=$repo_root/Scripts/data/runtime-shards.txt
 run_swift() {
   swift_subcommand=$1
   shift
-  swiftly run swift "$swift_subcommand" \
+  set -- swiftly run swift "$swift_subcommand" \
     --build-system native --scratch-path "$scratch" --enable-code-coverage "$@"
+  if [ "$swift_subcommand" = test ]; then
+    set -- "$repo_root/Scripts/run_selected_tests.sh" "$@"
+  fi
+  "$@"
 }
 
 record_launch() {

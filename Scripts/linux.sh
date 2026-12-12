@@ -443,7 +443,7 @@ cmd_test() {
 cmd_root_test() {
   ensure_swiftly
   run_shell_script "
-    swiftly run swift test --scratch-path $(printf '%q' "$LINUX_SWIFT_SCRATCH_DIR/root")
+    ./Scripts/run_selected_tests.sh swiftly run swift test --scratch-path $(printf '%q' "$LINUX_SWIFT_SCRATCH_DIR/root")
   "
 }
 
@@ -458,7 +458,7 @@ cmd_root_build_tests() {
 cmd_cli_test() {
   ensure_swiftly
   run_shell_script "
-    swiftly run swift test \
+    ./Scripts/run_selected_tests.sh swiftly run swift test \
       --scratch-path $(printf '%q' "$LINUX_SWIFT_SCRATCH_DIR/swifttuicli") \
       --filter SwiftTUICLITests
   "

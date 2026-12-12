@@ -57,6 +57,6 @@ swiftly run swift build \
   --package-path "${consumer}" --jobs "${SWIFTTUI_PUBLIC_API_SWIFT_JOBS:-4}"
 
 echo "[check_transition_consumer] Running the demonstration frame tests"
-swiftly run swift test \
+Scripts/run_selected_tests.sh swiftly run swift test \
   --package-path "${consumer}" --jobs "${SWIFTTUI_PUBLIC_API_SWIFT_JOBS:-4}"
 echo "[check_transition_consumer] ok"

@@ -259,7 +259,7 @@ release_test() {
   : >"$SWIFTTUI_SOUNDNESS_PROBE_TRACE_FILE"
   # shellcheck disable=SC2086
   if run_logged_command "$last_launch_log" "$status_file" "$timeout_file" \
-    $SWIFT test $BUILD_SYSTEM -c release --skip-build "$@"; then
+    Scripts/run_selected_tests.sh $SWIFT test $BUILD_SYSTEM -c release --skip-build "$@"; then
     rm -f "$status_file" "$timeout_file"
     return 0
   fi

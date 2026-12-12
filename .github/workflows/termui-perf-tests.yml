@@ -126,7 +126,7 @@ jobs:
           # Cold renders and live scenarios share the main actor. Keep unrelated
           # tests out of each scenario's watchdog window (STUI-1080); sync/async
           # rendering and all workload assertions remain exercised within tests.
-          swiftly run swift test --no-parallel --package-path Tools/TermUIPerf
+          Scripts/run_selected_tests.sh swiftly run swift test --no-parallel --package-path Tools/TermUIPerf
 
       - name: Qualify the former app-shell quarantine
         if: inputs.qualify_app_shell
@@ -137,5 +137,5 @@ jobs:
           set -euo pipefail
           for sample in 1 2 3 4 5 6 7; do
             echo "App-shell qualification $sample of 7"
-            swiftly run swift test --skip-build --no-parallel --package-path Tools/TermUIPerf --filter appShellCompletesEveryInteraction
+            Scripts/run_selected_tests.sh swiftly run swift test --skip-build --no-parallel --package-path Tools/TermUIPerf --filter appShellCompletesEveryInteraction
           done
