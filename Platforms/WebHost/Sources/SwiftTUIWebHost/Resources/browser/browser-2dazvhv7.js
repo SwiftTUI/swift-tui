@@ -1134,8 +1134,10 @@ var WebHostOutputDecoder = class {
       if (declaresUnsupportedHostWireVersion(frame))
         return {
           type: "runtimeIssue",
+          raisedByPage: !0,
           issue: {
             severity: "error",
+            origin: "host",
             code: "surface.unsupportedVersion",
             message: `SwiftTUI surface version ${frame.version} is not the supported 4`,
             description: `The app emitted a surface record with version ${frame.version}, but this @swifttui/web runtime understands version 4 only. Use a SwiftTUI release and an @swifttui/web release that share a version.`
@@ -1300,7 +1302,7 @@ function isHostWireRuntimeIssue(value) {
   if (!value || typeof value !== "object")
     return !1;
   let record = value;
-  return (record.severity === "warning" || record.severity === "error") && typeof record.code === "string" && typeof record.message === "string" && typeof record.description === "string" && (record.identity === void 0 || typeof record.identity === "string") && (record.source === void 0 || typeof record.source === "string");
+  return (record.severity === "warning" || record.severity === "error") && typeof record.code === "string" && typeof record.message === "string" && typeof record.description === "string" && (record.origin === void 0 || typeof record.origin === "string") && (record.identity === void 0 || typeof record.identity === "string") && (record.viewType === void 0 || typeof record.viewType === "string");
 }
 function isHostWireFrameDiagnosticRecord(value) {
   if (!value || typeof value !== "object")
@@ -5156,6 +5158,7 @@ function mergeDamageRanges(ranges) {
 }
 
 // dist/src/WebHostSceneRuntime.js
+var runLogLine = /^\d{4}-\d\d-\d\dT[\d:.]+Z SwiftTUI runtime /;
 function legacyWheelMode(captureWheelInput) {
   if (captureWheelInput === void 0)
     return "chain";
@@ -5231,6 +5234,8 @@ var WebHostSceneRuntime = class {
   accessibilityTree;
   chrome;
   diagnosticText;
+  debugBuild;
+  issuesBeforeFirstFrame = "";
   resizeObserver;
   detachMetricObservers;
   nativePointerGesture = !1;
@@ -5296,14 +5301,14 @@ var WebHostSceneRuntime = class {
       this.domGeometry = new DomGeometryController(this.terminalMount), this.paintScheduler.setHeld(!0);
     if (this.installInputHandlers(), this.installResizeObserver(), this.bridge?.bindOutput({
       resetSurfaceSession: () => {
-        this.accessibilityTree?.resetSession(), this.awaitingConnectionFrame = !0, this.currentFrame = void 0, this.paintedGeometryRevision = void 0, this.paintedViewportRevision = void 0, this.finishGeometryWait(), this.domGeometry?.resetParagraphs(), this.geometrySession.resetConnection(), this.paintScheduler.resetSession(), this.terminalMount.setAttribute("aria-busy", "true"), this.lastSentResize = void 0, this.cancelGeometryPointer(), this.refreshGeometry();
+        this.debugBuild = void 0, this.accessibilityTree?.resetSession(), this.awaitingConnectionFrame = !0, this.currentFrame = void 0, this.paintedGeometryRevision = void 0, this.paintedViewportRevision = void 0, this.finishGeometryWait(), this.domGeometry?.resetParagraphs(), this.geometrySession.resetConnection(), this.paintScheduler.resetSession(), this.terminalMount.setAttribute("aria-busy", "true"), this.lastSentResize = void 0, this.cancelGeometryPointer(), this.refreshGeometry();
       },
       presentSurface: (frame, recoveredImagePayloadIds) => this.presentSurface(frame, recoveredImagePayloadIds),
       writeClipboard: (text) => this.writeClipboard(text),
-      notifyRuntimeIssue: (issue) => this.notifyRuntimeIssue(issue),
+      notifyRuntimeIssue: (issue, raisedByPage) => this.notifyRuntimeIssue(issue, raisedByPage),
       recordFrameDiagnostic: (diagnostic) => this.recordFrameDiagnostic(diagnostic),
       writeOutput: (text) => this.writeOutput(text),
-      writeError: (text) => this.writeOutput(text)
+      writeError: (text) => this.writeError(text)
     }), this.applyStyle(this.currentStyle), this.domSurfaceRoot)
       this.loadDomFont(this.currentStyle);
     else
@@ -5385,15 +5390,46 @@ var WebHostSceneRuntime = class {
     }
     this.diagnosticText.textContent = `${this.diagnosticText.textContent ?? ""}${text}`.slice(-16384);
   }
-  notifyRuntimeIssue(issue) {
+  notifyRuntimeIssue(issue, raisedByPage) {
     if (this.disposed)
       return;
     if (issue.severity === "error")
       console.error(issue.description);
     else
       console.warn(issue.description);
-    this.writeOutput(`${issue.description}
-`);
+    let line = `${issue.description}
+`;
+    if (raisedByPage)
+      this.writeOutput(line);
+    else
+      this.showInDebugBuild(line);
+  }
+  showInDebugBuild(text) {
+    if (this.debugBuild)
+      this.writeOutput(text);
+    else if (this.debugBuild === void 0)
+      this.issuesBeforeFirstFrame = (this.issuesBeforeFirstFrame + text).slice(-16384);
+  }
+  learnBuild(frame) {
+    if (this.debugBuild !== void 0)
+      return;
+    this.debugBuild = frame.debugBuild === !0;
+    let text = this.issuesBeforeFirstFrame;
+    if (this.issuesBeforeFirstFrame = "", text && this.debugBuild)
+      this.writeOutput(text);
+  }
+  writeError(text) {
+    if (this.disposed)
+      return;
+    console.error(text.trimEnd());
+    let other = "";
+    for (let line of text.match(/[^\n]*\n|[^\n]+$/g) ?? [])
+      if (runLogLine.test(line))
+        this.showInDebugBuild(line);
+      else
+        other += line;
+    if (other)
+      this.writeOutput(other);
   }
   recordFrameDiagnostic(diagnostic) {
     this.onFrameDiagnostic?.(diagnostic);
@@ -5435,7 +5471,7 @@ var WebHostSceneRuntime = class {
   presentSurface(frame, recoveredImagePayloadIds) {
     if (this.disposed)
       return;
-    if (this.domGeometry) {
+    if (this.learnBuild(frame), this.domGeometry) {
       if (this.geometrySession.observe(frame), this.sendGeometryIfNeeded(), !this.geometrySession.negotiated && frame.viewportRevision === void 0)
         this.currentFrame = frame;
     } else if (frame.viewportRevision === void 0)
@@ -6143,7 +6179,7 @@ var WebSocketSceneBridge = class {
         sink.writeClipboard?.(record.text);
         break;
       case "runtimeIssue":
-        sink.notifyRuntimeIssue?.(record.issue);
+        sink.notifyRuntimeIssue?.(record.issue, record.raisedByPage);
         break;
       case "frameDiagnostic":
         sink.recordFrameDiagnostic?.(record.diagnostic);
@@ -6542,7 +6578,7 @@ var maximumWASIResyncControlBytes = sharedInputQueueDefaultCapacity - 1, Browser
             sink.writeClipboard?.(record.text);
             break;
           case "runtimeIssue":
-            sink.notifyRuntimeIssue?.(record.issue);
+            sink.notifyRuntimeIssue?.(record.issue, record.raisedByPage);
             break;
           case "frameDiagnostic":
             sink.recordFrameDiagnostic?.(record.diagnostic);
