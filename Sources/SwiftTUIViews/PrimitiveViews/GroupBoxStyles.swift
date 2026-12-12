@@ -33,7 +33,7 @@ public import SwiftTUICore
 /// may store dynamic properties, which are prepared before `makeBody` runs.
 ///
 /// ```swift
-/// struct BracketGroupBoxStyle: GroupBoxStyle {
+/// struct BracketGroupBoxStyle: GroupBoxStyle, Equatable {
 ///   func makeBody(configuration: GroupBoxStyleConfiguration) -> some View {
 ///     let chrome = configuration.styleEnvironment.groupBoxChrome(
 ///       prominence: configuration.controlProminence)

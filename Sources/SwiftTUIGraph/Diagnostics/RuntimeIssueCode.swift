@@ -181,6 +181,10 @@ extension RuntimeIssue {
       public static let duplicateContent = Code(rawValue: "style.duplicateContent")
       public static let duplicateRoute = Code(rawValue: "style.duplicateRoute")
       public static let invalidResolution = Code(rawValue: "style.invalidResolution")
+      /// Two values of a custom style could not be compared, so the views that the
+      /// style applies to were resolved again. The issue arises once for each type
+      /// of style.
+      public static let reuseDenied = Code(rawValue: "style.reuseDenied")
       public static let missingRequiredRoute = Code(rawValue: "style.missingRequiredRoute")
     }
 

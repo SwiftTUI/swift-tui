@@ -25,7 +25,7 @@ public import SwiftTUICore
 /// as its siblings if the columns are to align.
 ///
 /// ```swift
-/// struct HeavyOutlineStyle: OutlineStyle {
+/// struct HeavyOutlineStyle: OutlineStyle, Equatable {
 ///   var snapshotLabel: String { "HeavyOutlineStyle" }
 ///
 ///   func resolveStyle(

@@ -190,7 +190,7 @@ public struct PowerlineTabViewStyle: Sendable {
 /// a class conformance fails to compile.
 ///
 /// ```swift
-/// struct PillTabViewStyle: TabViewStyle {
+/// struct PillTabViewStyle: TabViewStyle, Equatable {
 ///   var snapshotLabel: String { "PillTabViewStyle" }
 ///
 ///   func resolveStyle(

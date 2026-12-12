@@ -23,7 +23,7 @@ public import SwiftTUICore
 /// A conformance is a `Sendable` value type; a class cannot conform.
 ///
 /// ```swift
-/// struct GutterTextEditorStyle: TextEditorStyle {
+/// struct GutterTextEditorStyle: TextEditorStyle, Equatable {
 ///   func makeBody(configuration: TextEditorStyleConfiguration) -> some View {
 ///     HStack(spacing: 0) {
 ///       Text("│").foregroundStyle(configuration.isFocused && configuration.showsFocusEffect ? .tint : .separator)

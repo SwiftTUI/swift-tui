@@ -27,7 +27,7 @@ public import SwiftTUICore
 /// a class conformance does not compile.
 ///
 /// ```swift
-/// struct BracketButtonStyle: ButtonStyle {
+/// struct BracketButtonStyle: ButtonStyle, Equatable {
 ///   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
 ///     HStack(spacing: 0) {
 ///       Text(configuration.isFocused && configuration.showsFocusEffect ? "▶ [" : "  [")

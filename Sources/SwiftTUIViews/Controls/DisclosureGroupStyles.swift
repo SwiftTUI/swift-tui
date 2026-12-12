@@ -25,7 +25,7 @@ public import SwiftTUICore
 /// may store dynamic properties, which are prepared before `makeBody` runs.
 ///
 /// ```swift
-/// struct PlusMinusDisclosureGroupStyle: DisclosureGroupStyle {
+/// struct PlusMinusDisclosureGroupStyle: DisclosureGroupStyle, Equatable {
 ///   func makeBody(configuration: DisclosureGroupStyleConfiguration) -> some View {
 ///     VStack(alignment: .leading, spacing: 0) {
 ///       configuration.trigger {

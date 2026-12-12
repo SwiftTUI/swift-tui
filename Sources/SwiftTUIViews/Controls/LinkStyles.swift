@@ -124,7 +124,7 @@ public struct ResolvedLinkStyle: Sendable, Equatable {
 /// A conforming type must be `Sendable`.
 ///
 /// ```swift
-/// struct BracketLinkStyle: LinkStyle {
+/// struct BracketLinkStyle: LinkStyle, Equatable {
 ///   func resolveStyle(for configuration: LinkStyleConfiguration)
 ///     -> ResolvedLinkStyle
 ///   {

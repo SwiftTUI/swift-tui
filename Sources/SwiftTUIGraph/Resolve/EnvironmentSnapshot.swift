@@ -29,6 +29,18 @@ package func typedValuesAreEqualForReuse<Value: Sendable>(
   _ lhs: Value,
   _ rhs: Value
 ) -> Bool {
+  // Without a typed proof, treating two such values as equal could retain a
+  // stale closure. Conservative inequality may cost reuse but preserves
+  // correctness.
+  typedReuseEquality(lhs, rhs) ?? false
+}
+
+/// Whether two values are equal for reuse, or `nil` when their type offers
+/// nothing to compare them by.
+package func typedReuseEquality<Value: Sendable>(
+  _ lhs: Value,
+  _ rhs: Value
+) -> Bool? {
   if let equatable = lhs as? any Equatable {
     return typedEquatableValuesAreEqual(equatable, rhs)
   }
@@ -38,11 +50,7 @@ package func typedValuesAreEqualForReuse<Value: Sendable>(
   if Value.self is AnyObject.Type {
     return (lhs as AnyObject) === (rhs as AnyObject)
   }
-
-  // No typed proof exists. Treating two such values as equal could retain a
-  // stale closure; conservative inequality may cost reuse but preserves
-  // correctness.
-  return false
+  return nil
 }
 
 private func typedEquatableValuesAreEqual<Value>(

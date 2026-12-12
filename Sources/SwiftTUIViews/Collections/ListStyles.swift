@@ -22,7 +22,7 @@ public import SwiftTUICore
 /// validated and has no per-field fallback: every field is used as returned.
 ///
 /// ```swift
-/// struct BareListStyle: ListStyle {
+/// struct BareListStyle: ListStyle, Equatable {
 ///   var snapshotLabel: String { "BareListStyle" }
 ///
 ///   func resolveStyle(

@@ -25,7 +25,7 @@ public import SwiftTUICore
 /// Conform with a `Sendable` struct or enum; a class cannot conform.
 ///
 /// ```swift
-/// struct TwoColumnPaletteStyle: PaletteStyle {
+/// struct TwoColumnPaletteStyle: PaletteStyle, Equatable {
 ///   func makeBody(configuration: PaletteStyleConfiguration) -> some View {
 ///     VStack(alignment: .leading) {
 ///       Text(configuration.title)

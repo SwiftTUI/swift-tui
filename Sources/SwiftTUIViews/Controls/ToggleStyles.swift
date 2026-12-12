@@ -23,7 +23,7 @@ public import SwiftTUICore
 /// a class conformance does not compile.
 ///
 /// ```swift
-/// struct SwitchToggleStyle: ToggleStyle {
+/// struct SwitchToggleStyle: ToggleStyle, Equatable {
 ///   func makeBody(configuration: ToggleStyleConfiguration) -> some View {
 ///     HStack(spacing: 1) {
 ///       Text(configuration.isOn ? "[  ■]" : "[■  ]")

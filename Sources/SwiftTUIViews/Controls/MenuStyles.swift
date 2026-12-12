@@ -38,7 +38,7 @@ public import SwiftTUICore
 /// may store dynamic properties, which are prepared before `makeBody` runs.
 ///
 /// ```swift
-/// struct SizedMenuStyle: MenuStyle {
+/// struct SizedMenuStyle: MenuStyle, Equatable {
 ///   func makeBody(configuration: MenuStyleConfiguration) -> some View {
 ///     configuration.portal(resolvedStyle: .init(maximumWidth: 18, maximumHeight: 6)) {
 ///       configuration.trigger {

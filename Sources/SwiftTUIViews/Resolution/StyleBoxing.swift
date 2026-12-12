@@ -90,6 +90,10 @@ protocol ReuseTransparentStyle {}
 ///
 /// Callers establish the same-type precondition first (an erased box compares
 /// `as? Self` before delegating here), so this answers only the value question.
+///
+/// A custom style that offers nothing to compare it by counts as changed. The
+/// views below it then resolve again, so the type is reported, once in a
+/// session.
 func styleValuesAreEqualForReuse<S: Sendable>(
   _ lhs: S,
   _ rhs: S
@@ -97,7 +101,22 @@ func styleValuesAreEqualForReuse<S: Sendable>(
   if lhs is any ReuseTransparentStyle {
     return true
   }
-  return typedValuesAreEqualForReuse(lhs, rhs)
+  if let equal = typedReuseEquality(lhs, rhs) { return equal }
+  RuntimeIssueMailbox.record(onceFor: S.self) {
+    let name = BodyChangeRecord.name(of: S.self)
+    return RuntimeIssue(
+      severity: .warning, code: .Style.reuseDenied, origin: .app,
+      message:
+        "\(name) is a style that SwiftTUI cannot compare, so the views that it applies to are "
+        + "resolved again each time the style is applied. Make the type Equatable.",
+      reason: .init(StyleReuseDenial.notEquatable), viewType: name)
+  }
+  return false
+}
+
+/// Why a style denies reuse.
+enum StyleReuseDenial: String, RuntimeIssueReason {
+  case notEquatable
 }
 
 /// Resolves a style body through its own view node, keeping the enclosing

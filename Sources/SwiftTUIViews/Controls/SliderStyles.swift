@@ -24,7 +24,7 @@ public import SwiftTUICore
 /// A conformance is a `Sendable` value type; a class cannot conform.
 ///
 /// ```swift
-/// struct BlockSliderStyle: SliderStyle {
+/// struct BlockSliderStyle: SliderStyle, Equatable {
 ///   func makeBody(configuration: SliderStyleConfiguration) -> some View {
 ///     let width = configuration.trackCellCount
 ///     let filled = Int((configuration.fractionCompleted * Double(width)).rounded())

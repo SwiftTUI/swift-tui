@@ -52,6 +52,14 @@ package enum RuntimeIssueMailbox {
     current.record(issue)
   }
 
+  /// Records the issue that `type` raises, once in a session. A check that runs
+  /// for many views in each frame uses this: a repeat costs a lookup, and makes
+  /// no issue.
+  package static func record(onceFor type: Any.Type, _ issue: () -> RuntimeIssue) {
+    guard current.isFirst(of: type) else { return }
+    record(issue())
+  }
+
   package static func drain() -> [RuntimeIssue] { current.drain() }
 
   /// Returns issues a frame drained but never reported to the front of the
@@ -61,7 +69,8 @@ package enum RuntimeIssueMailbox {
     current.requeue(issues)
   }
 
-  /// Takes the repeats that were counted here, for the session that ends.
+  /// Takes the repeats that were counted here, for the session that ends. The
+  /// next session reports each type again.
   package static func takeRepeats() -> [RuntimeIssueTally.Entry] { current.takeRepeats() }
 }
 
@@ -72,6 +81,8 @@ extension RuntimeIssueMailbox {
       var pending = RuntimeIssueTally()
       /// The counts of issues that a frame has drained since.
       var repeats = RuntimeIssueTally()
+      /// The types that `record(onceFor:_:)` has seen in this session.
+      var types: Set<ObjectIdentifier> = []
     }
 
     private let state = Mutex(State())
@@ -110,8 +121,15 @@ extension RuntimeIssueMailbox {
       }
     }
 
+    func isFirst(of type: Any.Type) -> Bool {
+      state.withLock { $0.types.insert(ObjectIdentifier(type)).inserted }
+    }
+
     package func takeRepeats() -> [RuntimeIssueTally.Entry] {
-      state.withLock { $0.repeats.takeRepeated() }
+      state.withLock { state in
+        state.types = []
+        return state.repeats.takeRepeated()
+      }
     }
   }
 }

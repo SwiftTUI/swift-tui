@@ -129,7 +129,7 @@ extension AnyToastStyle {
 /// `Sendable` struct or enum and pass the value as the `style:` argument.
 ///
 /// ```swift
-/// struct CountedToastStyle: ToastStyle {
+/// struct CountedToastStyle: ToastStyle, Equatable {
 ///   var snapshotLabel: String { "CountedToastStyle" }
 ///
 ///   func resolveStyle(

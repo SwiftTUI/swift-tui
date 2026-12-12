@@ -68,7 +68,7 @@ public struct PopoverStyleConfiguration: Sendable {
 /// `popoverTip(...)`. Conform with a `Sendable` struct or enum.
 ///
 /// ```swift
-/// struct CappedPopoverStyle: PopoverStyle {
+/// struct CappedPopoverStyle: PopoverStyle, Equatable {
 ///   func resolveStyle(
 ///     for configuration: PopoverStyleConfiguration
 ///   ) -> ResolvedAnchoredSurfaceStyle {

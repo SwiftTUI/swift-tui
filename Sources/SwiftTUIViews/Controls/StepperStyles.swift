@@ -25,7 +25,7 @@ public import SwiftTUICore
 /// A conformance is a `Sendable` value type; a class cannot conform.
 ///
 /// ```swift
-/// struct WordStepperStyle: StepperStyle {
+/// struct WordStepperStyle: StepperStyle, Equatable {
 ///   func makeBody(configuration: StepperStyleConfiguration) -> some View {
 ///     HStack(spacing: 1) {
 ///       configuration.label

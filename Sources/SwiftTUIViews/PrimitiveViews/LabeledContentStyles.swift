@@ -28,7 +28,7 @@ public import SwiftTUICore
 /// may store dynamic properties, which are prepared before `makeBody` runs.
 ///
 /// ```swift
-/// struct DottedLeaderLabeledContentStyle: LabeledContentStyle {
+/// struct DottedLeaderLabeledContentStyle: LabeledContentStyle, Equatable {
 ///   func makeBody(configuration: LabeledContentStyleConfiguration) -> some View {
 ///     HStack(alignment: .firstTextBaseline, spacing: 1) {
 ///       configuration.label.foregroundStyle(.separator)

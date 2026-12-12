@@ -34,7 +34,7 @@ public import SwiftTUICore
 /// may store dynamic properties, which are prepared before `makeBody` runs.
 ///
 /// ```swift
-/// struct NumberedControlGroupStyle: ControlGroupStyle {
+/// struct NumberedControlGroupStyle: ControlGroupStyle, Equatable {
 ///   func makeBody(configuration: ControlGroupStyleConfiguration) -> some View {
 ///     VStack(alignment: .leading, spacing: 1) {
 ///       if let label = configuration.label {

@@ -66,7 +66,7 @@ public struct FullScreenCoverStyleConfiguration: Sendable {
 /// modifier wins. Conform with a `Sendable` struct or enum.
 ///
 /// ```swift
-/// struct FramedCoverStyle: FullScreenCoverStyle {
+/// struct FramedCoverStyle: FullScreenCoverStyle, Equatable {
 ///   func resolveStyle(
 ///     for configuration: FullScreenCoverStyleConfiguration
 ///   ) -> ResolvedFullScreenSurfaceStyle {

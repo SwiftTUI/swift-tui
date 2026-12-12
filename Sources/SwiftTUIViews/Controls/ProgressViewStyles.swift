@@ -24,7 +24,7 @@ public import SwiftTUICore
 /// A conformance is a `Sendable` value type; a class cannot conform.
 ///
 /// ```swift
-/// struct PercentProgressViewStyle: ProgressViewStyle {
+/// struct PercentProgressViewStyle: ProgressViewStyle, Equatable {
 ///   func makeBody(configuration: ProgressViewStyleConfiguration) -> some View {
 ///     HStack(spacing: 1) {
 ///       configuration.label

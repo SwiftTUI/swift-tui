@@ -27,7 +27,7 @@ public import SwiftTUICore
 /// may store dynamic properties, which are prepared before `makeBody` runs.
 ///
 /// ```swift
-/// struct CaptionLabelStyle: LabelStyle {
+/// struct CaptionLabelStyle: LabelStyle, Equatable {
 ///   func makeBody(configuration: LabelStyleConfiguration) -> some View {
 ///     VStack(alignment: .center, spacing: 0) {
 ///       configuration.icon

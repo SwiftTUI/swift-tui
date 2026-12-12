@@ -25,7 +25,7 @@ public import SwiftTUICore
 /// a class conformance does not compile.
 ///
 /// ```swift
-/// struct UnderlineTextFieldStyle: TextFieldStyle {
+/// struct UnderlineTextFieldStyle: TextFieldStyle, Equatable {
 ///   func makeBody(configuration: TextFieldStyleConfiguration) -> some View {
 ///     VStack(alignment: .leading, spacing: 0) {
 ///       configuration.fieldContent

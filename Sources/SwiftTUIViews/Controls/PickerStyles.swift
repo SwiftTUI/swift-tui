@@ -24,7 +24,7 @@ public import SwiftTUICore
 /// a class conformance does not compile.
 ///
 /// ```swift
-/// struct CompactPickerStyle: PickerStyle {
+/// struct CompactPickerStyle: PickerStyle, Equatable {
 ///   func selectionDelta(for key: Key) -> Int? {
 ///     switch key {
 ///     case .arrowLeft: -1

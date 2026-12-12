@@ -59,7 +59,7 @@ public enum ToolbarPlacement: Hashable, Sendable {
 /// a different toolbar style or discarding its items.
 ///
 /// ```swift
-/// struct StackedToolbarStyle: ToolbarStyle {
+/// struct StackedToolbarStyle: ToolbarStyle, Equatable {
 ///   var itemLayout: VStackLayout { VStackLayout(alignment: .leading, spacing: 0) }
 ///   var placement: ToolbarPlacement { .bottom }
 /// }

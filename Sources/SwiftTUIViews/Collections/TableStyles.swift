@@ -20,7 +20,7 @@ public import SwiftTUICore
 /// validated and has no per-field fallback: every field is used as returned.
 ///
 /// ```swift
-/// struct AlertTableStyle: TableStyle {
+/// struct AlertTableStyle: TableStyle, Equatable {
 ///   var snapshotLabel: String { "AlertTableStyle" }
 ///
 ///   func resolveStyle(

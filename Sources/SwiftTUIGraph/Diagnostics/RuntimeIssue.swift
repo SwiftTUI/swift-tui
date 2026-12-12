@@ -66,8 +66,8 @@ public struct RuntimeIssue: Sendable, Hashable, CustomStringConvertible {
   /// The identity of the view that the issue is about.
   public var identity: Identity?
   /// The qualified name of the view or modifier type whose `body` made the
-  /// value that the issue is about. `nil` when no body of the application is
-  /// known to be involved.
+  /// value that the issue is about, or of the style type that the issue is
+  /// about. `nil` when no type of the application is known to be involved.
   public var viewType: String?
 
   /// The length at which an issue's ``detail`` is cut, in bytes of UTF-8.
