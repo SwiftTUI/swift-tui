@@ -31,7 +31,7 @@ package enum InvalidArgument: String, RuntimeIssueReason, CaseIterable {
       "A tile pattern needs rows of one width, made of glyphs that are one cell wide. "
         + "It draws nothing."
     case .tilePaint: "A tile style cannot paint another tile style. It draws nothing."
-    case .styleNesting: "A style refers to itself or is nested too deeply. It draws nothing."
+    case .styleNesting: "A style refers to itself, so it has no color."
     }
   }
 }

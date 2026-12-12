@@ -131,6 +131,18 @@ struct InvalidStyleTests {
     #expect(drawn.contains { nearlyEqual($0, expected) }, "\(drawn)")
   }
 
+  @Test("a style that refers to itself has no color, and is reported")
+  func nesting() throws {
+    let harness = try RunLoopTestHarness(
+      size: CellSize(width: 4, height: 1), expecting: [.Argument.invalidValue]
+    ) {
+      VStack { Text("ab") }.foregroundStyle(.tint).tint(.foreground)
+    }
+    #expect(harness.frame.lines.first?.hasPrefix("ab") == true)
+    #expect(harness.runtimeIssues.map(\.reason) == [.init(InvalidArgument.styleNesting)])
+    #expect(colors(of: harness.frame).isEmpty)
+  }
+
   @Test("a value that is not drawn is not reported")
   func unused() {
     let mailbox = RuntimeIssueMailbox.Contents()
