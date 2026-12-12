@@ -9,8 +9,7 @@ import SwiftTUICore
 // `pickerMarkerLine` render a row. Shared option-row rendering lives in
 // `PickerSharedRendering.swift`.
 //
-// Split out of `PickerRendering.swift`, which was decomposed into one file per
-// picker style. `InlinePickerRow` and the three helpers are used only here, so
+// `InlinePickerRow` and the three helpers are used only here, so
 // they stay `private`.
 
 private enum InlinePickerRow {

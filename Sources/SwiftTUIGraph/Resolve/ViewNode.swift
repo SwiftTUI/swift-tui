@@ -92,8 +92,8 @@ package final class ViewNode {
   }
 
   /// Retained per-node state, grouped so checkpoint/restore move it as a unit
-  /// (see ``PersistentState`` in ViewNode+FieldGroups.swift). The six fields are
-  /// computed forwarders preserving their names and `package private(set)`.
+  /// (see ``PersistentState`` in ViewNode+FieldGroups.swift). The computed
+  /// properties below forward to its fields.
   var persistentState = PersistentState() {
     didSet { recordCheckpointMutation() }
   }
@@ -141,8 +141,7 @@ package final class ViewNode {
 
   /// Per-frame working set, grouped into a value sub-struct so checkpoint and
   /// restore move it as a unit (see ``FrameState`` in ViewNode+FieldGroups.swift).
-  /// The eight fields below are computed forwarders preserving their original
-  /// names and visibility; the reconciler is unchanged.
+  /// The computed properties below forward to its fields.
   private var frameState = FrameState() {
     didSet { recordCheckpointMutation() }
   }
@@ -238,8 +237,8 @@ package final class ViewNode {
 
   let dependencyTracker: DependencyTracker
   /// Cross-frame internal bookkeeping, grouped so checkpoint/restore move it as
-  /// a unit (see ``EvaluationState`` in ViewNode+FieldGroups.swift). The five
-  /// fields below are computed forwarders preserving their original names.
+  /// a unit (see ``EvaluationState`` in ViewNode+FieldGroups.swift). The computed
+  /// properties below forward to its fields.
   private var evaluationState = EvaluationState() {
     didSet { recordCheckpointMutation() }
   }

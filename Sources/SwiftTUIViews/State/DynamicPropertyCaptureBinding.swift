@@ -191,7 +191,7 @@ package func bindingForwardedDynamicPropertyCaptures<V>(_ value: V) -> V {
 /// seam every body evaluation funnels through (`lowerOrEvaluateBody` forms
 /// the `{ view.body }` closure here), including transparent forwarding
 /// containers such as `ScopedBuilder` that never give their wrapped value a
-/// `resolveNode` of its own. Owner selection mirrors `View.resolveBody`'s
+/// `resolveNode` of its own. Owner selection mirrors `resolveBodyElements`'s
 /// ambient-wins rule exactly: an installed ambient scope names the owner the
 /// body's wrappers will bind, and only its absence falls back to a scope for
 /// the currently evaluating node.

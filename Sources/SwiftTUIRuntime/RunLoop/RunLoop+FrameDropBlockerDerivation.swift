@@ -2,8 +2,8 @@ import SwiftTUICore
 
 // Frame-drop blocker derivation for the run loop.
 //
-// `RunLoop+FrameDiagnosticRecordAssembly.swift` assembles the per-frame
-// diagnostic record; this file owns the related question of *why a frame
+// `RunLoop+FrameDiagnostics.swift` emits the diagnostic sample of a frame; this
+// file owns the related question of *why a frame
 // cannot be dropped* — collecting the runtime-context blockers that, together
 // with the artifact-level signals, decide whether a completed frame is
 // visual-only or must commit.

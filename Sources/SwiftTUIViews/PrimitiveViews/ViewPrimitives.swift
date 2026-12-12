@@ -36,7 +36,7 @@ public struct Text: PrimitiveView, ResolvableView {
   // `.italic()`, `.underline()`, `.opacity(_:)`, etc.) so that styling
   // composes through the environment the way SwiftUI canonically does it,
   // rather than being passed as an opaque metadata bag at construction.
-  // See `Sources/View/Primitives/TextStyles.swift` for the modifier set.
+  // See `PrimitiveViews/TextStyles.swift` for the modifier set.
 
   /// Creates text that displays the supplied string literally.
   ///

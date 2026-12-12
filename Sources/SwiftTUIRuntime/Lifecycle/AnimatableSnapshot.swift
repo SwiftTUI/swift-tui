@@ -302,7 +302,7 @@ package struct AnimatableSnapshot: Sendable {
 extension ShapeGeometry {
   /// The custom path that a `.shapePath` animation morphs, looking through
   /// fill trims. A trimmed fill keeps its fractions while its path morphs; only
-  /// the trim interval does not animate (Shapes.md, trimmed fills).
+  /// the trim interval does not animate.
   var morphablePath: Path? {
     switch self {
     case .path(let boxed, _): return boxed.path

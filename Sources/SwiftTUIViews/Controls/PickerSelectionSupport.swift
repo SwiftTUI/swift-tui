@@ -6,9 +6,6 @@ import SwiftTUICore
 // matches the bound selection. The tricky case is an optional selection
 // (`SelectionValue == T?`): a tag carrying a plain `T` should match a bound
 // `.some(T)`. These protocols and helpers handle that bridging.
-//
-// Split out of `SelectionAndValueSupport.swift` so that file holds only the
-// adjustable numeric-control support.
 
 protocol OptionalSelectionValue {
   static func optionalSelectionValue(from tagValue: Any) -> Self?

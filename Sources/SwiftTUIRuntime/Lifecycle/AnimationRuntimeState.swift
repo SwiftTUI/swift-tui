@@ -103,8 +103,7 @@ package struct ActiveAnimation: Sendable {
 /// Result of a tick: tells the runtime whether more frames are needed
 /// and when the next one should arrive.
 ///
-/// Phase 4 split the previously overloaded ``hasActiveAnimations`` /
-/// ``affectedIdentities`` fields:
+/// Two fields look alike and answer different questions:
 ///
 /// - ``hasPendingWork`` is the scheduling signal — `true` whenever the
 ///   tick produced any work that needs another frame, including

@@ -134,10 +134,10 @@ extension ViewGraph {
   /// `onChange`'s cross-frame previous-value memory, and the committed
   /// runtime-registration fingerprint.
   ///
-  /// The checkpoint mutation epoch deliberately lives *outside* this group (as
-  /// a plain stored property on ``ViewGraph``): it is tracker metadata about
-  /// mutations, not state — restores bump it rather than write it back, keeping
-  /// it monotonic. See the matching per-node generation on ``ViewNode``.
+  /// The graph has no mutation counter. Each ``ViewNode`` has its own
+  /// (``ViewNode/currentCheckpointMutationGeneration``), and a restore compares
+  /// it with the number in the checkpoint to find the nodes that it must
+  /// rewrite.
   package struct FrameCommitState {
     package var hotReloadReplay: HotReloadReplay?
     package var tracksHotReloadDeclarations = false

@@ -8,7 +8,7 @@ import SwiftTUICore
 // its own cell pixel metrics. This file owns that decision: the trust-policy
 // ladder, the live DEC-1016 probe, and the terminal-identity heuristics that
 // back it. Graphics-protocol probing (Kitty/Sixel) lives separately in
-// `TerminalHostCapabilities.swift`.
+// `TerminalCapabilities.swift`.
 #if !canImport(WASILibc)
   extension POSIXTerminalHost {
     func resolvedMouseCoordinateMode() -> MouseCoordinateMode {
@@ -82,7 +82,7 @@ import SwiftTUICore
     }
 
     // Visibility note: shared with the kitty keyboard probe in
-    // `TerminalHostCapabilities.swift`, so file-internal rather than private.
+    // `TerminalCapabilities.swift`, so file-internal rather than private.
     var isInsideTerminalMultiplexer: Bool {
       if environment["TMUX"] != nil {
         return true
@@ -161,7 +161,7 @@ import SwiftTUICore
     }
 
     // Visibility note: shared with the kitty keyboard probe in
-    // `TerminalHostCapabilities.swift`, so file-internal rather than private.
+    // `TerminalCapabilities.swift`, so file-internal rather than private.
     func performInputCapabilityQuery(
       _ query: TerminalInputCapabilityQuery
     ) throws -> [UInt8] {

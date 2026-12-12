@@ -5,8 +5,8 @@
 /// gate to types it can prove comparable **without per-compare reflection**:
 /// the plan is built once per concrete type (cold, at capture time) and applied
 /// with statically-bound closures thereafter. See
-/// `docs/plans/2026-08-07-001-implicit-structural-memoization-plan.md` (org
-/// root) and the consistency invariant on ``MemoValueComparator``.
+/// `swift-tui-org/docs/plans/2026-08-07-001-implicit-structural-memoization-plan.md`
+/// and the consistency invariant on ``MemoValueComparator``.
 ///
 /// ## Runtime reflection bindings
 ///

@@ -455,8 +455,8 @@ package final class ScrollPositionRegistry: Equatable {
   /// returned unchanged (keeping their `.zero` offset).
   ///
   /// Used at the web-host presentation boundary to publish scroll extents for
-  /// scroll-chaining; see `docs/proposals/EMBEDDED_WEB_SCROLL_CHAINING.md` in
-  /// the coordination root.
+  /// scroll-chaining; see
+  /// `swift-tui-org/docs/proposals/2026-06-03-001-embedded-web-scroll-chaining.md`.
   package func routesWithCurrentOffsets(
     _ routes: [ScrollRoute]
   ) -> [ScrollRoute] {
@@ -1428,8 +1428,8 @@ package final class ScrollPositionRegistry: Equatable {
   /// viewport. The target lands `unit` of the remainder (viewport minus
   /// target) from the viewport's leading edge, on the nearest line, with a
   /// tie toward leading: an odd remainder under `.center` puts the extra line
-  /// after the target, the frame-centring rule (`Authoring-Views.md:92-99`)
-  /// that `List` and `Table` anchors also follow (STUI-1322). Rounding the
+  /// after the target. That is the rule by which a frame centres its content,
+  /// and `List` and `Table` anchors also follow it (STUI-1322). Rounding the
   /// target's and the viewport's anchor points separately put a one-line row
   /// on line 2 of a four-line viewport instead of line 1.
   private func anchoredDelta(

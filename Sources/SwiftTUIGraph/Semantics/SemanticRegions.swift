@@ -186,7 +186,7 @@ public struct ScrollRoute: Equatable, Sendable {
   /// It publishes the value as scroll-extent metadata.
   /// The browser host uses this metadata for scroll chaining.
   /// It captures the wheel only while the region can scroll in that direction. See
-  /// `docs/proposals/EMBEDDED_WEB_SCROLL_CHAINING.md` in the coordination root.
+  /// `swift-tui-org/docs/proposals/2026-06-03-001-embedded-web-scroll-chaining.md`.
   public var contentOffset: CellPoint
   /// Walk-parent identities recorded at each identity re-root boundary above
   /// this route in the placed tree, outermost first (empty when the route

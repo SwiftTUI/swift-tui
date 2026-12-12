@@ -89,7 +89,11 @@ public struct GeometryProxy: Equatable, Sendable {
   }
 }
 
-/// Reads the current proposed geometry and maps it into authored content.
+/// Gives its content the geometry of the place that it received.
+///
+/// A reader accepts the size that its parent proposes. On an axis where the
+/// parent proposes no finite size, the reader takes 10 cells. The content is made after the reader is placed, so
+/// the proxy has the final size and position.
 public struct GeometryReader<Content: View>: PrimitiveView, ResolvableView {
   private let content: (GeometryProxy) -> Content
 

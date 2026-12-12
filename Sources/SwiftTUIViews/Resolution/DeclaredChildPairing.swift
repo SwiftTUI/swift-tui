@@ -16,7 +16,7 @@ import SwiftTUICore
 // happen now. What ties them together is position — the Nth enumerated child
 // must be the Nth payload — and that correspondence is asserted nowhere. The
 // protocol asks implementations to "increment `nextIndex` the same way", which
-// is prose across five conformers and four traversals.
+// is prose that each conformer must obey in each of its traversals.
 //
 // This file is where the correspondence lives, so a caller cannot re-derive it
 // by hand and quietly get it wrong.

@@ -171,7 +171,7 @@ package struct CollectionScrollCurrency {
 
   /// A collection whose measured layout shows every one of its lines has no
   /// window of its own to move. Inside a `ScrollView` the enclosing scroll
-  /// layout owns the viewport (`Collections.md:154-156`), so the
+  /// layout owns the viewport, so the
   /// collection's scroll commands decline and leave the key or wheel to that
   /// scroll view (STUI-1273).
   private var showsEveryLine: Bool {

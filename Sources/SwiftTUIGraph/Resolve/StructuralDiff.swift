@@ -10,12 +10,11 @@ package enum ChildDiffOp: Equatable, Sendable {
 ///
 /// Operations are emitted in a stable but unspecified order.  Consumers
 /// that care about ordering must inspect individual cases rather than
-/// assuming a particular sequence.  The current downstream consumer
-/// (`applyStructuralChildDiff`) only acts on `.removed`, so the ordering
-/// is immaterial for teardown correctness.  `.moved` is surfaced as a
-/// signal for future animation work; today it carries the same semantics
-/// as `.matched` (no subtree teardown, no spawn) and consumers can treat
-/// it as a no-op.
+/// assuming a particular sequence.  The one consumer
+/// (`ViewGraphStructuralReconciler.removalPlan`) treats `.moved` as it treats
+/// `.matched`: it plans no teardown, unless the identities of the two
+/// descriptors differ.  It plans a teardown for each `.removed` and ignores
+/// `.inserted`.
 package func diffChildren(
   old: [ChildDescriptor],
   new: [ChildDescriptor]

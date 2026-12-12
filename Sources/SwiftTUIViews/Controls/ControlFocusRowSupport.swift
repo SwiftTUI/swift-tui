@@ -6,9 +6,6 @@ import SwiftTUICore
 // glyph; `highlightedControlRow` fills a row background when selected;
 // `makeControlFocusRow` composes the two into the standard interactive-row layout
 // used by lists, menus, pickers, and tab strips.
-//
-// Split out of `SelectionAndValueSupport.swift` so that file's remaining
-// concerns are not mixed with the shared row chrome.
 
 package let controlFocusRailGlyph = "▌"
 

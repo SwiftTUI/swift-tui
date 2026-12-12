@@ -8,7 +8,7 @@ import SwiftTUICore
 // ordered list of tags. Both are used by `Picker`, `List`, `Table`, and
 // `TabView` keyboard/pointer handling.
 //
-// Split out of `SelectionAndValueSupport.swift`. They build on the
+// They build on the
 // selection-tag matching helpers in `PickerSelectionSupport.swift`.
 
 @MainActor

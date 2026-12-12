@@ -157,7 +157,7 @@ extension DefaultRenderer {
   /// When `preview` is supplied (the async ordered-commit path), the
   /// lifecycle plan and commit effects computed for the drop-eligibility
   /// preview are reused instead of recomputed: nothing runs on the main
-  /// actor between preview and commit, `CommitEffectsBuilder.plan` is a pure
+  /// actor between preview and commit, `CommitEffectsBuilder.build` is a pure
   /// function of inputs that are identical across the two calls, and
   /// `finalizeFrame` DEBUG-asserts the previewed lifecycle plan against a
   /// recompute (F61). The one-shot/sync path passes no preview and plans

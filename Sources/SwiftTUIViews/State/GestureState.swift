@@ -23,7 +23,7 @@ private struct GestureStateLocation<Value> {
 public final class GestureStateBox<Value> {
   /// A remembered location plus how it was bound; a path-qualified binding
   /// (made by the dynamic-property update pass) wins over access-time
-  /// re-binding, which has no ambient path (see `StateBox.BoundLocation`).
+  /// re-binding, which has no ambient path (see `State.activeLocation`).
   private struct LocationKey: Hashable {
     var owner: StateOwnerHandle
     var slot: StateSlotIdentifier

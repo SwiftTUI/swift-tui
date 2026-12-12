@@ -5,9 +5,6 @@ import SwiftTUICore
 // `MenuPickerStyleBody` renders a collapsed trigger row showing the current
 // selection; when navigation is active it expands `MenuPickerOptionList`
 // below it. Shared option-row rendering lives in `PickerSharedRendering.swift`.
-//
-// Split out of `PickerRendering.swift`, which was decomposed into one file per
-// picker style.
 
 package struct MenuPickerStyleBody: View {
   let configuration: PickerStyleConfiguration

@@ -43,7 +43,7 @@ private final class EnvironmentValueBox: Sendable {
   ///
   /// Compares the underlying typed values via `==`, explicit framework-owned
   /// reuse equality, or reference identity. An opaque value with no typed proof
-  /// compares unequal; reflected ``snapshotValue`` text is diagnostics only.
+  /// compares unequal; the reflected text of a value is for diagnostics only.
   func isEqual(to other: EnvironmentValueBox) -> Bool {
     reuseValue.isEqual(to: other.reuseValue)
   }

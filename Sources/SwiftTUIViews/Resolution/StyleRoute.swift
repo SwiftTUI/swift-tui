@@ -25,10 +25,8 @@ import SwiftTUICore
 // (`resolveStyleBody`). A selective re-run of an evaluator inside the body
 // runs without it and installs whatever it resolves, so a duplicate the
 // first full resolve already reported can reappear as a second live target
-// on such a frame. The same applies to a subtree the stack-lean resolve
-// profile cuts at its depth cap and drains from the outermost resolve, which
-// is outside every ledger scope. Both are degraded states of an
-// already-reported or unreported misuse, accepted over the alternative — a
+// on such a frame. This is a degraded state of an already-reported misuse,
+// accepted over the alternative — a
 // ledger that outlives the resolve and misreads a route that legitimately
 // moved between structural slots.
 //

@@ -23,7 +23,7 @@ public struct TransactionSnapshot: Equatable, Sendable {
   /// `Transaction.tracksVelocity`: writes under it are sampled into the
   /// animation controller's per-slot velocity channel so a later spring on
   /// the same slot starts with that velocity. Carried through
-  /// `TransactionModifier.resolve`, so it participates in reuse equivalence
+  /// `TransactionModifier`, so it participates in reuse equivalence
   /// like `isContinuous` (flips are gesture start and end).
   package var tracksVelocity: Bool = false
 

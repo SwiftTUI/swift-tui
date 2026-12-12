@@ -181,8 +181,7 @@ package enum LayoutShadowOracle {
       }
       // The same running-refinement class at a hosted table: source-backed
       // automatic column widths are a high-water mark that every measurement
-      // of the pass advances as its window realizes rows (Collections.md,
-      // STUI-1230). A product recorded before a later window widened the mark
+      // of the pass advances as its window realizes rows (STUI-1230). A product recorded before a later window widened the mark
       // applies the older widths, while the shadow re-reads the advanced mark.
       // Skip that measured subtree and count it; equal widths still compare,
       // and the placed walk still compares the table.

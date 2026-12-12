@@ -12,7 +12,7 @@
 /// of them at once, and once the pool is saturated nothing else in the process
 /// makes progress. That does not present as a test failure — it presents as the
 /// whole lane going silent, which is how it was found (`Run SwiftTUI runtime
-/// tests`, KNOWN-TEST-FLAKES.md entry 9).
+/// tests`, `swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md` entry 9).
 ///
 /// This suspends on a signal that is never fired, so it costs nothing until
 /// cancellation resumes it. `AsyncEvent.wait()` installs a cancellation handler,

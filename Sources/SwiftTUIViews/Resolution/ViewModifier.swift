@@ -373,7 +373,8 @@ public struct ViewModifierContent<Modifier: ViewModifier>: PrimitiveView, Iterat
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
     // A composed modifier may place this carrier at any point in its body (or
-    // omit it). `View.resolveBody` calls ResolvableView bodies directly, so
+    // omit it). The resolve work of a view calls `makeResolveWork(in:)` of a
+    // `ResolvableView` directly (`lowerOrEvaluateBody`), so
     // this carrier itself is the only exact pre-content seam: prepare here,
     // then let the nested central resolve consume the result.
     _ = updateDynamicPropertiesClosure(context)

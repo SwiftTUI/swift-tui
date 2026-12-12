@@ -224,7 +224,8 @@ extension ViewGraph {
   /// and it passes every non-dirty retained-reuse guard. Routes through
   /// the identical `snapshot()` + `recordReusedSubtree(retained:)` acceptance
   /// path as ``reusableSnapshot``, so all registration/lifecycle/island plumbing
-  /// is preserved. Gated by the `Equatable`-only view-value capture — a node
+  /// is preserved. Gated by the capture of the view value: the resolve work
+  /// stores a value only when its type has a ``MemoComparisonPlan``, so a node
   /// without a stashed ``ViewNode/memoViewValue`` has nothing to compare and
   /// bails at the first guard; the caller also gates on
   /// the focus/press retained-reuse suppression scope (as for ``reusableSnapshot``).

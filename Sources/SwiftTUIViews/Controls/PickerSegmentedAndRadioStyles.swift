@@ -7,8 +7,7 @@ import SwiftTUICore
 // has its own exclusively-used `private` renderer (`segmentedSegmentView`,
 // `radioGroupRow`).
 //
-// Renamed from `PickerRendering.swift`, which was decomposed into one file per
-// picker style — see also `PickerMenuStyle.swift`, `PickerInlineStyle.swift`,
+// See also `PickerMenuStyle.swift`, `PickerInlineStyle.swift`,
 // and `PickerSharedRendering.swift`.
 
 package struct SegmentedPickerStyleBody: View {

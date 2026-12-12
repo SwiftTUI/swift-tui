@@ -7,9 +7,6 @@ import SwiftTUICore
 // file. Both are widened from `private` to file-internal to model that
 // genuine cross-file sharing — `internal` (not `package`) because
 // `pickerRow` takes an `internal` `StyleEnvironmentSnapshot` parameter.
-//
-// Split out of `PickerRendering.swift`, which was decomposed into one file per
-// picker style.
 
 /// Intrinsic row width used so every inline/menu option row occupies the
 /// same cell width — the selected-row highlight then covers the full row

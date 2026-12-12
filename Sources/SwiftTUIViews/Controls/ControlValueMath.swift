@@ -9,10 +9,7 @@ import SwiftTUICore
 // is the `Double`-only display-string machinery: it rounds a value to the
 // fewest decimal places that still round-trips within tolerance, then trims
 // trailing zeros.
-//
-// Split out of `SelectionAndValueSupport.swift`. The `private` formatting
-// cluster travels here with its only callers (the `Double` conformance and the
-// slider helpers) — so it stays `private` with zero access widening.
+// Its only callers are the `Double` conformance and the slider helpers.
 
 protocol AdjustableControlValue: Comparable, SignedNumeric, Sendable {
   var controlDoubleValue: Double { get }

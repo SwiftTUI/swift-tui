@@ -2,10 +2,6 @@ import SwiftTUICore
 
 // A wrapper view that marks its subtree as participating in pointer hit
 // testing under a caller-supplied identity.
-//
-// Renamed from `SelectionAndValueSupport.swift`, whose other contents were
-// decomposed into `ControlValueMath.swift`, `BoundSelectionSupport.swift`, and
-// `ControlFocusRowSupport.swift`.
 
 struct PointerRouteView<Content: View>: PrimitiveView, ResolvableView {
   var identity: Identity

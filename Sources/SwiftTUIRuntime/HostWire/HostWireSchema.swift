@@ -22,7 +22,7 @@ import SwiftTUICore
 ///
 /// ## Wire-evolution policy (load-bearing)
 ///
-/// Deployed decoders (browser `HostWireTransport.ts`, Android
+/// Deployed decoders (browser `swift-tui-web/packages/web/src/HostWireTransport.ts`, Android
 /// `SwiftTUIHostWireSession`) are positive-check allowlists:
 /// - Unknown *object keys* are ignored, so new data MUST ship as new optional
 ///   object keys (additive evolution). Absent means "feature not present".

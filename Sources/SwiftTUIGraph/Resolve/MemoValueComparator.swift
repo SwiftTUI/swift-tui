@@ -30,8 +30,8 @@
 /// diagnostic (padding may false-*unequal*; never false-equal), so the
 /// agree-on-`.equal` invariant extends to them. The historical A/B evidence
 /// stands: per-compare `Mirror` reflection stays diagnostic-only.
-/// See `docs/plans/2026-06-17-002-memoized-body-reevaluation-proposal.md` and
-/// the org plan `docs/plans/2026-08-07-001-implicit-structural-memoization-plan.md`.
+/// See `swift-tui-org/docs/plans/2026-06-17-002-memoized-body-reevaluation-proposal.md`
+/// and `swift-tui-org/docs/plans/2026-08-07-001-implicit-structural-memoization-plan.md`.
 package enum MemoComparison: Equatable {
   case equal
   case changed

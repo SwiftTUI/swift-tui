@@ -13,8 +13,7 @@
 //    summary whenever `invalidatedIdentities` changes; this is what the layout
 //    engine actually consults.
 //
-// All three are `Sendable` and side-effect free. They previously lived in
-// `RetainedResolveFrame.swift` alongside the mutable `LayoutPassContext`.
+// All three are `Sendable` and side-effect free.
 
 /// Runtime-lifetime index of the previous committed frame's canonical pipeline products.
 ///
