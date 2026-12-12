@@ -91,7 +91,7 @@ struct WallClockInstantTests {
     @Test("the process has files, and naming them creates nothing")
     func processFiles() throws {
       let files = try #require(RunFiles.process)
-      #expect(files.sharedDirectory == "/tmp/swifttui")
+      #expect(files.rootDirectory == "/tmp/swifttui")
       #expect(files.runName.hasSuffix("-\(getpid())"))
       try Self.withBase { base throws in
         _ = RunFiles(baseDirectory: base, binaryName: "app", start: Self.start, processID: 1)
@@ -99,17 +99,17 @@ struct WallClockInstantTests {
       }
     }
 
-    @Test("the log is private to its user, and the directories are shared")
+    @Test("the log is private to its user, and no other user can write beside it")
     func modes() throws {
-      let previous = umask(0o027)
+      let previous = umask(0)
       defer { _ = umask(previous) }
       try Self.withBase { base throws in
         let files = RunFiles(
           baseDirectory: base, binaryName: "app", start: Self.start, processID: 1)
         #expect(files.createLog())
         #expect(files.createRunDirectory())
-        #expect(try Self.mode(of: files.sharedDirectory) == 0o1777)
-        #expect(try Self.mode(of: files.binaryDirectory) == 0o1777)
+        #expect(try Self.mode(of: files.rootDirectory) == 0o755)
+        #expect(try Self.mode(of: files.binaryDirectory) == 0o755)
         #expect(try Self.mode(of: files.runDirectory) == 0o700)
         #expect(try Self.mode(of: files.logPath) == 0o600)
       }
@@ -157,7 +157,7 @@ struct WallClockInstantTests {
         try FileManager.default.createDirectory(
           atPath: base + "/elsewhere", withIntermediateDirectories: true)
         try FileManager.default.createSymbolicLink(
-          atPath: files.sharedDirectory, withDestinationPath: base + "/elsewhere")
+          atPath: files.rootDirectory, withDestinationPath: base + "/elsewhere")
         #expect(!files.createLog())
         #expect(try FileManager.default.contentsOfDirectory(atPath: base + "/elsewhere").isEmpty)
       }

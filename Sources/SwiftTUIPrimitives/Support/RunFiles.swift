@@ -18,14 +18,18 @@
 /// /tmp/swifttui/<binary>/latest.log                  a link to the newest run log
 /// ```
 ///
-/// `/tmp` is the temporary directory on Windows and on Android. The first two
-/// directories are shared between the users of a machine, as `/tmp` is. Each
-/// file, and the directory of the run, is private to its user.
+/// `/tmp` is the temporary directory on Windows and on Android. Only its user
+/// can read a file of the run or open the run's directory.
+///
+/// Scene discovery keeps its sockets in the first two directories, and refuses
+/// to offer the companion's address from a directory that another user can
+/// write to. So only the user who creates them can write to them. For any
+/// other user of the machine, the log cannot be written.
 ///
 /// Naming a run creates nothing. The first write does.
 package struct RunFiles: Sendable, Equatable {
   /// `<base>/swifttui`, which holds a directory for each binary.
-  package let sharedDirectory: String
+  package let rootDirectory: String
   /// The directory of this binary's runs.
   package let binaryDirectory: String
   /// `<date>-<process ID>`, the name that the files of this run begin with.
@@ -40,8 +44,8 @@ package struct RunFiles: Sendable, Equatable {
   ) {
     var base = baseDirectory
     while base.count > 1, base.hasSuffix("/") { base.removeLast() }
-    sharedDirectory = base + "/swifttui"
-    binaryDirectory = sharedDirectory + "/" + Self.fileName(for: binaryName)
+    rootDirectory = base + "/swifttui"
+    binaryDirectory = rootDirectory + "/" + Self.fileName(for: binaryName)
     runName = start.fileNameStamp + "-" + String(processID)
   }
 
@@ -105,7 +109,7 @@ package struct RunFiles: Sendable, Equatable {
     #if canImport(WASILibc)
       return false
     #else
-      return createBinaryDirectory() && Self.createDirectory(runDirectory, isShared: false)
+      return createBinaryDirectory() && Self.createDirectory(runDirectory, mode: 0o700)
     #endif
   }
 
@@ -113,8 +117,8 @@ package struct RunFiles: Sendable, Equatable {
     #if canImport(WASILibc)
       return false
     #else
-      return Self.createDirectory(sharedDirectory, isShared: true)
-        && Self.createDirectory(binaryDirectory, isShared: true)
+      return Self.createDirectory(rootDirectory, mode: 0o755)
+        && Self.createDirectory(binaryDirectory, mode: 0o755)
     #endif
   }
 
@@ -122,20 +126,14 @@ package struct RunFiles: Sendable, Equatable {
     /// Creates `path` when nothing is there, and returns whether it is a
     /// directory. A link in its place is refused: another user of the machine
     /// could have put it there.
-    private static func createDirectory(_ path: String, isShared: Bool) -> Bool {
+    private static func createDirectory(_ path: String, mode: UInt16) -> Bool {
       #if canImport(ucrt)
         return path.withCString { pathPointer in
           unsafe _mkdir(pathPointer) == 0 || errno == EEXIST
         }
       #else
-        // Sticky and writable by all, like `/tmp`: each user can add files and
-        // can remove only their own.
-        let mode: mode_t = isShared ? 0o1777 : 0o700
         return path.withCString { pathPointer in
-          if unsafe mkdir(pathPointer, mode) == 0 {
-            // The process's umask cut the mode.
-            return unsafe chmod(pathPointer, mode) == 0
-          }
+          if unsafe mkdir(pathPointer, mode_t(mode)) == 0 { return true }
           guard errno == EEXIST else { return false }
           var info = stat()
           return unsafe lstat(pathPointer, &info) == 0
