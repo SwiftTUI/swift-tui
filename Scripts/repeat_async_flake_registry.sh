@@ -190,7 +190,7 @@ run_candidate \
   "Scripts/run_selected_tests.sh swiftly run swift test --filter SwiftTUITests.AsyncFrameTailRenderingTests"
 
 run_candidate \
-  "RenderDiffTests" \
+  "ForeignSurfaceRenderDiffTests" \
   "process/presentation integration and wall-clock sensitivity" \
   "terminal embedding test support" \
   "Scripts/repeat_async_flake_registry.sh" \

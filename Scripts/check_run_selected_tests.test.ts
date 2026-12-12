@@ -134,11 +134,43 @@ esac
     const workflow = readFileSync(join(repo, ".github/workflows/windows-build.yml"), "utf8");
     const lanes = [...workflow.match(/\$lanes = @\(([^)]*)\)/)![1].matchAll(/'(\w+)'/g)].map((match) => match[1]);
     expect(lanes.length).toBeGreaterThan(10);
-    const manifest = readFileSync(join(repo, "Package.swift"), "utf8");
-    const targets = [...manifest.matchAll(/\.testTarget\(\s*(?:\/\/.*\s*)*name: "(\w+)"/g)].map((match) => match[1]);
+    const targets = testTargets();
     expect(lanes.filter((lane) => !targets.includes(lane))).toEqual([]);
   });
+
+  // A launch that selects one of two suites ran a test, so the wrapper passes
+  // it. The name of the other one must be right too.
+  test("each suite and target that a script names exists", () => {
+    const declared = new Set(testTargets());
+    for (const pattern of ["Tests/**/*.swift", "Platforms/*/Tests/**/*.swift"]) {
+      for (const path of new Bun.Glob(pattern).scanSync(repo)) {
+        for (const match of readFileSync(join(repo, path), "utf8").matchAll(/\b(?:struct|class|enum|actor|extension) (\w+)/g)) {
+          declared.add(match[1]);
+        }
+      }
+    }
+    const scripts = ["test_all.sh", "release_soundness_lane.sh", "report_test_coverage.sh",
+      "repeat_async_flake_registry.sh", "record_rendered_text_fixtures.sh", "record_host_wire_conformance_fixtures.sh",
+      "linux.sh", "run_public_semantics.py", "data/runtime-shards.txt"];
+    const named = scripts.flatMap((name) => suiteNames(readFileSync(join(repo, "Scripts", name), "utf8")));
+    expect(new Set(named).size).toBeGreaterThan(30);
+    expect([...new Set(named)].filter((name) => !declared.has(name))).toEqual([]);
+
+    expect(suiteNames("run_swift test \\\n  --filter 'SwiftTUITests.KeptTests|GoneTests'\n# OldTests\n"))
+      .toEqual(["SwiftTUITests", "KeptTests", "GoneTests"]);
+  });
 });
+
+function testTargets(): string[] {
+  const manifest = readFileSync(join(repo, "Package.swift"), "utf8");
+  return [...manifest.matchAll(/\.testTarget\(\s*(?:\/\/.*\s*)*name: "(\w+)"/g)].map((match) => match[1]);
+}
+
+/** The names of test suites and test targets in a script, without its comments. */
+function suiteNames(script: string): string[] {
+  const code = script.split("\n").filter((line) => !/^\s*#/.test(line)).join("\n");
+  return [...code.matchAll(/(?<![\w\/*])[A-Z]\w*Tests\b(?!\/)/g)].map((match) => match[0]);
+}
 
 /** The commands in a script that launch `swift test` without the wrapper. */
 function bareLaunches(script: string): string[] {
