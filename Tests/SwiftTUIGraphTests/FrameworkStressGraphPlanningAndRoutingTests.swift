@@ -16,8 +16,8 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
     #expect(planning.plan == nil)
   }
 
-  @Test("stress graph planning 002 empty dirty queue produces no target plan")
-  func graphPlanning002EmptyDirtyQueueProducesNoTargetPlan() {
+  @Test("stress graph planning 002 empty dirty ledger produces no target plan")
+  func graphPlanning002EmptyDirtyLedgerProducesNoTargetPlan() {
     let node = planningNode(1, "Root", evaluator: true)
 
     let planning = ViewGraphDirtyEvaluationPlanner.targetPlan(
@@ -402,8 +402,8 @@ struct FrameworkStressGraphPlanningAndRoutingTests {
   func graphPlanning026TargetlessFrontierNodeCannotFormSilentPartialPlan() {
     // A dirty frontier node with no stitchable evaluator anywhere on its
     // chain has no target. Dropping just that node forms a plan covering
-    // LESS than the queued dirty work — `finalizeFrame` then wipes the
-    // dirty rails and the orphan's re-evaluation is silently lost for the
+    // LESS than the dirty ledger holds — `finalizeFrame` then clears the
+    // ledger and the orphan's re-evaluation is silently lost for the
     // session (F160). The plan must escalate (nil → root evaluation), never
     // proceed partially.
     let live = planningNode(1, "Root", "Live", evaluator: true)

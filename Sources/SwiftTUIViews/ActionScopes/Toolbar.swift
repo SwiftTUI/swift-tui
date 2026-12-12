@@ -443,8 +443,8 @@ private func resolvedToolbarItemsStripWork(
   // content, outside every invalidation cone its contributors form. A fresh
   // resolve means the strip cache below could not vouch for the committed
   // strip (first frame, a changed item set or style, environment or
-  // transaction drift, suppressed reuse), so both node-level reuse layers
-  // must stand down for it. Value-blind retained reuse otherwise serves the
+  // transaction drift, suppressed reuse), so retained reuse and memo reuse
+  // must both stand down for it. Value-blind retained reuse otherwise serves the
   // strip's interior from the previous item set: the screen shows the new
   // items while each slot's graph node keeps its old `ToolbarItemButton`,
   // and that button re-registers the old item's action the next time it

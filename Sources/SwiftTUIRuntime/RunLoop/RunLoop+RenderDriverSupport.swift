@@ -173,12 +173,12 @@ extension RunLoop {
   /// The set is then resolved onto live graph targets — portal-translated
   /// first (an overlay-hosted identity maps to its live host, matching what
   /// the frame head's own translation would do), then filtered to identities
-  /// the queue boundary can still resolve. A departed identity with a live
+  /// the graph can still resolve. A departed identity with a live
   /// ancestor is CARRIED: `ViewGraph.nodeIDsForInvalidation` remaps its
   /// evaluation onto that ancestor while the identity itself keeps its
   /// narrow ancestor-chain reuse-denial cone (F10 slice 1). Only identities
   /// with no live ancestor at all are dropped — there is no node their
-  /// evaluation could target (the queue boundary would drop them anyway,
+  /// evaluation could target (`nodeIDsForInvalidation` would drop them anyway,
   /// census-visible), and mid-frame arrivals stay pending in the scheduler
   /// for the next frame regardless (the rerender only peeks).
   ///

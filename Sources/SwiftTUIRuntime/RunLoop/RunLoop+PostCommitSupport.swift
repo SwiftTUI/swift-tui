@@ -152,13 +152,11 @@ extension RunLoop {
     }
     // A handled action with no tracked side effect and no resolvable
     // dynamic-property-scope owner has an unknown effect scope, so the only
-    // sound follow-up target is the content root. This class used to render
-    // by accident: the owner identity (departed, or never registered when
-    // the state owner scope was unavailable at registration time) tripped
-    // the unmapped-identity escalation into a full root evaluation. That
-    // escalation is retired (F10 slice 1) — the queue boundary remaps or
-    // drops unmapped identities — so the unattributable sweep is requested
-    // explicitly instead.
+    // sound follow-up target is the content root. The owner identity does not
+    // help here: it departed, or it was never registered because the state
+    // owner scope was unavailable at registration time. The graph drops an
+    // identity that has no live node and no live ancestor, and evaluates nothing
+    // for it (F10 slice 1). So this code names the root.
     let registeredOwner = liveActionRegistry.followUpInvalidationIdentity(for: actionIdentity)
     let identity =
       registeredOwner.flatMap { owner in

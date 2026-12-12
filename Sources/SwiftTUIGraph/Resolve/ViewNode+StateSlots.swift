@@ -223,10 +223,13 @@ extension ViewNode {
     }
   }
 
-  /// Stores runtime-synchronized slot bookkeeping without issuing the generic
-  /// state-write invalidation. The mutation still enters graph dirty/checkpoint
-  /// currency; the caller is responsible for issuing its own scoped external
-  /// invalidation when the runtime-visible value changed.
+  /// Stores a slot value without an invalidation. The graph records the
+  /// mutation, so a checkpoint restore keeps it, but nothing is scheduled.
+  ///
+  /// There are two callers. The focus synchronization of the runtime
+  /// (`FocusState`) decides itself what to invalidate when the value changed. A
+  /// `State` write while a view is evaluated invalidates nothing on purpose:
+  /// the author gets a runtime issue, which says to move the write.
   @discardableResult
   package func setStateSlotRecordingMutationWithoutGenericInvalidation<Value>(
     _ identifier: StateSlotIdentifier,
@@ -264,8 +267,8 @@ extension ViewNode {
   /// every certified identity reaches live graph work at or below itself; a
   /// tree that never materialized them (a custom style that does not stamp
   /// the route identities) keeps the reader-attributed broad cone, because
-  /// certified identities with no live subtree would deny no reuse while the
-  /// queue boundary remapped them onto an ancestor.
+  /// certified identities with no live subtree would deny no reuse while
+  /// `ViewGraph.nodeIDsForInvalidation` remapped them onto an ancestor.
   private func stateChangeInvalidationIdentities(
     for key: GraphStateSlotKey,
     explicit: Identity?,

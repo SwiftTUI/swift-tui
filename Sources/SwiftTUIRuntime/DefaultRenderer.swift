@@ -1023,8 +1023,8 @@ public final class DefaultRenderer {
     viewGraph.visitedIdentitySnapshot()
   }
 
-  /// Whether the queue boundary can still resolve an invalidation of
-  /// `identity` onto graph work (a live node, or a nearest-live-ancestor
+  /// Whether the graph can still resolve an invalidation of `identity` onto
+  /// work for the dirty ledger (a live node, or a nearest-live-ancestor
   /// remap). See `ViewGraph.hasLiveInvalidationTarget(for:)`.
   package func hasLiveInvalidationTarget(for identity: Identity) -> Bool {
     viewGraph.hasLiveInvalidationTarget(for: identity)
@@ -1033,10 +1033,10 @@ public final class DefaultRenderer {
   /// Resolves a rerender pass's invalidation set onto live graph targets:
   /// identities are first translated through the presentation-portal mapping
   /// (an overlay-hosted identity resolves to its live host, exactly as the
-  /// frame head would translate them), then filtered to identities the queue
-  /// boundary can still resolve — a live node, or a departed identity with a
-  /// live ancestor that `ViewGraph.nodeIDsForInvalidation` remaps at queue
-  /// time (keeping the departed identity itself in the set preserves its
+  /// frame head would translate them), then filtered to identities the graph
+  /// can still resolve — a live node, or a departed identity with a live
+  /// ancestor that `ViewGraph.nodeIDsForInvalidation` puts in the dirty ledger
+  /// for it (keeping the departed identity itself in the set preserves its
   /// narrow ancestor-chain reuse-denial cone). A raw liveness filter would
   /// silently drop portal-translatable identities; see ``RunLoop``
   /// `rerenderScheduledFrame(from:convergence:)` for why dropping the

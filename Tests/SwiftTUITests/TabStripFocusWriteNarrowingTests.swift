@@ -14,7 +14,7 @@ import Testing
 /// The narrowing: the write certifies its value-impact cone (the flipped strip
 /// items plus the overflow trigger), which replaces reader-derived invalidation
 /// when every certified identity resolves onto live graph work. The body
-/// re-run itself rides the state-dirty queue, so only reuse denial narrows.
+/// re-run itself rides the dirty ledger, so only reuse denial narrows.
 /// A style that does not stamp the item route identities (`item.route`) fails
 /// the liveness check and keeps today's reader-attributed broad invalidation.
 @MainActor

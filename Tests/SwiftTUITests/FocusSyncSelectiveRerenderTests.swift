@@ -125,7 +125,7 @@ struct FocusSyncSelectiveRerenderTests {
     // re-evaluate on the rerender pass OR on the tracker's follow-up frame.
     // The follow-up frame's invalidation set still names the DEPARTED
     // identity; it no longer maps to a graph node and its `.id`-rebased
-    // space has no live ancestor, so the queue boundary drops it
+    // space has no live ancestor, so the graph drops it
     // (census-visible) instead of tripping
     // `nil_unmapped_invalidated_identity` into a full evaluation. The
     // follow-up therefore carries only the landing identity and commits

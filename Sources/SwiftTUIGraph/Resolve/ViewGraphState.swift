@@ -156,8 +156,9 @@ package struct DirtyEvaluationPlanDiagnostics: Equatable, Sendable {
   package var invalidatedIdentityCount: Int
   package var unmappedInvalidatedIdentityCount: Int
   package var unmappedInvalidatedIdentitySample: [Identity]
-  // Unmapped identities split by how the queue boundary resolved them:
-  // remapped onto a nearest live ancestor, or dropped (no live ancestor).
+  // Unmapped identities split by what `ViewGraph.nodeIDsForInvalidation` put in
+  // the dirty ledger for them: the nearest live ancestor (remapped), or nothing
+  // because there is no live ancestor (dropped).
   // remapped + dropped == unmapped.
   package var remappedInvalidatedIdentityCount: Int
   package var droppedInvalidatedIdentityCount: Int

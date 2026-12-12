@@ -41,9 +41,9 @@ func resolveNodeWork<V: View>(
       context.suppressesStructuralLifecycle,
       for: context.identity
     )
-    // Subtree reuse goes through the graph's one door: layer ordering,
-    // profile/suppression policy, the memo exemption, and the graph-side accept
-    // plumbing live in `ViewGraph.reuseResolvedSubtree` next to the
+    // Subtree reuse goes through the graph's one door: the order of retained
+    // reuse and memo reuse, profile/suppression policy, the memo exemption, and
+    // the graph-side accept plumbing live in `ViewGraph.reuseResolvedSubtree` next to the
     // `CommittedFreshness` stamps. This entry point only assembles the seam
     // inputs from the context and tallies a serve.
     let suppressesRetainedReuse = context.effectiveSuppressesRetainedReuse(

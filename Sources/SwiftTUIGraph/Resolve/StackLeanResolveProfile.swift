@@ -88,13 +88,13 @@ package let stackLeanArmedByWindowsStackFloor: Bool = {
 /// Opt-in: retained reuse under the stack-lean profile
 /// (`SWIFTTUI_LEAN_RETAINED_REUSE=1`; bounded-depth-reuse program).
 ///
-/// The lean profile historically disabled all three reuse layers because the
-/// selective-evaluation frontier re-entry stacks a deeper per-level call
-/// sandwich than a fresh root resolve — the shape that overflowed WebKit's
-/// worker stack. The retained-reuse gate is different: it is a descent
-/// *short-circuit* inside the root resolve (a hit serves the committed
+/// The lean profile turns off retained reuse, memo reuse and selective
+/// evaluation. The frontier re-entry of selective evaluation puts more calls
+/// on the stack for each level than a fresh root resolve does, and that
+/// overflowed WebKit's worker stack. Retained reuse is different: it is a
+/// descent *short-circuit* inside the root resolve (a hit serves the committed
 /// subtree instead of descending), so with the registration-restore walks
-/// iterative it strictly shallows the frame relative to reuse-off. Memoized
+/// iterative it strictly shallows the frame relative to reuse-off. Memo
 /// reuse and selective evaluation remain off under lean regardless of this
 /// flag. Ignored when the lean profile itself is off (the gate short-circuits
 /// on `!stackLeanResolveProfile`).

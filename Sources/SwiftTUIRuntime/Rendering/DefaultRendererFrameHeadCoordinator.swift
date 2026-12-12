@@ -658,18 +658,17 @@ struct DefaultRendererFrameHeadCoordinator {
     viewGraph.setEvaluator(for: presentationPortalContext.identity) {
       _ = resolver.resolve(wrappedRoot, in: presentationPortalContext)
     }
-    // F08 step 4: a selective frame with invalidations no longer queues the
-    // portal root eagerly (the removed third condition,
-    // `!resolveInputs.invalidatedIdentities.isEmpty`, made every interaction
-    // frame's frontier root-rooted). Declarative activation flips are
+    // A selective frame with invalidations does not put the portal root in the
+    // dirty ledger for them: the frontier of every interaction frame would then
+    // start at the root (F08 step 4). Declarative activation flips are
     // observed by the declaration emitters during subtree evaluation and
     // escalate to a portal-root re-resolve after the narrow plan runs
     // (`escalateToPresentationPortalReconcile`), so open/close/prune keep
     // their same-frame semantics. Stale overlay-entry identities that the
     // portal translation leaves unmapped resolve onto their nearest live
-    // ancestor at the queue boundary (`ViewGraph.nodeIDsForInvalidation`,
-    // F10 slice 1) — for an absent overlay host that is the portal root
-    // itself, whose re-resolve recomposes the overlay.
+    // ancestor (`ViewGraph.nodeIDsForInvalidation`, F10 slice 1) — for an
+    // absent overlay host that is the portal root itself, whose re-resolve
+    // recomposes the overlay.
     // Pre-plan escalation prediction: a scheduled emitter (or one below a
     // scheduled ancestor) for a DECLARED source is guaranteed to re-resolve
     // this frame and re-observe, so the post-plan reconcile escalation would

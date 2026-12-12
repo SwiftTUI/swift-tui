@@ -572,7 +572,7 @@ struct ViewGraphTests {
     )
 
     // The inactive portal-root space shares no live ancestor with the graph:
-    // the queue boundary drops the identity (census-visible) rather than
+    // the graph drops the identity (census-visible) rather than
     // escalating into a full evaluation.
     #expect(result.plan == nil)
     #expect(result.diagnostics.result == "nil_no_dirty_work")
@@ -590,7 +590,7 @@ struct ViewGraphTests {
     // portal root IDENTITY — the portal root is the graph root and an ancestor
     // of the content, so putting it in the invalidation set would sweep the
     // entire disjoint background into the reuse-conflict cone. The identity
-    // stays untranslated (narrow cone), while the QUEUE boundary resolves the
+    // stays untranslated (narrow cone), while `nodeIDsForInvalidation` resolves the
     // evaluation target onto the nearest live ancestor — here the portal root
     // node, which `installPresentationPortalEvaluator` equips — so the frame
     // plans selectively instead of escalating into a full evaluation.

@@ -587,15 +587,13 @@ package enum SoundnessProbeConfiguration {
   }
 
   /// Records one dirty-plan escalation caused by a target-less frontier node
-  /// (F160): a queued dirty node had no stitchable evaluator anywhere on its
-  /// chain. Before F160 the planner silently dropped just that node from the
-  /// plan and `finalizeFrame` cleared the dirty ledger — the node's
-  /// re-evaluation was lost for the session. The planner now escalates the
-  /// whole plan to a root evaluation (safe), and this counter makes the
-  /// class watchable: a nonzero steady-state count means selective
-  /// evaluation is being defeated by an unplannable dirty source. Recorded
-  /// unconditionally: the path is rare and every hit was previously a
-  /// silently lost re-evaluation.
+  /// (F160): a node in the dirty ledger had no stitchable evaluator anywhere
+  /// on its chain. A plan that leaves such a node out loses its re-evaluation,
+  /// because `finalizeFrame` clears the ledger. So the planner escalates the
+  /// whole plan to a root evaluation, and this counter makes the class
+  /// watchable: a nonzero steady-state count means selective evaluation is
+  /// being defeated by an unplannable dirty source. Recorded unconditionally,
+  /// because the path is rare.
   package static func recordPlannerTargetlessFrontierEscalation(
     _ detail: @autoclosure () -> String
   ) {

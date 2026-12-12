@@ -220,7 +220,7 @@ struct ResolveContextStorageTotalityTests {
       draft: .survives("resolve-scope flag, not a registration")
     ),
     "withinChurnedSubtree": notEquated(
-      "acts as a direct reuse veto at both reuse layers before any equality gate runs",
+      "denies retained reuse and memo reuse directly, before any equality gate runs",
       draft: .survives("resolve-scope flag, not a registration")
     ),
     "authoredFocusPressOverrides": notEquated(

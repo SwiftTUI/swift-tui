@@ -87,7 +87,7 @@ extension ViewNode {
   ///
   /// State certificates name owner nodes and immutable scalar replacement
   /// tokens. Observation certificates require live, unfired registrations,
-  /// including fires that have not yet reached the graph's dirty queue.
+  /// including fires that have not yet reached the graph's dirty ledger.
   package func hasNoMemoUncoveredDependencies(
     uncoveredEnvironmentKeys: Set<ObjectIdentifier>
   ) -> Bool {

@@ -883,8 +883,8 @@ extension ResolveContext {
     /// without creating a tracked invalidation for every descendant. Set at
     /// presentation, preference-derived overlay/background, toolbar-strip,
     /// tab-body, and trigger-leaf seams and inherited by every derived
-    /// context. Both reuse layers stand down until those values resolve and
-    /// commit fresh.
+    /// context. Retained reuse and memo reuse both stand down until those
+    /// values resolve and commit fresh.
     package var withinChurnedSubtree: Bool
     /// Focus/press environment keys written by an authored `.environment` /
     /// `.transformEnvironment` modifier in this context's scope. Set by

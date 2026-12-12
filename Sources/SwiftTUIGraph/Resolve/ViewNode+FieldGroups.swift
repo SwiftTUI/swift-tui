@@ -83,7 +83,7 @@ extension ViewNode {
     /// strip items carry an `isFocused` flag) — but they carry every
     /// focus-derived input, so an `Equatable`-equal value proves the subtree's
     /// output is unchanged. Descendants below one are exempt from the
-    /// focus-member dirty-queue walk and from the *memoized* (value-verified)
+    /// focus-member dirty-ledger walk and from the *memoized* (value-verified)
     /// reuse denial only; value-blind retained reuse stays denied, so a slot
     /// whose value flipped fails the memo compare and recomputes fresh. The
     /// member==declarer pairing applies exactly as for inert slots.
