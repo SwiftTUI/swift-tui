@@ -50,7 +50,7 @@ extension Color {
     let a = lower.lab
     let b = upper.lab
     let mixed = OklabColor(
-      l: _PrismNumeric.lerp(a.l, b.l, t),
+      uncheckedL: _PrismNumeric.lerp(a.l, b.l, t),
       a: _PrismNumeric.lerp(a.a, b.a, t),
       b: _PrismNumeric.lerp(a.b, b.b, t)
     )

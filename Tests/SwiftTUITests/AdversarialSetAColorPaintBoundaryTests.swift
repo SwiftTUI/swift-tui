@@ -21,7 +21,7 @@ struct AdversarialSetAColorPaintBoundaryTests {
 
   @Test func setA677CustomProfileWithABuiltinNameSurvivesColorCoding() throws {
     // Hypothesis: serialization recognizes a profile by name alone and silently replaces its transfer curve.
-    let custom = RGBColorProfile(
+    let custom = try RGBColorProfile(
       name: "sRGB", primaries: RGBColorProfile.sRGB.primaries,
       whitePoint: .d65, transferFunction: .gamma(1.7))
     let source = Color(red: 0.2, green: 0.6, blue: 0.8, alpha: 0.4, profile: custom)
@@ -81,10 +81,10 @@ struct AdversarialSetAColorPaintBoundaryTests {
     #expect(interpolateHue(from: 350, to: 10, t: 0.5, path: .shortest) == 0)
   }
 
-  @Test func setA683CIEDE2000DistanceIsSymmetricAcrossTheHueDiscontinuity() {
+  @Test func setA683CIEDE2000DistanceIsSymmetricAcrossTheHueDiscontinuity() throws {
     // Hypothesis: hue-average branch selection makes reversing the compared colors change the distance.
-    let a = LabColor(l: 49, a: -0.001, b: 2.49, whitePoint: .d50)
-    let b = LabColor(l: 53, a: 0.0009, b: -2.49, whitePoint: .d50)
+    let a = try LabColor(l: 49, a: -0.001, b: 2.49, whitePoint: .d50)
+    let b = try LabColor(l: 53, a: 0.0009, b: -2.49, whitePoint: .d50)
     let forward = _deltaE2000(a, b)
     #expect(forward > 0)
     #expect(abs(forward - _deltaE2000(b, a)) < 1e-12)
@@ -199,10 +199,10 @@ struct AdversarialSetAColorPaintBoundaryTests {
     #expect(mesh.background.alpha == 0.8)
   }
 
-  @Test func setA692MeshCacheSeparatesSameNamedColorProfilesWithDifferentCurves() {
+  @Test func setA692MeshCacheSeparatesSameNamedColorProfilesWithDifferentCurves() throws {
     // Hypothesis: cache keys use the Identifiable profile name and alias different color transfer functions.
     let base = RGBColorProfile.sRGB
-    let alternate = RGBColorProfile(
+    let alternate = try RGBColorProfile(
       name: base.name, primaries: base.primaries,
       whitePoint: base.whitePoint, transferFunction: .linear)
     let cache = PreparedMeshGradientCache()

@@ -168,7 +168,7 @@ public struct Color: Hashable, Sendable, Codable {
 extension Color {
   internal var _linearRGB: Vector3 {
     Vector3(
-      x: profile.transferFunction.decode(red),
+      uncheckedX: profile.transferFunction.decode(red),
       y: profile.transferFunction.decode(green),
       z: profile.transferFunction.decode(blue)
     )
@@ -189,8 +189,8 @@ extension Color {
   internal static func _fromXYZPreservingGamut(
     _ xyz: XYZColor, alpha: Double, profile: RGBColorProfile
   ) -> Color {
-    let adapted = xyz.whitePoint == profile.whitePoint ? xyz : adapt(xyz, to: profile.whitePoint)
-    let linear = profile.xyzToRGBMatrix * Vector3(x: adapted.x, y: adapted.y, z: adapted.z)
+    let adapted = xyz.whitePoint == profile.whitePoint ? xyz : _adapt(xyz, to: profile.whitePoint)
+    let linear = profile.xyzToRGBMatrix * Vector3(uncheckedX: adapted.x, y: adapted.y, z: adapted.z)
     return _fromLinearRGB(linear, alpha: alpha, profile: profile)
   }
 
@@ -220,7 +220,7 @@ extension Color {
   internal func _convertedPreservingAbsoluteColorimetry(to profile: RGBColorProfile) -> Color {
     if self.profile == profile { return self }
     let xyz = self.xyz()
-    let linear = profile.xyzToRGBMatrix * Vector3(x: xyz.x, y: xyz.y, z: xyz.z)
+    let linear = profile.xyzToRGBMatrix * Vector3(uncheckedX: xyz.x, y: xyz.y, z: xyz.z)
     return Self._fromLinearRGB(linear, alpha: alpha, profile: profile)
   }
 
@@ -254,7 +254,7 @@ extension Color {
       let mid = (low + high) * 0.5
       let candidateL = preserveLightness ? original.l : _PrismNumeric.clamp(original.l, 0, 1)
       let candidate = Color._fromOklch(
-        OklchColor(l: candidateL, c: mid, h: original.h),
+        OklchColor(uncheckedL: candidateL, c: mid, h: original.h),
         alpha: alpha,
         profile: targetProfile
       )
@@ -268,7 +268,8 @@ extension Color {
     if let best { return best }
 
     let achromatic = Color._fromOklch(
-      OklchColor(l: _PrismNumeric.clamp(original.l, 0, 1), c: 0, h: original.h), alpha: alpha,
+      OklchColor(uncheckedL: _PrismNumeric.clamp(original.l, 0, 1), c: 0, h: original.h),
+      alpha: alpha,
       profile: targetProfile)
     return achromatic._isInGamutEncoded() ? achromatic : nil
   }
@@ -290,7 +291,7 @@ extension Color {
       let mid = (low + high) * 0.5
       let candidate = Color._fromOklab(
         OklabColor(
-          l: _PrismNumeric.lerp(source.l, destination.l, mid),
+          uncheckedL: _PrismNumeric.lerp(source.l, destination.l, mid),
           a: _PrismNumeric.lerp(source.a, destination.a, mid),
           b: _PrismNumeric.lerp(source.b, destination.b, mid)
         ),

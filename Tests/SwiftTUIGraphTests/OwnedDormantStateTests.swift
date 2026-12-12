@@ -70,7 +70,7 @@ struct OwnedDormantStateTests {
   // it on every revisit.
   @Test("framework persistence archives colours, colour profiles and raster cells")
   func frameworkValueTypesWithCustomMirrorsArchive() throws {
-    let customProfile = RGBColorProfile(
+    let customProfile = try RGBColorProfile(
       name: "Custom",
       primaries: RGBColorProfile.displayP3.primaries,
       whitePoint: RGBColorProfile.sRGB.whitePoint,

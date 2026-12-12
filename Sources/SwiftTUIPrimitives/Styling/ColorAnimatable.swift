@@ -37,7 +37,7 @@ extension Color: Animatable {
     }
     set {
       let lab = OklabColor(
-        l: newValue.first.first,
+        uncheckedL: newValue.first.first,
         a: newValue.first.second,
         b: newValue.second.first
       )

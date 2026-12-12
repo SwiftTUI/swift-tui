@@ -16,13 +16,13 @@ extension Color {
   public func xyz() -> XYZColor {
     let linear = _linearRGB
     let xyz = profile.rgbToXYZMatrix * linear
-    return XYZColor(x: xyz.x, y: xyz.y, z: xyz.z, whitePoint: profile.whitePoint)
+    return XYZColor(uncheckedX: xyz.x, y: xyz.y, z: xyz.z, whitePoint: profile.whitePoint)
   }
 
   public func xyz(
     adaptedTo whitePoint: ReferenceWhite, method: ChromaticAdaptationMethod = .bradford
   ) -> XYZColor {
-    adapt(xyz(), to: whitePoint, method: method)
+    _adapt(xyz(), to: whitePoint, method: method)
   }
 
   public func lab(whitePoint: ReferenceWhite = .d50) -> LabColor {
@@ -266,7 +266,7 @@ extension Color {
           path: huePath
         ) ?? 0.0
       let mixed = OklchColor(
-        l: _PrismNumeric.lerp(a.l, b.l, t),
+        uncheckedL: _PrismNumeric.lerp(a.l, b.l, t),
         c: _PrismNumeric.lerp(a.c, b.c, t),
         h: hue
       )
@@ -278,7 +278,7 @@ extension Color {
       let lhs = self.converted(to: working, gamutMapping: .preserve)
       let rhs = other.converted(to: working, gamutMapping: .preserve)
       let linear = Vector3(
-        x: _PrismNumeric.lerp(
+        uncheckedX: _PrismNumeric.lerp(
           lhs.profile.transferFunction.decode(lhs.red),
           rhs.profile.transferFunction.decode(rhs.red), t),
         y: _PrismNumeric.lerp(
@@ -307,7 +307,7 @@ extension Color {
       let a = self.lab(whitePoint: .d50)
       let b = other.lab(whitePoint: .d50)
       let mixed = LabColor(
-        l: _PrismNumeric.lerp(a.l, b.l, t),
+        uncheckedL: _PrismNumeric.lerp(a.l, b.l, t),
         a: _PrismNumeric.lerp(a.a, b.a, t),
         b: _PrismNumeric.lerp(a.b, b.b, t),
         whitePoint: .d50
@@ -325,7 +325,7 @@ extension Color {
     if amount < 0 { return darkened(by: -amount) }
     let t = _PrismNumeric.clamp(amount, 0, 1)
     let lch = oklch()
-    let result = OklchColor(l: _PrismNumeric.lerp(lch.l, 1.0, t), c: lch.c, h: lch.h)
+    let result = OklchColor(uncheckedL: _PrismNumeric.lerp(lch.l, 1.0, t), c: lch.c, h: lch.h)
     return Color._fromOklch(result, alpha: alpha, profile: profile).mapped(
       to: profile, policy: .compressPerceptual)
   }
@@ -334,7 +334,7 @@ extension Color {
     if amount < 0 { return lightened(by: -amount) }
     let t = _PrismNumeric.clamp(amount, 0, 1)
     let lch = oklch()
-    let result = OklchColor(l: _PrismNumeric.lerp(lch.l, 0.0, t), c: lch.c, h: lch.h)
+    let result = OklchColor(uncheckedL: _PrismNumeric.lerp(lch.l, 0.0, t), c: lch.c, h: lch.h)
     return Color._fromOklch(result, alpha: alpha, profile: profile).mapped(
       to: profile, policy: .compressPerceptual)
   }
@@ -342,7 +342,7 @@ extension Color {
   public func saturated(by amount: Double) -> Color {
     let t = _PrismNumeric.clamp(amount, 0, 1)
     let lch = oklch()
-    let result = OklchColor(l: lch.l, c: lch.c * (1.0 + t), h: lch.h)
+    let result = OklchColor(uncheckedL: lch.l, c: lch.c * (1.0 + t), h: lch.h)
     return Color._fromOklch(result, alpha: alpha, profile: profile).mapped(
       to: profile, policy: .compressPerceptual)
   }
@@ -350,7 +350,7 @@ extension Color {
   public func desaturated(by amount: Double) -> Color {
     let t = _PrismNumeric.clamp(amount, 0, 1)
     let lch = oklch()
-    let result = OklchColor(l: lch.l, c: lch.c * (1.0 - t), h: lch.h)
+    let result = OklchColor(uncheckedL: lch.l, c: lch.c * (1.0 - t), h: lch.h)
     return Color._fromOklch(result, alpha: alpha, profile: profile).mapped(
       to: profile, policy: .compressPerceptual)
   }
@@ -358,7 +358,7 @@ extension Color {
   public func rotatedHue(by degrees: Double) -> Color {
     let lch = oklch()
     if lch.c < 1e-9 { return self }
-    let result = OklchColor(l: lch.l, c: lch.c, h: lch.h + degrees)
+    let result = OklchColor(uncheckedL: lch.l, c: lch.c, h: lch.h + degrees)
     return Color._fromOklch(result, alpha: alpha, profile: profile).mapped(
       to: profile, policy: .compressPerceptual)
   }
@@ -418,25 +418,25 @@ extension Color {
     let bg = background.converted(to: working, gamutMapping: .preserve)
 
     let sf = Vector3(
-      x: working.transferFunction.decode(fg.red),
+      uncheckedX: working.transferFunction.decode(fg.red),
       y: working.transferFunction.decode(fg.green),
       z: working.transferFunction.decode(fg.blue)
     )
     let sb = Vector3(
-      x: working.transferFunction.decode(bg.red),
+      uncheckedX: working.transferFunction.decode(bg.red),
       y: working.transferFunction.decode(bg.green),
       z: working.transferFunction.decode(bg.blue)
     )
 
     let blended = Vector3(
-      x: Self._blend(sf.x, sb.x, mode: mode),
+      uncheckedX: Self._blend(sf.x, sb.x, mode: mode),
       y: Self._blend(sf.y, sb.y, mode: mode),
       z: Self._blend(sf.z, sb.z, mode: mode)
     )
 
     let outAlpha = fg.alpha + bg.alpha * (1.0 - fg.alpha)
     let outPre = Vector3(
-      x: (1.0 - bg.alpha) * fg.alpha * sf.x + (1.0 - fg.alpha) * bg.alpha * sb.x + fg.alpha
+      uncheckedX: (1.0 - bg.alpha) * fg.alpha * sf.x + (1.0 - fg.alpha) * bg.alpha * sb.x + fg.alpha
         * bg.alpha * blended.x,
       y: (1.0 - bg.alpha) * fg.alpha * sf.y + (1.0 - fg.alpha) * bg.alpha * sb.y + fg.alpha
         * bg.alpha * blended.y,
@@ -446,9 +446,10 @@ extension Color {
 
     let outLinear: Vector3
     if outAlpha > 0 {
-      outLinear = Vector3(x: outPre.x / outAlpha, y: outPre.y / outAlpha, z: outPre.z / outAlpha)
+      outLinear = Vector3(
+        uncheckedX: outPre.x / outAlpha, y: outPre.y / outAlpha, z: outPre.z / outAlpha)
     } else {
-      outLinear = Vector3(x: 0, y: 0, z: 0)
+      outLinear = Vector3(uncheckedX: 0, y: 0, z: 0)
     }
 
     let composed = Color._fromLinearRGB(outLinear, alpha: outAlpha, profile: working)

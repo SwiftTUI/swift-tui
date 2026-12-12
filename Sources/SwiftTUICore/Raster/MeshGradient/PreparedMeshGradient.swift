@@ -200,7 +200,7 @@ package struct PreparedMeshGradient: Sendable {
       case .perceptual:
         let reconstructed = Color._fromOklab(
           OklabColor(
-            l: Double(Self.finite(vector.x)),
+            uncheckedL: Double(Self.finite(vector.x)),
             a: Double(Self.finite(vector.y)),
             b: Double(Self.finite(vector.z))
           ),

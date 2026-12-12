@@ -204,7 +204,7 @@ func preparedMeshDeviceColor() {
 }
 
 @Test("perceptual center matches independently averaged Oklab controls")
-func preparedMeshPerceptualColor() {
+func preparedMeshPerceptualColor() throws {
   let controls: [Color] = [.red, .green, .blue, .white]
   let mesh = preparedMesh(
     width: 2,
@@ -216,7 +216,7 @@ func preparedMeshPerceptualColor() {
     colorSpace: .perceptual
   )
   let labs = controls.map { $0.oklab() }
-  let expected = Color._fromOklab(
+  let expected = try Color._fromOklab(
     OklabColor(
       l: labs.reduce(0) { $0 + $1.l } / 4,
       a: labs.reduce(0) { $0 + $1.a } / 4,
