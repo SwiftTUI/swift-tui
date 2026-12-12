@@ -71,6 +71,11 @@ extension RuntimeIssue {
     public enum ForEach {
       public static let staleElementBindingWrite = Code(
         rawValue: "forEach.staleElementBindingWrite")
+
+      /// A row binding was read after its element left the collection. The read
+      /// answers the element that the row was made with.
+      public static let staleElementBindingRead = Code(
+        rawValue: "forEach.staleElementBindingRead")
     }
 
     public enum Host {
