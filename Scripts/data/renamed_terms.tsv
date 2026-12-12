@@ -814,3 +814,4 @@ Sources/SwiftTUIViews/Controls/TextFieldStyles.swift	Sources/SwiftTUIViews/Input
 # The visible layout of tables left `DrawExtractor` for `CollectionVisibleLayout`. The functions kept
 # their names; `DrawExtractor+Tables.swift` keeps only `tableCommands`.
 Sources/SwiftTUICore/Draw/TableDrawSupport.swift	Sources/SwiftTUICore/Measure/CollectionVisibleLayout+TableLines.swift	file	internal	all	S6
+ScrollOffset	RegisteredScrollOffset	type	internal	all	S7

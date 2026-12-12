@@ -1,4 +1,4 @@
-package struct ScrollOffset: Hashable, Sendable {
+package struct RegisteredScrollOffset: Hashable, Sendable {
   package var x: Int
   package var y: Int
 
@@ -18,11 +18,12 @@ package struct ScrollPositionRegistration {
   package var ownerViewNodeID: ViewNodeID?
   package var axes: AxisSet
   /// Resolve-time value guards commit normalization against a newer input.
-  package var resolvedOffset: ScrollOffset?
+  package var resolvedOffset: RegisteredScrollOffset?
   /// An offset correction applied by this registration's committed frame, not authored input.
-  package var committedOffsetCorrection: (requested: ScrollOffset, corrected: ScrollOffset)? = nil
-  package var currentOffset: @MainActor () -> ScrollOffset
-  package var applyOffset: @MainActor (ScrollOffset) -> Void
+  package var committedOffsetCorrection:
+    (requested: RegisteredScrollOffset, corrected: RegisteredScrollOffset)? = nil
+  package var currentOffset: @MainActor () -> RegisteredScrollOffset
+  package var applyOffset: @MainActor (RegisteredScrollOffset) -> Void
   /// The logical collection position remains stable while estimated cell
   /// offsets change. It also detects input that supersedes a pending command.
   package var currentCollectionAnchor: @MainActor () -> CollectionScrollAnchor?
@@ -57,9 +58,9 @@ package struct ScrollPositionRegistration {
     identity: Identity,
     ownerViewNodeID: ViewNodeID? = nil,
     axes: AxisSet = [.horizontal, .vertical],
-    resolvedOffset: ScrollOffset? = nil,
-    currentOffset: @escaping @MainActor () -> ScrollOffset,
-    applyOffset: @escaping @MainActor (ScrollOffset) -> Void,
+    resolvedOffset: RegisteredScrollOffset? = nil,
+    currentOffset: @escaping @MainActor () -> RegisteredScrollOffset,
+    applyOffset: @escaping @MainActor (RegisteredScrollOffset) -> Void,
     bindingSourceID: AnyID? = nil,
     currentCollectionAnchor: @escaping @MainActor () -> CollectionScrollAnchor? = { nil },
     revealTarget: (@MainActor (ScrollTargetQuery, UnitPoint?) -> Bool?)? = nil,
@@ -87,12 +88,12 @@ package final class ScrollPositionRegistry: Equatable {
   private var latestScrollTargets: [ScrollTarget] = []
   /// Offsets when the latest geometry was published, before sync applies focus
   /// reveal or deferred commands. Those writes move the binding, not the rects.
-  private var latestPlacedOffsets: [Identity: ScrollOffset] = [:]
+  private var latestPlacedOffsets: [Identity: RegisteredScrollOffset] = [:]
   private struct PendingLazyTarget {
     var query: ScrollTargetQuery
     var anchor: UnitPoint?
-    var originalOffset: ScrollOffset
-    var requestedOffset: ScrollOffset
+    var originalOffset: RegisteredScrollOffset
+    var requestedOffset: RegisteredScrollOffset
   }
   private var pendingLazyTargets: [Identity: PendingLazyTarget] = [:]
   private struct PendingCollectionTarget {
@@ -111,7 +112,7 @@ package final class ScrollPositionRegistry: Equatable {
   /// axis (STUI-1263).
   private struct PendingFarEdge {
     var axes: AxisSet
-    var requestedOffset: ScrollOffset
+    var requestedOffset: RegisteredScrollOffset
     var remainingRefinements: Int
   }
   private var pendingFarEdges: [Identity: PendingFarEdge] = [:]
@@ -129,7 +130,7 @@ package final class ScrollPositionRegistry: Equatable {
     /// The scope's first route and its offset when the command was issued.
     /// Input that moves that route before the retry supersedes the command.
     let routeIdentity: Identity?
-    let routeOffset: ScrollOffset?
+    let routeOffset: RegisteredScrollOffset?
   }
   private var pendingUnresolvedTargets: [PendingUnresolvedTarget] = []
   /// Requests the frame whose sync resolves a deferred command: a far edge
@@ -152,7 +153,7 @@ package final class ScrollPositionRegistry: Equatable {
 
   /// Last synchronized offsets distinguish layout changes from deliberate scroll input.
   private struct SyncedPosition {
-    let offset: ScrollOffset
+    let offset: RegisteredScrollOffset
     let bindingSourceID: AnyID?
   }
   private var lastSyncedPositions: [Identity: SyncedPosition] = [:]
@@ -181,8 +182,8 @@ package final class ScrollPositionRegistry: Equatable {
   package func register(
     identity: Identity,
     axes: AxisSet = [.horizontal, .vertical],
-    currentOffset: @escaping @MainActor () -> ScrollOffset,
-    applyOffset: @escaping @MainActor (ScrollOffset) -> Void,
+    currentOffset: @escaping @MainActor () -> RegisteredScrollOffset,
+    applyOffset: @escaping @MainActor (RegisteredScrollOffset) -> Void,
     bindingSourceID: AnyID? = nil,
     currentCollectionAnchor: @escaping @MainActor () -> CollectionScrollAnchor? = { nil },
     revealTarget: (@MainActor (ScrollTargetQuery, UnitPoint?) -> Bool?)? = nil,
@@ -383,8 +384,8 @@ package final class ScrollPositionRegistry: Equatable {
 
     var changed = false
     var projectedRect = currentTarget.rect
-    var previousDescendantOffset = ScrollOffset.zero
-    var currentDescendantOffset = ScrollOffset.zero
+    var previousDescendantOffset = RegisteredScrollOffset.zero
+    var currentDescendantOffset = RegisteredScrollOffset.zero
     for pair in routePairs {
       let route = pair.route
       let registration = pair.registration
@@ -414,10 +415,10 @@ package final class ScrollPositionRegistry: Equatable {
           changed = true
         }
       }
-      previousDescendantOffset = ScrollOffset(
+      previousDescendantOffset = RegisteredScrollOffset(
         x: previousDescendantOffset.x + previousOffset.x,
         y: previousDescendantOffset.y + previousOffset.y)
-      currentDescendantOffset = ScrollOffset(
+      currentDescendantOffset = RegisteredScrollOffset(
         x: currentDescendantOffset.x + nextOffset.x,
         y: currentDescendantOffset.y + nextOffset.y)
     }
@@ -431,12 +432,12 @@ package final class ScrollPositionRegistry: Equatable {
       guard let registration = registrations[route.identity] else { continue }
       registrations[route.identity]?.committedOffsetCorrection = nil
       let current = registration.currentOffset()
-      let corrected: ScrollOffset
+      let corrected: RegisteredScrollOffset
       if let correction = route.scrollAnchorCorrection {
-        let requested = ScrollOffset(
+        let requested = RegisteredScrollOffset(
           x: correction.requestedOffset.x, y: correction.requestedOffset.y)
         guard current == requested else { continue }
-        corrected = ScrollOffset(
+        corrected = RegisteredScrollOffset(
           x: correction.correctedOffset.x, y: correction.correctedOffset.y)
       } else if registration.revealTarget == nil, registration.resolvedOffset == current {
         corrected = clampedOffset(current, in: route)
@@ -664,7 +665,7 @@ package final class ScrollPositionRegistry: Equatable {
     anchor: UnitPoint?,
     route: ScrollRoute,
     registration: ScrollPositionRegistration,
-    placedAt placedOffset: ScrollOffset? = nil
+    placedAt placedOffset: RegisteredScrollOffset? = nil
   ) -> Bool {
     let currentOffset = registration.currentOffset()
     var targetRect = placedRect
@@ -734,7 +735,7 @@ package final class ScrollPositionRegistry: Equatable {
   /// was superseded and does not carry over.
   private func recordFarEdge(
     _ edge: Edge, on identity: Identity, axes routeAxes: AxisSet,
-    from currentOffset: ScrollOffset, to next: ScrollOffset
+    from currentOffset: RegisteredScrollOffset, to next: RegisteredScrollOffset
   ) {
     var pending = pendingFarEdges[identity].flatMap {
       $0.requestedOffset == currentOffset ? $0 : nil
@@ -858,8 +859,8 @@ package final class ScrollPositionRegistry: Equatable {
   }
 
   private func edgeOffset(
-    _ edge: Edge, from currentOffset: ScrollOffset, in route: ScrollRoute
-  ) -> ScrollOffset {
+    _ edge: Edge, from currentOffset: RegisteredScrollOffset, in route: ScrollRoute
+  ) -> RegisteredScrollOffset {
     var next = currentOffset
     switch edge {
     case .top:
@@ -893,7 +894,7 @@ package final class ScrollPositionRegistry: Equatable {
     supersedePendingCommands(on: route.identity, scopeIdentity: scopeIdentity)
     let currentOffset = registration.currentOffset()
     let next = clampedOffset(
-      ScrollOffset(
+      RegisteredScrollOffset(
         x: SaturatingConversion.adding(currentOffset.x, deltaX),
         y: SaturatingConversion.adding(currentOffset.y, deltaY)),
       in: route
@@ -925,7 +926,7 @@ package final class ScrollPositionRegistry: Equatable {
     supersedePendingCommands(on: route.identity, scopeIdentity: scopeIdentity)
     let currentOffset = registration.currentOffset()
     let next = clampedOffset(
-      ScrollOffset(
+      RegisteredScrollOffset(
         x: x ?? currentOffset.x,
         y: y ?? currentOffset.y
       ),
@@ -1176,7 +1177,7 @@ package final class ScrollPositionRegistry: Equatable {
   }
 
   private func contentRect(
-    _ rect: CellRect, in route: ScrollRoute, descendantOffset: ScrollOffset = .zero
+    _ rect: CellRect, in route: ScrollRoute, descendantOffset: RegisteredScrollOffset = .zero
   ) -> CellRect {
     CellRect(
       origin: CellPoint(
@@ -1186,8 +1187,8 @@ package final class ScrollPositionRegistry: Equatable {
   }
 
   private func layoutOffset(
-    _ offset: ScrollOffset, in route: ScrollRoute, preservesProducerOffset: Bool
-  ) -> ScrollOffset {
+    _ offset: RegisteredScrollOffset, in route: ScrollRoute, preservesProducerOffset: Bool
+  ) -> RegisteredScrollOffset {
     if preservesProducerOffset { return offset }
     return clampedOffset(offset, in: route)
   }
@@ -1211,11 +1212,11 @@ package final class ScrollPositionRegistry: Equatable {
   }
 
   private func adjustedOffset(
-    _ currentOffset: ScrollOffset,
+    _ currentOffset: RegisteredScrollOffset,
     revealing focusRect: CellRect,
     in route: ScrollRoute,
     preservesProducerOffset: Bool
-  ) -> ScrollOffset {
+  ) -> RegisteredScrollOffset {
     // A collection's target resolver owns its scroll range, including space
     // reserved for chrome and indicators. Ordinary ScrollView layout instead
     // clamps against the route bounds without writing back to its binding.
@@ -1270,12 +1271,12 @@ package final class ScrollPositionRegistry: Equatable {
   }
 
   private func adjustedOffset(
-    _ currentOffset: ScrollOffset,
+    _ currentOffset: RegisteredScrollOffset,
     scrolling targetRect: CellRect,
     anchor: UnitPoint?,
     in route: ScrollRoute,
     preservesProducerOffset: Bool
-  ) -> ScrollOffset {
+  ) -> RegisteredScrollOffset {
     // A non-finite anchor is ignored, as if no anchor were given.
     guard let anchor, anchor.x.isFinite, anchor.y.isFinite else {
       return adjustedOffset(
@@ -1331,9 +1332,9 @@ package final class ScrollPositionRegistry: Equatable {
   /// `scopeIdentity`. Returns `offset` unchanged when no route is known, so
   /// callers without published geometry keep their unclamped behavior.
   package func clampedOffset(
-    _ offset: ScrollOffset,
+    _ offset: RegisteredScrollOffset,
     scopeIdentity: Identity?
-  ) -> ScrollOffset {
+  ) -> RegisteredScrollOffset {
     guard let route = firstRoute(matching: scopeIdentity) else {
       return offset
     }
@@ -1446,9 +1447,11 @@ package final class ScrollPositionRegistry: Equatable {
       SaturatingConversion.subtracting(targetOrigin, viewportOrigin), -inset)
   }
 
-  private func clampedOffset(_ offset: ScrollOffset, in route: ScrollRoute) -> ScrollOffset {
+  private func clampedOffset(_ offset: RegisteredScrollOffset, in route: ScrollRoute)
+    -> RegisteredScrollOffset
+  {
     let axes = registrations[route.identity]?.axes ?? [.horizontal, .vertical]
-    return ScrollOffset(
+    return RegisteredScrollOffset(
       x: axes.contains(.horizontal)
         ? clampedOffset(
           offset.x,

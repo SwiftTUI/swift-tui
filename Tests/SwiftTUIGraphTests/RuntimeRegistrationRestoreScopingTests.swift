@@ -2669,7 +2669,7 @@ struct RuntimeRegistrationRestoreScopingTests {
   @MainActor
   private func scrollOffsets(
     _ registrations: [ScrollPositionRegistration]
-  ) -> [Identity: ScrollOffset] {
+  ) -> [Identity: RegisteredScrollOffset] {
     Dictionary(
       uniqueKeysWithValues: registrations.map { registration in
         (registration.identity, registration.currentOffset())
@@ -2739,14 +2739,14 @@ private enum RuntimeRegistrationProbeValues {
     modifiers: [.ctrl]
   )
 
-  static func scrollOffset(for marker: String) -> ScrollOffset {
+  static func scrollOffset(for marker: String) -> RegisteredScrollOffset {
     if marker.hasSuffix("1") {
-      return ScrollOffset(x: 11, y: 101)
+      return RegisteredScrollOffset(x: 11, y: 101)
     }
     if marker.hasPrefix("b") {
-      return ScrollOffset(x: 2, y: 20)
+      return RegisteredScrollOffset(x: 2, y: 20)
     }
-    return ScrollOffset(x: 1, y: 10)
+    return RegisteredScrollOffset(x: 1, y: 10)
   }
 
   static func preferenceValue(for marker: String) -> Int {
