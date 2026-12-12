@@ -27,14 +27,9 @@ enum ScrollScenarioContent {
 
   /// Block count for the heterogeneous-document shape.
   ///
-  /// The default is deliberately *under* the worker-snapshot budget
-  /// (`4 * max(columns, rows)`), because that is where real documents sit:
-  /// small enough to be pre-realized on the main actor for tail offload
-  /// (`canRunOnWorker == true`). Before Stage 2 (plan 2026-07-31-002) that
-  /// was exactly the condition windowed measurement refused — the
-  /// eligibility cliff this scenario was built to pin. Both regimes window
-  /// now; raising this above the budget flips the same scenario onto the
-  /// live-source path as a consistency lever rather than a rebuild.
+  /// The default is above the worker-snapshot budget, which is the smaller
+  /// side of the terminal. ``ScrollDocumentMixedScenario`` says what the
+  /// budget decides.
   static func documentBlockCount(default defaultBlockCount: Int = 120) -> Int {
     guard let raw = environmentValue("SWIFTTUI_PERF_SCROLL_DOCUMENT_BLOCKS"),
       let parsed = Int(raw),

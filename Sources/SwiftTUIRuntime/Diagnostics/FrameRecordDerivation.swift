@@ -1,10 +1,10 @@
 import SwiftTUICore
 
 /// Pure derivation from a raw ``RuntimeFrameSample`` to the rich
-/// ``FrameDiagnosticRecord``. This is the formatting/derived-field logic that
-/// previously lived in the run loop's record-assembly extensions, lifted to
-/// operate on the captured sample alone. It is temporarily in the runtime so
-/// the legacy logger keeps working; it moves to `SwiftTUIProfiling` in phase 2.
+/// ``FrameDiagnosticRecord``. It operates on the captured sample alone. It is
+/// in the runtime and not in `SwiftTUIProfiling`, because the terminal launcher
+/// and the browser host write the record too, and they do not depend on that
+/// module.
 package enum FrameRecordDerivation {
   package static func record(from sample: RuntimeFrameSample) -> FrameDiagnosticRecord {
     var record: FrameDiagnosticRecord

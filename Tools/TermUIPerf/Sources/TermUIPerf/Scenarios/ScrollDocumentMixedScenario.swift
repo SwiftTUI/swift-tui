@@ -4,16 +4,14 @@
 /// silhouette, and the scenario that pinned the windowing-eligibility cliff
 /// Stage 2 removed (plan 2026-07-31-002).
 ///
-/// The default block count sits **under** the frame-head worker-snapshot
-/// budget (`4 * max(columns, rows)`) on purpose: under the budget the runtime
-/// pre-realizes every block on the main actor so the frame tail can offload,
-/// and the resulting snapshot reports `canRunOnWorker == true` — which the
-/// pre-Stage-2 windowed measurement refused, so a *small* document was
-/// measured exhaustively every frame while a *large* one was windowed. Both
-/// sides of the budget now window; the default keeps this scenario on the
-/// snapshot-source path (the real-document regime), and raising
-/// `SWIFTTUI_PERF_SCROLL_DOCUMENT_BLOCKS` above the budget still flips it
-/// onto the live-source path as a consistency lever.
+/// A document can take one of two paths, and its block count decides. The
+/// budget is the smaller side of the terminal, 32 blocks at the default size
+/// (`FrameTailRenderer.workerSnapshotElementBudget(for:)`). Up to the budget
+/// the runtime copies every block on the main actor, and the frame tail can
+/// then run on a worker. Above it the frame tail stays on the main actor and
+/// realizes only the visible window. The default of 120 blocks is above the
+/// budget, so this scenario measures the live-source path. A value of 32 or
+/// less in `SWIFTTUI_PERF_SCROLL_DOCUMENT_BLOCKS` puts it on the snapshot path.
 ///
 /// Both drive shapes run here, back to back, because a document's cost is not
 /// the same question closed-loop and open-loop: closed-loop shows the
