@@ -257,7 +257,7 @@ extension DefaultRenderer {
   /// rendering tail (place → raster) or presenting a frame.
   ///
   /// Materializes prepared state first, mirroring
-  /// ``commitCompletedFrameCandidate(_:)``: the abortable executor may have
+  /// ``commitCompletedFrameCandidate(_:)``: the checkpointed executor may have
   /// suspended prepared state during the animation-injection worker-snapshot
   /// branch, so the prepared head must be restored before the sub-drafts
   /// commit. After this returns the caller must NOT run the frame tail or

@@ -401,7 +401,7 @@ struct AnimatableValueAnimationTests {
     }
   }
 
-  // MARK: - The abortable renderer path
+  // MARK: - The checkpointed renderer path
 
   @Test("the asynchronous renderer delivers the same samples")
   func asyncRendererDeliversTheSameSamples() async throws {

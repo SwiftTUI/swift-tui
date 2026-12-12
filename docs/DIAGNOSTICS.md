@@ -34,8 +34,8 @@ there too.
 /tmp/swifttui/<binary>/latest.log
 ```
 
-- `latest.log` is a link to the newest run. Follow a program as it runs with
-  `tail -F /tmp/swifttui/<binary>/latest.log`.
+- `latest.log` is a link to the newest run, except on Windows. Follow a program
+  as it runs with `tail -F /tmp/swifttui/<binary>/latest.log`.
 - The file is created at the first report. A run without a report leaves
   nothing.
 - Only its user can read the file. The two directories belong to the user who

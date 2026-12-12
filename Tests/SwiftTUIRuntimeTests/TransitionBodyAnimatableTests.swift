@@ -1250,7 +1250,7 @@ struct TransitionBodyAnimatableTests {
     }
   }
 
-  // MARK: - The abortable renderer path
+  // MARK: - The checkpointed renderer path
 
   @Test("the asynchronous renderer delivers the same samples in both directions")
   func asyncRendererDeliversTheSameSamples() async throws {
@@ -2691,7 +2691,7 @@ private final class BodyFrames<Content: View> {
     artifacts(removing: removing, at: offsets).map(\.values)
   }
 
-  /// The same through the abortable frame path.
+  /// The same through the checkpointed frame path.
   func valuesAsync(removing: Bool, at offsets: [Int]) async -> [[Double]] {
     var frames: [[Double]] = []
     let animation = animation

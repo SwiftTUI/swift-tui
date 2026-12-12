@@ -1,7 +1,7 @@
 /// F29: the persistent copy-on-write node-image store behind
 /// ``ViewGraph/makeCheckpoint()``.
 ///
-/// Before this store, every abortable frame built TWO full per-node checkpoint
+/// Before this store, every checkpointed frame built TWO full per-node checkpoint
 /// dictionaries from scratch (baseline at frame start, prepared after resolve)
 /// — the Stage-2C probe measured that O(N) build as ~99.9% of checkpoint-create
 /// cost. The store keeps one live image per node and refreshes only entries

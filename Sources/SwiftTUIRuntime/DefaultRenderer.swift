@@ -320,7 +320,7 @@ public final class DefaultRenderer {
     )
   }
 
-  /// Run-loop entry point for the abortable async path that may elide an
+  /// Run-loop entry point for the checkpointed async path that may elide an
   /// off-screen-only animation tick. See
   /// ``renderEliding(_:context:proposal:elisionCauses:elisionHasExplicitAnimationTransactions:)``.
   package func renderAsyncEliding<V: View>(

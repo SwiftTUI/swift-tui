@@ -8,7 +8,7 @@ import Testing
 // What `@Environment(\.dismiss)` and `@Environment(\.isPresented)` do in each
 // presentation and in a navigation stack (STUI-1646).
 //
-// The fixtures and the log have the shape of SwiftUI reference experiment 9 in
+// The fixtures and the log have the shape of SwiftUI reference experiment 12 in
 // swift-tui-examples (`SwiftUIReferenceDismissExperiments.swift`), so a log here
 // can be compared with the log of SwiftUI. A test says so where SwiftTUI differs.
 //

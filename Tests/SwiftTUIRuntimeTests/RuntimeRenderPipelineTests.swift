@@ -23,7 +23,7 @@ struct RuntimeRenderPipelineTests {
 
 /// The async executor's stage walk, exercised on its own.
 ///
-/// One generic executor serves both asynchronous paths — abortable and
+/// One generic executor serves both asynchronous paths — checkpointed and
 /// cancellable — which differ only in what their stages carry. Being generic
 /// makes the walk testable with trivial stand-in types: the loop's rules are
 /// asserted directly, rather than inferred from whichever concrete path a

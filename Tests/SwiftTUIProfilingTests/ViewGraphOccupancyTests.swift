@@ -9,9 +9,9 @@ struct ViewGraphOccupancyTests {
   @Test("An empty ViewGraph reports a zero-count occupancy snapshot")
   func emptyGraphSnapshot() {
     let snapshot = ViewGraph().memoryMetricSnapshot
-    #expect(snapshot.name == "ViewGraph.nodesByIdentity")
+    #expect(snapshot.name == "ViewGraph.nodesByNodeID")
     #expect(snapshot.count == 0)
-    #expect(snapshot.detail?["liveNodeIDs"] == 0)
+    #expect(snapshot.detail?["visitedNodeIDs"] == 0)
   }
 
   @Test("A MainActor-isolated provider is surfaced by the collector")
@@ -20,12 +20,12 @@ struct ViewGraphOccupancyTests {
     let token = MemoryMetricRegistry.shared.register(
       ClosureMemoryMetricProvider { [weak graph] in
         graph?.memoryMetricSnapshot
-          ?? MemoryMetricSnapshot(name: "ViewGraph.nodesByIdentity", count: 0)
+          ?? MemoryMetricSnapshot(name: "ViewGraph.nodesByNodeID", count: 0)
       }
     )
     withExtendedLifetime(token) {
       let snapshots = MemoryMetricCollector().collect()
-      #expect(snapshots.contains { $0.name == "ViewGraph.nodesByIdentity" })
+      #expect(snapshots.contains { $0.name == "ViewGraph.nodesByNodeID" })
     }
   }
 }

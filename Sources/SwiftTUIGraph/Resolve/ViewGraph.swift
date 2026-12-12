@@ -541,11 +541,11 @@ package final class ViewGraph {
   /// outside the checkpoint totality contract above.
   package var memoryMetricSnapshot: MemoryMetricSnapshot {
     MemoryMetricSnapshot(
-      name: "ViewGraph.nodesByIdentity",
+      name: "ViewGraph.nodesByNodeID",
       count: nodesByNodeID.count,
       detail: [
-        "liveNodeIDs": visitedNodeIDs.count,
-        "invalidatedNodeIDs": dirtyLedger.nodeIDs.count,
+        "visitedNodeIDs": visitedNodeIDs.count,
+        "dirtyNodeIDs": dirtyLedger.nodeIDs.count,
       ]
     )
   }

@@ -83,7 +83,7 @@ struct OneShotRenderStageHandlers {
 /// Per-stage handlers for an asynchronous render path, keyed by stage.
 ///
 /// `Layout` is what this path's layout stage hands to its raster stage,
-/// and `Outcome` is what its commit stage produces. The abortable path uses
+/// and `Outcome` is what its commit stage produces. The checkpointed path uses
 /// (`AsyncFrameTailLayoutStageOutput`, `FrameArtifacts`); the cancellable path
 /// carries a cancellation token in its layout and may commit *or drop*, so it
 /// uses (`CancellableFrameTailLayoutStageOutput`, `CancellableRenderOutcome`).
@@ -178,7 +178,7 @@ struct RuntimeRenderPipeline: Sendable {
     return .rendered(result)
   }
 
-  /// The asynchronous executor, shared by the abortable and cancellable paths.
+  /// The asynchronous executor, shared by the checkpointed and cancellable paths.
   ///
   /// The two differ only in what their stages carry — see
   /// ``AsyncRenderStageHandlers`` — so the walk itself, its early-exit rule,

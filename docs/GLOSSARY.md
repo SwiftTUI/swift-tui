@@ -182,8 +182,8 @@ behind a `Binding`. Each of the five has its own scope.
   `EnvironmentSnapshot` is the form that reuse compares and that drawing reads
   its style from. `EnvironmentValues.applying(to:)` copies the values into a
   snapshot, and each `ResolvedNode` keeps the snapshot that it was resolved
-  under. Five values stay out of the snapshot: the focused identity, the two
-  pressed identities, `isFocused` and the focused values. So a focus move does
+  under. Four values stay out of the snapshot: the focused identity, the
+  pressed identity, `isFocused` and the focused values. So a focus move does
   not change a snapshot. The run loop finds the readers of those values by
   their recorded dependencies.
 - **Context-editing modifier** — A primitive modifier that resolves its

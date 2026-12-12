@@ -586,7 +586,7 @@ struct OffscreenFrameElisionRuntimeTests {
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
   }
 
-  /// The abortable async executor must short-circuit identically.
+  /// The checkpointed async executor must short-circuit identically.
   @Test("renderAsync short-circuits the tail and commit when the gate fires")
   func renderAsyncShortCircuitsTailAndCommitWhenGateFires() async throws {
     let renderer = DefaultRenderer()

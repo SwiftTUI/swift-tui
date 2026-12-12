@@ -7,7 +7,7 @@ import Testing
 @testable import SwiftTUIViews
 
 /// The draft-window observation deafness class (the amd64 stack-lean cadence
-/// stall): in the abortable pipeline a frame's observation draft stays
+/// stall): in the checkpointed pipeline a frame's observation draft stays
 /// unpublished across the async tail. A model write landing in that window
 /// fires — and consumes — the one-shot registration armed during the frame's
 /// resolve, whose pass is newer than anything published. Dropping that fire

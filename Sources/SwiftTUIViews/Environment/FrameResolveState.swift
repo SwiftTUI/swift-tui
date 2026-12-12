@@ -264,7 +264,7 @@ package struct FrameResolveInputs {
   /// one currency. Segment collisions introduced by the rewrite retain the
   /// original oldest-to-newest latest-wins order. Returns batches whose every
   /// segment the rewrite dropped or displaced so the renderer can park their
-  /// completions on its abortable animation draft.
+  /// completions on its checkpointed animation draft.
   @discardableResult
   package mutating func rewriteInvalidationIdentities(
     _ transform: (Set<Identity>) -> Set<Identity>
