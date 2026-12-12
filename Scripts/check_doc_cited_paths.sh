@@ -9,8 +9,10 @@ usage() {
 Usage: Scripts/check_doc_cited_paths.sh [--self-test|--print-current]
 
 Checks stable documentation for cited repository paths, symbols and links that do
-not exist, for citations of a line number, and for retired claims. The checked-in
-exception ledger is exact: new violations and stale exception rows both fail.
+not exist, for citations of a line number, and for retired claims. It looks for
+missing files, line numbers and retired claims in the comments of Swift sources
+too. The checked-in exception ledger is exact: new violations and stale exception
+rows both fail.
 
 Scripts/doc_cited_symbols.py finds the symbols, links, line numbers and claims:
   Scripts/data/doc_external_symbols.txt  names that another project declares
@@ -283,6 +285,8 @@ run_self_test() {
     "$scratch_root/Scripts/data" "$scratch_root/Vendor/UnixSignals/Sources/UnixSignals"
   cat >"$scratch_root/Sources/Present.swift" <<'EOF'
 // A comment is not a declaration: struct OnlyInAComment {}
+// See `Kind.swift`, Sources/Present.swift, `swift-tui-org/docs/Plan.md`, the
+// output `frames.tsv`, the pattern `Present+*.swift` and `Kind.swiftValue`.
 struct Present {
   var value: Int
   func render(_ tree: Int) {}
@@ -400,11 +404,23 @@ EOF
     exit 1
   fi
 
-  # A comment that repeats a retired claim, and a name that no document cites.
+  # The comments of Vendor/ and of the tests name files that are not looked for.
+  mkdir -p "$scratch_root/Tests"
+  printf '%s\n' '// See `Theirs.swift`.' >"$scratch_root/Vendor/Theirs+Port.swift"
+  printf '%s\n' '// See `Deleted.md:12`.' >"$scratch_root/Tests/OldTests.swift"
+  collect_violations "$scratch_root" "$clean_files" "$clean_actual" "$scratch_unsorted"
+  if [ -s "$clean_actual" ]; then
+    >&2 echo "doc cited-path self-test: a comment of Vendor/ or of a test produced violations"
+    >&2 cat "$clean_actual"
+    exit 1
+  fi
+
+  # A comment that repeats a retired claim, comments that name missing files or a
+  # line, and a name that no document cites.
   cat >"$scratch_root/Sources/Claims.swift" <<'EOF'
 /// This type is the frame that a retired
-/// claim describes.
-struct Claims {}
+/// claim describes. See `Gone.md`, `Old/Present.swift` and docs/proposals/PLAN.md.
+struct Claims {}  // The rule is at `Kind.swift:1`.
 EOF
   printf '%s\n' 'Unused|*|another project' >>"$scratch_root/Scripts/data/doc_external_symbols.txt"
 
@@ -423,11 +439,15 @@ forbidden|host-matrix-owner-link|docs/bad.md
 forbidden|host-overview-incomplete|docs/bad-wrapped.md
 forbidden|host-overview-incomplete|docs/bad.md
 forbidden|moved-swifttui-runtime-path|docs/bad.md
+line-citation|Sources/Claims.swift|Kind.swift:1
 line-citation|docs/bad-symbols.md|Present.swift:2
 line-citation|docs/bad-symbols.md|Sources/Present.swift:3
 missing-link|docs/bad-symbols.md|#missing
 missing-link|docs/bad-symbols.md|MISSING.md
 missing-link|docs/bad-symbols.md|clean.md#missing
+missing-path|Sources/Claims.swift|Gone.md
+missing-path|Sources/Claims.swift|Old/Present.swift
+missing-path|Sources/Claims.swift|docs/proposals/PLAN.md
 missing-path|docs/bad-symbols.md|Absent.swift
 missing-path|docs/bad-symbols.md|Sources/Present/Absent.swift
 missing-path|docs/bad.md|Sources/Missing.swift

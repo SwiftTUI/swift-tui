@@ -22,3 +22,35 @@ complete accumulated style table on every delta	With styleAppend a delta carries
 sized worker stack	The frame tail runs on a Dispatch queue with its usual stack	W8
 five-module	docs/ARCHITECTURE.md gives the module graph	W8
 module recut	There were two; name the split that is meant, with its plan	W8
+exactly three of semanticsnapshot's	The wire carries what HostWireFrameModel reads	D6
+android always emits	The encoder emits a focus indicator only with a focused identity, for every host	D6
+gates the attach verbs on canimport	TerminalRunner uses a platform test, because the module builds empty elsewhere	D7
+build-order dependencies of that test target	No test target depends on the launch fixtures; the gate builds them	D7
+worker-snapshot budget (4 max(columns	The budget is the smaller side of the terminal	D8
+moves to swifttuiprofiling in phase 2	The derivation stays in the runtime, because two hosts use it	D8
+payload attached to a draw node	A resolved node and a placed node carry the payload	D9
+adr-00	The decision records are deleted; docs/ARCHITECTURE.md and docs/RULES.md give the reasons	D9
+the resolved style is not validated	List, table and outline styles are validated (CollectionStyleValidation.swift)	W8
+view.resolvebody	No such function; lowerOrEvaluateBody in ViewResolutionWork.swift calls a ResolvableView directly	D9
+five conformers and four traversals	A count goes out of date; each conformer of DeclaredChildrenView must obey the rule	D9
+cuts at its depth cap	The stack-lean resolve profile has no depth cap	D9
+checkpoint mutation epoch	The graph has no mutation counter; each ViewNode has a generation	D9
+only acts on .removed	The removal planner also handles a matched child whose identity changed	D9
+equatable-only view-value capture	The resolve work stores a value when its type has a MemoComparisonPlan	D9
+a field that cannot be edited	Without fieldContent a text field takes keys and shows no text	D9
+a field the user cannot edit	Without fieldContent a text field takes keys and shows no text	D9
+reads the current proposed geometry	A GeometryReader gives the geometry of its placement	D9
+number of focus-sync convergence passes	Focus synchronization renders a frame at most one more time	D9
+until the rerender budget tripped	There is no budget; focus synchronization renders a frame at most one more time	D9
+allocation and actor hops are off-limits	An atexit handler may allocate; the handler of a fatal signal may not	D9
+latest committed semantic tree	An accessibility action resolves against the snapshot of the last frame that a host was given	D9
+relative to the previous committed raster frame	Host damage is relative to the frame that the host was last given	D9
+The one bit the declaration carries	The capability declaration has four bits	D9
+the decoded and encoded images	The Host SPI group has encoded images and one host role	D9
+skip the tail, present, and commit stages	Presenting is a step of the run loop and no stage of the renderer	F7
+dirty queue	The graph has a dirty ledger and no dirty queue	G4
+queue boundary	ViewGraph.nodeIDsForInvalidation puts the nodes in the dirty ledger	G4
+reuse layers	The two kinds of subtree reuse are retained reuse and memo reuse	R1
+the live-node working set	The frame commit state holds the set of visited nodes	D9
+not officially async-signal-safe	POSIX lists tcsetattr as async-signal-safe	D9
+exposes them as strings	SignalReader gives typed signals and text	D9

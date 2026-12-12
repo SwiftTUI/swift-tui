@@ -338,15 +338,17 @@ configuration that the tests support, and no other file.
 ### A document says what the code does
 
 **Rule.** A document cites a symbol or a file, not a line number. What it cites
-exists. A claim that was corrected does not come back.
+exists. A comment in a Swift source names files that exist, also without a line
+number. A claim that was corrected does not come back.
 
-**Reason.** Documents were written for an earlier state of the code, and no
-check compared them with it. A line number is wrong after the next change of the
+**Reason.** Documents and comments were written for an earlier state of the code,
+and no check compared them with it. A line number is wrong after the next change of the
 file.
 
 **Gate.** `Scripts/check_doc_cited_paths.sh`. Corrected claims are in
 `Scripts/data/retired_claims.tsv`, and names of other projects are in
-`Scripts/data/doc_external_symbols.txt`.
+`Scripts/data/doc_external_symbols.txt`. The gate does not read the comments of
+the tests, because many of them cite documents that were deleted.
 `Scripts/check_soundness_oracle_map.sh` compares
 [SOUNDNESS-ORACLES.md](SOUNDNESS-ORACLES.md) with the probes in the source.
 

@@ -27,6 +27,13 @@ A name that another project declares, or that a document says is gone, has a row
 in Scripts/data/doc_external_symbols.txt. A row that no document needs is a
 finding too.
 
+A comment in a Swift source names files too. A name that ends in .swift, .md,
+.sh, .py or .ts is the end of the path of a tracked file, without a line number.
+A file of another repository has the name of that repository first, as in
+`swift-tui-org/docs/...`; it is not looked for. The sources of Vendor/ are not
+read, because they name the files of their own projects. The tests are not read,
+because many of them cite documents that were deleted.
+
 The script also looks for retired claims: sentences that were corrected once.
 Scripts/data/retired_claims.tsv lists them. They are looked for in the documents
 and in every source, because a comment can repeat a claim too. Letter case,
@@ -67,6 +74,11 @@ PATH = re.compile(r"[\w@+.*-]+(?:/[\w@+.*-]+)+/?|[\w@+.*-]+\.(?:swift|md|sh|py|t
                   r"|\.(?:git|swift|spi|public)[\w.-]+")
 SYMBOL = re.compile(r"(?P<dot>\.?)(?P<names>[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(?P<call>\([\w:]*\)|\(\.\.\.\))?")
 
+COMMENT = re.compile(r"(?m)(?:^|[ \t(,{])//(.*)$")
+COMMENT_FILE = re.compile(r"(?<![\w./*<>{}$-])((?:[\w.+-]+/)*[\w+-][\w.+-]*\.(?:swift|md|sh|py|ts))(?![\w*/-]|\.\w)"
+                          r"(:\d+(?:-\d+)?)?")
+SIBLING = re.compile(r"swift-tui-[\w-]+/")
+
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 HEADING = re.compile(r"(?m)^#+[ \t]+(.+?)[ \t]*$")
 
@@ -79,6 +91,8 @@ class Source:
         self.paths = tracked_files(root)
         self.types, self.members = defaultdict(set), defaultdict(set)
         self.names, self.words, self.texts = set(), set(), {}
+        self.path_ends = {path[start:] for path in self.paths
+                          for start in [0, *(i + 1 for i, letter in enumerate(path) if letter == "/")]}
         for path in self.paths:
             if CODE.search(path) and path not in NOT_CODE:
                 self.read(path, (root / path).read_text(errors="replace"))
@@ -199,8 +213,22 @@ def finding(source, span):
     return "missing-symbol" if match and not source.has_symbol(match) else None
 
 
+def comment_findings(source):
+    """The files that the comments of the Swift sources name, and that do not exist."""
+    for path, text in source.texts.items():
+        if not path.endswith(".swift") or path.startswith("Vendor/") or "Tests" in path.split("/"):
+            continue
+        for comment in COMMENT.findall(text):
+            for name, line in COMMENT_FILE.findall(comment):
+                if line:
+                    yield "line-citation", path, name + line
+                elif name not in source.path_ends and not SIBLING.match(name):
+                    yield "missing-path", path, name
+
+
 def main(root, documents):
-    source, rows, used, findings = Source(root), ledger_rows(root), set(), set()
+    source, rows, used = Source(root), ledger_rows(root), set()
+    findings = set(comment_findings(source))
     for document in documents:
         if document in GENERATED:
             continue
