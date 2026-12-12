@@ -636,9 +636,9 @@ public final class AndroidHostSceneHost {
   public func declareCapabilities(
     json: String
   ) -> Bool {
-    guard !hasStartedScene,
-      let capabilities = HostWireCapabilities.fromDeclarationJSON(json)
-    else {
+    guard !hasStartedScene else { return false }
+    guard let capabilities = HostWireCapabilities.fromDeclarationJSON(json) else {
+      report(.malformedCapabilities, detail: RuntimeIssue.detail(ofBytes: Array(json.utf8)))
       return false
     }
     wireCapabilities = capabilities
@@ -655,10 +655,15 @@ public final class AndroidHostSceneHost {
     json: String
   ) -> Bool {
     guard let request = HostWireResyncRequest.fromRequestJSON(json) else {
+      report(.malformedResync, detail: RuntimeIssue.detail(ofBytes: Array(json.utf8)))
       return false
     }
     state.requestResync(request)
     return true
+  }
+
+  private func report(_ reason: HostRecordDropReason, detail: String) {
+    RuntimeIssueMailbox.record(reason.issue(detail: detail))
   }
 
   @MainActor
@@ -737,7 +742,11 @@ public final class AndroidHostSceneHost {
       cellPixelWidth.isFinite, cellPixelHeight.isFinite,
       cellPixelWidth >= 0, cellPixelWidth <= Double(HostWireBudget.gridDimension),
       cellPixelHeight >= 0, cellPixelHeight <= Double(HostWireBudget.gridDimension)
-    else { return }
+    else {
+      return report(
+        .rejectedSize,
+        detail: "\(columns) by \(rows), cells of \(cellPixelWidth) by \(cellPixelHeight)")
+    }
     let size = CellSize(
       width: max(1, columns),
       height: max(1, rows)

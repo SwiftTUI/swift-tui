@@ -46,6 +46,29 @@
   }
 
   @MainActor
+  @Test("a size, a declaration or a resync that the host cannot use is reported")
+  func android_host_reports_calls_that_it_cannot_use() throws {
+    let host = try AndroidHostSceneHost(app: AndroidHostTestApp())
+    let mailbox = RuntimeIssueMailbox.Contents()
+    RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+      for columns in [1025, 2000] {
+        host.resize(columns: columns, rows: 1, cellPixelWidth: 9, cellPixelHeight: 18)
+      }
+      #expect(!host.declareCapabilities(json: "{"))
+      #expect(!host.requestResync(json: "[]"))
+    }
+    let issues = mailbox.drain()
+    #expect(issues.allSatisfy { $0.typedCode == .Input.unreadableHostRecord })
+    #expect(
+      issues.map(\.reason)
+        == [.rejectedSize, .malformedCapabilities, .malformedResync].map {
+          (reason: HostRecordDropReason) in RuntimeIssue.Reason(reason)
+        })
+    #expect(issues.first?.detail == "1025 by 1, cells of 9.0 by 18.0")
+    #expect(mailbox.takeRepeats().map(\.repeatCount) == [1])
+  }
+
+  @MainActor
   @Test
   func android_host_capability_declaration_is_pre_start_only() throws {
     let host = try AndroidHostSceneHost(app: AndroidHostTestApp())
