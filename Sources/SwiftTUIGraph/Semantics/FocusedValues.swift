@@ -5,14 +5,15 @@ public protocol FocusedValueKey {
 
 /// A focused value that reports its own equality on the main actor.
 ///
-/// Focused values are compared by the focus-sync convergence loop to decide
-/// whether a rendered tree still needs another pass. Some focused-value types
+/// Focus synchronization compares the focused values of a rendered tree with the
+/// values before it. When only the values changed, it schedules their readers for
+/// the next frame; it does not render this frame again. Some focused-value types
 /// (notably `Binding`, the payload of `@FocusedBinding`) are neither `Hashable`
 /// nor cheaply comparable off the main actor, so they cannot participate in the
 /// nonisolated `FocusedValues.==`. Conforming such a type here lets it define a
-/// main-actor comparison (e.g. a `Binding` compared by its current value) so a
-/// stable focused value converges the loop instead of comparing unequal on every
-/// iteration (which previously looped until the rerender budget tripped).
+/// main-actor comparison (e.g. a `Binding` compared by its current value). A
+/// value that compared unequal in every frame would schedule its readers again
+/// in every frame.
 package protocol MainActorFocusedValueEquatable {
   @MainActor func isFocusedValueEqual(to other: Any) -> Bool
 }
@@ -164,13 +165,12 @@ public struct FocusedValues: Equatable, Sendable {
     return true
   }
 
-  /// Main-actor semantic equality used by the focus-sync convergence loop.
+  /// Main-actor semantic equality used by focus synchronization.
   ///
   /// Unlike the nonisolated ``==``, this compares main-actor self-comparing
   /// values (`Binding`, via ``MainActorFocusedValueEquatable``) by their current
   /// value rather than reporting them as always-changed. A focused field that
-  /// publishes a stable `Binding` therefore converges the loop in one extra
-  /// pass instead of rerendering until the budget trips.
+  /// publishes a stable `Binding` therefore schedules no reader.
   @MainActor
   package func focusSyncEquals(_ other: FocusedValues) -> Bool {
     guard storage.keys == other.storage.keys else {

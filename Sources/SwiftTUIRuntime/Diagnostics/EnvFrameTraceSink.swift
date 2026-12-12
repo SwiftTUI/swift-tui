@@ -29,7 +29,7 @@ import Synchronization
 /// The columns are `seq`, `kind` (COMMIT / ZEROART / ELIDE), `frame`, and `causes` (scheduler wake causes).
 /// They also include `tail` (frame-tail job state) and `anim` (active-animation-count / has-pending-work).
 /// The remaining columns are `focusRerenders`, `drop`, `blockers`, and free-form `extra`.
-/// `focusRerenders` contains the number of focus-sync convergence passes.
+/// `focusRerenders` of a `COMMIT` row is 1 when focus synchronization rendered the frame a second time, and 0 when it did not.
 /// `drop` contains the completed-frame drop decision, and `blockers` contains the drop-eligibility blockers.
 /// A `ZEROART` row is a frame that produced no pixels and can identify a momentary blank.
 @_spi(Launch) public final class EnvFrameTraceSink: FrameDiagnosticSink {

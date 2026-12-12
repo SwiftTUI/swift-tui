@@ -405,7 +405,7 @@ public struct Animation: Equatable, Hashable, Sendable {
     SaturatingConversion.seconds(duration)
   }
 
-  /// Wraps this animation for transport through Core's AnimationBox.
+  /// Wraps this animation for transport through the graph's ``AnimationBox``.
   package var animationBox: AnimationBox {
     AnimationBox(self)
   }

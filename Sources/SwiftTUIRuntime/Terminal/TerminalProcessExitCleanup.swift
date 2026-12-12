@@ -61,7 +61,13 @@ import Synchronization
       #endif
 
       // Restores inline rather than through a controller: this runs from an
-      // atexit handler, where allocation and actor hops are off-limits.
+      // `atexit` handler, which must finish before the process ends and cannot
+      // wait for an actor. It is ordinary code otherwise. The registry that calls
+      // it locks a mutex and allocates.
+      //
+      // A fatal signal does not come here. Its handler must do neither, so it
+      // uses only what was stored before the signal: the reset bytes that
+      // `TerminalCrash.c` holds, and the saved terminal modes.
       #if canImport(ucrt)
         try? WindowsTerminalController.restoreConsole(
           savedSnapshot, input: inputFileDescriptor, output: outputFileDescriptor)

@@ -5,11 +5,10 @@ extension ViewGraph {
   /// Resolves invalidated identities onto evaluation targets. An identity
   /// that no longer maps to a live node is remapped onto its nearest live
   /// ancestor (`nearestLiveAncestorNodeID`); an identity with no live
-  /// ancestor at all is dropped. Neither case escalates to root evaluation
-  /// anymore — the plan diagnostics carry the remapped/dropped counts so a
-  /// census can still see both cases (F10 slice 1). The per-identity
-  /// resolution also retires the old `count`-mismatch heuristic, which
-  /// false-escalated when two identities mapped to the same node.
+  /// ancestor at all is dropped. Neither case escalates to root evaluation.
+  /// The plan diagnostics carry the remapped/dropped counts so a census can
+  /// see both cases. Two identities can map to the same node, so the result
+  /// can have fewer members than `identities`.
   private func nodeIDsForInvalidation(
     _ identities: Set<Identity>
   ) -> Set<ViewNodeID> {
@@ -87,10 +86,9 @@ extension ViewGraph {
   /// identity with no live node at or below it schedules nothing.
   ///
   /// Finite retained-reuse suppression scopes often name an authored identity
-  /// whose concrete reader node is a descendant. Root forcing used to make that
-  /// descendant reachable. The dirty-frontier path instead schedules the
-  /// existing exact/descendant nodes and lets evaluator-target planning choose
-  /// the nearest reachable roots.
+  /// whose concrete reader node is a descendant. This schedules the existing
+  /// exact/descendant nodes and lets evaluator-target planning choose the
+  /// nearest reachable roots.
   package func scheduleEvaluationOfDescendants(
     of identities: Set<Identity>,
     focusIndicatorMembers: Set<Identity> = []
@@ -345,10 +343,10 @@ extension ViewGraph {
   }
 
   /// Whether the identity still resolves to evaluation work: it maps to a
-  /// live node, or the queue boundary can remap it onto a nearest live
+  /// live node, or `nodeIDsForInvalidation` can remap it onto a nearest live
   /// ancestor. Used by the rerender pass's target filter so a departed
-  /// identity with a live ancestor is carried (and remapped at queue time)
-  /// instead of dropped.
+  /// identity with a live ancestor is carried (and remapped when it goes into
+  /// the dirty ledger) instead of dropped.
   package func hasLiveInvalidationTarget(for identity: Identity) -> Bool {
     viewNodeID(for: identity) != nil || nearestLiveAncestorNodeID(for: identity) != nil
   }

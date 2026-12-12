@@ -4,8 +4,8 @@ package enum AnimationRequest: Equatable, Sendable {
   case inherit
   /// Explicitly suppress animation in this subtree.
   case disabled
-  /// Animate with this curve (type-erased box used to avoid depending on
-  /// View-layer ``Animation`` from Core).
+  /// Animate with this curve. The box erases the type, because SwiftTUIViews
+  /// declares `Animation` and this target does not depend on SwiftTUIViews.
   case animate(AnimationBox)
 
   /// Returns the underlying animation box when the request carries one.
@@ -17,11 +17,12 @@ package enum AnimationRequest: Equatable, Sendable {
   }
 }
 
-/// Type-erased animation storage that Core can carry without depending on
-/// the View module's ``Animation`` type.
+/// Type-erased animation storage that SwiftTUIGraph carries without a
+/// dependency on SwiftTUIViews, which declares `Animation`.
 ///
-/// The View module creates concrete instances; Core only stores and
-/// compares them by identity.
+/// SwiftTUIViews creates the instances. The graph only stores them and compares
+/// them by value. SwiftTUIRuntime, which can see `Animation`, takes
+/// it out of the box.
 package typealias AnimationBox = AnyHashableSendable
 
 private protocol HashableBox: Sendable {
