@@ -59,6 +59,28 @@ package enum TerminalInputReadResult: Equatable, Sendable {
   case failure(errno: Int32)
 }
 
+extension TerminalInputReadResult {
+  /// The `errno` of a read that failed, or `nil` for every other result.
+  package var failureErrno: Int32? {
+    if case .failure(let code) = self { code } else { nil }
+  }
+}
+
+extension RuntimeIssueMailbox.Contents {
+  /// Reports a read that failed, after which the reader ends its stream.
+  ///
+  /// A terminal whose other end hung up gives `EIO`. That is the end of the
+  /// input and not a failure: an attached client that leaves causes it on Linux.
+  package func recordInputReadFailure(errno code: Int32?) {
+    guard let code, code != EIO else { return }
+    record(
+      RuntimeIssue(
+        severity: .error, code: .Input.readFailed, origin: .system,
+        message: "A read of the input failed, so the input of the scene ended.",
+        detail: "errno \(code)"))
+  }
+}
+
 package struct TerminalInputDrainResult: Equatable, Sendable {
   package var bytes: [UInt8]
   package var shouldFinish: Bool

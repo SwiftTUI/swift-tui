@@ -28,6 +28,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
   /// lets a `Sendable` class hold the parser.
   private let pull: Mutex<PullState>
   private let wireCapabilities: HostWireCapabilities
+  private let issues = RuntimeIssueMailbox.current
 
   private struct PullState {
     var parser: HostWireInputParser
@@ -112,6 +113,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
         break
       }
       // EOF or a non-retryable error: the source is gone.
+      if bytesRead < 0 { issues.recordInputReadFailure(errno: hostWireErrno) }
       ended = true
       break
     }
@@ -180,6 +182,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
       let fileDescriptor = self.fileDescriptor
       let controlHandler = self.controlHandler
       let wireCapabilities = self.wireCapabilities
+      let issues = self.issues
       let task = Task.detached {
         var parser = HostWireInputParser(fixedCapabilities: wireCapabilities)
         var backoff = InputPollBackoff()
@@ -214,6 +217,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
             continue
           }
 
+          if bytesRead < 0 { issues.recordInputReadFailure(errno: hostWireErrno) }
           for case .input(let event) in parser.flushTerminalInput() { continuation.yield(event) }
           continuation.finish()
           return

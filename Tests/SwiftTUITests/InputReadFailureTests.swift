@@ -10,7 +10,8 @@
     import Glibc
   #endif
 
-  /// What an input reader does when a read fails.
+  /// What an input reader does when a read fails: it reports the failure, and
+  /// ends its stream so that the scene ends too.
   @MainActor
   @Suite
   struct InputReadFailureTests {
@@ -19,14 +20,30 @@
       let descriptor = try makeResetConnection()
       defer { _ = close(descriptor) }
       let reader = InputReader(fileDescriptor: descriptor)
+      let mailbox = RuntimeIssueMailbox.Contents()
       var count = 0
       if keysOnly {
-        for await _ in reader.events() { count += 1 }
+        let events = RuntimeIssueMailbox.$substitute.withValue(mailbox) { reader.events() }
+        for await _ in events { count += 1 }
       } else {
-        for await _ in reader.inputEvents() { count += 1 }
+        let events = RuntimeIssueMailbox.$substitute.withValue(mailbox) { reader.inputEvents() }
+        for await _ in events { count += 1 }
       }
       #expect(count == 0)
       #expect(reader.liveReadSourceCount == 0)
+      let issues = mailbox.drain()
+      #expect(issues.map(\.typedCode) == [.Input.readFailed])
+      #expect(issues.first?.origin == .system)
+      #expect(issues.first?.detail == "errno \(ECONNRESET)")
+    }
+
+    @Test("the end of the input and a terminal that hung up are not failures")
+    func ordinaryEnd() {
+      let mailbox = RuntimeIssueMailbox.Contents()
+      mailbox.recordInputReadFailure(errno: TerminalInputReadResult.endOfFile.failureErrno)
+      mailbox.recordInputReadFailure(
+        errno: TerminalInputReadResult.failure(errno: EIO).failureErrno)
+      #expect(mailbox.pending.isEmpty)
     }
   }
 
@@ -60,7 +77,7 @@
       }
     }
     try #require(isConnected)
-    let accepted = unsafe accept(listener, nil, nil)
+    let accepted = accept(listener, nil, nil)
     try #require(accepted >= 0)
     var reset = linger(l_onoff: 1, l_linger: 0)
     let isSet = unsafe setsockopt(

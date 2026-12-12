@@ -62,6 +62,9 @@ extension RuntimeIssue {
     }
 
     public enum Input {
+      /// A read of the scene's input failed, so the input ended as if it had
+      /// reached its end. The detail holds the `errno`.
+      public static let readFailed = Code(rawValue: "input.readFailed")
       /// The terminal sent bytes that have no meaning, so the parser dropped
       /// them. The reason says what is wrong with them.
       public static let unreadableTerminalInput = Code(rawValue: "input.unreadableTerminalInput")
