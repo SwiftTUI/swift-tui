@@ -81,12 +81,14 @@ The Swift encoder currently emits four record types:
 | `runtimeIssue` | A JSON object containing a runtime warning or error. |
 | `frameDiagnostic` | A JSON object containing the format plus its header and fields. |
 
-The input parser accepts terminal bytes mixed with RS-prefixed `resize`,
-`style`, `caps`, `resync`, `pointer`, `key`, `mouse`, `paste`, and
-`accessibility` control records. It buffers a partial control record until
-newline. Malformed or unknown controls are dropped. They are not terminal
-input. The `accessibility` record format is documented in
-[ACCESSIBILITY.md](ACCESSIBILITY.md).
+The input parser accepts terminal bytes mixed with RS-prefixed control
+records: `geometry`, `resize`, `style`, `caps`, `pointer`, `resync`,
+`accessibility`, `key`, `mouse`, `mouseGeometry`, `mouseViewport`, and `paste`.
+It buffers a partial control record until newline. Malformed or unknown controls
+are dropped. They are not terminal input. The `accessibility` record format is
+documented in [ACCESSIBILITY.md](ACCESSIBILITY.md). The `geometry`,
+`mouseGeometry` and `mouseViewport` formats are in
+[Captured browser geometry](#captured-browser-geometry).
 
 The host-managed Android path has one more ingress that this stream parser
 does not accept: a `textInput` record on the optional
@@ -660,7 +662,10 @@ Every delta-capable consumer is required to:
    or epoch reset, while Android deduplicates until payload, disappearance, or
    restart. An unavailable Android JNI request remains outstanding instead of being
    retried or cleared by an incidental keyframe.
-5. Accept the complete accumulated style table on every delta.
+5. Read the style table of a delta as the capabilities say. Without
+   `styleAppend`, replace the retained table with the complete accumulated one.
+   With `styleAppend`, append the new styles at `stylesBase`; see
+   [Persistent style epoch](#persistent-style-epoch).
 
 The sibling browser and Android decoders both consume the producer's additive
 generation fields. They retain the last applied `(epoch, gen)`, refuse a

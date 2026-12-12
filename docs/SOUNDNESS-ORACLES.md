@@ -568,12 +568,12 @@ computation counters report separately.
 
 ## Known blind spots and scoping debt
 
-The probe state remains process-global `@MainActor` storage. Concurrent graphs
-interleave sampling decisions, counters, details, and trace lines. Snapshot
-deltas are therefore safe for attribution only in serialized suites. The trace
-scan is the cross-suite verdict, not a claim of per-test ownership.
-We defer per-`ViewGraph` scoping until multi-scene hosting makes that
-architecture real.
+Each graph has its own sampling decision (`ViewGraph.frameSampling`). The rest of
+the probe state is process-global `@MainActor` storage: concurrent graphs
+interleave their counters, details, and trace lines. Snapshot deltas are
+therefore safe for attribution only in serialized suites. The trace scan is the
+cross-suite verdict, not a claim of per-test ownership. We defer a scope for each
+`ViewGraph` for that state until multi-scene hosting makes the architecture real.
 
 The `layout-shadow-divergence` row closes the former measure/place blind spot:
 on a sampled frame the tail's layout stage re-runs measure and place with every
