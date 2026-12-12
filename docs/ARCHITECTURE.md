@@ -585,10 +585,12 @@ Replay installs only under a fresh disjoint root on one graph. New slot
 initialization decodes through the destination type, consumes the record,
 and otherwise uses the new authored seed. The replay table and diagnostics
 live in `FrameCommitState`, so graph rollback restores consumption.
-`finishHotReloadReplay` reports unused records. Inactive records can remain until
-their owner materializes, when a read-only declaration walk requires the entire
-exact slot/type set before any claim. Inactive content never uses ordinal-rank
-or wrapper guesses. Subsequent snapshots carry still-inactive encoded records.
+`finishHotReloadReplay` returns unused records, and the run loop reports each view
+that lost state as the runtime issue `hotReload.stateNotRestored`. Inactive
+records can remain until their owner materializes, when a read-only declaration
+walk requires the entire exact slot/type set before any claim. Inactive content
+never uses ordinal-rank or wrapper guesses. Subsequent snapshots carry
+still-inactive encoded records.
 
 `SwiftTUIRuntime/HotReload/` owns package-internal static generation swaps. A
 private scoped root factory resolves below a disjoint generation prefix and a

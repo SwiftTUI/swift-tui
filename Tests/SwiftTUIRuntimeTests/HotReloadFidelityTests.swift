@@ -79,6 +79,26 @@ private struct ReloadForwardedTabRoot: View {
   }
 }
 
+/// A value that a reload cannot keep: it has no Codable form.
+private struct ReloadTransientValue { var value = 0 }
+
+private struct ReloadLossyRoot: View {
+  let probe: ReloadFidelityProbe
+  @State private var first = ReloadTransientValue()
+  @State private var second = ReloadTransientValue()
+  @State private var kept = 0
+  var body: some View {
+    Text("first=\(first.value) second=\(second.value) kept=\(kept)")
+      .onAppear {
+        probe.increment = {
+          first.value += 1
+          second.value += 1
+          kept += 1
+        }
+      }
+  }
+}
+
 @MainActor
 private final class ReloadFidelityHarness {
   let session: HotReloadSession
@@ -111,6 +131,36 @@ private final class ReloadFidelityHarness {
 @MainActor
 @Suite("Hot-reload runtime fidelity", .serialized, FailOnSoundnessViolationGrowth())
 struct HotReloadFidelityTests {
+  @Test("a reload reports the state that it could not restore, once for each view (W4)")
+  func lostStateIsReported() throws {
+    let probe = ReloadFidelityProbe()
+    let harness = try ReloadFidelityHarness { ReloadLossyRoot(probe: probe) }
+    defer { harness.loop.lifecycleCoordinator.shutdown() }
+    var issues: [RuntimeIssue] = []
+    harness.loop.runtimeIssueSink = RuntimeIssueSink { issues.append($0) }
+    probe.increment?()
+    try harness.drain()
+    #expect(issues.isEmpty)
+
+    try harness.reload { ReloadLossyRoot(probe: probe) }
+    #expect(harness.surface.frames.last?.contains("first=0 second=0 kept=1") == true)
+    let issue = try #require(issues.first)
+    #expect(issues.count == 1 && harness.session.lastReport.count == 2)
+    #expect(issue.typedCode == .HotReload.stateNotRestored && issue.origin == .app)
+    let detail = try #require(issue.detail)
+    #expect(detail.ranges(of: "notCodable").count == 2, "\(detail)")
+    #expect(detail.contains("line "), "\(detail)")
+
+    // A frame after the reload loses nothing, so it reports nothing.
+    probe.increment?()
+    try harness.drain()
+    #expect(issues.count == 1)
+
+    // The next reload loses the state again, and says so again.
+    try harness.reload { ReloadLossyRoot(probe: probe) }
+    #expect(issues.count == 2 && Set(issues.map(\.identity)).count == 2)
+  }
+
   @Test("STUI-506: dormant forwarded DynamicProperty state retains canonical slot paths")
   func dormantForwardedModifier() throws {
     let probe = ReloadFidelityProbe()

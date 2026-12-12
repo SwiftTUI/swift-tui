@@ -892,6 +892,8 @@ SwiftTUIGraph.RuntimeIssue.Code.ForEach.staleElementBindingRead
 SwiftTUIGraph.RuntimeIssue.Code.ForEach.staleElementBindingWrite
 SwiftTUIGraph.RuntimeIssue.Code.Host
 SwiftTUIGraph.RuntimeIssue.Code.Host.geometryStalePointer
+SwiftTUIGraph.RuntimeIssue.Code.HotReload
+SwiftTUIGraph.RuntimeIssue.Code.HotReload.stateNotRestored
 SwiftTUIGraph.RuntimeIssue.Code.Identity
 SwiftTUIGraph.RuntimeIssue.Code.Identity.duplicateEntity
 SwiftTUIGraph.RuntimeIssue.Code.Image

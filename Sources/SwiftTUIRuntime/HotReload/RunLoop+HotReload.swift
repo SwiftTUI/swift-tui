@@ -15,13 +15,14 @@ extension RunLoop {
           if let session = hotReloadSession { loader.installed(generation: session.generation) }
         }
       } catch {
-        // recovery-ok: the loader prints it, and the old code goes on.
+        // recovery-ok: the driver prints what the loader writes, and the old code goes on.
         loader.report(error)
       }
     #endif
   }
 
   package func acknowledgeHotReloadCommit() {
+    if let hotReloadSession { reportRuntimeIssues(hotReloadSession.takeStateLossIssues()) }
     #if DEBUG && (os(macOS) || os(Linux))
       hotReloadLoader?.didCommit(session: hotReloadSession)
     #endif

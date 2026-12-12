@@ -29,6 +29,8 @@ package final class HotReloadSession {
   package private(set) var hostIdentity: Identity?
   package private(set) var lastReport: [HotReloadDiagnostic] = []
   package private(set) var awaitingCommit = false
+  /// What ``takeStateLossIssues()`` gave out for the present generation.
+  private var reportedLosses: Set<HotReloadDiagnostic> = []
   package var pendingFocus: Identity?
   package var replayTypeAliases: [String: String] = [:]
   private var isPreparing = false
@@ -97,6 +99,7 @@ package final class HotReloadSession {
     content = replacement
     generation = nextGeneration
     generationRoot = newRoot
+    reportedLosses = []
     if let focusedIdentity {
       pendingFocus = graph.hotReloadReplay?.rebasedIdentity(focusedIdentity, from: oldRoot)
     }
@@ -112,6 +115,31 @@ package final class HotReloadSession {
     else { return }
     lastReport = graph.finishHotReloadReplay(keepingDormant: true)
     awaitingCommit = false
+  }
+
+  /// The state that the committed reload could not restore, as one issue for
+  /// each view. A later call answers only what was lost since: the state of a
+  /// tab is decoded when the tab is first shown.
+  package func takeStateLossIssues() -> [RuntimeIssue] {
+    guard !awaitingCommit, let generationRoot else { return [] }
+    let losses = lastReport.filter { reportedLosses.insert($0).inserted }
+    return Dictionary(grouping: losses, by: \.address.owner)
+      .sorted { $0.key.path < $1.key.path }
+      .map { owner, losses in
+        RuntimeIssue(
+          severity: .warning, code: .HotReload.stateNotRestored, origin: .app,
+          message: "The reload did not keep all state of this view. "
+            + "The state that it lost starts again with its initial value.",
+          detail: losses.map { "\(Self.place(of: $0.address.slot)): \($0.reason)" }
+            .joined(separator: "; "),
+          identity: Identity(components: generationRoot.components + owner.components))
+      }
+  }
+
+  /// Where the source declares the state of `slot`, as a person looks for it.
+  private static func place(of slot: StateSlotIdentifier) -> String {
+    guard let source = slot.authoredSourcePosition else { return slot.description }
+    return "line \(source.line)"
   }
 }
 

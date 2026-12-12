@@ -4,7 +4,7 @@ package struct HotReloadSlotAddress: Hashable, Sendable {
   package var slot: StateSlotIdentifier
 }
 
-package struct HotReloadDiagnostic: Equatable, Sendable {
+package struct HotReloadDiagnostic: Hashable, Sendable {
   package var address: HotReloadSlotAddress
   package var reason: String
 }
@@ -189,7 +189,7 @@ package struct HotReloadReplay: Equatable, Sendable {
       restoredCount += 1
       return decoded
     } catch {
-      // recovery-ok: the loader prints each diagnostic of the reload.
+      // recovery-reported: hotReload.stateNotRestored, when the reload commits.
       diagnostics.append(.init(address: entry.address, reason: "Decode failed: \(error)"))
       return nil
     }
@@ -268,7 +268,7 @@ extension ViewGraph {
       hotReloadReplay?.restoredCount += 1
       return decoded
     } catch {
-      // recovery-ok: the loader prints each diagnostic of the reload.
+      // recovery-reported: hotReload.stateNotRestored, when the reload commits.
       hotReloadReplay?.diagnostics.append(
         .init(address: entry.address, reason: "Decode failed: \(error)"))
       return nil
@@ -293,7 +293,7 @@ extension ViewGraph {
             participatesInSchema: slot.dormantPolicy.survivesDormancy,
             declarationName: declarationName))
       } catch {
-        // recovery-ok: the snapshot keeps the failure, and the loader prints it.
+        // recovery-reported: hotReload.stateNotRestored, when the reload commits.
         entries.append(
           .init(
             address: address, typeName: slot.storedTypeDescription,

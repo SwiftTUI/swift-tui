@@ -86,6 +86,13 @@ extension RuntimeIssue {
       public static let geometryStalePointer = Code(rawValue: "host.geometry.stalePointer")
     }
 
+    /// The replacement of the application's code during `swifttui-dev`.
+    public enum HotReload {
+      /// A view lost state in a reload, so that state starts again with its
+      /// initial value. The detail names each slot and says why.
+      public static let stateNotRestored = Code(rawValue: "hotReload.stateNotRestored")
+    }
+
     public enum Identity {
       public static let duplicateEntity = Code(rawValue: "identity.duplicateEntity")
     }
