@@ -35,8 +35,7 @@ struct ListRealizationCharacterizationTests {
   // (a) `List(data) { row }` is windowed: one pass evaluates seven row
   //     closures for six drawn rows, six rows appear, and the count of the
   //     data set changes neither number. No issue is reported at 300 rows.
-  // (b) No stage changes this. It is the behaviour that stage 3 moves the
-  //     shapes with several sources to.
+  // (b) No stage changes this.
   @Test("List(data) { row } is windowed", arguments: [40, 300])
   func dataInitializerIsWindowed(count: Int) throws {
     let items = realizationItems(count)
@@ -83,13 +82,13 @@ struct ListRealizationCharacterizationTests {
     #expect(branch == windowed(rows: count))
   }
 
-  // MARK: - Several sources (stage 3)
+  // MARK: - Rows beside a ForEach
 
-  // (a) A `ForEach` between two static rows is eager: 42 rows, all evaluated,
-  //     all appear.
-  // (b) Stage 3 makes this shape windowed through the compositional source.
-  @Test("List { row; ForEach(data) { row }; row } is eager")
-  func forEachBesideStaticRowsIsEager() throws {
+  // A row beside the `ForEach` resolves with the content of the list, so its
+  // closure runs for each pass. It appears when the window reaches it: of the
+  // two rows here, only the first does.
+  @Test("List { row; ForEach(data) { row }; row } is windowed")
+  func forEachBesideStaticRowsIsWindowed() throws {
     let items = realizationItems(40)
     let shape = try observeRealization("list-static-beside") { log in
       List {
@@ -98,15 +97,11 @@ struct ListRealizationCharacterizationTests {
         log.row("tail")
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .eager, rows: 42, evaluated: 42, appears: 42, issues: []))
+    #expect(shape == windowed(rows: 42, evaluated: 8))
   }
 
-  // (a) Two `ForEach` in one list are eager: 80 rows, all evaluated, all appear.
-  // (b) Stage 3 makes this shape windowed through the compositional source.
-  @Test("List { ForEach(a) { row }; ForEach(b) { row } } is eager")
-  func twoForEachAreEager() throws {
+  @Test("List { ForEach(a) { row }; ForEach(b) { row } } is windowed")
+  func twoForEachAreWindowed() throws {
     let first = realizationItems(40)
     let second = realizationItems(40, startingAt: 500)
     let shape = try observeRealization("list-two-foreach") { log in
@@ -115,17 +110,13 @@ struct ListRealizationCharacterizationTests {
         ForEach(second) { item in log.row(item.label) }
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .eager, rows: 80, evaluated: 80, appears: 80, issues: []))
+    #expect(shape == windowed(rows: 80))
   }
 
-  // (a) A `ForEach` after a sibling `if` is eager. A true `if` adds one row, a
-  //     false `if` without `else` adds none, and an `if`/`else` adds one row
-  //     for either branch.
-  // (b) Stage 3 makes this shape windowed through the compositional source.
-  @Test("List { if c { row }; ForEach(data) { row } } is eager", arguments: [true, false])
-  func forEachBesideAnIfIsEager(condition: Bool) throws {
+  // A true `if` adds one row, a false `if` without `else` adds none, and an
+  // `if`/`else` adds one row for either branch.
+  @Test("List { if c { row }; ForEach(data) { row } } is windowed", arguments: [true, false])
+  func forEachBesideAnIfIsWindowed(condition: Bool) throws {
     let items = realizationItems(40)
     let withoutElse = try observeRealization("list-if-\(condition)") { log in
       List {
@@ -133,11 +124,7 @@ struct ListRealizationCharacterizationTests {
         ForEach(items) { item in log.row(item.label) }
       }
     }
-    let rows = condition ? 41 : 40
-    #expect(
-      withoutElse
-        == RealizationShape(
-          realization: .eager, rows: rows, evaluated: rows, appears: rows, issues: []))
+    #expect(withoutElse == windowed(rows: condition ? 41 : 40))
 
     let withElse = try observeRealization("list-if-else-\(condition)") { log in
       List {
@@ -145,16 +132,12 @@ struct ListRealizationCharacterizationTests {
         ForEach(items) { item in log.row(item.label) }
       }
     }
-    #expect(
-      withElse
-        == RealizationShape(realization: .eager, rows: 41, evaluated: 41, appears: 41, issues: []))
+    #expect(withElse == windowed(rows: 41))
   }
 
-  // (a) A `ForEach` after a sibling `switch` is eager: the active case adds
-  //     one row.
-  // (b) Stage 3 makes this shape windowed through the compositional source.
-  @Test("List { switch v { case: row }; ForEach(data) { row } } is eager", arguments: [0, 1, 2])
-  func forEachBesideASwitchIsEager(value: Int) throws {
+  @Test(
+    "List { switch v { case: row }; ForEach(data) { row } } is windowed", arguments: [0, 1, 2])
+  func forEachBesideASwitchIsWindowed(value: Int) throws {
     let items = realizationItems(40)
     let shape = try observeRealization("list-switch-\(value)") { log in
       List {
@@ -166,9 +149,7 @@ struct ListRealizationCharacterizationTests {
         ForEach(items) { item in log.row(item.label) }
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .eager, rows: 41, evaluated: 41, appears: 41, issues: []))
+    #expect(shape == windowed(rows: 41))
   }
 
   // MARK: - Sections (stage 4)
@@ -228,11 +209,10 @@ struct ListRealizationCharacterizationTests {
 
   // MARK: - Rows for each element (stage 5)
 
-  // (a) A nested `ForEach` is eager: 8 groups of 5 elements make 40 rows.
-  // (b) Stage 3 gives the list a source for this shape. Stage 5 sets how many
-  //     rows an element of the outer `ForEach` makes.
-  @Test("List { ForEach(groups) { ForEach(group.items) { row } } } is eager")
-  func nestedForEachIsEager() throws {
+  // The elements of the outer `ForEach` resolve, and each gives the list one
+  // source of rows: 8 groups of 5 elements make 40 rows.
+  @Test("List { ForEach(groups) { ForEach(group.items) { row } } } is windowed")
+  func nestedForEachIsWindowed() throws {
     let groups = (0..<8).map { group in
       RealizationGroup(id: group, items: realizationItems(5, startingAt: group * 10))
     }
@@ -243,14 +223,13 @@ struct ListRealizationCharacterizationTests {
         }
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .eager, rows: 40, evaluated: 40, appears: 40, issues: []))
+    #expect(shape == windowed(rows: 40))
   }
 
   // (a) In the builder spelling, an element that yields two views makes two
   //     rows: 40 elements make 80 rows. The 256-row threshold counts rows, not
-  //     elements: 128 elements report the issue and 127 do not.
+  //     elements: 128 elements report the issue and 127 do not. Each element
+  //     is evaluated, and three of them appear in the six drawn rows.
   // (b) Stage 5 (the rows-per-element rule). Stage 6 retires the issue code.
   @Test("List { ForEach(data) { a; b } } makes two rows for each element")
   func builderElementWithTwoViewsMakesTwoRows() throws {
@@ -269,7 +248,7 @@ struct ListRealizationCharacterizationTests {
       #expect(
         shape
           == RealizationShape(
-            realization: .eager, rows: count * 2, evaluated: count, appears: count,
+            realization: .indexed, rows: count * 2, evaluated: count, appears: 3,
             issues: issues))
     }
   }
@@ -288,7 +267,7 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       shape
-        == RealizationShape(realization: .eager, rows: 80, evaluated: 40, appears: 40, issues: []))
+        == RealizationShape(realization: .indexed, rows: 80, evaluated: 40, appears: 3, issues: []))
 
     let harness = try SetDLiveHarness(
       "RealizationTwoViewsFrame", size: .init(width: 30, height: 10)
@@ -321,7 +300,7 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       oneOrTwo
-        == RealizationShape(realization: .eager, rows: 60, evaluated: 40, appears: 40, issues: []))
+        == RealizationShape(realization: .indexed, rows: 60, evaluated: 40, appears: 4, issues: []))
 
     let zeroOrOne = try observeRealization("list-varying-empty") { log in
       List {
@@ -332,7 +311,7 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       zeroOrOne
-        == RealizationShape(realization: .eager, rows: 20, evaluated: 20, appears: 20, issues: []))
+        == RealizationShape(realization: .indexed, rows: 20, evaluated: 20, appears: 6, issues: []))
   }
 
   // (a) The data spelling makes the same rows as the builder spelling. An
@@ -350,7 +329,7 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       oneOrTwo
-        == RealizationShape(realization: .eager, rows: 60, evaluated: 40, appears: 40, issues: []))
+        == RealizationShape(realization: .indexed, rows: 60, evaluated: 40, appears: 4, issues: []))
 
     let zeroOrOne = try observeRealization("list-data-varying-empty") { log in
       List(items) { item in
@@ -359,7 +338,7 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       zeroOrOne
-        == RealizationShape(realization: .eager, rows: 20, evaluated: 20, appears: 20, issues: []))
+        == RealizationShape(realization: .indexed, rows: 20, evaluated: 20, appears: 6, issues: []))
 
     let harness = try SetDLiveHarness(
       "RealizationVaryingFrame", size: .init(width: 30, height: 10)
@@ -375,28 +354,20 @@ struct ListRealizationCharacterizationTests {
     #expect(lineOfSecond - lineOfFirst == 1)
   }
 
-  // MARK: - Shapes that no stage moves
+  // MARK: - Modifiers and outlines
 
-  // (a) A `ForEach` that carries a modifier is eager, and warns from 256 rows.
-  // (b) No stage makes this shape windowed: `ModifiedContent` is not a source.
-  //     Stage 6 retires the issue code.
-  @Test("List { ForEach(data) { row }.modifier } is eager")
-  func forEachWithAModifierIsEager() throws {
-    for (count, issues) in [(40, []), (300, ["collection.eagerLargeCollection"])]
-      as [(Int, [String])]
-    {
-      let items = realizationItems(count)
-      let shape = try observeRealization("list-modified-\(count)") { log in
-        List {
-          ForEach(items) { item in log.row(item.label) }
-            .foregroundStyle(Color.red)
-        }
+  // A modifier on the `ForEach` goes to each row (SwiftUI reference
+  // experiment 7), so the list stays windowed.
+  @Test("List { ForEach(data) { row }.modifier } is windowed", arguments: [40, 300])
+  func forEachWithAModifierIsWindowed(count: Int) throws {
+    let items = realizationItems(count)
+    let shape = try observeRealization("list-modified-\(count)") { log in
+      List {
+        ForEach(items) { item in log.row(item.label) }
+          .foregroundStyle(Color.red)
       }
-      #expect(
-        shape
-          == RealizationShape(
-            realization: .eager, rows: count, evaluated: count, appears: count, issues: issues))
     }
+    #expect(shape == windowed(rows: count))
   }
 
   // An outline is one source of rows, like a `ForEach`.
@@ -415,8 +386,9 @@ struct ListRealizationCharacterizationTests {
 
   /// The windowed shape of a list of one-line rows: one pass evaluates seven
   /// row closures for the six drawn rows, and those six appear.
-  private func windowed(rows: Int) -> RealizationShape {
-    RealizationShape(realization: .indexed, rows: rows, evaluated: 7, appears: 6, issues: [])
+  private func windowed(rows: Int, evaluated: Int = 7) -> RealizationShape {
+    RealizationShape(
+      realization: .indexed, rows: rows, evaluated: evaluated, appears: 6, issues: [])
   }
 }
 

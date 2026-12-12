@@ -88,6 +88,9 @@ package struct CompositionalIndexedChildSource: IndexedChildSource {
   package let identityRoot: Identity
   package let duplicateEntityIssues: [RuntimeIssue]
   package let measurementSignature: IndexedChildMeasurementSignature
+  /// The widths that the first source with a memory of them retains. The rows
+  /// of one table share their columns.
+  package let tableColumnWidthRetention: TableColumnWidthRetention?
   private let sources: [any IndexedChildSource]
   private let ends: [Int]
   package let count: Int
@@ -102,10 +105,8 @@ package struct CompositionalIndexedChildSource: IndexedChildSource {
     }
     self.count = count
     duplicateEntityIssues = sources.flatMap(\.duplicateEntityIssues)
-    measurementSignature = .init(
-      elementPaths: self.sources.flatMap { source in
-        (0..<source.count).map { source.elementIdentity(at: $0).path }
-      })
+    measurementSignature = .init(joining: self.sources.map(\.measurementSignature))
+    tableColumnWidthRetention = self.sources.lazy.compactMap(\.tableColumnWidthRetention).first
   }
 
   private func address(_ index: Int) -> (any IndexedChildSource, Int) {

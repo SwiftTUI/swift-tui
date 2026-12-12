@@ -20,6 +20,13 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   }
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
+    // When an element makes another number of rows, the collection has to
+    // resolve each of them to know its rows.
+    if context.collectsRowSources, SwiftTUIViews.declaredViewCount(of: Content.self) == .fixed(1),
+      let rows = rowSourceNode(for: self, in: context)
+    {
+      return .value([rows])
+    }
     let result = DeclaredChildrenWorkState()
     let dynamicPropertyScope = currentStateOwnerScope() ?? authoringScope
     // Adopt the retained identity artifacts the lazy containers already

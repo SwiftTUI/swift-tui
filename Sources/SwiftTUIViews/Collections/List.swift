@@ -63,6 +63,8 @@ extension List {
     /// The rows of a list that resolved each of them; `indexedRows` has them
     /// otherwise.
     var resolvedRows: [HostedCollectionRowSelection] = []
+    /// How many rows resolved with the content.
+    var resolvedRowCount = 0
     var children: [ResolvedNode] = []
     var runtimeIssues: [RuntimeIssue] = []
     var indexedSource: (any IndexedChildSource)?
@@ -113,29 +115,29 @@ extension List {
     )
   }
 
-  /// Resolves the rows: windowed when the content is one source of rows, each
-  /// of them eagerly otherwise.
+  /// Resolves the content, and the rows in it unless a `ForEach` or an outline
+  /// stands for them: such a list realizes its rows on demand.
   private func resolvedContent(
     in context: ResolveContext
   ) -> ResolveWork<ResolvedItems> {
-    let itemContext = context.child(component: .named("ListItems"))
-    if let source = hostedRowSource(
-      from: content,
-      in: itemContext.settingEnvironment(\.isResolvingHostedCollectionContent, to: true))
-    {
-      return .value(resolvedIndexedItems(from: source, in: context))
-    }
-    return resolvedItems(in: itemContext).map { completed in
-      var resolvedContent = completed
-      if let issue = eagerCollectionRuntimeIssue(
-        rowCount: resolvedContent.resolvedRows.count,
-        identity: context.identity,
-        source: "List"
-      ) {
-        resolvedContent.runtimeIssues.append(issue)
+    let realizesRowsOnDemand = collectionContentRole(of: Content.self).realizesRowsOnDemand
+    var itemContext = context.child(component: .named("ListItems"))
+      .settingEnvironment(\.isResolvingHostedCollectionContent, to: true)
+    itemContext.collectsRowSources = realizesRowsOnDemand
+    return resolveDeclaredChildrenWork(content, in: itemContext, kindName: .listContent)
+      .map { nodes in
+        let content = ListContent(of: nodes)
+        var resolvedContent =
+          realizesRowsOnDemand
+          ? windowedItems(from: content, resolvedAs: nodes, in: itemContext, for: context)
+          : eagerItems(from: content)
+        if let issue = eagerCollectionRuntimeIssue(
+          rowCount: resolvedContent.resolvedRowCount, identity: context.identity, source: "List")
+        {
+          resolvedContent.runtimeIssues.append(issue)
+        }
+        return resolvedContent
       }
-      return resolvedContent
-    }
   }
 
   /// Builds the list node around its resolved rows: row selection and review
@@ -363,36 +365,20 @@ extension List {
     return metadata
   }
 
-  private func resolvedItems(
-    in context: ResolveContext
-  ) -> ResolveWork<ResolvedItems> {
-    return resolveDeclaredChildrenWork(
-      content,
-      in: context.settingEnvironment(\.isResolvingHostedCollectionContent, to: true),
-      kindName: .listContent
-    )
-    .map { nodes in
-      var result = ResolvedItems()
-      var hasEmittedSection = false
-      var previousSectionBottomVisibility: Visibility?
-      collectTopLevelItems(
-        from: nodes,
-        into: &result,
-        hasEmittedSection: &hasEmittedSection,
-        previousSectionBottomVisibility: &previousSectionBottomVisibility
-      )
-      return result
-    }
-  }
-
-  private func resolvedIndexedItems(
-    from source: any CollectionRowSource,
-    in context: ResolveContext
+  /// The rows of a list that realizes them on demand. Committed children carry
+  /// the content and the payload carries only the count.
+  private func windowedItems(
+    from content: ListContent,
+    resolvedAs nodes: [ResolvedNode],
+    in itemContext: ResolveContext,
+    for context: ResolveContext
   ) -> ResolvedItems {
     var result = ResolvedItems()
-    // Committed children carry the content and the payload carries only count.
-    let rows = HostedCollectionRows(source: source, policy: selectionPolicy)
+    let collected = collectedRowSource(of: content.rows, resolvedAs: nodes, in: itemContext)
+    let rows = HostedCollectionRows(
+      sources: collected.sources, joined: collected.joined, policy: selectionPolicy)
     result.indexedRows = rows
+    result.resolvedRowCount = collected.resolvedRowCount
 
     let policy = selectionPolicy
     // Single selection is one indexed lookup, not a binding read for every
@@ -400,7 +386,8 @@ extension List {
     let selectedIndex = policy.isMultiple ? nil : rows.selectedIndex
     let selectionOwner =
       (ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity))?.viewNodeID
-    result.indexedSource = HostedCollectionIndexedChildSource(base: source) { rawNode, index in
+    result.indexedSource = HostedCollectionIndexedChildSource(base: collected.joined) {
+      rawNode, index in
       var node = rawNode
       let row = resolvedHostedListRow(from: node)
       let tag = rows.tag(at: index)
@@ -409,7 +396,7 @@ extension List {
         // issues of its resolve pass.
         ImperativeRuntimeIssueQueue.record(
           unselectableRowIssue(
-            hasTag: !source.rowTags(at: index).isEmpty, identity: node.identity, source: "List"))
+            of: row, hasOwnTag: rows.hasOwnTag(at: index), identity: node.identity))
       }
       node = applyingHostedRowForegroundStyle(
         row.drawMetadata.listStyle?.rowForegroundStyle,
@@ -434,214 +421,73 @@ extension List {
     return result
   }
 
-  private func collectTopLevelItems(
-    from nodes: [ResolvedNode],
-    into result: inout ResolvedItems,
-    hasEmittedSection: inout Bool,
-    previousSectionBottomVisibility: inout Visibility?
-  ) {
-    for var node in nodes {
-      if node.semanticMetadata.sectionRole == .section {
-        if hasEmittedSection, !result.items.isEmpty {
-          result.items.append(
-            .init(
-              kind: .sectionBreak,
-              text: "",
-              sectionSeparators: .init(
-                top: node.drawMetadata.listStyle?.sectionSeparatorTopVisibility,
-                bottom: previousSectionBottomVisibility
-              )
-            )
-          )
-          var breakMetadata = SemanticMetadata(isFocusable: false)
-          breakMetadata.hostedCollectionItem = .init(role: .listSectionBreak)
-          result.children.append(
-            ResolvedNode(
-              identity: node.identity.child(.named("ListSectionBreak")),
-              kind: .view(.listSectionBreak),
-              environmentSnapshot: node.environmentSnapshot,
-              transactionSnapshot: node.transactionSnapshot,
-              semanticMetadata: breakMetadata,
-              intrinsicSize: .init(width: 1, height: 1)
-            )
-          )
-        }
-        collectSection(node, into: &result)
-        previousSectionBottomVisibility =
-          node.drawMetadata.listStyle?.sectionSeparatorBottomVisibility
-        hasEmittedSection = true
-      } else if containsHostedCollectionRowBoundary(node) {
-        collectItems(from: [node], into: &result)
-      } else {
-        appendRow(node: &node, to: &result)
+  /// The rows of a list whose content resolved all of them, and the headers,
+  /// the footers and the breaks of its sections.
+  private func eagerItems(from content: ListContent) -> ResolvedItems {
+    var result = ResolvedItems()
+    for ((item, _), section) in zip(content.items, content.sectionPlaces) {
+      switch item {
+      case .chrome(let payload, let node):
+        result.items.append(payload)
+        result.children.append(node)
+      case .rows(.row(let node)):
+        appendRow(node, in: section, to: &result)
+      case .rows(.source):
+        assertionFailure("A list that resolves its rows has no source of them.")
       }
     }
-  }
-
-  private func collectSection(
-    _ node: ResolvedNode,
-    into result: inout ResolvedItems
-  ) {
-    let start = result.children.count
-    for var child in node.children {
-      switch child.semanticMetadata.sectionRole {
-      case .header:
-        let label = resolvedNodeLabelText(from: child)
-        if !label.isEmpty {
-          result.items.append(
-            sectionChromeItem(kind: .header, text: label, node: child)
-          )
-          child.semanticMetadata.hostedCollectionItem = .init(role: .listHeader)
-          result.children.append(child)
-        }
-      case .footer:
-        let label = resolvedNodeLabelText(from: child)
-        if !label.isEmpty {
-          result.items.append(
-            sectionChromeItem(kind: .footer, text: label, node: child)
-          )
-          child.semanticMetadata.hostedCollectionItem = .init(role: .listFooter)
-          result.children.append(child)
-        }
-      default:
-        for var row in child.children {
-          if row.semanticMetadata.sectionRole == .section {
-            collectSection(row, into: &result)
-          } else if containsHostedCollectionRowBoundary(row) {
-            collectItems(from: [row], into: &result)
-          } else {
-            appendRow(node: &row, to: &result)
-          }
-        }
-      }
-    }
-    let sectionChildren = result.children[start...]
-    let header = node.children.first {
-      $0.semanticMetadata.sectionRole == .header && !resolvedNodeLabelText(from: $0).isEmpty
-    }
-    let count = sectionChildren.filter {
-      if case .listRow = $0.semanticMetadata.hostedCollectionItem?.role {
-        return $0.semanticMetadata.hostedCollectionItem?.section == nil
-      }
-      return false
-    }.count
-    var position = 0
-    for index in start..<result.children.count {
-      if case .listRow = result.children[index].semanticMetadata.hostedCollectionItem?.role,
-        result.children[index].semanticMetadata.hostedCollectionItem?.section == nil
-      {
-        position += 1
-        result.children[index].semanticMetadata.hostedCollectionItem?.section = .init(
-          title: header.map { resolvedNodeLabelText(from: $0) }, position: position, count: count)
-      }
-    }
-  }
-
-  /// Carries section text attributes into the payload fallback. Hosted headers
-  /// and footers retain their child views and use their measured heights.
-  private func sectionChromeItem(
-    kind: ListItemPayload.Kind,
-    text: String,
-    node: ResolvedNode
-  ) -> ListItemPayload {
-    let textAttributes = flattenedTextLayoutAttributes(from: node)
-    return .init(
-      kind: kind,
-      text: text,
-      style: listItemTextStyle(from: node.drawMetadata),
-      lineLimit: textAttributes.lineLimit,
-      truncationMode: textAttributes.truncationMode
-    )
-  }
-
-  private func collectItems(
-    from nodes: [ResolvedNode],
-    into result: inout ResolvedItems
-  ) {
-    var work = Array(nodes.reversed())
-    while var node = work.popLast() {
-      if node.semanticMetadata.sectionRole == .section {
-        collectSection(node, into: &result)
-        continue
-      }
-      if node.semanticMetadata.isHostedCollectionRowBoundary {
-        appendRow(node: &node, to: &result)
-        continue
-      }
-      if containsHostedCollectionRowBoundary(node) {
-        work.append(contentsOf: node.children.reversed())
-        continue
-      }
-      let row = resolvedHostedListRow(from: node)
-      if row.tagCount > 0 || node.children.isEmpty {
-        appendRow(node: &node, row: row, to: &result)
-      } else {
-        work.append(contentsOf: node.children.reversed())
-      }
-    }
-  }
-
-  private func containsHostedCollectionRowBoundary(_ node: ResolvedNode) -> Bool {
-    var work = [node]
-    while let current = work.popLast() {
-      if current.semanticMetadata.isHostedCollectionRowBoundary { return true }
-      work.append(contentsOf: current.children)
-    }
-    return false
+    result.resolvedRowCount = result.resolvedRows.count
+    return result
   }
 
   private func appendRow(
-    node: inout ResolvedNode,
+    _ row: ResolvedNode,
+    in section: HostedCollectionSection?,
     to result: inout ResolvedItems
   ) {
-    appendRow(node: &node, row: resolvedHostedListRow(from: node), to: &result)
-  }
-
-  private func appendRow(
-    node: inout ResolvedNode,
-    row: ResolvedListRow,
-    to result: inout ResolvedItems
-  ) {
-    let rowIndex = result.resolvedRows.count
-    let ownTags = tagsOfRealizedRow(node)
-    let compatibleTag = (ownTags + [node.elementTag].compactMap { $0 }).first {
+    let hosted = resolvedHostedListRow(from: row)
+    let tags = tagsOfRealizedRow(row)
+    let compatibleTag = (tags + [row.elementTag].compactMap { $0 }).first {
       selectionPolicy.value(from: $0) != nil
     }
-    result.items.append(listItemPayload(from: row))
+    var item = HostedCollectionItemMetadata(
+      role: .listRow(rowIndex: result.resolvedRows.count),
+      isSelectable: compatibleTag != nil && hosted.isEnabled)
+    item.section = section
+    result.items.append(listItemPayload(from: hosted))
     result.resolvedRows.append(
-      .init(tag: compatibleTag, identity: node.identity, isEnabled: row.isEnabled))
-    node = applyingHostedRowForegroundStyle(
-      row.drawMetadata.listStyle?.rowForegroundStyle,
-      to: node
-    )
-    node.semanticMetadata.hostedCollectionItem = .init(
-      role: .listRow(rowIndex: rowIndex),
-      isSelectable: compatibleTag != nil && row.isEnabled
-    )
-    if !row.isEnabled {
+      .init(tag: compatibleTag, identity: row.identity, isEnabled: hosted.isEnabled))
+    var node = applyingHostedRowForegroundStyle(
+      hosted.drawMetadata.listStyle?.rowForegroundStyle, to: row)
+    node.semanticMetadata.hostedCollectionItem = item
+    if !hosted.isEnabled {
       node.semanticMetadata.interactionAvailability = .disabled(reason: .authorRequested)
     }
     result.children.append(node)
 
-    let issue: RuntimeIssue?
-    if !selectionPolicy.isSelectable || compatibleTag != nil {
-      issue = nil
-    } else if ownTags.isEmpty, row.tagCount > 1 {
-      issue = RuntimeIssue(
-        severity: .error,
-        code: .Collection.ambiguousSelectionTag,
-        message:
-          "Selectable List row has \(row.tagCount) selection tags; the row remains visible but is not selectable.",
-        identity: node.identity,
-        source: "List"
-      )
-    } else {
-      issue = unselectableRowIssue(
-        hasTag: !ownTags.isEmpty, identity: node.identity, source: "List")
+    guard selectionPolicy.isSelectable, compatibleTag == nil else { return }
+    let issue = unselectableRowIssue(of: hosted, hasOwnTag: !tags.isEmpty, identity: node.identity)
+    if !result.runtimeIssues.contains(issue) { result.runtimeIssues.append(issue) }
+  }
+
+  /// The issue for a row that the selection cannot name. A tag on a view inside
+  /// a container is not the row's, and several of them say that the author
+  /// expects more than one value from the row.
+  private func unselectableRowIssue(
+    of row: ResolvedListRow, hasOwnTag: Bool, identity: Identity
+  ) -> RuntimeIssue {
+    guard !hasOwnTag, row.tagCount > 1 else {
+      return SwiftTUIViews.unselectableRowIssue(
+        hasTag: hasOwnTag, identity: identity, source: "List")
     }
-    if let issue, !result.runtimeIssues.contains(issue) {
-      result.runtimeIssues.append(issue)
-    }
+    return RuntimeIssue(
+      severity: .error,
+      code: .Collection.ambiguousSelectionTag,
+      message:
+        "Selectable List row has \(row.tagCount) selection tags; the row remains visible but is not selectable.",
+      identity: identity,
+      source: "List"
+    )
   }
 }
 

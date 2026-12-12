@@ -21,7 +21,7 @@ import Testing
 //
 // 1. Tags behave as in SwiftUI; tag diagnostics move to realization. (Done.)
 // 2. A collection whose content is one `ForEach` is windowed. (Done.)
-// 3. `List` and `Table` use the compositional source.
+// 3. `List` and `Table` use the compositional source. (Done.)
 // 4. Section chrome joins the windowed line model.
 // 5. The rows-per-element rule.
 // 6. The unbounded-axis rule; `eagerLargeCollection` retires.

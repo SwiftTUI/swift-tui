@@ -76,6 +76,13 @@ runs on its work stack and records exact fragment allocations separately from
 dense logical-element estimates. The scroll placement applies anchor corrections;
 `ScrollPositionRegistry` synchronizes bindings only for committed geometry.
 
+A `List` and a `Table` resolve their content with
+`ResolveContext.collectsRowSources` on. A `ForEach` or an outline in it then
+resolves to one `rowSource` node that holds the source of its rows, and the
+other views resolve as static rows. `SwiftTUIViews/Collections/CollectionRows.swift`
+joins both kinds in content order, so the spelling of the content does not
+decide whether rows are realized on demand.
+
 The `@State` of a lazy container's row survives while the row is out of the
 window. `SwiftTUIGraph/Resolve/DormantRowStates.swift` holds the state slots of
 such rows on the container's node, by the `ForEach` and the element that made

@@ -89,6 +89,8 @@ extension Table {
     /// The rows of a table that resolved each of them; `indexedRows` has them
     /// otherwise.
     var resolvedRows: [HostedCollectionRowSelection] = []
+    /// How many rows resolved with the content.
+    var resolvedRowCount = 0
     var children: [ResolvedNode] = []
     var runtimeIssues: [RuntimeIssue] = []
     var indexedSource: (any IndexedChildSource)?
@@ -156,37 +158,35 @@ extension Table {
     )
   }
 
-  /// Resolves the rows: windowed when the content is one source of rows, each
-  /// of them eagerly otherwise.
+  /// Resolves the content, and the rows in it unless a `ForEach` stands for
+  /// them: such a table realizes its rows on demand.
   private func resolvedContent(
     inputs: EnvironmentInputs,
     in context: ResolveContext
   ) -> ResolveWork<ResolvedRows> {
-    let rowContext = context.child(component: .named("TableRows"))
     if inputs.columns.isEmpty {
       // With no column schema there are no hosted cells or row lifetimes.
       return .value(ResolvedRows())
     }
-    if let source = hostedRowSource(from: rows, in: rowContext) {
-      return .value(
-        resolvedIndexedRows(
-          from: source,
-          in: context,
-          columns: inputs.columns,
-          tableStyle: inputs.tableStyle
-        ))
-    }
-    return resolvedRows(in: rowContext).map { completed in
-      var resolvedContent = completed
-      if let issue = eagerCollectionRuntimeIssue(
-        rowCount: resolvedContent.payloads.count,
-        identity: context.identity,
-        source: "Table"
-      ) {
-        resolvedContent.runtimeIssues.append(issue)
+    let realizesRowsOnDemand = collectionContentRole(of: Rows.self).realizesRowsOnDemand
+    var rowContext = context.child(component: .named("TableRows"))
+    rowContext.collectsRowSources = realizesRowsOnDemand
+    return resolveDeclaredChildrenWork(rows, in: rowContext, kindName: .tableContent)
+      .map { nodes in
+        let collected = collectedRows(in: nodes)
+        var resolvedContent =
+          realizesRowsOnDemand
+          ? windowedRows(
+            from: collectedRowSource(of: collected, resolvedAs: nodes, in: rowContext),
+            for: context, columns: inputs.columns, tableStyle: inputs.tableStyle)
+          : eagerRows(from: collected)
+        if let issue = eagerCollectionRuntimeIssue(
+          rowCount: resolvedContent.resolvedRowCount, identity: context.identity, source: "Table")
+        {
+          resolvedContent.runtimeIssues.append(issue)
+        }
+        return resolvedContent
       }
-      return resolvedContent
-    }
   }
 
   /// Builds the table node around its resolved rows: hosted cells, row
@@ -529,35 +529,32 @@ extension Table {
     }
   }
 
-  private func resolvedRows(
-    in context: ResolveContext
-  ) -> ResolveWork<ResolvedRows> {
-    return resolveDeclaredChildrenWork(
-      rows,
-      in: context,
-      kindName: .tableContent
-    )
-    .map { nodes in
-      var result = ResolvedRows()
-      collectTableRows(from: nodes, into: &result)
-      result.resolvedRows = zip(result.payloads, result.children).map {
-        .init(
-          tag: $0.tag, identity: $1.identity,
-          isEnabled: $1.semanticMetadata.interactionAvailability.isEnabled)
+  /// The rows in `nodes`, in order: each table row and each source of them.
+  private func collectedRows(in nodes: [ResolvedNode]) -> [CollectedRows] {
+    var rows: [CollectedRows] = []
+    var work = Array(nodes.reversed())
+    while let node = work.popLast() {
+      if node.collectedRowSource != nil || node.semanticMetadata.accessibilityRole == .tableRow {
+        rows.append(CollectedRows(node))
+      } else {
+        work.append(contentsOf: node.children.reversed())
       }
-      return result
     }
+    return rows
   }
 
-  private func resolvedIndexedRows(
-    from source: any CollectionRowSource,
-    in context: ResolveContext,
+  /// The rows of a table that realizes them on demand.
+  private func windowedRows(
+    from collected: CollectedRowSource,
+    for context: ResolveContext,
     columns: [TableColumnPayload],
     tableStyle: ResolvedTableStyle
   ) -> ResolvedRows {
     var result = ResolvedRows()
-    let rows = HostedCollectionRows(source: source, policy: selectionPolicy)
+    let rows = HostedCollectionRows(
+      sources: collected.sources, joined: collected.joined, policy: selectionPolicy)
     result.indexedRows = rows
+    result.resolvedRowCount = collected.resolvedRowCount
 
     let policy = selectionPolicy
     // Single selection is one indexed lookup, not a binding read for every
@@ -565,7 +562,8 @@ extension Table {
     let selectedIndex = policy.isMultiple ? nil : rows.selectedIndex
     let selectionOwner =
       (ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity))?.viewNodeID
-    result.indexedSource = HostedCollectionIndexedChildSource(base: source) { rawNode, index in
+    result.indexedSource = HostedCollectionIndexedChildSource(base: collected.joined) {
+      rawNode, index in
       var node = rawNode
       mergeCellRowStyle(into: &node)
       let isEnabled = tableRowIsEnabled(node, columnCount: columns.count)
@@ -579,7 +577,7 @@ extension Table {
         // issues of its resolve pass.
         ImperativeRuntimeIssueQueue.record(
           unselectableRowIssue(
-            hasTag: !source.rowTags(at: index).isEmpty, identity: node.identity, source: "Table"))
+            hasTag: rows.hasOwnTag(at: index), identity: node.identity, source: "Table"))
       }
       let rowPayload = TableRowPayload(
         tag: tag,
@@ -643,66 +641,58 @@ extension Table {
     }
   }
 
-  private func collectTableRows(
-    from nodes: [ResolvedNode],
-    into result: inout ResolvedRows
-  ) {
-    var work = Array(nodes.reversed())
-    while var node = work.popLast() {
-      if node.semanticMetadata.accessibilityRole == .tableRow {
-        mergeCellRowStyle(into: &node)
-        let isEnabled = tableRowIsEnabled(node, columnCount: columns.count)
-        let rowIndex = result.payloads.count
-        let properties = AccessibilityProperties(rowIndex: rowIndex + 2)
-        node.semanticMetadata.accessibilityProperties =
-          node.semanticMetadata.accessibilityProperties.map { properties.merging($0) } ?? properties
-        let tags = node.semanticMetadata.selectionTags
-        let compatibleTag = (tags + [node.elementTag].compactMap { $0 }).first {
-          selectionPolicy.value(from: $0) != nil
-        }
-        result.payloads.append(
-          .init(
-            tag: compatibleTag,
-            cells: tableRowCellPayloads(from: node),
-            style: listItemTextStyle(from: node.drawMetadata),
-            rowForegroundStyle: node.drawMetadata.listStyle?.rowForegroundStyle,
-            rowBackgroundStyle: node.drawMetadata.listStyle?.rowBackgroundStyle,
-            rowSeparators: .init(
-              top: node.drawMetadata.listStyle?.rowSeparatorTopVisibility,
-              bottom: node.drawMetadata.listStyle?.rowSeparatorBottomVisibility
-            )
+  /// The rows of a table whose content resolved all of them.
+  private func eagerRows(from content: [CollectedRows]) -> ResolvedRows {
+    var result = ResolvedRows()
+    for case .row(let row) in content {
+      var node = row
+      mergeCellRowStyle(into: &node)
+      let isEnabled = tableRowIsEnabled(node, columnCount: columns.count)
+      let rowIndex = result.payloads.count
+      let properties = AccessibilityProperties(rowIndex: rowIndex + 2)
+      node.semanticMetadata.accessibilityProperties =
+        node.semanticMetadata.accessibilityProperties.map { properties.merging($0) } ?? properties
+      let tags = node.semanticMetadata.selectionTags
+      let compatibleTag = (tags + [node.elementTag].compactMap { $0 }).first {
+        selectionPolicy.value(from: $0) != nil
+      }
+      result.payloads.append(
+        .init(
+          tag: compatibleTag,
+          cells: tableRowCellPayloads(from: node),
+          style: listItemTextStyle(from: node.drawMetadata),
+          rowForegroundStyle: node.drawMetadata.listStyle?.rowForegroundStyle,
+          rowBackgroundStyle: node.drawMetadata.listStyle?.rowBackgroundStyle,
+          rowSeparators: .init(
+            top: node.drawMetadata.listStyle?.rowSeparatorTopVisibility,
+            bottom: node.drawMetadata.listStyle?.rowSeparatorBottomVisibility
           )
         )
-        node = applyingHostedRowForegroundStyle(
-          node.drawMetadata.listStyle?.rowForegroundStyle,
-          to: node
-        )
-        node.semanticMetadata.hostedCollectionItem = .init(
-          role: .tableRow(rowIndex: rowIndex),
-          isSelectable: compatibleTag != nil && isEnabled
-        )
-        if !isEnabled {
-          node.semanticMetadata.interactionAvailability = .disabled(reason: .authorRequested)
-        }
-        result.children.append(node)
-
-        guard selectionPolicy.isSelectable else {
-          continue
-        }
-        let issue: RuntimeIssue?
-        if compatibleTag == nil {
-          issue = unselectableRowIssue(
-            hasTag: !tags.isEmpty, identity: node.identity, source: "Table")
-        } else {
-          issue = nil
-        }
-        if let issue, !result.runtimeIssues.contains(issue) {
-          result.runtimeIssues.append(issue)
-        }
-      } else {
-        work.append(contentsOf: node.children.reversed())
+      )
+      node = applyingHostedRowForegroundStyle(
+        node.drawMetadata.listStyle?.rowForegroundStyle,
+        to: node
+      )
+      node.semanticMetadata.hostedCollectionItem = .init(
+        role: .tableRow(rowIndex: rowIndex),
+        isSelectable: compatibleTag != nil && isEnabled
+      )
+      if !isEnabled {
+        node.semanticMetadata.interactionAvailability = .disabled(reason: .authorRequested)
       }
+      result.children.append(node)
+      result.resolvedRows.append(
+        .init(
+          tag: compatibleTag, identity: node.identity,
+          isEnabled: node.semanticMetadata.interactionAvailability.isEnabled))
+
+      guard selectionPolicy.isSelectable, compatibleTag == nil else { continue }
+      let issue = unselectableRowIssue(
+        hasTag: !tags.isEmpty, identity: node.identity, source: "Table")
+      if !result.runtimeIssues.contains(issue) { result.runtimeIssues.append(issue) }
     }
+    result.resolvedRowCount = result.resolvedRows.count
+    return result
   }
 }
 

@@ -7,6 +7,7 @@ func resolveNodeWork<V: View>(
   stateOwnerScopeOverride: StateOwnerScope? = nil,
   rebuilding: ViewEvaluationProducer<V>? = nil
 ) -> ResolveWork<ResolvedNode> {
+  let context = context.enteringCollectionContent(V.self)
   // A per-element modifier reaches the same resolve and replay entry points
   // as a modifier written directly on the declared child.
   if context.elementModifier != nil, let element = takingElementModifier(V.self, in: context) {
@@ -38,7 +39,10 @@ func resolveNodeWork<V: View>(
     // boxing a mutable capture.
     let prepared = working
     context.viewGraph?.setSuppressesStructuralLifecycle(
-      context.suppressesStructuralLifecycle,
+      context.suppressesStructuralLifecycle
+        || context.collectsRowSources
+          && context.viewGraph?.node(at: context.identity)
+            .map { context.isRowOfCollection($0.committed) } == true,
       for: context.identity
     )
     // Subtree reuse goes through the graph's one door: layer ordering,
@@ -201,6 +205,9 @@ func resolveNodeWork<V: View>(
           resolved.directDynamicPropertyReuseCertified = false
         }
         if let graphNode {
+          if context.isRowOfCollection(resolved) {
+            graphNode.setSuppressesStructuralLifecycle(true)
+          }
           if let committed = context.viewGraph?.finishEvaluation(
             graphNode,
             resolved: resolved,
@@ -270,6 +277,7 @@ func resolveNodeWork<V: View>(
 package func resolveElementsWork<V: View>(
   _ view: V, in context: ResolveContext
 ) -> ResolveWork<[ResolvedNode]> {
+  let context = context.enteringCollectionContent(V.self)
   if context.elementModifier != nil, let element = takingElementModifier(V.self, in: context) {
     return element.modifier.resolveElementList(view, in: element.context)
   }
@@ -304,6 +312,11 @@ private func lowerOrEvaluateBody<V: View>(
     return ((bound as? any ResolvableView) ?? resolvable).makeResolveWork(in: context)
   }
   let bound = bindingBodyDynamicPropertyCaptures(view, in: context)
+  if context.collectsRowSources, let outline = bound as? any IndexedChildSourceView,
+    let rows = rowSourceNode(for: outline, in: context)
+  {
+    return .value([rows])
+  }
   let siteKind = isAnimatableSite ? AnimatableSiteDetection.kind(of: V.self) : .none
   if case .none = siteKind {
     return resolveBodyElements(of: bound, in: context)

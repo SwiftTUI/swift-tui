@@ -221,5 +221,6 @@ func takingElementModifier<V: View>(
   {
     return nil
   }
-  return (passage.modifier, context.carrying(passage.outer))
+  // In the content of a collection, the view that takes the modifier is a row.
+  return (passage.modifier, context.carrying(passage.outer).endingCollectionStructure())
 }

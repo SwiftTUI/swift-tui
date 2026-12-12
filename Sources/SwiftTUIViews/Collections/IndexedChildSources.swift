@@ -138,10 +138,10 @@ package protocol CollectionRowSource: IndexedChildSource {
   func rowTags(at index: Int) -> [SelectionTag]
 
   /// The rows last seen with a tag of their own. It lasts as long as the
-  /// element IDs do.
+  /// element IDs do. `nil` for a source that has each row in memory.
   func rowValueIndex<Value: Hashable & Sendable>(
     of valueType: Value.Type
-  ) -> RowValueIndex<Value>
+  ) -> RowValueIndex<Value>?
 }
 
 /// Instrumentation (the F118 probe pattern): counts how many distinct
@@ -635,7 +635,7 @@ extension ForEachIndexedChildSource: CollectionRowSource {
 
   package func rowValueIndex<Value: Hashable & Sendable>(
     of _: Value.Type
-  ) -> RowValueIndex<Value> {
+  ) -> RowValueIndex<Value>? {
     if let index = identityArtifacts.rowValueIndex as? RowValueIndex<Value> { return index }
     let index = RowValueIndex<Value>()
     identityArtifacts.rowValueIndex = index
@@ -737,75 +737,4 @@ extension ForEach: IndexedChildSourceView {
       childContext: childContext
     )
   }
-}
-
-extension Group: IndexedChildSourceView {
-  package func indexedChildSource(
-    in childContext: ResolveContext
-  ) -> (any IndexedChildSource)? {
-    makeIndexedChildSource(
-      from: content,
-      in: childContext
-    )
-  }
-}
-
-extension TupleView: IndexedChildSourceView {
-  package func indexedChildSource(
-    in childContext: ResolveContext
-  ) -> (any IndexedChildSource)? {
-    var sources: [any IndexedChildSource] = []
-
-    for child in repeat each value {
-      guard let source = makeIndexedChildSource(from: child, in: childContext) else {
-        return nil
-      }
-      sources.append(source)
-    }
-
-    guard sources.count == 1 else {
-      return nil
-    }
-    return sources[0]
-  }
-}
-
-extension ConditionalContent: IndexedChildSourceView {
-  package func indexedChildSource(
-    in childContext: ResolveContext
-  ) -> (any IndexedChildSource)? {
-    switch storage {
-    case .trueContent(let content):
-      let branchContext = childContext.child(component: .init(rawValue: "true"))
-      return makeIndexedChildSource(from: content, in: branchContext)
-    case .falseContent(let content):
-      let branchContext = childContext.child(component: .init(rawValue: "false"))
-      return makeIndexedChildSource(from: content, in: branchContext)
-    }
-  }
-}
-
-extension VariadicView: IndexedChildSourceView {
-  package func indexedChildSource(
-    in childContext: ResolveContext
-  ) -> (any IndexedChildSource)? {
-    guard content.count == 1, let element = content.first else {
-      return nil
-    }
-
-    return makeIndexedChildSource(from: element, in: childContext)
-  }
-}
-
-@MainActor
-package func makeIndexedChildSource<V: View>(
-  from view: V,
-  in childContext: ResolveContext
-) -> (any IndexedChildSource)? {
-  let erased: Any = view
-  guard let provider = erased as? any IndexedChildSourceView else {
-    return nil
-  }
-
-  return provider.indexedChildSource(in: childContext)
 }

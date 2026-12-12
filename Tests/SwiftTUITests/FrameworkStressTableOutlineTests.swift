@@ -762,24 +762,23 @@ extension FrameworkStressTableOutlineTests {
           identity: identity,
           invalidatedIdentities: generation == 0 ? [] : [identity]
         ),
-        proposal: .init(width: 20, height: 12)
+        proposal: .init(width: 20, height: 16)
       )
       let fresh = DefaultRenderer().render(
         root,
         context: .init(identity: identity),
-        proposal: .init(width: 20, height: 12)
+        proposal: .init(width: 20, height: 16)
       )
       let tokens =
         ["start-\(generation)"]
         + ids.map { "item-\($0)-g\(generation)" }
         + ["end-\(generation)"]
-      guard case .table(let payload) = retained.resolvedTree.drawPayload else {
-        Issue.record("expected grouped table payload")
-        return
+      let drawn = retained.rasterSurface.lines.compactMap { line in
+        tokens.first(where: line.contains)
       }
 
       #expect(retained.rasterSurface == fresh.rasterSurface)
-      #expect(payload.rows.compactMap { $0.cells.first?.text } == tokens)
+      #expect(drawn == tokens)
     }
   }
 }

@@ -112,8 +112,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
   }
 }
 
-/// A direct OutlineGroup in List has a logical source without evaluating rows.
-@MainActor
+/// An outline in a collection has a logical source, which evaluates no row.
 extension OutlineGroup: IndexedChildSourceView {
   package func indexedChildSource(in context: ResolveContext) -> (any IndexedChildSource)? {
     withDynamicPropertyUpdateScope(self, for: context) {
@@ -160,7 +159,9 @@ extension OutlineIndexedSource: CollectionRowSource {
     return rowTagDeclaration.isReadableFromValue
       ? readTags(index) : tagsOfRealizedRow(child(at: index))
   }
-  func rowValueIndex<Value: Hashable & Sendable>(of valueType: Value.Type) -> RowValueIndex<Value> {
+  func rowValueIndex<Value: Hashable & Sendable>(
+    of valueType: Value.Type
+  ) -> RowValueIndex<Value>? {
     base.rowValueIndex(of: valueType)
   }
 }

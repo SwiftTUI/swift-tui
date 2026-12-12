@@ -23,19 +23,27 @@ package struct HostedCollectionRowSelection: Sendable {
 /// tells its tag: a read never costs the whole dataset.
 @MainActor
 struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
+  /// The rows of one `ForEach`, or of the views beside it.
+  private struct Segment {
+    var source: any CollectionRowSource
+    var start: Int
+    /// Whether a row can carry a tag that the selection takes. When it cannot,
+    /// the element ID is the value of each row.
+    var readsRowTags: Bool
+
+    var indices: Range<Int> { start..<(start + source.count) }
+  }
+
   private enum Storage {
     case resolved([HostedCollectionRowSelection])
-    case indexed(any CollectionRowSource)
+    /// The segments in order, and all their rows as one source. After
+    /// ``hosted(by:)`` that source decorates the rows, which decides whether a
+    /// row takes input.
+    case indexed([Segment], any IndexedChildSource)
   }
 
   private let storage: Storage
   private let policy: CollectionSelectionPolicy<SelectionValue>
-  /// The windowed rows with their collection's decoration, which decides
-  /// whether a row takes input.
-  private let hosted: (any IndexedChildSource)?
-  /// Whether a row can carry a tag that the selection takes. When it cannot,
-  /// the element ID is the value of each row.
-  private let readsRowTags: Bool
   let count: Int
 
   init(
@@ -44,45 +52,61 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
   ) {
     storage = .resolved(rows)
     self.policy = policy
-    hosted = nil
-    readsRowTags = false
     count = rows.count
   }
 
+  /// The rows of `sources` one after another, which `joined` has as one source.
   init(
-    source: any CollectionRowSource,
+    sources: [any CollectionRowSource],
+    joined: any IndexedChildSource,
     policy: CollectionSelectionPolicy<SelectionValue>
   ) {
-    self.init(source: source, hosted: nil, policy: policy)
+    var segments: [Segment] = []
+    var start = 0
+    for source in sources where source.count > 0 {
+      let declaration = source.rowTagDeclaration
+      segments.append(
+        Segment(
+          source: source, start: start,
+          readsRowTags: policy.isSelectable
+            && (declaration.hasErasedView
+              || declaration.valueTypes.contains(where: policy.takesTag(of:)))
+        ))
+      start += source.count
+    }
+    storage = .indexed(segments, joined)
+    self.policy = policy
+    count = start
   }
 
-  private init(
-    source: any CollectionRowSource,
-    hosted: (any IndexedChildSource)?,
-    policy: CollectionSelectionPolicy<SelectionValue>
-  ) {
-    storage = .indexed(source)
+  private init(storage: Storage, count: Int, policy: CollectionSelectionPolicy<SelectionValue>) {
+    self.storage = storage
+    self.count = count
     self.policy = policy
-    self.hosted = hosted
-    let declaration = source.rowTagDeclaration
-    readsRowTags =
-      policy.isSelectable
-      && (declaration.hasErasedView || declaration.valueTypes.contains(where: policy.takesTag(of:)))
-    count = source.count
   }
 
   /// The same rows, realized through the collection's decorated source.
   func hosted(by source: (any IndexedChildSource)?) -> Self {
-    guard case .indexed(let base) = storage else { return self }
-    return Self(source: base, hosted: source, policy: policy)
+    guard case .indexed(let segments, _) = storage, let source else { return self }
+    return Self(storage: .indexed(segments, source), count: count, policy: policy)
   }
 
   var indices: Range<Int> { 0..<count }
 
+  private func segment(at index: Int, in segments: [Segment]) -> Segment {
+    var lower = 0
+    var upper = segments.count - 1
+    while lower < upper {
+      let middle = (lower + upper + 1) / 2
+      if segments[middle].start <= index { lower = middle } else { upper = middle - 1 }
+    }
+    return segments[lower]
+  }
+
   func identity(at index: Int) -> Identity {
     switch storage {
     case .resolved(let rows): rows[index].identity
-    case .indexed(let source): source.elementIdentity(at: index)
+    case .indexed(_, let joined): joined.elementIdentity(at: index)
     }
   }
 
@@ -91,26 +115,37 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
   /// else the ID of the row's element when the selection takes that type.
   func tag(at index: Int) -> SelectionTag? {
     switch storage {
-    case .resolved(let rows):
-      return rows[index].tag
-    case .indexed(let source):
-      guard policy.isSelectable else { return nil }
-      if let tag = ownTag(at: index, in: source) { return tag }
-      return source.elementSelectionTag(at: index).flatMap { tag in
-        policy.value(from: tag) == nil ? nil : tag
-      }
+    case .resolved(let rows): rows[index].tag
+    case .indexed(let segments, _): tag(at: index, in: segment(at: index, in: segments))
+    }
+  }
+
+  private func tag(at index: Int, in segment: Segment) -> SelectionTag? {
+    guard policy.isSelectable else { return nil }
+    if let tag = ownTag(at: index, in: segment) { return tag }
+    return segment.source.elementSelectionTag(at: index - segment.start).flatMap { tag in
+      policy.value(from: tag) == nil ? nil : tag
     }
   }
 
   /// The row's own tag, when the selection takes one.
-  private func ownTag(at index: Int, in source: any CollectionRowSource) -> SelectionTag? {
-    guard readsRowTags else { return nil }
-    for tag in source.rowTags(at: index) {
+  private func ownTag(at index: Int, in segment: Segment) -> SelectionTag? {
+    guard segment.readsRowTags else { return nil }
+    let row = index - segment.start
+    for tag in segment.source.rowTags(at: row) {
       guard let value = policy.value(from: tag) else { continue }
-      source.rowValueIndex(of: SelectionValue.self).record(value, at: index)
+      segment.source.rowValueIndex(of: SelectionValue.self)?.record(value, at: row)
       return tag
     }
     return nil
+  }
+
+  /// Whether the row at `index` of a windowed collection carries a tag, of any
+  /// type.
+  func hasOwnTag(at index: Int) -> Bool {
+    guard case .indexed(let segments, _) = storage else { return false }
+    let segment = segment(at: index, in: segments)
+    return !segment.source.rowTags(at: index - segment.start).isEmpty
   }
 
   /// Whether the row at `index` accepts selection and activation.
@@ -123,8 +158,8 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
     switch storage {
     case .resolved(let rows):
       return rows[index].isEnabled
-    case .indexed(let source):
-      let row = (hosted ?? source).child(at: index)
+    case .indexed(_, let joined):
+      let row = joined.child(at: index)
       return row.environmentSnapshot.style.isEnabled
         && row.semanticMetadata.interactionAvailability.isEnabled
     }
@@ -152,11 +187,16 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
   /// The first row that can be selected, enabled or not.
   var firstSelectableIndex: Int? {
     guard policy.isSelectable else { return nil }
-    if case .indexed = storage, !readsRowTags {
-      // The element ID is the value of each row, and the IDs have one type.
-      return count > 0 && tag(at: 0) != nil ? 0 : nil
+    guard case .indexed(let segments, _) = storage else {
+      return indices.first { tag(at: $0) != nil }
     }
-    return indices.first { tag(at: $0) != nil }
+    for segment in segments {
+      // The IDs of one `ForEach` have one type, so when no tag counts, its
+      // first row answers for all of them.
+      let candidates = segment.readsRowTags ? segment.indices : segment.indices.prefix(1)
+      if let index = candidates.first(where: { tag(at: $0, in: segment) != nil }) { return index }
+    }
+    return nil
   }
 
   /// The selected row, or the first one in dataset order when the selection
@@ -165,8 +205,8 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
     switch storage {
     case .resolved(let rows):
       rows.firstIndex { $0.tag.map(policy.contains) == true }
-    case .indexed(let source):
-      rows(naming: policy.selectedValues, in: source).min()
+    case .indexed(let segments, _):
+      rows(naming: policy.selectedValues, in: segments).min()
     }
   }
 
@@ -175,8 +215,8 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
     switch storage {
     case .resolved(let rows):
       Set(rows.indices.filter { rows[$0].tag.map(policy.contains) == true })
-    case .indexed(let source):
-      Set(rows(naming: policy.selectedValues, in: source))
+    case .indexed(let segments, _):
+      Set(rows(naming: policy.selectedValues, in: segments))
     }
   }
 
@@ -185,9 +225,15 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
     switch storage {
     case .resolved(let rows):
       rows.firstIndex { $0.tag.flatMap(policy.value(from:)) == value }
-    case .indexed(let source):
-      rows(naming: [value], in: source).first
+    case .indexed(let segments, _):
+      rows(naming: [value], in: segments).min()
     }
+  }
+
+  /// The rows that `values` name: for each value, one row of each segment that
+  /// has one.
+  private func rows(naming values: [SelectionValue], in segments: [Segment]) -> [Int] {
+    segments.flatMap { rows(naming: values, in: $0) }
   }
 
   /// The row that each of `values` names, for the values that name one.
@@ -197,28 +243,27 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
   /// pass over the rows, once for a value that no row has. That pass calls row
   /// closures and realizes nothing: a tag that only a realized row can show is
   /// found once its row has been realized.
-  private func rows(
-    naming values: [SelectionValue],
-    in source: any CollectionRowSource
-  ) -> [Int] {
+  private func rows(naming values: [SelectionValue], in segment: Segment) -> [Int] {
+    let source = segment.source
     var found: [Int] = []
     var missing: Set<SelectionValue> = []
-    let lastSeen = readsRowTags ? source.rowValueIndex(of: SelectionValue.self) : nil
+    let lastSeen = segment.readsRowTags ? source.rowValueIndex(of: SelectionValue.self) : nil
     for value in values {
       let candidates = [
         source.elementIndex(forSelectionTag: SelectionTag(value: value)), lastSeen?.rows[value],
-      ]
-      if let index = candidates.lazy.compactMap({ $0 }).first(where: {
-        indices.contains($0) && tag(at: $0).flatMap(policy.value(from:)) == value
+      ].compactMap { $0.map { $0 + segment.start } }
+      if let index = candidates.first(where: {
+        segment.indices.contains($0)
+          && tag(at: $0, in: segment).flatMap(policy.value(from:)) == value
       }) {
         found.append(index)
-      } else if let lastSeen, !lastSeen.absentValues.contains(value) {
+      } else if segment.readsRowTags, lastSeen?.absentValues.contains(value) != true {
         missing.insert(value)
       }
     }
     guard !missing.isEmpty, source.rowTagDeclaration.isReadableFromValue else { return found }
-    for index in indices {
-      guard let value = tag(at: index).flatMap(policy.value(from:)),
+    for index in segment.indices {
+      guard let value = tag(at: index, in: segment).flatMap(policy.value(from:)),
         missing.remove(value) != nil
       else { continue }
       found.append(index)

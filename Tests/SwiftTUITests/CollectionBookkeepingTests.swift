@@ -101,8 +101,7 @@ struct CollectionBookkeepingTests {
     CollectionSelectionProbe.reset()
     _ = DefaultRenderer().render(
       List(selection: .constant(1_900 as Int?)) {
-        ForEach(0..<1_000, id: \.self) { row in Text("row \(row)").tag(row) }
-        ForEach(1_000..<2_000, id: \.self) { row in Text("row \(row)").tag(row) }
+        for row in 0..<2_000 { TaggedRow(row: row) }
       },
       context: .init(identity: testIdentity("EagerSelection"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(10))
@@ -126,16 +125,14 @@ struct CollectionBookkeepingTests {
   func eagerLargeCollectionIsReported() {
     let large = DefaultRenderer().render(
       List {
-        ForEach(0..<150, id: \.self) { row in Text("row \(row)").tag(row) }
-        ForEach(150..<300, id: \.self) { row in Text("row \(row)").tag(row) }
+        for row in 0..<300 { TaggedRow(row: row) }
       },
       context: .init(identity: testIdentity("EagerLarge"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(10))
     )
     let small = DefaultRenderer().render(
       List {
-        ForEach(0..<50, id: \.self) { row in Text("row \(row)").tag(row) }
-        ForEach(50..<100, id: \.self) { row in Text("row \(row)").tag(row) }
+        for row in 0..<100 { TaggedRow(row: row) }
       },
       context: .init(identity: testIdentity("EagerSmall"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(10))
@@ -153,7 +150,7 @@ struct CollectionBookkeepingTests {
     }
     #expect(reportsFork(large))
     #expect(!reportsFork(small), "below the threshold the fork is not worth reporting")
-    #expect(!reportsFork(windowed), "a list of one ForEach is windowed")
+    #expect(!reportsFork(windowed), "a list of a ForEach is windowed")
   }
 
   @Test("a virtual collection retains diagnostics authored by the list")
@@ -235,4 +232,9 @@ private func bookkeepingRows(_ surface: String) -> Set<Int> {
     }
   }
   return rows
+}
+
+private struct TaggedRow: View {
+  let row: Int
+  var body: some View { Text("row \(row)").tag(row) }
 }
