@@ -69,6 +69,25 @@ package func wasiHostWireCapabilities(
   )
 }
 
+/// The issues of the environment that the page passed: one for each
+/// `SWIFTTUI_*` value that has no meaning. The setting keeps its default.
+package func wasiEnvironmentIssues(
+  environmentValue: @escaping (String) -> String?
+) -> [RuntimeIssue] {
+  var reader = EnvironmentValueReader(environmentValue: environmentValue)
+  let switches: [SwiftTUIEnvironmentVariable] = [
+    .hostWireDelta, .hostWireStyleAppend, .geometryRevisions,
+  ]
+  for key in switches { _ = reader.preference(key) }
+  for key in [SwiftTUIEnvironmentVariable.columns, .rows] {
+    _ = reader.value(key, expecting: "a whole number") { Int($0) }
+  }
+  _ = reader.value(
+    .renderStyle, expecting: "a render style in base64", TerminalRenderStyleCodec.decodeBase64)
+  reader.checkProcessSettings()
+  return reader.issues
+}
+
 /// Whether `SWIFTTUI_TRACE` arms the `frame-diagnostics` trace. The page gets
 /// its rows over the wire.
 package func wasiFrameDiagnosticsEnabled(
@@ -124,8 +143,11 @@ public enum WASIRunner {
 
     #if canImport(WASILibc)
       try validateWASITransport { environmentValue(named: $0) }
+      for issue in wasiEnvironmentIssues(environmentValue: { environmentValue(named: $0) }) {
+        RuntimeIssueMailbox.record(issue)
+      }
       _ = try await runSelectedScene(
-        selection: selectedWASISelection(from: selections),
+        selection: wasiSelection(from: selections, selector: wasiSceneSelector()),
         sessionName: String(reflecting: A.self),
         resources: hostWireSceneResources()
       )
@@ -163,18 +185,6 @@ public enum WASIRunner {
   }
 
   #if canImport(WASILibc)
-    @MainActor
-    private static func selectedWASISelection(
-      from selections: [SelectedWindowScene]
-    ) -> SelectedWindowScene {
-      guard let selector = wasiSceneSelector() else {
-        return selections[0]
-      }
-
-      return selections.first(where: { $0.identifier == selector })
-        ?? selections[0]
-    }
-
     @MainActor
     private static func hostWireSceneResources() -> SceneSessionResources {
       let signalReader = InProcessSignalReader()
@@ -305,6 +315,21 @@ private func environmentValue(
   // Routed through the shared reader so the Windows secure-CRT spelling
   // (`_dupenv_s`) lives in exactly one place.
   FeatureFlags.environmentValue(named: name)
+}
+
+/// The scene that the page asks for, or the first one when it names none.
+@MainActor
+package func wasiSelection(
+  from selections: [SelectedWindowScene], selector: WindowIdentifier?
+) throws -> SelectedWindowScene {
+  guard let selector else {
+    guard let first = selections.first else { throw AppLaunchError.noScenes }
+    return first
+  }
+  guard let selection = selections.first(where: { $0.identifier == selector }) else {
+    throw WASIRunnerError.sceneNotFound(selector)
+  }
+  return selection
 }
 
 /// Native discovery uses the same explicit scene selector as browser launch.

@@ -48,32 +48,8 @@ extension RuntimeConfiguration {
     var output: OutputMode = .tui
     var glyphsResolved = glyphs
 
-    var rejected = RuntimeIssueTally()
-    func reject(_ key: SwiftTUIEnvironmentVariable, _ text: String, expecting expected: String) {
-      rejected.record(
-        RuntimeIssue(
-          severity: .warning, code: .Configuration.unrecognizedValue, origin: .system,
-          message:
-            "\(key.rawValue) has a value that SwiftTUI does not recognize. It expects \(expected).",
-          reason: .init(key), detail: text))
-    }
-
-    func value<Value>(
-      _ key: SwiftTUIEnvironmentVariable, expecting expected: String,
-      _ parse: (String) -> Value?
-    ) -> Value? {
-      // A blank optional preference leaves the choice with the host.
-      guard let text = environment[key], !text.trimmedUnicodeWhitespace().isEmpty else {
-        return nil
-      }
-      if let value = parse(text) { return value }
-      reject(key, text, expecting: expected)
-      return nil
-    }
-
-    func preference(_ key: SwiftTUIEnvironmentVariable) -> Bool? {
-      value(key, expecting: "1 or 0", FeatureFlags.booleanValue)
-    }
+    var reader = EnvironmentValueReader { environment[$0] }
+    func preference(_ key: SwiftTUIEnvironmentVariable) -> Bool? { reader.preference(key) }
 
     // SWIFTTUI_* family — overlay on top of the above.
     if preference(.ascii) == true {
@@ -93,7 +69,7 @@ extension RuntimeConfiguration {
 
     // Web config.
     func port(_ key: SwiftTUIEnvironmentVariable) -> Int {
-      value(key, expecting: "a number from 0 to 65535") { text in
+      reader.value(key, expecting: "a number from 0 to 65535") { text in
         Int(text).flatMap { (0...65535).contains($0) ? $0 : nil }
       } ?? 0
     }
@@ -132,32 +108,17 @@ extension RuntimeConfiguration {
       contrast: preference(.increaseContrast).map { $0 ? .increased : .standard },
       differentiateWithoutColor: preference(.differentiateWithoutColor),
       reduceTransparency: preference(.reduceTransparency),
-      accessibilityPalette: value(
+      accessibilityPalette: reader.value(
         .accessibilityPalette,
         expecting: AccessibilityPalette.allCases.map(\.rawValue).joined(separator: ", "),
         AccessibilityPalette.init(rawValue:)))
     configuration.companion =
-      value(.companion, expecting: "auto, on or off", CompanionMode.init(rawValue:)) ?? .auto
+      reader.value(.companion, expecting: "auto, on or off", CompanionMode.init(rawValue:)) ?? .auto
     configuration.companionPort = port(.companionPort)
     configuration.terminalReader = preference(.reader) == true
 
-    // Each of these takes effect where it is read, once for the process. The
-    // check is here, so that the issues of one environment arrive together.
-    _ = value(
-      .renderMode, expecting: RuntimeRenderMode.allCases.map(\.rawValue).joined(separator: ", "),
-      RuntimeRenderMode.init(rawValue:))
-    let switches: [SwiftTUIEnvironmentVariable] = [
-      .kittyKeyboard, .invalTrace, .memoTrace, .publicationDiagnostics, .reuseTrace,
-      .soundnessProbeTrace,
-    ]
-    for key in FeatureGate.allCases.map(\.environmentVariable) + switches { _ = preference(key) }
-    let unknownTraces = DebugTraceSelection.parse(environment[.trace]).unrecognized
-    if !unknownTraces.isEmpty {
-      reject(
-        .trace, unknownTraces.joined(separator: ","),
-        expecting: "trace names, such as frames,memo@256")
-    }
-    configuration.issues = rejected.issues
+    reader.checkProcessSettings()
+    configuration.issues = reader.issues
     return configuration
   }
 }
