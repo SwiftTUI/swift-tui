@@ -7,6 +7,7 @@ extension DefaultRenderer {
     var reported = RuntimeIssueTally()
     for issue in frame.diagnostics.runtime.issues {
       let issue = viewGraph.namingAuthor(of: issue)
+      RuntimeIssueTrap.check(issue)
       if reported.record(issue) { sink.report(issue) }
     }
     sink.reportRepeats(reported.repeated)
@@ -19,6 +20,9 @@ extension RunLoop {
   @MainActor
   package func reportRuntimeIssue(_ issue: RuntimeIssue) {
     let issue = renderer.viewGraph.namingAuthor(of: issue)
+    // For the few issues that reach a session by another way than the places
+    // that record them, which stop closer to the cause.
+    RuntimeIssueTrap.check(issue)
     guard reportedRuntimeIssues.record(issue) else {
       return
     }
@@ -34,7 +38,7 @@ extension RunLoop {
   /// Reports what the end of the session left unreported, and then the
   /// repeat counts.
   @MainActor
-  func finishRuntimeIssueReporting() {
+  package func finishRuntimeIssueReporting() {
     reportRuntimeIssues(RuntimeIssueMailbox.drain())
     reportNewSoundnessProbeViolations()
     for entry in RuntimeIssueMailbox.takeRepeats() { reportedRuntimeIssues.merge(entry) }

@@ -19,51 +19,81 @@ import Synchronization
 /// The mailbox belongs to the process: in a process with several graphs the
 /// next frame to render surfaces the pending issues.
 package enum RuntimeIssueMailbox {
-  private struct State {
-    var pending = RuntimeIssueTally()
-    /// The counts of issues that a frame has drained since.
-    var repeats = RuntimeIssueTally()
-  }
+  private static let process = Contents()
 
-  private static let state = Mutex(State())
+  /// A mailbox that stands in for the process's own in the current task. A test
+  /// harness binds one, so that it gets the issues of its own scene and not
+  /// those that another test left behind.
+  @TaskLocal package static var substitute: Contents?
 
-  package static var pending: [RuntimeIssue] { state.withLock { $0.pending.issues } }
+  private static var current: Contents { substitute ?? process }
+
+  package static var pending: [RuntimeIssue] { current.pending }
 
   package static func record(_ issue: RuntimeIssue) {
     let named = ViewNodeContext.withEvaluatingNode { node in
       node.ownerGraph?.namingAuthor(of: issue) ?? issue
     }
-    state.withLock { _ = $0.pending.record(named ?? issue) }
+    let issue = named ?? issue
+    RuntimeIssueTrap.check(issue)
+    current.record(issue)
   }
 
-  package static func drain() -> [RuntimeIssue] {
-    state.withLock { state in
-      let drained = state.pending
-      state.pending = RuntimeIssueTally()
-      for entry in drained.repeated { state.repeats.merge(entry) }
-      return drained.issues
-    }
-  }
+  package static func drain() -> [RuntimeIssue] { current.drain() }
 
   /// Returns issues a frame drained but never reported to the front of the
   /// mailbox, ahead of the ones recorded since, each once.
   package static func requeue(_ issues: [RuntimeIssue]) {
-    guard !issues.isEmpty else {
-      return
-    }
-    state.withLock { state in
-      var restored = RuntimeIssueTally()
-      for issue in issues { restored.record(issue) }
-      for entry in state.pending.entries {
-        restored.record(entry.issue)
-        restored.merge(entry)
-      }
-      state.pending = restored
-    }
+    guard !issues.isEmpty else { return }
+    current.requeue(issues)
   }
 
   /// Takes the repeats that were counted here, for the session that ends.
-  package static func takeRepeats() -> [RuntimeIssueTally.Entry] {
-    state.withLock { $0.repeats.takeRepeated() }
+  package static func takeRepeats() -> [RuntimeIssueTally.Entry] { current.takeRepeats() }
+}
+
+extension RuntimeIssueMailbox {
+  /// What one mailbox holds.
+  package final class Contents: Sendable {
+    private struct State {
+      var pending = RuntimeIssueTally()
+      /// The counts of issues that a frame has drained since.
+      var repeats = RuntimeIssueTally()
+    }
+
+    private let state = Mutex(State())
+
+    package init() {}
+
+    var pending: [RuntimeIssue] { state.withLock { $0.pending.issues } }
+
+    func record(_ issue: RuntimeIssue) {
+      state.withLock { _ = $0.pending.record(issue) }
+    }
+
+    func drain() -> [RuntimeIssue] {
+      state.withLock { state in
+        let drained = state.pending
+        state.pending = RuntimeIssueTally()
+        for entry in drained.repeated { state.repeats.merge(entry) }
+        return drained.issues
+      }
+    }
+
+    func requeue(_ issues: [RuntimeIssue]) {
+      state.withLock { state in
+        var restored = RuntimeIssueTally()
+        for issue in issues { restored.record(issue) }
+        for entry in state.pending.entries {
+          restored.record(entry.issue)
+          restored.merge(entry)
+        }
+        state.pending = restored
+      }
+    }
+
+    func takeRepeats() -> [RuntimeIssueTally.Entry] {
+      state.withLock { $0.repeats.takeRepeated() }
+    }
   }
 }

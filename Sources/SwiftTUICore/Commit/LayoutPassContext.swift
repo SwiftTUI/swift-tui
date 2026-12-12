@@ -486,6 +486,7 @@ package final class LayoutPassContext: Sendable {
   /// frameRuntimeIssues`) that have no resolved node to ride a preference
   /// on. Deduplicated like the layout-authored issue sites.
   package func recordRuntimeIssue(_ issue: RuntimeIssue) {
+    RuntimeIssueTrap.check(issue)
     state.withLock { state in
       if !state.runtimeIssues.contains(issue) {
         state.runtimeIssues.append(issue)

@@ -477,6 +477,22 @@
       #expect(manifest.contains("run-log: \(log.path)"))
     }
 
+    @Test("the issue-trap switch stops the process where the application raises an issue")
+    func issueTrapStopsTheProcess() async throws {
+      try? FileManager.default.removeItem(atPath: Self.reportsDirectory)
+      defer { try? FileManager.default.removeItem(atPath: Self.reportsDirectory) }
+      let result = try await runFixture(
+        Self.reportsFixture, environment: ["SWIFTTUI_TRACE": "issue-trap"],
+        watchdog: .seconds(20))
+      guard case .signalled(let signal) = result.exit, signal != SIGKILL else {
+        Issue.record("expected a trap, got \(result.exit): \(result.output)")
+        return
+      }
+      let log = try Self.onlyLog()
+      #expect(log.text.split(separator: "\n").count == 1, "\(log.text)")
+      #expect(log.text.contains(Self.issueText), "\(log.text)")
+    }
+
     @Test("a run without an issue leaves no file")
     func cleanRunLeavesNoFile() async throws {
       let directory = "/tmp/swifttui/EntryPointFixtureAtMain"

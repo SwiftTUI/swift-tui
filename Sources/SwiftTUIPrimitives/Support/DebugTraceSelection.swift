@@ -5,6 +5,9 @@ package enum DebugTraceName: String, CaseIterable, Sendable {
   /// (`frame-diagnostics.tsv`).
   case frameDiagnostics = "frame-diagnostics"
   case memo, reuse, inval, soundness, publication, cutoff
+  /// Not a trace: stops the process where application code raises a runtime
+  /// issue, so that a debugger shows the call.
+  case issueTrap = "issue-trap"
 }
 
 /// The `SWIFTTUI_TRACE` selector: one variable that arms diagnostic-trace
@@ -17,6 +20,7 @@ package enum DebugTraceName: String, CaseIterable, Sendable {
 /// trace          = name [ "@" sampleN ]
 /// name           = "frames" | "frame-diagnostics" | "memo" | "reuse"
 ///                | "inval" | "soundness" | "publication" | "cutoff"
+///                | "issue-trap"
 /// ```
 ///
 /// Example: `SWIFTTUI_TRACE=memo@256,reuse,frames`.
