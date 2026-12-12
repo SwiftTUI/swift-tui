@@ -51,12 +51,12 @@ internal enum _PrismNumeric {
     value.isNaN ? lower : min(max(value, lower), upper)
   }
 
-  static func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double {
-    a + (b - a) * t
+  static func finite(_ value: Double) -> Double {
+    value.isFinite ? value : 0
   }
 
-  static func isFinite(_ values: Double...) -> Bool {
-    values.allSatisfy { $0.isFinite }
+  static func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double {
+    a + (b - a) * t
   }
 
   /// Throws ``ColorError/nonFiniteComponent(_:)`` when a component of `type` is

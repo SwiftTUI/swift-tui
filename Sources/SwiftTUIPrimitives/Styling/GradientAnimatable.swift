@@ -178,7 +178,8 @@ extension MeshGradient: Animatable {
   }
 
   package func isInterpolable(to other: MeshGradient) -> Bool {
-    width == other.width
+    isDrawable && other.isDrawable
+      && width == other.width
       && height == other.height
       && points.count == other.points.count
       && colors.count == other.colors.count

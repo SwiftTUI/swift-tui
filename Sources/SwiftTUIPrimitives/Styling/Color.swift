@@ -12,6 +12,12 @@
 
 // MARK: - Color
 
+/// A color in an RGB profile.
+///
+/// A channel can hold any number, because a program can compute one that is not
+/// finite. SwiftTUI draws such a channel as 0 and raises the runtime issue
+/// `argument.invalidValue`. Color arithmetic does not hide it: the result has
+/// such a channel too.
 public struct Color: Hashable, Sendable, Codable {
   public var red: Double
   public var green: Double
@@ -22,12 +28,10 @@ public struct Color: Hashable, Sendable, Codable {
   public init(
     red: Double, green: Double, blue: Double, alpha: Double = 1.0, profile: RGBColorProfile = .sRGB
   ) {
-    precondition(_PrismNumeric.isFinite(red, green, blue, alpha), "Color components must be finite")
-    precondition(profile.transferFunction.isValid, "Profile must be valid")
     self.red = red
     self.green = green
     self.blue = blue
-    self.alpha = _PrismNumeric.clamp(alpha, 0.0, 1.0)
+    self.alpha = alpha.isFinite ? _PrismNumeric.clamp(alpha, 0.0, 1.0) : alpha
     self.profile = profile
   }
 
@@ -146,6 +150,7 @@ public struct Color: Hashable, Sendable, Codable {
       alpha: try c.decode(Double.self, forKey: .alpha),
       profile: profile
     )
+    try _PrismNumeric.requireFinite("Color", red, green, blue, alpha)
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -166,6 +171,19 @@ public struct Color: Hashable, Sendable, Codable {
 // MARK: - Internal conversion helpers
 
 extension Color {
+  /// Whether each channel is a finite number.
+  package var hasFiniteChannels: Bool {
+    red.isFinite && green.isFinite && blue.isFinite && alpha.isFinite
+  }
+
+  /// This color with 0 for each channel that is not a finite number.
+  package var withFiniteChannels: Color {
+    guard !hasFiniteChannels else { return self }
+    return Color(
+      red: _PrismNumeric.finite(red), green: _PrismNumeric.finite(green),
+      blue: _PrismNumeric.finite(blue), alpha: _PrismNumeric.finite(alpha), profile: profile)
+  }
+
   internal var _linearRGB: Vector3 {
     Vector3(
       uncheckedX: profile.transferFunction.decode(red),
@@ -312,6 +330,9 @@ extension Color {
     _ preserved: Color, from original: Color, to targetProfile: RGBColorProfile,
     policy: GamutMappingPolicy
   ) -> Color {
+    // No mapping brings a channel that is not a finite number into a gamut. It
+    // stays, so that the color is reported where it is drawn.
+    guard preserved.hasFiniteChannels else { return preserved }
     switch policy {
     case .preserve:
       return preserved

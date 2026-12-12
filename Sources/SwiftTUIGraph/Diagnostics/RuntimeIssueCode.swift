@@ -25,6 +25,13 @@ extension RuntimeIssue {
       }
     }
 
+    public enum Argument {
+      /// The application passed a value that SwiftTUI cannot use, so SwiftTUI
+      /// uses another one. The reason names the argument, and the message says
+      /// what SwiftTUI uses.
+      public static let invalidValue = Code(rawValue: "argument.invalidValue")
+    }
+
     /// The default clipboard actions. The reason says why they could not act.
     public enum Clipboard {
       /// The text did not reach the clipboard, and the action answered `false`.

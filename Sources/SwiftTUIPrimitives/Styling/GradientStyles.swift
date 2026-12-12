@@ -232,8 +232,9 @@ public struct AngularGradient: ShapeStyle, Equatable, Sendable {
 /// resulting surface.
 ///
 /// Points use normalized coordinates in the painted shape's bounds and are
-/// stored in row-major order. The number of points and colors must equal
-/// `width * height`.
+/// stored in row-major order. The grid needs at least 2 columns and 2 rows, and
+/// `width * height` finite points and colors. A gradient without them draws
+/// nothing and raises the runtime issue `argument.invalidValue`.
 public struct MeshGradient: ShapeStyle, Equatable, Sendable {
   private struct Storage: Equatable, Sendable {
     var width: Int
@@ -243,9 +244,19 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
     var background: Color
     var smoothsColors: Bool
     var colorSpace: Gradient.ColorSpace
+
+    var isDrawable: Bool {
+      let (controlCount, overflow) = width.multipliedReportingOverflow(by: height)
+      return width >= 2 && height >= 2 && !overflow
+        && points.count == controlCount && colors.count == controlCount
+        && points.allSatisfy { $0.x.isFinite && $0.y.isFinite }
+    }
   }
 
   private var storage: Boxed<Storage>
+
+  /// Whether the grid has what it needs. The rasterizer draws nothing without it.
+  package var isDrawable: Bool { storage.value.isDrawable }
 
   public var width: Int { storage.value.width }
   public var height: Int { storage.value.height }
@@ -264,18 +275,6 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
     smoothsColors: Bool = true,
     colorSpace: Gradient.ColorSpace = .device
   ) {
-    precondition(width >= 2, "MeshGradient width must be at least 2")
-    precondition(height >= 2, "MeshGradient height must be at least 2")
-    let (controlCount, overflow) = width.multipliedReportingOverflow(by: height)
-    precondition(!overflow, "MeshGradient dimensions overflow Int")
-    precondition(
-      points.count == controlCount && colors.count == controlCount,
-      "MeshGradient requires width * height points and colors"
-    )
-    precondition(
-      points.allSatisfy { $0.x.isFinite && $0.y.isFinite },
-      "MeshGradient points must be finite"
-    )
     self.storage = Boxed(
       Storage(
         width: width,

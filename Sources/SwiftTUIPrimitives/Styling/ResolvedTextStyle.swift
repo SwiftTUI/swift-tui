@@ -87,48 +87,46 @@ public enum ColorResolutionError: Error, Equatable, Sendable, CustomStringConver
   }
 }
 
+/// The one color that a style stands for. A channel that is not a finite number
+/// is 0 in it.
 public func resolveStyleColorResult(
   style: AnyShapeStyle,
   theme: Theme,
   appearance: TerminalAppearance? = nil,
   depthLimit: Int = 8
 ) -> Result<Color, ColorResolutionError> {
-  resolveStyleColorResult(
+  authoredStyleColor(
     style: style,
     theme: theme,
     appearance: appearance,
     depth: 0,
     depthLimit: depthLimit
-  )
+  ).map(\.withFiniteChannels)
 }
 
+/// The one color that a style stands for, or `nil` when it stands for none. The
+/// rasterizer reports such a style where it draws it.
 package func resolveStyleColor(
   style: AnyShapeStyle,
   theme: Theme,
   appearance: TerminalAppearance? = nil,
   depth: Int = 0
 ) -> Color? {
-  switch resolveStyleColorResult(
-    style: style,
-    theme: theme,
-    appearance: appearance,
-    depth: depth,
-    depthLimit: 8
-  ) {
-  case .success(let color):
-    return color
-  case .failure(let error):
-    assertionFailure("resolveStyleColor failed: \(error)")
-    return nil
-  }
+  guard
+    case .success(let color) = authoredStyleColor(
+      style: style, theme: theme, appearance: appearance, depth: depth)
+  else { return nil }
+  return color.withFiniteChannels
 }
 
-private func resolveStyleColorResult(
+/// The one color that a style stands for, with the channels that its author
+/// wrote.
+package func authoredStyleColor(
   style: AnyShapeStyle,
   theme: Theme,
   appearance: TerminalAppearance?,
-  depth: Int,
-  depthLimit: Int
+  depth: Int = 0,
+  depthLimit: Int = 8
 ) -> Result<Color, ColorResolutionError> {
   guard depth < depthLimit else {
     return .failure(.recursionLimitExceeded(limit: depthLimit, style: style))
@@ -158,7 +156,7 @@ private func resolveStyleColorResult(
     }
     return .success(firstColor)
   case .tileStyle(let tile):
-    return resolveStyleColorResult(
+    return authoredStyleColor(
       style: tile.foreground.style,
       theme: theme,
       appearance: appearance,
@@ -166,7 +164,7 @@ private func resolveStyleColorResult(
       depthLimit: depthLimit
     )
   case .terminalChrome(let chromeStyle):
-    return resolveStyleColorResult(
+    return authoredStyleColor(
       style: theme.resolvedStyle(
         for: chromeStyle,
         appearance: appearance ?? synthesizedAppearance(for: theme)
@@ -177,7 +175,7 @@ private func resolveStyleColorResult(
       depthLimit: depthLimit
     )
   case .semantic(let role):
-    return resolveStyleColorResult(
+    return authoredStyleColor(
       style: theme.style(for: role),
       theme: theme,
       appearance: appearance,
@@ -191,7 +189,7 @@ private func resolveStyleColorResult(
       amount *= min(1, max(0, nextAmount))
       inner = next
     }
-    return resolveStyleColorResult(
+    return authoredStyleColor(
       style: inner, theme: theme, appearance: appearance,
       depth: depth, depthLimit: depthLimit
     ).map { $0.opacity(amount) }

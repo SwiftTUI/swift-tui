@@ -347,7 +347,7 @@ package enum TextFigureSupport {
     environment: StyleEnvironmentSnapshot
   ) -> Color? {
     let effectiveStyle = style ?? environment.tintStyle ?? .semantic(.tint)
-    return resolveStyleColor(
+    return drawableStyleColor(
       style: effectiveStyle,
       theme: environment.theme,
       appearance: environment.appearance

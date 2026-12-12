@@ -605,9 +605,11 @@ extension Rasterizer {
       return
     }
     payload.drawing.draw(into: &context)
+    let assignedForeground = context.foreground.repairedForDrawing()
+    let assignedBackground = context.background?.repairedForDrawing()
 
     func foreground(atX x: Int, y: Int) -> Color {
-      if context.foregroundWasAssigned { return context.foreground }
+      if context.foregroundWasAssigned { return assignedForeground }
       return resolveColor(
         from: foregroundMode, bounds: bounds,
         sampleX: bounds.origin.x + x, sampleY: bounds.origin.y + y) ?? environment.theme.foreground
@@ -632,9 +634,9 @@ extension Rasterizer {
         }
         let cellStyle = accessibilityGraphicStyle(
           ResolvedTextStyle(
-            foregroundColor: (cell.foreground ?? foreground(atX: cellX, y: cellY)).opacity(
-              payload.opacity),
-            backgroundColor: cell.background?.opacity(payload.opacity)
+            foregroundColor: (cell.foreground?.repairedForDrawing()
+              ?? foreground(atX: cellX, y: cellY)).opacity(payload.opacity),
+            backgroundColor: cell.background?.repairedForDrawing().opacity(payload.opacity)
           ), environment: environment,
           currentBackground: currentCellBackground(
             cells: cells, x: originX + cellX, y: originY + cellY),
@@ -672,9 +674,11 @@ extension Rasterizer {
         var resolvedStyle =
           context.gridCellStyles[cellY][cellX]
           ?? ResolvedTextStyle(
-            foregroundColor: foreground(atX: cellX, y: cellY), backgroundColor: context.background)
-        resolvedStyle.foregroundColor = resolvedStyle.foregroundColor?.opacity(payload.opacity)
-        resolvedStyle.backgroundColor = resolvedStyle.backgroundColor?.opacity(payload.opacity)
+            foregroundColor: foreground(atX: cellX, y: cellY), backgroundColor: assignedBackground)
+        resolvedStyle.foregroundColor = resolvedStyle.foregroundColor?.repairedForDrawing()
+          .opacity(payload.opacity)
+        resolvedStyle.backgroundColor = resolvedStyle.backgroundColor?.repairedForDrawing()
+          .opacity(payload.opacity)
         resolvedStyle = accessibilityGraphicStyle(
           resolvedStyle, environment: environment,
           currentBackground: currentCellBackground(
