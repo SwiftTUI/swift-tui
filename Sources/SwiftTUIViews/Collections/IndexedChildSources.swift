@@ -384,8 +384,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   private var rowTagsCache: [Int: [[SelectionTag]]] = [:]
   /// How many rows each element makes in a `List` or a `Table`. A stack asks
   /// for ``childElements(at:)``, whose number can differ for each element.
-  private lazy var rowsPerElement: Int =
-    if case .fixed(let count) = declaredViewCount(of: Content.self) { count } else { 1 }
+  private var rowsPerElement: Int { declaredViewCount(of: Content.self).fixedCount ?? 1 }
   package private(set) lazy var rowTagDeclaration = SwiftTUIViews.rowTagDeclaration(
     of: Content.self)
 

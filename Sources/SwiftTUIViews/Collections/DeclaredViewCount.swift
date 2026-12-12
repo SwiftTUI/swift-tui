@@ -10,6 +10,11 @@ package enum DeclaredViewCount: Hashable, Sendable {
   /// The value decides, or the type does not tell.
   case varies
 
+  var fixedCount: Int? {
+    guard case .fixed(let count) = self else { return nil }
+    return count
+  }
+
   package static func + (lhs: Self, rhs: Self) -> Self {
     guard case .fixed(let lhs) = lhs, case .fixed(let rhs) = rhs else { return .varies }
     return .fixed(lhs + rhs)
