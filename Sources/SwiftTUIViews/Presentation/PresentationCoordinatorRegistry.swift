@@ -297,13 +297,15 @@ package final class PresentationCoordinatorRegistry {
     sourceEnvironmentValuesBySource = checkpoint.sourceEnvironmentValuesBySource
   }
 
+  /// Tells the coordinators what to invalidate after an imperative present or
+  /// dismiss. Only these three families have an environment handle that makes
+  /// such a call (`PresentationPortalState.injectHandles`).
   package func setImperativeInvalidationTarget(
     identity: Identity,
     invalidator: (any Invalidating)?
   ) {
     alert.setImperativeInvalidationTarget(identity: identity, invalidator: invalidator)
     confirmationDialog.setImperativeInvalidationTarget(identity: identity, invalidator: invalidator)
-    sheet.setImperativeInvalidationTarget(identity: identity, invalidator: invalidator)
     toast.setImperativeInvalidationTarget(identity: identity, invalidator: invalidator)
   }
 
