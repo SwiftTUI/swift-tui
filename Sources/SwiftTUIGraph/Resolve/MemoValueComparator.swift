@@ -28,10 +28,9 @@
 /// production reuse caller, and do not let the two diverge on `Equatable` values.
 /// The plan tiers beyond `Equatable` are equal-or-stricter than the reflective
 /// diagnostic (padding may false-*unequal*; never false-equal), so the
-/// agree-on-`.equal` invariant extends to them. The historical A/B evidence
-/// stands: per-compare `Mirror` reflection stays diagnostic-only.
-/// See `swift-tui-org/docs/plans/2026-06-17-002-memoized-body-reevaluation-proposal.md`
-/// and `swift-tui-org/docs/plans/2026-08-07-001-implicit-structural-memoization-plan.md`.
+/// agree-on-`.equal` invariant extends to them. Per-compare `Mirror` reflection
+/// stays diagnostic-only, because `Mirror` allocates for each value that it
+/// reflects.
 package enum MemoComparison: Equatable {
   case equal
   case changed

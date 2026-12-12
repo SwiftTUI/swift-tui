@@ -11,18 +11,12 @@ import Synchronization
 // behind a `Mutex` either way; `LayoutContainer` is the `PrimitiveView` that
 // lowers a layout into a resolved node.
 //
-// `Layout: Sendable` (with `Cache: Sendable`) makes this safe by
-// construction: there is no main-actor-only custom-layout bridge anymore, and
-// no unsynchronized cache for a mis-classified layout to race on. (The former
-// `LayoutProxyBox` — a main-actor proxy over an unsynchronized `cachedStates`
-// dictionary, release-guarded by `withCheckedMainActorAccess` as suspected
-// SIGSEGV flake #1 surface — was deleted when `Layout` became `Sendable`.)
+// `Layout` and its `Cache` are `Sendable`, so every custom layout can run on
+// the worker, and none needs a path of its own on the main actor.
 //
-// Split out of `CustomLayout.swift` so that file stays the public custom-layout
-// API surface. These declarations are widened from `private` to
-// file-internal (`internal` — module-wide, the minimal level) so `AnyLayout`'s
-// initializers and `callAsFunction` can construct them across files. They form
-// one closed dependency graph; no file outside this pair references them.
+// `CustomLayout.swift` holds the public custom-layout API. The declarations here
+// are internal and not private, because `AnyLayout`'s initializers and
+// `callAsFunction` construct them from that file.
 
 protocol AnyLayoutBox: Sendable {
   var concreteType: ObjectIdentifier { get }

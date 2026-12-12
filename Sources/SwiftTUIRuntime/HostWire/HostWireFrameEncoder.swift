@@ -828,8 +828,7 @@ package enum HostWireFrameEncoder {
   /// the current clamped offset, and the total content size. The browser host
   /// recomputes the per-direction scroll headroom from these (mirroring the
   /// `min(max(0, offset), max(0, content - viewport))` clamp) to decide whether
-  /// to capture the wheel or let it chain to the page. See
-  /// `swift-tui-org/docs/proposals/2026-06-03-001-embedded-web-scroll-chaining.md`.
+  /// to capture the wheel or let it chain to the page.
   private static func encodeScrollRegions(
     _ regions: [HostWireFrameModel.WireScrollRegion]
   ) throws -> [String] {

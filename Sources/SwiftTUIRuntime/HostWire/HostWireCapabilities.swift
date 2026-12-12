@@ -17,9 +17,8 @@
 /// would be a second, weaker copy of that guard — and, being an integer only
 /// ever compared against one threshold, a boolean wearing an integer.
 package struct HostWireCapabilities: Equatable, Sendable {
-  /// Whether the host accepts delta records (`deltaRows`). The one bit
-  /// the declaration carries: it gates the delta record shape and nothing
-  /// else.
+  /// Whether the host accepts delta records (`deltaRows`). It gates the delta
+  /// record shape and nothing else.
   package var acceptsDeltaFrames: Bool
 
   /// Whether the host applies a delta's `styles` array as an *append* onto its

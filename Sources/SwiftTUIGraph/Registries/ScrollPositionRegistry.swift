@@ -454,9 +454,9 @@ package final class ScrollPositionRegistry: Equatable {
   /// region's live scroll offset. Routes without a live registration are
   /// returned unchanged (keeping their `.zero` offset).
   ///
-  /// Used at the web-host presentation boundary to publish scroll extents for
-  /// scroll-chaining; see
-  /// `swift-tui-org/docs/proposals/2026-06-03-001-embedded-web-scroll-chaining.md`.
+  /// The run loop calls it when it presents a `SemanticFrame`, so that a host
+  /// knows how far each region can still scroll. A browser host then decides
+  /// whether a wheel event scrolls the region or the page around it.
   package func routesWithCurrentOffsets(
     _ routes: [ScrollRoute]
   ) -> [ScrollRoute] {

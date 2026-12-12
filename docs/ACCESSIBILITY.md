@@ -55,8 +55,9 @@ Android publishes runtime focus to TalkBack. TalkBack focus traversal does not u
 `AccessibilityNode.actionTarget` identifies one live control in one scene. It
 is opaque: adapters must echo the published token, never derive it from the
 public authored identity, and discard tokens when the scene ends. A recreated
-control gets a new token even if its authored identity is reused. Requests
-resolve against the latest committed semantic tree and active focus regions.
+control gets a new token even if its authored identity is reused. A request
+resolves against the semantic snapshot of the last frame that a host was given
+(`RunLoop.presentedSemanticSnapshot`) and against the active focus regions.
 They do not synthesize keyboard events or invoke ancestor key handlers.
 WebSocket ingress attaches its connection token to requests in process. The run
 loop drops queued requests from a retired host session before state mutation or

@@ -2,7 +2,8 @@ import SwiftTUICore
 import SwiftTUIViews
 
 extension RunLoop {
-  /// Resolve against the committed semantic tree and its active focus scope.
+  /// Resolves the target in the semantic snapshot of the last frame that a host
+  /// was given, and against the active focus regions.
   /// Authored identities alone are insufficient: a removed/recreated control
   /// must not receive an operation queued for its predecessor.
   @discardableResult

@@ -73,7 +73,7 @@ struct OneShotRenderStageHandlers {
   var animationInjection: (FrameHeadDraft) -> FrameHeadDraft
   /// Evaluated immediately after `animationInjection`. Returns `true` once it
   /// has run the reduced commit for an off-screen-only animation tick, telling
-  /// the executor to skip the tail, present, and commit stages.
+  /// the executor to skip the layout, raster and commit stages.
   var commitElidedFrameIfOffscreen: (FrameHeadDraft) -> Bool
   var layout: (FrameHeadDraft) -> ReconciledFrameTailLayout
   var raster: (FrameHeadDraft, ReconciledFrameTailLayout) -> FrameTailOutput
@@ -87,10 +87,7 @@ struct OneShotRenderStageHandlers {
 /// (`AsyncFrameTailLayoutStageOutput`, `FrameArtifacts`); the cancellable path
 /// carries a cancellation token in its layout and may commit *or drop*, so it
 /// uses (`CancellableFrameTailLayoutStageOutput`, `CancellableRenderOutcome`).
-///
-/// Those two axes were the whole difference between the former `renderAsync`
-/// and `renderCancellable` executors — everything else about the walk was
-/// duplicated, including the stage-order loop and its precondition messages.
+/// The two paths differ in nothing else, so one executor walks the stages of both.
 struct AsyncRenderStageHandlers<Layout, Outcome> {
   var animationInjection: (FrameHeadDraft) -> FrameHeadDraft
   /// See ``OneShotRenderStageHandlers/commitElidedFrameIfOffscreen``.
@@ -98,9 +95,7 @@ struct AsyncRenderStageHandlers<Layout, Outcome> {
   /// Produces the layout for the raster stage, or finishes the frame before
   /// that stage starts.
   ///
-  /// A path with no cancellation returns `.layout` unconditionally; where the
-  /// former executor asserted "non-cancellable frame unexpectedly cancelled",
-  /// that claim now lives in the handler that actually knows it holds.
+  /// A path with no cancellation always returns `.laidOut`.
   var layout: (FrameHeadDraft) async -> ReconciledLayoutStage<Layout, Outcome>
   var raster: (FrameHeadDraft, Layout) async -> AsyncFrameTailDraftOutput
   var commit: (FrameHeadDraft, AsyncFrameTailDraftOutput) -> Outcome
@@ -150,8 +145,8 @@ struct RuntimeRenderPipeline: Sendable {
 
     for stage in RuntimeRenderStageName.orderedComposition {
       // Off-screen elision fires immediately after animation injection: once
-      // the gate has run the reduced commit, every remaining stage (tail,
-      // present, commit) is skipped.
+      // the gate has run the reduced commit, every remaining stage (layout,
+      // raster, commit) is skipped.
       if elided { break }
 
       switch stage {

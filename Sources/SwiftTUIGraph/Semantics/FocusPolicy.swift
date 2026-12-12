@@ -22,14 +22,13 @@ package enum AutomaticFocusPolicy {
     .toggle,
   ]
 
-  // Focus participation is role-driven only (F99). The original
-  // string-literal view-NAME fallback ("Button", "TextField", ...) was
-  // measured dead across a fully green repo gate on 2026-07-09 — every
-  // focusable control resolves with an `accessibilityRole` — and was
-  // deleted rather than kept as a silent rename hazard. A control absent
-  // from `focusableAccessibilityRoles` opts in through its role (or an
-  // explicit `.focusable(true)`); `FocusParticipationPolicyTests` pins the
-  // per-role classification with a source-parsed totality lock.
+  // Only the accessibility role decides automatic focus (F99). The name of a
+  // view type does not: renaming a type would then change its focus without a
+  // compiler error. Every focusable control of the framework resolves with an
+  // `accessibilityRole`. A view whose role is not in
+  // `focusableAccessibilityRoles` takes focus with `.focusable(true)`.
+  // `FocusParticipationPolicyTests` reads the role type from the source and
+  // fails for a role that has no decision.
   static func includesTopLevelFocus(
     kind: NodeKind,
     metadata: SemanticMetadata

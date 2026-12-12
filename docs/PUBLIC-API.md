@@ -18,8 +18,12 @@ four SPI groups, one for each kind of client. All four are under the
 [compatibility policy](COMPATIBILITY.md):
 
 - `@_spi(Host)` is for a program that embeds a scene and shows its frames. It has
-  the host roles, the hosted scene session, the native raster host, and the
-  decoded and encoded images.
+  one host role, `SemanticFrameHost`, and the metrics of a host that takes cells.
+  It has the extra entries of `HostedSceneSession` and `NativeRasterHost`, such as
+  their initializers with more options. It has the encoded bytes of an image and
+  of a blended image, and the identities by which a host finds a semantic
+  element. The two types themselves are ordinary public API, and so are the roles
+  `HostMetricsProvider`, `RasterHost`, `TerminalCommandHost` and `TerminalHost`.
 - `@_spi(Launch)` is for a launcher, which starts an app's scenes on a terminal or
   a browser. It has the scene selection, the resources of a scene session, the
   function that runs the session, the render style codec, the debug bundle, and

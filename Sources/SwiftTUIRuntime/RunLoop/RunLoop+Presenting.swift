@@ -82,9 +82,7 @@ extension RunLoop {
   /// scroll-chaining (web) and may use it for native nested-scroll routing.
   /// Returns the snapshot unchanged when it has no scrollable regions. Applied
   /// only when a `SemanticFrame` is presented; the stored/committed
-  /// snapshot is left untouched so frame-reuse equality is unaffected. See
-  /// `swift-tui-org/docs/proposals/2026-06-03-001-embedded-web-scroll-chaining.md`
-  /// and `swift-tui-org/docs/plans/2026-06-19-001-cross-host-scrolling-plan.md`.
+  /// snapshot is left untouched so frame-reuse equality is unaffected.
   private func semanticSnapshotWithScrollOffsets(
     _ snapshot: SemanticSnapshot
   ) -> SemanticSnapshot {

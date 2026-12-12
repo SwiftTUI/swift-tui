@@ -1,12 +1,11 @@
 /// Per-type comparison plans for implicit structural memoization.
 ///
-/// The production memo gate historically compared only `Equatable` view values
-/// (author opt-in); every framework container re-descended. A plan widens the
-/// gate to types it can prove comparable **without per-compare reflection**:
-/// the plan is built once per concrete type (cold, at capture time) and applied
-/// with statically-bound closures thereafter. See
-/// `swift-tui-org/docs/plans/2026-08-07-001-implicit-structural-memoization-plan.md`
-/// and the consistency invariant on ``MemoValueComparator``.
+/// The memo gate compares an `Equatable` view value with its `==`. Most
+/// framework containers are not `Equatable`. A plan lets the gate compare such
+/// a type too, when it can prove the type comparable **without per-compare
+/// reflection**: the plan is built once per concrete type (cold, at capture
+/// time) and applied with statically-bound closures thereafter. See the
+/// consistency invariant on ``MemoValueComparator``.
 ///
 /// ## Runtime reflection bindings
 ///
