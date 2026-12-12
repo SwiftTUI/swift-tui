@@ -69,6 +69,11 @@ extension RuntimeIssue {
     }
 
     public enum ForEach {
+      /// The iterator of the collection gave another number of elements than its
+      /// indices. `ForEach` shows the elements that have both.
+      public static let inconsistentCollection = Code(
+        rawValue: "forEach.inconsistentCollection")
+
       public static let staleElementBindingWrite = Code(
         rawValue: "forEach.staleElementBindingWrite")
 

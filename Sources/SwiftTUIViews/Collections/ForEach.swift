@@ -89,10 +89,7 @@ extension ForEach: DeclaredChildrenView {
     let occurrences = makeForEachOccurrences(ids: ids)
     let iterationAuthoringScope = currentStateOwnerScope() ?? authoringScope
 
-    var offset = 0
-    for element in data {
-      let currentOffset = offset
-      let id = ids[offset]
+    forEachIdentifiedElement(of: data, ids: ids) { element, id, offset in
       let occurrence = occurrences[offset]
       children.append(
         ScopedContentPayload(resolveElementsWork: { _, placementRoot in
@@ -100,7 +97,7 @@ extension ForEach: DeclaredChildrenView {
           let iteration = makeForEachIteration(
             element: element,
             id: id,
-            offset: currentOffset,
+            offset: offset,
             occurrence: occurrence,
             in: baseContext,
             authoringScope: iterationAuthoringScope
@@ -111,7 +108,6 @@ extension ForEach: DeclaredChildrenView {
           )
         })
       )
-      offset += 1
     }
   }
 
@@ -130,10 +126,7 @@ extension ForEach: DeclaredChildrenView {
     let occurrences = makeForEachOccurrences(ids: ids)
     let iterationAuthoringScope = currentStateOwnerScope() ?? authoringScope
 
-    var offset = 0
-    for element in data {
-      let currentOffset = offset
-      let id = ids[offset]
+    forEachIdentifiedElement(of: data, ids: ids) { element, id, offset in
       let occurrence = occurrences[offset]
       children.append(
         PortalAttachmentPayload(
@@ -143,7 +136,7 @@ extension ForEach: DeclaredChildrenView {
             let iteration = makeForEachIteration(
               element: element,
               id: id,
-              offset: currentOffset,
+              offset: offset,
               occurrence: occurrence,
               in: baseContext,
               authoringScope: iterationAuthoringScope
@@ -154,7 +147,6 @@ extension ForEach: DeclaredChildrenView {
             )
           })
       )
-      offset += 1
     }
   }
 
