@@ -31,9 +31,13 @@ package struct WallClockInstant: Equatable, Sendable {
       return WallClockInstant(seconds: Int64(unsafe _time64(nil)))
     #else
       var now = timespec()
-      guard unsafe clock_gettime(CLOCK_REALTIME, &now) == 0 else {
-        return WallClockInstant(seconds: 0)
-      }
+      #if canImport(WASILibc)
+        // Swift cannot import this libc's macro `CLOCK_REALTIME`.
+        let isRead = unsafe timespec_get(&now, TIME_UTC) == TIME_UTC
+      #else
+        let isRead = unsafe clock_gettime(CLOCK_REALTIME, &now) == 0
+      #endif
+      guard isRead else { return WallClockInstant(seconds: 0) }
       return WallClockInstant(
         seconds: Int64(now.tv_sec), milliseconds: Int(now.tv_nsec) / 1_000_000)
     #endif
