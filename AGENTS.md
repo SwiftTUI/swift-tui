@@ -34,9 +34,10 @@ release story.
 SwiftTUIPrimitives -> SwiftTUIGraph -> SwiftTUICore -> SwiftTUIViews -> SwiftTUIRuntime
 ```
 
-- **SwiftTUIPrimitives** — leaf vocabulary: inert value types only (geometry,
-  identity, style/color values, draw/layout metadata, the `Animatable` math). No
-  engine, no render algorithms. Builds independently. Foundation-free.
+- **SwiftTUIPrimitives** — leaf vocabulary: the value types that the other
+  layers share (geometry, identity, style/color values, draw/layout metadata,
+  the `Animatable` math) and the arithmetic on them. No engine, and no phase of
+  the pipeline. Builds independently. Foundation-free.
 - **SwiftTUIGraph** — the reconciliation engine (the AttributeGraph analog).
   It owns `ViewGraph`/`ResolvedNode`, state slots, dependency tracking,
   invalidation planning, reuse gates, checkpoints, and entity routing. It also

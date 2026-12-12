@@ -50,16 +50,22 @@ makes a small number of intentional departures:
 
 ## Principled deviations
 
-SwiftTUI omits `NavigationLink`, an environment dismiss command, and
-`View.tabItem(_:)`. Navigation and presentation state must stay derivable from (and mutable through) app data, and tab chrome stays
-structured value metadata rather than an arbitrary label view tree.
+SwiftTUI omits `NavigationLink`, `NavigationSplitView` and `View.tabItem(_:)`,
+and these omissions are principles, not gaps. Navigation state must stay
+derivable from app data, and the app must be able to change it through that
+data. Tab chrome stays structured value metadata rather than an arbitrary label
+view tree.
+
+The dismiss action does not fall under these principles, and SwiftTUI has it.
+It fits wherever a presentation API takes a Boolean or an optional binding that
+can be reset, and it mirrors that case for the author.
 
 ## In scope today
 
 - The SwiftUI-shaped authoring surface: containers, controls, layout, state,
   focus, gestures, animation, navigation, and presentation surfaces.
-- A typed seven-phase render pipeline with off-main execution of the heavy
-  stages.
+- A typed seven-phase render pipeline. Its layout and raster stages can run off
+  the main actor.
 - The shipped host presentations and packaging boundaries recorded in the
   [platform notes](HOSTS-AND-PLATFORMS.md).
 - A semantic accessibility substrate that feeds each consumer.
@@ -74,6 +80,6 @@ structured value metadata rather than an arbitrary label view tree.
 
 ## Where this leads
 
-The near-term direction is stabilizing the public surface toward a `0.9.0`
-public beta and then `1.0.0`. The project does not document speculative
-roadmaps here.
+SwiftTUI is in public beta, and the next step is `1.0.0`.
+[COMPATIBILITY.md](COMPATIBILITY.md) says which interfaces stay compatible until
+then. The project does not document speculative roadmaps here.

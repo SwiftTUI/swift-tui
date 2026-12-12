@@ -9,7 +9,7 @@
 SwiftTUI applies SwiftUI's declarative programming model and APIs to the terminal.
 You declare views; the framework handles reactivity, layout, and the terminal details on macOS, Linux, and Windows.
 
-The framework is `Foundation` free and ships hosts to display 'terminal apps' on web and in macOS, iOS, and Android apps.
+The framework's layers and its WebAssembly runner do not use `Foundation`. SwiftTUI also ships hosts to display 'terminal apps' on web and in macOS, iOS, and Android apps.
 These hosts display and run the app natively — not through an emulated TTY. No `xterm.js`, no `libghostty`, etc.
 
 > [!important]

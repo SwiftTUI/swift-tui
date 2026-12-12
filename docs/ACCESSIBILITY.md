@@ -8,9 +8,14 @@ Authored `.accessibility*` modifiers write `SemanticMetadata`. During the
 semantics phase of the pipeline, `SemanticExtractor` walks the placed tree and
 produces a `SemanticSnapshot` whose `accessibilityNodes` is a flat array of
 `AccessibilityNode` values. Parent links are stored, so the array
-reconstructs a tree. The snapshot deliberately does **not** bake in focus
-state. Consumers cross-reference live focus from `FocusTracker` during
-presentation. Thus, one snapshot stays valid when focus moves.
+reconstructs a tree.
+
+The extractor puts no focus state into the snapshot, and the two kinds of focus
+then take different ways to a consumer. Keyboard focus stays outside: a
+`SemanticFrame` carries the focused identity beside the snapshot, so a focus
+move needs no new extraction. Assistive focus goes into the snapshot that the
+run loop presents: `AccessibilityFocusCoordinator.present` sets
+`isAccessibilityFocused` on the nodes and fills `accessibilityFocusRequest`.
 
 ## Snapshot consumers and their limits
 
