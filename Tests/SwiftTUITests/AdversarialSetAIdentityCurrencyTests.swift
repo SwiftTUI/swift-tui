@@ -38,7 +38,7 @@ struct AdversarialSetAIdentityCurrencyTests {
 
   @Test func setA753OccurrenceStrippingPreservesAnAuthoredDebugIDSuffix() {
     // Hypothesis: a custom Hashable ID's unquoted debug text ending in #digits is mistaken for a generated occurrence.
-    // GeometryTypes promises authored # characters survive; semantic extraction applies this helper to every node.
+    // IdentityComponent promises authored # characters survive; semantic extraction applies this helper to every node.
     let root = testIdentity("SetA753")
     let authored = root.explicitID(SetACurrencyDebugID(value: "entry#12"))
     let repeated = root.explicitID(SetACurrencyDebugID(value: "entry#12"), occurrence: 2)

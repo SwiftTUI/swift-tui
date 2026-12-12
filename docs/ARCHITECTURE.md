@@ -623,9 +623,9 @@ so nested declarations reach presentation reconciliation before layout.
 
 ```
 Sources/
-  SwiftTUIPrimitives/  Geometry, Support, Pointer, Styling (values), Content
-                       (value models), Draw (payload value cluster), Measure
-                       (LayoutBehavior/LayoutMetadata), Animation (math)
+  SwiftTUIPrimitives/  Geometry, Identity, Support, Pointer, Styling (values),
+                       Content (value models), Draw (payload value cluster),
+                       Measure (LayoutBehavior/LayoutMetadata), Animation (math)
   SwiftTUITestSupport/ Published test helpers, the run-loop test harness
                        (RunLoopTestHarness), and autonomous-workload pacing
   SwiftTUIGraph/       Resolve, Registries, Preferences, Presentation (portal
