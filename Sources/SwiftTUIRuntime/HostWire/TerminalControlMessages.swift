@@ -10,8 +10,16 @@ package struct ControlMessageParser {
   private var pasteBoundaryOffset = 0
   private static let pasteStart: [UInt8] = [0x1B, 0x5B, 0x32, 0x30, 0x30, 0x7E]
   private static let pasteEnd: [UInt8] = [0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E]
+  /// The records that the parser dropped and its owner did not report yet.
+  package private(set) var drops = DropTally<HostRecordDropReason>()
 
   package init() {}
+
+  /// Hands what the parser dropped to `mailbox`. The owner of a parser calls
+  /// this after each feed.
+  package mutating func reportDrops(to mailbox: RuntimeIssueMailbox.Contents) {
+    drops.report(to: mailbox)
+  }
 
   /// The byte decoder has resolved a pending paste at an idle/EOF boundary.
   /// Its framing observer must leave the same transaction at that boundary.
@@ -30,11 +38,14 @@ package struct ControlMessageParser {
     for byte in bytes {
       if bufferedCommand != nil {
         if byte == 0x0A {
-          if let message = parseBufferedCommand() {
-            messages.append(message)
-          }
+          let command = bufferedCommand ?? []
           bufferedCommand = nil
+          switch parse(command) {
+          case .success(let message): messages.append(message)
+          case .failure(let reason): drop(command, reason)
+          }
         } else if byte == Self.introducer {
+          drop(bufferedCommand ?? [], .interruptedRecord)
           bufferedCommand = []
         } else {
           bufferedCommand?.append(byte)
@@ -66,32 +77,33 @@ package struct ControlMessageParser {
     return (payload, messages)
   }
 
-  private func parseBufferedCommand() -> TerminalControlMessage? {
-    guard let bufferedCommand else {
-      return nil
-    }
-
-    let text = String(decoding: bufferedCommand, as: UTF8.self)
-    if let message = parseResizeCommand(text) {
-      return message
-    }
-
-    if let message = parseStyleCommand(text) {
-      return message
-    }
-
-    return nil
+  private mutating func drop(_ record: [UInt8], _ reason: HostRecordDropReason) {
+    drops.add(reason, detail: HostRecordDropReason.detail(ofRecord: record))
   }
 
-  private func parseResizeCommand(
+  private func parse(
+    _ command: [UInt8]
+  ) -> Result<TerminalControlMessage, HostRecordDropReason> {
+    let text = String(decoding: command, as: UTF8.self)
+    if text.hasPrefix("resize:") {
+      return Result { () throws(HostRecordDropReason) in try parseResize(text) }
+    }
+    if text.hasPrefix("style:") {
+      let style = TerminalRenderStyleCodec.decodeBase64(String(text.dropFirst("style:".count)))
+      return style.map { .success(.style($0)) } ?? .failure(.malformedStyle)
+    }
+    return .failure(.unknownRecord)
+  }
+
+  private func parseResize(
     _ text: String
-  ) -> TerminalControlMessage? {
+  ) throws(HostRecordDropReason) -> TerminalControlMessage {
     let components = text.split(separator: ":")
-    guard components.count == 3, components[0] == "resize",
+    guard components.count == 3,
       let width = Int(components[1]),
       let height = Int(components[2])
     else {
-      return nil
+      throw .malformedResize
     }
 
     return .resize(
@@ -100,20 +112,5 @@ package struct ControlMessageParser {
         height: max(1, height)
       )
     )
-  }
-
-  private func parseStyleCommand(
-    _ text: String
-  ) -> TerminalControlMessage? {
-    let prefix = "style:"
-    guard text.hasPrefix(prefix) else {
-      return nil
-    }
-
-    let encoded = String(text.dropFirst(prefix.count))
-    guard let style = TerminalRenderStyleCodec.decodeBase64(encoded) else {
-      return nil
-    }
-    return .style(style)
   }
 }

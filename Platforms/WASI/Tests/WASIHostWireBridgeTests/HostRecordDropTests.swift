@@ -11,35 +11,44 @@ import Testing
 struct HostRecordDropTests {
   static let next = HostWireInputRecord.input(.key(KeyPress(.tab)))
 
-  static let unreadable = [
-    "nonsense",
-    "geometry:1:0:24:9:18",
-    "resize:80",
-    "resize:80:twentyfour",
-    "resize:1000000:1000000",
-    "resize:80:24:0:18",
-    "style:%%%",
-    "caps:{",
-    "resync:{",
-    "key:character:%E6%BC:0",
-    "key:tab",
-    "mouse:down:1:2:none:0:0:0",
-    "mouse:wobbled:1:2:none:0:0:0",
-    "mouse:moved:nan:2:none:0:0:0",
-    "mouseGeometry:0:moved:1:2:none:0:0:0",
-    "mouseViewport:1:0:moved:1:2:none:0:0:0",
-    "paste:100%",
-    "accessibility:target:explode",
-    "accessibility:target:setValue:number:nan",
+  static let unreadable: [(String, HostRecordDropReason)] = [
+    ("nonsense", .unknownRecord),
+    ("geometry:1:0:24:9:18", .malformedGeometry),
+    ("resize:80", .malformedResize),
+    ("resize:80:twentyfour", .malformedResize),
+    ("resize:1000000:1000000", .rejectedSize),
+    ("resize:80:24:0:18", .malformedResize),
+    ("style:%%%", .malformedStyle),
+    ("caps:{", .malformedCapabilities),
+    ("resync:{", .malformedResync),
+    ("key:character:%E6%BC:0", .malformedKey),
+    ("key:tab", .malformedKey),
+    ("mouse:down:1:2:none:0:0:0", .malformedMouse),
+    ("mouse:wobbled:1:2:none:0:0:0", .malformedMouse),
+    ("mouse:moved:nan:2:none:0:0:0", .malformedMouse),
+    ("mouseGeometry:0:moved:1:2:none:0:0:0", .malformedMouse),
+    ("mouseViewport:1:0:moved:1:2:none:0:0:0", .malformedMouse),
+    ("pointer", .malformedPointer),
+    ("paste:100%", .malformedPaste),
+    ("accessibility:target:explode", .malformedAccessibilityAction),
+    ("accessibility:target:setValue:number:nan", .malformedAccessibilityAction),
   ]
 
   static let unsupported = ["key:MediaPlay:0", "pointer:hovering=1"]
 
-  @Test("a record that the parser drops has no effect", arguments: unreadable + unsupported)
-  func dropped(record: String) {
+  @Test("a record that cannot be read has no effect and a reason", arguments: unreadable)
+  func dropped(record: String, reason: HostRecordDropReason) {
     var parser = HostWireInputParser(session: 7)
     #expect(parser.feedRecords(Self.bytes(record) + Self.bytes("key:tab:0")) == [Self.next])
     #expect(parser.bufferedCommandBytes.isEmpty)
+    #expect(parser.drops.reasons == [reason])
+  }
+
+  @Test("a record of a newer host has no effect and is not an error", arguments: unsupported)
+  func ignored(record: String) {
+    var parser = HostWireInputParser(session: 7)
+    #expect(parser.feedRecords(Self.bytes(record) + Self.bytes("key:tab:0")) == [Self.next])
+    #expect(parser.drops.reasons.isEmpty)
   }
 
   @Test("a record that is not UTF-8 is dropped")
@@ -47,6 +56,7 @@ struct HostRecordDropTests {
     var parser = HostWireInputParser()
     #expect(
       parser.feedRecords([0x1E, 0xFF, 0x0A] + Self.bytes("key:tab:0")) == [Self.next])
+    #expect(parser.drops.reasons == [.invalidUTF8])
   }
 
   @Test("a record that another one interrupts is dropped")
@@ -54,6 +64,7 @@ struct HostRecordDropTests {
     var parser = HostWireInputParser()
     #expect(
       parser.feedRecords(Array("\u{1E}resize:8".utf8) + Self.bytes("key:tab:0")) == [Self.next])
+    #expect(parser.drops.reasons == [.interruptedRecord])
   }
 
   @Test("a record over the budget is dropped to its end")
@@ -61,6 +72,7 @@ struct HostRecordDropTests {
     var parser = HostWireInputParser()
     let body = [UInt8](repeating: 0x61, count: HostWireBudget.recordBytes + 1)
     #expect(parser.feedRecords([0x1E] + body + [0x0A] + Self.bytes("key:tab:0")) == [Self.next])
+    #expect(parser.drops.reasons == [.oversizedRecord])
   }
 
   @Test("a geometry record that lost its race has no effect")
@@ -68,12 +80,41 @@ struct HostRecordDropTests {
     var parser = HostWireInputParser(fixedCapabilities: .init(geometryRevisions: true))
     #expect(parser.feedRecords(Self.bytes("geometry:2:80:24:9:18")).count == 1)
     #expect(parser.feedRecords(Self.bytes("geometry:1:80:24:9:18")).isEmpty)
+    #expect(parser.drops.reasons.isEmpty)
   }
 
   @Test("a key record with modifiers that are not a number arrives without modifiers")
   func unreadableModifiers() {
     var parser = HostWireInputParser()
     #expect(parser.feedRecords(Self.bytes("key:tab:shift")) == [Self.next])
+    #expect(parser.drops.reasons == [.malformedModifiers])
+  }
+
+  @Test("an issue shows a record of settings, and only the length of a person's text")
+  func secrets() {
+    let mailbox = RuntimeIssueMailbox.Contents()
+    var parser = HostWireInputParser()
+    for record in ["resize:80", "paste:secret%", "accessibility:1:field:setValue:text:secret%"] {
+      _ = parser.feedRecords(Self.bytes(record))
+      _ = parser.feedRecords(Self.bytes(record))
+      parser.reportDrops(to: mailbox)
+    }
+    let issues = mailbox.drain()
+    #expect(issues.allSatisfy { $0.typedCode == .Input.unreadableHostRecord })
+    #expect(issues.allSatisfy { $0.origin == .host })
+    #expect(
+      issues.map(\.detail) == ["resize:80", "paste, 13 bytes", "accessibility, 43 bytes"])
+    #expect(mailbox.takeRepeats().map(\.repeatCount) == [1, 1, 1])
+  }
+
+  @Test("a terminal sequence between two records is reported with the records")
+  func terminalInput() {
+    let mailbox = RuntimeIssueMailbox.Contents()
+    var parser = HostWireInputParser()
+    #expect(
+      parser.feedRecords(Array("\u{1B}[97;0u".utf8) + Self.bytes("key:tab:0")) == [Self.next])
+    parser.reportDrops(to: mailbox)
+    #expect(mailbox.pending.map(\.typedCode) == [.Input.unreadableTerminalInput])
   }
 
   private static func bytes(_ record: String) -> [UInt8] { Array("\u{1E}\(record)\n".utf8) }

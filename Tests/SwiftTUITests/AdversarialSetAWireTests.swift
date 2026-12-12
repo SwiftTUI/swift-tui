@@ -64,10 +64,9 @@ struct AdversarialSetAWireTests {
 
   @Test("A154 action framing preserves escaped separators and maximum correlation ID")
   func setA154ActionSeparatorsRemainInsideDecodedFields() throws {
-    let request = try #require(
-      AccessibilityActionWire.parseCommand(
-        "accessibility:18446744073709551615:scene%3Acontrol%25:editText:text:a%3Ab%25%F0%9F%9A%80:6:0"
-      ))
+    let request = try AccessibilityActionWire.parseCommand(
+      "accessibility:18446744073709551615:scene%3Acontrol%25:editText:text:a%3Ab%25%F0%9F%9A%80:6:0"
+    )
     #expect(request.requestID == UInt64.max)
     #expect(request.target == "scene:control%")
     #expect(request.action == .editText(.init(text: "a:b%🚀", anchor: 6, head: 0)))
@@ -77,12 +76,16 @@ struct AdversarialSetAWireTests {
   @Test("A155 malformed percent-encoded UTF-8 cannot become a partial assistive action")
   func setA155MalformedActionUTF8IsRejectedWhole() {
     for invalid in ["%C0%AF", "%ED%A0%80", "%F4%90%80%80", "%E2%82", "%FF", "%0G"] {
-      #expect(
-        AccessibilityActionWire.parseCommand("accessibility:target:setValue:text:\(invalid)")
-          == nil)
-      #expect(AccessibilityActionWire.parseCommand("accessibility:\(invalid):activate") == nil)
+      #expect(throws: HostRecordDropReason.malformedAccessibilityAction) {
+        try AccessibilityActionWire.parseCommand("accessibility:target:setValue:text:\(invalid)")
+      }
+      #expect(throws: HostRecordDropReason.malformedAccessibilityAction) {
+        try AccessibilityActionWire.parseCommand("accessibility:\(invalid):activate")
+      }
     }
-    #expect(AccessibilityActionWire.parseCommand("accessibility:target:activate:extra") == nil)
+    #expect(throws: HostRecordDropReason.malformedAccessibilityAction) {
+      try AccessibilityActionWire.parseCommand("accessibility:target:activate:extra")
+    }
   }
 
   @Test("A156 a fresh capability declaration cannot inherit the old delta baseline")

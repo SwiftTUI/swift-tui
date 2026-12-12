@@ -792,12 +792,7 @@ public final class AndroidHostSceneHost {
   /// A stopped run refuses new actions until start opens the next run.
   @MainActor
   package func sendAccessibilityAction(_ bytes: [UInt8]) -> Bool {
-    guard acceptsInput, bytes.first == 0x1E, bytes.last == 0x0A,
-      let command = String(validating: bytes.dropFirst().dropLast(), as: UTF8.self),
-      let request = AccessibilityActionWire.parseCommand(command)
-    else { return false }
-    session.send(.accessibility(request))
-    return true
+    send(bytes, parsedBy: AccessibilityActionWire.parseCommand)
   }
 
   /// Queues one complete RS/newline-framed input-method edit record: the whole
@@ -807,12 +802,28 @@ public final class AndroidHostSceneHost {
   /// runtime's acceptance. A stopped run refuses new edits.
   @MainActor
   package func sendTextInput(_ bytes: [UInt8]) -> Bool {
-    guard acceptsInput, bytes.first == 0x1E, bytes.last == 0x0A,
-      let command = String(validating: bytes.dropFirst().dropLast(), as: UTF8.self),
-      let request = TextInputEditWire.parseCommand(command)
-    else { return false }
-    session.send(.accessibility(request))
-    return true
+    send(bytes, parsedBy: TextInputEditWire.parseCommand)
+  }
+
+  @MainActor
+  private func send(
+    _ bytes: [UInt8],
+    parsedBy parse: (String) throws(HostRecordDropReason) -> AccessibilityActionRequest
+  ) -> Bool {
+    guard acceptsInput else { return false }
+    do throws(HostRecordDropReason) {
+      guard bytes.first == 0x1E, bytes.last == 0x0A else { throw .interruptedRecord }
+      guard let command = String(validating: bytes.dropFirst().dropLast(), as: UTF8.self) else {
+        throw .invalidUTF8
+      }
+      session.send(.accessibility(try parse(command)))
+      return true
+    } catch {
+      // recovery-reported: input.unreadableHostRecord
+      RuntimeIssueMailbox.record(
+        error.issue(detail: HostRecordDropReason.detail(ofRecord: bytes.dropFirst())))
+      return false
+    }
   }
 
   public func copyLatestFrameBytes(

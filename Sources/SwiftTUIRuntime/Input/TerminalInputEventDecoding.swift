@@ -58,6 +58,7 @@ struct TerminalInputEventDecoder<Event: Sendable> {
       )
     }
     let filtered = controlParser.feed(bytes)
+    controlParser.reportDrops(to: issues)
     return TerminalInputDecodedBatch(
       controlMessages: filtered.messages,
       events: transform(&parser, filtered.payload)

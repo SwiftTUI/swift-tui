@@ -37,6 +37,7 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     }
 
     private mutating func reportDrops() {
+      controlParser.reportDrops(to: issues)
       parser.reportDrops(to: issues)
     }
   }

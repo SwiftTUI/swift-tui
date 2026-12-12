@@ -28,6 +28,8 @@ package struct HostWireInputParser {
   private var hasDeclaredCapabilities = false
   private let requiresSharedViewport: Bool
   private var lastInputAt: ContinuousClock.Instant?
+  /// The records that the parser dropped and its owner did not report yet.
+  package private(set) var drops = DropTally<HostRecordDropReason>()
 
   package init(
     session: UInt64 = 0, fixedCapabilities: HostWireCapabilities? = nil,
@@ -37,6 +39,14 @@ package struct HostWireInputParser {
     self.requiresSharedViewport = requiresSharedViewport
     self.fixedCapabilities = fixedCapabilities
     self.geometryRevisions = fixedCapabilities?.geometryRevisions ?? false
+  }
+
+  /// Hands what the parser dropped, of the records and of the terminal input
+  /// between them, to `mailbox`. The owner of a parser calls this after each
+  /// feed and each flush.
+  package mutating func reportDrops(to mailbox: RuntimeIssueMailbox.Contents) {
+    drops.report(to: mailbox)
+    terminalInputParser.reportDrops(to: mailbox)
   }
 
   package var hasPendingTerminalInput: Bool {
@@ -94,15 +104,13 @@ package struct HostWireInputParser {
         if byte == Self.introducer {
           // A fresh introducer abandons an orphaned, otherwise admitted record.
           // Overflow discard still runs through LF to preserve the byte budget.
+          drop(bufferedCommand ?? [], .interruptedRecord)
           bufferedCommand = []
         } else if byte == 0x0A {
-          if let text = String(validating: bufferedCommand ?? [], as: UTF8.self) {
-            let parsed = parseCommand(text)
-            records.append(contentsOf: parsed.controlMessages.map(HostWireInputRecord.control))
-            records.append(contentsOf: parsed.events.map(HostWireInputRecord.input))
-          }
+          if let record = parseRecord(bufferedCommand ?? []) { records.append(record) }
           bufferedCommand = nil
         } else if (bufferedCommand?.count ?? 0) >= HostWireBudget.recordBytes - 1 {
+          drop(bufferedCommand ?? [], .oversizedRecord)
           bufferedCommand = nil
           discardingCommand = true
         } else {
@@ -129,38 +137,66 @@ package struct HostWireInputParser {
     return records
   }
 
-  private mutating func parseCommand(
-    _ text: String
-  ) -> (events: [InputEvent], controlMessages: [HostWireInputControlMessage]) {
-    if let geometry = parseGeometryCommand(text) {
-      return ([], [.geometry(geometry)])
-    }
-    if let resize = parseResizeCommand(text) {
-      return ([], [resize])
-    }
-    if let style = parseStyleCommand(text) {
-      return ([], [style])
-    }
-    if let capabilities = parseCapsCommand(text) {
-      return ([], [capabilities])
-    }
-    if let pointerCapabilities = parsePointerCommand(text) {
-      return ([], [pointerCapabilities])
-    }
-    if let resync = parseResyncCommand(text) {
-      return ([], [resync])
-    }
-    if let event = parseAccessibilityCommand(text) ?? parseKeyCommand(text) ?? parseMouseCommand(
-      text) ?? parsePasteCommand(text)
-    {
-      return ([event], [])
-    }
-    return ([], [])
+  private mutating func drop(_ record: [UInt8], _ reason: HostRecordDropReason) {
+    drops.add(reason, detail: HostRecordDropReason.detail(ofRecord: record))
   }
 
-  private mutating func parseGeometryCommand(_ text: String) -> HostGeometryRequest? {
+  /// The effect of one record, or `nil` when it has none. ``drops`` has the
+  /// records that cannot be read. The others without an effect have none by
+  /// design, as their parsers say.
+  private mutating func parseRecord(_ bytes: [UInt8]) -> HostWireInputRecord? {
+    let record = Result { () throws(HostRecordDropReason) -> HostWireInputRecord? in
+      guard let text = String(validating: bytes, as: UTF8.self) else { throw .invalidUTF8 }
+      return try parseRecord(text)
+    }
+    switch record {
+    case .success(let record): return record
+    case .failure(let reason):
+      drop(bytes, reason)
+      return nil
+    }
+  }
+
+  private mutating func parseRecord(
+    _ text: String
+  ) throws(HostRecordDropReason) -> HostWireInputRecord? {
+    let name = text.utf8.prefix { $0 != 0x3A }
+    /// What follows the first colon.
+    func payload() -> String {
+      String(decoding: text.utf8.dropFirst(name.count + 1), as: UTF8.self)
+    }
+    switch String(decoding: name, as: UTF8.self) {
+    case "geometry": return try parseGeometry(text).map { .control(.geometry($0)) }
+    case "resize": return .control(try parseResize(text))
+    case "style":
+      guard let style = TerminalRenderStyleCodec.decodeBase64(payload()) else {
+        throw .malformedStyle
+      }
+      return .control(.style(style))
+    case "caps": return .control(.capabilities(try parseCapabilities(payload())))
+    case "pointer": return try parsePointer(text).map(HostWireInputRecord.control)
+    case "resync":
+      guard let request = HostWireResyncRequest.fromRequestJSON(payload()) else {
+        throw .malformedResync
+      }
+      return .control(.resync(request))
+    case "accessibility":
+      return .input(.accessibility(try AccessibilityActionWire.parseCommand(text)))
+    case "key": return try parseKey(text).map { .input(.key($0)) }
+    case "mouse", "mouseGeometry", "mouseViewport": return .input(.mouse(try parseMouse(text)))
+    case "paste":
+      guard let content = percentDecodedString(payload()) else { throw .malformedPaste }
+      return .input(.paste(.init(content: content)))
+    default: throw .unknownRecord
+    }
+  }
+
+  /// A geometry that a newer one overtook lost its race, and has no effect.
+  private mutating func parseGeometry(
+    _ text: String
+  ) throws(HostRecordDropReason) -> HostGeometryRequest? {
     let parts = splitCommand(text)
-    guard parts.count == 6 || parts.count == 7, parts[0] == "geometry",
+    guard parts.count == 6 || parts.count == 7,
       let revision = UInt64(parts[1]), let width = Int(parts[2]), let height = Int(parts[3]),
       let cellWidth = Int(parts[4]), let cellHeight = Int(parts[5]),
       let paragraphSpacing = parts.count == 7 ? Int(parts[6]) : 0,
@@ -170,7 +206,7 @@ package struct HostWireInputParser {
         cellPixelSize: .init(width: cellWidth, height: cellHeight),
         paragraphSpacing: paragraphSpacing
       )
-    else { return nil }
+    else { throw .malformedGeometry }
     if geometryRevisions {
       guard request.revision > latestGeometryRevision else { return nil }
       latestGeometryRevision = request.revision
@@ -179,18 +215,18 @@ package struct HostWireInputParser {
     return request
   }
 
-  private mutating func parseResizeCommand(
+  private mutating func parseResize(
     _ text: String
-  ) -> HostWireInputControlMessage? {
+  ) throws(HostRecordDropReason) -> HostWireInputControlMessage {
     let components = splitCommand(text)
     guard components.count == 3 || components.count == 5,
-      components[0] == "resize",
       let width = Int(components[1]),
-      let height = Int(components[2]),
-      width > 0, height > 0,
-      HostWireBudget.admits(.init(width: width, height: height))
+      let height = Int(components[2])
     else {
-      return nil
+      throw .malformedResize
+    }
+    guard width > 0, height > 0, HostWireBudget.admits(.init(width: width, height: height)) else {
+      throw .rejectedSize
     }
 
     let cellPixelSize: PixelSize?
@@ -198,7 +234,7 @@ package struct HostWireInputParser {
       guard let cellWidth = Int(components[3]), let cellHeight = Int(components[4]),
         (1...HostGeometryRequest.maximumCellPitch).contains(cellWidth),
         (1...HostGeometryRequest.maximumCellPitch).contains(cellHeight)
-      else { return nil }
+      else { throw .malformedResize }
       cellPixelSize = .init(width: cellWidth, height: cellHeight)
     } else {
       cellPixelSize = nil
@@ -211,37 +247,13 @@ package struct HostWireInputParser {
     )
   }
 
-  private func parseStyleCommand(
-    _ text: String
-  ) -> HostWireInputControlMessage? {
-    let prefix = "style:"
-    guard text.hasPrefix(prefix) else {
-      return nil
-    }
-
-    let encoded = String(text.dropFirst(prefix.count))
-    guard let style = TerminalRenderStyleCodec.decodeBase64(encoded) else {
-      return nil
-    }
-    return .style(style)
-  }
-
-  private mutating func parseCapsCommand(
-    _ text: String
-  ) -> HostWireInputControlMessage? {
-    let prefix = "caps:"
-    guard text.hasPrefix(prefix) else {
-      return nil
-    }
-
-    // A malformed declaration falls through to the unknown-command drop and
-    // the session keeps the defaults — absence-means-today, never a failure.
-    guard
-      let capabilities = HostWireCapabilities.fromDeclarationJSON(
-        String(text.dropFirst(prefix.count))
-      )
-    else {
-      return nil
+  /// A malformed declaration is dropped and the session keeps the defaults:
+  /// a record that is absent means the bytes of today, and never a failure.
+  private mutating func parseCapabilities(
+    _ json: String
+  ) throws(HostRecordDropReason) -> HostWireCapabilities {
+    guard let capabilities = HostWireCapabilities.fromDeclarationJSON(json) else {
+      throw .malformedCapabilities
     }
     if fixedCapabilities == nil, !hasDeclaredCapabilities,
       !requiresSharedViewport || (capabilities.geometryRevisions && capabilities.sharedViewport)
@@ -250,22 +262,20 @@ package struct HostWireInputParser {
       geometryRevisions = capabilities.geometryRevisions
       latestGeometryRevision = 0
     }
-    return .capabilities(capabilities)
+    return capabilities
   }
 
   /// Parses `pointer:<key>=<value>[:<key>=<value>…]`.
   ///
   /// Key/value tokens rather than positional fields so the page can add a
   /// pointer fact later without changing this record's arity: an unrecognized
-  /// key is skipped, and a record carrying only unrecognized keys is dropped
-  /// entirely (no message, no state change). `panning` is the only key today.
-  private func parsePointerCommand(
+  /// key is skipped, and a record carrying only unrecognized keys has no
+  /// effect. `panning` is the only key today.
+  private func parsePointer(
     _ text: String
-  ) -> HostWireInputControlMessage? {
+  ) throws(HostRecordDropReason) -> HostWireInputControlMessage? {
     let components = splitCommand(text)
-    guard components.count >= 2, components[0] == "pointer" else {
-      return nil
-    }
+    guard components.count >= 2 else { throw .malformedPointer }
 
     for token in components.dropFirst() {
       let field = token.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
@@ -277,47 +287,24 @@ package struct HostWireInputParser {
     return nil
   }
 
-  private func parseResyncCommand(
-    _ text: String
-  ) -> HostWireInputControlMessage? {
-    let prefix = "resync:"
-    guard text.hasPrefix(prefix),
-      let request = HostWireResyncRequest.fromRequestJSON(
-        String(text.dropFirst(prefix.count))
-      )
-    else {
-      return nil
-    }
-    return .resync(request)
-  }
-
-  private func parseKeyCommand(
-    _ text: String
-  ) -> InputEvent? {
+  /// A key name that this version does not know has no effect, so an older
+  /// page and a newer framework, or the reverse, lose the key and deliver no
+  /// other one.
+  private mutating func parseKey(_ text: String) throws(HostRecordDropReason) -> KeyPress? {
     let components = splitCommand(text)
-    guard components.count >= 3, components[0] == "key" else {
-      return nil
-    }
-
-    let modifiers = parseModifiers(components.last ?? "0")
-    if components[1] == "character", components.count == 4,
-      let decoded = percentDecodedString(components[2]),
-      let character = decoded.first
+    if components.count == 4, components[1] == "character",
+      let character = percentDecodedString(components[2])?.first
     {
-      return .key(KeyPress(.character(character), modifiers: modifiers))
+      return KeyPress(.character(character), modifiers: modifiers(of: text, components[3]))
     }
-
-    guard components.count == 3,
-      let namedKey = key(named: components[1])
-    else {
-      return nil
-    }
-    return .key(KeyPress(namedKey, modifiers: modifiers))
+    guard components.count == 3, components[1] != "character" else { throw .malformedKey }
+    guard let namedKey = key(named: components[1]) else { return nil }
+    return KeyPress(namedKey, modifiers: modifiers(of: text, components[2]))
   }
 
-  private func parseMouseCommand(
+  private mutating func parseMouse(
     _ text: String
-  ) -> InputEvent? {
+  ) throws(HostRecordDropReason) -> MouseEvent {
     var components = splitCommand(text)
     var stamp: HostGeometryStamp? =
       session == 0 ? nil : HostGeometryStamp(session: session, revision: 0)
@@ -327,7 +314,7 @@ package struct HostWireInputParser {
         revision <= HostGeometryRequest.maximumRevision,
         let viewport = UInt64(components[2]), viewport > 0,
         viewport <= HostGeometryRequest.maximumRevision
-      else { return nil }
+      else { throw .malformedMouse }
       stamp = HostGeometryStamp(
         session: session, revision: HostGeometryRevision(rawValue: revision),
         viewportRevision: viewport)
@@ -336,50 +323,49 @@ package struct HostWireInputParser {
     } else if components.first == "mouseGeometry" {
       guard components.count == 9, let revision = UInt64(components[1]),
         revision > 0, revision <= HostGeometryRequest.maximumRevision
-      else { return nil }
+      else { throw .malformedMouse }
       stamp = HostGeometryStamp(
         session: session, revision: HostGeometryRevision(rawValue: revision))
       components.remove(at: 1)
       components[0] = "mouse"
     }
     guard components.count == 8,
-      components[0] == "mouse",
       let x = pointerCoordinate(components[2]),
       let y = pointerCoordinate(components[3]),
       let deltaX = wheelDelta(components[5]),
       let deltaY = wheelDelta(components[6])
     else {
-      return nil
+      throw .malformedMouse
     }
 
     let button = mouseButton(named: components[4])
     let kind: MouseEvent.Kind
     switch components[1] {
     case "down":
-      guard let button else { return nil }
+      guard let button else { throw .malformedMouse }
       kind = .down(button)
     case "up":
-      guard let button else { return nil }
+      guard let button else { throw .malformedMouse }
       kind = .up(button)
     case "cancelled":
       kind = .cancelled
     case "moved":
       kind = .moved
     case "dragged":
-      guard let button else { return nil }
+      guard let button else { throw .malformedMouse }
       kind = .dragged(button)
     case "scrolled":
       kind = .scrolled(deltaX: deltaX, deltaY: deltaY)
     default:
-      return nil
+      throw .malformedMouse
     }
 
     var event = MouseEvent(
       kind: kind, location: pointerLocation(x: x, y: y),
-      modifiers: parseModifiers(components[7])
+      modifiers: modifiers(of: text, components[7])
     )
     event.hostGeometryStamp = stamp
-    return .mouse(event)
+    return event
   }
 
   /// A wire coordinate: a decimal number (`[+-]digits[.digits][(e|E)[+-]digits]`,
@@ -464,23 +450,6 @@ package struct HostWireInputParser {
     )
   }
 
-  private func parseAccessibilityCommand(_ text: String) -> InputEvent? {
-    AccessibilityActionWire.parseCommand(text).map(InputEvent.accessibility)
-  }
-
-  private func parsePasteCommand(
-    _ text: String
-  ) -> InputEvent? {
-    let prefix = "paste:"
-    guard text.hasPrefix(prefix),
-      let content = percentDecodedString(String(text.dropFirst(prefix.count)))
-    else {
-      return nil
-    }
-
-    return .paste(.init(content: content))
-  }
-
   private func splitCommand(
     _ text: String
   ) -> [String] {
@@ -524,9 +493,7 @@ package struct HostWireInputParser {
       return .pageDown
     default:
       // Function keys arrive as "f1"…"f24" (mirroring DOM `key` values
-      // lowercased into this wire's naming convention). Unknown names keep
-      // falling through to nil, so an older page bundle degrades to dropping
-      // the key rather than misdelivering it.
+      // lowercased into this wire's naming convention).
       if name.count >= 2, name.hasPrefix("f"),
         let number = Int(name.dropFirst()), (1...24).contains(number)
       {
@@ -553,10 +520,12 @@ package struct HostWireInputParser {
     }
   }
 
-  private func parseModifiers(
+  private mutating func modifiers(
+    of record: String,
     _ text: String
   ) -> EventModifiers {
     guard let rawValue = Int(text) else {
+      drop(Array(record.utf8), .malformedModifiers)
       return []
     }
     return EventModifiers(rawValue: UInt8(max(0, rawValue) & 0b111))

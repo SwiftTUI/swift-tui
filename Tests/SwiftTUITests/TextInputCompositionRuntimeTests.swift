@@ -276,8 +276,8 @@ struct TextInputCompositionRuntimeTests {
   }
 
   @Test("the input-method record parses losslessly and rejects malformed forms")
-  func wire() {
-    let parsed = TextInputEditWire.parseCommand(
+  func wire() throws {
+    let parsed = try TextInputEditWire.parseCommand(
       "textInput:42:field%3A1:%E5%89%8Dni%E5%90%8E:3:3:1:3")
     #expect(
       parsed
@@ -286,12 +286,12 @@ struct TextInputCompositionRuntimeTests {
           action: .editText(
             .init(text: "前ni后", anchor: 3, head: 3, inputMethod: .init(composition: 1..<3))),
           requestID: 42))
-    let committed = TextInputEditWire.parseCommand("textInput:1:t::0:0:-1:-1")
+    let committed = try TextInputEditWire.parseCommand("textInput:1:t::0:0:-1:-1")
     #expect(
-      committed?.action
+      committed.action
         == .editText(.init(text: "", anchor: 0, head: 0, inputMethod: .init(composition: nil))))
     // An input-method edit is never equal to an assistive replacement.
-    #expect(committed?.action != .editText(.init(text: "", anchor: 0, head: 0)))
+    #expect(committed.action != .editText(.init(text: "", anchor: 0, head: 0)))
     for input in [
       "textInput:1:t:a:0:0:-1:0", "textInput:1:t:a:0:0:0:-1", "textInput:1:t:a:0:0:2:1",
       "textInput:1:t:a:-1:0:-1:-1", "textInput:1:t:a:+1:0:-1:-1", "textInput:1:t:a:0:0",
@@ -300,7 +300,9 @@ struct TextInputCompositionRuntimeTests {
       "accessibility:1:t:editText:text:a:0:0", "textInput:1:t:a:٣:0:-1:-1",
       "textInput:1:t:a:99999999999:0:-1:-1",
     ] {
-      #expect(TextInputEditWire.parseCommand(input) == nil, "\(input)")
+      #expect(throws: HostRecordDropReason.malformedTextInput, "\(input)") {
+        try TextInputEditWire.parseCommand(input)
+      }
     }
   }
 }

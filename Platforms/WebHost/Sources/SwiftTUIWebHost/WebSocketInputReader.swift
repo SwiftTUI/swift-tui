@@ -79,6 +79,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   private let hooks: WebSocketInputReaderTestHooks?
   private let sharedViewportRequired: Bool
   private let state = Mutex(ReaderState())
+  private let issues = RuntimeIssueMailbox.current
   // Byte parsing and timeout delivery share one ordered lane. Connection
   // retirement remains independent so a suspended delivery cannot pin a lease.
   private let inputTail = Mutex<Task<Void, Never>?>(nil)
@@ -119,6 +120,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
         await self.enqueueInput {
           let records = self.state.withLock { state -> [HostWireInputRecord] in
             guard state.idleGeneration == generation, state.parserToken == token else { return [] }
+            defer { state.parser.reportDrops(to: self.issues) }
             return state.parser.flushIdleInput()
           }
           await self.apply(records, token: token, yielding: yield)
@@ -380,6 +382,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
       guard !Task.isCancelled else { return }
       let parsed = state.withLock { state in
         state.parserToken = token
+        defer { state.parser.reportDrops(to: issues) }
         return state.parser.feedRecords(Array(bytes[offset..<min(offset + 4096, bytes.count)]))
       }
       hooks?.parserStateDidChange?(token, state.withLock(\.parser.bufferedCommandBytes).count)
