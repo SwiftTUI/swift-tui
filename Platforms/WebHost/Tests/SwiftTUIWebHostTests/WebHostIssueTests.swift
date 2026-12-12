@@ -1,5 +1,5 @@
 import Foundation
-@_spi(Runners) import SwiftTUIRuntime
+import SwiftTUIRuntime
 import Testing
 
 @testable import SwiftTUIWebHost
