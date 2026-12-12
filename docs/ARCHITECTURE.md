@@ -132,21 +132,20 @@ library products; convenience and host products build on those layers. The
 generated [product and module map](PUBLIC_MODULE_MAP.md) records product roots,
 supported direct imports, declaration ownership, and conditional re-export paths.
 
+In this diagram an arrow points from a target to a target that it depends on.
+`Package.swift` has the complete list of dependencies.
+
 ```mermaid
 flowchart TD
     subgraph engine["Core targets"]
-        SwiftTUIPrimitives
-        SwiftTUIGraph
-        SwiftTUICore
-        SwiftTUIViews
-        SwiftTUIRuntime
+        SwiftTUIRuntime --> SwiftTUIViews
+        SwiftTUIViews --> SwiftTUICore
+        SwiftTUICore --> SwiftTUIGraph
+        SwiftTUIGraph --> SwiftTUIPrimitives
     end
-    SwiftTUIPrimitives --> SwiftTUIGraph
-    SwiftTUIGraph --> SwiftTUICore
-    SwiftTUICore --> SwiftTUIViews
-    SwiftTUIViews --> SwiftTUIRuntime
 
-    SwiftTUIArguments
+    SwiftTUIArguments --> SwiftTUIRuntime
+    SwiftTUITerminalCLI --> SwiftTUIArguments
     SwiftTUITerminalCLI["SwiftTUITerminalCLI<br/>(portable launch)"] --> SwiftTUIRuntime
     SwiftTUITerminalCLI -.->|POSIX only| SwiftTUICLIAttach
     SwiftTUICLIAttach["SwiftTUICLIAttach<br/>(POSIX-only: PTY + sockets)"] --> SwiftTUIPlatformIO
@@ -161,8 +160,10 @@ flowchart TD
     SwiftTUI --> SwiftTUIWebHostCLI
     SwiftTUI --> SwiftTUIAnimatedImage
 
-    SwiftTUIWASI --> SwiftTUIRuntime
-    SwiftTUIWebHost --> SwiftTUIRuntime
+    SwiftTUIWASIHostWireBridge --> SwiftTUIRuntime
+    SwiftTUIWASI --> SwiftTUIWASIHostWireBridge
+    SwiftTUIWebHost --> SwiftTUIWASIHostWireBridge
+    SwiftTUIAndroidHost --> SwiftTUIRuntime
     SwiftTUIWebHostCLI --> SwiftTUIWebHost
     SwiftTUIWebHostCLI --> SwiftTUITerminalCLI
     SwiftTUIWebHostCLI --> SwiftTUIArguments
@@ -180,16 +181,22 @@ and `SwiftTUICore` are non-product targets. Consumers reach their public
 vocabulary through re-exports (`@_exported`) from the supported product imports;
 the owning module remains unchanged.
 
-- **`SwiftTUIPrimitives`** — the leaf vocabulary. It contains inert
-  `Equatable`/`Sendable` value types with no engine or render-pipeline
-  algorithms. These include geometry
+- **`SwiftTUIPrimitives`** — the leaf vocabulary. It contains the
+  `Equatable`/`Sendable` value types that the other layers share, and the
+  arithmetic on them. It has no engine, and no phase of the pipeline runs
+  here. The value types include geometry
   (cells/points/rects, `Identity`/`StructuralPath`/`EntityIdentity`), style and
   color-science values, and draw/layout metadata (`DrawPayload` and its payload
   cluster, `LayoutBehavior`, `LayoutMetadata`). They also include pointer and
-  semantic values and the `Animatable` math stack. It does not use
-  Foundation. Its diagnostics support uses the Foundation-free
-  `SwiftTUIPlatformIO` syscall facade. Its other dependency is
-  `SwiftTUIVendorFigletEmbeddedFonts` for the figlet payload value.
+  semantic values and the `Animatable` math stack. Some of its types do more
+  than hold a value. `ClippedRaster` draws lines and ellipses into a sample
+  buffer, a `CanvasContext` records what an authored drawing draws, and a
+  `CellPreparationRun` keeps the state of one cell effect behind a lock. The
+  diagnostics support has process-wide state, such as `DebugLogRouter` and
+  `MemoryMetricRegistry`. The target does not use
+  Foundation. `DebugLogRouter` calls the C library directly; on Darwin it
+  writes through the `SwiftTUIPlatformIO` syscall facade. The other dependency
+  is `SwiftTUIVendorFigletEmbeddedFonts` for the figlet payload value.
   It builds without the graph, render, view, or runtime targets.
 - **`SwiftTUIGraph`** — the reconciliation engine (the AttributeGraph analog).
   Debug builds also maintain `Resolve/BodyChangeTracker.swift`: bounded,
@@ -295,8 +302,9 @@ represented.
   in the default graph
   depends on it. Activation is zero-cost until requested. It builds on the
   runtime's neutral emit contract (`FrameDiagnosticSink` / `RuntimeFrameSample`)
-  and the `SwiftTUICore` occupancy registry, so the runtime never depends on the
-  product. The `SwiftTUI` convenience import does not include it.
+  and the occupancy registry `MemoryMetricRegistry` of `SwiftTUIPrimitives`, so
+  the runtime never depends on the product. The `SwiftTUI` convenience import
+  does not include it.
 
 ### Platform, host, and embedding products
 
@@ -531,8 +539,12 @@ also carry the owner identity. This metadata participates in region equality.
 
 `SwiftTUIGraph/HotReload/` owns package-internal cross-generation state currency.
 `SnapshotCoding` encodes Codable slots into detached scalar/container values
-without Foundation. Limits bound nesting (128), values (65,536), and cumulative
-key/string UTF-8 bytes (4 MiB) per encoded slot. Integer encodings preserve
+without Foundation. `SnapshotCodingLimits` bounds the work for one value. A hot
+reload uses `SnapshotCodingLimits.hotReload`, which bounds the nesting only
+(128 levels): the values come from the running app, so a budget on their size
+would reset ordinary state. The default limits of the codec also bound the
+number of values (65,536) and the UTF-8 bytes of keys and strings (4 MiB).
+Integer encodings preserve
 64-bit and 128-bit boundaries; floating snapshots compare bit patterns.
 Codable model references decode as new instances. Non-Codable values and
 transient runtime slots carry explicit capture diagnostics. Framework dormant
@@ -632,24 +644,28 @@ so nested declarations reach presentation reconciliation before layout.
 Sources/
   SwiftTUIPrimitives/  Geometry, Identity, Support, Pointer, Styling (values),
                        Content (value models), Draw (payload value cluster),
-                       Measure (LayoutBehavior/LayoutMetadata), Animation (math)
+                       Measure (LayoutBehavior/LayoutMetadata), Animation (math),
+                       Commit (surface composition), Raster (cells), Semantics
+                       (focus interactions), Pipeline (frame-drop blockers)
   SwiftTUITestSupport/ Published test helpers, the run-loop test harness
                        (RunLoopTestHarness), and autonomous-workload pacing
   SwiftTUIGraph/       Resolve, Registries, Preferences, Presentation (portal
                        entries), Diagnostics (runtime issues), Pipeline (scheduler,
                        scene state store), Animation (intent), Semantics
-                       (regions/roles/AccessibilityAction), Geometry/AnchorTypes
+                       (regions/roles/AccessibilityAction),
+                       Geometry/AnchorTypes, HotReload (state snapshots)
   SwiftTUICore/        Measure, Place, Semantics (extractor/FocusTracker), Draw
                        (extractor), Raster, Commit, Content (text engine),
-                       Styling (resolution), Pipeline (drop/elision/snapshots),
-                       Pointer
+                       Styling (resolution), Pipeline (drop/elision/snapshots)
   SwiftTUIViews/       Resolution, ViewBuilder, PrimitiveViews, Controls,
                        Input (text controls, key presses), Stacks, Layout,
                        State, Focus, Gestures, Collections, Modifiers,
                        NavigationViews, TabViews, Presentation, ScrollView, Shapes,
-                       Animation, Environment, GeometryReading
+                       Animation, Environment, GeometryReading, ActionScopes,
+                       Support
   SwiftTUIRuntime/     RunLoop, Rendering, Scenes, Terminal, Host, HostWire,
-                       Lifecycle, Input, Accessibility, Configuration, Diagnostics
+                       Lifecycle, Input, Accessibility, Configuration, Diagnostics,
+                       HotReload, Support
   SwiftTUIAnimatedImage/  Animated image playback
   SwiftTUI/            Convenience re-export target
   SwiftTUIProfiling/   Activation, Sinks, CPU, Memory, Progress
@@ -715,8 +731,10 @@ committed raster, semantic snapshot, host damage, and diagnostics. The
 intermediate phase IR remains package-only.
 The runtime prepares the frame head on the main actor: it resolves the tree.
 It then drives the other phases through a small **stage pipeline**
-(`animationInjection → layout → raster → commit`) that decides what runs on the
-main actor versus a frame-tail worker.
+(`animationInjection → layout → raster → commit`). The `layout` stage runs
+measure and place, the `raster` stage runs semantics, draw and raster, and the
+`commit` stage runs commit. [Where the frame tail runs](#where-the-frame-tail-runs)
+says which of these stages can leave the main actor.
 
 The first frame takes two render passes when the tree has a region that can
 take focus. Focus regions come from the placed tree
@@ -744,11 +762,15 @@ offsets, and frozen removal snapshots retain each descendant's absolute adoption
 displacement while the layout reuse baseline stays unchanged.
 
 The same main-actor seam after layout enrolls numeric text and tint from realized
-collection rows in the animation ledger and reprojects the head's current
-samples onto eager rows. `PlacedNodeResolvedMetadata.realizedAnimationTransaction`
+collection rows in the frame's `AnimationController` and reprojects the head's
+current samples onto eager rows. `PlacedNodeResolvedMetadata.realizedAnimationTransaction`
 carries text transitions' and tinted painting nodes' authored intent through
-sparse placed metadata storage. Layout reuse keeps destination values and geometry; the placed
-overlay snapshot owns each frame's text roll and tint sample. Eviction drops
+sparse placed metadata storage. The baseline placed tree, which layout reuse
+keeps, holds the destination values of these rows; the placed
+overlay snapshot owns each frame's text roll and tint sample. A slot that
+changes layout, such as padding or a frame width, is different: its sample is
+written into the sampled resolved tree before measure. So the baseline placed
+tree of that frame has the geometry of the sample. Eviction drops
 the realized row's curves and completion ownership.
 
 `Animation/ScopedStyleAnimation.swift` records the authoring transaction for
@@ -895,10 +917,70 @@ uncovered.
 the author's `==` the whole comparison contract, including captured closures
 that the comparison plan would otherwise refuse.
 
+### How a change reaches a frame
+
+Most changes name the part of the tree that they affect, and the frame
+evaluates only that part. Two pairs of cases are easy to confuse.
+
+A state write marks the graph at once. The setter stores the value in its slot
+(`ViewNode.setStateSlot`), puts the readers of the slot into the dirty ledger
+(`ViewGraph.scheduleEvaluationForStateChange`), and then asks the scheduler for
+a frame. All of this happens inside the write, on the main actor.
+
+A change of an `@Observable` value wakes first and marks later. Observation
+calls back on the executor that changes the value, which may not be the main
+actor. So `ObservationBridge` only puts the change into a locked mailbox and
+asks the scheduler for a frame. The head of the next frame drains the mailbox
+(`ObservationBridge.drainPendingChanges`) and then puts the observing nodes
+into the dirty ledger. Between the two steps the ledger does not know about
+the change. The drain ignores a change that a newer evaluation of the same body
+has already read.
+
+A resize invalidates no identity. It reaches the scheduler as a signal
+(`RuntimeSignal`), so the frame has a cause and no invalidated view. The new
+size changes the root proposal, and `FrameResolveState` answers that with an
+evaluation from the root. The size is also the environment value
+`terminalSize`, whose key is an `UnattributedEnvironmentKey`, so the reuse door
+serves no subtree that was committed under the old size. The raster surface has
+a new size too. `Rasterizer` reuses no row of a surface of another size, and
+`TerminalOutputPlan` repaints the terminal in full.
+
+## The four ways that a modifier acts
+
+A primitive modifier does one of four things with its content. The choice
+decides the identity of the content, and so whether the content keeps its
+state.
+
+| Way | What it does | Identity of the content | Example |
+| --- | --- | --- | --- |
+| Stamp | Resolves the content in the given context, then writes metadata on the node that comes back. | Unchanged | `DrawMetadataModifier` |
+| Edit the context | Resolves the content under a changed context and adds no node. | Unchanged | `EnvironmentWritingModifier` |
+| Wrap | Makes a node of its own at the current identity and resolves the content one component deeper. | One component longer | `PaddingModifier` |
+| Replace the identity | Resolves the content at an identity that the author gives. | The given one | `IDModifier` |
+
+A modifier must wrap on every frame or on none. A modifier that wraps on some
+frames only moves its content to another identity each time it changes its
+mind. The content then gets a new node, and its `@State` starts again from the
+seed. So a modifier whose effect can be switched off keeps its node and gives
+the node a neutral value.
+
+Prefer the first two ways, because they add no node and keep the content's
+identity. Stamp to change how a node draws or what it means. Edit the context
+to pass a value down; such a modifier conforms to
+`ContextEditingPrimitiveViewModifier`, or it denies reuse to content that has
+dynamic properties. Wrap when the modifier has a layout behavior of its own.
+Replacing the identity belongs to the modifiers that give a view an explicit
+ID. A `ViewModifier` with a `body` needs no choice: it is made of other
+modifiers.
+
 ## The layout model
 
 Layout is SwiftUI-shaped: a recursive size negotiation, not a constraint
-solver.
+solver. The recursion is in the model and not in the code. The engine walks the
+tree with two work stacks on the heap (`LayoutEngine.measureIterative` and
+`LayoutEngine.placeIterative`), so the depth of a tree does not use the thread's
+stack. The exceptions are a custom layout and a hosted collection: each one
+calls the engine again from inside its own step.
 
 1. A parent proposes a size to each child.
 2. Each child reports the size it wants for that proposal.
@@ -920,15 +1002,57 @@ content as layout, rather than a previous inner snapshot retained by the outer
 reader.
 
 Custom layouts are `Sendable` values with `Sendable` caches. `Layout` requires
-both, so the renderer can evaluate any custom layout on the frame-tail worker.
+both, so no custom layout by itself keeps a frame's layout on the main actor.
+Its tree still can: see [Where the frame tail runs](#where-the-frame-tail-runs).
 Layouts can also publish stable
 measurement/placement reuse signatures to opt into cross-frame reuse.
 
 ## Host modes and engine profiles
 
-See [Hosts and Platforms](HOSTS-AND-PLATFORMS.md) for packaging boundaries. The hosts consume
-the same phase products and committed-frame contracts, but their resolve reuse,
-selective-evaluation, and stack-depth policies are not identical.
+See [Hosts and Platforms](HOSTS-AND-PLATFORMS.md) for packaging boundaries. The
+hosts consume the same phase products and committed-frame contracts. Two
+settings change how the engine works for a host.
+
+**The stack-lean profile** (`stackLeanResolveProfile`) is for a thread with a
+small stack. It is on for WASI, because a browser can run WebAssembly on the
+stack of a worker thread, which is much smaller than the stack of a main
+thread. It is also on for a Windows process whose main thread has less than
+8 MiB (`fullEngineStackReserveFloor`).
+`SWIFTTUI_STACK_LEAN_PROFILE` switches it on or off on any platform. Under it
+the resolve pass keeps its ambient values in main-actor slots and not in task
+locals, memo reuse is off, and selective evaluation is off, so every frame
+evaluates from the root. Retained reuse is off too, unless
+`SWIFTTUI_LEAN_RETAINED_REUSE=1`.
+
+**The render mode** (`RuntimeRenderMode`) says how the run loop waits for a
+frame. `async` is the default, and `SWIFTTUI_RENDER_MODE` selects another one.
+The Android host always passes `sync` to its session: the frame is finished
+before the host's call returns.
+
+### Where the frame tail runs
+
+The frame head and the commit stage always run on the main actor. The frame
+tail is the work that `FrameTailRenderer` does: the `layout` and `raster`
+stages. It is called the tail because it follows the head, and not because it
+runs on another thread.
+
+| Case | The `layout` stage | The `raster` stage |
+| --- | --- | --- |
+| An asynchronous render mode, or `DefaultRenderer.renderAsync` | On the layout worker when the tree permits it. If not, on the main actor. | On the frame-tail queue, while the main actor is free. |
+| The `sync` render mode, or `DefaultRenderer.render` | On the main actor. | On the frame-tail queue, while the main actor waits. |
+| A platform without Dispatch, such as WASI | On the main actor. | On the main actor. |
+
+`FrameTailRenderer.canOffloadLayout` decides whether the tree permits the
+worker. It refuses a tree that has one of these:
+
+- content that is made during layout, as a `GeometryReader` or a `TextEditor`
+  has;
+- a live collection source that only the main actor can read. The frame first
+  copies a source that has no more elements than about one screen, and then the
+  worker can lay it out;
+- more than two nested levels that call the engine again
+  (`FrameTailRenderer.workerEngineReentryNestingBudget`). Each level needs
+  stack, and the worker has about 512 KiB.
 
 ## Concurrency model
 
@@ -938,8 +1062,8 @@ Code states isolation explicitly. It does not rely on inferred isolation.
 `@MainActor` authoring protocols, and the public APIs that evaluate authored
 `body` trees (`DefaultRenderer.render` and `DefaultRenderer.renderAsync`) are
 `@MainActor`. The package-only `Resolver.resolve` entry point is also
-`@MainActor`. The heavy middle of the pipeline runs off the main actor on a
-frame-tail worker. The repo
+`@MainActor`. The frame tail can leave the main actor; see
+[Where the frame tail runs](#where-the-frame-tail-runs). The repo
 forbids `@unchecked Sendable` and `nonisolated(unsafe)`. Shared mutable state
 uses honest isolation or `Synchronization` primitives.
 
@@ -953,9 +1077,11 @@ uses honest isolation or `Synchronization` primitives.
 - **Resolve** — turning an authored `View` tree into a `ResolvedNode` graph
   with the resolved identity projection, structural position, entity identity,
   and state owner attached.
-- **Frame tail** — the off-main portion of a frame: measure through raster.
-- **Frame head** — the on-main portion that resolves the tree and stages
-  side effects before the tail runs.
+- **Frame tail** — the work that `FrameTailRenderer` does: the `layout` and
+  `raster` stages, which are measure through raster. It can run on the main
+  actor or on a worker. See [Where the frame tail runs](#where-the-frame-tail-runs).
+- **Frame head** — the part of a frame that resolves the tree and stages
+  side effects before the tail runs. It always runs on the main actor.
 - **Commit** — the renderer's last stage. It commits the frame to the graph and
   builds the frame's `CommitEffects`: the lifecycle and handler-installation
   work that the run loop applies, with the semantic snapshot. It writes nothing
@@ -968,8 +1094,9 @@ uses honest isolation or `Synchronization` primitives.
   host/graphics interop.
 - **Semantic snapshot** — the per-frame `SemanticSnapshot`, including the flat
   `accessibilityNodes` array, consumed by accessibility and focus.
-- **Host** — the component that presents a committed frame. The canonical host
-  matrix is in [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md).
+- **Host** — the component that shows a committed frame: a terminal, a browser
+  page or a native view. [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) says
+  which repository holds the code of each host.
 - **Action scope** — a node in the focus chain that can own key commands,
   palette commands, and toolbar items (`ActionScope`).
 - **Publication** — the act of committing graph-recorded runtime registrations
@@ -1007,16 +1134,16 @@ contracts exist. They live in the `SwiftTUI/swift-tui-org` coordination root's
 `docs/reports/` tree (collaborator-only), so the paths below are intentionally
 not links.
 
-- `docs/reports/2026-06-13-swifttui-invalidation-gap-analysis.md` and
-  `docs/reports/2026-06-14-stage-0-frontier-publication-inventory.md`
+- `docs/reports/2026-06-13-002-swifttui-invalidation-gap-analysis.md` and
+  `docs/reports/2026-06-14-001-stage-0-frontier-publication-inventory.md`
   established the value-change, dirty-frontier, and registration-publication
   model.
-- `docs/reports/2026-06-15-reuse-trace-productization-and-cone-confirmation.md`
+- `docs/reports/2026-06-15-013-reuse-trace-productization-and-cone-confirmation.md`
   measured ancestor invalidation blanketing a descendant background and made
   the cone vocabulary operational.
-- `docs/reports/2026-06-17-memo-stage0-killgate.md` demonstrated the shadow
+- `docs/reports/2026-06-17-002-memo-stage0-killgate.md` demonstrated the shadow
   oracle's ability to find errors.
-  `docs/reports/2026-06-17-memo-stage2-flag-gated-gate.md` established why
+  `docs/reports/2026-06-17-003-memo-stage2-flag-gated-gate.md` established why
   production comparison first shipped as an `Equatable`-only opt-in. Per-type
   comparison plans later widened that gate; per-compare reflection stayed
   diagnostic-only.
