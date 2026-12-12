@@ -30,10 +30,10 @@ package struct FailOnSoundnessViolationGrowth: TestTrait, SuiteTrait, TestScopin
     } else {
       isNestedInGuardedSuite = false
     }
-    precondition(
-      isNestedInGuardedSuite || test.traits.contains { $0 is ParallelizationTrait },
-      "FailOnSoundnessViolationGrowth requires a .serialized containing suite"
-    )
+    guard isNestedInGuardedSuite || test.traits.contains(where: { $0 is ParallelizationTrait })
+    else {
+      fatalError("FailOnSoundnessViolationGrowth requires a .serialized containing suite")
+    }
     await gate.registerGuardedSuite(test.id)
   }
 
@@ -44,13 +44,14 @@ package struct FailOnSoundnessViolationGrowth: TestTrait, SuiteTrait, TestScopin
   ) async throws {
     let belongsToGuardedSuite =
       await SoundnessCounterScopeGate.shared.belongsToGuardedSuite(test.id)
-    precondition(
-      belongsToGuardedSuite,
-      """
-      FailOnSoundnessViolationGrowth must be installed on a .serialized suite; \
-      direct test-function use is unsupported
-      """
-    )
+    guard belongsToGuardedSuite else {
+      fatalError(
+        """
+        FailOnSoundnessViolationGrowth must be installed on a .serialized suite; \
+        direct test-function use is unsupported
+        """
+      )
+    }
 
     await SoundnessCounterScopeGate.shared.acquire()
     let before = await SoundnessCounterSnapshot.current()

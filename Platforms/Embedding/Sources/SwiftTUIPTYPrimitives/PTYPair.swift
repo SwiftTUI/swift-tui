@@ -252,7 +252,9 @@
         }
         guard !readingFinished else { return nil }
         return await withCheckedContinuation { continuation in
-          precondition(readWaiter == nil, "PTYPair.read() supports one consumer")
+          guard readWaiter == nil else {
+            fatalError("PTYPair.read() supports one consumer")
+          }
           readWaiter = continuation
           startReading()
         }
