@@ -449,6 +449,61 @@
       #expect(!result.output.contains("runtime issue"), "\(result.output)")
     }
 
+    @Test("under --web, the address and the reports reach a pipe while the server runs")
+    func webHostWritesToPipesAtOnce() async throws {
+      try? FileManager.default.removeItem(atPath: Self.reportsDirectory)
+      defer { try? FileManager.default.removeItem(atPath: Self.reportsDirectory) }
+      let process = Process()
+      process.executableURL = try Self.fixtureExecutableURL(named: Self.reportsFixture)
+      process.arguments = ["--web", "--port", "0", "--no-open"]
+      process.environment = Self.fixtureEnvironment()
+      let (output, errors) = (Pipe(), Pipe())
+      process.standardOutput = output
+      process.standardError = errors
+      let chunks = Self.chunks(of: [output, errors])
+      try process.run()
+      let child = process.processIdentifier
+      let watchdogTask = Self.watchdog(after: .seconds(20)) { kill(child, SIGKILL) }
+      defer { watchdogTask.cancel() }
+
+      var texts = [Data(), Data()]
+      for await (index, chunk) in chunks {
+        texts[index].append(chunk)
+        let (banner, report) = (String(decoding: texts[0], as: UTF8.self), texts[1])
+        if banner.contains("listening at http://127.0.0.1:"),
+          String(decoding: report, as: UTF8.self).contains(Self.issueText)
+        {
+          break
+        }
+      }
+      kill(child, SIGKILL)
+      process.waitUntilExit()
+      let (banner, report) = (
+        String(decoding: texts[0], as: UTF8.self), String(decoding: texts[1], as: UTF8.self)
+      )
+      #expect(banner.contains("SwiftTUI WebHost listening at http://127.0.0.1:"), "\(banner)")
+      #expect(!banner.contains(Self.issueText), "\(banner)")
+      #expect(report == (try Self.onlyLog().text))
+    }
+
+    /// What arrives on `pipes`, each chunk with the index of its pipe. The
+    /// stream ends when one of them does.
+    private static func chunks(of pipes: [Pipe]) -> AsyncStream<(Int, Data)> {
+      AsyncStream { continuation in
+        for (index, pipe) in pipes.enumerated() {
+          pipe.fileHandleForReading.readabilityHandler = { handle in
+            let chunk = handle.availableData
+            if chunk.isEmpty {
+              handle.readabilityHandler = nil
+              continuation.finish()
+            } else {
+              continuation.yield((index, chunk))
+            }
+          }
+        }
+      }
+    }
+
     /// The log of the one run that wrote to `directory`, through its link.
     private static func onlyLog(
       in directory: String = reportsDirectory
@@ -480,6 +535,17 @@
     private struct FixtureRun {
       var output: String
       var exit: ChildProcessPty.ExitStatus
+    }
+
+    /// Ends a child that outlived its test. Cancel the task once the child is
+    /// gone.
+    private static func watchdog(
+      after limit: Duration, end: @escaping @Sendable () async -> Void
+    ) -> Task<Void, Never> {
+      Task {
+        try? await Task.sleep(for: limit)
+        if !Task.isCancelled { await end() }
+      }
     }
 
     /// Launches a fixture executable under a PTY and collects its combined
@@ -521,10 +587,7 @@
       // not reliably exit on SIGTERM, so the bare backstop must be uncatchable.
       // The bare fixtures exit on their own (the diagnostic calls `exit`), so the
       // watchdog only ever fires for the long-lived `@main` fixture.
-      let watchdogTask = Task {
-        try? await Task.sleep(for: watchdog)
-        try? await pty.sendSignal(SIGKILL)
-      }
+      let watchdogTask = Self.watchdog(after: watchdog) { try? await pty.sendSignal(SIGKILL) }
       defer { watchdogTask.cancel() }
 
       var bytes: [UInt8] = []
