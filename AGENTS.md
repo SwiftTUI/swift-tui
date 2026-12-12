@@ -79,6 +79,8 @@ The pipeline and source layout are documented in
 
 ## Development Guidelines
 
+- [docs/RULES.md](docs/RULES.md) lists each rule that a gate enforces, with its
+  reason. Read the entry before you work around a gate. A new gate adds an entry.
 - When a new feature replaces an existing constraint, search for and remove
   **all** old guards and assertions that enforce the previous constraint. Do
   not leave stale invariants behind.
@@ -164,8 +166,9 @@ Full policy in [docs/PUBLIC-API.md](docs/PUBLIC-API.md#anyview-policy).
   [docs/PUBLIC-API.md](docs/PUBLIC-API.md).
 - **structured-concurrency-escape-hatches** — blocks `@unchecked Sendable` and
   `nonisolated(unsafe)`, also under `Vendor/`. Prefer explicit isolation,
-  `Sendable` constraints, or `Synchronization` primitives. Each exception is a
-  row with its reason in `Scripts/data/concurrency_escape_hatches.tsv`.
+  `Sendable` constraints, or `Synchronization` primitives. `@unchecked Sendable`
+  is an anti-pattern, and it is easy to get wrong. Each exception is a row with
+  its reason in `Scripts/data/concurrency_escape_hatches.tsv`.
 - **main-thread-usage** — forbids bare `Thread.isMainThread` without
   justification.
 - **no-ai-coauthors** — uses

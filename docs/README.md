@@ -25,6 +25,8 @@ flowchart TD
     API["PUBLIC-API.md<br/>public surface policy"]
     GLOSS["GLOSSARY.md<br/>framework vocabulary"]
     ORACLES["SOUNDNESS-ORACLES.md<br/>soundness probe map"]
+    RULES["RULES.md<br/>rules, reasons, gates"]
+    COMPAT["COMPATIBILITY.md<br/>what stays compatible"]
 
     README --> VISION
     README --> ARCH
@@ -34,6 +36,8 @@ flowchart TD
     ARCH --> API
     ARCH --> GLOSS
     ARCH --> ORACLES
+    ARCH --> RULES
+    API --> COMPAT
 ```
 
 ## Contents
@@ -45,10 +49,16 @@ flowchart TD
 | [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) | Host-code partitioning, platform support, and packaging. |
 | [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md) | The normative converged host-wire record, state, capability, delivery, and consumer contract at `HEAD`, including known gaps. |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Maintainer notes on the semantic substrate: how one snapshot feeds each consumer. See the SwiftTUIViews API reference for individual modifiers. |
+| [RULES.md](RULES.md) | The rules that this repository enforces: each rule, its reason, and the gate that refuses a violation. |
 | [PUBLIC-API.md](PUBLIC-API.md) | The public surface policy and inventory: what is canonical, what is package-only, and what was removed. |
+| [COMPATIBILITY.md](COMPATIBILITY.md) | What stays compatible between releases, and for which contracts. |
+| [MIGRATION-0.21.md](MIGRATION-0.21.md) | What changes for an app that moves from 0.20 to 0.21. |
 | [PUBLIC_MODULE_MAP.md](PUBLIC_MODULE_MAP.md) | Generated library products, supported direct imports, public declaration owners, and conditional re-export reachability. |
 | [GLOSSARY.md](GLOSSARY.md) | Framework vocabulary for architecture reviews: reconciliation/reuse, lifetimes, the cross-host wire, and the authoring seam. |
 | [SOUNDNESS-ORACLES.md](SOUNDNESS-ORACLES.md) | The canonical map of reconciliation soundness probes: enforcement tier, sampling, release behavior, residual quarantine, and owning tests. |
+| [TEST-OWNERSHIP.md](TEST-OWNERSHIP.md) | What each test source covers, and the advisory census of the sources. |
+| [CANONICAL-DRAW-SNAPSHOTS.md](CANONICAL-DRAW-SNAPSHOTS.md) | The text form of a drawn tree that the diagnostics compare. |
+| [PUBLIC-SEMANTIC-FIXTURES.md](PUBLIC-SEMANTIC-FIXTURES.md) | The fixture that runs the same public source on SwiftUI and on SwiftTUI, and compares the results. |
 
 ## Development documentation
 

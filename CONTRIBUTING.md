@@ -19,6 +19,7 @@
 
 - Changes scoped to one behavior, subsystem, or documentation correction are most likely to land.
 - If a public contract changes, update the documentation.
+- [docs/RULES.md](docs/RULES.md) lists the rules that the gates enforce, with their reasons.
 - If a product boundary or architectural behavior changes, update the same
   documentation.
 - Include tests for each behavior change. A documentation-only change does not

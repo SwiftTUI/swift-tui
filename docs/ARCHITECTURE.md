@@ -1066,6 +1066,7 @@ Code states isolation explicitly. It does not rely on inferred isolation.
 [Where the frame tail runs](#where-the-frame-tail-runs). The repo
 forbids `@unchecked Sendable` and `nonisolated(unsafe)`. Shared mutable state
 uses honest isolation or `Synchronization` primitives.
+[RULES.md](RULES.md) gives the rules of this repository with their reasons.
 
 ## Glossary
 
