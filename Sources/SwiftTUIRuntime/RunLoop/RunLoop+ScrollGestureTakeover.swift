@@ -58,7 +58,7 @@ extension RunLoop {
     // the run loop coalesces drag bursts, so a fast drag arrives as one event
     // whose whole delta must pan rather than be swallowed as a deadzone. The
     // `capture(_:)` transition clears the armed route as it takes the capture.
-    setPressedIdentity(nil, transient: false)
+    setPressedIdentity(nil)
     let scrollBodyRoute = primaryRoute(
       for: scrollRoute.identity,
       ownerNodeID: scrollRoute.viewNodeID

@@ -363,7 +363,7 @@ package enum FrameRecordDerivation {
       tailCancelReason: FrameEnding.elided.tailCancelReasonColumn,
       cancelledRenderCount: sample.cancelledRenderCount,
       newestDesiredAtTailStart: sample.desiredGeneration.rawValue,
-      newestDesiredAtTailResult: sample.desiredGeneration.rawValue,
+      newestDesiredAtTailResult: nil,
       dropEligibilityBlockers: [],
       dropDecision: "-",
       dropGeneration: nil,

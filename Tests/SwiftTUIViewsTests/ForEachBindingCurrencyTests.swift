@@ -127,11 +127,11 @@ struct ForEachBindingCurrencyTests {
     second.name.wrappedValue = "Edited"
     #expect(binding.wrappedValue.map(\.name) == ["Other", "Ada", "Edited"])
 
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     third.wrappedValue = Record(id: 1, name: "Ghost")
     #expect(binding.wrappedValue.map(\.name) == ["Other", "Ada", "Edited"])
     #expect(
-      ImperativeRuntimeIssueQueue.drain().contains {
+      RuntimeIssueMailbox.drain().contains {
         $0.typedCode == .ForEach.staleElementBindingWrite
       }
     )
@@ -320,17 +320,18 @@ struct ForEachBindingCurrencyTests {
     #expect(state.wrappedValue.map(\.name) == ["Ada", "Edited", "Cora"])
   }
 
-  @Test("reading a missing duplicate occurrence traps")
-  func missingOccurrenceReadTraps() async {
-    await #expect(processExitsWith: .failure) {
-      await MainActor.run {
-        let suite = ForEachBindingCurrencyTests()
-        let state = State(wrappedValue: suite.seed)
-        let rows = suite.captureRows(state.projectedValue, id: \.id)
-        state.wrappedValue.removeLast()
-        _ = rows[3].wrappedValue
-      }
+  @Test("reading a missing duplicate occurrence answers the element of the row, and is reported")
+  func missingOccurrenceReadIsReported() {
+    let state = State(wrappedValue: seed)
+    let rows = captureRows(state.projectedValue, id: \.id)
+    let removed = state.wrappedValue.removeLast()
+    let mailbox = RuntimeIssueMailbox.Contents()
+    RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+      #expect(rows[3].wrappedValue == removed)
+      #expect(rows[3].wrappedValue == removed)
     }
+    #expect(mailbox.drain().map(\.typedCode) == [.ForEach.staleElementBindingRead])
+    #expect(mailbox.takeRepeats().map(\.repeatCount) == [1])
   }
 
   private func captureRows<C, ID>(_ binding: Binding<C>, id: KeyPath<C.Element, ID>) -> [Binding<

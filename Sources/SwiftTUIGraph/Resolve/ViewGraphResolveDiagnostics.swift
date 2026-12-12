@@ -5,7 +5,7 @@
 /// Reference storage on ``ViewGraph``, deliberately outside the checkpointed
 /// field groups: these are frame diagnostics, not graph state, and a
 /// checkpoint restore must not rewind them. Always-on (not `#if DEBUG`) —
-/// the committed bench ratchet reads the derived `frames.tsv` columns in
+/// the committed bench ratchet reads the derived `frame-diagnostics.tsv` columns in
 /// both configurations, and each record is a bare integer add on a path
 /// that already does dictionary work per node.
 package struct LifetimeAnchorProjectionTallies: Equatable, Sendable {

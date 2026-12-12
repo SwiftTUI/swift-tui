@@ -53,17 +53,19 @@ package struct MeasureCutoffPrePassResult: Sendable {
   package init() {}
 }
 
-/// `SWIFTTUI_TRACE=cutoff`-armed reporting for the dark run's hit-rate
-/// evidence. One line per frame with attempts; silent otherwise.
+/// Reporting for the dark run's hit-rate evidence, armed by
+/// `SWIFTTUI_TRACE=cutoff` or by `SWIFTTUI_MEASURE_CUTOFF_TRACE_FILE`. One line
+/// per frame with attempts; silent otherwise.
 package enum MeasureCutoffTrace {
   /// Read once — trace arming latches like the feature gates.
-  package static let isArmed = DebugTraceSelection.current.isArmed(.cutoff)
+  package static let isArmed = DebugTraceSelection.current.isArmed(
+    .cutoff, file: .measureCutoffTraceFile)
 
   package static func emit(_ metrics: PreMeasureCutoffMetrics) {
     guard isArmed, metrics.certificatesAttempted > 0 else {
       return
     }
-    DebugLogRouter.emit(
+    DebugLogRouter.emitTrace(
       "[MEASURE-CUTOFF] attempted=\(metrics.certificatesAttempted) "
         + "certified=\(metrics.certificatesCertified) "
         + "served=\(metrics.certificatesServed) "
@@ -77,11 +79,8 @@ package enum MeasureCutoffTrace {
         + "coverage-uncovered=\(metrics.deniedProposalCoverage) "
         + "record-overflow=\(metrics.deniedRecordOverflow) "
         + "window-mismatch=\(metrics.deniedWindowMismatch))\n",
-      toFileAt: DebugLogRouter.resolvedFilePath(
-        override: FeatureFlags.environmentValue(.measureCutoffTraceFile),
-        bundleFileName: "measure-cutoff.log"
-      )
-    )
+      override: FeatureFlags.environmentValue(.measureCutoffTraceFile),
+      fileName: "measure-cutoff.log")
   }
 }
 

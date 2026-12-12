@@ -19,6 +19,9 @@ imports out of this core SwiftPM package. Repository ownership and release
 boundaries are recorded in the
 [`swift-tui-org` coordination repository's README](https://github.com/SwiftTUI/swift-tui-org#readme).
 
+Where each host sends the framework's reports is in
+[Where reports go](DIAGNOSTICS.md).
+
 For the terminal, browser, SwiftUI and Android accessibility support matrix,
 see [Snapshot consumers and their limits](ACCESSIBILITY.md#snapshot-consumers-and-their-limits).
 

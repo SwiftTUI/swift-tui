@@ -22,6 +22,12 @@
 /// Activation is idempotent. It does nothing if no configuration resolves.
 @MainActor
 public final class ProfileActivation {
+  /// What a profile misses.
+  package enum Gap: String, RuntimeIssueReason {
+    case cpuReading
+    case sinkFile
+  }
+
   public static let shared = ProfileActivation()
 
   private var activated = false
@@ -33,23 +39,53 @@ public final class ProfileActivation {
   /// registry holds it too, but ownership belongs here alongside `sinks`.
   private var outputWriteSink: (any TerminalOutputWriteSink)?
 
-  package init() {}
+  private let readCPU: @MainActor () throws -> ProcessCPUReading
+  private let environmentValue: (String) -> String?
+  private var hasReportedEnvironment = false
+
+  /// A test gives a CPU that cannot be read, or an environment of its own.
+  package init(
+    readCPU: @escaping @MainActor () throws -> ProcessCPUReading = {
+      try CPUSampler.readCurrentUsage()
+    },
+    environmentValue: @escaping (String) -> String? = { ProfileActivation.processValue($0) }
+  ) {
+    self.readCPU = readCPU
+    self.environmentValue = environmentValue
+  }
 
   /// Activates with an explicit config, or — when `explicit` is `nil` — with the
   /// config parsed from `SWIFTTUI_PROFILE`. Does nothing on a second call or
-  /// when no config resolves.
+  /// when no config resolves. A value that does not parse is reported once.
   package func activateIfNeeded(config explicit: ProfileConfig?) {
     guard !activated else {
       return
     }
-    let resolved =
-      explicit
-      ?? EnvProfileParser.parse(Self.environmentValue(SwiftTUIEnvironmentVariable.profile.rawValue))
-    guard let config = resolved, !config.signals.isEmpty else {
+    guard let config = explicit ?? environmentConfig(), !config.signals.isEmpty else {
       return
     }
     activated = true
     activate(config)
+  }
+
+  private func environmentConfig() -> ProfileConfig? {
+    var reader = EnvironmentValueReader(environmentValue: environmentValue)
+    let config = reader.value(
+      .profile, expecting: "signals and sinks, such as frames,cpu@1s;tsv=profile.tsv"
+    ) { EnvProfileParser.parse($0) }
+    // A scene asks again each time that it is evaluated.
+    if !hasReportedEnvironment {
+      hasReportedEnvironment = true
+      for issue in reader.issues { RuntimeIssueMailbox.record(issue) }
+    }
+    return config
+  }
+
+  private func report(_ gap: Gap, message: String, detail: String) {
+    RuntimeIssueMailbox.record(
+      RuntimeIssue(
+        severity: .warning, code: .Profile.notRecorded, origin: .system, message: message,
+        reason: .init(gap), detail: detail))
   }
 
   /// Test seam: activate with explicit sinks, bypassing descriptor → sink
@@ -121,7 +157,7 @@ public final class ProfileActivation {
   /// The grammar is deliberately untouched: write completion is part of what
   /// `frames` means, it just cannot ride the frame row (it happens after
   /// commit, on another queue). The file is a sibling rather than extra
-  /// columns so every existing `frames.tsv` consumer keeps its per-row
+  /// columns so every existing `frame-diagnostics.tsv` consumer keeps its per-row
   /// independence.
   ///
   /// Only the real terminal host runs an asynchronous output writer, so
@@ -202,6 +238,7 @@ public final class ProfileActivation {
         do {
           try await Task.sleep(for: interval)
         } catch {
+          // recovery-ok: cancelled, because the profile ends.
           break
         }
         tick()
@@ -212,21 +249,41 @@ public final class ProfileActivation {
 
   private func startCPUTimer(_ interval: Duration) {
     let task = Task { @MainActor [weak self] in
-      var previous = try? CPUSampler.readCurrentUsage()
+      var previous = self?.cpuReading()
       while !Task.isCancelled {
         do {
           try await Task.sleep(for: interval)
         } catch {
+          // recovery-ok: cancelled, because the profile ends.
           break
         }
-        guard let start = previous, let end = try? CPUSampler.readCurrentUsage() else {
-          continue
-        }
+        guard let end = self?.cpuReading() else { continue }
+        if let previous { self?.emit(.cpu(CPUSampler.sampleDelta(from: previous, to: end))) }
         previous = end
-        self?.emit(.cpu(CPUSampler.sampleDelta(from: start, to: end)))
       }
     }
     timerTasks.append(task)
+  }
+
+  /// The CPU that the process used until now, or `nil` after a failed reading.
+  package func cpuReading() -> ProcessCPUReading? {
+    do {
+      return try readCPU()
+    } catch {
+      // recovery-reported: profile.notRecorded
+      report(
+        .cpuReading, message: "The CPU time of the process could not be read for the profile.",
+        detail: String(describing: error))
+      return nil
+    }
+  }
+
+  private func fileSink(_ path: String, format: FileProfileSink.Format) -> (any ProfileSink)? {
+    if let sink = FileProfileSink(path: path, format: format) { return sink }
+    report(
+      .sinkFile, message: "The file of a profile could not be opened. SwiftTUI does not write it.",
+      detail: path)
+    return nil
   }
 
   private func makeSinks(_ descriptors: [ProfileConfig.SinkDescriptor]) -> [any ProfileSink] {
@@ -240,14 +297,14 @@ public final class ProfileActivation {
       case .summary:
         SummarySink()
       case .tsv(let path):
-        FileProfileSink(path: path, format: .tsv)
+        fileSink(path, format: .tsv)
       case .jsonl(let path):
-        FileProfileSink(path: path, format: .jsonl)
+        fileSink(path, format: .jsonl)
       }
     }
   }
 
-  private static func environmentValue(_ name: String) -> String? {
+  nonisolated private static func processValue(_ name: String) -> String? {
     #if canImport(WASILibc)
       return nil
     #else

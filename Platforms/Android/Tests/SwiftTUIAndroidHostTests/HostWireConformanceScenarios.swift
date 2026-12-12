@@ -825,10 +825,10 @@
         damage: nil,
         state: &activeState
       )
-      let issue = HostWireFrameEncoder.encodeRuntimeIssue(
+      let issue = try HostWireFrameEncoder.encodeRuntimeIssue(
         RuntimeIssue(
           severity: .warning,
-          code: "conformance.detached",
+          code: "conformance.detached", origin: .app,
           message: "buffered while detached"
         )
       )

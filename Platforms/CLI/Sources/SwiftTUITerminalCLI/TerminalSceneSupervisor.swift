@@ -66,11 +66,14 @@ final class TerminalSceneSupervisor {
     self.selection = selection
     self.isPrimary = isPrimary
 
+    // A report can come before the first frame, and it must not reach the
+    // terminal that the frame will take.
+    if isPrimary { DiagnosticScreenOwnership.protectTerminal(of: STDOUT_FILENO) }
     // Arm the session debug bundle before any sink resolves its destination,
     // so `--debug`'s default bundle directory catches every stream.
     DebugBundle.prepareIfNeeded(configuration: configuration)
     let frameSink: (any FrameDiagnosticSink)? =
-      if isPrimary, let path = Self.diagnosticsFilePath(configuration: configuration) {
+      if isPrimary, let path = Self.frameDiagnosticsPath(configuration: configuration) {
         FrameDiagnosticsFileSink(path: path)
       } else {
         nil
@@ -97,6 +100,8 @@ final class TerminalSceneSupervisor {
       )
       .applying(configuration)
       let terminalHost = POSIXTerminalHost(capabilityProfile: capabilityProfile)
+      RunLog.current.noteForDebugRun(
+        "terminal: size=\(terminalHost.surfaceSize) capabilities=\(capabilityProfile)")
       #if os(Windows)
         terminalHost.crashResetChanged = { bytes in
           bytes.withUnsafeBufferPointer { unsafe stui_crash_update_reset($0.baseAddress, $0.count) }
@@ -129,12 +134,11 @@ final class TerminalSceneSupervisor {
         frameSink: frameSink,
         runtimeConfiguration: configuration
       )
-      resources.runtimeIssueSink = .standardError
       // Windows plan Stage 6 item 9: a below-floor main-thread stack reserve
       // silently degrades the engine — debug builds must say so, loudly,
       // with the /STACK remedy. Nil everywhere else.
       if let stackFloorIssue = WindowsStackFloorDiagnostic.sessionIssue() {
-        RuntimeIssueSink.standardError.report(stackFloorIssue)
+        RuntimeIssueSink.runLog.report(stackFloorIssue)
       }
       self.resources = resources
     } else {
@@ -161,7 +165,6 @@ final class TerminalSceneSupervisor {
           terminalInputReader: inputReader,
           runtimeConfiguration: configuration
         )
-        resources.runtimeIssueSink = .standardError
         self.resources = resources
       #elseif os(Windows)
         guard browserOnlySecondary else {
@@ -172,7 +175,6 @@ final class TerminalSceneSupervisor {
         let resources = SceneSessionResources(
           host: DetachedCompanionHost(),
           terminalInputReader: DetachedCompanionInput(), runtimeConfiguration: configuration)
-        resources.runtimeIssueSink = .standardError
         self.resources = resources
       #else
         throw TerminalSceneSupervisorError.secondaryScenesRequireAttachSubsystem
@@ -253,16 +255,22 @@ final class TerminalSceneSupervisor {
             let attached = await ptyPair.hasAttachedClient()
             if attached != endpoint.host.terminalIsAttached {
               do { try endpoint.setTerminalAttached(attached) } catch {
-                try? endpoint.setTerminalAttached(false)
+                // recovery-reported: terminal.outputFailed
+                // The next turn tries again, so the issue can repeat.
+                if let issue = RuntimeIssue.terminalOutputFailed(error, during: .attach) {
+                  RuntimeIssueMailbox.record(issue)
+                }
+                endpoint.detachTerminal()
               }
               onAttachmentChanged(endpoint.host.terminalIsAttached)
             }
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 100_000_000)
           }
         #endif
       }
       endpoint.input.terminalEnded = { [weak endpoint] in
-        try? endpoint?.setTerminalAttached(false)
+        endpoint?.detachTerminal()
         onAttachmentChanged(false)
       }
       defer { monitor.cancel() }
@@ -354,45 +362,15 @@ final class TerminalSceneSupervisor {
     )
   }
 
-  /// Returns a diagnostics output file path when debug instrumentation or the
-  /// `SWIFTTUI_DIAGNOSTICS` environment variable is enabled.
-  ///
-  /// A value of `1` or `true` writes the debug bundle's `diagnostics.tsv`
-  /// when a bundle directory is active (`SWIFTTUI_DEBUG_DIR`, or the default
-  /// bundle `--debug` installs), else `/tmp/termui-diagnostics.tsv`; any
-  /// other truthy value is treated as a custom file path. `--debug` /
-  /// `SWIFTTUI_DEBUG=1` follows the same bundle-then-default resolution when
-  /// no custom diagnostics path is present.
-  @MainActor
-  static func diagnosticsFilePath(
+  /// Where the frame diagnostics table goes: `frame-diagnostics.tsv` in the
+  /// debug bundle or in the run's directory. `nil` unless `SWIFTTUI_TRACE`
+  /// arms the `frame-diagnostics` trace, or `--debug` does.
+  static func frameDiagnosticsPath(
     configuration: RuntimeConfiguration,
-    environment: [String: String] = ProcessInfo.processInfo.environment
+    selection: DebugTraceSelection = .current
   ) -> String? {
-    if let string = environment[.diagnostics],
-      let path = diagnosticsFilePath(from: string)
-    {
-      return path
-    }
-    return configuration.debug ? bundleOrDefaultDiagnosticsFilePath() : nil
-  }
-
-  private static let defaultDiagnosticsFilePath = "/tmp/termui-diagnostics.tsv"
-
-  @MainActor
-  private static func bundleOrDefaultDiagnosticsFilePath() -> String {
-    DebugBundle.bundleFilePath(named: "diagnostics.tsv") ?? defaultDiagnosticsFilePath
-  }
-
-  @MainActor
-  private static func diagnosticsFilePath(from string: String) -> String? {
-    switch FeatureFlags.booleanValue(string) {
-    case false:
-      return nil
-    case true:
-      return bundleOrDefaultDiagnosticsFilePath()
-    default:
-      return string
-    }
+    guard configuration.debug || selection.isArmed(.frameDiagnostics) else { return nil }
+    return DebugLogRouter.traceFilePath(fileName: "frame-diagnostics.tsv")
   }
 
   private func waitForClient(
@@ -409,6 +387,7 @@ final class TerminalSceneSupervisor {
           }
           return true
         }
+        // recovery-ok: cancelled, and the loop asks for that.
         try? await Task.sleep(nanoseconds: 100_000_000)
       }
 

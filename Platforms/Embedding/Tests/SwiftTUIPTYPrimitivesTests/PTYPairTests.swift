@@ -27,6 +27,25 @@
       }
     }
 
+    @Test("a read that fails ends the stream and leaves its errno")
+    func failedRead() async throws {
+      let directory = "/".withCString { unsafe open($0, O_RDONLY) }
+      try #require(directory >= 0)
+      let pair = PTYPair(
+        handles: PTYHandles(masterFD: directory, slaveFD: -1, slavePath: ""), retainSlaveFD: false)
+      for await _ in await pair.read() { Issue.record("a directory has no bytes") }
+      #expect(await pair.readFailure == .readFailed(errno: EISDIR))
+    }
+
+    @Test("a child that closed its terminal is the ordinary end of the stream")
+    func ordinaryEnd() async throws {
+      try await withPTYPair(retainSlaveFD: true) { _, pair in
+        await pair.releaseAndCloseSlaveFD()
+        for await _ in await pair.read() {}
+        #expect(await pair.readFailure == nil)
+      }
+    }
+
     @Test("write to master is readable on the slave")
     func writeMasterReadSlave() async throws {
       try await withPTYPair(retainSlaveFD: true) { handles, pair in

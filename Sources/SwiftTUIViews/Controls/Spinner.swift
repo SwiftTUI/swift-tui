@@ -117,7 +117,7 @@ public struct Spinner: View {
           return
         }
         Self.setReportedInvalidResolution(issue.message, on: owner)
-        ImperativeRuntimeIssueQueue.record(issue)
+        RuntimeIssueMailbox.record(issue)
       },
       fallback: {
         AnySpinnerStyle.automatic.resolveStyle(
@@ -186,6 +186,7 @@ public struct Spinner: View {
           switch stage {
           case .active:
             while !Task.isCancelled {
+              // recovery-ok: cancelled, and the code below asks for that.
               try? await SpinnerTaskClock.sleep(resolvedStyle.interval)
               guard !Task.isCancelled else { return }
               let max = resolvedStyle.activeFrames.count

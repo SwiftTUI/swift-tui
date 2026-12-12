@@ -88,6 +88,7 @@ private struct PerTickTaskHost: View, @MainActor Equatable {
         while !Task.isCancelled && !model.stopped
           && model.tick < PerTickAutonomousProbeView.tickLimit
         {
+          // recovery-ok: cancelled, and the loop asks for that.
           try? await Task.sleep(nanoseconds: 5_000_000)
           model.tick += 1
         }

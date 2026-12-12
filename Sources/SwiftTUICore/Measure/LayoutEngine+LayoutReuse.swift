@@ -96,14 +96,16 @@ extension LayoutEngine {
         let rowStride = hostedSnapshot.estimatedRowStride,
         hostedCollectionHintWindow(
           hint: passContext.currentMeasureViewportHint.map {
-            localIndexedContainerHint($0, for: resolved, axis: .vertical, passContext: passContext)
+            hintFromFirstRow(
+              localIndexedContainerHint(
+                $0, for: resolved, axis: .vertical, passContext: passContext),
+              of: resolved, size: previousMeasured.measuredSize)
           },
           count: resolved.indexedChildSource?.count ?? 0,
           rowStride: rowStride,
           tallRowHeights: hostedSnapshot.tallRowHeights,
-          hiddenSeparators: hiddenRowSeparators(
-            from: hostedSnapshot.hiddenRowSeparatorEdges,
-            rowCount: resolved.indexedChildSource?.count ?? 0)
+          hiddenSeparators: itemsWithoutSeparator(
+            in: resolved, hiddenEdges: hostedSnapshot.hiddenRowSeparatorEdges)
         ) == storedWindow,
         passContext.claimCurrentMeasureViewportHint(
           for: resolved.identity, allowsHostedSibling: true) != nil

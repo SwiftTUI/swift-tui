@@ -131,13 +131,12 @@ extension DeclaredChildTraversalDivergence {
   ) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: .Structure.declaredChildTraversalMismatch,
+      code: .Structure.declaredChildTraversalMismatch, origin: .framework,
       message:
         "\(container) enumerated \(enumeratedCount) declared children but the "
         + "payload traversal produced \(payloadCount); children past the first "
         + "mismatch are paired with the wrong content.",
-      identity: identity,
-      source: "DeclaredChildrenView"
+      identity: identity
     )
   }
 }

@@ -191,7 +191,8 @@ public final class NativeRasterHost:
   @discardableResult
   @MainActor
   public func writeClipboard(_ text: String) throws -> Bool {
-    clipboardWriter?(text) ?? false
+    guard let clipboardWriter else { throw ClipboardFailure(.noClipboard) }
+    return clipboardWriter(text)
   }
 
   /// Supplies text when a focused editor handles a paste command. Hosts that
@@ -203,7 +204,8 @@ public final class NativeRasterHost:
 
   @MainActor
   package func readClipboard() throws -> String? {
-    clipboardReader?()
+    guard let clipboardReader else { throw ClipboardFailure(.noClipboard) }
+    return clipboardReader()
   }
 
   /// Routes the runtime's default open-link action to the host. A custom

@@ -7,13 +7,15 @@ import Testing
 
 @Suite
 struct AdversarialSetAImageBoundaryTests {
-  @Test func setA326NestedPixelMutationInvalidatesOnlyTheChangedSequenceCache() throws {
-    // Hypothesis: a nested pixel write bypasses frame-array observers and leaves a warm PNG stale.
-    let original = AnimatedImageSequence(
+  @Test func setA326ASequenceOfEditedPixelsDoesNotShareTheWarmCache() throws {
+    // Hypothesis: a sequence made from edited pixels of another one gets that one's warm PNG.
+    let original = try AnimatedImageSequence(
       frames: [Self.frame([Self.red, Self.blue])], framesPerSecond: 10)
     let before = original.encodedImageData(at: 0)
-    var edited = original
-    edited.frames[0].pixels[1].green = 93
+    var pixels = original.frames[0].pixels
+    pixels[1].green = 93
+    let edited = try AnimatedImageSequence(
+      frames: [Self.frame(pixels)], frameDelays: original.frameDelays)
     let decoded = try Self.decode(edited.encodedImageData(at: 0))
     #expect(decoded.pixels[1] == RGBAImagePixel(red: 0, green: 93, blue: 255, alpha: 255))
     #expect(original.encodedImageData(at: 0) == before)
@@ -22,7 +24,7 @@ struct AdversarialSetAImageBoundaryTests {
 
   @Test func setA327TransparencyInALaterGIFFrameDoesNotEraseEarlierBlack() throws {
     // Hypothesis: global transparency reservation incorrectly turns an earlier opaque black index clear.
-    let frames = [Self.frame([Self.black, Self.red]), Self.frame([Self.clear, Self.blue])]
+    let frames = try [Self.frame([Self.black, Self.red]), Self.frame([Self.clear, Self.blue])]
     let decoded = try Self.gifRoundTrip(frames)
     #expect(decoded.frames[0].pixels == frames[0].pixels)
     #expect(decoded.frames[1].pixels[0].alpha == 0)
@@ -32,9 +34,9 @@ struct AdversarialSetAImageBoundaryTests {
   @Test func setA328GIFDisposalCannotLeaveGhostsInPrecomposedTransparentFrames() throws {
     // Hypothesis: consecutive sparse full frames inherit pixels from the preceding frame during disposal.
     let frames = [
-      Self.frame([Self.red, Self.clear, Self.clear]),
-      Self.frame([Self.clear, Self.blue, Self.clear]),
-      Self.frame([Self.clear, Self.clear, Self.green]),
+      try Self.frame([Self.red, Self.clear, Self.clear]),
+      try Self.frame([Self.clear, Self.blue, Self.clear]),
+      try Self.frame([Self.clear, Self.clear, Self.green]),
     ]
     let decoded = try Self.gifRoundTrip(frames)
     #expect(
@@ -59,7 +61,7 @@ struct AdversarialSetAImageBoundaryTests {
         red: UInt8(index % 251), green: UInt8(index / width), blue: 173,
         alpha: UInt8(index % 256))
     }
-    let frame = AnimatedImageFrame(width: width, height: 2, pixels: pixels)
+    let frame = try AnimatedImageFrame(width: width, height: 2, pixels: pixels)
     let decoded = try Self.decode(frame.imageData)
     #expect(decoded.pixelSize == PixelSize(width: width, height: 2))
     #expect(decoded.pixels.count == pixels.count)
@@ -71,7 +73,7 @@ struct AdversarialSetAImageBoundaryTests {
 
   @Test func setA331PNGDecoderRejectsCorruptionWithoutPoisoningTheValidSource() throws {
     // Hypothesis: PNG integrity failure is accepted or cached under another same-sized encoded image.
-    let bytes = Self.frame([Self.red, Self.blue]).imageData
+    let bytes = try Self.frame([Self.red, Self.blue]).imageData
     let repository = ImageAssetRepository(contentRepository: ImageContentRepository())
     var corrupted = bytes
     // First IDAT is after signature + 25-byte IHDR; change a pixel without updating CRC/Adler-32.
@@ -84,7 +86,7 @@ struct AdversarialSetAImageBoundaryTests {
 
   @Test func setA332AssetResolutionSeparatesCellMetricsButSharesDecodedPixels() throws {
     // Hypothesis: a resolution-cache hit reuses intrinsic cell geometry from a different host's metrics.
-    let bytes = Self.frame(Array(repeating: Self.red, count: 17), width: 17).imageData
+    let bytes = try Self.frame(Array(repeating: Self.red, count: 17), width: 17).imageData
     let repository = ImageAssetRepository(contentRepository: ImageContentRepository())
     let first = try #require(
       repository.resolve(
@@ -132,7 +134,7 @@ struct AdversarialSetAImageBoundaryTests {
     let directory = try Self.temporaryDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let file = directory.appendingPathComponent("plus+literal%20 snow 雪 🖼.png")
-    let bytes = Self.frame([Self.green]).imageData
+    let bytes = try Self.frame([Self.green]).imageData
     try Data(bytes).write(to: file)
     let repository = ImageAssetRepository(contentRepository: ImageContentRepository())
     // Exercise both the content reader and the resource-root existence probe.
@@ -155,7 +157,7 @@ struct AdversarialSetAImageBoundaryTests {
       contentRepository: ImageContentRepository())
     weak let lifetime = repository
     let resolver = try #require(repository).resolver()
-    let bytes = Self.frame([Self.red]).imageData
+    let bytes = try Self.frame([Self.red]).imageData
     #expect(try resolver(.data(bytes), [], .init(width: 1, height: 1)) != nil)
     repository = nil
     #expect(lifetime == nil)
@@ -167,7 +169,7 @@ struct AdversarialSetAImageBoundaryTests {
     let directory = try Self.temporaryDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let file = directory.appendingPathComponent("image.png")
-    let bytes = Self.frame([Self.red, Self.green, Self.blue]).imageData
+    let bytes = try Self.frame([Self.red, Self.green, Self.blue]).imageData
     try Data(bytes).write(to: file)
     let contents = ImageContentRepository()
     let fromFile = try #require(contents.content(for: .filePath(file.path)))
@@ -180,7 +182,7 @@ struct AdversarialSetAImageBoundaryTests {
   @Test func setA337RetainedContentRemainsUsableAfterRepositoryReset() throws {
     // Hypothesis: retiring repository entries invalidates externally retained bytes or reuses owner identity.
     let contents = ImageContentRepository()
-    let bytes = Self.frame([Self.blue]).imageData
+    let bytes = try Self.frame([Self.blue]).imageData
     let retained = try #require(contents.content(for: .embeddedImage(bytes)))
     contents.removeAll()
     let reacquired = try #require(contents.content(for: .embeddedImage(bytes)))
@@ -197,7 +199,7 @@ struct AdversarialSetAImageBoundaryTests {
     let repository = ImageAssetRepository(
       decodedCachePolicy: .init(maxEntries: 1, maxBytes: 4096),
       contentRepository: ImageContentRepository())
-    let bytes = Self.frame([Self.red, Self.blue]).imageData
+    let bytes = try Self.frame([Self.red, Self.blue]).imageData
     let first = try #require(
       repository.resolve(.data(bytes), resourceRoots: [], cellPixelSize: .init(width: 1, height: 1))
     )
@@ -261,7 +263,7 @@ struct AdversarialSetAImageBoundaryTests {
   @Test func setA343DecodedOnlyBlendCanReachKittyWithoutAnEncodedPNG() throws {
     // Hypothesis: lazy PNG elimination leaves a valid decoded blend unusable because transport demands bytes.
     let compositor = ImageBlendCompositor()
-    let attachment = Self.blended(bytes: Self.frame([Self.red]).imageData, destination: .white)
+    let attachment = try Self.blended(bytes: Self.frame([Self.red]).imageData, destination: .white)
     let variant = try #require(
       compositor.decodedVariant(for: attachment, fallbackBackground: .black))
     #expect(variant.image.encodedBytes.isEmpty)
@@ -289,7 +291,7 @@ struct AdversarialSetAImageBoundaryTests {
 
   @Test func setA345KittyClipCoordinatesReferToTheTransmittedPixelSize() throws {
     // Hypothesis: after raw downsampling, a clipped placement still uses native-pixel crop coordinates.
-    let bytes = Self.frame([Self.red]).imageData
+    let bytes = try Self.frame([Self.red]).imageData
     let bounds = CellRect(origin: .init(x: 3, y: 4), size: .init(width: 6, height: 4))
     let attachment = RasterImageAttachment(
       identity: Identity(components: ["crop"]), bounds: bounds,
@@ -308,7 +310,7 @@ struct AdversarialSetAImageBoundaryTests {
   @Test func setA346SharedBlendPixelsCannotReuseAnotherAttachmentsIdentity() throws {
     // Hypothesis: a content/geometry cache hit returns presentation metadata belonging to the first owner.
     let compositor = ImageBlendCompositor()
-    var first = Self.blended(bytes: Self.frame([Self.red]).imageData, destination: .white)
+    var first = try Self.blended(bytes: Self.frame([Self.red]).imageData, destination: .white)
     first.identity = Identity(components: ["first"])
     var second = first
     second.identity = Identity(components: ["second"])
@@ -328,7 +330,7 @@ struct AdversarialSetAImageBoundaryTests {
   @Test func setA347BlendCacheIncludesFallbackBehindUnpaintedCells() throws {
     // Hypothesis: backdrop signatures match for empty cells, causing a changed host background to reuse pixels.
     let compositor = ImageBlendCompositor()
-    let attachment = Self.blended(bytes: Self.frame([Self.clear]).imageData, destination: nil)
+    let attachment = try Self.blended(bytes: Self.frame([Self.clear]).imageData, destination: nil)
     let a = try #require(
       compositor.decodedVariant(
         for: attachment, fallbackBackground: Color(red: 1, green: 0, blue: 0)))
@@ -345,7 +347,7 @@ struct AdversarialSetAImageBoundaryTests {
     let compositor = ImageBlendCompositor()
     let translucent = AnimatedImagePixel(red: 255, green: 0, blue: 0, alpha: 128)
     let attachment = Self.blended(
-      bytes: Self.frame([translucent]).imageData, destination: .blue, mode: .normal)
+      bytes: try Self.frame([translucent]).imageData, destination: .blue, mode: .normal)
     let first = try #require(compositor.decodedVariant(for: attachment, fallbackBackground: .black))
     let encoded = try #require(
       compositor.encodedPNGPayload(for: attachment, fallbackBackground: .black))
@@ -361,7 +363,7 @@ struct AdversarialSetAImageBoundaryTests {
 
   @Test func setA349CroppedBlendSamplesTheOriginalImageCoordinates() throws {
     // Hypothesis: blending a clipped image rescales the entire source into the surviving cells.
-    let frame = Self.frame([Self.red, Self.green, Self.blue, Self.black])
+    let frame = try Self.frame([Self.red, Self.green, Self.blue, Self.black])
     let fullBounds = CellRect(origin: .init(x: 7, y: 2), size: .init(width: 4, height: 1))
     var attachment = Self.blended(bytes: frame.imageData, destination: .white, bounds: fullBounds)
     attachment.visibleBounds = .init(origin: .init(x: 8, y: 2), size: .init(width: 2, height: 1))
@@ -376,7 +378,8 @@ struct AdversarialSetAImageBoundaryTests {
     // Hypothesis: multiplying the translucent image before flattening its group's white backdrop changes color.
     let bounds = CellRect(origin: .zero, size: .init(width: 1, height: 1))
     var attachment = Self.blended(
-      bytes: Self.frame([AnimatedImagePixel(red: 255, green: 0, blue: 0, alpha: 128)]).imageData,
+      bytes: try Self.frame([AnimatedImagePixel(red: 255, green: 0, blue: 0, alpha: 128)])
+        .imageData,
       destination: Color(red: 0, green: 1, blue: 0))
     attachment.compositing = RasterImageCompositing(
       blendMode: .multiply,
@@ -397,10 +400,11 @@ struct AdversarialSetAImageBoundaryTests {
   private static let black = AnimatedImagePixel(red: 0, green: 0, blue: 0)
   private static let clear = AnimatedImagePixel(red: 0, green: 0, blue: 0, alpha: 0)
 
-  private static func frame(_ pixels: [AnimatedImagePixel], width: Int? = nil) -> AnimatedImageFrame
+  private static func frame(_ pixels: [AnimatedImagePixel], width: Int? = nil) throws
+    -> AnimatedImageFrame
   {
     let width = width ?? pixels.count
-    return AnimatedImageFrame(width: width, height: pixels.count / width, pixels: pixels)
+    return try AnimatedImageFrame(width: width, height: pixels.count / width, pixels: pixels)
   }
 
   private static func runtimePixel(_ pixel: AnimatedImagePixel) -> RGBAImagePixel {

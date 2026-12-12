@@ -8,28 +8,31 @@
   import CRT
 #endif
 
-package func systemClipboardText() -> String? {
+package func systemClipboardText() throws(ClipboardFailure) -> String? {
   #if os(macOS)
-    readCommandOutput("/usr/bin/pbpaste")
+    try readCommandOutput("/usr/bin/pbpaste")
   #else
-    nil
+    throw ClipboardFailure(.noClipboard)
   #endif
 }
 
 #if os(macOS)
-  private func readCommandOutput(_ command: String) -> String? {
+  /// What `command` writes. It throws when the command does not start, or ends
+  /// with another status than zero.
+  func readCommandOutput(_ command: String) throws(ClipboardFailure) -> String {
     var pipeFileDescriptors = [Int32](repeating: 0, count: 2)
     guard unsafe pipe(&pipeFileDescriptors) == 0 else {
-      return nil
+      throw ClipboardFailure(.commandFailed, detail: "pipe: errno \(errno)")
     }
     let readFileDescriptor = pipeFileDescriptors[0]
     let writeFileDescriptor = pipeFileDescriptors[1]
 
     var actions: posix_spawn_file_actions_t? = nil
-    guard unsafe posix_spawn_file_actions_init(&actions) == 0 else {
+    let initialization = unsafe posix_spawn_file_actions_init(&actions)
+    guard initialization == 0 else {
       closeFileDescriptor(readFileDescriptor)
       closeFileDescriptor(writeFileDescriptor)
-      return nil
+      throw ClipboardFailure(.commandFailed, detail: "posix_spawn: errno \(initialization)")
     }
     defer {
       unsafe posix_spawn_file_actions_destroy(&actions)
@@ -42,7 +45,7 @@ package func systemClipboardText() -> String? {
     else {
       closeFileDescriptor(readFileDescriptor)
       closeFileDescriptor(writeFileDescriptor)
-      return nil
+      throw ClipboardFailure(.commandFailed, detail: "posix_spawn: no file actions")
     }
 
     var arguments: [UnsafeMutablePointer<CChar>?] = unsafe [
@@ -74,7 +77,8 @@ package func systemClipboardText() -> String? {
     closeFileDescriptor(writeFileDescriptor)
     guard spawnResult == 0 else {
       closeFileDescriptor(readFileDescriptor)
-      return nil
+      throw ClipboardFailure(
+        .commandFailed, detail: "\(command): posix_spawn: errno \(spawnResult)")
     }
 
     let bytes = readAllBytes(from: readFileDescriptor)
@@ -83,11 +87,11 @@ package func systemClipboardText() -> String? {
     var status: Int32 = 0
     while unsafe waitpid(processID, &status, 0) == -1 {
       guard errno == EINTR else {
-        return nil
+        throw ClipboardFailure(.commandFailed, detail: "\(command): waitpid: errno \(errno)")
       }
     }
     guard status == 0 else {
-      return nil
+      throw ClipboardFailure(.commandFailed, detail: "\(command): wait status \(status)")
     }
     return String(decoding: bytes, as: UTF8.self)
   }

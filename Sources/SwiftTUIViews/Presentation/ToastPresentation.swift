@@ -91,7 +91,7 @@ extension AnyToastStyle {
       family: "ToastStyle",
       styleLabel: description,
       identity: nil,
-      report: ImperativeRuntimeIssueQueue.record,
+      report: RuntimeIssueMailbox.record,
       fallback: { Self.info.resolveStyle(for: configuration) }
     )
   }
@@ -129,7 +129,7 @@ extension AnyToastStyle {
 /// `Sendable` struct or enum and pass the value as the `style:` argument.
 ///
 /// ```swift
-/// struct CountedToastStyle: ToastStyle {
+/// struct CountedToastStyle: ToastStyle, Equatable {
 ///   var snapshotLabel: String { "CountedToastStyle" }
 ///
 ///   func resolveStyle(
@@ -841,6 +841,7 @@ private struct ToastPresentationView: View {
       guard let delay = toastAutoDismissDelay(seconds: item.duration) else {
         return
       }
+      // recovery-ok: cancelled, and the code below asks for that.
       try? await Task.sleep(for: delay)
       guard !Task.isCancelled else {
         return
@@ -881,7 +882,10 @@ private struct ToastSourceEnvironmentView: PrimitiveView, IterativeResolvableVie
   var stackCount: Int
 
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    let rowContext = item.sourceEnvironmentValues.map(context.replacingEnvironmentValues) ?? context
+    let sourceContext =
+      item.sourceEnvironmentValues.map(context.replacingEnvironmentValues) ?? context
+    let rowContext = sourceContext.settingEnvironment(
+      \.dismissAction, to: DismissAction(presentation: item.id, handler: item.dismiss))
     return resolveNodeWork(
       ToastPresentationView(item: item, stackIndex: stackIndex, stackCount: stackCount),
       in: rowContext

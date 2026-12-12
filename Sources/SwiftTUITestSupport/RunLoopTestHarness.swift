@@ -60,6 +60,13 @@ public import SwiftTUIRuntime
 /// animation, a gesture's timer, a scroll that is coming to rest. The input
 /// calls render at the current instant and do not move the clock.
 ///
+/// ## Runtime issues
+///
+/// A runtime issue that the scene raises fails the test, unless the test
+/// declared its code with the `expecting` parameter of the initializer. See
+/// ``RuntimeIssueCollector``. An issue that the test body raises itself,
+/// outside a call of the harness, is not the scene's and is not collected.
+///
 /// ## Limits
 ///
 /// - The asynchronous render modes are not driven. Every frame is rendered
@@ -94,6 +101,8 @@ public import SwiftTUIRuntime
   private let clock: RunLoopTestHarnessClock
   private let announcements: RunLoopTestHarnessAnnouncementRelay
   private let rootIdentity: Identity
+  private let issueCollector: RuntimeIssueCollector
+  private let issueMailbox = RuntimeIssueMailbox.Contents()
   /// The run loop's count of the frames it committed. The frame ordinals in
   /// its diagnostics continue from it.
   private var acquiredFrames = 0
@@ -115,7 +124,25 @@ public import SwiftTUIRuntime
   ///   - content: The root view. The run loop calls it for every frame.
   /// - Throws: An error when `size` has a dimension that is not positive,
   ///   and whatever rendering the first frame throws.
-  @_spi(Testing) public init(size: CellSize, @ViewBuilder content: @escaping () -> Content) throws {
+  @_spi(Testing) public convenience init(
+    size: CellSize,
+    @ViewBuilder content: @escaping () -> Content
+  ) throws {
+    try self.init(size: size, expecting: [], content: content)
+  }
+
+  /// Builds `content` like ``init(size:content:)``, for a scene that raises
+  /// runtime issues.
+  ///
+  /// `expectedIssues` holds the codes of the issues that the test allows the
+  /// scene to raise. Any other issue fails the test.
+  @_disfavoredOverload
+  @_spi(Testing) public init(
+    size: CellSize,
+    expecting expectedIssues: Set<RuntimeIssue.Code>,
+    @ViewBuilder content: @escaping () -> Content
+  ) throws {
+    issueCollector = RuntimeIssueCollector(expecting: expectedIssues)
     (runLoop, scheduler, surface, clock, announcements, rootIdentity) =
       try Self.makeRuntime(size: size, configuration: .default, content: content)
     try renderFirstFrame()
@@ -123,13 +150,16 @@ public import SwiftTUIRuntime
 
   /// Builds `content` with the specified motion mode and renders the first frame.
   ///
-  /// The surface, virtual clock, and errors match ``init(size:content:)``.
+  /// The surface, virtual clock, and errors match
+  /// ``init(size:content:)``.
   @_disfavoredOverload
   @_spi(Testing) public init(
     size: CellSize,
     motion: RuntimeConfiguration.MotionMode,
+    expecting expectedIssues: Set<RuntimeIssue.Code> = [],
     @ViewBuilder content: @escaping () -> Content
   ) throws {
+    issueCollector = RuntimeIssueCollector(expecting: expectedIssues)
     (runLoop, scheduler, surface, clock, announcements, rootIdentity) =
       try Self.makeRuntime(
         size: size, configuration: RuntimeConfiguration(motion: motion), content: content)
@@ -173,6 +203,7 @@ public import SwiftTUIRuntime
   }
 
   private func renderFirstFrame() throws {
+    runLoop.runtimeIssueSink = issueCollector.sink
     // The start of `run()`: the first frame under the initial-present
     // policy, then selective evaluation, then the frames that are still due.
     scheduler.requestInvalidation(of: [rootIdentity])
@@ -205,6 +236,11 @@ public import SwiftTUIRuntime
   /// The number of frames presented so far, the first one included.
   @_spi(Testing) public var frameCount: Int {
     surface.presentedFrameCount
+  }
+
+  /// The runtime issues that the scene raised so far, each distinct one once.
+  @_spi(Testing) public var runtimeIssues: [RuntimeIssue] {
+    issueCollector.issues
   }
 
   // MARK: - Virtual time
@@ -377,7 +413,10 @@ public import SwiftTUIRuntime
       return
     }
     isShutDown = true
-    runLoop.endManuallyDrivenSession()
+    withIssuesOfScene {
+      runLoop.endManuallyDrivenSession()
+      runLoop.finishRuntimeIssueReporting()
+    }
   }
 
   // MARK: - Driving the run loop
@@ -404,11 +443,21 @@ public import SwiftTUIRuntime
     }
     isDriving = true
     defer { isDriving = false }
-    return try runLoop.withRuntimeRegistrationScope {
-      try AccessibilityAnnouncementStorage.withSink(announcements) {
-        try body()
+    return try withIssuesOfScene {
+      try runLoop.withRuntimeRegistrationScope {
+        try AccessibilityAnnouncementStorage.withSink(announcements) {
+          try body()
+        }
       }
     }
+  }
+
+  /// Runs `body` so that the run loop reports the issues of this scene only.
+  /// The mailbox and the soundness counters belong to the process, where
+  /// another test may have left something.
+  private func withIssuesOfScene<Result>(_ body: () throws -> Result) rethrows -> Result {
+    runLoop.lastSeenSoundnessViolationCounts = .currentTotals()
+    return try RuntimeIssueMailbox.$substitute.withValue(issueMailbox) { try body() }
   }
 
   private func deliver(_ event: RuntimeEvent) throws {

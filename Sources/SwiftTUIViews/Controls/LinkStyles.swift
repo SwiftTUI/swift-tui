@@ -24,7 +24,8 @@ public struct LinkStyleConfiguration: Sendable {
   /// clears it while the link stays focused.
   /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
-  /// Whether the link is in its pressed state for this pass.
+  /// Whether a pointer press is currently held on the link. A keyboard
+  /// activation does not set it.
   public var isPressed: Bool
   /// The resolved style environment for this pass: the theme, its semantic
   /// colors (including the link color), the enablement flag, and the chrome
@@ -123,7 +124,7 @@ public struct ResolvedLinkStyle: Sendable, Equatable {
 /// A conforming type must be `Sendable`.
 ///
 /// ```swift
-/// struct BracketLinkStyle: LinkStyle {
+/// struct BracketLinkStyle: LinkStyle, Equatable {
 ///   func resolveStyle(for configuration: LinkStyleConfiguration)
 ///     -> ResolvedLinkStyle
 ///   {

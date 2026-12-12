@@ -30,7 +30,7 @@ package enum ViewUpdateGuard {
 /// this frame and in every later one (`PresentationPortalState` does not
 /// replay it at commit). Each refusal records one
 /// `presentation.mutationDuringViewUpdate` warning through
-/// `ImperativeRuntimeIssueQueue`, which surfaces it on the frame being
+/// `RuntimeIssueMailbox`, which surfaces it on the frame being
 /// resolved and through the host's `RuntimeIssueSink`. Present or dismiss
 /// from an action, a task, or a binding instead.
 @MainActor
@@ -42,16 +42,21 @@ package enum PresentationMutationGuard {
   /// is reported.
   package static var onInvalidMutation: (@MainActor (String) -> Void)?
 
+  /// Returns whether the coordinator method `call` may take effect now. Each
+  /// method is the reason of its own warning, so one view that makes two
+  /// different calls gets two.
   package static func allowMutation(
-    _ message: String
+    _ call: String
   ) -> Bool {
     guard !ViewUpdateGuard.isUpdating else {
-      ImperativeRuntimeIssueQueue.record(
+      let message = "\(call) must not be called during view update."
+      RuntimeIssueMailbox.record(
         RuntimeIssue(
           severity: .warning,
-          code: mutationDuringViewUpdateCode,
+          code: mutationDuringViewUpdateCode, origin: .app,
           message: message + " The mutation was refused.",
-          source: "PresentationCoordinator"
+          reason: .init(rawValue: call),
+          identity: ViewNodeContext.current?.identity
         )
       )
       onInvalidMutation?(message)

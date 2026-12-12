@@ -6,40 +6,30 @@ import Testing
 @_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-// Characterization tests for keyboard activation. They pin what the code does
-// today, before plan items B2 and V10 change it.
+// Characterization tests for keyboard activation.
 //
-// Today Return or Space on a focused control sets a transient pressed identity
-// (the keyboard pulse), runs the control's action, and commits two frames in
-// one drain pass: the first draws the control pressed, then the run loop ends
-// the pulse and a second frame draws it released. The run loop keeps two
-// stored fields, `transientPressedIdentity` and `pointerPressedIdentity`, and
-// `pressedIdentity` is the transient one when it is set.
+// Return or Space on a focused control runs the control's action and commits
+// one frame. The key presses nothing: `pressedIdentity` names the control that
+// a pointer holds, so `isPressed` on a style configuration is never true for a
+// key. An action whose effect the graph does not track keeps its follow-up
+// frame, as an accessibility activation does.
 //
-// B2 removes the keyboard press: the action runs and one frame commits, and
-// `isPressed` means only that a pointer is held down. V10 leaves one field,
-// `pressedIdentity`; the transient state, its cleanup and the pointer twin go.
-//
-// Each test names the values it pins today and what the change turns them
-// into. A recording style logs every `isPressed` value together with the
-// number of frames committed since the input. Committed frames are counted
-// from the run loop's progress probe.
+// A recording style logs every `isPressed` value together with the number of
+// frames committed since the input. Committed frames are counted from the run
+// loop's progress probe.
 
 // MARK: - Terminal bytes through RunLoop.run()
 
 @MainActor
 @Suite(
-  "Keyboard activation today: terminal bytes through RunLoop.run()",
+  "Keyboard activation: terminal bytes through RunLoop.run()",
   .serialized, .timeLimit(.minutes(1)))
 struct KeyboardActivationRunSessionCharacterizationTests {
-  // Pinned today: a Button that writes state commits two frames for one Return
-  // or Space, in one drain pass. The action runs before the first frame. The
-  // first frame draws the button pressed and already shows the new state; the
-  // second draws it released.
-  // After B2: one frame, `count=1 | pressed=0 Go`, and the style never sees
-  // `isPressed == true` for a key.
+  // A Button that writes state commits one frame for one Return or Space. The
+  // action runs before the frame, which draws the new state. The style never
+  // sees `isPressed == true` for a key.
   @Test(arguments: KeyboardActivationKey.allCases)
-  func buttonThatWritesStateCommitsAPressedFrameThenAReleasedFrame(
+  func buttonThatWritesStateCommitsOneFrameAndNoPress(
     key: KeyboardActivationKey
   ) async throws {
     let log = KeyboardActivationLog()
@@ -52,24 +42,18 @@ struct KeyboardActivationRunSessionCharacterizationTests {
 
     let response = try await session.send(key.bytes)
 
-    #expect(response.presented == ["count=1 | pressed=1 Go", "count=1 | pressed=0 Go"])
-    #expect(response.committed == 2)
-    #expect(
-      response.progress == [.eventDrain, .frameCommitted, .frameCommitted, .drainPassEnded])
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
-    #expect(session.pressFields == .none)
-    // The run loop's own count for the session: the first frame and these two.
-    #expect(try await session.finish() == 3)
+    #expect(response.presented == ["count=1 | pressed=0 Go"])
+    #expect(response.committed == 1)
+    #expect(response.progress == [.eventDrain, .frameCommitted, .drainPassEnded])
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
+    #expect(session.pressedIdentity == nil)
+    // The run loop's own count for the session: the first frame and this one.
+    #expect(try await session.finish() == 2)
   }
 
-  // Pinned today: the two frames do not depend on the render mode. Both frame
-  // drivers share the step that ends the pulse.
-  // After B2: one frame in every mode.
+  // The one frame does not depend on the render mode.
   @Test(arguments: [RuntimeRenderMode.sync, .async, .asyncNoCancel, .asyncNoDrop])
-  func buttonThatWritesStateCommitsTheSameTwoFramesInEveryRenderMode(
+  func buttonThatWritesStateCommitsOneFrameInEveryRenderMode(
     mode: RuntimeRenderMode
   ) async throws {
     let log = KeyboardActivationLog()
@@ -83,23 +67,17 @@ struct KeyboardActivationRunSessionCharacterizationTests {
 
     let response = try await session.send(KeyboardActivationKey.returnKey.bytes)
 
-    #expect(response.presented == ["count=1 | pressed=1 Go", "count=1 | pressed=0 Go"])
-    #expect(response.committed == 2)
-    #expect(
-      response.progress == [.eventDrain, .frameCommitted, .frameCommitted, .drainPassEnded])
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
-    #expect(try await session.finish() == 3)
+    #expect(response.presented == ["count=1 | pressed=0 Go"])
+    #expect(response.committed == 1)
+    #expect(response.progress == [.eventDrain, .frameCommitted, .drainPassEnded])
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
+    #expect(try await session.finish() == 2)
   }
 
-  // Pinned today: when the action changes something the graph does not track,
-  // the pressed frame still shows the old value, because the pulse re-resolves
-  // only the button. The follow-up invalidation is flushed after that commit,
-  // so the second frame shows the effect and the release together.
-  // After B2: no frame shows `pressed=1`. The untracked effect keeps its
-  // follow-up frame, so the last frame must still show `box=1`.
+  // When the action changes something the graph does not track, the first frame
+  // answers the input and resolves nothing in the button, so it still shows
+  // the old value. The follow-up invalidation is flushed after that commit,
+  // and the second frame shows the effect.
   @Test(arguments: KeyboardActivationKey.allCases)
   func buttonWithAnUntrackedEffectShowsItInTheSecondFrame(
     key: KeyboardActivationKey
@@ -118,23 +96,18 @@ struct KeyboardActivationRunSessionCharacterizationTests {
     let response = try await session.send(key.bytes)
 
     #expect(box.value == 1)
-    #expect(response.presented == ["box=0 | pressed=1 Go", "box=1 | pressed=0 Go"])
+    #expect(response.presented == ["box=0 | pressed=0 Go", "box=1 | pressed=0 Go"])
     #expect(response.committed == 2)
     #expect(
       response.progress == [.eventDrain, .frameCommitted, .frameCommitted, .drainPassEnded])
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 1)])
     #expect(try await session.finish() == 3)
   }
 
-  // Pinned today: Toggle takes the same pulse. The binding is written before
-  // the first frame, which draws the toggle pressed and on; the second frame
-  // draws it released.
-  // After B2: one frame, `pressed=0 on Wifi`.
+  // Toggle: the binding is written before the one frame, which draws the toggle
+  // on and not pressed.
   @Test(arguments: KeyboardActivationKey.allCases)
-  func toggleCommitsAPressedFrameThenAReleasedFrame(key: KeyboardActivationKey) async throws {
+  func toggleCommitsOneFrameAndNoPress(key: KeyboardActivationKey) async throws {
     let log = KeyboardActivationLog()
     let session = try await KeyboardActivationSession.start(named: "Toggle-\(key.rawValue)") {
       KeyboardToggleFixture(log: log)
@@ -145,23 +118,17 @@ struct KeyboardActivationRunSessionCharacterizationTests {
 
     let response = try await session.send(key.bytes)
 
-    #expect(response.presented == ["pressed=1 on Wifi", "pressed=0 on Wifi"])
-    #expect(response.committed == 2)
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
-    #expect(try await session.finish() == 3)
+    #expect(response.presented == ["pressed=0 on Wifi"])
+    #expect(response.committed == 1)
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
+    #expect(try await session.finish() == 2)
   }
 
-  // Pinned today: Link takes the same pulse. A link style returns a
-  // presentation and draws no text of its own, so both frames read the same
-  // here; the style log shows pressed for the first and released for the
-  // second. The open-link action runs before the first frame.
-  // After B2: one frame, and the link style never sees `isPressed == true`
-  // for a key.
+  // Link: the open-link action runs before the one frame. A link style returns
+  // a resolved style and draws no text of its own, so the style log shows that
+  // the link was not pressed.
   @Test(arguments: KeyboardActivationKey.allCases)
-  func linkCommitsTwoFramesAndItsStyleSeesPressedThenReleased(
+  func linkCommitsOneFrameAndItsStyleSeesNoPress(
     key: KeyboardActivationKey
   ) async throws {
     let log = KeyboardActivationLog()
@@ -174,21 +141,16 @@ struct KeyboardActivationRunSessionCharacterizationTests {
 
     let response = try await session.send(key.bytes)
 
-    #expect(response.presented == ["opened=1 | Docs", "opened=1 | Docs"])
-    #expect(response.committed == 2)
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
-    #expect(try await session.finish() == 3)
+    #expect(response.presented == ["opened=1 | Docs"])
+    #expect(response.committed == 1)
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
+    #expect(try await session.finish() == 2)
   }
 
-  // Pinned today: DisclosureGroup takes the same pulse. The binding is written
-  // before the first frame, which draws the trigger pressed with the content
-  // already shown; the second frame draws it released.
-  // After B2: one frame, `pressed=0 expanded Details | detail`.
+  // DisclosureGroup: the binding is written before the one frame, which draws
+  // the content and a trigger that is not pressed.
   @Test(arguments: KeyboardActivationKey.allCases)
-  func disclosureGroupCommitsAPressedFrameThenAReleasedFrame(
+  func disclosureGroupCommitsOneFrameAndNoPress(
     key: KeyboardActivationKey
   ) async throws {
     let log = KeyboardActivationLog()
@@ -201,28 +163,16 @@ struct KeyboardActivationRunSessionCharacterizationTests {
 
     let response = try await session.send(key.bytes)
 
-    #expect(
-      response.presented == [
-        "pressed=1 expanded Details | detail", "pressed=0 expanded Details | detail",
-      ])
-    #expect(response.committed == 2)
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
-    #expect(try await session.finish() == 3)
+    #expect(response.presented == ["pressed=0 expanded Details | detail"])
+    #expect(response.committed == 1)
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
+    #expect(try await session.finish() == 2)
   }
 
-  // Pinned today: Menu takes the same pulse and commits two frames. The first
-  // opens the menu and draws the trigger pressed. What the second frame draws
-  // depends on focus-move narrowing, a process-wide switch that other suites
-  // flip while they are suspended, so this test does not pin it. The
-  // synchronous suite pins both settings: with the default setting the style
-  // is not asked again and the trigger stays drawn pressed.
-  // After B2: one frame that opens the menu, and the style never sees
-  // `isPressed == true` for a key.
+  // Menu: one frame opens the menu. The style never sees `isPressed == true`
+  // for a key.
   @Test(arguments: KeyboardActivationKey.allCases)
-  func menuOpensInAPressedFrameAndCommitsASecondFrame(key: KeyboardActivationKey) async throws {
+  func menuOpensInOneFrameAndNoPress(key: KeyboardActivationKey) async throws {
     let log = KeyboardActivationLog()
     let session = try await KeyboardActivationSession.start(named: "Menu-\(key.rawValue)") {
       KeyboardMenuFixture(log: log)
@@ -233,13 +183,12 @@ struct KeyboardActivationRunSessionCharacterizationTests {
 
     let response = try await session.send(key.bytes)
 
-    #expect(response.committed == 2)
-    #expect(response.presented.count == 2)
-    #expect(response.presented.first?.hasPrefix("pressed=1 open Options | ") == true)
-    #expect(response.presented.last?.contains(" open Options | ") == true)
-    #expect(log.events.first == .pressed(afterFrames: 0))
-    #expect(session.pressFields == .none)
-    #expect(try await session.finish() == 3)
+    #expect(response.committed == 1)
+    #expect(response.presented.count == 1)
+    #expect(response.presented.first?.hasPrefix("pressed=0 open Options | ") == true)
+    #expect(!log.styleValues.contains(true))
+    #expect(session.pressedIdentity == nil)
+    #expect(try await session.finish() == 2)
   }
 }
 
@@ -248,19 +197,16 @@ struct KeyboardActivationRunSessionCharacterizationTests {
 // These tests drive the run loop without `run()`: an event goes in through
 // `handle(.input(...))`, or straight to `handleKeyPress`, and the synchronous
 // driver drains the frames. The whole of each test runs on the main actor with
-// no suspension, so the run loop's press fields can be read between the event
-// and its frames.
+// no suspension, so the run loop's `pressedIdentity` can be read between the
+// event and its frames.
 @MainActor
-@Suite("Keyboard activation today: synchronous frame driver")
+@Suite("Keyboard activation: synchronous frame driver")
 struct KeyboardActivationSynchronousDriverCharacterizationTests {
-  // Pinned today: a direct `handleKeyPress` call, the way many tests send a
-  // key, makes no input request. For an action with an untracked effect the
-  // frame is ready only because the pulse invalidates the button. Two frames
-  // commit and the last one shows the effect.
-  // After B2 there is no pulse. The plan makes the handled branch request a
-  // frame itself, as the accessibility path does; the last frame must still
-  // show `box=1`.
-  @Test func directHandleKeyPressWithAnUntrackedEffectRendersBecauseOfThePulse() throws {
+  // A direct `handleKeyPress` call, the way many tests send a key, skips the
+  // input request that an input event makes. The branch that handles the key
+  // requests a frame itself, as the accessibility path does, so an untracked
+  // effect is drawn on this path too.
+  @Test func directHandleKeyPressWithAnUntrackedEffectRequestsItsOwnFrame() throws {
     let log = KeyboardActivationLog()
     let box = KeyboardUntrackedBox()
     let driver = try KeyboardSynchronousDriver("UntrackedDirect") {
@@ -268,35 +214,25 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     }
     defer { driver.harness.shutdown() }
     driver.attach(log)
-    let button = try #require(driver.focus)
     #expect(driver.lines == ["box=0", "pressed=0 Go"])
 
     driver.callHandleKeyPress(KeyPress(.return))
 
     #expect(box.value == 1)
     #expect(log.events == [.action(afterFrames: 0)])
-    #expect(
-      driver.pressFields == KeyboardPressFields(transient: button, pointer: nil, pressed: button))
+    #expect(driver.pressedIdentity == nil)
     #expect(driver.hasPendingFrame)
 
     #expect(try driver.render() == 2)
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 1)])
     #expect(driver.lines == ["box=1", "pressed=0 Go"])
-    #expect(driver.pressFields == .none)
+    #expect(driver.pressedIdentity == nil)
   }
 
-  // Pinned today: the dependence on the pulse, seen from the other side. While
-  // a pointer is held on the button the pulse changes no field, so it
-  // invalidates nothing. A direct `handleKeyPress` then runs the untracked
-  // action and leaves no frame pending: the effect is not drawn. The same key
-  // through `handle(.input(.key))` makes the input request and draws it.
-  // After B2 every direct call is in the first position unless the handled
-  // branch requests a frame, which is what the plan adds; then the direct call
-  // draws `box=1` too.
-  @Test func directHandleKeyPressOnAHeldButtonWithAnUntrackedEffectCommitsNoFrame() throws {
+  // A pointer that is held on the button changes nothing about a key: a direct
+  // `handleKeyPress` and an input event both run the action and draw its
+  // untracked effect, and the button stays pressed.
+  @Test func keyOnAHeldButtonWithAnUntrackedEffectDrawsItOnBothEntryPaths() throws {
     let log = KeyboardActivationLog()
     let box = KeyboardUntrackedBox()
     let driver = try KeyboardSynchronousDriver("UntrackedHeld") {
@@ -312,10 +248,10 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     driver.callHandleKeyPress(KeyPress(.return))
 
     #expect(box.value == 1)
-    #expect(!driver.hasPendingFrame)
-    #expect(try driver.render() == 0)
-    #expect(log.events == [.action(afterFrames: 0)])
-    #expect(driver.lines == ["box=0", "pressed=1 Go"])
+    #expect(driver.hasPendingFrame)
+    #expect(try driver.render() == 2)
+    #expect(log.events == [.action(afterFrames: 0), .pressed(afterFrames: 1)])
+    #expect(driver.lines == ["box=1", "pressed=1 Go"])
 
     log.mark()
     driver.sendKey(KeyPress(.return))
@@ -326,11 +262,9 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     #expect(driver.lines == ["box=2", "pressed=1 Go"])
   }
 
-  // Pinned today: for a Button that writes state, the direct call and the
-  // input event give the same result: the action before any frame, then a
-  // pressed frame and a released frame.
-  // After B2: one frame on each path and no pressed value.
-  @Test func buttonThatWritesStateCommitsTwoFramesOnBothEntryPaths() throws {
+  // For a Button that writes state, the direct call and the input event give
+  // the same result: the action before any frame, then one frame.
+  @Test func buttonThatWritesStateCommitsOneFrameOnBothEntryPaths() throws {
     let log = KeyboardActivationLog()
     let driver = try KeyboardSynchronousDriver("StateButton") {
       KeyboardStateButtonFixture(log: log)
@@ -339,85 +273,63 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     driver.attach(log)
 
     driver.callHandleKeyPress(KeyPress(.return))
-    #expect(try driver.render() == 2)
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
+    #expect(try driver.render() == 1)
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
     #expect(driver.lines == ["count=1", "pressed=0 Go"])
 
     log.mark()
     driver.sendKey(KeyPress(.space))
-    #expect(try driver.render() == 2)
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
+    #expect(try driver.render() == 1)
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
     #expect(driver.lines == ["count=2", "pressed=0 Go"])
   }
 
-  // Pinned today: the cleanup step. The key sets the transient field before
-  // the action is dispatched. The pressed frame is resolved with the pulse
-  // live. After that frame commits the run loop clears the transient field,
-  // which invalidates the button again, and the released frame follows in the
-  // same drain pass.
-  // After B2 and V10: no transient field and no cleanup step; one frame, and
-  // `pressedIdentity` stays nil for a key.
-  @Test func cleanupEndsThePulseAfterThePressedFrameCommits() throws {
+  // A key sets no pressed identity: not between the key and its frame, not
+  // while the frame resolves, and not after it commits. The frame needs no
+  // cleanup, so the drain pass ends after it.
+  @Test func keySetsNoPressedIdentityAndNeedsNoCleanupFrame() throws {
     let log = KeyboardActivationLog()
     let driver = try KeyboardSynchronousDriver("Cleanup") {
       KeyboardStateButtonFixture(log: log)
     }
     defer { driver.harness.shutdown() }
     driver.attach(log)
-    let button = try #require(driver.focus)
-    let pulse = KeyboardPressFields(transient: button, pointer: nil, pressed: button)
-    #expect(driver.pressFields == .none)
+    #expect(driver.focus != nil)
+    #expect(driver.pressedIdentity == nil)
 
     driver.sendKey(KeyPress(.return))
 
-    #expect(driver.pressFields == pulse)
+    #expect(driver.pressedIdentity == nil)
     #expect(log.events == [.action(afterFrames: 0)])
 
     let eventsBefore = driver.probe.events.count
-    #expect(try driver.render() == 2)
-    #expect(
-      log.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
-    #expect(log.pressFieldsAtStyleEvaluations == [pulse, .none])
-    #expect(
-      driver.progress(since: eventsBefore) == [.frameCommitted, .frameCommitted, .drainPassEnded])
-    #expect(driver.pressFields == .none)
+    #expect(try driver.render() == 1)
+    #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
+    #expect(log.pressedIdentityAtStyleEvaluations == [nil])
+    #expect(driver.progress(since: eventsBefore) == [.frameCommitted, .drainPassEnded])
+    #expect(driver.pressedIdentity == nil)
   }
 
-  // Pinned today: Return on a focused view that registers no action still sets
-  // the pulse. No handler consumes the key, so the run loop reaches the same
-  // branch and marks the focused identity pressed before it looks for an
-  // action. Two frames commit although nothing ran and nothing is drawn
-  // differently.
-  // After B2: no field changes for a key that nothing handles.
-  @Test func returnOnAFocusableViewWithNoActionStillSetsThePulse() throws {
+  // Return on a focused view that registers no action presses nothing. The
+  // input request still commits one frame.
+  @Test func returnOnAFocusableViewWithNoActionPressesNothing() throws {
     let driver = try KeyboardSynchronousDriver("NoAction") {
       Text("Plain").focusable()
     }
     defer { driver.harness.shutdown() }
-    let focused = try #require(driver.focus)
+    #expect(driver.focus != nil)
 
     driver.sendKey(KeyPress(.return))
 
-    #expect(
-      driver.pressFields
-        == KeyboardPressFields(transient: focused, pointer: nil, pressed: focused))
-    #expect(try driver.render() == 2)
-    #expect(driver.pressFields == .none)
+    #expect(driver.pressedIdentity == nil)
+    #expect(try driver.render() == 1)
+    #expect(driver.pressedIdentity == nil)
     #expect(driver.lines == ["Plain"])
   }
 
-  // Pinned today: an accessibility activation runs the action with no press.
-  // No field is set, the style never sees `isPressed == true`, and a Button
-  // that writes state commits one frame.
-  // This is the shape B2 gives a keyboard activation.
+  // An accessibility activation runs the action with no press, as a key does:
+  // the style never sees `isPressed == true`, and a Button that writes state
+  // commits one frame.
   @Test func accessibilityActivationRunsTheActionWithNoPress() throws {
     let log = KeyboardActivationLog()
     let driver = try KeyboardSynchronousDriver("Accessibility") {
@@ -428,19 +340,17 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
 
     try driver.activateButtonThroughAccessibility()
 
-    #expect(driver.pressFields == .none)
+    #expect(driver.pressedIdentity == nil)
     #expect(log.events == [.action(afterFrames: 0)])
     #expect(try driver.render() == 1)
     #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
-    #expect(log.pressFieldsAtStyleEvaluations == [.none])
+    #expect(log.pressedIdentityAtStyleEvaluations == [nil])
     #expect(driver.lines == ["count=1", "pressed=0 Go"])
   }
 
-  // Pinned today: an accessibility activation with an untracked effect commits
-  // two frames and no press. The first frame answers the input request and
+  // An accessibility activation with an untracked effect commits two frames and
+  // no press, as a key does. The first frame answers the input request and
   // resolves nothing in the button; the follow-up frame shows the effect.
-  // After B2 a keyboard activation with an untracked effect has this shape:
-  // the plan keeps the separate follow-up frame.
   @Test func accessibilityActivationWithAnUntrackedEffectCommitsTwoFramesAndNoPress() throws {
     let log = KeyboardActivationLog()
     let box = KeyboardUntrackedBox()
@@ -453,19 +363,15 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     try driver.activateButtonThroughAccessibility()
 
     #expect(box.value == 1)
-    #expect(driver.pressFields == .none)
+    #expect(driver.pressedIdentity == nil)
     #expect(try driver.render() == 2)
     #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 1)])
     #expect(driver.lines == ["box=1", "pressed=0 Go"])
   }
 
-  // Pinned today: a held pointer press on the button survives Return. The
-  // pulse and the pointer name the same identity, so the cleanup changes
-  // nothing: one frame commits, not two, and the style never sees released.
-  // The action runs while the pointer is held, and the pointer release runs
-  // it again.
-  // After B2 and V10: the same single frame, with one `pressedIdentity` field
-  // that the key does not touch.
+  // A pointer press that is held on the button survives Return: one frame
+  // commits and the style never sees released. The action runs while the
+  // pointer is held, and the pointer release runs it again.
   @Test func heldPointerPressOnTheActivatedButtonSurvivesReturn() throws {
     let log = KeyboardActivationLog()
     let driver = try KeyboardSynchronousDriver("HeldSame") {
@@ -475,39 +381,32 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     driver.attach(log)
     let button = try #require(driver.focus)
     let point = try #require(driver.harness.point(forText: "Go"))
-    let held = KeyboardPressFields(transient: nil, pointer: button, pressed: button)
 
     #expect(try driver.sendMouse(.down(.primary), at: point) == 1)
     #expect(log.events == [.pressed(afterFrames: 0)])
-    #expect(driver.pressFields == held)
+    #expect(driver.pressedIdentity == button)
     #expect(driver.focus == button)
 
     log.mark()
     driver.sendKey(KeyPress(.return))
-    #expect(
-      driver.pressFields == KeyboardPressFields(transient: button, pointer: button, pressed: button)
-    )
+    #expect(driver.pressedIdentity == button)
 
     #expect(try driver.render() == 1)
     #expect(log.events == [.action(afterFrames: 0), .pressed(afterFrames: 0)])
-    #expect(driver.pressFields == held)
+    #expect(driver.pressedIdentity == button)
     #expect(driver.lines == ["count=1", "pressed=1 Go"])
 
     log.mark()
     #expect(try driver.sendMouse(.up(.primary), at: point) == 1)
     #expect(log.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
-    #expect(driver.pressFields == .none)
+    #expect(driver.pressedIdentity == nil)
     #expect(driver.lines == ["count=2", "pressed=0 Go"])
   }
 
-  // Pinned today (V10): a pointer held on one button while Return activates
-  // another. During the pulse `pressedIdentity` names the keyboard target and
-  // hides the held press, so the held button's style reads released for the
-  // pressed frame and pressed again after the cleanup. `pointerPressedIdentity`
-  // names the held button throughout.
-  // After B2 and V10: one frame; the held button stays pressed, the activated
-  // button is never pressed, and one field names the held button.
-  @Test func heldPointerPressOnAnotherButtonReadsReleasedDuringThePulse() throws {
+  // A pointer held on one button while Return activates another: one frame
+  // commits, the held button stays pressed, and the activated button is never
+  // pressed.
+  @Test func heldPointerPressOnAnotherButtonSurvivesReturn() throws {
     let heldLog = KeyboardActivationLog()
     let activatedLog = KeyboardActivationLog()
     let driver = try KeyboardSynchronousDriver("HeldOther") {
@@ -520,41 +419,31 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
 
     _ = try driver.sendMouse(.down(.primary), at: point)
     let hold = try #require(driver.focus)
-    #expect(driver.pressFields == KeyboardPressFields(transient: nil, pointer: hold, pressed: hold))
+    #expect(driver.pressedIdentity == hold)
 
     driver.sendKey(KeyPress(.tab))
     _ = try driver.render()
-    let go = try #require(driver.focus)
-    #expect(go != hold)
-    #expect(driver.pressFields == KeyboardPressFields(transient: nil, pointer: hold, pressed: hold))
+    #expect(driver.focus != hold)
+    #expect(driver.pressedIdentity == hold)
     #expect(driver.lines == ["count=0", "pressed=1 Hold", "pressed=0 Go"])
 
     heldLog.mark()
     activatedLog.mark()
     driver.sendKey(KeyPress(.return))
-    let pulse = KeyboardPressFields(transient: go, pointer: hold, pressed: go)
-    #expect(driver.pressFields == pulse)
+    #expect(driver.pressedIdentity == hold)
 
-    #expect(try driver.render() == 2)
-    #expect(heldLog.events == [.released(afterFrames: 0), .pressed(afterFrames: 1)])
-    #expect(
-      activatedLog.events == [
-        .action(afterFrames: 0), .pressed(afterFrames: 0), .released(afterFrames: 1),
-      ])
-    let held = KeyboardPressFields(transient: nil, pointer: hold, pressed: hold)
-    #expect(heldLog.pressFieldsAtStyleEvaluations == [pulse, held])
-    #expect(driver.pressFields == held)
+    #expect(try driver.render() == 1)
+    #expect(heldLog.events == [.pressed(afterFrames: 0)])
+    #expect(activatedLog.events == [.action(afterFrames: 0), .released(afterFrames: 0)])
+    #expect(heldLog.pressedIdentityAtStyleEvaluations == [hold])
+    #expect(driver.pressedIdentity == hold)
     #expect(driver.lines == ["count=1", "pressed=1 Hold", "pressed=0 Go"])
   }
 
-  // Pinned today: with the focus wiring that `run()` installs and focus-move
-  // narrowing on (the default), a Menu's style sees pressed and is not asked
-  // again. Two frames commit for each Return and the run loop's fields are
-  // clear afterwards, but the trigger stays drawn pressed: after the menu
-  // closes, and after focus moves to another control.
-  // After B2: the style never sees `isPressed == true` for a key, so there is
-  // nothing to go stale.
-  @Test func menuStyleStaysPressedUnderTheFocusWiringThatRunInstalls() throws {
+  // With the focus wiring that `run()` installs and focus-move narrowing on
+  // (the default), a Menu's trigger is not drawn pressed while the menu opens,
+  // after it closes, or after focus moves to another control.
+  @Test func menuStyleSeesNoPressUnderTheFocusWiringThatRunInstalls() throws {
     let wasEnabled = FocusMoveInvalidationNarrowing.isEnabled
     FocusMoveInvalidationNarrowing.isEnabled = true
     defer { FocusMoveInvalidationNarrowing.isEnabled = wasEnabled }
@@ -570,34 +459,31 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     #expect(driver.lines == ["pressed=0 closed Options", "pressed=0 Other"])
 
     driver.sendKey(KeyPress(.return))
-    #expect(try driver.render() == 2)
+    #expect(try driver.render() == 1)
     #expect(!menuLog.styleValues.isEmpty)
-    #expect(menuLog.styleValues.allSatisfy { $0 })
-    #expect(driver.lines.first == "pressed=1 open Options")
-    #expect(driver.pressFields == .none)
+    #expect(!menuLog.styleValues.contains(true))
+    #expect(driver.lines.first == "pressed=0 open Options")
+    #expect(driver.pressedIdentity == nil)
 
     menuLog.mark()
     driver.sendKey(KeyPress(.return))
-    #expect(try driver.render() == 2)
-    #expect(menuLog.events == [.pressed(afterFrames: 0)])
-    #expect(driver.lines == ["pressed=1 closed Options", "pressed=0 Other"])
-    #expect(driver.pressFields == .none)
+    #expect(try driver.render() == 1)
+    #expect(menuLog.events == [.released(afterFrames: 0)])
+    #expect(driver.lines == ["pressed=0 closed Options", "pressed=0 Other"])
+    #expect(driver.pressedIdentity == nil)
 
     menuLog.mark()
     driver.sendKey(KeyPress(.tab))
     #expect(try driver.render() == 1)
     #expect(menuLog.events == [])
     #expect(driver.focus != menu)
-    #expect(driver.lines == ["pressed=1 closed Options", "pressed=0 Other"])
+    #expect(driver.lines == ["pressed=0 closed Options", "pressed=0 Other"])
   }
 
-  // Pinned today: without focus-move narrowing a Menu behaves like the other
-  // controls: its style sees pressed for the first frame and released for the
-  // second. Narrowing is out of play when no focus filter is installed (the
-  // plain harness) or when its switch is off.
-  // After B2: one frame and no pressed value.
+  // The same without focus-move narrowing: no focus filter is installed (the
+  // plain harness), or its switch is off.
   @Test(arguments: [false, true])
-  func menuStyleSeesPressedThenReleasedWithoutFocusMoveNarrowing(
+  func menuStyleSeesNoPressWithoutFocusMoveNarrowing(
     installsFocusFilter: Bool
   ) throws {
     let wasEnabled = FocusMoveInvalidationNarrowing.isEnabled
@@ -615,10 +501,10 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
 
     driver.sendKey(KeyPress(.return))
 
-    #expect(try driver.render() == 2)
-    #expect(log.events == [.pressed(afterFrames: 0), .released(afterFrames: 1)])
+    #expect(try driver.render() == 1)
+    #expect(log.events == [.released(afterFrames: 0)])
     #expect(driver.lines.first == "pressed=0 open Options")
-    #expect(driver.pressFields == .none)
+    #expect(driver.pressedIdentity == nil)
   }
 }
 
@@ -641,25 +527,6 @@ enum KeyboardActivationKey: String, CaseIterable, Sendable, CustomTestStringConv
 
 // MARK: - Recording
 
-/// The run loop's press fields at one moment. `pressed` is the computed
-/// `pressedIdentity`: the transient field when it is set, else the pointer one.
-private struct KeyboardPressFields: Equatable, CustomStringConvertible {
-  var transient: Identity?
-  var pointer: Identity?
-  var pressed: Identity?
-
-  static var none: KeyboardPressFields {
-    KeyboardPressFields(transient: nil, pointer: nil, pressed: nil)
-  }
-
-  var description: String {
-    let transient = transient?.path ?? "nil"
-    let pointer = pointer?.path ?? "nil"
-    let pressed = pressed?.path ?? "nil"
-    return "transient=\(transient) pointer=\(pointer) pressed=\(pressed)"
-  }
-}
-
 /// Records, in order, each run of a control's action and each `isPressed`
 /// value its style was asked to draw, with the number of frames committed
 /// since `mark()`.
@@ -681,13 +548,13 @@ private final class KeyboardActivationLog {
 
   /// Frames committed so far. Set by the driver the log is attached to.
   var committedFrames: @MainActor () -> Int = { 0 }
-  /// The run loop's press fields. Set by the driver the log is attached to.
-  var pressFields: @MainActor () -> KeyboardPressFields = { .none }
+  /// The run loop's `pressedIdentity`. Set by the driver the log is attached to.
+  var pressedIdentity: @MainActor () -> Identity? = { nil }
 
   private var baseline = 0
   private(set) var events: [Event] = []
-  /// The run loop's press fields at each style evaluation since `mark()`.
-  private(set) var pressFieldsAtStyleEvaluations: [KeyboardPressFields] = []
+  /// The run loop's `pressedIdentity` at each style evaluation since `mark()`.
+  private(set) var pressedIdentityAtStyleEvaluations: [Identity?] = []
 
   /// Every `isPressed` value since `mark()`, in order.
   var styleValues: [Bool] {
@@ -703,7 +570,7 @@ private final class KeyboardActivationLog {
   func mark() {
     baseline = committedFrames()
     events.removeAll()
-    pressFieldsAtStyleEvaluations.removeAll()
+    pressedIdentityAtStyleEvaluations.removeAll()
   }
 
   func recordAction() {
@@ -713,7 +580,7 @@ private final class KeyboardActivationLog {
   func recordStyle(isPressed: Bool) {
     let frames = committedFrames() - baseline
     events.append(isPressed ? .pressed(afterFrames: frames) : .released(afterFrames: frames))
-    pressFieldsAtStyleEvaluations.append(pressFields())
+    pressedIdentityAtStyleEvaluations.append(pressedIdentity())
   }
 }
 
@@ -987,12 +854,7 @@ private struct KeyboardSynchronousDriver<Content: View> {
 
   var focus: Identity? { runLoop.focusTracker.currentFocusIdentity }
 
-  var pressFields: KeyboardPressFields {
-    KeyboardPressFields(
-      transient: runLoop.transientPressedIdentity,
-      pointer: runLoop.pointerPressedIdentity,
-      pressed: runLoop.pressedIdentity)
-  }
+  var pressedIdentity: Identity? { runLoop.pressedIdentity }
 
   /// The non-empty lines of the last presented frame.
   var lines: [String] {
@@ -1003,12 +865,7 @@ private struct KeyboardSynchronousDriver<Content: View> {
     let probe = probe
     let runLoop = runLoop
     log.committedFrames = { probe.events.count { $0.kind == .frameCommitted } }
-    log.pressFields = {
-      KeyboardPressFields(
-        transient: runLoop.transientPressedIdentity,
-        pointer: runLoop.pointerPressedIdentity,
-        pressed: runLoop.pressedIdentity)
-    }
+    log.pressedIdentity = { runLoop.pressedIdentity }
     log.mark()
   }
 
@@ -1075,20 +932,20 @@ private final class KeyboardActivationSession {
   private let probe: RunLoopProgressProbe
   private let scheduler: FrameScheduler
   private let updates: MainActorConditionSignal
-  private let readPressFields: @MainActor () -> KeyboardPressFields
+  private let readPressedIdentity: @MainActor () -> Identity?
   private var runTask: Task<Int, any Error>?
 
   private init(
     host: KeyboardActivationRecordingHost, input: InjectedTerminalInputReader,
     probe: RunLoopProgressProbe, scheduler: FrameScheduler, updates: MainActorConditionSignal,
-    readPressFields: @escaping @MainActor () -> KeyboardPressFields
+    readPressedIdentity: @escaping @MainActor () -> Identity?
   ) {
     self.host = host
     self.input = input
     self.probe = probe
     self.scheduler = scheduler
     self.updates = updates
-    self.readPressFields = readPressFields
+    self.readPressedIdentity = readPressedIdentity
   }
 
   /// Starts the session and waits for its first frame. `renderMode` nil keeps
@@ -1124,12 +981,7 @@ private final class KeyboardActivationSession {
     runLoop.progressProbe = probe
     let session = KeyboardActivationSession(
       host: host, input: input, probe: probe, scheduler: scheduler, updates: updates,
-      readPressFields: {
-        KeyboardPressFields(
-          transient: runLoop.transientPressedIdentity,
-          pointer: runLoop.pointerPressedIdentity,
-          pressed: runLoop.pressedIdentity)
-      })
+      readPressedIdentity: { runLoop.pressedIdentity })
     session.runTask = Task { try await runLoop.run().acquiredFrames }
     try await session.settle("the first frame", after: 0)
     return session
@@ -1138,12 +990,12 @@ private final class KeyboardActivationSession {
   /// The text of every frame presented so far.
   var frames: [String] { host.frames }
 
-  var pressFields: KeyboardPressFields { readPressFields() }
+  var pressedIdentity: Identity? { readPressedIdentity() }
 
   func attach(_ log: KeyboardActivationLog) {
     let probe = probe
     log.committedFrames = { probe.events.count { $0.kind == .frameCommitted } }
-    log.pressFields = readPressFields
+    log.pressedIdentity = readPressedIdentity
     log.mark()
   }
 

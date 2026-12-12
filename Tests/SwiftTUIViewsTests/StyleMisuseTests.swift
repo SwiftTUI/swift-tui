@@ -37,7 +37,7 @@ struct StyleMisuseTests {
     #expect(reported.count == 1)
     #expect(issue.typedCode == .Style.invalidResolution)
     #expect(issue.severity == .warning)
-    #expect(issue.source == "SpinnerStyle")
+    #expect(issue.reason?.rawValue == "SpinnerStyle")
     // The message names the offender, every problem, and the fix, so a
     // consumer can act on the issue without a debugger attached.
     #expect(issue.message.contains("MyApp.PulseSpinnerStyle"))
@@ -59,7 +59,7 @@ struct StyleMisuseTests {
     #expect(issue.code == StyleMisuse.missingRequiredRouteCode)
     #expect(issue.typedCode == .Style.missingRequiredRoute)
     #expect(issue.severity == .warning)
-    #expect(issue.source == "MenuStyle")
+    #expect(issue.reason?.rawValue == "MenuStyle")
     #expect(issue.identity == identity)
     #expect(issue.message.contains("MyApp.BareMenuStyle"))
     #expect(issue.message.contains("portal wrapper"))
@@ -76,7 +76,7 @@ struct StyleMisuseTests {
     )
     #expect(issue.code == StyleMisuse.invalidResolutionCode)
     #expect(issue.severity == .warning)
-    #expect(issue.source == "ScrollViewStyle")
+    #expect(issue.reason?.rawValue == "ScrollViewStyle")
     #expect(issue.message.contains("MyApp.ThinScrollStyle"))
     #expect(issue.message.contains("opacity must be finite"))
     #expect(issue.message.contains("Invalid fields use their automatic values"))

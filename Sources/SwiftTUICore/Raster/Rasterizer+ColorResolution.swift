@@ -341,6 +341,7 @@ extension Rasterizer {
     }
     func decoration(_ line: TextLineStyle?) -> TextLineStyle? {
       guard var line else { return nil }
+      line.color = line.color?.repairedForDrawing()
       if preferences.reduceTransparency == true && environment.isEnabled && opacity > 0 {
         line.color = line.color.map(removingTransparency)
       }
@@ -410,13 +411,20 @@ extension Rasterizer {
     from style: AnyShapeStyle, environment: StyleEnvironmentSnapshot,
     bounds: CellRect, depth: Int
   ) -> ResolvedShapeColorMode {
-    guard depth < 8 else { return .constant(nil) }
+    guard depth < 8 else {
+      RuntimeIssueMailbox.record(.invalidArgument(.styleNesting))
+      return .constant(nil)
+    }
     switch style {
     case .color(let color):
-      return .constant(color)
-    case .linearGradient(let gradient):
+      return .constant(color.repairedForDrawing())
+    case .linearGradient(var gradient):
+      guard let repaired = gradient.gradient.repairedForDrawing() else { return .constant(nil) }
+      gradient.gradient = repaired
       return .sampled(gradient)
-    case .radialGradient(let gradient):
+    case .radialGradient(var gradient):
+      guard let repaired = gradient.gradient.repairedForDrawing() else { return .constant(nil) }
+      gradient.gradient = repaired
       return .sampledRadial(
         PreparedRadialGradient(
           gradient,
@@ -424,12 +432,15 @@ extension Rasterizer {
           bounds: bounds
         )
       )
-    case .angularGradient(let gradient):
+    case .angularGradient(var gradient):
+      guard let repaired = gradient.gradient.repairedForDrawing() else { return .constant(nil) }
+      gradient.gradient = repaired
       return .sampledAngular(
         gradient,
         aspectRatio: environment.cellPixelMetrics.aspectRatio
       )
-    case .meshGradient(let gradient):
+    case .meshGradient(let authored):
+      guard let gradient = authored.repairedForDrawing() else { return .constant(nil) }
       let input = MeshGradientRasterInput(
         width: gradient.width,
         height: gradient.height,
@@ -445,9 +456,10 @@ extension Rasterizer {
           bounds: bounds
         ))
     case .tileStyle(let tile):
+      guard let pattern = tile.patternRepairedForDrawing() else { return .constant(nil) }
       return .tile(
         ResolvedTileColorMode(
-          pattern: tile.pattern,
+          pattern: pattern,
           foreground: resolvedAuthoredColorMode(
             from: tile.foreground.style,
             environment: environment,

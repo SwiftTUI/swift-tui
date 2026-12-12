@@ -16,18 +16,24 @@ public struct Chromaticity: Hashable, Sendable, Codable {
   public let x: Double
   public let y: Double
 
-  public init(x: Double, y: Double) {
-    precondition(x.isFinite && y.isFinite, "Chromaticity components must be finite")
-    precondition(
-      x > 0 && y > 0,
-      "Chromaticity must satisfy x > 0, y > 0")
+  /// - Throws: ``ColorError/invalidChromaticity(_:)`` unless both components are
+  ///   finite and above 0.
+  public init(x: Double, y: Double) throws(ColorError) {
+    guard x.isFinite, y.isFinite, x > 0, y > 0 else {
+      throw .invalidChromaticity("x: \(x), y: \(y)")
+    }
+    self.init(uncheckedX: x, y: y)
+  }
+
+  init(uncheckedX x: Double, y: Double) {
     self.x = x
     self.y = y
   }
 
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    self.init(x: try c.decode(Double.self, forKey: .x), y: try c.decode(Double.self, forKey: .y))
+    try self.init(
+      x: try c.decode(Double.self, forKey: .x), y: try c.decode(Double.self, forKey: .y))
   }
 }
 
@@ -57,21 +63,26 @@ public struct ReferenceWhite: Hashable, Sendable, Codable {
   public let x: Double
   public let y: Double
 
-  public init(name: String, x: Double, y: Double) {
+  /// - Throws: ``ColorError/invalidChromaticity(_:)`` unless the name has a
+  ///   visible character, both components are finite and above 0, and their sum
+  ///   is at most 1.
+  public init(name: String, x: Double, y: Double) throws(ColorError) {
     let trimmed = String(
       name.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
-    precondition(!trimmed.isEmpty, "Reference white name must not be empty")
-    precondition(x.isFinite && y.isFinite, "Reference white components must be finite")
-    precondition(
-      x > 0 && y > 0 && x + y <= 1.0 + 1e-12,
-      "Reference white must satisfy x > 0, y > 0, x + y <= 1")
-    self.name = trimmed
+    guard !trimmed.isEmpty, x.isFinite, y.isFinite, x > 0, y > 0, x + y <= 1.0 + 1e-12 else {
+      throw .invalidChromaticity("reference white '\(trimmed)', x: \(x), y: \(y)")
+    }
+    self.init(uncheckedName: trimmed, x: x, y: y)
+  }
+
+  init(uncheckedName name: String, x: Double, y: Double) {
+    self.name = name
     self.x = x
     self.y = y
   }
 
   public var xyz: XYZColor {
-    XYZColor(x: x / y, y: 1.0, z: (1.0 - x - y) / y, whitePoint: self)
+    XYZColor(uncheckedX: x / y, y: 1.0, z: (1.0 - x - y) / y, whitePoint: self)
   }
 
   public init(from decoder: any Decoder) throws {
@@ -87,17 +98,17 @@ public struct ReferenceWhite: Hashable, Sendable, Codable {
           codingPath: decoder.codingPath,
           debugDescription: "Invalid reference white name or chromaticity"))
     }
-    self.init(name: name, x: x, y: y)
+    try self.init(name: name, x: x, y: y)
   }
 }
 
 extension ReferenceWhite {
-  public static let d50 = ReferenceWhite(name: "D50", x: 0.34567, y: 0.35850)
-  public static let d55 = ReferenceWhite(name: "D55", x: 0.33242, y: 0.34743)
-  public static let d60 = ReferenceWhite(name: "D60", x: 0.32168, y: 0.33767)
-  public static let d65 = ReferenceWhite(name: "D65", x: 0.31270, y: 0.32900)
-  public static let d75 = ReferenceWhite(name: "D75", x: 0.29903, y: 0.31488)
-  public static let e = ReferenceWhite(name: "E", x: 1.0 / 3.0, y: 1.0 / 3.0)
+  public static let d50 = ReferenceWhite(uncheckedName: "D50", x: 0.34567, y: 0.35850)
+  public static let d55 = ReferenceWhite(uncheckedName: "D55", x: 0.33242, y: 0.34743)
+  public static let d60 = ReferenceWhite(uncheckedName: "D60", x: 0.32168, y: 0.33767)
+  public static let d65 = ReferenceWhite(uncheckedName: "D65", x: 0.31270, y: 0.32900)
+  public static let d75 = ReferenceWhite(uncheckedName: "D75", x: 0.29903, y: 0.31488)
+  public static let e = ReferenceWhite(uncheckedName: "E", x: 1.0 / 3.0, y: 1.0 / 3.0)
 }
 
 public enum TransferFunction: Hashable, Sendable, Codable {
@@ -119,13 +130,13 @@ public enum TransferFunction: Hashable, Sendable, Codable {
     }
   }
 
+  /// Encodes one linear channel value. A value that is not finite, and a gamma
+  /// that is not positive, give the result of IEEE 754 arithmetic.
   public func encode(_ linear: Double) -> Double {
-    precondition(linear.isFinite, "Transfer-function input must be finite")
     switch self {
     case .linear:
       return linear
     case .gamma(let gamma):
-      precondition(gamma.isFinite && gamma > 0, "Gamma must be finite and positive")
       return _PrismNumeric.signedPower(linear, exponent: 1.0 / gamma)
     case .sRGB:
       let a = abs(linear)
@@ -144,13 +155,13 @@ public enum TransferFunction: Hashable, Sendable, Codable {
     }
   }
 
+  /// Decodes one encoded channel value. A value that is not finite, and a gamma
+  /// that is not positive, give the result of IEEE 754 arithmetic.
   public func decode(_ encoded: Double) -> Double {
-    precondition(encoded.isFinite, "Transfer-function input must be finite")
     switch self {
     case .linear:
       return encoded
     case .gamma(let gamma):
-      precondition(gamma.isFinite && gamma > 0, "Gamma must be finite and positive")
       return _PrismNumeric.signedPower(encoded, exponent: gamma)
     case .sRGB:
       let a = abs(encoded)
@@ -449,23 +460,39 @@ public struct RGBColorProfile: Hashable, Sendable, Codable, Identifiable {
     }
   }
 
+  /// - Throws: ``ColorError/invalidProfile(_:)`` when the name has no visible
+  ///   character, when a gamma is not finite and above 0, or when the primaries
+  ///   and the white point give a matrix with no inverse.
   public init(
     name: String,
     primaries: RGBPrimaries,
     whitePoint: ReferenceWhite,
     transferFunction: TransferFunction
-  ) {
+  ) throws(ColorError) {
     let trimmed = String(
       name.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
-    precondition(!trimmed.isEmpty, "Profile name must not be empty")
-    precondition(transferFunction.isValid, "Transfer function must be valid")
-    let matrix = _makeRGBToXYZMatrix(primaries: primaries, whitePoint: whitePoint)
-    precondition(
-      matrix.determinant.isFinite && abs(matrix.determinant) > 1e-18,
-      "Profile matrix must be invertible")
+    guard !trimmed.isEmpty else { throw .invalidProfile("the name is empty") }
+    guard transferFunction.isValid else {
+      throw .invalidProfile("'\(trimmed)' has the transfer function \(transferFunction)")
+    }
+    guard _makeRGBToXYZMatrix(primaries: primaries, whitePoint: whitePoint).isInvertible else {
+      throw .invalidProfile("the matrix of '\(trimmed)' has no inverse")
+    }
+    self.init(
+      uncheckedName: trimmed, primaries: primaries, whitePoint: whitePoint,
+      transferFunction: transferFunction)
+  }
+
+  /// A profile from parts that are known to be valid.
+  private init(
+    uncheckedName name: String,
+    primaries: RGBPrimaries,
+    whitePoint: ReferenceWhite,
+    transferFunction: TransferFunction
+  ) {
     for builtIn in Storage.builtIns {
       let candidate = RGBColorProfile(storage: builtIn)
-      if candidate.name == trimmed, candidate.primaries == primaries,
+      if candidate.name == name, candidate.primaries == primaries,
         candidate.whitePoint == whitePoint, candidate.transferFunction == transferFunction
       {
         self.storage = builtIn
@@ -474,7 +501,7 @@ public struct RGBColorProfile: Hashable, Sendable, Codable, Identifiable {
     }
     self.storage = .custom(
       CustomDefinition(
-        name: trimmed,
+        name: name,
         primaries: primaries,
         whitePoint: whitePoint,
         transferFunction: transferFunction
@@ -519,7 +546,7 @@ public struct RGBColorProfile: Hashable, Sendable, Codable, Identifiable {
     case .sRGB, .linearSRGB: Self._xyzToSRGB
     case .displayP3, .linearDisplayP3: Self._xyzToDisplayP3
     case .rec2020: Self._xyzToRec2020
-    case .adobeRGB, .proPhotoRGB, .acescg, .custom: rgbToXYZMatrix.inverse
+    case .adobeRGB, .proPhotoRGB, .acescg, .custom: rgbToXYZMatrix.uncheckedInverse
     }
   }
 
@@ -540,7 +567,7 @@ public struct RGBColorProfile: Hashable, Sendable, Codable, Identifiable {
 
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    self.init(
+    try self.init(
       name: try c.decode(String.self, forKey: .name),
       primaries: try c.decode(RGBPrimaries.self, forKey: .primaries),
       whitePoint: try c.decode(ReferenceWhite.self, forKey: .whitePoint),
@@ -581,39 +608,39 @@ extension RGBColorProfile: CustomReflectable {
 
 extension RGBColorProfile {
   private static let sRGBPrimaries = RGBPrimaries(
-    red: Chromaticity(x: 0.64, y: 0.33),
-    green: Chromaticity(x: 0.30, y: 0.60),
-    blue: Chromaticity(x: 0.15, y: 0.06)
+    red: Chromaticity(uncheckedX: 0.64, y: 0.33),
+    green: Chromaticity(uncheckedX: 0.30, y: 0.60),
+    blue: Chromaticity(uncheckedX: 0.15, y: 0.06)
   )
 
   private static let displayP3Primaries = RGBPrimaries(
-    red: Chromaticity(x: 0.680, y: 0.320),
-    green: Chromaticity(x: 0.265, y: 0.690),
-    blue: Chromaticity(x: 0.150, y: 0.060)
+    red: Chromaticity(uncheckedX: 0.680, y: 0.320),
+    green: Chromaticity(uncheckedX: 0.265, y: 0.690),
+    blue: Chromaticity(uncheckedX: 0.150, y: 0.060)
   )
 
   private static let adobeRGBPrimaries = RGBPrimaries(
-    red: Chromaticity(x: 0.64, y: 0.33),
-    green: Chromaticity(x: 0.21, y: 0.71),
-    blue: Chromaticity(x: 0.15, y: 0.06)
+    red: Chromaticity(uncheckedX: 0.64, y: 0.33),
+    green: Chromaticity(uncheckedX: 0.21, y: 0.71),
+    blue: Chromaticity(uncheckedX: 0.15, y: 0.06)
   )
 
   private static let rec2020Primaries = RGBPrimaries(
-    red: Chromaticity(x: 0.708, y: 0.292),
-    green: Chromaticity(x: 0.170, y: 0.797),
-    blue: Chromaticity(x: 0.131, y: 0.046)
+    red: Chromaticity(uncheckedX: 0.708, y: 0.292),
+    green: Chromaticity(uncheckedX: 0.170, y: 0.797),
+    blue: Chromaticity(uncheckedX: 0.131, y: 0.046)
   )
 
   private static let proPhotoRGBPrimaries = RGBPrimaries(
-    red: Chromaticity(x: 0.7347, y: 0.2653),
-    green: Chromaticity(x: 0.1596, y: 0.8404),
-    blue: Chromaticity(x: 0.0366, y: 0.0001)
+    red: Chromaticity(uncheckedX: 0.7347, y: 0.2653),
+    green: Chromaticity(uncheckedX: 0.1596, y: 0.8404),
+    blue: Chromaticity(uncheckedX: 0.0366, y: 0.0001)
   )
 
   private static let acescgPrimaries = RGBPrimaries(
-    red: Chromaticity(x: 0.713, y: 0.293),
-    green: Chromaticity(x: 0.165, y: 0.830),
-    blue: Chromaticity(x: 0.128, y: 0.044)
+    red: Chromaticity(uncheckedX: 0.713, y: 0.293),
+    green: Chromaticity(uncheckedX: 0.165, y: 0.830),
+    blue: Chromaticity(uncheckedX: 0.128, y: 0.044)
   )
 
   public static let sRGB = RGBColorProfile(storage: .sRGB)
@@ -628,26 +655,26 @@ extension RGBColorProfile {
 
 extension RGBColorProfile {
   internal static let _sRGBToXYZ = Matrix3x3(
-    m11: 0.4124564, m12: 0.3575761, m13: 0.1804375,
+    uncheckedM11: 0.4124564, m12: 0.3575761, m13: 0.1804375,
     m21: 0.2126729, m22: 0.7151522, m23: 0.0721750,
     m31: 0.0193339, m32: 0.1191920, m33: 0.9503041
   )
 
   internal static let _displayP3ToXYZ = Matrix3x3(
-    m11: 0.4865709486482162, m12: 0.2656676931690931, m13: 0.1982172852343625,
+    uncheckedM11: 0.4865709486482162, m12: 0.2656676931690931, m13: 0.1982172852343625,
     m21: 0.2289745640697488, m22: 0.6917385218365064, m23: 0.0792869140937450,
     m31: 0.0, m32: 0.0451133818589026, m33: 1.0439443689009750
   )
 
   internal static let _rec2020ToXYZ = Matrix3x3(
-    m11: 0.6369580483012914, m12: 0.1446169035862083, m13: 0.1688809751641721,
+    uncheckedM11: 0.6369580483012914, m12: 0.1446169035862083, m13: 0.1688809751641721,
     m21: 0.2627002120112671, m22: 0.6779980715188708, m23: 0.05930171646986196,
     m31: 0.0, m32: 0.028072693049087428, m33: 1.0609850577107910
   )
 
-  internal static let _xyzToSRGB = _sRGBToXYZ.inverse
-  internal static let _xyzToDisplayP3 = _displayP3ToXYZ.inverse
-  internal static let _xyzToRec2020 = _rec2020ToXYZ.inverse
+  internal static let _xyzToSRGB = _sRGBToXYZ.uncheckedInverse
+  internal static let _xyzToDisplayP3 = _displayP3ToXYZ.uncheckedInverse
+  internal static let _xyzToRec2020 = _rec2020ToXYZ.uncheckedInverse
 
   internal static func builtIn(named name: String) -> RGBColorProfile? {
     var key = name.lowercased()
@@ -682,7 +709,7 @@ extension RGBColorProfile {
     if self == .sRGB { return .linearSRGB }
     if self == .displayP3 { return .linearDisplayP3 }
     return RGBColorProfile(
-      name: "\(name) Linear", primaries: primaries, whitePoint: whitePoint,
+      uncheckedName: "\(name) Linear", primaries: primaries, whitePoint: whitePoint,
       transferFunction: .linear)
   }
 }

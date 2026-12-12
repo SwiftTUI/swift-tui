@@ -31,7 +31,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct CaptionLabelStyle: LabelStyle {
+/// struct CaptionLabelStyle: LabelStyle, Equatable {
 ///   func makeBody(configuration: LabelStyleConfiguration) -> some View {
 ///     VStack(alignment: .center, spacing: 0) {
 ///       configuration.icon

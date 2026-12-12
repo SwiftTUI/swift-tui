@@ -33,6 +33,25 @@ struct AdversarialSetBDiagnosticsTests {
     #expect(record.newestDesiredAtTailStart == sample.desiredGeneration.rawValue)
   }
 
+  // The run loop counts intents and the renderer counts passes.
+  @Test("newest_desired_at_tail_result counts renderer passes, however the frame rendered")
+  func newestDesiredColumnHoldsOneCounter() throws {
+    let start = try #require(header.firstIndex(of: "newest_desired_at_tail_start"))
+    let result = try #require(header.firstIndex(of: "newest_desired_at_tail_result"))
+    let pass = try #require(header.firstIndex(of: "render_generation"))
+    func columns(_ sample: RuntimeFrameSample) -> [String] {
+      let fields = FrameDiagnosticsTSVFormatting.fields(
+        for: FrameRecordDerivation.record(from: sample))
+      return [fields[start], fields[result], fields[pass]]
+    }
+    // No newer pass can be asked for while a synchronous frame renders.
+    let synchronous = SetBSamples.committed(
+      diagnostics: FrameDiagnostics(
+        timing: .init(renderGenerations: .init(render: RenderGeneration(41)))))
+    #expect(columns(.committed(synchronous)) == ["1", "41", "41"])
+    #expect(columns(.elided(SetBSamples.elided(frameNumber: 3)))[1] == "-")
+  }
+
   // Tools read these two columns as text. Each way a frame can end keeps the
   // text it has always printed; a stale-baseline skip differs from a cancel
   // before start only in the reason column.
@@ -93,7 +112,7 @@ struct AdversarialSetBDiagnosticsTests {
   }
 
   // Duration columns are signed decimals with two truncated fractional digits
-  // in both frames.tsv and presents.tsv.
+  // in both frame-diagnostics.tsv and presents.tsv.
   @Test func setB322NegativeDurationsFormatAsSignedDecimals() throws {
     let index = try #require(header.firstIndex(of: "present_ms"))
     func presentMs(_ duration: Duration) -> String {
@@ -189,7 +208,11 @@ struct AdversarialSetBDiagnosticsTests {
       DebugBundle.resetForTesting()
       DebugLogRouter.resetInstalledDefaultDirectoryForTesting()
     }
-    DebugBundle.prepareIfNeeded(configuration: RuntimeConfiguration(debug: true))
+    let temporary = try TemporaryRunLog()
+    defer { temporary.remove() }
+    RunLog.$substitute.withValue(temporary.log) {
+      DebugBundle.prepareIfNeeded(configuration: RuntimeConfiguration(debug: true))
+    }
     let directory = try #require(DebugBundle.preparedDirectory)
     let trace = EnvFrameTraceSink.fromEnvironment(debug: true)
     #expect(trace != nil, "debug mode arms the bundle's frames.tsv")
@@ -274,7 +297,7 @@ struct AdversarialSetBDiagnosticsTests {
     try FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(atPath: base) }
 
-    let stale = base + "/frames.tsv"
+    let stale = base + "/frame-diagnostics.tsv"
     try "stale line\n".write(toFile: stale, atomically: true, encoding: .utf8)
     let frames = try #require(TSVFileSink(path: stale))
     frames.record(.zeroArtifact(SetBSamples.zeroArtifact(frameNumber: 8)))
@@ -391,13 +414,14 @@ private enum SetBSamples {
 
   static func committed(
     frameNumber: Int = 1,
+    diagnostics: FrameDiagnostics = FrameDiagnostics(),
     presentDuration: Duration = .zero,
     answeredInputs: AnsweredInputs? = nil,
     commitInstant: MonotonicInstant = .zero,
     collectionProbes: CollectionProbeSample = .init(realizedRows: nil, listLayoutDerivations: nil)
   ) -> CommittedFrameSample {
     CommittedFrameSample(
-      frameNumber: frameNumber, scheduledFrame: scheduledFrame(), diagnostics: FrameDiagnostics(),
+      frameNumber: frameNumber, scheduledFrame: scheduledFrame(), diagnostics: diagnostics,
       desiredGeneration: 1, coalescedEventBatches: 1, coalescedWakeCauses: [.input],
       intentRequestCount: 1, focusSyncRerenders: 0, animationControllerActiveAnimationCount: 0,
       animationControllerHasPendingWork: false, cancelledRenderCount: 0,

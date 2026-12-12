@@ -17,6 +17,40 @@ struct ProfileActivationTests {
     ProfilingRegistry.shared.frameSink = nil
   }
 
+  @Test("a profile that cannot be written as asked says what is missing")
+  func gaps() {
+    struct Unavailable: Error {}
+    let mailbox = RuntimeIssueMailbox.Contents()
+    RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+      let activation = ProfileActivation(readCPU: { throw Unavailable() })
+      for _ in 0..<3 { #expect(activation.cpuReading() == nil) }
+      activation.activateIfNeeded(
+        config: ProfileConfig(signals: [.memory(interval: .seconds(60))], sinks: [.tsv(path: "/")]))
+      activation.finish()
+    }
+    let issues = mailbox.drain()
+    #expect(issues.map(\.typedCode) == [.Profile.notRecorded, .Profile.notRecorded])
+    #expect(
+      issues.map(\.reason) == [
+        .init(ProfileActivation.Gap.cpuReading), .init(ProfileActivation.Gap.sinkFile),
+      ])
+    #expect(mailbox.takeRepeats().map(\.repeatCount) == [2])
+  }
+
+  @Test("a profile setting that does not parse is reported once, and profiles nothing")
+  func unrecognizedSetting() {
+    let mailbox = RuntimeIssueMailbox.Contents()
+    RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+      let activation = ProfileActivation(environmentValue: { _ in "framez;tsv" })
+      for _ in 0..<3 { activation.activateIfNeeded(config: nil) }
+      ProfileActivation(environmentValue: { _ in nil }).activateIfNeeded(config: nil)
+    }
+    let issues = mailbox.drain()
+    #expect(issues.map(\.typedCode) == [.Configuration.unrecognizedValue])
+    #expect(issues.map(\.reason) == [.init(SwiftTUIEnvironmentVariable.profile)])
+    #expect(mailbox.takeRepeats().isEmpty)
+  }
+
   @Test("collectMemory emits a memory record to the sinks")
   func collectMemoryEmits() {
     _ = TextLayoutCache.shared

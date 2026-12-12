@@ -45,7 +45,7 @@ struct MenuCompositionStyleTests {
       $0.typedCode == .Style.duplicateContent
     }
     #expect(issues.count == 1)
-    #expect(issues.first?.source == "MenuStyle")
+    #expect(issues.first?.reason?.rawValue == "MenuStyle")
     #expect(artifacts.rasterSurface.lines.filter { $0.contains("First command") }.count == 1)
   }
 
@@ -62,7 +62,7 @@ struct MenuCompositionStyleTests {
       }
       #expect(issues.count == (alternatives ? 0 : 1))
       if !alternatives {
-        #expect(issues.first?.source == "ControlGroupStyle")
+        #expect(issues.first?.reason?.rawValue == "ControlGroupStyle")
         #expect(issues.first?.message.contains("RepeatedContentStyle") == true)
       }
       #expect(artifacts.rasterSurface.lines.filter { $0.contains("Retained command") }.count == 1)

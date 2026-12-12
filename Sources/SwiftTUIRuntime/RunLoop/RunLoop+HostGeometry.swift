@@ -37,7 +37,7 @@ extension RunLoop {
       liveGestureStateRegistry.resetAll(for: identity)
     }
     pointerInteraction.reset()
-    setPressedIdentity(nil, transient: false)
+    setPressedIdentity(nil)
     pendingClickFocusRestore = nil
     scrollMomentum.cancelAll()
     momentumDeadline.cancel()
@@ -76,9 +76,8 @@ extension RunLoop {
       // One stable issue per scene keeps high-rate stale motion diagnostics bounded.
       reportRuntimeIssue(
         .init(
-          severity: .warning, code: .Host.geometryStalePointer,
-          message: "Pointer input from an obsolete host geometry was rejected.",
-          source: "HostGeometry"
+          severity: .warning, code: .Host.geometryStalePointer, origin: .host,
+          message: "Pointer input from an obsolete host geometry was rejected."
         ))
     }
     return accepted

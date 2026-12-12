@@ -44,7 +44,7 @@ extension RunLoop {
 
     // Publish the ordinal for the dynamic extent of the present so a host that
     // submits to an asynchronous writer can stamp the submission with it —
-    // that stamp is the join key between `frames.tsv` and `presents.tsv`.
+    // that stamp is the join key between `frame-diagnostics.tsv` and `presents.tsv`.
     // The scroll-translation candidate rides the same channel: a terminal
     // host consumes it (behind the output trust latch) without every
     // conformer of a host role growing a parameter for it.

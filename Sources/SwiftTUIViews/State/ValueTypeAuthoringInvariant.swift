@@ -25,7 +25,7 @@ package enum ValueTypeAuthoringInvariant {
 
   /// Traps for a class container that reached an authoring plan builder.
   package static func rejectClassContainer(_ type: Any.Type) -> Never {
-    preconditionFailure(
+    fatalError(
       "SwiftTUI views, view modifiers, styles, and dynamic properties must be value types "
         + "(a struct or an enum); \(type) is a class."
     )

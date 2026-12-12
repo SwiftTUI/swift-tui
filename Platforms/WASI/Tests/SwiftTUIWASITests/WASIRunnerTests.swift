@@ -1,9 +1,18 @@
-import SwiftTUIRuntime
+import SwiftTUIViews
 import Testing
 
+@_spi(Launch) @testable import SwiftTUICore
+@_spi(Launch) @testable import SwiftTUIRuntime
 @testable import SwiftTUIWASI
 
 struct WASIRunnerTests {
+  private struct TwoScenes: Scene {
+    @SceneBuilder var body: some Scene {
+      WindowGroup("Alpha", id: "alpha") { Text("alpha") }
+      WindowGroup("Beta", id: "beta") { Text("beta") }
+    }
+  }
+
   @Test("WASI errors retain released Hashable conformance with scene payloads")
   func releasedHashableConformance() {
     let errors: Set<WASIRunnerError> = [
@@ -26,6 +35,34 @@ struct WASIRunnerTests {
     #expect(throws: WASIRunnerError.sceneNotFound("missing")) {
       try wasiManifest(scenes: scenes, selector: "missing")
     }
+  }
+
+  @MainActor
+  @Test("a scene selector that names no scene is an error, as it is in manifest mode")
+  func sceneSelector() throws {
+    let selections = collectWindowSceneSelections(from: TwoScenes())
+    #expect(try wasiSelection(from: selections, selector: nil).identifier == "alpha")
+    #expect(try wasiSelection(from: selections, selector: "beta").identifier == "beta")
+    #expect(throws: WASIRunnerError.sceneNotFound("missing")) {
+      try wasiSelection(from: selections, selector: "missing")
+    }
+  }
+
+  @Test("each value of the page's environment that has no meaning is one issue")
+  func environmentIssues() {
+    let environment = [
+      "SWIFTTUI_HOST_WIRE_DELTA": "maybe", "SWIFTTUI_COLUMNS": "80", "SWIFTTUI_ROWS": "many",
+      "SWIFTTUI_RENDER_STYLE": "%%%", "SWIFTTUI_TRACE": "nonsense", "COLUMNS": "wide",
+    ]
+    let issues = wasiEnvironmentIssues { environment[$0] }
+    #expect(issues.allSatisfy { $0.typedCode == .Configuration.unrecognizedValue })
+    #expect(
+      Set(issues.map(\.reason)) == [
+        .init(SwiftTUIEnvironmentVariable.hostWireDelta), .init(SwiftTUIEnvironmentVariable.rows),
+        .init(SwiftTUIEnvironmentVariable.renderStyle), .init(SwiftTUIEnvironmentVariable.trace),
+      ])
+    #expect(wasiEnvironmentIssues { _ in nil }.isEmpty)
+    #expect(wasiEnvironmentIssues { _ in "" }.isEmpty)
   }
 
   @Test("native execution without manifest mode reports an explicit error")
@@ -109,24 +146,15 @@ struct WASIRunnerTests {
     #expect(ceilingAlone == HostWireCapabilities())
   }
 
-  @Test("frame diagnostics parser rejects falsey values")
-  func frameDiagnosticsParser() {
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in nil }) == false)
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in "" }) == false)
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in "0" }) == false)
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in "false" }) == false)
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in " NO " }) == false)
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in "off" }) == false)
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in "none" }) == false)
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in "1" }) == true)
-    #expect(wasiFrameDiagnosticsEnabled(environmentValue: { _ in "yes" }) == true)
-    #expect(
-      wasiFrameDiagnosticsEnabled(environmentValue: { name in
-        name == "SWIFTTUI_FRAME_DIAGNOSTICS" ? "0" : "1"
-      }) == false)
-    #expect(
-      wasiFrameDiagnosticsEnabled(environmentValue: { name in
-        name == "SWIFTTUI_DIAGNOSTICS" ? "1" : nil
-      }) == true)
+  @Test("SWIFTTUI_TRACE=frame-diagnostics sends the frame diagnostics table to the page")
+  func frameDiagnosticsSwitch() {
+    func isEnabled(_ trace: String?) -> Bool {
+      wasiFrameDiagnosticsEnabled { $0 == "SWIFTTUI_TRACE" ? trace : "1" }
+    }
+    #expect(isEnabled("frame-diagnostics"))
+    #expect(isEnabled("memo@8,frame-diagnostics"))
+    #expect(!isEnabled("frames"))
+    #expect(!isEnabled(nil))
+    #expect(!isEnabled(""))
   }
 }

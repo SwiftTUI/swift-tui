@@ -28,7 +28,7 @@ import SwiftTUICore
 ///   ``TileStyle/interpolated(to:progress:)`` helper.
 /// - **NaN defence:** if `progress` is non-finite the box returns the
 ///   target value directly rather than producing `.nan` deltas that
-///   would downstream trap inside ``OklabColor.init``.
+///   would reach the drawn value.
 /// - **Thread safety:** the wrapped value must be `Sendable`, which
 ///   is enforced by the `Equatable & Sendable & Animatable` bound on
 ///   ``init(_:)``.

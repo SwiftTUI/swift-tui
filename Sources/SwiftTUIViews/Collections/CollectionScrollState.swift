@@ -165,7 +165,8 @@ package struct CollectionScrollCurrency {
     let window = movementWindow()
     let geometry = window.geometry
     let last = geometry.row(
-      atOrBeforeLine: min(window.anchorLine + lines, geometry.displayLineCount) - 1)
+      atOrBeforeLine: min(
+        SaturatingConversion.adding(window.anchorLine, lines), geometry.displayLineCount) - 1)
     return max(1, last - geometry.row(atOrAfterLine: window.anchorLine) + 1)
   }
 
@@ -215,7 +216,9 @@ package struct CollectionScrollCurrency {
     let row = effectiveAnchorRow
     if let layout, layout.anchor == storedAnchor {
       let lineOffset = layout.visibleLines.lowerBound - layout.geometry.line(forRow: row)
-      return (projected, row, max(0, projected.line(forRow: row) + lineOffset))
+      return (
+        projected, row, max(0, SaturatingConversion.adding(projected.line(forRow: row), lineOffset))
+      )
     }
     return (projected, row, windowTop(in: projected, maxAnchorRow: maxAnchorRow))
   }
@@ -339,7 +342,7 @@ package struct CollectionScrollCurrency {
       return setAnchorRow(current)
     }
     let currentLine = startsAfterLastRow ? offset : geometry.line(forRow: current)
-    let destination = currentLine + pages * max(1, visible - 1)
+    let destination = SaturatingConversion.adding(currentLine, pages * max(1, visible - 1))
     let target =
       pages > 0
       ? max(current + 1, geometry.row(atOrBeforeLine: destination))
@@ -398,9 +401,9 @@ package struct CollectionScrollCurrency {
       // for the target. Omit context that cannot fit as a whole row.
       return setAnchorRow(geometry.row(atOrAfterLine: firstLine))
     }
-    if targetLines.upperBound + followingContext > anchorLine + visibleLines {
-      let firstVisibleLine = min(
-        targetLines.lowerBound, max(0, targetLines.upperBound + followingContext - visibleLines))
+    let lastLine = SaturatingConversion.adding(targetLines.upperBound, followingContext)
+    if lastLine > SaturatingConversion.adding(anchorLine, visibleLines) {
+      let firstVisibleLine = min(targetLines.lowerBound, max(0, lastLine - visibleLines))
       return setAnchorRow(geometry.row(atOrAfterLine: firstVisibleLine))
     }
     return false

@@ -376,7 +376,7 @@ struct LatePreferenceReconciliationStage {
     )
     // The relayout reports the same frame: the dispatch-time issues it
     // already drained belong in the new pass's channel too.
-    input.imperativeRuntimeIssues.record(into: layoutPassContext)
+    input.mailboxIssues.record(into: layoutPassContext)
     return FrameTailInput(
       generation: input.generation,
       canonicalResolved: canonicalResolved,
@@ -390,7 +390,7 @@ struct LatePreferenceReconciliationStage {
       animationRedrawIdentities: input.animationRedrawIdentities,
       animationSegmentTargetIdentities: input.animationSegmentTargetIdentities,
       verifyLayoutShadow: input.verifyLayoutShadow,
-      imperativeRuntimeIssues: input.imperativeRuntimeIssues,
+      mailboxIssues: input.mailboxIssues,
       boundsRasterSurfaceToProposal: input.boundsRasterSurfaceToProposal
     )
   }
@@ -420,7 +420,7 @@ func layoutRuntimeIssues(
   // Lazy rows may resolve styles during layout, after the frame-head drain.
   // Consume their diagnostics into this pass so they neither disappear from
   // this frame nor leak into an unrelated renderer's next frame.
-  input.imperativeRuntimeIssues.drainQueue(into: input.layoutPassContext)
+  input.mailboxIssues.drainMailbox(into: input.layoutPassContext)
   return input.layoutPassContext.runtimeIssues + rootRuntimeIssues(in: resolved)
 }
 
@@ -452,11 +452,10 @@ private func rootRuntimeIssues(
     unhostedToolbarItems.compactMap(\.sourceIdentity).first ?? resolved.identity
   let unhostedIssue = RuntimeIssue(
     severity: .warning,
-    code: .Toolbar.unhostedItems,
+    code: .Toolbar.unhostedItems, origin: .app,
     message:
       "\(unhostedToolbarItems.count) toolbar item(s) reached the scene root without an enclosing `.toolbar()` on an `ActionScope`; the item(s) were not rendered.\(titleSummary)",
-    identity: sourceIdentity,
-    source: ".toolbarItem(...)"
+    identity: sourceIdentity
   )
   if !issues.contains(unhostedIssue) {
     issues.append(unhostedIssue)
@@ -470,10 +469,9 @@ private func latePreferenceReconciliationLimitIssue(
 ) -> RuntimeIssue {
   RuntimeIssue(
     severity: .warning,
-    code: .LatePreference.reconciliationLimitExceeded,
+    code: .LatePreference.reconciliationLimitExceeded, origin: .app,
     message:
       "Late preference reconciliation did not converge within the \(relayoutPassBudget)-pass tree-derived budget; the frame was committed after one final relayout of the latest reconciled tree.",
-    identity: rootIdentity,
-    source: "late preference reconciliation"
+    identity: rootIdentity
   )
 }

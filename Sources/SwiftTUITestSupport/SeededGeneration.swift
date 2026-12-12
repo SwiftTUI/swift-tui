@@ -199,7 +199,7 @@ extension Gen where Value == Double {
 extension Gen {
   /// One of `values`; shrinks towards the first element.
   public static func element(of values: [Value]) -> Gen<Value> {
-    precondition(!values.isEmpty, "Gen.element(of:) needs at least one value")
+    guard !values.isEmpty else { fatalError("Gen.element(of:) needs at least one value") }
     return Gen { source in
       let index = source.int(in: 0...(values.count - 1))
       return Shrinkable(value: values[index]) { index == 0 ? [] : [.leaf(values[0])] }
@@ -341,6 +341,7 @@ extension Gen where Value == String {
     do {
       return try body(value)
     } catch {
+      // recovery-ok: the property fails with it.
       return "threw \(error)"
     }
   }

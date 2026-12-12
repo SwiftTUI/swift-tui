@@ -34,6 +34,9 @@
     private(set) var queuedReadBytes = 0
     private var readWaiter: CheckedContinuation<[UInt8]?, Never>?
     private var readingFinished = false
+    /// Why the output of the child was not read to its end, or `nil`. The stream
+    /// of ``read()`` ends in both cases. Ask after it ended.
+    public private(set) var readFailure: PTYError?
     private var childExited = false
     private var readGeneration: UInt64 = 0
     private let trace = PTYReadTrace()
@@ -252,7 +255,9 @@
         }
         guard !readingFinished else { return nil }
         return await withCheckedContinuation { continuation in
-          precondition(readWaiter == nil, "PTYPair.read() supports one consumer")
+          guard readWaiter == nil else {
+            fatalError("PTYPair.read() supports one consumer")
+          }
           readWaiter = continuation
           startReading()
         }
@@ -312,6 +317,7 @@
       guard readSource == nil, !readingFinished else { return }
       let fd = fcntl(masterFD, F_DUPFD_CLOEXEC, 0)
       guard fd >= 0 else {
+        readFailure = .readFailed(errno: errno)
         close()
         return
       }
@@ -418,6 +424,7 @@
           return
         }
         // Linux reports EIO when the last slave closes.
+        if failureErrno != EIO { readFailure = .readFailed(errno: failureErrno) }
         close()
         return
       }

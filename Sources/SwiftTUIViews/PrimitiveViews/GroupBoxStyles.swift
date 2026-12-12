@@ -37,7 +37,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct BracketGroupBoxStyle: GroupBoxStyle {
+/// struct BracketGroupBoxStyle: GroupBoxStyle, Equatable {
 ///   func makeBody(configuration: GroupBoxStyleConfiguration) -> some View {
 ///     let chrome = configuration.styleEnvironment.groupBoxChrome(
 ///       prominence: configuration.controlProminence)

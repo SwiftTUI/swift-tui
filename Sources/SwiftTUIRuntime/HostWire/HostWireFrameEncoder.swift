@@ -18,24 +18,25 @@ package enum HostWireFrameEncoder {
   package static func encodeClipboard(
     _ text: String
   ) -> String {
+    // recovery-ok: the rejection record says it to the host.
     guard let bytes = try? HostWireBudget.jsonStringBytes(text),
       bytes <= HostWireBudget.recordBytes - "\u{001E}clipboard:{\"text\":}".utf8.count
     else { return HostWireBudget.rejectionRecord }
     return "\u{001E}clipboard:{\"text\":\(jsonString(text))}\n"
   }
 
+  /// Throws when the text of the issue is larger than a record.
   package static func encodeRuntimeIssue(
     _ issue: RuntimeIssue
-  ) -> String {
+  ) throws(HostWireBudget.Exceeded) -> String {
     let strings = [
       issue.severity.rawValue, issue.code, issue.message, issue.description,
-      issue.identity?.path ?? "", issue.source ?? "",
+      issue.origin.rawValue, issue.identity?.path ?? "", issue.viewType ?? "",
     ]
     var bytes = 128
     for string in strings {
-      guard let count = try? HostWireBudget.jsonStringBytes(string),
-        count <= HostWireBudget.recordBytes - bytes
-      else { return HostWireBudget.rejectionRecord }
+      let count = try HostWireBudget.jsonStringBytes(string)
+      guard count <= HostWireBudget.recordBytes - bytes else { throw .limit }
       bytes += count
     }
     var fields = [
@@ -43,12 +44,13 @@ package enum HostWireFrameEncoder {
       "\"code\":\(jsonString(issue.code))",
       "\"message\":\(jsonString(issue.message))",
       "\"description\":\(jsonString(issue.description))",
+      "\"origin\":\(jsonString(issue.origin.rawValue))",
     ]
     if let identity = issue.identity {
       fields.append("\"identity\":\(jsonString(identity.path))")
     }
-    if let source = issue.source {
-      fields.append("\"source\":\(jsonString(source))")
+    if let viewType = issue.viewType {
+      fields.append("\"viewType\":\(jsonString(viewType))")
     }
     return "\u{001E}runtimeIssue:{\(fields.joined(separator: ","))}\n"
   }
@@ -65,6 +67,7 @@ package enum HostWireFrameEncoder {
     let suffix = "]}"
     var bytes = prefix.utf8.count + suffix.utf8.count + max(0, fields.count - 1)
     for field in fields {
+      // recovery-ok: the rejection record says it to the host.
       guard let count = try? HostWireBudget.jsonStringBytes(field),
         count <= HostWireBudget.recordBytes - bytes
       else { return HostWireBudget.rejectionRecord }
@@ -177,7 +180,7 @@ package enum HostWireFrameEncoder {
   ) -> String {
     let output = encodeReportingFailure(
       model, fallbackBackground: fallbackBackground, state: &state)
-    if let issue = output.runtimeIssue { RuntimeIssueSink.reportToStandardError(issue) }
+    if let issue = output.runtimeIssue { RunLog.current.reportWithoutScene(issue) }
     return output.record
   }
 
@@ -195,6 +198,7 @@ package enum HostWireFrameEncoder {
       state = candidate
       return EncodingOutcome(record: output)
     } catch {
+      // recovery-ok: the record that takes the place of the frame is an issue.
       if error is HostWireBudget.Exceeded, !model.accessibilityNodes.isEmpty {
         let fallback = model.omittingAccessibilityTree()
         // A failed attempt may have interned styles/images or advanced its
@@ -209,6 +213,7 @@ package enum HostWireFrameEncoder {
           state = retry
           return EncodingOutcome(record: output, runtimeIssue: issue)
         } catch {
+          // recovery-ok: the first error answers below.
           // Non-accessibility overflow keeps the established rejection policy.
         }
       }
@@ -233,6 +238,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       ).output
     }
@@ -247,6 +253,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       )
       state.rebaseline(onFrameStyles: full.styles, gridSize: model.gridSize)
@@ -269,6 +276,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       )
       state.rebaseline(onFrameStyles: full.styles, gridSize: model.gridSize)
@@ -283,6 +291,7 @@ package enum HostWireFrameEncoder {
     generation: HostWireGeneration,
     geometryRevisionsEnabled: Bool,
     sharedViewportEnabled: Bool,
+    announcesDebugBuild: Bool,
     knownImageIDs: inout Set<ImageWireID>
   ) throws -> (output: String, styles: HostWireStyleTable) {
     var styles = HostWireStyleTable(gridSize: model.gridSize)
@@ -313,6 +322,7 @@ package enum HostWireFrameEncoder {
     if sharedViewportEnabled, let revision = model.viewportRevision {
       json += ",\"viewportRevision\":\(revision)"
     }
+    if announcesDebugBuild { json += ",\"debugBuild\":true" }
     if let sequence = model.sequence {
       json += ",\"sequence\":\(sequence.rawValue)"
     }

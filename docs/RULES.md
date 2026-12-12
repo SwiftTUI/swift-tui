@@ -265,13 +265,48 @@ repositories needs one source of truth.
 
 ## Errors
 
-<!-- W4: the rule for errors goes here, as one entry: what traps, what throws,
-what is repaired or recovered and then reported, the reason, and the gate.
-Stage 8 writes it together with the code that follows it. -->
+### An error stops the process, is thrown, or is reported
 
-The rule for what traps, what throws and what is reported is not on this page
-yet. `StyleMisuse` states the part that holds for styles today: misuse of a
-style does not trap, and it is never silent.
+**Rule.** There are three answers to an error, and the cause decides which.
+
+- *Trap.* Only a broken invariant of SwiftTUI stops the process, or a counter
+  that runs out, or a program that embeds SwiftTUI and sets it up wrongly. A
+  read that must give a value where none can be made stops it too: the `body`
+  of a primitive view, `@Environment` for a model that no view provides, and a
+  class used as a view. A trap that states a mistake of somebody else is a
+  `fatalError`, because a release build drops the message of a `precondition`.
+- *Throw.* A call throws when its caller can act on the failure. A type that
+  draws nothing by itself throws for a value that it cannot hold, such as a
+  color profile or a frame of an animated image.
+- *Repair or recover, and report.* All other errors. An application that passes
+  a wrong argument gets a repaired value and goes on. Input that has no meaning
+  is dropped. A failed output, read or file is survived. Each of these raises a
+  `RuntimeIssue`, and `RuntimeIssue.Code` names it.
+
+A value type keeps what it got, because its initializer has no place to report
+to. The first code with a context reports it: a gesture where it attaches, an
+animator in its body, a style where it is drawn. So a value that nobody uses is
+not reported. A parser at a boundary returns the reason for what it drops, and
+its owner reports it. The detail of an issue never holds text that a user typed,
+pasted or copied, a URL or a token.
+
+Code that goes on after an error says why, in a comment at that place:
+`recovery-reported:` with the code of the issue, or `recovery-ok:` with the
+reason that nothing is lost.
+
+**Reason.** An argument that a program computes can be wrong for one frame. A
+crash for it costs the user the session and the state of the terminal. A repair
+without a report hides the mistake from the author, who sees only a wrong
+picture. SwiftTUI had both: 49 traps that an argument could reach, and about 170
+recoveries that left no record.
+
+**Gate.** `Scripts/check_recovery_markers.py` refuses a `try?`, or a `catch` that
+goes on, without a marker. `Scripts/check_trap_sites.py` compares each trap with
+its row in `Scripts/data/trap_site_ledger.txt`. A row has a class, and no class
+exists for an argument of an application. Both run also at the commit, and both
+have a self-test. Neither can see an implicit trap, such as an index out of
+range, or a `guard` that returns `nil` without a report. So each repaired
+argument has a test that passes the bad value and reads the issue.
 
 ## Tests
 

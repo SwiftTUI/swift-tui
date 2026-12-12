@@ -250,10 +250,10 @@ extension LayoutEngine {
           passContext?.recordRuntimeIssue(
             .init(
               severity: .warning,
-              code: .Layout.insetBorderOccludesContent,
+              code: .Layout.insetBorderOccludesContent, origin: .app,
               message: "The inset border leaves no interior cells for its content. "
                 + "Add padding or use placement: .outset to keep the content visible.",
-              identity: resolved.identity, source: "border"))
+              identity: resolved.identity))
         }
       }
       let insets = borderLayoutInsets(
@@ -607,7 +607,7 @@ extension LayoutEngine {
         rowHeights: allocation?.hostedCollection?.tallRowHeights,
         hiddenSeparators: hiddenRowSeparators(
           from: allocation?.hostedCollection?.hiddenRowSeparatorEdges ?? [:],
-          rowCount: payload.rowCount),
+          rowCount: payload.itemCount),
         itemSizes: resolved.indexedChildSource == nil ? allocation?.childSizes ?? [] : [],
         rowWindow: allocation?.hostedCollection?.measuredWindow
       )

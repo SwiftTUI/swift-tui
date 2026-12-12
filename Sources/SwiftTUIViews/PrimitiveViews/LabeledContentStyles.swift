@@ -32,7 +32,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct DottedLeaderLabeledContentStyle: LabeledContentStyle {
+/// struct DottedLeaderLabeledContentStyle: LabeledContentStyle, Equatable {
 ///   func makeBody(configuration: LabeledContentStyleConfiguration) -> some View {
 ///     HStack(alignment: .firstTextBaseline, spacing: 1) {
 ///       configuration.label.foregroundStyle(.separator)

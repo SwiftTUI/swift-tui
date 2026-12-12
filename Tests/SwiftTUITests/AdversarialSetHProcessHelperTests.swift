@@ -26,22 +26,23 @@
   @Suite("Adversarial set H: process helpers", .serialized)
   struct AdversarialSetHProcessHelperTests {
     @Test func setH095MissingHelperReturnsFalse() {
-      let spawned = spawnDetachedProcess(
-        command: "swifttui-f6-missing-helper",
-        arguments: ["swifttui-f6-missing-helper", "https://example.invalid/"],
-        searchPath: true)
-      #expect(!spawned)
-      #expect(!openLinkInSystem(LinkDestination("")))
+      #expect(throws: LinkOpeningFailure.self) {
+        try spawnDetachedProcess(
+          command: "swifttui-f6-missing-helper",
+          arguments: ["swifttui-f6-missing-helper", "https://example.invalid/"],
+          searchPath: true)
+      }
     }
 
     @Test func setH096DetachedChildIsReaped() async throws {
       let pid: pid_t = await withCheckedContinuation { continuation in
-        let spawned = spawnDetachedProcess(
-          command: "/usr/bin/true", arguments: ["/usr/bin/true"], searchPath: false
-        ) { pid in
-          continuation.resume(returning: pid)
-        }
-        if !spawned {
+        do {
+          try spawnDetachedProcess(
+            command: "/usr/bin/true", arguments: ["/usr/bin/true"], searchPath: false
+          ) { pid, _ in
+            continuation.resume(returning: pid)
+          }
+        } catch {
           continuation.resume(returning: -1)
         }
       }
@@ -57,14 +58,15 @@
     // here so the run never reads the operator's clipboard.
     @Test(.enabled(if: setHIsLinux, "macOS reads the real pasteboard"))
     func setH097ClipboardReadIsNilOffMacOS() {
-      #expect(systemClipboardText() == nil)
+      #expect(throws: ClipboardFailure.self) { try systemClipboardText() }
     }
 
     @Test func setH098AbsoluteMissingCommandReturnsFalse() {
-      let spawned = spawnDetachedProcess(
-        command: "/nonexistent/setH098/open", arguments: ["/nonexistent/setH098/open"],
-        searchPath: false)
-      #expect(!spawned)
+      #expect(throws: LinkOpeningFailure.self) {
+        try spawnDetachedProcess(
+          command: "/nonexistent/setH098/open", arguments: ["/nonexistent/setH098/open"],
+          searchPath: false)
+      }
     }
 
     // The runtime's chunk reader sees the platform split that PTYPair

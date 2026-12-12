@@ -191,11 +191,10 @@ extension RunLoop {
     issues.append(
       RuntimeIssue(
         severity: .warning,
-        code: .soundness(kind),
+        code: .soundness(kind), origin: .framework,
         message:
           "\(newViolations) sampled soundness violation(s): "
-          + (snapshot.lastViolationDetailByKind[kind] ?? "no detail recorded"),
-        source: "SoundnessProbe"
+          + (snapshot.lastViolationDetailByKind[kind] ?? "no detail recorded")
       )
     )
   }

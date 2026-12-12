@@ -53,9 +53,9 @@ extension ViewNode {
 
   /// Internal node bookkeeping that persists across frames (unlike
   /// ``FrameState``): the evaluation/registration nesting depths, the monotonic
-  /// registration mutation-generation counter, and the two lifecycle flags
-  /// (has-this-node-ever-committed and suppress-structural-lifecycle). None of
-  /// it is render state.
+  /// registration mutation-generation counter, the two lifecycle flags
+  /// (has-this-node-ever-committed and suppress-structural-lifecycle), and the
+  /// application body that a runtime issue names. None of it is render state.
   ///
   /// The checkpoint mutation generation deliberately lives *outside* this group
   /// (as a plain stored property on ``ViewNode``): it is tracker metadata about
@@ -67,6 +67,8 @@ extension ViewNode {
     package var evaluationDepth: Int = 0
     package var hasCommittedPresence: Bool = false
     package var suppressesStructuralLifecycle: Bool = false
+    /// See ``ViewNode/authoredBodyType``.
+    package var authoredBodyType: AuthoredBodyType?
     /// Child slot identities this control declared focus-indicator-inert:
     /// a promise that the values the control hands each slot cannot vary with
     /// the control's own focus/press appearance (a `TabView`'s content slot

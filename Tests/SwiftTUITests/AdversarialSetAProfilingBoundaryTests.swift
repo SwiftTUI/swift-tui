@@ -79,15 +79,17 @@ struct AdversarialSetAProfilingBoundaryTests {
         config: .init(
           signals: [.frames],
           sinks: [
-            .tsv(path: a.appendingPathComponent("frames.tsv").path),
-            .tsv(path: b.appendingPathComponent("frames.tsv").path),
+            .tsv(path: a.appendingPathComponent("frame-diagnostics.tsv").path),
+            .tsv(path: b.appendingPathComponent("frame-diagnostics.tsv").path),
           ]))
       try #require(ProfilingRegistry.shared.frameSink).record(sample(8))
       try #require(ProfilingRegistry.shared.outputWriteSink).record(presentation(8))
       for directory in [a, b] {
         #expect(
-          try String(contentsOf: directory.appendingPathComponent("frames.tsv"), encoding: .utf8)
-            .contains("\n8\t"))
+          try String(
+            contentsOf: directory.appendingPathComponent("frame-diagnostics.tsv"), encoding: .utf8
+          )
+          .contains("\n8\t"))
       }
       let first = try String(contentsOf: a.appendingPathComponent("presents.tsv"), encoding: .utf8)
       let second = try? String(

@@ -27,7 +27,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct GutterTextEditorStyle: TextEditorStyle {
+/// struct GutterTextEditorStyle: TextEditorStyle, Equatable {
 ///   func makeBody(configuration: TextEditorStyleConfiguration) -> some View {
 ///     HStack(spacing: 0) {
 ///       Text("│").foregroundStyle(configuration.isFocused && configuration.showsFocusEffect ? .tint : .separator)

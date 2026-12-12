@@ -133,6 +133,7 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: PrimitiveView,
         identity: context.identity, descriptor: descriptor
       ) {
         while !Task.isCancelled {
+          // recovery-ok: cancelled, and the code below asks for that.
           try? await Task.sleep(for: .milliseconds(120))
           guard !Task.isCancelled else { return }
           phase.wrappedValue &+= 1

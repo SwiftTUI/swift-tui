@@ -171,7 +171,7 @@ struct MenuStyleRuntimeTests {
       $0.typedCode == .Style.missingRequiredRoute
     }
     #expect(issues.count == 1)
-    #expect(issues.first?.source == "MenuStyle")
+    #expect(issues.first?.reason?.rawValue == "MenuStyle")
     #expect(issues.first?.message.contains("MissingMenuContentStyle") == true)
     #expect(issues.first?.message.contains("portal wrapper") == true)
   }

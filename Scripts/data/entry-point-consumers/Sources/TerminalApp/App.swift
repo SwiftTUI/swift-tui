@@ -8,7 +8,7 @@ struct TerminalApp: App {
     WindowGroup { Text("TerminalApp") }
   }
 
-  static func main() async throws {
-    try await TerminalRunner.run(Self.self)
+  static func main() async {
+    await TerminalRunner.run(Self.self)
   }
 }

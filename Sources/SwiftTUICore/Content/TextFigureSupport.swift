@@ -76,7 +76,8 @@ package enum TextFigureSupport {
     }
 
     let resolvedMetrics: TextFigureLayoutMetrics
-    if let metrics = try? resolvedFiglet(for: payload).layoutMetrics(for: payload.content) {
+    do {
+      let metrics = try resolvedFiglet(for: payload).layoutMetrics(for: payload.content)
       resolvedMetrics = TextFigureLayoutMetrics(
         minimumWidth: metrics.minimumWidth,
         idealSize: .init(
@@ -84,10 +85,9 @@ package enum TextFigureSupport {
           height: metrics.idealSize.height
         )
       )
-    } else {
-      reportTextFigureConfigurationError(
-        "TextFigure could not resolve embedded font '\(payload.font.rawValue)'"
-      )
+    } catch {
+      // recovery-reported: text.figureNotRendered
+      reportPlainFigure(payload, error)
       resolvedMetrics = fallbackLayoutMetrics(for: payload.content)
     }
 
@@ -126,16 +126,15 @@ package enum TextFigureSupport {
       return metrics.idealSize
     }
 
-    if let measured = try? resolvedFiglet(for: payload).measure(
-      payload.content, forWidth: renderedWidth)
-    {
+    do {
+      let measured = try resolvedFiglet(for: payload).measure(
+        payload.content, forWidth: renderedWidth)
       return .init(width: measured.width, height: measured.height)
+    } catch {
+      // recovery-reported: text.figureNotRendered
+      reportPlainFigure(payload, error)
+      return fallbackLayoutMetrics(for: payload.content).idealSize
     }
-
-    reportTextFigureConfigurationError(
-      "TextFigure could not measure embedded font '\(payload.font.rawValue)'"
-    )
-    return fallbackLayoutMetrics(for: payload.content).idealSize
   }
 
   package static func render(
@@ -150,13 +149,13 @@ package enum TextFigureSupport {
     let metrics = layoutMetrics(for: payload)
     let renderWidth = max(1, max(boundsWidth, metrics.minimumWidth))
 
-    guard
-      let surface = try? resolvedFiglet(for: payload, width: renderWidth)
+    let surface: FigletSurface
+    do {
+      surface = try resolvedFiglet(for: payload, width: renderWidth)
         .renderSurface(payload.content)
-    else {
-      reportTextFigureConfigurationError(
-        "TextFigure could not render embedded font '\(payload.font.rawValue)'"
-      )
+    } catch {
+      // recovery-reported: text.figureNotRendered
+      reportPlainFigure(payload, error)
       return fallbackRenderResult(for: payload.content)
     }
 
@@ -174,6 +173,16 @@ package enum TextFigureSupport {
         height: lines.count
       )
     )
+  }
+
+  /// Reports a figure that shows as plain text. The fonts are part of SwiftTUI,
+  /// so no argument of the application can cause it.
+  package static func reportPlainFigure(_ payload: TextFigurePayload, _ error: any Error) {
+    RuntimeIssueMailbox.record(
+      RuntimeIssue(
+        severity: .warning, code: .Text.figureNotRendered, origin: .framework,
+        message: "SwiftTUI could not draw a text figure. It shows the plain text.",
+        reason: .init(rawValue: payload.font.rawValue), detail: String(describing: error)))
   }
 
   private static func resolvedFiglet(
@@ -338,7 +347,7 @@ package enum TextFigureSupport {
     environment: StyleEnvironmentSnapshot
   ) -> Color? {
     let effectiveStyle = style ?? environment.tintStyle ?? .semantic(.tint)
-    return resolveStyleColor(
+    return drawableStyleColor(
       style: effectiveStyle,
       theme: environment.theme,
       appearance: environment.appearance
@@ -388,24 +397,5 @@ package enum TextFigureSupport {
       cells.removeLast()
     }
     return cells
-  }
-}
-
-package func reportTextFigureConfigurationError(
-  _ message: String
-) {
-  #if DEBUG
-    if isRunningUnderSwiftTest() {
-      return
-    }
-    assertionFailure(message)
-  #else
-    _ = message
-  #endif
-}
-
-private func isRunningUnderSwiftTest() -> Bool {
-  CommandLine.arguments.contains { argument in
-    argument.contains("swift-test") || argument.contains("xctest")
   }
 }

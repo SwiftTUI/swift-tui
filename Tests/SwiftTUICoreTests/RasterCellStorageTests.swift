@@ -266,9 +266,9 @@ struct RGBColorProfileStorageTests {
   ]
 
   @Test("a definition equal to a built-in profile is that built-in")
-  func builtInDefinitionMapsToBuiltIn() {
+  func builtInDefinitionMapsToBuiltIn() throws {
     for builtIn in Self.builtIns {
-      let rebuilt = RGBColorProfile(
+      let rebuilt = try RGBColorProfile(
         name: "  \(builtIn.name) ",
         primaries: builtIn.primaries,
         whitePoint: builtIn.whitePoint,
@@ -289,43 +289,43 @@ struct RGBColorProfileStorageTests {
   }
 
   @Test("a caller-defined profile compares by its definition")
-  func customProfilesCompareByDefinition() {
-    func custom(_ name: String, gamma: Double = 2.4) -> RGBColorProfile {
-      RGBColorProfile(
+  func customProfilesCompareByDefinition() throws {
+    func custom(_ name: String, gamma: Double = 2.4) throws -> RGBColorProfile {
+      try RGBColorProfile(
         name: name,
         primaries: RGBColorProfile.sRGB.primaries,
         whitePoint: .d65,
         transferFunction: .gamma(gamma)
       )
     }
-    let first = custom("Mine")
-    let second = custom("Mine")
+    let first = try custom("Mine")
+    let second = try custom("Mine")
     #expect(first == second)
     #expect(first.hashValue == second.hashValue)
     #expect(first == first)
-    #expect(first != custom("Yours"))
-    #expect(first != custom("Mine", gamma: 2.2))
+    #expect(try first != custom("Yours"))
+    #expect(try first != custom("Mine", gamma: 2.2))
     #expect(first != .sRGB)
     #expect(RGBColorProfile.sRGB != first)
     #expect(first.name == "Mine")
     #expect(first.transferFunction == .gamma(2.4))
-    #expect(first.xyzToRGBMatrix == first.rgbToXYZMatrix.inverse)
+    #expect(try first.xyzToRGBMatrix == first.rgbToXYZMatrix.inverse)
     // Same name as a built-in, different definition: not that built-in.
-    let impostor = custom("sRGB")
+    let impostor = try custom("sRGB")
     #expect(impostor != .sRGB)
     #expect(impostor.name == "sRGB")
   }
 
   @Test("the cached inverse matrices equal the computed inverses")
-  func inverseMatricesMatch() {
+  func inverseMatricesMatch() throws {
     for profile in Self.builtIns {
-      #expect(profile.xyzToRGBMatrix == profile.rgbToXYZMatrix.inverse)
+      #expect(try profile.xyzToRGBMatrix == profile.rgbToXYZMatrix.inverse)
     }
   }
 
   @Test("encoding keeps the four definition fields")
   func codableRoundTrip() throws {
-    let custom = RGBColorProfile(
+    let custom = try RGBColorProfile(
       name: "Mine",
       primaries: RGBColorProfile.displayP3.primaries,
       whitePoint: .d50,

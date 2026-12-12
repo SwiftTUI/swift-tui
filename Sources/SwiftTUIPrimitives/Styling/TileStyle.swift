@@ -14,12 +14,19 @@
 /// let fill = TileStyle(checks, foreground: .white)
 /// ```
 public struct TileStyle: ShapeStyle, Equatable, Sendable {
-  /// A terminal-cell tile pattern that satisfies the construction rules.
+  /// A repeated pattern of terminal cells.
+  ///
+  /// A pattern needs at least one row, rows of one width, and glyphs that are
+  /// one cell wide. A tile with another pattern draws nothing and raises the
+  /// runtime issue `argument.invalidValue`.
   public struct Pattern: Equatable, Sendable {
     /// The glyphs in the tile, in row-major order.
     public let rows: [[Character]]
-    /// The pattern size in terminal cells.
+    /// The pattern size in terminal cells: its first row, and its row count.
     public let size: CellSize
+    /// Whether the pattern has what it needs. The rasterizer draws nothing
+    /// without it.
+    package let isDrawable: Bool
 
     private struct Colors: Equatable, Sendable {
       let foreground: Color?
@@ -48,18 +55,14 @@ public struct TileStyle: ShapeStyle, Equatable, Sendable {
     }
 
     private init(glyphRows: [[Character]]) {
-      precondition(!glyphRows.isEmpty, "TileStyle.Pattern requires at least one row")
-      let width = glyphRows[0].count
-      precondition(width > 0, "TileStyle.Pattern rows must not be empty")
-      for row in glyphRows {
-        precondition(
-          row.count == width, "TileStyle.Pattern rows must have matching terminal-cell widths")
-        precondition(
-          row.allSatisfy { cellWidth(of: $0) == 1 },
-          "TileStyle.Pattern only supports single-cell glyphs")
-      }
+      let width = glyphRows.first?.count ?? 0
       rows = glyphRows
       size = CellSize(width: width, height: glyphRows.count)
+      isDrawable =
+        width > 0
+        && glyphRows.allSatisfy { row in
+          row.count == width && row.allSatisfy { cellWidth(of: $0) == 1 }
+        }
     }
 
     /// Creates a one-cell tile pattern.
@@ -83,7 +86,10 @@ public struct TileStyle: ShapeStyle, Equatable, Sendable {
     public static let dots = Pattern(glyph: "·")
 
     /// Returns the authored cell at a pattern-local coordinate, repeating in both directions.
+    ///
+    /// The result is a space when the pattern cannot be drawn.
     public func cell(atX x: Int, y: Int) -> CellContent {
+      guard isDrawable else { return CellContent(character: " ") }
       let row = wrappedIndex(y, count: size.height)
       let column = wrappedIndex(x, count: size.width)
       let colors = overrides?[row * size.width + column]
@@ -93,6 +99,13 @@ public struct TileStyle: ShapeStyle, Equatable, Sendable {
     }
 
     package var hasColorOverrides: Bool { overrides != nil }
+
+    /// Whether each color of the pattern itself can be drawn as it is.
+    package var hasFiniteColors: Bool {
+      overrides?.allSatisfy {
+        ($0.foreground?.hasFiniteChannels ?? true) && ($0.background?.hasFiniteChannels ?? true)
+      } ?? true
+    }
 
     package func mapColors(_ transform: (Color) -> Color) -> Self {
       guard let overrides else { return self }
@@ -140,18 +153,18 @@ public struct TileStyle: ShapeStyle, Equatable, Sendable {
   }
 
   /// A paint used by a tile foreground or background.
+  ///
+  /// The paint cannot be another tile style. Such a tile draws nothing and raises
+  /// the runtime issue `argument.invalidValue`.
   public struct Paint: Equatable, Sendable {
     /// The underlying shape style used to resolve the paint color per cell.
     public let style: AnyShapeStyle
 
     public init(_ style: some ShapeStyle) {
-      let erased = AnyShapeStyle(style)
-      precondition(
-        !erased.containsTileStyle,
-        "TileStyle cannot be used as a TileStyle foreground or background"
-      )
-      self.style = erased
+      self.style = AnyShapeStyle(style)
     }
+
+    package var isTileStyle: Bool { style.containsTileStyle }
   }
 
   /// The repeated tile pattern.

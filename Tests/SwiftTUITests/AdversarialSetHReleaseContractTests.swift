@@ -38,16 +38,16 @@ struct AdversarialSetHReleaseContractTests {
   // warning; nothing traps (STUI-1226).
   @Test func setH070PresentationMutationGuardWarnsWithoutTrapping() async {
     let (allowed, issues) = await MainActor.run {
-      _ = ImperativeRuntimeIssueQueue.drain()
+      _ = RuntimeIssueMailbox.drain()
       let allowed = ViewUpdateGuard.withViewUpdate {
         PresentationMutationGuard.allowMutation("setH070")
       }
-      return (allowed, ImperativeRuntimeIssueQueue.drain())
+      return (allowed, RuntimeIssueMailbox.drain())
     }
     #expect(!allowed)
     #expect(issues.map(\.code) == ["presentation.mutationDuringViewUpdate"])
     #expect(issues.map(\.severity) == [.warning])
-    #expect(issues.map(\.source) == ["PresentationCoordinator"])
+    #expect(issues.map(\.origin) == [.app])
     #expect(issues.first?.message.hasPrefix("setH070") == true)
     await setH070RefusesWithoutTrapping()
   }
@@ -77,8 +77,16 @@ struct AdversarialSetHReleaseContractTests {
     #expect(TableLayoutDerivationProbe.derivationCount == expected)
   }
 
-  @Test func setH074TextFigureConfigurationErrorNeverTrapsUnderTest() {
-    reportTextFigureConfigurationError("setH074 deliberate configuration error")
+  @Test func setH074TextFigureFontFailureIsAnIssueAndNotATrap() {
+    let mailbox = RuntimeIssueMailbox.Contents()
+    let figure = TextFigurePayload(content: "setH074", font: .standard)
+    RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+      for _ in 0..<3 { TextFigureSupport.reportPlainFigure(figure, CancellationError()) }
+    }
+    let issues = mailbox.drain()
+    #expect(issues.map(\.typedCode) == [.Text.figureNotRendered])
+    #expect(issues.map(\.origin) == [.framework])
+    #expect(mailbox.takeRepeats().map(\.repeatCount) == [2])
   }
 
   #if canImport(Darwin) || canImport(Glibc)
@@ -199,7 +207,7 @@ private func setH070RefusesWithoutTrapping() async {
       ViewUpdateGuard.withViewUpdate { PresentationMutationGuard.allowMutation("setH070") }
     }
     #expect(!allowed)
-    let pending = await MainActor.run { ImperativeRuntimeIssueQueue.drain() }
+    let pending = await MainActor.run { RuntimeIssueMailbox.drain() }
     #expect(pending.map(\.code) == ["presentation.mutationDuringViewUpdate"])
   }
 }

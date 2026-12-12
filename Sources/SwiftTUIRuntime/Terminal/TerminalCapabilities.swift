@@ -30,6 +30,7 @@ import SwiftTUICore
       // is authoritative when the kernel reports pixel dimensions. Fall back to
       // the cached value only when the fresh read returns nil; this preserves
       // previously probed escape-sequence values across frames.
+      // recovery-ok: a pipe or a file has no cell size, and needs none.
       if let fresh = try? controller.cellPixelSize(of: outputFileDescriptor) {
         capabilities.cellPixelSize = fresh
       }
@@ -55,8 +56,7 @@ import SwiftTUICore
       // attributes from the same buffer instead of paying for a second
       // round trip.
       let kittyQueryID = stableIdentifier(from: Array("stui-kitty-query".utf8))
-      let combinedProbeBuffer: [UInt8] =
-        (try? performGraphicsQuery(.kittySupport(id: kittyQueryID))) ?? []
+      let combinedProbeBuffer = graphicsReply(to: .kittySupport(id: kittyQueryID))
 
       if parseKittySupportResponse(in: combinedProbeBuffer, id: kittyQueryID) == true,
         !capabilities.supportedProtocols.contains(.kitty)
@@ -71,16 +71,16 @@ import SwiftTUICore
           capabilities.supportedProtocols.append(.sixel)
         }
 
-        if let registersResponse = try? performGraphicsQuery(.sixelColorRegisters),
-          let registers = parseXTSMGraphicsResponse(from: registersResponse, item: 1),
+        if let registers = parseXTSMGraphicsResponse(
+          from: graphicsReply(to: .sixelColorRegisters), item: 1),
           registers.status == 0,
           let firstValue = registers.values.first
         {
           capabilities.sixelColorRegisters = firstValue
         }
 
-        if let geometryResponse = try? performGraphicsQuery(.sixelGeometry),
-          let geometry = parseXTSMGraphicsResponse(from: geometryResponse, item: 2),
+        if let geometry = parseXTSMGraphicsResponse(
+          from: graphicsReply(to: .sixelGeometry), item: 2),
           geometry.status == 0,
           geometry.values.count >= 2
         {
@@ -92,12 +92,12 @@ import SwiftTUICore
       }
 
       if capabilities.cellPixelSize == nil {
-        if let cellPixelResponse = try? performGraphicsQuery(.cellPixels),
-          let cellPixelSize = parseWindowSizeResponse(from: cellPixelResponse, expectedCode: 6)
+        if let cellPixelSize = parseWindowSizeResponse(
+          from: graphicsReply(to: .cellPixels), expectedCode: 6)
         {
           capabilities.cellPixelSize = cellPixelSize
-        } else if let textAreaResponse = try? performGraphicsQuery(.textAreaPixels),
-          let textAreaPixels = parseWindowSizeResponse(from: textAreaResponse, expectedCode: 4)
+        } else if let textAreaPixels = parseWindowSizeResponse(
+          from: graphicsReply(to: .textAreaPixels), expectedCode: 4)
         {
           let size = surfaceSize
           if size.width > 0, size.height > 0 {
@@ -143,7 +143,7 @@ import SwiftTUICore
         return false
       }
 
-      let response = (try? performInputCapabilityQuery(.kittyKeyboardFlags)) ?? []
+      let response = inputCapabilityReply(to: .kittyKeyboardFlags)
       let supported = parseKittyKeyboardFlagsReport(from: response) != nil
       capabilityProbe.cachedKittyKeyboardSupport = supported
       return supported
@@ -155,7 +155,7 @@ import SwiftTUICore
     /// race either eats the reply (mis-detection) or burns the full timeout
     /// ladder (the historical 0.5–1 s first-image stall, F42).
     ///
-    /// Visibility note: shared with `performInputCapabilityQuery` in
+    /// Visibility note: shared with `inputCapabilityReply(to:)` in
     /// `TerminalMouseCoordinateResolution.swift`, so file-internal rather
     /// than private.
     func withInputSuspensionGate<T>(_ body: () throws -> T) rethrows -> T {
@@ -165,11 +165,24 @@ import SwiftTUICore
       return try body()
     }
 
-    private func performGraphicsQuery(
-      _ query: TerminalGraphicsQuery
-    ) throws -> [UInt8] {
-      try withInputSuspensionGate {
-        try performGraphicsQueryOnUncontendedDescriptor(query)
+    /// Notes a query that the terminal did not answer in the log of a debug
+    /// run. Silence means "not supported" here, so it is not an issue.
+    func noteUnansweredQuery<Query>(_ query: Query, reply: [UInt8]) {
+      guard reply.isEmpty else { return }
+      RunLog.current.noteForDebugRun("terminal: no reply to the capability query \(query)")
+    }
+
+    /// What the terminal replied, or nothing when the query failed. The
+    /// capability then counts as not supported.
+    private func graphicsReply(to query: TerminalGraphicsQuery) -> [UInt8] {
+      do {
+        return try withInputSuspensionGate {
+          try performGraphicsQueryOnUncontendedDescriptor(query)
+        }
+      } catch {
+        // recovery-reported: terminal.queryFailed
+        reportFailedTerminalQuery(error)
+        return []
       }
     }
 
@@ -268,6 +281,7 @@ import SwiftTUICore
         }
       }
 
+      noteUnansweredQuery(query, reply: buffer)
       return buffer
     }
   }

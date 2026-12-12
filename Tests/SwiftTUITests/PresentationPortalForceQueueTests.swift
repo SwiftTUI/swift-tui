@@ -479,15 +479,24 @@ private func runPortalForceQueueScenario<V: View>(
 
 // MARK: - Fixtures
 
+/// The count belongs to a child view, so the key's own frame invalidates that
+/// child and is selective. State in the root view would make it a root frame.
 private struct SheetForceQueueCounterProbe: View {
-  @State private var count = 0
   @State private var isPresented = false
 
-  var body: some View {
-    VStack {
+  private struct CounterButton: View {
+    @State private var count = 0
+
+    var body: some View {
       Button("Count \(count)") {
         count += 1
       }
+    }
+  }
+
+  var body: some View {
+    VStack {
+      CounterButton()
       Text("Filler")
         .sheet(isPresented: $isPresented) {
           Text("SheetBodyMarker")

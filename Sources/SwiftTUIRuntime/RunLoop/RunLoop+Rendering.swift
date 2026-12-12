@@ -461,7 +461,6 @@ extension RunLoop {
       // detect a focus move (see ``retainedReuseSuppressionScopeForFrame()``).
       previousFrameFocusIdentity = focusTracker.currentFocusIdentity
       previousFramePressedIdentity = pressedIdentity
-      previousFramePointerPressedIdentity = pointerPressedIdentity
       // The committed frame reflected every pending focus move; endpoints
       // deferred by the narrowing filter are spent. (Superseded frames do not
       // reach here, so their replays keep re-deriving the same contribution.)
@@ -539,17 +538,7 @@ extension RunLoop {
       acquiredFrames: acquiredFrames
     )
 
-    let pressedCleanup = observeCallbackInvalidations(under: drainPolicy) {
-      if let transientPressedIdentity,
-        transientPressedIdentity == pressedIdentity
-      {
-        // The keyboard pulse ends; a physical press can still be held.
-        setPressedIdentity(pointerPressedIdentity, transient: false)
-      }
-    }
-    return lifecycle.invalidations
-      .merging(callbacks.invalidations)
-      .merging(pressedCleanup.invalidations)
+    return lifecycle.invalidations.merging(callbacks.invalidations)
   }
 
   /// Startup and cooperative exits sample the scheduler around synchronous callbacks.
@@ -911,18 +900,14 @@ extension RunLoop {
       )
     }
 
-    if pressedIdentity != previousFramePressedIdentity
-      || pointerPressedIdentity != previousFramePointerPressedIdentity
-    {
+    if pressedIdentity != previousFramePressedIdentity {
       let readers = renderer.runtimeFocusStateDependentIdentities()
       scope.formUnionFocusIndicatorMembers(readers)
-      for identity in Set(
-        [
-          previousFramePressedIdentity, pressedIdentity,
-          previousFramePointerPressedIdentity, pointerPressedIdentity,
-        ].compactMap { $0 })
-      {
-        insertFocusMoveMember(identity, into: &scope)
+      if let previousFramePressedIdentity {
+        insertFocusMoveMember(previousFramePressedIdentity, into: &scope)
+      }
+      if let pressedIdentity {
+        insertFocusMoveMember(pressedIdentity, into: &scope)
       }
       recordSuppressionScopeLegIfTracing(
         leg: "press-move",

@@ -1,7 +1,8 @@
 // Direct-data collection surfaces. These signatures deliberately expose only
-// existing public building blocks (`ForEach`, `TableRow`, and `.tag`) while the
+// existing public building blocks (`ForEach` and `TableRow`) while the
 // collection containers recognize the resulting total indexed source
-// internally for viewport-backed realization.
+// internally for viewport-backed realization. An element's ID is its row's
+// selection value, unless the row carries a tag of the selection's type.
 
 extension List {
   public init<Data, ID, RowContent>(
@@ -19,7 +20,6 @@ extension List {
     self.init {
       ForEach(data, id: id, content: rowContent)
     }
-    usesIndexedDataSource = true
   }
 
   public init<Data, RowContent>(
@@ -32,24 +32,11 @@ extension List {
   where
     Data: RandomAccessCollection,
     RowContent: View,
-    Content
-      == ForEach<
-        Data,
-        SelectionValue,
-        ModifiedContent<RowContent, TagValueModifier<SelectionValue>>
-      >
+    Content == ForEach<Data, SelectionValue, RowContent>
   {
     self.init(selection: selection, onActivate: onActivate) {
-      ForEach(data, id: id) { element in
-        rowContent(element).modifier(
-          TagValueModifier(
-            tag: element[keyPath: id],
-            includeOptional: true
-          )
-        )
-      }
+      ForEach(data, id: id, content: rowContent)
     }
-    usesIndexedDataSource = true
   }
 
   public init<Data, RowContent>(
@@ -62,24 +49,11 @@ extension List {
   where
     Data: RandomAccessCollection,
     RowContent: View,
-    Content
-      == ForEach<
-        Data,
-        SelectionValue,
-        ModifiedContent<RowContent, TagValueModifier<SelectionValue>>
-      >
+    Content == ForEach<Data, SelectionValue, RowContent>
   {
     self.init(selection: selection, onActivate: onActivate) {
-      ForEach(data, id: id) { element in
-        rowContent(element).modifier(
-          TagValueModifier(
-            tag: element[keyPath: id],
-            includeOptional: true
-          )
-        )
-      }
+      ForEach(data, id: id, content: rowContent)
     }
-    usesIndexedDataSource = true
   }
 }
 
@@ -111,12 +85,7 @@ extension List {
     Data.Element.ID: Sendable,
     RowContent: View,
     SelectionValue == Data.Element.ID,
-    Content
-      == ForEach<
-        Data,
-        Data.Element.ID,
-        ModifiedContent<RowContent, TagValueModifier<Data.Element.ID>>
-      >
+    Content == ForEach<Data, Data.Element.ID, RowContent>
   {
     self.init(
       data,
@@ -139,12 +108,7 @@ extension List {
     Data.Element.ID: Sendable,
     RowContent: View,
     SelectionValue == Data.Element.ID,
-    Content
-      == ForEach<
-        Data,
-        Data.Element.ID,
-        ModifiedContent<RowContent, TagValueModifier<Data.Element.ID>>
-      >
+    Content == ForEach<Data, Data.Element.ID, RowContent>
   {
     self.init(
       data,
@@ -177,7 +141,6 @@ extension Table {
         }
       }
     }
-    usesIndexedDataSource = true
   }
 
   public init<Data, CellContent>(
@@ -190,27 +153,15 @@ extension Table {
   where
     Data: RandomAccessCollection,
     CellContent: View,
-    Rows
-      == ForEach<
-        Data,
-        SelectionValue,
-        ModifiedContent<TableRow<CellContent>, TagValueModifier<SelectionValue>>
-      >
+    Rows == ForEach<Data, SelectionValue, TableRow<CellContent>>
   {
     self.init(selection: selection, columns: columns) {
       ForEach(data, id: id) { element in
         TableRow {
           cells(element)
         }
-        .modifier(
-          TagValueModifier(
-            tag: element[keyPath: id],
-            includeOptional: true
-          )
-        )
       }
     }
-    usesIndexedDataSource = true
   }
 
   public init<Data, CellContent>(
@@ -223,27 +174,15 @@ extension Table {
   where
     Data: RandomAccessCollection,
     CellContent: View,
-    Rows
-      == ForEach<
-        Data,
-        SelectionValue,
-        ModifiedContent<TableRow<CellContent>, TagValueModifier<SelectionValue>>
-      >
+    Rows == ForEach<Data, SelectionValue, TableRow<CellContent>>
   {
     self.init(selection: selection, columns: columns) {
       ForEach(data, id: id) { element in
         TableRow {
           cells(element)
         }
-        .modifier(
-          TagValueModifier(
-            tag: element[keyPath: id],
-            includeOptional: true
-          )
-        )
       }
     }
-    usesIndexedDataSource = true
   }
 }
 
@@ -276,12 +215,7 @@ extension Table {
     Data.Element.ID: Sendable,
     CellContent: View,
     SelectionValue == Data.Element.ID,
-    Rows
-      == ForEach<
-        Data,
-        Data.Element.ID,
-        ModifiedContent<TableRow<CellContent>, TagValueModifier<Data.Element.ID>>
-      >
+    Rows == ForEach<Data, Data.Element.ID, TableRow<CellContent>>
   {
     self.init(data, id: \.id, selection: selection, columns: columns, cells: cells)
   }
@@ -298,12 +232,7 @@ extension Table {
     Data.Element.ID: Sendable,
     CellContent: View,
     SelectionValue == Data.Element.ID,
-    Rows
-      == ForEach<
-        Data,
-        Data.Element.ID,
-        ModifiedContent<TableRow<CellContent>, TagValueModifier<Data.Element.ID>>
-      >
+    Rows == ForEach<Data, Data.Element.ID, TableRow<CellContent>>
   {
     self.init(data, id: \.id, selection: selection, columns: columns, cells: cells)
   }

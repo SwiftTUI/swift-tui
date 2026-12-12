@@ -6,7 +6,7 @@ import Testing
 @Suite struct WebHostProtocolValidationTests {
   @Test func httpDelimitersAreOctetsBesideCombiningScalars() throws {
     let text = "GET /?key=\u{0301}value HTTP/1.1\r\nHost: localhost\r\nX-Value:\u{0301}text\r\n\r\n"
-    let head = try #require(WebHostHTTPRequestHead.parse(headBytes: Array(text.utf8)))
+    let head = try WebHostHTTPRequestHead.parse(headBytes: Array(text.utf8))
     #expect(head.query["key"] == "\u{0301}value")
     #expect(head.headerValue("X-Value") == "\u{0301}text")
   }
@@ -19,7 +19,9 @@ import Testing
     "GET /#fragment HTTP/1.1\r\nHost: a\r\n\r\n",
     "GET /%zz HTTP/1.1\r\nHost: a\r\n\r\n",
   ]) func invalidRequestHeadsAreRejected(_ request: String) {
-    #expect(WebHostHTTPRequestHead.parse(headBytes: Array(request.utf8)) == nil)
+    #expect(throws: WebHostRejection.self) {
+      try WebHostHTTPRequestHead.parse(headBytes: Array(request.utf8))
+    }
   }
 
   @Test(arguments: [[UInt8(3)], [3, 237], [3, 232, 255]])

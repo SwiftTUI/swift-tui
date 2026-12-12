@@ -12,6 +12,12 @@
 
 // MARK: - Color
 
+/// A color in an RGB profile.
+///
+/// A channel can hold any number, because a program can compute one that is not
+/// finite. SwiftTUI draws such a channel as 0 and raises the runtime issue
+/// `argument.invalidValue`. Color arithmetic does not hide it: the result has
+/// such a channel too.
 public struct Color: Hashable, Sendable, Codable {
   public var red: Double
   public var green: Double
@@ -22,12 +28,10 @@ public struct Color: Hashable, Sendable, Codable {
   public init(
     red: Double, green: Double, blue: Double, alpha: Double = 1.0, profile: RGBColorProfile = .sRGB
   ) {
-    precondition(_PrismNumeric.isFinite(red, green, blue, alpha), "Color components must be finite")
-    precondition(profile.transferFunction.isValid, "Profile must be valid")
     self.red = red
     self.green = green
     self.blue = blue
-    self.alpha = _PrismNumeric.clamp(alpha, 0.0, 1.0)
+    self.alpha = alpha.isFinite ? _PrismNumeric.clamp(alpha, 0.0, 1.0) : alpha
     self.profile = profile
   }
 
@@ -129,6 +133,7 @@ public struct Color: Hashable, Sendable, Codable {
         debugDescription: "Unsupported Color schema version: \(version)")
     }
     let profile: RGBColorProfile
+    // recovery-ok: a profile that has no name is decoded below.
     if let name = try? c.decode(String.self, forKey: .profile) {
       guard let builtIn = RGBColorProfile.builtIn(named: name) else {
         throw DecodingError.dataCorruptedError(
@@ -145,6 +150,7 @@ public struct Color: Hashable, Sendable, Codable {
       alpha: try c.decode(Double.self, forKey: .alpha),
       profile: profile
     )
+    try _PrismNumeric.requireFinite("Color", red, green, blue, alpha)
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -165,9 +171,22 @@ public struct Color: Hashable, Sendable, Codable {
 // MARK: - Internal conversion helpers
 
 extension Color {
+  /// Whether each channel is a finite number.
+  package var hasFiniteChannels: Bool {
+    red.isFinite && green.isFinite && blue.isFinite && alpha.isFinite
+  }
+
+  /// This color with 0 for each channel that is not a finite number.
+  package var withFiniteChannels: Color {
+    guard !hasFiniteChannels else { return self }
+    return Color(
+      red: _PrismNumeric.finite(red), green: _PrismNumeric.finite(green),
+      blue: _PrismNumeric.finite(blue), alpha: _PrismNumeric.finite(alpha), profile: profile)
+  }
+
   internal var _linearRGB: Vector3 {
     Vector3(
-      x: profile.transferFunction.decode(red),
+      uncheckedX: profile.transferFunction.decode(red),
       y: profile.transferFunction.decode(green),
       z: profile.transferFunction.decode(blue)
     )
@@ -188,8 +207,8 @@ extension Color {
   internal static func _fromXYZPreservingGamut(
     _ xyz: XYZColor, alpha: Double, profile: RGBColorProfile
   ) -> Color {
-    let adapted = xyz.whitePoint == profile.whitePoint ? xyz : adapt(xyz, to: profile.whitePoint)
-    let linear = profile.xyzToRGBMatrix * Vector3(x: adapted.x, y: adapted.y, z: adapted.z)
+    let adapted = xyz.whitePoint == profile.whitePoint ? xyz : _adapt(xyz, to: profile.whitePoint)
+    let linear = profile.xyzToRGBMatrix * Vector3(uncheckedX: adapted.x, y: adapted.y, z: adapted.z)
     return _fromLinearRGB(linear, alpha: alpha, profile: profile)
   }
 
@@ -219,7 +238,7 @@ extension Color {
   internal func _convertedPreservingAbsoluteColorimetry(to profile: RGBColorProfile) -> Color {
     if self.profile == profile { return self }
     let xyz = self.xyz()
-    let linear = profile.xyzToRGBMatrix * Vector3(x: xyz.x, y: xyz.y, z: xyz.z)
+    let linear = profile.xyzToRGBMatrix * Vector3(uncheckedX: xyz.x, y: xyz.y, z: xyz.z)
     return Self._fromLinearRGB(linear, alpha: alpha, profile: profile)
   }
 
@@ -253,7 +272,7 @@ extension Color {
       let mid = (low + high) * 0.5
       let candidateL = preserveLightness ? original.l : _PrismNumeric.clamp(original.l, 0, 1)
       let candidate = Color._fromOklch(
-        OklchColor(l: candidateL, c: mid, h: original.h),
+        OklchColor(uncheckedL: candidateL, c: mid, h: original.h),
         alpha: alpha,
         profile: targetProfile
       )
@@ -267,7 +286,8 @@ extension Color {
     if let best { return best }
 
     let achromatic = Color._fromOklch(
-      OklchColor(l: _PrismNumeric.clamp(original.l, 0, 1), c: 0, h: original.h), alpha: alpha,
+      OklchColor(uncheckedL: _PrismNumeric.clamp(original.l, 0, 1), c: 0, h: original.h),
+      alpha: alpha,
       profile: targetProfile)
     return achromatic._isInGamutEncoded() ? achromatic : nil
   }
@@ -289,7 +309,7 @@ extension Color {
       let mid = (low + high) * 0.5
       let candidate = Color._fromOklab(
         OklabColor(
-          l: _PrismNumeric.lerp(source.l, destination.l, mid),
+          uncheckedL: _PrismNumeric.lerp(source.l, destination.l, mid),
           a: _PrismNumeric.lerp(source.a, destination.a, mid),
           b: _PrismNumeric.lerp(source.b, destination.b, mid)
         ),
@@ -310,6 +330,9 @@ extension Color {
     _ preserved: Color, from original: Color, to targetProfile: RGBColorProfile,
     policy: GamutMappingPolicy
   ) -> Color {
+    // No mapping brings a channel that is not a finite number into a gamut. It
+    // stays, so that the color is reported where it is drawn.
+    guard preserved.hasFiniteChannels else { return preserved }
     switch policy {
     case .preserve:
       return preserved

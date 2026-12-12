@@ -1127,9 +1127,8 @@ struct AccessibilityActionRuntimeTests {
     let encodedTarget = target.utf8.map { "%" + String($0, radix: 16) }.joined()
     for (index, guess) in ["wrong", "secret", "", "%73%65%63%72%65%74", "%F0%9F%98%80"].enumerated()
     {
-      let request = try #require(
-        AccessibilityActionWire.parseCommand(
-          "accessibility:\(index + 1):\(encodedTarget):selectText:text:\(guess):0:0"))
+      let request = try AccessibilityActionWire.parseCommand(
+        "accessibility:\(index + 1):\(encodedTarget):selectText:text:\(guess):0:0")
       _ = loop.handle(.input(.accessibility(request)))
       try loop.renderPendingFramesSync(acquiredFrames: &frames)
       #expect(
@@ -1151,9 +1150,8 @@ struct AccessibilityActionRuntimeTests {
     // binding has rendered, and uncorrelated commands use the same policy.
     text = "replacement"
     for guess in ["secret", "replacement", "line%0Abreak"] {
-      let request = try #require(
-        AccessibilityActionWire.parseCommand(
-          "accessibility:\(encodedTarget):selectText:text:\(guess):0:0"))
+      let request = try AccessibilityActionWire.parseCommand(
+        "accessibility:\(encodedTarget):selectText:text:\(guess):0:0")
       let readsBeforeDispatch = reads
       #expect(loop.handleAccessibilityAction(request) == .unsupported)
       #expect(

@@ -28,7 +28,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct CompactPickerStyle: PickerStyle {
+/// struct CompactPickerStyle: PickerStyle, Equatable {
 ///   func selectionDelta(for key: Key) -> Int? {
 ///     switch key {
 ///     case .arrowLeft: -1

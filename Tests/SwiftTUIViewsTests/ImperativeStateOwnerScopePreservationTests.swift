@@ -73,12 +73,12 @@ struct ImperativeStateOwnerScopePreservationTests {
   /// assertions here, and this suite cannot swallow theirs.
   private func drainSeedFallbackIssues() -> [RuntimeIssue] {
     var owned: [RuntimeIssue] = []
-    for issue in ImperativeRuntimeIssueQueue.drain()
+    for issue in RuntimeIssueMailbox.drain()
     where issue.typedCode == .State.imperativeSeedFallback {
       if issue.message.contains(#fileID) {
         owned.append(issue)
       } else {
-        ImperativeRuntimeIssueQueue.record(issue)
+        RuntimeIssueMailbox.record(issue)
       }
     }
     return owned

@@ -45,7 +45,7 @@ struct TableFocusUpdateTests {
   }
 
   @Test(
-    "eager Table windows fit indicators, measured rows, and optional separators",
+    "builder Table windows fit indicators, measured rows, and optional separators",
     arguments: [
       (height: 6, rowLines: 1, separators: true, headers: false),
       (height: 4, rowLines: 1, separators: true, headers: false),

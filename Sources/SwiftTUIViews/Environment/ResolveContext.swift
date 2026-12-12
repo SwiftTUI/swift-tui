@@ -287,6 +287,11 @@ public struct ResolveContext: Equatable, Sendable {
     get { propagated.elementModifier }
     set { propagated.elementModifier = newValue }
   }
+  /// See ``PropagatedRegistries/collectsRowSources``.
+  package var collectsRowSources: Bool {
+    get { propagated.collectsRowSources }
+    set { propagated.collectsRowSources = newValue }
+  }
   package var frameInputs: FrameResolveInputBox? {
     get { propagated.frameInputs }
     set { propagated.frameInputs = newValue }
@@ -463,7 +468,6 @@ public struct ResolveContext: Equatable, Sendable {
     // read attributable to the evaluating node.
     replaced._focusedIdentity = environmentValues._focusedIdentity
     replaced._pressedIdentity = environmentValues._pressedIdentity
-    replaced._pointerPressedIdentity = environmentValues._pointerPressedIdentity
     replaced._isFocused = environmentValues._isFocused
     replaced.focusedValues = focusedValues
     copy.environmentValues = replaced
@@ -503,9 +507,6 @@ public struct ResolveContext: Equatable, Sendable {
     if copy.environmentValues._focusedIdentity != environmentValues._focusedIdentity {
       overrides.insert(.focusedIdentity)
     }
-    if copy.environmentValues._pointerPressedIdentity != environmentValues._pointerPressedIdentity {
-      overrides.insert(.pointerPressedIdentity)
-    }
     if copy.environmentValues._pressedIdentity != environmentValues._pressedIdentity {
       overrides.insert(.pressedIdentity)
     }
@@ -519,9 +520,6 @@ public struct ResolveContext: Equatable, Sendable {
     let erased: AnyKeyPath = keyPath
     if erased == \EnvironmentValues.focusedIdentity {
       return .focusedIdentity
-    }
-    if erased == \EnvironmentValues.pointerPressedIdentity {
-      return .pointerPressedIdentity
     }
     if erased == \EnvironmentValues.pressedIdentity {
       return .pressedIdentity
@@ -595,9 +593,6 @@ public struct ResolveContext: Equatable, Sendable {
     let authoredOverrides = propagated.authoredFocusPressOverrides
     if !authoredOverrides.contains(.focusedIdentity) {
       environmentValues._focusedIdentity = inputs.environmentValues._focusedIdentity
-    }
-    if !authoredOverrides.contains(.pointerPressedIdentity) {
-      environmentValues._pointerPressedIdentity = inputs.environmentValues._pointerPressedIdentity
     }
     if !authoredOverrides.contains(.pressedIdentity) {
       environmentValues._pressedIdentity = inputs.environmentValues._pressedIdentity
@@ -946,6 +941,12 @@ extension ResolveContext {
     /// One reference, so that a context without one, which is nearly every
     /// context, copies nothing for it.
     package var elementModifier: ElementModifierPassage?
+    /// True while a `List` or a `Table` resolves the structure of content that
+    /// has a source of rows. A `ForEach` or an outline that resolves under it
+    /// gives the collection its source and realizes no element. Inherited by
+    /// the views that only arrange others, and cleared at each view that is a
+    /// row (`CollectionContentRole.swift`).
+    package var collectsRowSources = false
 
     package init(
       resolveWorkMetricsRecorder: ResolveWorkMetricsRecorder? = nil,
@@ -1018,7 +1019,6 @@ extension ResolveContext {
 
     package static let focusedIdentity = Self(rawValue: 1 << 0)
     package static let pressedIdentity = Self(rawValue: 1 << 1)
-    package static let pointerPressedIdentity = Self(rawValue: 1 << 2)
   }
 
   package init(
@@ -1127,5 +1127,6 @@ extension ResolveContext {
       && lhs.draftDropDestinationRegistry == rhs.draftDropDestinationRegistry
       && lhs.observationBridge == rhs.observationBridge
       && lhs.suppressesStructuralLifecycle == rhs.suppressesStructuralLifecycle
+      && lhs.collectsRowSources == rhs.collectsRowSources
   }
 }

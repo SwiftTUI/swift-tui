@@ -127,8 +127,8 @@ struct BrowserEditingAccessibilityTests {
   @Test(
     "editor wire requests retain Unicode text, direction and correlation and reject malformed offsets"
   )
-  func wire() {
-    let parsed = AccessibilityActionWire.parseCommand(
+  func wire() throws {
+    let parsed = try AccessibilityActionWire.parseCommand(
       "accessibility:42:field%3A1:editText:text:a%F0%9F%98%80bc:3:1")
     #expect(
       parsed
@@ -136,14 +136,16 @@ struct BrowserEditingAccessibilityTests {
           target: "field:1", action: .editText(.init(text: "a😀bc", anchor: 3, head: 1)),
           requestID: 42))
     #expect(
-      AccessibilityActionWire.parseCommand("accessibility:field:selectText:text:abc:0:2")?.action
+      try AccessibilityActionWire.parseCommand("accessibility:field:selectText:text:abc:0:2").action
         == .selectText(.init(text: "abc", anchor: 0, head: 2)))
     for input in [
       "accessibility:1:x:editText:text:abc:-1:0", "accessibility:1:x:selectText:text:abc:0:NaN",
       "accessibility:1:x:editText:text:%FF:0:0", "accessibility:1:x:editText:text:abc:0",
       "accessibility:1:x:editText:text:abc:0:0:extra",
     ] {
-      #expect(AccessibilityActionWire.parseCommand(input) == nil)
+      #expect(throws: HostRecordDropReason.malformedAccessibilityAction) {
+        try AccessibilityActionWire.parseCommand(input)
+      }
     }
   }
 }

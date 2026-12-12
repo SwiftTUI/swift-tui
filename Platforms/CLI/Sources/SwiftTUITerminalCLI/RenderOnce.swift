@@ -26,6 +26,9 @@ import SwiftTUIRuntime
 /// clipped. Color and glyph policy honors `SwiftTUIOptions` plus the standard
 /// env-var precedence (`NO_COLOR`, `CLICOLOR`, `FORCE_COLOR`, `CLICOLOR_FORCE`,
 /// `TERM=dumb`, `LANG`/`LC_*` for Unicode).
+///
+/// A runtime issue of the rendered tree or of the environment goes to the run
+/// log and to standard error. The output never holds one.
 public enum RenderOnce {
   /// Resolves, measures, places, draws, and rasters the view tree once at the requested width.
   /// Then it writes the ANSI-decorated text of the cell buffer to stdout.
@@ -71,6 +74,7 @@ public enum RenderOnce {
     // ArgumentParser-managed properties without explicit defaults aren't
     // initialized by the synthesized `init()`, so the blessed way to get a
     // defaults-only instance is `parse([])`. Fall through if even that fails.
+    // recovery-ok: an empty command line has no error that a person made.
     let resolvedOptions = options ?? (try? SwiftTUIOptions.parse([])) ?? SwiftTUIOptions()
     let configuration = resolvedOptions.runtimeConfiguration(
       environment: environment,
@@ -87,6 +91,9 @@ public enum RenderOnce {
       view,
       proposal: .init(width: resolvedWidth, height: nil)
     )
+
+    for issue in configuration.issues { RuntimeIssueSink.runLog.report(issue) }
+    renderer.reportRuntimeIssues(of: frame, to: .runLog)
 
     let surfaceRenderer = TerminalSurfaceRenderer(capabilityProfile: profile)
     let raw = surfaceRenderer.render(frame.rasterSurface)
@@ -135,6 +142,7 @@ public enum RenderOnce {
     #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(ucrt)
       // Share the interactive host's platform controller, including Win32's
       // visible srWindow viewport rather than its scrollback buffer.
+      // recovery-ok: output that is not a terminal has no width.
       return try? PlatformTerminalController.make().windowSize(of: STDOUT_FILENO).width
     #else
       return nil

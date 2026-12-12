@@ -570,6 +570,13 @@ struct AsyncFrameTailRenderingTests {
         (Int(row["input_events_during_render_suspension"] ?? "") ?? 0) >= 1
       })
     #expect(
+      rows.filter { $0["tail_job_state"] != "-" }.allSatisfy { row in
+        guard let newest = row["newest_desired_at_tail_result"].flatMap(Int.init),
+          let render = row["render_generation"].flatMap(Int.init)
+        else { return false }
+        return newest == render || newest == render + 1
+      })
+    #expect(
       rows.allSatisfy { row in
         row["main_actor_blocked_ms"] != nil
           && row["main_actor_suspended_ms"] != nil

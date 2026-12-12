@@ -51,12 +51,20 @@ internal enum _PrismNumeric {
     value.isNaN ? lower : min(max(value, lower), upper)
   }
 
+  static func finite(_ value: Double) -> Double {
+    value.isFinite ? value : 0
+  }
+
   static func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double {
     a + (b - a) * t
   }
 
-  static func isFinite(_ values: Double...) -> Bool {
-    values.allSatisfy { $0.isFinite }
+  /// Throws ``ColorError/nonFiniteComponent(_:)`` when a component of `type` is
+  /// not a finite number.
+  static func requireFinite(_ type: String, _ values: Double...) throws(ColorError) {
+    guard values.allSatisfy(\.isFinite) else {
+      throw .nonFiniteComponent("\(type) \(values)")
+    }
   }
 
   static func positiveMod(_ value: Double, modulus: Double) -> Double {
@@ -122,13 +130,20 @@ public enum ColorError: Error, Equatable, Sendable, CustomStringConvertible {
 
 // MARK: - Core math primitives
 
+/// Three numbers. A vector that a caller makes is finite. Arithmetic follows
+/// IEEE 754, so a result can overflow to infinity.
 public struct Vector3: Hashable, Sendable, Codable {
   public let x: Double
   public let y: Double
   public let z: Double
 
-  public init(x: Double, y: Double, z: Double) {
-    precondition(_PrismNumeric.isFinite(x, y, z), "Vector3 components must be finite")
+  /// - Throws: ``ColorError/nonFiniteComponent(_:)``
+  public init(x: Double, y: Double, z: Double) throws(ColorError) {
+    try _PrismNumeric.requireFinite("Vector3", x, y, z)
+    self.init(uncheckedX: x, y: y, z: z)
+  }
+
+  init(uncheckedX x: Double, y: Double, z: Double) {
     self.x = x
     self.y = y
     self.z = z
@@ -136,7 +151,7 @@ public struct Vector3: Hashable, Sendable, Codable {
 
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    self.init(
+    try self.init(
       x: try c.decode(Double.self, forKey: .x),
       y: try c.decode(Double.self, forKey: .y),
       z: try c.decode(Double.self, forKey: .z)
@@ -144,6 +159,8 @@ public struct Vector3: Hashable, Sendable, Codable {
   }
 }
 
+/// A matrix with three rows and three columns. A matrix that a caller makes is
+/// finite. Arithmetic follows IEEE 754, so a result can overflow to infinity.
 public struct Matrix3x3: Hashable, Sendable, Codable {
   public let m11: Double
   public let m12: Double
@@ -155,14 +172,24 @@ public struct Matrix3x3: Hashable, Sendable, Codable {
   public let m32: Double
   public let m33: Double
 
+  /// - Throws: ``ColorError/nonFiniteComponent(_:)``
   public init(
     m11: Double, m12: Double, m13: Double,
     m21: Double, m22: Double, m23: Double,
     m31: Double, m32: Double, m33: Double
+  ) throws(ColorError) {
+    try _PrismNumeric.requireFinite("Matrix3x3", m11, m12, m13, m21, m22, m23, m31, m32, m33)
+    self.init(
+      uncheckedM11: m11, m12: m12, m13: m13,
+      m21: m21, m22: m22, m23: m23,
+      m31: m31, m32: m32, m33: m33)
+  }
+
+  init(
+    uncheckedM11 m11: Double, m12: Double, m13: Double,
+    m21: Double, m22: Double, m23: Double,
+    m31: Double, m32: Double, m33: Double
   ) {
-    precondition(
-      _PrismNumeric.isFinite(m11, m12, m13, m21, m22, m23, m31, m32, m33),
-      "Matrix3x3 components must be finite")
     self.m11 = m11
     self.m12 = m12
     self.m13 = m13
@@ -180,12 +207,24 @@ public struct Matrix3x3: Hashable, Sendable, Codable {
       + m13 * (m21 * m32 - m22 * m31)
   }
 
-  public func inverted() -> Matrix3x3 {
-    let det = determinant
-    precondition(det.isFinite && abs(det) > 1e-18, "Matrix is singular or ill-conditioned")
-    let invDet = 1.0 / det
+  /// - Throws: ``ColorError/conversionFailure(_:)`` when the matrix is singular
+  ///   or ill-conditioned.
+  public func inverted() throws(ColorError) -> Matrix3x3 {
+    guard isInvertible else { throw .conversionFailure("the matrix has no inverse") }
+    return uncheckedInverse
+  }
+
+  public var inverse: Matrix3x3 {
+    get throws(ColorError) { try inverted() }
+  }
+
+  var isInvertible: Bool { determinant.isFinite && abs(determinant) > 1e-18 }
+
+  /// The inverse of a matrix that is known to have one.
+  var uncheckedInverse: Matrix3x3 {
+    let invDet = 1.0 / determinant
     return Matrix3x3(
-      m11: (m22 * m33 - m23 * m32) * invDet,
+      uncheckedM11: (m22 * m33 - m23 * m32) * invDet,
       m12: -(m12 * m33 - m13 * m32) * invDet,
       m13: (m12 * m23 - m13 * m22) * invDet,
       m21: -(m21 * m33 - m23 * m31) * invDet,
@@ -197,11 +236,9 @@ public struct Matrix3x3: Hashable, Sendable, Codable {
     )
   }
 
-  public var inverse: Matrix3x3 { inverted() }
-
   public static func * (lhs: Matrix3x3, rhs: Vector3) -> Vector3 {
     Vector3(
-      x: lhs.m11 * rhs.x + lhs.m12 * rhs.y + lhs.m13 * rhs.z,
+      uncheckedX: lhs.m11 * rhs.x + lhs.m12 * rhs.y + lhs.m13 * rhs.z,
       y: lhs.m21 * rhs.x + lhs.m22 * rhs.y + lhs.m23 * rhs.z,
       z: lhs.m31 * rhs.x + lhs.m32 * rhs.y + lhs.m33 * rhs.z
     )
@@ -209,7 +246,7 @@ public struct Matrix3x3: Hashable, Sendable, Codable {
 
   public static func * (lhs: Matrix3x3, rhs: Matrix3x3) -> Matrix3x3 {
     Matrix3x3(
-      m11: lhs.m11 * rhs.m11 + lhs.m12 * rhs.m21 + lhs.m13 * rhs.m31,
+      uncheckedM11: lhs.m11 * rhs.m11 + lhs.m12 * rhs.m21 + lhs.m13 * rhs.m31,
       m12: lhs.m11 * rhs.m12 + lhs.m12 * rhs.m22 + lhs.m13 * rhs.m32,
       m13: lhs.m11 * rhs.m13 + lhs.m12 * rhs.m23 + lhs.m13 * rhs.m33,
       m21: lhs.m21 * rhs.m11 + lhs.m22 * rhs.m21 + lhs.m23 * rhs.m31,
@@ -223,7 +260,7 @@ public struct Matrix3x3: Hashable, Sendable, Codable {
 
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    self.init(
+    try self.init(
       m11: try c.decode(Double.self, forKey: .m11),
       m12: try c.decode(Double.self, forKey: .m12),
       m13: try c.decode(Double.self, forKey: .m13),

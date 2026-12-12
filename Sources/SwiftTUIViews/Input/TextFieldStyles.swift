@@ -30,7 +30,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct UnderlineTextFieldStyle: TextFieldStyle {
+/// struct UnderlineTextFieldStyle: TextFieldStyle, Equatable {
 ///   func makeBody(configuration: TextFieldStyleConfiguration) -> some View {
 ///     VStack(alignment: .leading, spacing: 0) {
 ///       configuration.fieldContent

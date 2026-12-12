@@ -71,6 +71,10 @@ package struct EntityIdentity: Hashable, Sendable, CustomStringConvertible {
     self.isForEachScoped = isForEachScoped
   }
 
+  /// The ID of the `ForEach` element that this entity names, as a selection
+  /// value. `nil` for an entity that names no element.
+  package var forEachElementTag: SelectionTag? { value.forEachElementTag }
+
   package func withOccurrence(_ occurrence: Int) -> Self {
     Self(
       value: value,
@@ -106,9 +110,12 @@ package struct EntityIdentity: Hashable, Sendable, CustomStringConvertible {
   }
 }
 
-private struct ScopedForEachEntityID<Value: Hashable & Sendable>: Hashable, Sendable {
+private struct ScopedForEachEntityID<Value: Hashable & Sendable>: Hashable, Sendable,
+  ForEachElementNaming
+{
   var scope: StructuralPath
   var value: Value
+  var elementTag: SelectionTag { SelectionTag(value: value) }
 }
 
 private struct ScopedExactEntityID: Hashable, Sendable {

@@ -212,6 +212,7 @@ final class ImageAssetRepository: Sendable {
     resourceRoots: [String],
     cellPixelSize: PixelSize
   ) -> ResolvedImageAsset? {
+    // recovery-reported: image.unresolvedSource, by the image that has no asset.
     try? resolveThrowing(source, resourceRoots: resourceRoots, cellPixelSize: cellPixelSize)
   }
 
@@ -274,6 +275,7 @@ final class ImageAssetRepository: Sendable {
   }
 
   func decodedImage(for content: ImageContent) -> DecodedImage? {
+    // recovery-reported: image.unresolvedSource, when the image resolved its asset.
     try? decodedImageThrowing(for: content)
   }
 

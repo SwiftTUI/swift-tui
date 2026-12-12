@@ -264,7 +264,7 @@ func failLaunch(withMessage message: String) -> Never {
   #elseif canImport(WASILibc)
     WASILibc.exit(EXIT_FAILURE)
   #else
-    fatalError(message)
+    exit(EXIT_FAILURE)
   #endif
 }
 

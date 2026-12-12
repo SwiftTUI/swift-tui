@@ -28,7 +28,11 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
             for input in result.events { continuation.yield(input) }
             if result.exit { break }
           } catch {
+            // recovery-reported: terminal.outputFailed
             // End the input stream so the run loop performs normal terminal restoration.
+            if let issue = RuntimeIssue.terminalOutputFailed(error, during: .reader) {
+              RuntimeIssueMailbox.record(issue)
+            }
             break
           }
         }

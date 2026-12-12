@@ -339,14 +339,13 @@ extension Picker {
           label = extractedLabel
           let issue = RuntimeIssue(
             severity: .warning,
-            code: .Picker.unrepresentableOptionContent,
+            code: .Picker.unrepresentableOptionContent, origin: .app,
             message:
               "Picker option content cannot be represented by the text-only option metadata "
               + "model (discarded: \(reasons.joined(separator: ", "))). "
               + "The extracted text and tag remain active; use a single unmodified Text value "
               + "or PickerOption declaration for deterministic picker chrome.",
-            identity: node.identity,
-            source: "Picker"
+            identity: node.identity
           )
           if !result.runtimeIssues.contains(issue) {
             result.runtimeIssues.append(issue)
@@ -406,7 +405,7 @@ extension Picker {
     }
 
     var unsupportedSemantics = node.semanticMetadata
-    unsupportedSemantics.selectionTag = nil
+    unsupportedSemantics.removeSelectionTags()
     unsupportedSemantics.accessibilityLabel = nil
     if unsupportedSemantics != .init() {
       reasons.append("semantic modifier")

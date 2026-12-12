@@ -70,6 +70,10 @@ extension ViewGraph {
   /// `evaluatedNodeIDsThisFrame` — the case the anchor check was meant to protect,
   /// covered precisely. Descent spares visited nodes so a live descendant the
   /// arriving tree re-adopted is never torn down.
+  ///
+  /// This is also how a row leaves a lazy collection that scrolled. The host
+  /// keeps the state of a row whose element is still in the data
+  /// (``DormantRowStates``).
   private func sweepStaleDetachedHostedRoots(
     activeEntities: Set<EntityIdentity>
   ) {
@@ -84,9 +88,15 @@ extension ViewGraph {
     guard !candidates.isEmpty else {
       return
     }
+    var rowHosts: Set<ViewNodeID> = []
+    defer {
+      for host in rowHosts {
+        nodeIfExists(for: host).map(forgetUndeclaredRowStates(hostedBy:))
+      }
+    }
     for (root, host) in candidates {
       // A departed host already owns its hosted subtree's teardown.
-      guard nodeIfExists(for: host) != nil else {
+      guard let hostNode = nodeIfExists(for: host) else {
         continue
       }
       // A prior candidate's cascade may already have removed this root.
@@ -110,6 +120,10 @@ extension ViewGraph {
       }
       guard evaluatedNodeIDsThisFrame.contains(host) else {
         continue
+      }
+      if rootNode.hostedRow != nil {
+        keepRowState(rootedAt: rootNode, hostedBy: hostNode)
+        rowHosts.insert(host)
       }
       removeSubtree(rootedAt: rootNode, policy: .sparingVisitedDescendants)
     }

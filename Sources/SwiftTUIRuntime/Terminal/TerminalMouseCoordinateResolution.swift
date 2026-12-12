@@ -148,8 +148,7 @@ import SwiftTUICore
         return nil
       }
 
-      let response =
-        (try? performInputCapabilityQuery(.decPrivateMode(mode: 1016))) ?? []
+      let response = inputCapabilityReply(to: .decPrivateMode(mode: 1016))
       guard let state = parseDECPrivateModeReport(from: response, mode: 1016) else {
         capabilityProbe.cachedSGRPixelsModeSupport = nil
         return nil
@@ -162,13 +161,19 @@ import SwiftTUICore
 
     // Visibility note: shared with the kitty keyboard probe in
     // `TerminalCapabilities.swift`, so file-internal rather than private.
-    func performInputCapabilityQuery(
-      _ query: TerminalInputCapabilityQuery
-    ) throws -> [UInt8] {
-      // Same shared-descriptor race as the graphics probes (F42): suspend the
-      // live input reader for the whole write→read cycle when a gate is wired.
-      try withInputSuspensionGate {
-        try performInputCapabilityQueryOnUncontendedDescriptor(query)
+    /// What the terminal replied, or nothing when the query failed. The
+    /// capability then counts as not supported.
+    func inputCapabilityReply(to query: TerminalInputCapabilityQuery) -> [UInt8] {
+      do {
+        // Same shared-descriptor race as the graphics probes (F42): suspend the
+        // live input reader for the whole write→read cycle when a gate is wired.
+        return try withInputSuspensionGate {
+          try performInputCapabilityQueryOnUncontendedDescriptor(query)
+        }
+      } catch {
+        // recovery-reported: terminal.queryFailed
+        reportFailedTerminalQuery(error)
+        return []
       }
     }
 
@@ -215,6 +220,7 @@ import SwiftTUICore
         }
       }
 
+      noteUnansweredQuery(query, reply: buffer)
       return buffer
     }
   }

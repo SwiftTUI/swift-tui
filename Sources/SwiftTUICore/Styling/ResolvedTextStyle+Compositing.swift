@@ -110,10 +110,10 @@ extension ResolvedTextStyle {
   ) {
     self.init(
       foregroundColor: style.foregroundStyle.flatMap {
-        resolveStyleColor(style: $0, theme: theme)
+        drawableStyleColor(style: $0, theme: theme)
       },
       backgroundColor: style.backgroundStyle.flatMap {
-        resolveStyleColor(style: $0, theme: theme)
+        drawableStyleColor(style: $0, theme: theme)
       },
       emphasis: style.emphasis,
       underlineStyle: style.underlineStyle,

@@ -27,11 +27,13 @@ flowchart TD
     ORACLES["SOUNDNESS-ORACLES.md<br/>soundness probe map"]
     RULES["RULES.md<br/>rules, reasons, gates"]
     COMPAT["COMPATIBILITY.md<br/>what stays compatible"]
+    DIAG["DIAGNOSTICS.md<br/>where reports go"]
 
     README --> VISION
     README --> ARCH
     ARCH --> HOSTS
     HOSTS --> WIRE
+    HOSTS --> DIAG
     ARCH --> A11Y
     ARCH --> API
     ARCH --> GLOSS
@@ -48,6 +50,7 @@ flowchart TD
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Modules, products, the dependency graph, source layout, layout model, and a glossary. The starting point for understanding the codebase. |
 | [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) | Host-code partitioning, platform support, and packaging. |
 | [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md) | The normative converged host-wire record, state, capability, delivery, and consumer contract at `HEAD`, including known gaps. |
+| [DIAGNOSTICS.md](DIAGNOSTICS.md) | Where each host sends the framework's reports, what a report holds, and the switches that help to find its cause. |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Maintainer notes on the semantic substrate: how one snapshot feeds each consumer. See the SwiftTUIViews API reference for individual modifiers. |
 | [RULES.md](RULES.md) | The rules that this repository enforces: each rule, its reason, and the gate that refuses a violation. |
 | [PUBLIC-API.md](PUBLIC-API.md) | The public surface policy and inventory: what is canonical, what is package-only, and what was removed. |

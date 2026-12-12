@@ -12,7 +12,8 @@ import Testing
 ///   `disablesAnimations` losing to an ambient animation. The stored
 ///   transaction governs only writes made outside any explicit scope.
 /// - `init?(_:)` returns nil for a nil base, unwraps otherwise, writes
-///   through as `.some`, and a read after the base became nil traps.
+///   through as `.some`, and a read after the base became nil answers the value
+///   that the projection was made with, and is reported. SwiftUI traps.
 /// - The wrapping `init(_:)` ignores nil writes — the base keeps its value.
 /// - `dynamicMember` projections carry the stored transaction along.
 @MainActor
@@ -326,27 +327,29 @@ struct BindingProjectionTests {
     #expect(unwrapped.transaction.animation == animation)
   }
 
-  @Test("a read after the base became nil traps with a loud diagnostic")
-  func unwrapReadAfterNilBaseTraps() async {
-    // SwiftUI probe (2026-08-05): the same read crashes there too (SIGTRAP);
-    // SwiftTUI adds a precise message. Exit-test body stays capture-free.
-    await #expect(processExitsWith: .failure) {
-      await MainActor.run {
-        final class OptionalBox {
-          var value: Int? = 5
-        }
-        let box = OptionalBox()
-        let base = Binding<Int?>(
-          get: { box.value },
-          set: { box.value = $0 }
-        )
-        guard let unwrapped = Binding<Int>(base) else {
-          return
-        }
-        box.value = nil
-        _ = unwrapped.wrappedValue
-      }
+  @Test("a read after the base became nil answers the value that it had, and is reported")
+  func unwrapReadAfterNilBaseIsReported() throws {
+    // SwiftUI probe (2026-08-05): the same read crashes there (SIGTRAP).
+    @MainActor final class OptionalBox {
+      var value: Int? = 5
     }
+    let box = OptionalBox()
+    let base = Binding<Int?>(
+      get: { box.value },
+      set: { box.value = $0 }
+    )
+    let unwrapped = try #require(Binding<Int>(base))
+    box.value = nil
+    let mailbox = RuntimeIssueMailbox.Contents()
+    RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+      #expect(unwrapped.wrappedValue == 5)
+      #expect(unwrapped.wrappedValue == 5)
+    }
+    #expect(mailbox.drain().map(\.typedCode) == [.Binding.readAfterNil])
+    #expect(mailbox.takeRepeats().map(\.repeatCount) == [1])
+    unwrapped.wrappedValue = 7
+    #expect(box.value == 7)
+    #expect(unwrapped.wrappedValue == 7)
   }
 
   @Test("the wrapping init reads some and writes through non-nil values")

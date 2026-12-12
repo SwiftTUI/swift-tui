@@ -417,6 +417,10 @@ package struct RetainedInvalidationSummary: Sendable {
   private let invalidatedNodeKeys: Set<StructuralNodeKey>
   package let identitiesWithSyntheticInvalidatedAncestors: Set<Identity>
   package let affectedIndexedChildSourceRoots: Set<Identity>
+  /// The containers of those sources in the previous frame. An exact identity
+  /// (`id(_:)` with an `Identity`) leaves the path of the views around it, so
+  /// only the structure tells which views a container is in.
+  private let affectedIndexedContainerKeys: Set<StructuralNodeKey>
 
   package var directlyInvalidated: Set<Identity> {
     base.directlyInvalidated
@@ -437,6 +441,7 @@ package struct RetainedInvalidationSummary: Sendable {
       invalidatedNodeKeys = []
       identitiesWithSyntheticInvalidatedAncestors = []
       affectedIndexedChildSourceRoots = []
+      affectedIndexedContainerKeys = []
       return
     }
 
@@ -476,6 +481,7 @@ package struct RetainedInvalidationSummary: Sendable {
     self.identitiesWithSyntheticInvalidatedAncestors = identitiesWithSyntheticInvalidatedAncestors
 
     var affectedIndexedChildSourceRoots: Set<Identity> = []
+    var affectedIndexedContainers: Set<Identity> = []
     if !invalidatedIdentities.isEmpty {
       for resolvedNode in previousFrameIndex.resolvedStructuralIndex.values {
         guard let source = resolvedNode.indexedChildSource else {
@@ -489,8 +495,11 @@ package struct RetainedInvalidationSummary: Sendable {
         if structuralResult == true
           || ((structuralResult == nil || hasUnindexedInvalidations)
             && base.intersectsSubtree(at: source.identityRoot))
+          || previousStructuralFrame.hasInvalidatedAncestor(
+            of: resolvedNode.identity, invalidatedNodes: invalidatedNodeKeys) == true
         {
           affectedIndexedChildSourceRoots.insert(source.identityRoot)
+          affectedIndexedContainers.insert(resolvedNode.identity)
           continue
         }
         // An invalidated ANCESTOR means the container's body may have re-run
@@ -502,6 +511,7 @@ package struct RetainedInvalidationSummary: Sendable {
         while let current = ancestor {
           if invalidatedIdentities.contains(current.identityProjection) {
             affectedIndexedChildSourceRoots.insert(source.identityRoot)
+            affectedIndexedContainers.insert(resolvedNode.identity)
             break
           }
           ancestor = current.parent
@@ -509,6 +519,7 @@ package struct RetainedInvalidationSummary: Sendable {
       }
     }
     self.affectedIndexedChildSourceRoots = affectedIndexedChildSourceRoots
+    affectedIndexedContainerKeys = previousStructuralFrame.nodeKeys(for: affectedIndexedContainers)
   }
 
   package func isDirectlyInvalidated(
@@ -551,8 +562,10 @@ package struct RetainedInvalidationSummary: Sendable {
   package func affectsIndexedChildSource(
     within identity: Identity
   ) -> Bool {
-    !affectedIndexedChildSourceRoots.isEmpty
-      && affectedIndexedChildSourceRoots.contains {
+    guard !affectedIndexedChildSourceRoots.isEmpty else { return false }
+    return structuralFrame?.containsInvalidatedDescendant(
+      of: identity, invalidatedNodes: affectedIndexedContainerKeys) == true
+      || affectedIndexedChildSourceRoots.contains {
         $0 == identity || $0.isDescendant(of: identity)
       }
   }

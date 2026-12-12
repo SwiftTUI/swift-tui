@@ -77,7 +77,10 @@ extension Section {
     in context: ResolveContext, component: IdentityComponent,
     role: SectionRole, view: ViewContent
   ) -> ResolveWork<ResolvedNode> {
-    let childContext = context.child(component: component)
+    // In the content of a collection, the rows are in the content of the
+    // section. Its header and its footer are no structure of the collection.
+    let childContext = (role == .content ? context : context.endingCollectionStructure())
+      .child(component: component)
     return resolveDeclaredChildrenWork(
       view, in: childContext.child(component: .named("Views")),
       kindName: .init("Section\(component.rawValue)")

@@ -170,30 +170,34 @@ struct FrameTailInput {
   /// The dispatch-time issues drained into this frame's issue channel. Every
   /// pass of one frame shares it, so a relayout pass and an abandoned frame
   /// can account for them.
-  var imperativeRuntimeIssues = FrameImperativeRuntimeIssues()
+  var mailboxIssues = FrameMailboxIssues()
   /// Latched from `FrameResolveState.boundsRasterSurfaceToProposal`: the
   /// raster surface never exceeds the proposal's finite dimensions.
   var boundsRasterSurfaceToProposal: Bool = false
 }
 
-/// The `ImperativeRuntimeIssueQueue` issues one frame drained into its issue
+/// The `RuntimeIssueMailbox` issues one frame drained into its issue
 /// channel. A committed or dropped frame reports them. A frame abandoned
 /// without reporting (cancelled before its tail, a stale-baseline skip, an
 /// elided commit) returns them to the queue with ``requeue()``.
-final class FrameImperativeRuntimeIssues: Sendable {
+final class FrameMailboxIssues: Sendable {
   private let drained = Mutex<[RuntimeIssue]>([])
 
   /// Drains the queue into `context`, this frame's issue channel.
   @MainActor
-  func drainQueue(into context: LayoutPassContext) {
-    let issues = ImperativeRuntimeIssueQueue.drain()
-    guard !issues.isEmpty else {
-      return
-    }
-    drained.withLock { $0.append(contentsOf: issues) }
-    for issue in issues {
+  func drainMailbox(into context: LayoutPassContext) {
+    for issue in drainMailbox() {
       context.recordRuntimeIssue(issue)
     }
+  }
+
+  /// Drains the queue for this frame. The frame does this again when its raster
+  /// stage is done, because a style is checked where it is drawn.
+  @MainActor
+  func drainMailbox() -> [RuntimeIssue] {
+    let issues = RuntimeIssueMailbox.drain()
+    if !issues.isEmpty { drained.withLock { $0.append(contentsOf: issues) } }
+    return issues
   }
 
   /// Records what this frame drained so far into `context`: a relayout pass
@@ -211,7 +215,7 @@ final class FrameImperativeRuntimeIssues: Sendable {
       defer { drained = [] }
       return drained
     }
-    ImperativeRuntimeIssueQueue.requeue(issues)
+    RuntimeIssueMailbox.requeue(issues)
   }
 }
 
@@ -311,6 +315,8 @@ struct FrameTailOutput {
   /// coordinator records it on the soundness probe — the tail itself may run
   /// off-main.
   var incrementalMismatch: Rasterizer.IncrementalRasterMismatch?
+  /// What the raster stage reported. The main-actor coordinator fills it in.
+  var runtimeIssues: [RuntimeIssue] = []
   /// This frame's committed scroll-route table, extracted from the effective
   /// placed tree (R3.2a). Stored with the committed frame as the next tail's
   /// translation baseline.

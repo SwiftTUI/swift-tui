@@ -45,6 +45,12 @@ public protocol TimelineSchedule: Sendable {
   ) -> Entries
 }
 
+/// A schedule that can be made with an interval it cannot use.
+protocol IntervalCheckedTimelineSchedule {
+  /// The interval that is not above 0, or `nil` when the schedule can run.
+  var unusableInterval: Duration? { get }
+}
+
 /// Cadence hint passed to a ``TimelineSchedule``.
 public enum TimelineScheduleMode: Hashable, Sendable {
   /// Normal cadence. The schedule can fire at any supported rate.
@@ -64,6 +70,9 @@ public enum TimelineScheduleMode: Hashable, Sendable {
 /// instant.  In ``TimelineScheduleMode/lowFrequency`` the effective
 /// interval is rounded up to one second so that timer-driven UI
 /// surfaces do not continue to draw under reduce-motion.
+///
+/// An interval that is not above 0 gives a static timeline, and the
+/// ``TimelineView`` raises the runtime issue `argument.invalidValue`.
 public struct PeriodicTimelineSchedule: TimelineSchedule, Hashable, Sendable {
   public let startInstant: MonotonicInstant
   public let interval: Duration
@@ -72,12 +81,6 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Hashable, Sendable {
     from startInstant: MonotonicInstant = .now(),
     by interval: Duration
   ) {
-    // A non-positive interval would spin the task hot — refuse it in
-    // debug to flag the misuse early.
-    precondition(
-      interval > .zero,
-      "PeriodicTimelineSchedule interval must be > 0"
-    )
     self.startInstant = startInstant
     // Every emitted instant is a sum of intervals, so a caller's interval
     // saturates at the conversion bound instead of overflowing one.
@@ -88,6 +91,8 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Hashable, Sendable {
     from startInstant: MonotonicInstant,
     mode: TimelineScheduleMode
   ) -> Entries {
+    // An interval that is not above 0 would spin the task.
+    guard unusableInterval == nil else { return Entries(next: startInstant, interval: nil) }
     let lowFrequencyFloor: Duration = .seconds(1)
     let effectiveInterval: Duration =
       mode == .lowFrequency && interval < lowFrequencyFloor
@@ -111,17 +116,18 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Hashable, Sendable {
   }
 
   public struct Entries: Sequence, IteratorProtocol, Sendable {
-    private var nextInstant: MonotonicInstant
-    private let interval: Duration
+    private var nextInstant: MonotonicInstant?
+    private let interval: Duration?
 
-    fileprivate init(next: MonotonicInstant, interval: Duration) {
+    /// Emits only `next` when `interval` is `nil`.
+    fileprivate init(next: MonotonicInstant, interval: Duration?) {
       self.nextInstant = next
       self.interval = interval
     }
 
     public mutating func next() -> MonotonicInstant? {
-      let current = nextInstant
-      nextInstant = current.advanced(by: interval)
+      guard let current = nextInstant else { return nil }
+      nextInstant = interval.map(current.advanced(by:))
       return current
     }
 
@@ -136,7 +142,9 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Hashable, Sendable {
 /// ``TimelineScheduleMode/lowFrequency`` (reduce-motion), it emits only the
 /// starting instant; `TimelineView` preserves its displayed instant while reduced.
 ///
-/// Set `paused = true` to freeze the timeline at the start instant.
+/// Set `paused = true` to freeze the timeline at the start instant. A
+/// `minimumInterval` that is not above 0 freezes it too, and the
+/// ``TimelineView`` raises the runtime issue `argument.invalidValue`.
 public struct AnimationTimelineSchedule: TimelineSchedule, Hashable, Sendable {
   public let minimumInterval: Duration?
   public let paused: Bool
@@ -145,12 +153,6 @@ public struct AnimationTimelineSchedule: TimelineSchedule, Hashable, Sendable {
     minimumInterval: Duration? = nil,
     paused: Bool = false
   ) {
-    if let minimumInterval {
-      precondition(
-        minimumInterval > .zero,
-        "AnimationTimelineSchedule minimumInterval must be > 0"
-      )
-    }
     self.minimumInterval = minimumInterval.map(SaturatingConversion.clamped)
     self.paused = paused
   }
@@ -159,7 +161,7 @@ public struct AnimationTimelineSchedule: TimelineSchedule, Hashable, Sendable {
     from startInstant: MonotonicInstant,
     mode: TimelineScheduleMode
   ) -> Entries {
-    if paused || mode == .lowFrequency {
+    if paused || mode == .lowFrequency || unusableInterval != nil {
       return Entries(start: startInstant, interval: nil)
     }
     let chosen = minimumInterval ?? .milliseconds(50)
@@ -191,6 +193,16 @@ public struct AnimationTimelineSchedule: TimelineSchedule, Hashable, Sendable {
     }
 
     public func makeIterator() -> Self { self }
+  }
+}
+
+extension PeriodicTimelineSchedule: IntervalCheckedTimelineSchedule {
+  var unusableInterval: Duration? { interval > .zero ? nil : interval }
+}
+
+extension AnimationTimelineSchedule: IntervalCheckedTimelineSchedule {
+  var unusableInterval: Duration? {
+    minimumInterval.flatMap { $0 > .zero ? nil : $0 }
   }
 }
 
@@ -347,9 +359,17 @@ public struct TimelineView<Schedule: TimelineSchedule, Content: View>: View {
   }
 
   public var body: some View {
+    let _ = reportUnusableInterval()
     EnvironmentReader(\.renderingReduceMotion) { reduceMotion in
       timelineBody(reduceMotion: reduceMotion)
     }
+  }
+
+  private func reportUnusableInterval() {
+    guard
+      let interval = (schedule as? any IntervalCheckedTimelineSchedule)?.unusableInterval
+    else { return }
+    RuntimeIssueMailbox.record(.invalidArgument(.timelineInterval, detail: "\(interval)"))
   }
 
   @ViewBuilder
@@ -384,6 +404,7 @@ public struct TimelineView<Schedule: TimelineSchedule, Content: View>: View {
       let now = MonotonicInstant.now()
       switch timelineTickPlan(delay: now.duration(to: next)) {
       case .sleep(let interval):
+        // recovery-ok: cancelled, and the code below asks for that.
         try? await Task.sleep(for: interval)
         guard !Task.isCancelled else { return }
         currentInstant = next

@@ -12,18 +12,19 @@ public enum AnimatedGIF {
     data: [UInt8]
   ) throws -> AnimatedImageSequence {
     let image = try GIF.Image.decompress(bytes: data)
-    var frames: [AnimatedImageFrame] = []
-    frames.reserveCapacity(image.frames.count)
+    var canvases: [[AnimatedImagePixel]] = []
+    canvases.reserveCapacity(image.frames.count)
     image.forEachCompositedFrame(as: GIF.RGBA<UInt8>.self) { canvas in
-      frames.append(
-        AnimatedImageFrame(
-          width: image.size.x, height: image.size.y, pixels: canvas.map(AnimatedImagePixel.init)))
+      canvases.append(canvas.map(AnimatedImagePixel.init))
+    }
+    let frames = try canvases.map {
+      try AnimatedImageFrame(width: image.size.x, height: image.size.y, pixels: $0)
     }
     let delays = image.frames.map { frame in
       UInt64(normalizedGIFDelayMilliseconds(centiseconds: frame.delayCentiseconds))
         * 1_000_000
     }
-    return AnimatedImageSequence(
+    return try AnimatedImageSequence(
       frames: frames, delayNanoseconds: delays, loopCount: image.loopCount)
   }
 

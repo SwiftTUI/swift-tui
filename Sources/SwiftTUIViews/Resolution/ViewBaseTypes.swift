@@ -89,31 +89,28 @@ public struct Binding<Value> {
   /// Creates a binding by unwrapping an optional base, failing when the
   /// base value is currently nil.
   ///
-  /// Reads through the returned binding trap with a diagnostic once the
-  /// base has become nil; the same read traps in SwiftUI (verified
+  /// A read through the returned binding after the base has become nil answers
+  /// the value that the base had when the binding was made, and raises the
+  /// runtime issue `binding.readAfterNil`. SwiftUI traps there (verified
   /// 2026-08-05). Author the optional check at the *reading* view, not
   /// above it: an unwrap performed high in the tree attributes the
   /// binding read to the high resolve and widens the invalidation cone
   /// (see the reader-attribution note on the presentation trigger leaf).
   @MainActor
   public init?(_ base: Binding<Value?>) {
-    guard base.wrappedValue != nil else {
+    guard let valueWhenMade = base.wrappedValue else {
       return nil
     }
     self.init(
       mainActorGet: {
-        guard let value = base.wrappedValue else {
-          fatalError(
-            """
-            Binding<\(Value.self)> was read after its optional base became \
-            nil. An unwrapping binding (Binding.init?(_:)) is only valid \
-            while the base holds a value — re-derive it inside the view \
-            that checks the optional instead of retaining it across the \
-            value's lifetime.
-            """
-          )
-        }
-        return value
+        if let value = base.wrappedValue { return value }
+        RuntimeIssueMailbox.record(
+          RuntimeIssue(
+            severity: .warning, code: .Binding.readAfterNil, origin: .app,
+            message:
+              "Binding<\(Value.self)> was read after its optional base became nil. Make the "
+              + "binding in the view that checks the optional, and do not keep it."))
+        return valueWhenMade
       },
       set: { base.wrappedValue = $0 }
     )

@@ -313,13 +313,12 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
           passContext?.recordRuntimeIssue(
             RuntimeIssue(
               severity: .error,
-              code: .Layout.persistedCacheDivergence,
+              code: .Layout.persistedCacheDivergence, origin: .app,
               message:
-                "a persisted Layout.Cache produced \(size.width)x\(size.height) where a "
+                "a persisted cache of the layout \(debugName) produced \(size.width)x\(size.height) where a "
                 + "fresh makeCache pass produced \(freshSize.width)x\(freshSize.height); "
                 + "the author cache carries pass-coupled state",
-              identity: node.identity,
-              source: debugName
+              identity: node.identity
             )
           )
         }
@@ -464,13 +463,12 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
             passContext?.recordRuntimeIssue(
               RuntimeIssue(
                 severity: .error,
-                code: .Layout.persistedCacheDivergence,
+                code: .Layout.persistedCacheDivergence, origin: .app,
                 message:
-                  "a persisted Layout.Cache answered an explicit alignment guide "
+                  "a persisted cache of the layout \(debugName) answered an explicit alignment guide "
                   + "differently from a fresh makeCache pass; the author cache carries "
                   + "pass-coupled state",
-                identity: node.identity,
-                source: debugName
+                identity: node.identity
               )
             )
           }
@@ -887,12 +885,11 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
           passContext?.recordRuntimeIssue(
             RuntimeIssue(
               severity: .error,
-              code: .Layout.persistedCacheDivergence,
+              code: .Layout.persistedCacheDivergence, origin: .app,
               message:
-                "a persisted Layout.Cache placed a subview differently from a fresh "
+                "a persisted cache of the layout \(debugName) placed a subview differently from a fresh "
                 + "makeCache pass; the author cache carries pass-coupled state",
-              identity: child.identity,
-              source: debugName
+              identity: child.identity
             )
           )
           return

@@ -24,7 +24,9 @@ extension ForEach {
   /// Row bindings address the current occurrence of an ID, counting duplicates
   /// from zero in collection order. Reads and writes relocate after mutations;
   /// a write whose occurrence is gone is dropped and reports a
-  /// `forEach.staleElementBindingWrite` runtime issue. A missing read traps.
+  /// `forEach.staleElementBindingWrite` runtime issue. A read whose occurrence is
+  /// gone answers the element that the row was made with, and reports
+  /// `forEach.staleElementBindingRead`.
   ///
   /// This generic Identifiable spelling uses a current-data scan for each row
   /// access: its protocol accessor cannot certify a stored ID. For linear
@@ -104,14 +106,18 @@ where C: MutableCollection & RandomAccessCollection {
           occurrence: occurrence
         )
       else {
-        fatalError(
-          """
-          A ForEach element binding for id \(elementID) was read after its \
-          element left the collection. Row bindings are only valid while \
-          their element is present — re-derive content from current data \
-          instead of retaining a row binding across removal.
-          """
+        RuntimeIssueMailbox.record(
+          RuntimeIssue(
+            severity: .warning,
+            code: .ForEach.staleElementBindingRead, origin: .app,
+            message:
+              "A ForEach element binding for id \(elementID) was read after its element "
+              + "left the collection; the read answered the element that the row was "
+              + "made with. Make the content from current data, and do not keep a row "
+              + "binding across removal."
+          )
         )
+        return row.element
       }
       return snapshot[index]
     },
@@ -124,10 +130,10 @@ where C: MutableCollection & RandomAccessCollection {
           occurrence: occurrence
         )
       else {
-        ImperativeRuntimeIssueQueue.record(
+        RuntimeIssueMailbox.record(
           RuntimeIssue(
             severity: .warning,
-            code: .ForEach.staleElementBindingWrite,
+            code: .ForEach.staleElementBindingWrite, origin: .app,
             message:
               "A ForEach element binding for id \(elementID) was written after "
               + "its element left the collection; the write was dropped. "

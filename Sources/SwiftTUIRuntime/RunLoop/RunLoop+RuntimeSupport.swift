@@ -6,7 +6,7 @@ extension RunLoop {
       reportRuntimeIssue(
         RuntimeIssue(
           severity: .error,
-          code: .Lifecycle.userExitUnsupported,
+          code: .Lifecycle.userExitUnsupported, origin: .host,
           message: "Exit keys cannot end an app on this host. The session is still running."
         )
       )

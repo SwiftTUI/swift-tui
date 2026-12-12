@@ -77,7 +77,8 @@ struct NodeHostedCollectionRowsTests {
           Text("First").listRowSeparator(.hidden, edges: .bottom).listRowBackground(Color.red)
         }
         TableRow { Text("Second") }
-      })
+      },
+      proposal: .init(width: 12, height: 6))
     guard case .table(let payload) = result.resolvedTree.drawPayload else {
       Issue.record("missing Table payload")
       return
@@ -121,7 +122,8 @@ struct NodeHostedCollectionRowsTests {
         environmentValues: environmentValues,
         draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
-      )
+      ),
+      proposal: .init(width: 20, height: 7)
     )
 
     #expect(
@@ -201,7 +203,8 @@ struct NodeHostedCollectionRowsTests {
         identity: testIdentity("ListButtonRoot"),
         draftActionRegistry: actions,
         applyEnvironmentValues: false
-      )
+      ),
+      proposal: .init(width: 9, height: 3)
     )
 
     let button = try #require(firstResolvedNode(kind: "Button", in: artifacts.resolvedTree))
@@ -233,7 +236,8 @@ struct NodeHostedCollectionRowsTests {
         identity: testIdentity("TableButtonRoot"),
         draftActionRegistry: actions,
         applyEnvironmentValues: false
-      )
+      ),
+      proposal: .init(width: 16, height: 5)
     )
 
     let button = try #require(firstResolvedNode(kind: "Button", in: artifacts.resolvedTree))
@@ -252,7 +256,8 @@ struct NodeHostedCollectionRowsTests {
           Text("Second").tag(2)
         }
       },
-      context: .init(identity: testIdentity("InvalidListRows"))
+      context: .init(identity: testIdentity("InvalidListRows")),
+      proposal: .init(width: 16, height: 5)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -277,7 +282,8 @@ struct NodeHostedCollectionRowsTests {
       List {
         Text("Plain")
       },
-      context: .init(identity: testIdentity("PlainList"))
+      context: .init(identity: testIdentity("PlainList")),
+      proposal: .init(width: 9, height: 3)
     )
 
     #expect(artifacts.rasterSurface.lines.joined(separator: "\n").contains("Plain"))
@@ -311,7 +317,8 @@ struct NodeHostedCollectionRowsTests {
         identity: testIdentity("OptionalList"),
         draftActionRegistry: actions,
         applyEnvironmentValues: false
-      )
+      ),
+      proposal: .init(width: 7, height: 3)
     )
 
     #expect(box.value == nil)
@@ -347,7 +354,8 @@ struct NodeHostedCollectionRowsTests {
         identity: testIdentity("MultipleList"),
         draftActionRegistry: actions,
         applyEnvironmentValues: false
-      )
+      ),
+      proposal: .init(width: 7, height: 4)
     )
 
     #expect(
@@ -370,13 +378,15 @@ struct NodeHostedCollectionRowsTests {
       Table(selection: .constant(nil as Int?), columns: [.init("Value", width: 6)]) {
         TableRow { Text("One") }.tag(1)
       },
-      context: .init(identity: testIdentity("OptionalTable"))
+      context: .init(identity: testIdentity("OptionalTable")),
+      proposal: .init(width: 10, height: 5)
     )
     let multiple = DefaultRenderer().render(
       Table(selection: .constant(Set([1])), columns: [.init("Value", width: 6)]) {
         TableRow { Text("One") }.tag(1)
       },
-      context: .init(identity: testIdentity("MultipleTable"))
+      context: .init(identity: testIdentity("MultipleTable")),
+      proposal: .init(width: 10, height: 5)
     )
 
     #expect(optional.rasterSurface.lines.joined(separator: "\n").contains("One"))
@@ -535,7 +545,8 @@ struct NodeHostedCollectionRowsTests {
         identity: testIdentity("HostedCollectionLifecycle"),
         draftLifecycleRegistry: lifecycle,
         applyEnvironmentValues: true
-      )
+      ),
+      proposal: .init(width: 20, height: 12)
     )
     let lifecycleNodes = allResolvedNodes(in: artifacts.resolvedTree).filter {
       !$0.lifecycleMetadata.appearHandlerIDs.isEmpty
@@ -583,8 +594,8 @@ struct NodeHostedCollectionRowsTests {
     #expect(frame.contains("selection 1"))
   }
 
-  @Test("builder-authored List retains its eager fallback")
-  func builderListFallbackRemainsEager() {
+  @Test("builder-authored List realizes only a viewport-bounded row band")
+  func builderListRealizesAViewportOfRows() {
     final class Counter {
       var value = 0
     }
@@ -597,11 +608,11 @@ struct NodeHostedCollectionRowsTests {
           Text("Builder \(index)")
         }
       },
-      context: .init(identity: testIdentity("EagerBuilderList")),
+      context: .init(identity: testIdentity("BuilderList")),
       proposal: .init(width: .finite(30), height: .finite(8))
     )
 
-    #expect(counter.value == 64)
+    #expect((1...10).contains(counter.value), "evaluated \(counter.value) rows")
   }
 
   @Test("10k direct-data List realization and placement stay viewport bounded")

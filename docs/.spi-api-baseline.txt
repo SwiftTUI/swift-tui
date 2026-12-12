@@ -37,7 +37,6 @@ SwiftTUIRuntime.BoundedStepFrameClock.init(maximumStep:)
 SwiftTUIRuntime.BoundedStepFrameClock.now()
 SwiftTUIRuntime.CommittedFrameSample
 SwiftTUIRuntime.DebugBundle
-SwiftTUIRuntime.DebugBundle.bundleFilePath(named:)
 SwiftTUIRuntime.DebugBundle.prepareIfNeeded(configuration:)
 SwiftTUIRuntime.DebugBundle.preparedDirectory
 SwiftTUIRuntime.DebugBundle.resetForTesting()
@@ -337,7 +336,8 @@ SwiftTUITestSupport.RunLoopTestHarness.advanceToNextWake()
 SwiftTUITestSupport.RunLoopTestHarness.frame
 SwiftTUITestSupport.RunLoopTestHarness.frameCount
 SwiftTUITestSupport.RunLoopTestHarness.init(size:content:)
-SwiftTUITestSupport.RunLoopTestHarness.init(size:motion:content:)
+SwiftTUITestSupport.RunLoopTestHarness.init(size:expecting:content:)
+SwiftTUITestSupport.RunLoopTestHarness.init(size:motion:expecting:content:)
 SwiftTUITestSupport.RunLoopTestHarness.lines
 SwiftTUITestSupport.RunLoopTestHarness.nextWake
 SwiftTUITestSupport.RunLoopTestHarness.now
@@ -345,8 +345,13 @@ SwiftTUITestSupport.RunLoopTestHarness.paste(_:)
 SwiftTUITestSupport.RunLoopTestHarness.press(_:)
 SwiftTUITestSupport.RunLoopTestHarness.render()
 SwiftTUITestSupport.RunLoopTestHarness.resize(to:)
+SwiftTUITestSupport.RunLoopTestHarness.runtimeIssues
 SwiftTUITestSupport.RunLoopTestHarness.send(_:)
 SwiftTUITestSupport.RunLoopTestHarness.shutdown()
+SwiftTUITestSupport.RuntimeIssueCollector
+SwiftTUITestSupport.RuntimeIssueCollector.init(expecting:)
+SwiftTUITestSupport.RuntimeIssueCollector.issues
+SwiftTUITestSupport.RuntimeIssueCollector.sink
 SwiftTUITestSupport.SeededRandomSource
 SwiftTUITestSupport.SeededRandomSource.init(seed:)
 SwiftTUITestSupport.SeededRandomSource.int(in:)
@@ -372,9 +377,10 @@ SwiftTUITestSupport.ViewTestContext.identity
 SwiftTUITestSupport.ViewTestContext.init(identity:environmentValues:invalidatedIdentities:)
 SwiftTUITestSupport.ViewTestContext.invalidatedIdentities
 SwiftTUITestSupport.ViewTestRenderer
-SwiftTUITestSupport.ViewTestRenderer.init()
+SwiftTUITestSupport.ViewTestRenderer.init(expecting:)
 SwiftTUITestSupport.ViewTestRenderer.render(_:context:proposal:frameInstant:)
 SwiftTUITestSupport.ViewTestRenderer.reset()
+SwiftTUITestSupport.ViewTestRenderer.runtimeIssues
 SwiftTUITestSupport.checkProperty(_:seed:iterations:maxShrinkSteps:_:)
 SwiftTUITestSupport.closeTestDescriptor(_:)
 SwiftTUITestSupport.hostileGraphemeAlphabet

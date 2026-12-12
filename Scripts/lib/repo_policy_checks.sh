@@ -98,6 +98,34 @@ run_repo_policy_phase() {
   run_repo_policy_check \
     "$mode" \
     "$repo_root" \
+    "Check recovery markers" \
+    "python3 Scripts/check_recovery_markers.py" \
+    python3 Scripts/check_recovery_markers.py
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
+    "Test the recovery marker check" \
+    "python3 Scripts/check_recovery_markers.py --self-test" \
+    python3 Scripts/check_recovery_markers.py --self-test
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
+    "Check the trap ledger" \
+    "python3 Scripts/check_trap_sites.py" \
+    python3 Scripts/check_trap_sites.py
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
+    "Test the trap ledger check" \
+    "python3 Scripts/check_trap_sites.py --self-test" \
+    python3 Scripts/check_trap_sites.py --self-test
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
     "Check Foundation source imports" \
     "./Scripts/check_foundation_imports.sh" \
     ./Scripts/check_foundation_imports.sh

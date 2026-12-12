@@ -562,6 +562,11 @@ base transaction when there is none.
   runtime registration. A `DormantStateArchive` is a different thing: detached
   copies of the persistent slots of a dormant lazy payload, such as an
   unselected tab.
+- **Dormant row states** — `DormantRowStates` holds the state slots of the rows
+  that a lazy container, a `List` or a `Table` realized before and that are out
+  of its window now. The container's node owns it. Each row is one hostless
+  content state. It is not the viewport row transfer, which moves lifecycle
+  records between rows that are visible.
 - **Background identity, trigger identity** — A presentation modifier resolves
   two siblings: the background, which is the view that the modifier is
   attached to, and a zero-size trigger leaf that reads the activation state.
@@ -740,6 +745,17 @@ base transaction when there is none.
   option `--accessibility-palette`, `SWIFTTUI_ACCESSIBILITY_PALETTE` and the key
   `accessibilityPalette` of a host's render style carry it. `RGBColorProfile`
   belongs to one color: it says what the numbers of its channels mean.
+- **Runtime issue** — `RuntimeIssue` is the framework's report of a mistake or
+  a failure that it survived. Its `origin` says who caused it. Its `code` and
+  its `reason` say what happened. A session reports an issue once for each code,
+  reason and view, and `RuntimeIssueTally` counts the rest.
+- **Run log** — `RunLog` is the log of one run of the process, and the default
+  destination of every report. [Where reports go](DIAGNOSTICS.md) lists the
+  destination of each host.
+- **Issue mailbox** — `RuntimeIssueMailbox` takes a runtime issue from any
+  thread, outside the frame that reports it. Each frame drains it twice: in its
+  head, and after it has drawn, so that an issue of the rasterizer belongs to the
+  frame that shows it.
 - **PlatformLock** — This package class is a lock around one state value. It
   wraps the standard library `Mutex`, so the same code builds on Apple
   platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's
@@ -770,7 +786,7 @@ that a lazy container scrolls over.
 | `CollectionScrollPosition` | The position that a frame measured for a `List` or a `Table`. | An offset in cells, and whether the window is at the start or at the end. The frame publishes it on `ScrollRoute`. |
 | `MeasureViewportHint` | The viewport during measurement, before any rectangle is placed. | The axes, the viewport size and the requested offset, which is not clamped because the content has no size yet. |
 | `ScrollViewportContext` | The viewport during placement. | The axes, the placed viewport rectangle and the content offset. The lazy stack helpers name it `LazyStackViewportContext`. |
-| `makeIndexedChildSource` | The factory for the rows of a `List` or a `Table`. It takes one view that can give its children by index, such as one `ForEach`. | An `IndexedChildSource`, or `nil` when the view cannot do this. |
+| `collectedRowSource` | The factory for the rows of a `List` or a `Table`. It takes the resolved content: each `ForEach` and each outline in it stands for its rows and realizes none. | A `CollectedRowSource`, which joins the sources and the static rows of the content into one sequence of indices. |
 | `makeCompositionalIndexedChildSource` | The factory for the children of a lazy stack. It takes any content. | A `CompositionalIndexedChildSource`, which joins the sources and the single views of the content into one sequence of indices. |
 
 ## Goldens and fixtures

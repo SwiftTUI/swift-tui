@@ -31,6 +31,15 @@ package final class SharedSceneEndpoint {
 
   package func setTerminalAttached(_ attached: Bool) throws {
     try host.setTerminalAttached(attached)
+    followTerminal(attached)
+  }
+
+  package func detachTerminal() {
+    host.detachTerminal()
+    followTerminal(false)
+  }
+
+  private func followTerminal(_ attached: Bool) {
     input.updateInputCapabilities(host.resolvedInputCapabilities)
     input.setTerminalAttached(attached)
     browserSignals.send(.windowChange)

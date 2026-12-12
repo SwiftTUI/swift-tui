@@ -169,12 +169,11 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable {
 
   var iterations: [ForEachIteration<Data.Element>] = []
   iterations.reserveCapacity(ids.count)
-  var offset = 0
-  for element in data {
+  forEachIdentifiedElement(of: data, ids: ids) { element, id, offset in
     iterations.append(
       makeForEachIteration(
         element: element,
-        id: ids[offset],
+        id: id,
         offset: offset,
         occurrence: suppliedEntityIdentities?[offset].occurrence ?? occurrences![offset],
         entityIdentity: suppliedEntityIdentities?[offset],
@@ -184,9 +183,35 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable {
         suppressStructuralLifecycle: suppressStructuralLifecycle
       )
     )
-    offset += 1
   }
   return iterations
+}
+
+/// Calls `body` with each element of `data`, its ID and its offset.
+///
+/// A collection type can make its own iterator, and that iterator can give
+/// another number of elements than the indices that the IDs come from. An element
+/// without an ID is left out, and the difference is reported.
+@MainActor
+package func forEachIdentifiedElement<Data, ID>(
+  of data: Data, ids: [ID], _ body: (Data.Element, ID, Int) -> Void
+) where Data: RandomAccessCollection {
+  var offset = 0
+  for element in data {
+    guard offset < ids.count else {
+      offset += 1
+      break
+    }
+    body(element, ids[offset], offset)
+    offset += 1
+  }
+  guard offset != ids.count else { return }
+  RuntimeIssueMailbox.record(
+    RuntimeIssue(
+      severity: .warning, code: .ForEach.inconsistentCollection, origin: .app,
+      message:
+        "The iterator of \(Data.self) does not give the \(ids.count) elements that its indices "
+        + "give. ForEach shows only the elements that have both."))
 }
 
 @MainActor

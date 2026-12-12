@@ -56,9 +56,10 @@ derivable from app data, and the app must be able to change it through that
 data. Tab chrome stays structured value metadata rather than an arbitrary label
 view tree.
 
-The dismiss action does not fall under these principles, and SwiftTUI has it.
-It fits wherever a presentation API takes a Boolean or an optional binding that
-can be reset, and it mirrors that case for the author.
+The environment's `dismiss` action is not one of these omissions. A presentation
+takes a Boolean or an optional binding that can be reset, and a navigation stack
+takes a path. The action resets that binding, or removes the last value of the
+path, so the state stays in the app's data.
 
 ## In scope today
 

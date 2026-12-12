@@ -19,22 +19,22 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | Module | Top-level | All public |
 |---|---:|---:|
 | `SwiftTUI` | 1 | 3 |
-| `SwiftTUIRuntime` | 60 | 538 |
+| `SwiftTUIRuntime` | 60 | 539 |
 | `SwiftTUIProfiling` | 9 | 52 |
-| `SwiftTUIViews` | 431 | 2652 |
-| `SwiftTUIAnimatedImage` | 5 | 36 |
+| `SwiftTUIViews` | 432 | 2656 |
+| `SwiftTUIAnimatedImage` | 6 | 46 |
 | `SwiftTUIArguments` | 4 | 61 |
-| `SwiftTUIPTYPrimitives` | 7 | 40 |
+| `SwiftTUIPTYPrimitives` | 7 | 41 |
 | `SwiftTUITerminalCLI` | 5 | 22 |
 | `SwiftTUICLIAttach` | 1 | 6 |
 | `SwiftTUICLI` | 0 | 0 |
 | `SwiftTUIWASI` | 2 | 8 |
 | `SwiftTUIWebHost` | 3 | 17 |
 | `SwiftTUIWebHostCLI` | 1 | 2 |
-| `SwiftTUIAndroidHost` | 20 | 49 |
+| `SwiftTUIAndroidHost` | 21 | 51 |
 | `SwiftTUICore` | 43 | 296 |
 | `SwiftTUIPrimitives` | 198 | 1692 |
-| `SwiftTUIGraph` | 78 | 600 |
+| `SwiftTUIGraph` | 78 | 649 |
 | `SwiftTUIPTYCPrimitives` | 0 | 0 |
 | `SwiftTUIPlatformIO` | 1 | 19 |
 | `SwiftTUITestSupport` | 0 | 0 |
@@ -85,7 +85,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `RunLoop` — class — 11 members
 - `RunLoopExitReason` — enum — 5 members
 - `RunLoopResult` — struct — 4 members
-- `RuntimeConfiguration` — struct — 60 members
+- `RuntimeConfiguration` — struct — 61 members
 - `RuntimeIssueSink` — extension — 1 member
 - `RuntimeRenderMode` — enum — 9 members
 - `Scene` — protocol — 2 members
@@ -126,7 +126,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIViews
 
-### Canonical surface (431)
+### Canonical surface (432)
 
 - `AccessibilityAdjustmentDirection` — enum — 2 members
 - `AccessibilityAnnouncer` — enum — 1 member
@@ -246,6 +246,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `DisclosureGroup` — struct — 3 members
 - `DisclosureGroupStyle` — protocol — 6 members
 - `DisclosureGroupStyleConfiguration` — struct — 13 members
+- `DismissAction` — struct — 1 member
 - `Divider` — struct — 2 members
 - `DragGesture` — struct — 16 members
 - `DrawMetadataModifier` — struct
@@ -258,7 +259,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `EnvironmentKey` — protocol — 2 members
 - `EnvironmentReader` — struct — 1 member
 - `EnvironmentTransformModifier` — struct
-- `EnvironmentValues` — struct — 35 members
+- `EnvironmentValues` — struct — 37 members
 - `EnvironmentWritingModifier` — struct
 - `EquatableView` — struct — 2 members
 - `ExclusiveGesture` — struct — 6 members
@@ -562,10 +563,11 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIAnimatedImage
 
-### Canonical surface (5)
+### Canonical surface (6)
 
 - `AnimatedGIF` — enum — 5 members
 - `AnimatedImage` — struct — 7 members
+- `AnimatedImageError` — enum — 9 members
 - `AnimatedImageFrame` — struct — 5 members
 - `AnimatedImagePixel` — struct — 5 members
 - `AnimatedImageSequence` — struct — 9 members
@@ -588,7 +590,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `openPTY()` — func
 - `PTYError` — enum — 9 members
 - `PTYHandles` — struct — 4 members
-- `PTYPair` — class — 9 members
+- `PTYPair` — class — 10 members
 - `ptyResize(masterFD:cols:rows:)` — func
 
 ## SwiftTUITerminalCLI
@@ -640,11 +642,12 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIAndroidHost
 
-### Canonical surface (20)
+### Canonical surface (21)
 
 - `AndroidHostHandleRegistry` — enum — 3 members
 - `AndroidHostSceneHost` — class — 22 members
 - `AndroidHostStyle` — struct — 4 members
+- `RuntimeIssueSink` — extension — 1 member
 - `swift_tui_android_accessibility_action(_:_:_:)` — func
 - `swift_tui_android_copy_clipboard_text(_:_:_:)` — func
 - `swift_tui_android_copy_latest_frame(_:_:_:)` — func
@@ -982,7 +985,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `PreferenceKey` — protocol — 3 members
 - `RouteID` — struct — 4 members
 - `RouteKind` — enum — 2 members
-- `RuntimeIssue` — struct — 80 members
+- `RuntimeIssue` — struct — 129 members
 - `RuntimeIssueSeverity` — enum — 3 members
 - `RuntimeIssueSink` — struct — 2 members
 - `RuntimeRegistrationDiagnostics` — struct — 5 members

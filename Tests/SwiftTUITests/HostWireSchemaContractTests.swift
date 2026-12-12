@@ -107,6 +107,7 @@ struct HostWireSchemaContractTests {
       "accessibilityTree": ("HostWireFrameModel", "accessibilityNodes"),
       "geometryRevision": ("HostWireFrameModel", "geometryRevision"),
       "viewportRevision": ("HostWireFrameModel", "viewportRevision"),
+      "debugBuild": ("HostWireEncodingState", "announcesDebugBuild"),
       "sequence": ("HostWireFrameModel", "sequence"),
       "damage": ("HostWireFrameModel", "damage"),
       "accessibilityAnnouncements": ("HostWireFrameModel", "accessibilityAnnouncements"),

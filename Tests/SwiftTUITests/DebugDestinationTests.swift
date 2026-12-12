@@ -23,26 +23,31 @@ import Testing
       try #require(unsafe openpty(&b, &viewer, nil, nil, nil) == 0)
       let alias = dup(app)
       defer { for fd in [a, app, b, viewer, alias] { _ = close(fd) } }
+      DiagnosticScreenOwnership.forgetPresentedTerminalsForTesting()
+      defer { DiagnosticScreenOwnership.forgetPresentedTerminalsForTesting() }
       DiagnosticScreenOwnership.acquire(app)
       defer { DiagnosticScreenOwnership.release(app) }
       #expect(!DiagnosticScreenOwnership.allowsDiagnosticWrite(to: alias))
       #expect(DiagnosticScreenOwnership.allowsDiagnosticWrite(to: viewer))
-      let issue = RuntimeIssue(severity: .warning, code: "test.twoTTY", message: "live")
-      RuntimeIssueSink.standardError(to: viewer).report(issue)
+      let issue = RuntimeIssue(
+        severity: .warning, code: "test.twoTTY", origin: .app, message: "live")
+      RunLog(files: nil, standardError: viewer).report(issue)
       #expect(readAvailable(b).contains("test.twoTTY"), "visible before app teardown")
       #expect(readAvailable(a).isEmpty, "presentation terminal is uncorrupted")
       DiagnosticScreenOwnership.acquire(viewer)
       #expect(!DiagnosticScreenOwnership.allowsDiagnosticWrite(to: viewer))
       DiagnosticScreenOwnership.release(viewer)
       #expect(DiagnosticScreenOwnership.allowsDiagnosticWrite(to: viewer))
-      RuntimeIssueSink.standardError(to: alias).report(issue)
-      #expect(DeferredRuntimeIssueBuffer.drain().contains { $0.contains("test.twoTTY") })
+      let temporary = try TemporaryRunLog(standardError: alias)
+      defer { temporary.remove() }
+      temporary.log.report(issue)
+      #expect(temporary.text?.contains("test.twoTTY") == true)
       #expect(readAvailable(a).isEmpty)
       var pipes: [Int32] = [-1, -1]
       try #require(unsafe pipe(&pipes) == 0)
       defer { for fd in pipes { _ = close(fd) } }
       #expect(DiagnosticScreenOwnership.allowsDiagnosticWrite(to: pipes[1]))
-      RuntimeIssueSink.standardError(to: pipes[1]).report(issue)
+      RunLog(files: nil, standardError: pipes[1]).report(issue)
       #expect(readAvailable(pipes[0]).contains("test.twoTTY"))
     }
 
@@ -69,8 +74,7 @@ import Testing
           == record.formatted(.json))
       #expect(
         DebugLogRouter.emit(
-          "fallback\n", toFileAt: dir,
-          fallback: .safeStandardError, standardErrorDescriptor: pipes[1]))
+          "fallback\n", toFileAt: dir, standardErrorDescriptor: pipes[1]))
       #expect(readAvailable(pipes[0]) == "fallback\n")
     }
 

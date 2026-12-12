@@ -102,6 +102,7 @@ package actor WebHostSceneChannel: WebHostByteSink, WebHostByteSource {
   private static let surfaceRecordPrefix = Array("\u{001E}surface:".utf8)
 
   private nonisolated let inboundQueue = WebHostIngressQueue<WebHostInboundEvent>()
+  private let issues = WebHostIssues()
   package nonisolated var ingressSnapshot: WebHostIngressQueue<WebHostInboundEvent>.Snapshot {
     inboundQueue.snapshot
   }
@@ -257,7 +258,7 @@ package actor WebHostSceneChannel: WebHostByteSink, WebHostByteSource {
 
   package func send(_ bytes: [UInt8], connectionToken: UInt64?) async throws {
     if let connectionToken, connectionToken != currentToken {
-      throw WebHostByteSinkError.sendFailed("Connection was replaced.")
+      throw WebHostByteSinkError.connectionReplaced
     }
     switch phase {
     case .terminal:
@@ -324,6 +325,7 @@ package actor WebHostSceneChannel: WebHostByteSink, WebHostByteSource {
 
   package func inputOverloaded(token: UInt64) {
     guard token == currentToken else { return }
+    issues.reportRejection(.inputFlood)
     inboundQueue.discardBuffered()
     disconnectCurrentConnection(token: token)
   }
@@ -614,6 +616,7 @@ package actor WebHostSceneChannel: WebHostByteSink, WebHostByteSource {
     guard inboundQueue.offer(event, bytes: bytes) else {
       // Overload retires the lease before clearing queued input. Nothing from
       // this connection can reach the runtime after reconnect.
+      if !inboundQueue.isFinished { issues.reportRejection(.inputFlood) }
       inboundQueue.discardBuffered()
       disconnectCurrentConnection(token: currentToken)
       return

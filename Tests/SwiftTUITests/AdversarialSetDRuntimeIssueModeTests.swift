@@ -69,7 +69,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
   ) {
     let log = SetDStaleLog()
     let issues = SetDIssueLog()
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let h = try SetDLiveHarness(name, size: .init(width: 30, height: 8)) { SetDStaleRows(log: log) }
     h.runLoop.runtimeIssueSink = RuntimeIssueSink { issues.issues.append($0) }
     try h.clickText("remove")
@@ -81,7 +81,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
   func setD171IssueSurvivesElidedFrame() async throws {
     let log = SetDStaleLog()
     let issues = SetDIssueLog()
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let root = testIdentity("setD", "171")
     let surface = SetDResizableSurface()
     let scheduler = FrameScheduler()
@@ -140,13 +140,14 @@ struct AdversarialSetDRuntimeIssueModeTests {
 
   @Test("setD173: a queued issue survives an aborted frame head")
   func setD173IssueSurvivesAbortedFrameHead() {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let renderer = DefaultRenderer()
     let view = Text("aborted")
     let context = ResolveContext(identity: testIdentity("setD", "173"))
     _ = renderer.render(view, context: context, proposal: .init(width: 20, height: 2))
-    ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.queued", message: "queued before an abort"))
+    RuntimeIssueMailbox.record(
+      RuntimeIssue(
+        severity: .warning, code: "setD.queued", origin: .app, message: "queued before an abort"))
     let draft = renderer.prepareFrameHeadForCancellationTesting(
       view, context: context, proposal: .init(width: 20, height: 2))
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
@@ -155,7 +156,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
     #expect(
       next.diagnostics.runtime.issues.contains { $0.code == "setD.queued" },
       "\(next.diagnostics.runtime.issues.map(\.code))")
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
   }
 
   // STUI-1323 neighbours: a requeued issue keeps its place ahead of newer
@@ -163,20 +164,22 @@ struct AdversarialSetDRuntimeIssueModeTests {
   // so it returns nothing to the queue.
   @Test("setD173: a requeued issue keeps its order and is reported once")
   func setD173RequeuedIssueKeepsItsOrderAndReportsOnce() {
-    _ = ImperativeRuntimeIssueQueue.drain()
-    defer { _ = ImperativeRuntimeIssueQueue.drain() }
+    _ = RuntimeIssueMailbox.drain()
+    defer { _ = RuntimeIssueMailbox.drain() }
     let renderer = DefaultRenderer()
     let view = Text("requeued")
     let context = ResolveContext(identity: testIdentity("setD", "173b"))
     let proposal = ProposedSize(width: 20, height: 2)
     _ = renderer.render(view, context: context, proposal: proposal)
-    ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.first", message: "before the abort"))
+    RuntimeIssueMailbox.record(
+      RuntimeIssue(
+        severity: .warning, code: "setD.first", origin: .app, message: "before the abort"))
     let draft = renderer.prepareFrameHeadForCancellationTesting(
       view, context: context, proposal: proposal)
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
-    ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.second", message: "after the abort"))
+    RuntimeIssueMailbox.record(
+      RuntimeIssue(
+        severity: .warning, code: "setD.second", origin: .app, message: "after the abort"))
     let next = renderer.render(view, context: context, proposal: proposal)
     let codes = next.diagnostics.runtime.issues.map(\.code).filter { $0.hasPrefix("setD.") }
     #expect(codes == ["setD.first", "setD.second"], "\(codes)")
@@ -186,22 +189,23 @@ struct AdversarialSetDRuntimeIssueModeTests {
 
   @Test("setD173: a dropped completed frame does not requeue its issues")
   func setD173DroppedFrameDoesNotRequeue() async {
-    _ = ImperativeRuntimeIssueQueue.drain()
-    defer { _ = ImperativeRuntimeIssueQueue.drain() }
+    _ = RuntimeIssueMailbox.drain()
+    defer { _ = RuntimeIssueMailbox.drain() }
     let renderer = DefaultRenderer()
     let view = Text("dropped")
     let context = ResolveContext(identity: testIdentity("setD", "173c"))
     let proposal = ProposedSize(width: 20, height: 2)
     _ = renderer.render(view, context: context, proposal: proposal)
-    ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.dropped", message: "reported by the drop"))
+    RuntimeIssueMailbox.record(
+      RuntimeIssue(
+        severity: .warning, code: "setD.dropped", origin: .app, message: "reported by the drop"))
     let draft = renderer.prepareFrameHeadForCancellationTesting(
       view, context: context, proposal: proposal)
     let dropped = await renderer.discardPreparedFrameTailForReconciliationTesting(
       draft,
       decision: .dropVisualOnly(eligibility: FrameDropEligibility(decision: .canDropVisualOnly)))
     #expect(dropped)
-    #expect(!ImperativeRuntimeIssueQueue.pending.contains { $0.code == "setD.dropped" })
+    #expect(!RuntimeIssueMailbox.pending.contains { $0.code == "setD.dropped" })
   }
 
   // A late-preference relayout lays the same frame out again from a fresh
@@ -209,8 +213,8 @@ struct AdversarialSetDRuntimeIssueModeTests {
   // (BoundedReconciliationTests' converging toolbar relayouts once).
   @Test("setD173: a frame that relayouts for late preferences reports a queued issue")
   func setD173RelayoutFrameReportsQueuedIssue() {
-    _ = ImperativeRuntimeIssueQueue.drain()
-    defer { _ = ImperativeRuntimeIssueQueue.drain() }
+    _ = RuntimeIssueMailbox.drain()
+    defer { _ = RuntimeIssueMailbox.drain() }
     let panel =
       Panel(id: "setD173d") {
         GeometryReader { proxy in
@@ -223,8 +227,10 @@ struct AdversarialSetDRuntimeIssueModeTests {
       }
       .toolbar().toolbarStyle(DefaultBottomToolbarStyle())
       .frame(width: 30, height: 6)
-    ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.relayout", message: "queued before a relayout"))
+    RuntimeIssueMailbox.record(
+      RuntimeIssue(
+        severity: .warning, code: "setD.relayout", origin: .app, message: "queued before a relayout"
+      ))
     let artifacts = DefaultRenderer().render(
       panel, context: .init(identity: testIdentity("setD", "173d")),
       proposal: .init(width: 30, height: 6))
@@ -236,16 +242,16 @@ struct AdversarialSetDRuntimeIssueModeTests {
 
   @Test("setD174: without an abort the next render reports a queued issue")
   func setD174QueuedIssueReportedByNextRender() {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let renderer = DefaultRenderer()
     let view = Text("plain")
     let context = ResolveContext(identity: testIdentity("setD", "174"))
     _ = renderer.render(view, context: context, proposal: .init(width: 20, height: 2))
-    ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.queued", message: "queued"))
+    RuntimeIssueMailbox.record(
+      RuntimeIssue(severity: .warning, code: "setD.queued", origin: .app, message: "queued"))
     let next = renderer.render(view, context: context, proposal: .init(width: 20, height: 2))
     #expect(next.diagnostics.runtime.issues.contains { $0.code == "setD.queued" })
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
   }
 
   @Test("setD175: the live sink reports one distinct issue once across frames")
@@ -270,29 +276,28 @@ struct AdversarialSetDRuntimeIssueModeTests {
     #expect(issues.count(staleCode) == 1, "\(issues.issues.map(\.code))")
   }
 
-  @Test("setD177: an unbounded table reports its realization once across resizes")
-  func setD177UnboundedTableAcrossResizes() throws {
+  @Test("setD177: a table that counts the rows of every element reports it once across resizes")
+  func setD177VaryingTableAcrossResizes() throws {
     let issues = SetDIssueLog()
-    let rows = setDRows(30)
-    // Correction C6: an enclosing ScrollView declares a measure viewport, so
-    // the unbounded fallback needs a bare fixed-size table.
+    let rows = setDRows(300)
     let h = try SetDLiveHarness("177", size: .init(width: 30, height: 10)) {
-      Table(rows, columns: [TableColumn("Name")]) { row in Text(row.id) }.fixedSize()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      Table(columns: [TableColumn("Name")]) {
+        ForEach(rows) { row in
+          if row.id != "r001" { TableRow { Text(row.id) } }
+        }
+      }
     }
     defer { h.shutdown() }
     h.runLoop.runtimeIssueSink = RuntimeIssueSink { issues.issues.append($0) }
     try h.renderRoot()
-    // A fixed-size table's raster follows its ideal size, so the resizes are
-    // driven without the harness's raster-size precondition.
     for size in [CellSize(width: 32, height: 12), CellSize(width: 30, height: 10)] {
       h.surface.surfaceSize = size
       #expect(
         h.runLoop.withRuntimeRegistrationScope { h.runLoop.handle(.signal(.windowChange)) } == nil)
       try h.render()
     }
-    let distinct = h.runLoop.reportedRuntimeIssues.filter {
-      $0.typedCode == .Collection.unboundedRealization
+    let distinct = h.runLoop.reportedRuntimeIssues.issues.filter {
+      $0.typedCode == .Collection.varyingRowCount
     }
     #expect(distinct.count == 1, "\(distinct.map(\.message)); sink \(issues.issues.map(\.code))")
   }
@@ -309,8 +314,10 @@ struct AdversarialSetDRuntimeIssueModeTests {
     }
     defer { h.shutdown() }
     #expect(
-      h.runLoop.reportedRuntimeIssues.contains { $0.typedCode == .Collection.missingSelectionTag },
-      "\(h.runLoop.reportedRuntimeIssues.map(\.code))")
+      h.runLoop.reportedRuntimeIssues.issues.contains {
+        $0.typedCode == .Collection.missingSelectionTag
+      },
+      "\(h.runLoop.reportedRuntimeIssues.issues.map(\.code))")
     try h.clickText("bravo")
     #expect(box.value == nil)
     try h.clickText("charlie")

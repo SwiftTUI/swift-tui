@@ -180,7 +180,7 @@ public struct ResolvedScrollViewStyle: Sendable, Equatable {
 /// validated field by field: see ``ResolvedScrollViewStyle``.
 ///
 /// ```swift
-/// struct DotScrollViewStyle: ScrollViewStyle {
+/// struct DotScrollViewStyle: ScrollViewStyle, Equatable {
 ///   var snapshotLabel: String { "DotScrollViewStyle" }
 ///
 ///   func resolveStyle(

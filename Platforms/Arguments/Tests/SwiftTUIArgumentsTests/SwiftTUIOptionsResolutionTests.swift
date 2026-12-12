@@ -354,3 +354,11 @@ func companionChoiceResolution() throws {
   #expect(explicit.companion == .auto && explicit.companionPort == 0 && explicit.printCompanionURL)
   #expect(throws: (any Error).self) { try SwiftTUIOptions.parse(["--companion-port", "65536"]) }
 }
+
+@Test("options keep the issues that the environment's values raised")
+func optionsKeepEnvironmentIssues() throws {
+  let configuration = try SwiftTUIOptions.parse(["--ascii"]).runtimeConfiguration(
+    environment: ["SWIFTTUI_COMPANION": "sometimes"], isStdoutTTY: true)
+  #expect(configuration.glyphs == .ascii)
+  #expect(configuration.issues.map(\.detail) == ["sometimes"])
+}

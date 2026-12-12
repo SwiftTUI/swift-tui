@@ -52,12 +52,25 @@ extension AnyID {
   }
 }
 
+/// An identity that names an element of a `ForEach`.
+protocol ForEachElementNaming {
+  /// The ID of the element, as a selection value.
+  var elementTag: SelectionTag { get }
+}
+
+extension AnyID {
+  /// The ID of the `ForEach` element that this identity names, as a selection
+  /// value.
+  var forEachElementTag: SelectionTag? { box.forEachElementTag }
+}
+
 private protocol AnyIDBox: Sendable {
   var typedComponentText: String { get }
   var reflectedValue: String { get }
   func hash(into hasher: inout Hasher)
   func isEqual(to other: any AnyIDBox) -> Bool
   var derivationBase: AnyID? { get }
+  var forEachElementTag: SelectionTag? { get }
 }
 
 private struct AnyIDConcreteBox<Value: Hashable & Sendable>: AnyIDBox {
@@ -80,6 +93,10 @@ private struct AnyIDConcreteBox<Value: Hashable & Sendable>: AnyIDBox {
       return false
     }
     return value == other.value
+  }
+
+  var forEachElementTag: SelectionTag? {
+    (value as? any ForEachElementNaming)?.elementTag
   }
 
   var derivationBase: AnyID? {

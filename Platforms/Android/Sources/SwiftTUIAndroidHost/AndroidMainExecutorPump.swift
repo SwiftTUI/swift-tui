@@ -145,10 +145,9 @@
     }
 
     func checkIsolated() {
-      precondition(
-        isOnHostMainThread(),
-        "SwiftTUI Android main-actor work ran off the host main thread"
-      )
+      guard isOnHostMainThread() else {
+        fatalError("SwiftTUI Android main-actor work ran off the host main thread")
+      }
     }
 
     func isIsolatingCurrentContext() -> Bool? {
@@ -164,7 +163,7 @@
       // `drainReadyJobs()`; a thread-owning run loop would freeze the JNI
       // thread. Only reachable through the async-main drain path, which the
       // embedding never uses.
-      preconditionFailure(
+      fatalError(
         "HostMainExecutor.run() must not be called; the Android host drives the "
           + "main executor via drainReadyJobs()."
       )

@@ -360,7 +360,7 @@ enum AnimationTransitionBodyInsertion {
     let views = viewCount == 1 ? "a view" : "\(viewCount) views"
     return RuntimeIssue(
       severity: .warning,
-      code: .Transition.phaseOnlyView,
+      code: .Transition.phaseOnlyView, origin: .app,
       message:
         "The body of the transition \(registration.transitionTypeDescription) has \(views) "
         + "in its willAppear phase that its identity phase does not have. An insertion "
@@ -368,8 +368,7 @@ enum AnimationTransitionBodyInsertion {
         + "that exists only in the willAppear phase is never displayed. Keep the same "
         + "views in every phase and change their modifiers instead, for example an "
         + "opacity of 0.",
-      identity: registration.identity,
-      source: "Transition.body(content:phase:)"
+      identity: registration.identity
     )
   }
 }

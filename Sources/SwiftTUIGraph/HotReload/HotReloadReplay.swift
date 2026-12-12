@@ -189,6 +189,7 @@ package struct HotReloadReplay: Equatable, Sendable {
       restoredCount += 1
       return decoded
     } catch {
+      // recovery-ok: the loader prints each diagnostic of the reload.
       diagnostics.append(.init(address: entry.address, reason: "Decode failed: \(error)"))
       return nil
     }
@@ -267,6 +268,7 @@ extension ViewGraph {
       hotReloadReplay?.restoredCount += 1
       return decoded
     } catch {
+      // recovery-ok: the loader prints each diagnostic of the reload.
       hotReloadReplay?.diagnostics.append(
         .init(address: entry.address, reason: "Decode failed: \(error)"))
       return nil
@@ -291,6 +293,7 @@ extension ViewGraph {
             participatesInSchema: slot.dormantPolicy.survivesDormancy,
             declarationName: declarationName))
       } catch {
+        // recovery-ok: the snapshot keeps the failure, and the loader prints it.
         entries.append(
           .init(
             address: address, typeName: slot.storedTypeDescription,

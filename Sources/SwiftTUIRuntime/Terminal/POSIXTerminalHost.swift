@@ -52,9 +52,16 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     TerminalCursorFocusHost
   {
     public var surfaceSize: CellSize {
-      guard let size = try? controller.windowSize(of: outputFileDescriptor),
-        size.width > 0, size.height > 0
-      else { return fallbackSize }
+      let size: CellSize
+      do {
+        size = try controller.windowSize(of: outputFileDescriptor)
+      } catch {
+        // recovery-reported: terminal.queryFailed
+        // A pipe or a file has no size, and the fallback is meant for it.
+        if controller.isATTY(outputFileDescriptor) { reportFailedTerminalQuery(error) }
+        return fallbackSize
+      }
+      guard size.width > 0, size.height > 0 else { return fallbackSize }
       return size
     }
     public let capabilityProfile: TerminalCapabilityProfile
@@ -253,6 +260,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       // What "raw mode" means — cfmakeraw, VMIN/VTIME, O_NONBLOCK on POSIX —
       // is owned by the platform controller; this caller only holds the
       // opaque snapshot to restore (Stage 3.2 of the Windows plan).
+      DiagnosticScreenOwnership.protectTerminal(of: outputFileDescriptor)
       let snapshot = try controller.enterRawMode(
         input: inputFileDescriptor,
         output: outputFileDescriptor
@@ -283,7 +291,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
               budget: TerminalWriteBudget(deadline: ContinuousClock.now + .milliseconds(250)))
             restoredOutput = true
           } catch {
+            // recovery-reported: terminal.restoreFailed
             // Retain the process-exit fallback if escape cleanup also fails.
+            reportFailedRestore(error)
           }
           var restoredMode = restorePlan.savedSnapshot == nil
           if let savedSnapshot = restorePlan.savedSnapshot {
@@ -293,7 +303,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
                 input: inputFileDescriptor, output: outputFileDescriptor)
               restoredMode = true
             } catch {
+              // recovery-reported: terminal.restoreFailed
               // The process-exit fallback and the next entry keep the snapshot.
+              reportFailedRestore(error)
             }
           }
           // A failed entry never leaves the session enabled, so a retry or a
@@ -357,7 +369,10 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       var outputError: (any Error)?
       do {
         try outputWriter?.consumePendingError()
-      } catch { outputError = error }
+      } catch {
+        // recovery-ok: thrown below, after the terminal is restored.
+        outputError = error
+      }
       do {
         let clear =
           restorePlan.readerMode
@@ -367,7 +382,10 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         try controller.write(
           clear + restorePlan.resetOutput, to: outputFileDescriptor,
           budget: TerminalWriteBudget(deadline: deadline))
-      } catch { if outputError == nil { outputError = error } }
+      } catch {
+        // recovery-ok: thrown below, unless an earlier failure is.
+        if outputError == nil { outputError = error }
+      }
 
       // All writes have joined. A partial restore can already have cleared
       // O_NONBLOCK, so a later teardown retry must use the borrowed write policy.
@@ -382,6 +400,12 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       if sessionState.ownsScreen { DiagnosticScreenOwnership.release(outputFileDescriptor) }
       _ = sessionState.deactivate()
       if let outputError { throw outputError }
+    }
+
+    /// The failed entry throws its own error, which says nothing about a
+    /// terminal that keeps the modes of the attempt.
+    private func reportFailedRestore(_ error: any Error) {
+      if let issue = RuntimeIssue.terminalRestoreFailed(error) { RuntimeIssueMailbox.record(issue) }
     }
 
     public func writeInvalidatingBaseline(_ output: String) throws {
@@ -416,7 +440,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     }
 
     package func readClipboard() throws -> String? {
-      systemClipboardText()
+      try systemClipboardText()
     }
 
     public func clearScreen() throws {
@@ -692,6 +716,14 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         }
       }
 
+      if let response = query.extractResponse(from: buffer) {
+        RuntimeIssueMailbox.record(
+          RuntimeIssue(
+            severity: .warning, code: .Terminal.unreadableReply, origin: .terminal,
+            message: "The terminal answered a color query with a value that is not a color.",
+            detail: response))
+      }
+      noteUnansweredQuery(query, reply: buffer)
       return nil
     }
 

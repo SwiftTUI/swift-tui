@@ -28,12 +28,22 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
   /// lets a `Sendable` class hold the parser.
   private let pull: Mutex<PullState>
   private let wireCapabilities: HostWireCapabilities
+  private let issues = RuntimeIssueMailbox.current
 
   private struct PullState {
     var parser: HostWireInputParser
     var sink: InputPullDeliverySink?
     var pollingTask: Task<Void, Never>?
     var ended = false
+
+    /// Runs one step of the parser, and reports what the step dropped.
+    mutating func records(
+      reportingTo issues: RuntimeIssueMailbox.Contents,
+      _ step: (inout HostWireInputParser) -> [HostWireInputRecord]
+    ) -> [HostWireInputRecord] {
+      defer { parser.reportDrops(to: issues) }
+      return step(&parser)
+    }
   }
 
   /// Bytes one pull reads at most before returning, so a pull at a frame
@@ -80,6 +90,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
         } else {
           backoff.recordIdlePoll()
         }
+        // recovery-ok: cancelled, and the loop asks for that.
         try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
       }
     }
@@ -101,22 +112,23 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
       if bytesRead > 0 {
         totalBytes += bytesRead
         let chunk = Array(buffer.prefix(Int(bytesRead)))
-        let records = pull.withLock { $0.parser.feedRecords(chunk) }
+        let records = parse { $0.feedRecords(chunk) }
         let events = deliver(records, through: sink)
         sink.recordSourceRead(Int(bytesRead), events)
         delivered += events
         continue
       }
       if bytesRead < 0, hostWireErrnoIsWouldBlock(hostWireErrno) {
-        delivered += deliver(pull.withLock { $0.parser.flushIdleInput() }, through: sink)
+        delivered += deliver(parse { $0.flushIdleInput() }, through: sink)
         break
       }
       // EOF or a non-retryable error: the source is gone.
+      if bytesRead < 0 { issues.recordInputReadFailure(errno: hostWireErrno) }
       ended = true
       break
     }
     if ended {
-      delivered += deliver(pull.withLock { $0.parser.flushTerminalInput() }, through: sink)
+      delivered += deliver(parse { $0.flushTerminalInput() }, through: sink)
       let firstEnd = pull.withLock { state -> Bool in
         defer { state.ended = true }
         return !state.ended
@@ -136,6 +148,12 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
       return state.pollingTask
     }
     task?.cancel()
+  }
+
+  private func parse(
+    _ step: (inout HostWireInputParser) -> [HostWireInputRecord]
+  ) -> [HostWireInputRecord] {
+    pull.withLock { $0.records(reportingTo: issues, step) }
   }
 
   private var hasEnded: Bool {
@@ -180,6 +198,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
       let fileDescriptor = self.fileDescriptor
       let controlHandler = self.controlHandler
       let wireCapabilities = self.wireCapabilities
+      let issues = self.issues
       let task = Task.detached {
         var parser = HostWireInputParser(fixedCapabilities: wireCapabilities)
         var backoff = InputPollBackoff()
@@ -192,6 +211,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
             backoff.recordInput()
             let chunk = Array(buffer.prefix(Int(bytesRead)))
             let records = parser.feedRecords(chunk)
+            parser.reportDrops(to: issues)
             var pending: [InputEvent] = []
             for record in records {
               switch record {
@@ -209,12 +229,16 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
 
           if bytesRead < 0, hostWireErrnoIsWouldBlock(hostWireErrno) {
             for case .input(let event) in parser.flushIdleInput() { continuation.yield(event) }
+            parser.reportDrops(to: issues)
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
             backoff.recordIdlePoll()
             continue
           }
 
+          if bytesRead < 0 { issues.recordInputReadFailure(errno: hostWireErrno) }
           for case .input(let event) in parser.flushTerminalInput() { continuation.yield(event) }
+          parser.reportDrops(to: issues)
           continuation.finish()
           return
         }

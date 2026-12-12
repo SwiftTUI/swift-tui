@@ -197,7 +197,7 @@ struct WebSocketHostWireTransportTests {
     try transport.present(Self.steadyFrame(sequence: 1))
     #expect(try transport.writeClipboard("keep clipboard"))
     try transport.notifyRuntimeIssue(
-      .init(severity: .warning, code: "keep", message: "keep issue"))
+      .init(severity: .warning, code: "keep", origin: .app, message: "keep issue"))
     var announced = Self.steadyFrame(sequence: 2)
     announced.semantics.accessibilityAnnouncements = [.init(message: "keep announcement")]
     try transport.present(announced)
@@ -219,13 +219,41 @@ struct WebSocketHostWireTransportTests {
   }
 
   @MainActor
+  @Test("each connection's full frame says that the application is a debug build")
+  func fullFrameAnnouncesADebugBuild() async throws {
+    for announces in [true, false] {
+      let sink = RecordingByteSink()
+      let transport = WebSocketHostWireTransport(
+        surfaceSize: .init(width: 2, height: 1), sink: sink, announcesDebugBuild: announces)
+      let capabilities = HostWireCapabilities(acceptsDeltaFrames: true)
+      var sequence: UInt64 = 0
+      for token: UInt64 in [1, 2] {
+        transport.declareCapabilities(capabilities, connectionToken: token)
+        for _ in 0..<2 {
+          sequence += 1
+          try transport.present(Self.steadyFrame(sequence: .init(rawValue: sequence)))
+        }
+        try await transport.drain()
+      }
+      let records = await sink.strings()
+      #expect(
+        records.map { $0.contains("\"debugBuild\":true") } == [announces, false, announces, false],
+        "\(records)")
+    }
+  }
+
+  @MainActor
   @Test("oversized reliable records fail explicitly without entering the byte queue")
   func oversizedRecordFailsAdmission() async throws {
     let sink = RecordingByteSink()
     let transport = WebSocketHostWireTransport(surfaceSize: .init(width: 2, height: 1), sink: sink)
-    #expect(
-      try !transport.writeClipboard(
-        String(repeating: "x", count: WebHostOutboundBudget.byteLimit)))
+    do {
+      _ = try transport.writeClipboard(
+        String(repeating: "x", count: WebHostOutboundBudget.byteLimit))
+      Issue.record("the transport took the record")
+    } catch let failure as ClipboardFailure {
+      #expect(failure.reason == .overWireBudget)
+    }
     #expect(transport.outboundBacklog.bytes == 0)
     try await transport.drain()
     #expect(await sink.strings().isEmpty)
@@ -652,10 +680,10 @@ struct WebSocketHostWireTransportTests {
     try transport.notifyRuntimeIssue(
       RuntimeIssue(
         severity: .warning,
-        code: .Toolbar.unhostedItems,
+        code: .Toolbar.unhostedItems, origin: .app,
         message: "Toolbar item was not rendered",
         identity: Identity(components: ["root", "body"]),
-        source: ".toolbarItem(...)"
+        viewType: "App.ToolbarPage"
       )
     )
 
@@ -664,6 +692,8 @@ struct WebSocketHostWireTransportTests {
     #expect(record.hasPrefix("\u{001E}runtimeIssue:"))
     #expect(record.contains("\"code\":\"toolbar.unhostedItems\""))
     #expect(record.contains("\"identity\":\"root/body\""))
+    #expect(record.contains("\"origin\":\"app\""))
+    #expect(record.contains("\"viewType\":\"App.ToolbarPage\""))
   }
 
   private static func basicSurface(

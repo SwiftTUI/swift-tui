@@ -115,9 +115,9 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var currentFocusIndicator: FocusIndicator = .none
   package var currentFocusedValues = FocusedValues()
   package var previousPreferenceObservations: [PreferenceObservationRegistrationSnapshot] = []
-  package var pointerPressedIdentity: Identity?
-  package var transientPressedIdentity: Identity?
-  package var pressedIdentity: Identity? { transientPressedIdentity ?? pointerPressedIdentity }
+  /// The control that a pointer holds down. A key sets no pressed identity:
+  /// Return and Space run the focused control's action and press nothing.
+  package var pressedIdentity: Identity?
   /// Pointer-routing state — the armed/captured route, the custom-handler flag,
   /// and the press origin — owned as one value so every reset moves the whole
   /// tuple coherently and a missed field can't mis-route the next gesture. See
@@ -164,7 +164,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// Press identity committed by the previous frame. Tracked for the same
   /// scoped retained-reuse safety gate as focus.
   package var previousFramePressedIdentity: Identity?
-  package var previousFramePointerPressedIdentity: Identity?
   package var nextRenderIntentGeneration: RenderIntentOrdinal = 1
   /// `nextRenderIntentGeneration` as it was when the run loop last asked the
   /// event pump for a wake at once. The ordinal moves on with each frame
@@ -235,7 +234,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// with scroll routes presents, and cleared again by a route-free frame.
   package var previousPresentedScrollLedger: ScrollTranslationFrameLedger?
   package var deferredLifecycleCarryForward: [LifecycleCommitEntry] = []
-  package var reportedRuntimeIssues: Set<RuntimeIssue> = []
+  /// The issues this run loop has reported, each once, with their repeats.
+  package var reportedRuntimeIssues = RuntimeIssueTally()
   package var lastSeenSoundnessViolationCounts = SoundnessViolationCounts()
 
   /// Test seam for the **frame clock**: the one clock everything inside a
@@ -294,8 +294,9 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// providers registered and shows up in `MemoryMetricRegistry.providerCount`.
   private var memoryMetricTokens: [MemoryMetricRegistry.Token] = []
 
-  /// Optional host channel for runtime issue notifications.
-  public var runtimeIssueSink: RuntimeIssueSink?
+  /// Where the runtime issues of this run loop go. A host with a channel of
+  /// its own sets it before ``run()``.
+  public var runtimeIssueSink: RuntimeIssueSink = .runLog
 
   /// Rendering pipeline used by the interactive run loop.
   public var renderMode: RuntimeRenderMode
@@ -527,7 +528,9 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     lastSeenSoundnessViolationCounts = .currentTotals()
     // Runs after all session cleanup, even if the setup or a present throws.
     // Shutdown can record violations without leaving a frame to apply.
-    defer { reportNewSoundnessProbeViolations() }
+    defer { finishRuntimeIssueReporting() }
+    // The first frame reports them, or the line above when there is none.
+    for issue in runtimeConfiguration.issues { RuntimeIssueMailbox.record(issue) }
     sceneStateStore.invalidator = scheduler
     isSessionActive = true
     installFocusTrackerInvalidator()
@@ -547,7 +550,10 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
       lifecycleCoordinator.shutdown()
       deactivateTerminalHandoffSession()
       if enteredRawTerminalMode {
-        try? terminalCommandHost?.exitSession()
+        do { try terminalCommandHost?.exitSession() } catch {
+          // recovery-reported: terminal.restoreFailed
+          if let issue = RuntimeIssue.terminalRestoreFailed(error) { reportRuntimeIssue(issue) }
+        }
       }
     }
     if usesRawTerminalMode {

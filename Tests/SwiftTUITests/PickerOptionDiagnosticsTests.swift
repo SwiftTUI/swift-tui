@@ -53,7 +53,7 @@ struct PickerOptionDiagnosticsTests {
     }
     #expect(issues.count == 2)
     #expect(Set(issues.compactMap(\.identity)).count == 2)
-    #expect(issues.allSatisfy { $0.source == "Picker" })
+    #expect(issues.allSatisfy { $0.origin == .app })
     #expect(issues.allSatisfy { $0.message.contains("tag remain active") })
 
     let frame = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -72,6 +72,7 @@ struct PickerOptionDiagnosticsTests {
       Picker("Mode", selection: .constant(1)) {
         Text("One").tag(1).disabled(false)
         Text("Two").tag(2).accessibilityLabel("Second")
+        Text("Three").tag("three").tag(3)
       },
       context: .init(identity: testIdentity("PickerPlainText")),
       proposal: .init(width: 30, height: 6)

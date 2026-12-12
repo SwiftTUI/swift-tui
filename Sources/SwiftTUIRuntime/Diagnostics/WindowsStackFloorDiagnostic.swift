@@ -21,7 +21,7 @@ package enum WindowsStackFloorDiagnostic {
       guard stackLeanArmedByWindowsStackFloor else { return nil }
       return RuntimeIssue(
         severity: .warning,
-        code: .Windows.stackFloorLeanProfile,
+        code: .Windows.stackFloorLeanProfile, origin: .app,
         message: message(
           reserveBytes: windowsMainThreadStackReserve(),
           floorBytes: fullEngineStackReserveFloor

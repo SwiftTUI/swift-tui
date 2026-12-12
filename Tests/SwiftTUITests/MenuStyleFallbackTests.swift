@@ -101,7 +101,7 @@ private func routeCount(_ node: ResolvedNode, identity: Identity) -> Int {
   return own + node.children.reduce(0) { $0 + routeCount($1, identity: identity) }
 }
 
-private struct OmittingMenuStyle: MenuStyle {
+private struct OmittingMenuStyle: MenuStyle, Equatable {
   func makeBody(configuration: MenuStyleConfiguration) -> some View {
     OmittingMenuBody(configuration: configuration)
   }

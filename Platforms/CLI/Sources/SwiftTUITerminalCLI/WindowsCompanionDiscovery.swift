@@ -126,6 +126,7 @@
           bytes.baseAddress?.assumingMemoryBound(to: BYTE.self), &size)
       }
       guard result == 0, type == REG_BINARY else { return nil }
+      // recovery-ok: a record of another version is no companion.
       return try? JSONDecoder().decode(Record.self, from: data.prefix(Int(size)))
     }
 

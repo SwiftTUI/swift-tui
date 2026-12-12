@@ -45,18 +45,18 @@ struct TableLayoutProductTests {
     #expect(table.children.first?.bounds.origin.x == table.bounds.origin.x + 4)
   }
 
-  @Test("STUI-507: payload-only tables include insets in ideal size and line bounds")
+  @Test("STUI-507: payload-only tables include insets in content size and line bounds")
   func payloadInsets() {
     var payload = TablePayload(
       columns: [.init(title: "V", width: 4)],
       rows: [.init(cells: [.init(text: "r0")])], selectedRowIndex: nil, style: .bordered)
-    let baseline = LayoutEngine().measuredTableIdealSize(for: payload)
+    let baseline = LayoutEngine().tableContentSize(for: payload)
     payload.style.contentInsets = .init(top: 1, leading: 2, bottom: 2, trailing: 3)
-    let ideal = LayoutEngine().measuredTableIdealSize(for: payload)
-    #expect(ideal == .init(width: baseline.width + 5, height: baseline.height + 3))
+    let content = LayoutEngine().tableContentSize(for: payload)
+    #expect(content == .init(width: baseline.width + 5, height: baseline.height + 3))
     let layout = CollectionVisibleLayout.visibleTableLayout(
       for: payload,
-      in: .init(origin: .init(x: 7, y: 9), size: ideal))
+      in: .init(origin: .init(x: 7, y: 9), size: content))
     #expect(layout.contentBounds == .init(origin: .init(x: 9, y: 10), size: baseline))
   }
 

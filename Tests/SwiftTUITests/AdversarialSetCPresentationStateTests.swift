@@ -326,7 +326,7 @@ struct AdversarialSetCPresentationStateTests {
     _ = try h.render()
     #expect(h.frame.contains("auto sheet"), "\(h.frame)")
     #expect(
-      !ImperativeRuntimeIssueQueue.drain().contains {
+      !RuntimeIssueMailbox.drain().contains {
         $0.code == PresentationMutationGuard.mutationDuringViewUpdateCode
       })
   }
@@ -404,9 +404,9 @@ func setCRetiredWrite(_ body: () -> Void) -> [RuntimeIssue] {
     SoundnessProbeConfiguration.stateSeedFallbackViolationCount = savedSeed
     SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
   }
-  _ = ImperativeRuntimeIssueQueue.drain()
+  _ = RuntimeIssueMailbox.drain()
   body()
-  return ImperativeRuntimeIssueQueue.drain()
+  return RuntimeIssueMailbox.drain()
 }
 
 @MainActor

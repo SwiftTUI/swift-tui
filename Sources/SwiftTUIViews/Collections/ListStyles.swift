@@ -24,7 +24,7 @@ public import SwiftTUICore
 /// result of ``AnyListStyle/automatic`` renders instead.
 ///
 /// ```swift
-/// struct BareListStyle: ListStyle {
+/// struct BareListStyle: ListStyle, Equatable {
 ///   var snapshotLabel: String { "BareListStyle" }
 ///
 ///   func resolveStyle(
@@ -187,7 +187,7 @@ public struct AnyListStyle: Sendable, CustomStringConvertible, CustomDebugString
     return StyleMisuse.validatedResolvedStyle(
       resolved, problems: resolved.validationProblems, family: "ListStyle",
       styleLabel: description, identity: ViewNodeContext.current?.identity,
-      report: { ImperativeRuntimeIssueQueue.record($0) },
+      report: { RuntimeIssueMailbox.record($0) },
       fallback: { Self.automatic.box.resolveStyle(for: configuration) }
     )
   }

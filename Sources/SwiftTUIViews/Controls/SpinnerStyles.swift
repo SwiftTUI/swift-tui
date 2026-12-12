@@ -29,7 +29,7 @@ public import SwiftTUICore
 /// A conformance is a `Sendable` value type; a class cannot conform.
 ///
 /// ```swift
-/// struct DotsSpinnerStyle: SpinnerStyle {
+/// struct DotsSpinnerStyle: SpinnerStyle, Equatable {
 ///   func resolveStyle(
 ///     for configuration: SpinnerStyleConfiguration
 ///   ) -> ResolvedSpinnerStyle {

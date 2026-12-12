@@ -34,7 +34,6 @@ extension RunLoop {
     effectiveEnvironmentValues.focusedIdentity = focusTracker.currentFocusIdentity
     effectiveEnvironmentValues.focusedValues = currentFocusedValues
     effectiveEnvironmentValues.pressedIdentity = pressedIdentity
-    effectiveEnvironmentValues.pointerPressedIdentity = pointerPressedIdentity
     effectiveEnvironmentValues.accessibilityPreferences =
       effectiveAccessibilityPreferences(hostConfiguration: hostConfiguration)
     effectiveEnvironmentValues.stableOutput = runtimeConfiguration.stableOutput
@@ -43,7 +42,7 @@ extension RunLoop {
       || usesTerminalCursorForTextInput
     if effectiveEnvironmentValues.openLinkAction.isPlaceholder {
       effectiveEnvironmentValues.openLinkAction = systemOpenLinkAction(
-        presentingOn: host)
+        presentingOn: host, report: { [weak self] in self?.reportRuntimeIssue($0) })
     }
     if effectiveEnvironmentValues.requestTermination.isPlaceholder {
       effectiveEnvironmentValues.requestTermination = runtimeRequestTerminationAction()

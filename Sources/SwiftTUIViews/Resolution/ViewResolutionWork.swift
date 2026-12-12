@@ -7,6 +7,7 @@ func resolveNodeWork<V: View>(
   stateOwnerScopeOverride: StateOwnerScope? = nil,
   rebuilding: ViewEvaluationProducer<V>? = nil
 ) -> ResolveWork<ResolvedNode> {
+  let context = context.enteringCollectionContent(V.self)
   // A per-element modifier reaches the same resolve and replay entry points
   // as a modifier written directly on the declared child.
   if context.elementModifier != nil, let element = takingElementModifier(V.self, in: context) {
@@ -38,7 +39,10 @@ func resolveNodeWork<V: View>(
     // boxing a mutable capture.
     let prepared = working
     context.viewGraph?.setSuppressesStructuralLifecycle(
-      context.suppressesStructuralLifecycle,
+      context.suppressesStructuralLifecycle
+        || context.collectsRowSources
+          && context.viewGraph?.node(at: context.identity)
+            .map { context.isRowOfCollection($0.committed) } == true,
       for: context.identity
     )
     // Subtree reuse goes through the graph's one door: the order of retained
@@ -201,6 +205,9 @@ func resolveNodeWork<V: View>(
           resolved.directDynamicPropertyReuseCertified = false
         }
         if let graphNode {
+          if context.isRowOfCollection(resolved) {
+            graphNode.setSuppressesStructuralLifecycle(true)
+          }
           if let committed = context.viewGraph?.finishEvaluation(
             graphNode,
             resolved: resolved,
@@ -270,6 +277,7 @@ func resolveNodeWork<V: View>(
 package func resolveElementsWork<V: View>(
   _ view: V, in context: ResolveContext
 ) -> ResolveWork<[ResolvedNode]> {
+  let context = context.enteringCollectionContent(V.self)
   if context.elementModifier != nil, let element = takingElementModifier(V.self, in: context) {
     return element.modifier.resolveElementList(view, in: element.context)
   }
@@ -304,6 +312,12 @@ private func lowerOrEvaluateBody<V: View>(
     return ((bound as? any ResolvableView) ?? resolvable).makeResolveWork(in: context)
   }
   let bound = bindingBodyDynamicPropertyCaptures(view, in: context)
+  if context.collectsRowSources, let outline = bound as? any IndexedChildSourceView,
+    let rows = rowSourceNode(
+      in: context, makeSource: { outline.indexedChildSource(in: $0) as? any CollectionRowSource })
+  {
+    return .value([rows])
+  }
   let siteKind = isAnimatableSite ? AnimatableSiteDetection.kind(of: V.self) : .none
   if case .none = siteKind {
     return resolveBodyElements(of: bound, in: context)
@@ -332,6 +346,7 @@ private func resolveBodyElements<V: View>(
   // `StateOwnerScope.rebasedFromOwnerNodeID` (see
   // `ModifierResolveInputs.applyStateOwnerScope`).
   let authoring = currentStateOwnerScope() ?? makeStateOwnerScope(for: context)
+  noteAuthoredBody(of: V.self)
   return withStateOwnerScope(authoring) {
     #if DEBUG
       let body = withBodyChangeScope(bound, kind: .view) {
@@ -341,6 +356,18 @@ private func resolveBodyElements<V: View>(
       let body = context.trackingObservableAccess { bound.body }
     #endif
     return resolveElementsWork(body, in: context)
+  }
+}
+
+/// Records on the evaluating node that the body of an application's `type` is
+/// about to run there, so that an issue the body raises can name the type.
+@MainActor
+private func noteAuthoredBody<V: View>(of type: V.Type) {
+  let author = AuthoredBodyType.author(ofBodyOf: type) {
+    (type as? any AnimatableModifierForwarding.Type)?.forwardedModifierType ?? type
+  }
+  if let author {
+    ViewNodeContext.current?.authoredBodyType = author
   }
 }
 

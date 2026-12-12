@@ -14,7 +14,7 @@ import Synchronization
 #endif
 
 /// Appends one tab-separated row per terminal write submission to a file, the
-/// `presents.tsv` sibling of `frames.tsv`.
+/// `presents.tsv` sibling of `frame-diagnostics.tsv`.
 ///
 /// The frame row is emitted at commit, but the `write(2)` that puts its bytes
 /// on the wire completes later on the output writer's queue. Rather than
@@ -96,7 +96,7 @@ import Synchronization
     }
   }
 
-  /// Milliseconds with two fractional digits, matching `frames.tsv`'s duration
+  /// Milliseconds with two fractional digits, matching `frame-diagnostics.tsv`'s duration
   /// columns so the two files reduce with one parser.
   private func formatMs(_ duration: Duration?) -> String {
     FrameDiagnosticsTSVFormatting.formatMs(duration)

@@ -192,6 +192,7 @@ extension InputReader {
       let controlHandler = self.controlHandler
       let controlChannelEnabled = self.controlChannelEnabled
       let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+      let issues = RuntimeIssueMailbox.current
 
       return makeTaskBackedAsyncStream(
         launch: { operation in
@@ -206,6 +207,7 @@ extension InputReader {
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
           controlChannelEnabled: controlChannelEnabled,
+          issues: issues,
           transform: { parser, input in parser.feed(input) },
           flushTransform: { parser in parser.flush() }
         )
@@ -233,6 +235,7 @@ extension InputReader {
                 ? readTerminalInputChunk(from: fileDescriptor, maxBytes: 512) : .bytes(replay)
             })
           else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 2_000_000)
             continue
           }
@@ -265,10 +268,12 @@ extension InputReader {
             for event in decoder.flushEscapeIfIdle() {
               continuation.yield(event)
             }
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
             backoff.recordIdlePoll()
             continue
           case .endOfFile, .failure:
+            issues.recordInputReadFailure(errno: result.failureErrno)
             flushPendingMouseEvents()
             for event in decoder.flushEscape() {
               continuation.yield(event)
@@ -289,6 +294,7 @@ extension InputReader {
       let controlHandler = self.controlHandler
       let controlChannelEnabled = self.controlChannelEnabled
       let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+      let issues = RuntimeIssueMailbox.current
 
       return makeTaskBackedAsyncStream(
         launch: { operation in
@@ -303,6 +309,7 @@ extension InputReader {
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
           controlChannelEnabled: controlChannelEnabled,
+          issues: issues,
           transform: transform,
           flushTransform: flushTransform
         )
@@ -316,6 +323,7 @@ extension InputReader {
                 ? readTerminalInputChunk(from: fileDescriptor, maxBytes: 512) : .bytes(replay)
             })
           else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 2_000_000)
             continue
           }
@@ -339,10 +347,12 @@ extension InputReader {
             for event in decoder.flushEscapeIfIdle() {
               continuation.yield(event)
             }
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
             backoff.recordIdlePoll()
             continue
           case .endOfFile, .failure:
+            issues.recordInputReadFailure(errno: result.failureErrno)
             for event in decoder.flushEscape() {
               continuation.yield(event)
             }
@@ -360,6 +370,7 @@ extension InputReader {
       let controlHandler = self.controlHandler
       let controlChannelEnabled = self.controlChannelEnabled
       let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+      let issues = RuntimeIssueMailbox.current
 
       return makeTaskBackedAsyncStream(
         launch: { operation in
@@ -374,6 +385,7 @@ extension InputReader {
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
           controlChannelEnabled: controlChannelEnabled,
+          issues: issues,
           transform: { parser, input in parser.feed(input) },
           flushTransform: { parser in parser.flush() }
         )
@@ -398,10 +410,12 @@ extension InputReader {
             let result = pollGate.read({
               let replay = takeProbeInput()
               return replay.isEmpty
-                ? Self.readWindowsInput(controller: controller, fileDescriptor: fileDescriptor)
+                ? Self.readWindowsInput(
+                  controller: controller, fileDescriptor: fileDescriptor, issues: issues)
                 : .bytes(replay)
             })
           else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 2_000_000)
             continue
           }
@@ -426,6 +440,7 @@ extension InputReader {
             }
             continue
           case .endOfFile, .failure:
+            issues.recordInputReadFailure(errno: result.failureErrno)
             flushPendingMouseEvents()
             for event in decoder.flushEscape() { continuation.yield(event) }
             continuation.finish()
@@ -441,6 +456,7 @@ extension InputReader {
           for event in decoder.flushEscapeIfIdle() {
             continuation.yield(event)
           }
+          // recovery-ok: cancelled, and the loop asks for that.
           try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
           backoff.recordIdlePoll()
         }
@@ -457,6 +473,7 @@ extension InputReader {
       let controlHandler = self.controlHandler
       let controlChannelEnabled = self.controlChannelEnabled
       let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+      let issues = RuntimeIssueMailbox.current
 
       return makeTaskBackedAsyncStream(
         launch: { operation in
@@ -471,6 +488,7 @@ extension InputReader {
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
           controlChannelEnabled: controlChannelEnabled,
+          issues: issues,
           transform: transform,
           flushTransform: flushTransform
         )
@@ -481,10 +499,12 @@ extension InputReader {
             let result = pollGate.read({
               let replay = takeProbeInput()
               return replay.isEmpty
-                ? Self.readWindowsInput(controller: controller, fileDescriptor: fileDescriptor)
+                ? Self.readWindowsInput(
+                  controller: controller, fileDescriptor: fileDescriptor, issues: issues)
                 : .bytes(replay)
             })
           else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 2_000_000)
             continue
           }
@@ -503,6 +523,7 @@ extension InputReader {
             await Task.yield()
             continue
           case .endOfFile, .failure:
+            issues.recordInputReadFailure(errno: result.failureErrno)
             for event in decoder.flushEscape() { continuation.yield(event) }
             continuation.finish()
             return
@@ -512,6 +533,7 @@ extension InputReader {
           for event in decoder.flushEscapeIfIdle() {
             continuation.yield(event)
           }
+          // recovery-ok: cancelled, and the loop asks for that.
           try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
           backoff.recordIdlePoll()
         }
@@ -519,15 +541,26 @@ extension InputReader {
     }
     private static func readWindowsInput(
       controller: WindowsTerminalController,
-      fileDescriptor: Int32
+      fileDescriptor: Int32,
+      issues: RuntimeIssueMailbox.Contents
     ) -> TerminalInputReadResult {
       guard controller.isATTY(fileDescriptor) else {
         return readWindowsRedirectedInputChunk(from: fileDescriptor, maxBytes: 512)
       }
-      let bytes =
-        (try? controller.read(
-          from: fileDescriptor, maxBytes: 512, timeoutMilliseconds: 0)) ?? []
-      return bytes.isEmpty ? .wouldBlock : .bytes(bytes)
+      do {
+        let bytes = try controller.read(
+          from: fileDescriptor, maxBytes: 512, timeoutMilliseconds: 0)
+        return bytes.isEmpty ? .wouldBlock : .bytes(bytes)
+      } catch {
+        // The console has no end of input, so the next poll tries again.
+        // recovery-reported: input.readFailed
+        issues.record(
+          RuntimeIssue(
+            severity: .error, code: .Input.readFailed, origin: .system,
+            message: "A read of the console's input failed. SwiftTUI tries again.",
+            detail: String(describing: error)))
+        return .wouldBlock
+      }
     }
   #else
     private func makeTerminalInputEventStream() -> AsyncStream<InputEvent> {
@@ -537,6 +570,7 @@ extension InputReader {
         let controlHandler = self.controlHandler
         let controlChannelEnabled = self.controlChannelEnabled
         let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+        let issues = RuntimeIssueMailbox.current
         let queue = DispatchQueue(label: "InputReader.\(fileDescriptor)")
         #if canImport(Darwin)
           let source = DispatchSource.makeReadSource(fileDescriptor: fileDescriptor, queue: queue)
@@ -549,6 +583,7 @@ extension InputReader {
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
           controlChannelEnabled: controlChannelEnabled,
+          issues: issues,
           transform: { parser, input in parser.feed(input) },
           flushTransform: { parser in parser.flush() }
         )
@@ -657,6 +692,7 @@ extension InputReader {
           )
           consumeInput(drainResult.bytes)
           if drainResult.shouldFinish {
+            issues.recordInputReadFailure(errno: drainResult.failureErrno)
             flushPendingMouseEvents()
             flushPendingEscape()
             source.cancel()
@@ -697,6 +733,7 @@ extension InputReader {
         let controlHandler = self.controlHandler
         let controlChannelEnabled = self.controlChannelEnabled
         let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+        let issues = RuntimeIssueMailbox.current
         let queue = DispatchQueue(label: "InputReader.\(fileDescriptor)")
         #if canImport(Darwin)
           let source = DispatchSource.makeReadSource(fileDescriptor: fileDescriptor, queue: queue)
@@ -709,6 +746,7 @@ extension InputReader {
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
           controlChannelEnabled: controlChannelEnabled,
+          issues: issues,
           transform: transform,
           flushTransform: flushTransform
         )
@@ -764,6 +802,7 @@ extension InputReader {
           )
           consumeInput(drainResult.bytes)
           if drainResult.shouldFinish {
+            issues.recordInputReadFailure(errno: drainResult.failureErrno)
             scheduledEscapeFlush?.cancel()
             scheduledEscapeFlush = nil
             for event in decoder.flushEscape() {

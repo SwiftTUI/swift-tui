@@ -38,11 +38,14 @@ package final class HostWireTransport: LayoutConfigurationHost,
   /// for; the two answers are now one.
   package let wireCapabilities: HostWireCapabilities
 
+  /// - Parameter announcesDebugBuild: Whether the page learns that the
+  ///   application is a debug build, and so shows its runtime issues.
   package init(
     surfaceSize: CellSize,
     outputFileDescriptor: Int32 = hostWireStandardOutputFileDescriptor,
     renderStyle: TerminalRenderStyle,
-    wireCapabilities: HostWireCapabilities = HostWireCapabilities()
+    wireCapabilities: HostWireCapabilities = HostWireCapabilities(),
+    announcesDebugBuild: Bool = false
   ) {
     self.outputFileDescriptor = outputFileDescriptor
     self.wireCapabilities = wireCapabilities
@@ -55,7 +58,8 @@ package final class HostWireTransport: LayoutConfigurationHost,
           for: nil,
           supportsScrollPanning: false
         ),
-        encodingState: wireCapabilities.negotiatedEncodingState(),
+        encodingState: wireCapabilities.negotiatedEncodingState(
+          announcesDebugBuild: announcesDebugBuild),
         supportsScrollPanning: false
       )
     )
@@ -188,14 +192,16 @@ package final class HostWireTransport: LayoutConfigurationHost,
   @MainActor
   package func writeClipboard(_ text: String) throws -> Bool {
     let output = HostWireFrameEncoder.encodeClipboard(text)
-    guard output != HostWireBudget.rejectionRecord else { return false }
+    guard output != HostWireBudget.rejectionRecord else {
+      throw ClipboardFailure(.overWireBudget, detail: "\(text.utf8.count) bytes")
+    }
     let bytes = Array(output.utf8)
     try writeBytes(bytes)
     return true
   }
 
   package func notifyRuntimeIssue(_ issue: RuntimeIssue) throws {
-    try writeBytes(Array(HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8))
+    try writeBytes(Array(try HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8))
   }
 
   package func notifyFrameDiagnostic(_ record: FrameDiagnosticRecord) throws {

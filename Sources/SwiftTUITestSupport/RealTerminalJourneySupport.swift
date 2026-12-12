@@ -461,6 +461,7 @@ import Synchronization
     }
     Self.shared.withLock { shared in
       shared.armed[fileDescriptor] = nil
+      // recovery-ok: the watchdog fires without a heartbeat, which a person sees.
       try? Self.publish(&shared, forced: true)
     }
   }
@@ -470,6 +471,7 @@ import Synchronization
       return
     }
     Self.shared.withLock { shared in
+      // recovery-ok: the watchdog fires without a heartbeat, which a person sees.
       try? Self.publish(&shared, forced: forced)
     }
   }
@@ -503,12 +505,14 @@ import Synchronization
           return
         }
         shared.armed = [:]
+        // recovery-ok: the sidecar ends by itself.
         try? writeFile("exit", to: path)
       }
     }
 
     /// Writes one line straight to stderr, bypassing stdio buffering.
     private static func reportToStandardError(_ line: String) {
+      // recovery-ok: standard error is the last place to say it.
       try? writeAllBytes(Array((line + "\n").utf8), to: STDERR_FILENO)
     }
 

@@ -305,6 +305,12 @@ The full ActionScope/commands surface is public:
   to `ActionScope`. Boolean and optional-item presentation state is owned by
   the presenter. `onDismiss` observes committed teardown after the entry has
   left the rendered tree.
+- `EnvironmentValues.dismiss` (`DismissAction`) and `EnvironmentValues.isPresented`.
+  Content reads them to close the presentation that shows it: the action writes
+  the `isPresented` or `item` binding of a sheet, a cover, a popover or a toast,
+  and pops a navigation destination. Content of an alert, a dialog or a menu, and
+  the root of a `NavigationStack`, read the values of the presentation around
+  them. Both values are read-only, and an app cannot make a `DismissAction`.
 
 ## Products
 
@@ -353,6 +359,9 @@ compiles. In a debug build its launch stops and names the conformance to add.
 
 On `SwiftTUICLI` or `SwiftTUIWebHostCLI` alone, an app with arguments can
 implement `run()` instead and call the runner there.
+An app with a `main()` of its own calls the same functions with `await`. They
+read the environment as the generated `main()` does. An error that the launch
+throws is printed, and the process ends with exit code 1.
 `Scripts/check_entry_point_consumers.sh` builds an app for each of these cases
 from outside the package.
 

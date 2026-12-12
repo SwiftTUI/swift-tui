@@ -59,6 +59,7 @@ struct ScrollCurrencyABMeasurement {
             counter.value += 1
             return Text("«\(row)»")
           }
+          .frame(height: rowCount + 2)
         },
         context: .init(
           identity: testIdentity("ABClassC\(rowCount)"),
@@ -148,12 +149,13 @@ struct ScrollCurrencyABMeasurement {
     for rowCount in [1_000, 10_000] {
       let counter = Counter()
       let start = ContinuousClock.now
-      _ = DefaultRenderer().render(
+      let artifacts = DefaultRenderer().render(
         ScrollView {
           Table(0..<rowCount, id: \.self, columns: [.init("Value", width: 10)]) { row in
             counter.value += 1
             return Text("«\(row)»")
           }
+          .frame(height: 2 * rowCount + 3)
         },
         context: .init(
           identity: testIdentity("ABClassCTable\(rowCount)"),
@@ -165,6 +167,8 @@ struct ScrollCurrencyABMeasurement {
       print(
         "AB|class=Ctable|rows=\(rowCount)|realized=\(counter.value)|ms=\(elapsed.milliseconds)"
       )
+      let drew = artifacts.rasterSurface.lines.joined(separator: "\n").contains("«0»")
+      #expect(drew, "the first row is on screen")
       #expect(counter.value < 64, "D17 for Table too — realized \(counter.value)")
     }
   }

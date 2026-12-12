@@ -35,6 +35,7 @@
       // Skip argv[0]
       let args = Array(arguments.dropFirst())
 
+      // recovery-ok: the parser of the application owns these arguments.
       guard let parsed = try? RunnerCLI.parseAsRoot(args) else {
         return .run(instanceName: nil)
       }

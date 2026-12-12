@@ -29,7 +29,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct PlusMinusDisclosureGroupStyle: DisclosureGroupStyle {
+/// struct PlusMinusDisclosureGroupStyle: DisclosureGroupStyle, Equatable {
 ///   func makeBody(configuration: DisclosureGroupStyleConfiguration) -> some View {
 ///     VStack(alignment: .leading, spacing: 0) {
 ///       configuration.trigger {
@@ -202,7 +202,8 @@ public struct DisclosureGroupStyleConfiguration: Sendable {
   /// `focusEffectDisabled()` clears it while the group stays focused.
   /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
-  /// Whether the pointer is currently pressing the group's trigger row.
+  /// Whether a pointer press is currently held on the group's trigger row. A
+  /// keyboard activation does not set it.
   public var isPressed: Bool
   /// The appearance, theme, ambient paints, and cell metrics in effect where
   /// the group was declared.

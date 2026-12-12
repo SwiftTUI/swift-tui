@@ -203,9 +203,9 @@ struct AdversarialSetAAnimatedCodecTests {
     #expect(decoded.loopCount == 258)
   }
 
-  @Test func setA896AlreadyCancelledPlaybackPublishesNoInitialFrame() async {
+  @Test func setA896AlreadyCancelledPlaybackPublishesNoInitialFrame() async throws {
     // Hypothesis: initial-frame publication happens before the playback owner's cancellation check.
-    let source = sequence(delays: [.milliseconds(20), .milliseconds(30)])
+    let source = try sequence(delays: [.milliseconds(20), .milliseconds(30)])
     let task = Task { @MainActor in
       var published: [Int] = []
       await AnimatedImagePlayback.run(source, onFrame: { published.append($0) }, sleep: { _ in })
@@ -215,9 +215,9 @@ struct AdversarialSetAAnimatedCodecTests {
     #expect(await task.value.isEmpty)
   }
 
-  @Test func setA897PlaybackRetainsSaturatedUnsignedDelayBeyondPublicProjection() async {
+  @Test func setA897PlaybackRetainsSaturatedUnsignedDelayBeyondPublicProjection() async throws {
     // Hypothesis: playback routes a saturated delay through the signed public Duration projection and halves the wait.
-    let source = sequence(delays: [.seconds(Int64.max), .milliseconds(20)])
+    let source = try sequence(delays: [.seconds(Int64.max), .milliseconds(20)])
     var delays: [UInt64] = []
     await AnimatedImagePlayback.run(
       source, onFrame: { _ in },
@@ -229,9 +229,9 @@ struct AdversarialSetAAnimatedCodecTests {
     #expect(source.frameDelays[0] == .nanoseconds(Int64.max))
   }
 
-  @Test func setA898ClockFailureHoldsTheLastPublishedFrameWithoutRestart() async {
+  @Test func setA898ClockFailureHoldsTheLastPublishedFrameWithoutRestart() async throws {
     // Hypothesis: a non-cancellation sleep error is swallowed and advances or restarts a finite sequence.
-    let source = sequence(delays: [.milliseconds(20), .milliseconds(30)])
+    let source = try sequence(delays: [.milliseconds(20), .milliseconds(30)])
     var frames: [Int] = []
     var sleeps = 0
     await AnimatedImagePlayback.run(
@@ -244,9 +244,10 @@ struct AdversarialSetAAnimatedCodecTests {
     #expect(sleeps == 2)
   }
 
-  @Test func setA899SingleFrameFiniteRepeatsNeverScheduleRedundantTicks() async {
+  @Test func setA899SingleFrameFiniteRepeatsNeverScheduleRedundantTicks() async throws {
     // Hypothesis: large finite repeat metadata creates a sleep loop even though a one-frame image is static.
-    let source = AnimatedImageSequence(frames: [pixel(red)], framesPerSecond: 10, loopCount: 65_535)
+    let source = try AnimatedImageSequence(
+      frames: [pixel(red)], framesPerSecond: 10, loopCount: 65_535)
     var frames: [Int] = []
     await AnimatedImagePlayback.run(
       source, onFrame: { frames.append($0) },
@@ -261,7 +262,7 @@ struct AdversarialSetAAnimatedCodecTests {
     // Hypothesis: quantization chooses a palette neighbor by one channel or index instead of squared RGB distance.
     let colors = (0..<256).map { AnimatedImagePixel(red: UInt8($0), green: UInt8($0), blue: 0) }
     let extra = AnimatedImagePixel(red: 100, green: 104, blue: 0)
-    let source = AnimatedImageSequence(
+    let source = try AnimatedImageSequence(
       frames: [
         .init(width: 257, height: 1, pixels: colors + [extra])
       ], framesPerSecond: 10)
@@ -276,11 +277,11 @@ struct AdversarialSetAAnimatedCodecTests {
   private var green: AnimatedImagePixel { .init(red: 0, green: 255, blue: 0) }
   private var blue: AnimatedImagePixel { .init(red: 0, green: 0, blue: 255) }
   private var palette: [UInt8] { [0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255] }
-  private func pixel(_ color: AnimatedImagePixel) -> AnimatedImageFrame {
-    .init(width: 1, height: 1, pixels: [color])
+  private func pixel(_ color: AnimatedImagePixel) throws -> AnimatedImageFrame {
+    try .init(width: 1, height: 1, pixels: [color])
   }
-  private func sequence(delays: [Duration]) -> AnimatedImageSequence {
-    .init(frames: [pixel(red), pixel(blue)], frameDelays: delays, loopCount: nil)
+  private func sequence(delays: [Duration]) throws -> AnimatedImageSequence {
+    try .init(frames: [pixel(red), pixel(blue)], frameDelays: delays, loopCount: nil)
   }
   private func word(_ value: Int) -> [UInt8] { [UInt8(value & 255), UInt8((value >> 8) & 255)] }
   private func gif(width: Int = 1, height: Int = 1, global: Bool = true, blocks: [UInt8]) -> [UInt8]

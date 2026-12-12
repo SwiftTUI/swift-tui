@@ -27,7 +27,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct SwitchToggleStyle: ToggleStyle {
+/// struct SwitchToggleStyle: ToggleStyle, Equatable {
 ///   func makeBody(configuration: ToggleStyleConfiguration) -> some View {
 ///     HStack(spacing: 1) {
 ///       Text(configuration.isOn ? "[  ■]" : "[■  ]")
@@ -141,7 +141,8 @@ public struct ToggleStyleConfiguration: Sendable {
   /// clears it while the toggle stays focused.
   /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
-  /// Whether the toggle is in its pressed state for this pass.
+  /// Whether a pointer press is currently held on the toggle. A keyboard
+  /// activation does not set it.
   public var isPressed: Bool
   /// The resolved style environment for this pass: the theme, its semantic
   /// colors, the enablement flag, and the `controlChrome`/`rowChrome` helpers a

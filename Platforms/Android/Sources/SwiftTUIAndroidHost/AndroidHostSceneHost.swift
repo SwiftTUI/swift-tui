@@ -296,7 +296,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
         state.webEncodingState = candidate
         state.candidateEncodingState = nil
         if let issue = state.candidateRuntimeIssue {
-          RuntimeIssueSink.reportToStandardError(issue)
+          AndroidIssueLog.write(issue)
           state.candidateRuntimeIssue = nil
         }
         state.candidateDamage = nil
@@ -549,14 +549,7 @@ public final class AndroidHostSceneHost {
       sceneID: selectedSceneID,
       host: rasterHost,
       renderMode: .sync,
-      runtimeIssueSink: RuntimeIssueSink { issue in
-        #if os(Android)
-          let priority = issue.severity == .error ? ANDROID_LOG_ERROR : ANDROID_LOG_WARN
-          _ = unsafe __android_log_write(Int32(priority.rawValue), "SwiftTUI", issue.description)
-        #else
-          RuntimeIssueSink.standardError.report(issue)
-        #endif
-      },
+      runtimeIssueSink: .logcat,
       onFocusIndicatorChange: { indicator in
         state.updateFocusIndicator(indicator)
       }
@@ -643,9 +636,9 @@ public final class AndroidHostSceneHost {
   public func declareCapabilities(
     json: String
   ) -> Bool {
-    guard !hasStartedScene,
-      let capabilities = HostWireCapabilities.fromDeclarationJSON(json)
-    else {
+    guard !hasStartedScene else { return false }
+    guard let capabilities = HostWireCapabilities.fromDeclarationJSON(json) else {
+      report(.malformedCapabilities, detail: RuntimeIssue.detail(ofBytes: Array(json.utf8)))
       return false
     }
     wireCapabilities = capabilities
@@ -662,10 +655,15 @@ public final class AndroidHostSceneHost {
     json: String
   ) -> Bool {
     guard let request = HostWireResyncRequest.fromRequestJSON(json) else {
+      report(.malformedResync, detail: RuntimeIssue.detail(ofBytes: Array(json.utf8)))
       return false
     }
     state.requestResync(request)
     return true
+  }
+
+  private func report(_ reason: HostRecordDropReason, detail: String) {
+    RuntimeIssueMailbox.record(reason.issue(detail: detail))
   }
 
   @MainActor
@@ -689,6 +687,7 @@ public final class AndroidHostSceneHost {
         do {
           _ = try await session.start()
         } catch {
+          // recovery-ok: the Android client reads it, and it ends the scene.
           state.updateLastErrorDescription(String(describing: error))
         }
       }
@@ -704,6 +703,7 @@ public final class AndroidHostSceneHost {
         do {
           _ = try await session.start()
         } catch {
+          // recovery-ok: the Android client reads it, and it ends the scene.
           state.updateLastErrorDescription(String(describing: error))
         }
       }
@@ -744,7 +744,11 @@ public final class AndroidHostSceneHost {
       cellPixelWidth.isFinite, cellPixelHeight.isFinite,
       cellPixelWidth >= 0, cellPixelWidth <= Double(HostWireBudget.gridDimension),
       cellPixelHeight >= 0, cellPixelHeight <= Double(HostWireBudget.gridDimension)
-    else { return }
+    else {
+      return report(
+        .rejectedSize,
+        detail: "\(columns) by \(rows), cells of \(cellPixelWidth) by \(cellPixelHeight)")
+    }
     let size = CellSize(
       width: max(1, columns),
       height: max(1, rows)
@@ -799,12 +803,7 @@ public final class AndroidHostSceneHost {
   /// A stopped run refuses new actions until start opens the next run.
   @MainActor
   package func sendAccessibilityAction(_ bytes: [UInt8]) -> Bool {
-    guard acceptsInput, bytes.first == 0x1E, bytes.last == 0x0A,
-      let command = String(validating: bytes.dropFirst().dropLast(), as: UTF8.self),
-      let request = AccessibilityActionWire.parseCommand(command)
-    else { return false }
-    session.send(.accessibility(request))
-    return true
+    send(bytes, parsedBy: AccessibilityActionWire.parseCommand)
   }
 
   /// Queues one complete RS/newline-framed input-method edit record: the whole
@@ -814,12 +813,28 @@ public final class AndroidHostSceneHost {
   /// runtime's acceptance. A stopped run refuses new edits.
   @MainActor
   package func sendTextInput(_ bytes: [UInt8]) -> Bool {
-    guard acceptsInput, bytes.first == 0x1E, bytes.last == 0x0A,
-      let command = String(validating: bytes.dropFirst().dropLast(), as: UTF8.self),
-      let request = TextInputEditWire.parseCommand(command)
-    else { return false }
-    session.send(.accessibility(request))
-    return true
+    send(bytes, parsedBy: TextInputEditWire.parseCommand)
+  }
+
+  @MainActor
+  private func send(
+    _ bytes: [UInt8],
+    parsedBy parse: (String) throws(HostRecordDropReason) -> AccessibilityActionRequest
+  ) -> Bool {
+    guard acceptsInput else { return false }
+    do throws(HostRecordDropReason) {
+      guard bytes.first == 0x1E, bytes.last == 0x0A else { throw .interruptedRecord }
+      guard let command = String(validating: bytes.dropFirst().dropLast(), as: UTF8.self) else {
+        throw .invalidUTF8
+      }
+      session.send(.accessibility(try parse(command)))
+      return true
+    } catch {
+      // recovery-reported: input.unreadableHostRecord
+      RuntimeIssueMailbox.record(
+        error.issue(detail: HostRecordDropReason.detail(ofRecord: bytes.dropFirst())))
+      return false
+    }
   }
 
   public func copyLatestFrameBytes(

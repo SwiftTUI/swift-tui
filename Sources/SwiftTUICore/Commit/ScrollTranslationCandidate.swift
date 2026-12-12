@@ -27,7 +27,7 @@ package struct ScrollTranslationCandidate: Equatable, Sendable {
   /// user scrolled up. Computed as `previousOffset.y - currentOffset.y`.
   package var dy: Int
   /// The run-loop frame ordinal of the presented frame the claim is relative
-  /// to — the same ordinal `frames.tsv` reports — so a consumer can check
+  /// to — the same ordinal `frame-diagnostics.tsv` reports — so a consumer can check
   /// that the claim's baseline is the frame it thinks it is diffing against.
   package var baselineFrameOrdinal: Int
 
@@ -322,7 +322,7 @@ package struct CommittedScrollRouteTable: Equatable, Sendable {
           ),
           at: CellPoint(
             x: layout.contentBounds.origin.x,
-            y: layout.contentBounds.origin.y + line.yOffset
+            y: SaturatingConversion.adding(layout.contentBounds.origin.y, line.yOffset)
           )
         )
       }
@@ -346,7 +346,7 @@ package struct CommittedScrollRouteTable: Equatable, Sendable {
           .tableLine(role: role, row: rowIndex),
           at: CellPoint(
             x: layout.contentBounds.origin.x,
-            y: layout.contentBounds.origin.y + line.yOffset
+            y: SaturatingConversion.adding(layout.contentBounds.origin.y, line.yOffset)
           )
         )
       }

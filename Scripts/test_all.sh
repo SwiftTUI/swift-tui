@@ -1222,6 +1222,8 @@ build_entry_point_launch_fixtures() {
   for fixture in \
     EntryPointFixtureAtMain \
     EntryPointFixtureBare \
+    EntryPointFixtureReports \
+    EntryPointFixtureRunner \
     EntryPointFixtureVerbDispatch; do
     run_swift build --target "$fixture"
   done
@@ -1230,7 +1232,7 @@ build_entry_point_launch_fixtures() {
 if lane_runs_unsharded; then
   run_function_step \
     "Build entry-point launch fixtures" \
-    "$(swift_command_text build --target 'EntryPointFixture{AtMain,Bare,VerbDispatch}')" \
+    "$(swift_command_text build --target 'EntryPointFixture{AtMain,Bare,Reports,Runner,VerbDispatch}')" \
     build_entry_point_launch_fixtures
 
   run_function_step \

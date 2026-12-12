@@ -29,7 +29,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct TwoColumnPaletteStyle: PaletteStyle {
+/// struct TwoColumnPaletteStyle: PaletteStyle, Equatable {
 ///   func makeBody(configuration: PaletteStyleConfiguration) -> some View {
 ///     VStack(alignment: .leading) {
 ///       Text(configuration.title)

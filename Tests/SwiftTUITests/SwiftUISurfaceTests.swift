@@ -431,7 +431,7 @@ private func withSnapshotDispatchDiagnostics(_ body: () -> Void) {
     SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
   }
   body()
-  _ = ImperativeRuntimeIssueQueue.drain()
+  _ = RuntimeIssueMailbox.drain()
 }
 
 private struct BodyBasedStatefulField: View {
@@ -2318,7 +2318,8 @@ struct SwiftUISurfaceTests {
       }
       .id(listIdentity)
       .allowsHitTesting(false),
-      context: .init(identity: testIdentity("HitTestingPayload", "ListRoot"))
+      context: .init(identity: testIdentity("HitTestingPayload", "ListRoot")),
+      proposal: .init(width: 8, height: 4)
     )
 
     let scrollIdentity = testIdentity("HitTestingPayload", "Scroll")
@@ -3524,7 +3525,8 @@ struct SwiftUISurfaceTests {
         draftActionRegistry: actionRegistry,
         draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
-      )
+      ),
+      proposal: .init(width: 8, height: 5)
     )
 
     #expect(
@@ -3564,7 +3566,8 @@ struct SwiftUISurfaceTests {
         identity: testIdentity("Root"),
         environmentValues: environmentValues,
         applyEnvironmentValues: true
-      )
+      ),
+      proposal: .init(width: 6, height: 5)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3593,7 +3596,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("SectionList"),
         environmentValues: environmentValues
-      )
+      ),
+      proposal: .init(width: 7, height: 5)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3623,7 +3627,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("GroupedList"),
         environmentValues: environmentValues
-      )
+      ),
+      proposal: .init(width: 11, height: 9)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3647,7 +3652,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("DefaultRowSeparators"),
         environmentValues: defaultEnvironment
-      )
+      ),
+      proposal: .init(width: 5, height: 3)
     )
     var hiddenEnvironment = EnvironmentValues()
     hiddenEnvironment.focusedIdentity = testIdentity("HiddenRowSeparators")
@@ -3662,7 +3668,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("HiddenRowSeparators"),
         environmentValues: hiddenEnvironment
-      )
+      ),
+      proposal: .init(width: 5, height: 2)
     )
 
     let defaultSurface = defaultArtifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3686,7 +3693,8 @@ struct SwiftUISurfaceTests {
         }
       }
       .listStyle(.plain),
-      context: .init(identity: testIdentity("DefaultSectionSeparators"))
+      context: .init(identity: testIdentity("DefaultSectionSeparators")),
+      proposal: .init(width: 9, height: 5)
     )
     let hiddenArtifacts = DefaultRenderer().render(
       List(selection: .constant(1)) {
@@ -3700,7 +3708,8 @@ struct SwiftUISurfaceTests {
         }
       }
       .listStyle(.plain),
-      context: .init(identity: testIdentity("HiddenSectionSeparators"))
+      context: .init(identity: testIdentity("HiddenSectionSeparators")),
+      proposal: .init(width: 9, height: 4)
     )
 
     let defaultSurface = defaultArtifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3729,7 +3738,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("ViewportList"),
         environmentValues: environmentValues
-      )
+      ),
+      proposal: .init(width: 20, height: 7)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3757,7 +3767,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("HiddenViewportList"),
         environmentValues: environmentValues
-      )
+      ),
+      proposal: .init(width: 20, height: 7)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3776,7 +3787,8 @@ struct SwiftUISurfaceTests {
           .listRowBackground(Color.red)
       }
       .listStyle(.plain),
-      context: .init(identity: testIdentity("RowBackgroundList"))
+      context: .init(identity: testIdentity("RowBackgroundList")),
+      proposal: .init(width: 5, height: 3)
     )
 
     #expect(artifacts.rasterSurface.lines[2].contains("Two"))
@@ -3794,7 +3806,8 @@ struct SwiftUISurfaceTests {
           .listRowForegroundStyle(Color.yellow)
       }
       .listStyle(.plain),
-      context: .init(identity: testIdentity("RowForegroundList"))
+      context: .init(identity: testIdentity("RowForegroundList")),
+      proposal: .init(width: 5, height: 3)
     )
 
     #expect(artifacts.rasterSurface.lines[2].contains("Two"))
@@ -3842,7 +3855,8 @@ struct SwiftUISurfaceTests {
         environmentValues: environmentValues,
         draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
-      )
+      ),
+      proposal: .init(width: 20, height: 7)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3882,7 +3896,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("TruncatingTable"),
         environmentValues: environmentValues
-      )
+      ),
+      proposal: .init(width: 17, height: 7)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -3915,7 +3930,8 @@ struct SwiftUISurfaceTests {
         }
         .tag(2)
       },
-      context: .init(identity: testIdentity("StructuredTable"))
+      context: .init(identity: testIdentity("StructuredTable")),
+      proposal: .init(width: 18, height: 7)
     )
 
     guard case .table(let payload) = artifacts.resolvedTree.drawPayload else {
@@ -3956,7 +3972,8 @@ struct SwiftUISurfaceTests {
         .listRowForegroundStyle(Color.yellow)
       }
       .tableStyle(.bordered),
-      context: .init(identity: testIdentity("StyledTable"))
+      context: .init(identity: testIdentity("StyledTable")),
+      proposal: .init(width: 18, height: 6)
     )
 
     let separatorLines = artifacts.rasterSurface.lines.filter { $0.contains("─") }
@@ -3992,7 +4009,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("VisibleGroupedTable"),
         environmentValues: visibleEnvironment
-      )
+      ),
+      proposal: .init(width: 20, height: 7)
     )
     var hiddenEnvironment = EnvironmentValues()
     hiddenEnvironment.focusedIdentity = testIdentity("HiddenGroupedTableControl")
@@ -4019,7 +4037,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("HiddenGroupedTable"),
         environmentValues: hiddenEnvironment
-      )
+      ),
+      proposal: .init(width: 20, height: 7)
     )
 
     let visibleSurface = visibleArtifacts.rasterSurface.lines.joined(separator: "\n")
@@ -4060,7 +4079,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("HeaderlessTable"),
         environmentValues: environmentValues
-      )
+      ),
+      proposal: .init(width: 18, height: 5)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -4092,7 +4112,8 @@ struct SwiftUISurfaceTests {
       context: .init(
         identity: testIdentity("HeaderAlignmentTable"),
         environmentValues: environmentValues
-      )
+      ),
+      proposal: .init(width: 20, height: 5)
     )
 
     #expect(artifacts.rasterSurface.lines[1] == "│   Name   │ Value │")
@@ -4129,7 +4150,8 @@ struct SwiftUISurfaceTests {
         environmentValues: environmentValues,
         draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
-      )
+      ),
+      proposal: .init(width: 18, height: 7)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -4157,7 +4179,8 @@ struct SwiftUISurfaceTests {
         context: .init(
           identity: testIdentity("ListRoot"),
           environmentValues: environmentValues
-        )
+        ),
+        proposal: .init(width: 5, height: 3)
       ).rasterSurface
     }
 
@@ -4187,7 +4210,8 @@ struct SwiftUISurfaceTests {
         context: .init(
           identity: testIdentity("TableRoot"),
           environmentValues: environmentValues
-        )
+        ),
+        proposal: .init(width: 18, height: 7)
       ).rasterSurface
     }
 

@@ -87,7 +87,7 @@ public struct PromptStyleConfiguration: Sendable {
 /// Conform with a `Sendable` struct or enum.
 ///
 /// ```swift
-/// struct CompactPromptStyle: PromptStyle {
+/// struct CompactPromptStyle: PromptStyle, Equatable {
 ///   func resolveStyle(
 ///     for configuration: PromptStyleConfiguration
 ///   ) -> ResolvedPromptSurfaceStyle {

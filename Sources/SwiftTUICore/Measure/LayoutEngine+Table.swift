@@ -29,74 +29,15 @@ extension LayoutEngine {
       tallRowHeights: rowHeights)
   }
 
-  /// The measured size of a hosted Table, on the terms of
-  /// ``measuredHostedListSize(for:childMeasurements:sourceIndices:retainedTallRowHeights:proposal:)``.
-  package func measuredHostedTableSize(
-    for payload: TablePayload,
-    childMeasurements: [MeasuredNode],
-    sourceIndices: [Int]? = nil,
-    retainedTallRowHeights: [Int: Int] = [:],
-    hiddenSeparatorCount: Int = 0,
-    proposal: ProposedSize
-  ) -> CellSize {
-    guard !payload.columns.isEmpty else { return .zero }
-    guard !childMeasurements.isEmpty else {
-      return measuredTableSize(for: payload, proposal: proposal)
-    }
-
-    var idealSize = measuredTableIdealSize(for: payload)
-    // A viewport-backed body counts one separator between rows; hidden ones
-    // take no line (`listRowSeparator(.hidden)`).
-    if payload.isViewportBacked {
-      idealSize.height -= min(hiddenSeparatorCount, max(0, payload.rowCount - 1))
-    }
-    idealSize.height = SaturatingConversion.adding(
-      idealSize.height,
-      SaturatingConversion.sum(
-        childMeasurements.map {
-          max(0, SaturatingConversion.subtracting($0.measuredSize.height, 1))
-        }))
-    let measuredIndices = Set(sourceIndices ?? [])
-    idealSize.height = SaturatingConversion.adding(
-      idealSize.height,
-      tallRowExtraCells(in: retainedTallRowHeights) {
-        !measuredIndices.contains($0)
-      })
-    let leftWidth = layoutText(
-      for: payload.style.borderGlyphs.left,
-      width: nil
-    ).size.width
-    let rightWidth = layoutText(
-      for: payload.style.borderGlyphs.right,
-      width: nil
-    ).size.width
-    let widestChild = childMeasurements.map(\.measuredSize.width).max() ?? 0
-    idealSize.width = max(
-      idealSize.width,
-      SaturatingConversion.sum([
-        leftWidth, 1, widestChild, 1, rightWidth, payload.style.contentInsets.horizontal,
-      ]))
-
-    return CellSize(
-      width: resolvedExpandingListDimension(idealSize.width, proposal: proposal.width),
-      height: resolvedExpandingListDimension(idealSize.height, proposal: proposal.height)
-    )
+  /// The size of a `Table`, on the terms of ``measuredCollectionSize(for:)``.
+  /// A table without columns has nothing to show and takes no space.
+  func measuredTableSize(for payload: TablePayload, proposal: ProposedSize) -> CellSize {
+    payload.columns.isEmpty ? .zero : measuredCollectionSize(for: proposal)
   }
 
-  package func measuredTableSize(
-    for payload: TablePayload,
-    proposal: ProposedSize
-  ) -> CellSize {
-    guard !payload.columns.isEmpty else { return .zero }
-    let idealSize = measuredTableIdealSize(for: payload)
-
-    return CellSize(
-      width: resolvedExpandingListDimension(idealSize.width, proposal: proposal.width),
-      height: resolvedExpandingListDimension(idealSize.height, proposal: proposal.height)
-    )
-  }
-
-  package func measuredTableIdealSize(
+  /// The size of everything a table can show: its borders, its header and all
+  /// its rows at one line each.
+  package func tableContentSize(
     for payload: TablePayload
   ) -> CellSize {
     guard !payload.columns.isEmpty else { return .zero }

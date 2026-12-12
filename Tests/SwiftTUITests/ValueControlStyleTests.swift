@@ -285,8 +285,8 @@ struct ValueControlStyleTests {
           == 1)
     }
     // Each issue names its family, its role, and the offending style.
-    let sliderIssues = issues.filter { $0.source == "SliderStyle" }
-    let stepperIssues = issues.filter { $0.source == "StepperStyle" }
+    let sliderIssues = issues.filter { $0.reason?.rawValue == "SliderStyle" }
+    let stepperIssues = issues.filter { $0.reason?.rawValue == "StepperStyle" }
     #expect(sliderIssues.count == 1 && stepperIssues.count == 2)
     #expect(sliderIssues.allSatisfy { $0.message.contains("track route") })
     #expect(stepperIssues.contains { $0.message.contains("decrement route") })

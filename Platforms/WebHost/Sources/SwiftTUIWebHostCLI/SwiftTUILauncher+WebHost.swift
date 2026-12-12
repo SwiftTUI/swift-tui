@@ -11,9 +11,9 @@ extension SwiftTUILauncher {
   /// @main
   /// struct MyApp: App {
   ///   var body: some Scene { WindowGroup { ContentView() } }
-  ///   static func main() async throws {
+  ///   static func main() async {
   ///     SwiftTUILauncher.installWebHost()
-  ///     try await SwiftTUILauncher.run(Self.self)
+  ///     await SwiftTUILauncher.run(Self.self)
   ///   }
   /// }
   /// ```

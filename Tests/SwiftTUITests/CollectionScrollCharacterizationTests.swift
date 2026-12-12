@@ -18,11 +18,10 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct CollectionScrollCharacterizationTests {
-  // MARK: - C-09 — the eager builder fork (D22)
+  // MARK: - C-09 — the builder spelling of a data list
 
-  @Test("C-09: List { ForEach(...) } silently takes the eager, unwindowed path")
-  func builderSpelledListIsEager() {
-    // Kept by S4, which adds an observability RuntimeIssue for the fork.
+  @Test("C-09: List { ForEach(...) } realizes a viewport of rows")
+  func builderSpelledListIsWindowed() {
     IndexedChildRealizationProbe.reset()
     let artifacts = DefaultRenderer().render(
       List {
@@ -34,14 +33,10 @@ struct CollectionScrollCharacterizationTests {
       proposal: .init(width: .finite(20), height: .finite(12))
     )
 
-    #expect(artifacts.resolvedTree.indexedChildSource == nil)
+    #expect(artifacts.resolvedTree.indexedChildSource?.count == 2_000)
     #expect(
-      IndexedChildRealizationProbe.realizedChildCount == 2_000,
-      """
-      current behaviour: `usesIndexedDataSource` is false for the builder \
-      spelling, so recognition never runs; realized \
-      \(IndexedChildRealizationProbe.realizedChildCount) rows
-      """
+      (1...40).contains(IndexedChildRealizationProbe.realizedChildCount),
+      "realized \(IndexedChildRealizationProbe.realizedChildCount) rows"
     )
   }
 

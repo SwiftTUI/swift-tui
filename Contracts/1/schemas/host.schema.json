@@ -819,6 +819,9 @@
           "minimum": 1,
           "maximum": 9007199254740991
         },
+        "debugBuild": {
+          "type": "boolean"
+        },
         "damage": {
           "$ref": "#/$defs/damage"
         },
@@ -1256,7 +1259,17 @@
         "identity": {
           "type": "string"
         },
-        "source": {
+        "origin": {
+          "type": "string",
+          "enum": [
+            "app",
+            "terminal",
+            "host",
+            "system",
+            "framework"
+          ]
+        },
+        "viewType": {
           "type": "string"
         }
       },

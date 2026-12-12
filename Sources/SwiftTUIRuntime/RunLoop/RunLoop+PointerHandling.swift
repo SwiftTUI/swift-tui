@@ -74,7 +74,7 @@ extension RunLoop {
 
     guard let hitTarget else {
       pointerInteraction.reset()
-      setPressedIdentity(nil, transient: false)
+      setPressedIdentity(nil)
       return
     }
 
@@ -128,7 +128,7 @@ extension RunLoop {
           pointerHandlerIdentity: dispatch.handlerRoute?.identity
         )
       }
-      setPressedIdentity(hitTarget.focusIdentity, transient: false)
+      setPressedIdentity(hitTarget.focusIdentity)
       return
     }
 
@@ -138,11 +138,11 @@ extension RunLoop {
       recordClickFocusRestore(landing: focusIdentity)
       _ = focusTracker.setFocus(to: focusIdentity)
       pointerInteraction.arm(hitTarget.region.route, usesPointerHandler: false)
-      setPressedIdentity(focusIdentity, transient: false)
+      setPressedIdentity(focusIdentity)
       return
     }
     pointerInteraction.clearRouting()
-    setPressedIdentity(nil, transient: false)
+    setPressedIdentity(nil)
   }
 
   package func handleMouseUp(
@@ -156,7 +156,7 @@ extension RunLoop {
 
     defer {
       pointerInteraction.reset()
-      setPressedIdentity(nil, transient: false)
+      setPressedIdentity(nil)
     }
 
     // Paired (not exact) region lookup: a captured gesture's `.up` must still

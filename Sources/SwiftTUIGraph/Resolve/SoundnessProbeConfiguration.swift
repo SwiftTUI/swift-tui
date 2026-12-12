@@ -762,28 +762,21 @@ package enum SoundnessProbeConfiguration {
   }
 
   /// `SWIFTTUI_SOUNDNESS_PROBE_TRACE=1` emits one `[SOUNDNESS]` line per
-  /// recorded violation (to `SWIFTTUI_SOUNDNESS_PROBE_TRACE_FILE`, else
-  /// stderr). Counters alone are invisible outside the test process; a CI
-  /// soak lane needs the violations in its log.
-  package static let traceEnvironmentVariableName = SwiftTUIEnvironmentVariable.soundnessProbeTrace
-    .rawValue
-  package static let traceFileEnvironmentVariableName = SwiftTUIEnvironmentVariable
-    .soundnessProbeTraceFile.rawValue
-  package static var isTraceEnabled: Bool =
-    FeatureFlags.booleanValue(FeatureFlags.environmentValue(named: traceEnvironmentVariableName))
-    ?? DebugTraceSelection.current.isArmed(.soundness)
+  /// recorded violation, to `SWIFTTUI_SOUNDNESS_PROBE_TRACE_FILE`, else to
+  /// `soundness.log` in the debug bundle or in the run's directory. Counters
+  /// alone are invisible outside the test process; a CI soak lane needs the
+  /// violations in its log.
+  package static var isTraceEnabled: Bool = DebugTraceSelection.current.isArmed(
+    .soundness, switch: .soundnessProbeTrace, file: .soundnessProbeTraceFile)
 
   private static func emitTrace(_ kind: SoundnessViolationKind) {
     guard isTraceEnabled else {
       return
     }
-    DebugLogRouter.emit(
+    DebugLogRouter.emitTrace(
       "[SOUNDNESS] \(kind.rawValue): \(lastViolationDetailByKind[kind] ?? "")\n",
-      toFileAt: DebugLogRouter.resolvedFilePath(
-        override: FeatureFlags.environmentValue(named: traceFileEnvironmentVariableName),
-        bundleFileName: "soundness.log"
-      )
-    )
+      override: FeatureFlags.environmentValue(.soundnessProbeTraceFile),
+      fileName: "soundness.log")
   }
 
   private static func recordViolationDetail(_ detail: String, for kind: SoundnessViolationKind) {

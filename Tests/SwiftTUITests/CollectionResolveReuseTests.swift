@@ -5,10 +5,10 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Scroll-latency R4-A: the hosted-collection resolve reuses — the
-/// integer-range id-space witness (O(1) artifact verification for
-/// `Range`-shaped `ForEach` sources) and the retained row-selection snapshot
-/// (the `List` route's previously O(dataset)-per-resolve rows array).
+/// Scroll-latency R4-A: the hosted-collection resolve reuses the integer-range
+/// id-space witness (O(1) artifact verification for `Range`-shaped `ForEach`
+/// sources), and reads the selection of its rows without a pass over the
+/// dataset.
 ///
 /// The probes only count in DEBUG, so the engagement oracles are
 /// DEBUG-conditional; the behavioral pins (scrolling, selection stepping,
@@ -17,7 +17,7 @@ import Testing
 @Suite(.serialized)
 struct CollectionResolveReuseTests {
   @Test(
-    "indexed tables retain selection artifacts and store only a row count",
+    "indexed tables retain identity artifacts and store only a row count",
     arguments: [100, 10_000])
   func indexedTableReusesRows(count: Int) throws {
     let rendered = DefaultRenderer().render(
@@ -38,10 +38,13 @@ struct CollectionResolveReuseTests {
     let point = try #require(harness.point(forText: "«0»"))
     _ = try harness.scrollPointer(at: point, deltaY: 1)
     IndexedChildSourceArtifactsProbe.reset()
+    IndexedChildRealizationProbe.reset()
     for _ in 0..<3 { _ = try harness.scrollPointer(at: point, deltaY: 1) }
     #expect(scrollCurrencyRowMarkers(harness.frame).contains(4))
     #if DEBUG
-      #expect(IndexedChildSourceArtifactsProbe.rowSelectionReuseCount > 0)
+      #expect(
+        IndexedChildRealizationProbe.realizedChildCount < 100,
+        "the rows and their selection must not cost a pass over the dataset")
       #expect(IndexedChildSourceArtifactsProbe.freshMintCount == 0)
     #endif
     _ = try harness.clickText("«4»")
@@ -84,6 +87,7 @@ struct CollectionResolveReuseTests {
     // Warm the artifacts (first resolve fresh-mints), then measure notches.
     _ = try harness.scrollPointer(at: listPoint, deltaY: 1)
     IndexedChildSourceArtifactsProbe.reset()
+    IndexedChildRealizationProbe.reset()
 
     for _ in 0..<3 {
       _ = try harness.scrollPointer(at: listPoint, deltaY: 1)
@@ -102,8 +106,8 @@ struct CollectionResolveReuseTests {
         "unchanged range data must never fresh-mint identity artifacts mid-scroll"
       )
       #expect(
-        IndexedChildSourceArtifactsProbe.rowSelectionReuseCount > 0,
-        "the List row-selection snapshot must be served from the retained artifacts"
+        IndexedChildRealizationProbe.realizedChildCount < 100,
+        "a notch realizes the window, and reads no other row for its selection"
       )
     #endif
   }
@@ -149,8 +153,8 @@ struct CollectionResolveReuseTests {
     #endif
   }
 
-  @Test("selection steps against the reused row snapshot")
-  func selectionStepsAgainstReusedRowSnapshot() throws {
+  @Test("selection steps against the reused identity artifacts")
+  func selectionStepsAgainstReusedIdentityArtifacts() throws {
     let harness = try StressRuntimeHarness(
       rootIdentity: testIdentity("ResolveReuseSelection"),
       size: .init(width: 30, height: 14)
@@ -162,21 +166,22 @@ struct CollectionResolveReuseTests {
     _ = try harness.clickText("«0»")
     #expect(harness.frame.contains("sel=0"))
 
-    // Arrow stepping indexes the (reused) rows array by row and hands its
-    // tags to the policy — the exact consumer the cache must not corrupt.
-    // The click frame minted/adopted the artifacts; these re-resolves reuse.
+    // Arrow stepping finds the selected row by its element ID in the (reused)
+    // artifacts and hands the next row's tag to the policy. The click frame
+    // minted/adopted the artifacts; these re-resolves reuse.
     IndexedChildSourceArtifactsProbe.reset()
+    IndexedChildRealizationProbe.reset()
     _ = try harness.pressKey(KeyPress(.arrowDown))
     #expect(
       harness.frame.contains("sel=1"),
-      "selection stepping must work against the reused snapshot:\n\(harness.frame)"
+      "selection stepping must work against the reused artifacts:\n\(harness.frame)"
     )
     _ = try harness.pressKey(KeyPress(.arrowDown))
     #expect(harness.frame.contains("sel=2"))
     #if DEBUG
       #expect(
-        IndexedChildSourceArtifactsProbe.rowSelectionReuseCount > 0,
-        "a selectable list's row snapshot must also reuse (tags included)"
+        IndexedChildRealizationProbe.realizedChildCount < 100,
+        "a step realizes the window and the candidate row, not the dataset"
       )
       #expect(
         IndexedChildSourceArtifactsProbe.freshMintCount == 0,

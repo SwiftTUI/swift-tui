@@ -22,7 +22,7 @@ public import SwiftTUICore
 /// ``AnyTableStyle/automatic`` renders instead.
 ///
 /// ```swift
-/// struct AlertTableStyle: TableStyle {
+/// struct AlertTableStyle: TableStyle, Equatable {
 ///   var snapshotLabel: String { "AlertTableStyle" }
 ///
 ///   func resolveStyle(
@@ -198,7 +198,7 @@ public struct AnyTableStyle: Sendable, CustomStringConvertible, CustomDebugStrin
     return StyleMisuse.validatedResolvedStyle(
       resolved, problems: resolved.validationProblems, family: "TableStyle",
       styleLabel: description, identity: ViewNodeContext.current?.identity,
-      report: { ImperativeRuntimeIssueQueue.record($0) },
+      report: { RuntimeIssueMailbox.record($0) },
       fallback: { Self.automatic.box.resolveStyle(for: configuration) }
     )
   }

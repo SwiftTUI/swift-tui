@@ -67,6 +67,17 @@ enum TerminalAppearanceQuery {
   }
 }
 
+/// Reports a capability query that could not be sent, or whose reply could not
+/// be read. A terminal that only stays silent is not reported: silence means
+/// that it does not support the capability.
+func reportFailedTerminalQuery(_ error: any Error) {
+  RuntimeIssueMailbox.record(
+    RuntimeIssue(
+      severity: .warning, code: .Terminal.queryFailed, origin: .system,
+      message: "SwiftTUI could not query the terminal. It uses the settings that need no query.",
+      detail: String(describing: error)))
+}
+
 extension TerminalAppearance {
   static func detect(
     environment: [String: String],
@@ -102,6 +113,8 @@ extension TerminalAppearance {
         source: .activeQuery
       )
     } catch {
+      // recovery-reported: terminal.queryFailed
+      reportFailedTerminalQuery(error)
       return heuristic
     }
   }
@@ -162,6 +175,7 @@ private func parseRGBSpec(
 private func parseHexSpec(
   _ spec: String
 ) -> Color? {
+  // recovery-ok: the caller reports a reply that has no colour.
   try? Color(hex: spec)
 }
 

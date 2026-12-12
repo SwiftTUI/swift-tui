@@ -14,21 +14,23 @@
 /// and the frame acknowledgement follow the assistive action contract.
 /// A malformed record never becomes terminal input.
 package enum TextInputEditWire {
-  package static func parseCommand(_ text: String) -> AccessibilityActionRequest? {
-    guard text.utf8.count <= HostWireBudget.recordBytes else { return nil }
+  package static func parseCommand(
+    _ text: String
+  ) throws(HostRecordDropReason) -> AccessibilityActionRequest {
+    guard text.utf8.count <= HostWireBudget.recordBytes else { throw .oversizedRecord }
     let parts = text.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
     guard parts.count == 8, parts[0] == "textInput",
       let requestID = HostContract.uint64(parts[1]),
       let target = AccessibilityActionWire.percentDecodedString(parts[2]), !target.isEmpty,
       let text = AccessibilityActionWire.percentDecodedString(parts[3]),
       let anchor = offset(parts[4]), let head = offset(parts[5])
-    else { return nil }
+    else { throw .malformedTextInput }
     let composition: Range<Int>?
     if parts[6] == "-1", parts[7] == "-1" {
       composition = nil
     } else {
       guard let start = offset(parts[6]), let end = offset(parts[7]), start <= end else {
-        return nil
+        throw .malformedTextInput
       }
       composition = start..<end
     }

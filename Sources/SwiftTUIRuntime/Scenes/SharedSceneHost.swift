@@ -38,16 +38,23 @@ package final class SharedSceneHost: LayoutConfigurationHost,
   }
 
   package func setTerminalAttached(_ attached: Bool) throws {
-    guard attached != terminalIsAttached else { return }
-    if sessionRequested {
-      if attached {
-        try terminalCommands?.enterSession()
-      } else {
-        try? terminalCommands?.exitSession()
-      }
-    }
+    guard attached else { return detachTerminal() }
+    guard !terminalIsAttached else { return }
+    if sessionRequested { try terminalCommands?.enterSession() }
     // Publish the transition only after its fallible preparation succeeds.
-    terminalIsAttached = attached
+    terminalIsAttached = true
+    repaintTerminal = true
+  }
+
+  package func detachTerminal() {
+    guard terminalIsAttached else { return }
+    if sessionRequested {
+      // recovery-ok: a terminal is detached because its client left or because
+      // it failed, and the failure is reported where it happened. The client
+      // restores its own terminal.
+      try? terminalCommands?.exitSession()
+    }
+    terminalIsAttached = false
     repaintTerminal = true
   }
 
@@ -139,7 +146,14 @@ package final class SharedSceneHost: LayoutConfigurationHost,
     if browserIsConnected(), let browser {
       // A companion transport can disconnect between its connection check and
       // send. Its failure does not own the terminal's frame or scene lifetime.
-      if let remoteMetrics = try? browser.present(frame) { metrics = remoteMetrics }
+      do { metrics = try browser.present(frame) } catch {
+        // recovery-reported: companion.presentFailed
+        RuntimeIssueMailbox.record(
+          RuntimeIssue(
+            severity: .warning, code: .Companion.presentFailed, origin: .host,
+            message: "The browser did not take a frame. The terminal shows it.",
+            detail: String(describing: error)))
+      }
     }
     guard terminalIsAttached else {
       if let reader = terminal as? TerminalReaderHost {
@@ -161,7 +175,10 @@ package final class SharedSceneHost: LayoutConfigurationHost,
       repaintTerminal = false
     } catch {
       guard toleratesTerminalDetach else { throw error }
-      try? setTerminalAttached(false)
+      if let issue = RuntimeIssue.terminalOutputFailed(error, during: .present) {
+        RuntimeIssueMailbox.record(issue)
+      }
+      detachTerminal()
     }
     return metrics
   }
@@ -178,17 +195,19 @@ package final class SharedSceneHost: LayoutConfigurationHost,
     {
       return try reader.writeClipboard(text)
     }
-    if InputDispatchContext.origin == .browser || !terminalIsAttached {
-      return try (browser as? any ClipboardWritingHost)?.writeClipboard(text)
-        ?? false
+    let usesBrowser = InputDispatchContext.origin == .browser || !terminalIsAttached
+    let host: (any HostMetricsProvider)? = usesBrowser ? browser : terminal
+    guard let host = host as? any ClipboardWritingHost else {
+      throw ClipboardFailure(.noClipboard)
     }
-    return try (terminal as? any ClipboardWritingHost)?.writeClipboard(text) ?? false
+    return try host.writeClipboard(text)
   }
 
   @MainActor
   package func readClipboard() throws -> String? {
     // Browser paste arrives from that browser. Never read the server's clipboard
-    // on behalf of an attached browser or a task launched by its input.
+    // on behalf of an attached browser or a task launched by its input. While no
+    // terminal is attached, the browser is the only client.
     guard InputDispatchContext.origin != .browser else { return nil }
     if InputDispatchContext.origin == .terminal,
       let reader = terminal as? TerminalReaderHost, reader.externalReaderOutput != nil
@@ -196,6 +215,9 @@ package final class SharedSceneHost: LayoutConfigurationHost,
       return try reader.readClipboard()
     }
     guard terminalIsAttached else { return nil }
-    return try (terminal as? any ClipboardReadingHost)?.readClipboard()
+    guard let host = terminal as? any ClipboardReadingHost else {
+      throw ClipboardFailure(.noClipboard)
+    }
+    return try host.readClipboard()
   }
 }

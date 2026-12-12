@@ -19,11 +19,13 @@ import SwiftTUIPrimitives
         let handle = FileHandle(forWritingAtPath: path)
       else { return nil }
       file = Mutex(handle)
+      // recovery-ok: a trace for maintainers. The PTY goes on without it.
       try? handle.write(
         contentsOf: Data(
           "time_ns\tevent\tslave\tbytes\tqueued_bytes\toldest_ns\tresidence_ns\n".utf8))
     }
 
+    // recovery-ok: a trace for maintainers.
     deinit { file.withLock { try? $0.close() } }
 
     func record(
@@ -31,6 +33,7 @@ import SwiftTUIPrimitives
       slave: String, bytes: Int, queued: Int = 0, oldest: UInt64 = 0, residence: UInt64 = 0
     ) {
       let line = "\(time)\t\(event)\t\(slave)\t\(bytes)\t\(queued)\t\(oldest)\t\(residence)\n"
+      // recovery-ok: a trace for maintainers. The PTY goes on without it.
       file.withLock { try? $0.write(contentsOf: Data(line.utf8)) }
     }
   }

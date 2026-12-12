@@ -970,6 +970,7 @@ struct Wave2HuntFACrossTests {
             Table(rows, columns: [TableColumn("Name")]) { row in
               Text(row.id).listRowSeparator(.hidden)
             }
+            .frame(height: 44)
           }.scrollIndicators(.hidden).frame(height: 9)
         }
       }
@@ -1230,6 +1231,6 @@ private enum W2FA {
       SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
     }
     body()
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
   }
 }

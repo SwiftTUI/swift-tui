@@ -68,12 +68,13 @@ struct VirtualRowCountTests {
     #expect(small != large, "and the same holds for full equality")
   }
 
-  @Test("T-60: growing the dataset re-measures rather than reusing the old size")
-  func rowCountChangeDeniesReuse() {
+  @Test("T-60: growing the dataset re-measures rather than reusing the old extent")
+  func rowCountChangeDeniesReuse() throws {
     // The end-to-end form of T-59: the reduction must not make a longer list
-    // render at the shorter list's height.
-    func height(ofListWith rowCount: Int) -> Int {
-      let artifacts = DefaultRenderer().render(
+    // scroll over the shorter list's extent.
+    let renderer = DefaultRenderer()
+    func extent(ofListWith rowCount: Int) throws -> Int {
+      let artifacts = renderer.render(
         List(0..<rowCount, id: \.self) { row in
           Text("«\(row)»")
         },
@@ -81,14 +82,14 @@ struct VirtualRowCountTests {
           identity: testIdentity("VirtualRowsHeight"),
           applyEnvironmentValues: false
         ),
-        proposal: .init(width: .finite(20), height: .unspecified)
+        proposal: .init(width: 20, height: 6)
       )
-      return firstHostedList(in: artifacts.resolvedTree).map { _ in
-        artifacts.placedTree.bounds.size.height
-      } ?? 0
+      let route = try #require(artifacts.semanticSnapshot.scrollRoutes.first)
+      return route.contentBounds.size.height
     }
 
-    #expect(height(ofListWith: 40) > height(ofListWith: 4))
+    #expect(try extent(ofListWith: 4) == 4)
+    #expect(try extent(ofListWith: 40) == 42, "forty rows and the two border lines")
   }
 }
 

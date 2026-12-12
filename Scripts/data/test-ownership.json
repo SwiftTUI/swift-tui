@@ -146,6 +146,10 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostRecordDropTests.swift": {
+      "category": "target-contract",
+      "reason": "Tests the named SwiftPM target and its declared dependencies."
+    },
     "Platforms/WASI/Tests/WASIHostWireBridgeTests/Wave2HuntFBWireTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
@@ -186,6 +190,10 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostIssueTests.swift": {
+      "category": "target-contract",
+      "reason": "Tests the named SwiftPM target and its declared dependencies."
+    },
     "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostLoopbackWireTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
@@ -223,6 +231,10 @@
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
     "Tests/EntryPointLaunchTests/EntryPointLaunchTests.swift": {
+      "category": "target-contract",
+      "reason": "Tests the named SwiftPM target and its declared dependencies."
+    },
+    "Tests/SwiftTUIAnimatedImageTests/AnimatedImageArgumentTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
@@ -306,11 +318,19 @@
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
+    "Tests/SwiftTUICoreTests/CollectionItemPlacesTests.swift": {
+      "category": "core-rendering",
+      "reason": "The rows of a windowed list among its items, and their lines."
+    },
     "Tests/SwiftTUICoreTests/ColorAnimatableTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
     "Tests/SwiftTUICoreTests/ColorCompositingTests.swift": {
+      "category": "core-rendering",
+      "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
+    },
+    "Tests/SwiftTUICoreTests/ColorScienceArgumentTests.swift": {
       "category": "core-rendering",
       "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
     },
@@ -833,6 +853,14 @@
     "Tests/SwiftTUIGraphTests/FocusedValuesRegistryTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
+    },
+    "Tests/SwiftTUIGraphTests/RunFilesTests.swift": {
+      "category": "graph",
+      "reason": "The text of an instant, and the names and permissions of the files of a run."
+    },
+    "Tests/SwiftTUIGraphTests/RuntimeIssueTests.swift": {
+      "category": "graph",
+      "reason": "The description, the limits and the counts of runtime issues."
     },
     "Tests/SwiftTUIGraphTests/TerminationRegistryTests.swift": {
       "category": "graph",
@@ -1418,6 +1446,10 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUITests/CollectionContentRoleTests.swift": {
+      "category": "view-authoring",
+      "reason": "What the type of a view says about it as the content of a collection."
+    },
     "Tests/SwiftTUITests/CollectionControlUpdateTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises native collection geometry, focus, and actions through the composed renderer or host."
@@ -1433,6 +1465,10 @@
     "Tests/SwiftTUITests/CollectionResolveReuseTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/CollectionRowTagTests.swift": {
+      "category": "runtime-integration",
+      "reason": "The value that a row of a windowed list or table selects, through the run loop."
     },
     "Tests/SwiftTUITests/CollectionScrollCharacterizationTests.swift": {
       "category": "runtime-integration",
@@ -1542,6 +1578,10 @@
       "category": "runtime-integration",
       "reason": "Real PTYs and pipes qualify terminal-session diagnostic routing."
     },
+    "Tests/SwiftTUITests/DeclaredViewCountTests.swift": {
+      "category": "view-authoring",
+      "reason": "How many views a type declares to the container that holds it."
+    },
     "Tests/SwiftTUITests/DefaultPaletteViewportTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises native palette selection, activation and host resize through the run loop."
@@ -1574,9 +1614,17 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUITests/DismissActionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
     "Tests/SwiftTUITests/DispatchBackstopInvalidationTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/DormantRowStateTests.swift": {
+      "category": "runtime-integration",
+      "reason": "The state of rows that scrolled out of a windowed collection, through the run loop."
     },
     "Tests/SwiftTUITests/DormantTabStateTests.swift": {
       "category": "runtime-integration",
@@ -1674,6 +1722,10 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUITests/ForEachInconsistentCollectionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
     "Tests/SwiftTUITests/ForEachObservableProducerTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
@@ -1699,6 +1751,30 @@
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
     "Tests/SwiftTUITests/FrameTailOverlayApplyHookTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/HostActionFailureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/IndexedContentReuseTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Layout reuse of rows that a collection realizes on demand, through the run loop."
+    },
+    "Tests/SwiftTUITests/InputReadFailureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/InvalidArgumentTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/InvalidStyleTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/RasterIssueReportingTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -2478,11 +2554,51 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUITests/RowsPerElementTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Lists and tables whose elements make several rows, through the run loop."
+    },
+    "Tests/SwiftTUITests/RunLogTests.swift": {
+      "category": "runtime-integration",
+      "reason": "The run log of a process: its lines, its file and its end."
+    },
+    "Tests/SwiftTUITests/RuntimeIssueCollectorTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Issues that a test did not declare, in both public test harnesses."
+    },
+    "Tests/SwiftTUITests/RuntimeIssueReportingTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Which runtime issues of a frame reach the sink, and how often."
+    },
+    "Tests/SwiftTUITests/SceneOutputFailureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/SectionedListTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Windowed lists with sections, through the run loop."
+    },
+    "Tests/SwiftTUITests/SeveralRowSourcesTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Lists and tables with several sources of rows, through the run loop."
+    },
+    "Tests/SwiftTUITests/StyleReuseDenialTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/TerminalHostRecoveryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
     "Tests/SwiftTUITests/TerminalHostTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
     "Tests/SwiftTUITests/PresentationTriggerSplitTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/TerminalInputDropTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },

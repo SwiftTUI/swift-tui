@@ -63,6 +63,10 @@ package final class WebHostIngressQueue<Element: Sendable>: Sendable {
     }
   }
 
+  /// Whether the queue refuses an element because its scene ended, and not
+  /// because it is full.
+  package var isFinished: Bool { state.withLock(\.finished) }
+
   package func discardBuffered() {
     state.withLock { state in
       state.entries.removeAll(keepingCapacity: true)

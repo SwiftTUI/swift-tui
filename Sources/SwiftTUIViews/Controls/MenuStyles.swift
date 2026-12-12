@@ -42,7 +42,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct SizedMenuStyle: MenuStyle {
+/// struct SizedMenuStyle: MenuStyle, Equatable {
 ///   func makeBody(configuration: MenuStyleConfiguration) -> some View {
 ///     configuration.portal(resolvedStyle: .init(maximumWidth: 18, maximumHeight: 6)) {
 ///       configuration.trigger {
@@ -249,7 +249,8 @@ public struct MenuStyleConfiguration: Sendable {
   /// `focusEffectDisabled()` clears it while the menu stays focused.
   /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
-  /// Whether the pointer is currently pressing the menu's trigger.
+  /// Whether a pointer press is currently held on the menu's trigger. A
+  /// keyboard activation does not set it.
   public var isPressed: Bool
   /// The appearance, theme, ambient paints, and cell metrics in effect where
   /// the menu was declared.
@@ -652,7 +653,7 @@ private struct MenuStylePortalView<Anchor: View>: PrimitiveView, ResolvableView 
     let portalIdentity = controlIdentity.child(.named("MenuPortal"))
     let ledger = StyleRouteInstallationLedgerStorage.current
     if let ledger, !ledger.claim(portalIdentity) {
-      ImperativeRuntimeIssueQueue.record(
+      RuntimeIssueMailbox.record(
         StyleMisuse.duplicateRouteIssue(
           family: "MenuStyle", role: "portal", styleLabel: ledger.styleLabel,
           identity: portalIdentity))
@@ -661,7 +662,7 @@ private struct MenuStylePortalView<Anchor: View>: PrimitiveView, ResolvableView 
     let resolvedStyle = StyleMisuse.validatedResolvedStyle(
       resolvedStyle, problems: resolvedStyle.validationProblems, family: "MenuStyle",
       styleLabel: ledger?.styleLabel ?? "MenuStyle", identity: controlIdentity,
-      report: ImperativeRuntimeIssueQueue.record, fallback: { .init() })
+      report: RuntimeIssueMailbox.record, fallback: { .init() })
     return anchor.modifier(
       MenuStylePresentationModifier(
         isPresented: isPresented, menuContent: menuContent,

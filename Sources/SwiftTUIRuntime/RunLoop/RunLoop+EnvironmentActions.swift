@@ -66,43 +66,52 @@ extension RunLoop {
     )
   }
 
-  /// Live `clipboardWrite` action. Returns `false` when the host
-  /// cannot write to a clipboard or the write throws.
+  /// Live `clipboardWrite` action. Returns `false` when the text did not reach
+  /// the host's clipboard, and reports why.
   package func runtimeClipboardWriteAction() -> ClipboardWriteAction {
     ClipboardWriteAction(
       snapshotLabel: "ClipboardWriteAction.runtime",
       isPlaceholder: false
     ) { [weak self] text in
-      guard let self, !terminalHandoffInProgress,
-        let clipboardHost = host as? any ClipboardWritingHost
-      else {
-        return false
-      }
-
+      guard let self else { return false }
       do {
-        return try clipboardHost.writeClipboard(text)
+        guard !terminalHandoffInProgress else { throw ClipboardFailure(.terminalHandoff) }
+        guard let clipboardHost = host as? any ClipboardWritingHost else {
+          throw ClipboardFailure(.noClipboard)
+        }
+        guard try clipboardHost.writeClipboard(text) else {
+          throw ClipboardFailure(.refused, detail: "\(text.utf8.count) bytes")
+        }
+        return true
       } catch {
+        // recovery-reported: clipboard.writeFailed
+        reportRuntimeIssue(
+          ClipboardFailure(error).issue(
+            code: .Clipboard.writeFailed, message: "The text did not reach the clipboard."))
         return false
       }
     }
   }
 
-  /// Live `clipboardRead` action. Returns `nil` when the host
-  /// cannot read a clipboard or the read throws.
+  /// Live `clipboardRead` action. Returns `nil` when the clipboard has no text
+  /// and when it could not be read, and reports only the second.
   package func runtimeClipboardReadAction() -> ClipboardReadAction {
     ClipboardReadAction(
       snapshotLabel: "ClipboardReadAction.runtime",
       isPlaceholder: false
     ) { [weak self] in
-      guard let self, !terminalHandoffInProgress,
-        let clipboardHost = host as? any ClipboardReadingHost
-      else {
-        return nil
-      }
-
+      guard let self else { return nil }
       do {
+        guard !terminalHandoffInProgress else { throw ClipboardFailure(.terminalHandoff) }
+        guard let clipboardHost = host as? any ClipboardReadingHost else {
+          throw ClipboardFailure(.noClipboard)
+        }
         return try clipboardHost.readClipboard()
       } catch {
+        // recovery-reported: clipboard.readFailed
+        reportRuntimeIssue(
+          ClipboardFailure(error).issue(
+            code: .Clipboard.readFailed, message: "The clipboard could not be read."))
         return nil
       }
     }

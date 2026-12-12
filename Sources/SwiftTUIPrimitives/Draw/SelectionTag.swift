@@ -1,5 +1,6 @@
 private protocol SelectionTagValueBox: Sendable {
   var baseValue: Any { get }
+  var valueType: Any.Type { get }
   var identityValue: AnyID { get }
 
   func isEqual(
@@ -12,6 +13,10 @@ private struct TypedSelectionTagValueBox<Value: Hashable & Sendable>: SelectionT
 
   var baseValue: Any {
     value
+  }
+
+  var valueType: Any.Type {
+    Value.self
   }
 
   var identityValue: AnyID {
@@ -49,6 +54,13 @@ public struct SelectionTag: Equatable, Sendable {
 
   package var baseValue: Any {
     valueBox.baseValue
+  }
+
+  /// The type the tag's value was declared with. A value in an optional casts
+  /// to the type it wraps, so a cast cannot tell an `Int` tag from an `Int?`
+  /// one; this can.
+  package var valueType: Any.Type {
+    valueBox.valueType
   }
 
   /// Type-sensitive selection identity used by containers that preserve a

@@ -32,11 +32,7 @@ extension App {
     #if DEBUG
       failIfArgumentsWereNotParsed(in: app)
     #endif
-    do {
-      try await SwiftTUILauncher.run(app)
-    } catch {
-      SwiftTUILauncher.exit(withError: error)
-    }
+    await SwiftTUILauncher.run(app)
   }
 }
 
@@ -52,6 +48,7 @@ extension App where Self: SwiftTUICommand {
       try await runParsedCommand(
         parseSwiftTUIRootCommand(), dispatchedCommandType: &dispatchedCommandType)
     } catch {
+      // recovery-ok: the process prints the error and ends with its code.
       exitAttributingDispatchedSubcommand(
         error,
         dispatchedCommandType: dispatchedCommandType,

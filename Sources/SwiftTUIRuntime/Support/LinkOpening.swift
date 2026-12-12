@@ -28,78 +28,137 @@ package protocol LinkOpeningHost: AnyObject {
   @MainActor func openLinkInHost(_ destination: LinkDestination) -> Bool
 }
 
-package func systemOpenLinkAction() -> OpenLinkAction {
-  OpenLinkAction(
-    snapshotLabel: "OpenLinkAction.systemDefault",
-    isPlaceholder: false,
-    usesHostDefault: true,
-    handler: openLinkInSystem
-  )
+/// Why a link was not opened.
+package struct LinkOpeningFailure: Error, Equatable {
+  package enum Reason: String, RuntimeIssueReason, CaseIterable {
+    /// The link has no destination.
+    case emptyDestination
+    /// SwiftTUI knows no program that opens links on this system, and the host
+    /// opens none.
+    case noOpener
+    /// The host did not take the link.
+    case refused
+    /// The program that opens links did not start.
+    case openerNotStarted
+    /// The program that opens links ended with a failure.
+    case openerFailed
+  }
+
+  package var reason: Reason
+  package var detail: String?
+
+  package init(_ reason: Reason, detail: String? = nil) {
+    self.reason = reason
+    self.detail = detail
+  }
+
+  /// The issue for a link to `destination`. A destination can hold a secret, so
+  /// the issue has only its scheme.
+  func issue(openingLinkTo destination: LinkDestination) -> RuntimeIssue {
+    let scheme = destination.rawValue.firstIndex(of: ":").map {
+      String(destination.rawValue[...$0].prefix(32))
+    }
+    let parts = [scheme, detail].compactMap { $0 }
+    return RuntimeIssue(
+      severity: .warning, code: .Link.notOpened, origin: origin, message: "A link was not opened.",
+      reason: .init(reason), detail: parts.isEmpty ? nil : parts.joined(separator: " "))
+  }
+
+  private var origin: RuntimeIssue.Origin {
+    switch reason {
+    case .emptyDestination: .app
+    case .refused: .host
+    case .noOpener, .openerNotStarted, .openerFailed: .system
+    }
+  }
 }
 
 /// The default open-link action for a run loop presenting on `host`. A
 /// host with a host opener receives the destination; every other host
 /// keeps the process-level system opener. Both are the same host-default
 /// action to authored code: a custom `OpenLinkAction` replaces either.
+///
+/// A link that is not opened answers `false` and goes to `report`.
 @MainActor
 package func systemOpenLinkAction(
-  presentingOn host: any HostMetricsProvider
+  presentingOn host: any HostMetricsProvider,
+  report: @escaping @MainActor @Sendable (RuntimeIssue) -> Void
 ) -> OpenLinkAction {
-  guard let host = host as? any LinkOpeningHost,
-    host.opensLinksInHost
-  else {
-    return systemOpenLinkAction()
-  }
+  let hostOpener = (host as? any LinkOpeningHost).flatMap { $0.opensLinksInHost ? $0 : nil }
   return OpenLinkAction(
     snapshotLabel: "OpenLinkAction.systemDefault",
     isPlaceholder: false,
     usesHostDefault: true
-  ) { [weak host] destination in
-    guard !destination.isEmpty, let host else {
+  ) { [weak hostOpener, opensInHost = hostOpener != nil] destination in
+    do throws(LinkOpeningFailure) {
+      guard !destination.isEmpty else { throw LinkOpeningFailure(.emptyDestination) }
+      guard opensInHost else {
+        try openLinkInSystem(destination)
+        return true
+      }
+      guard let hostOpener, hostOpener.openLinkInHost(destination) else {
+        throw LinkOpeningFailure(.refused)
+      }
+      return true
+    } catch {
+      // recovery-reported: link.notOpened
+      report(error.issue(openingLinkTo: destination))
       return false
     }
-    return host.openLinkInHost(destination)
   }
 }
 
+/// Starts the system's program for links. The program runs on its own, so a
+/// failure of it comes later, as an issue.
 package func openLinkInSystem(
   _ destination: LinkDestination
-) -> Bool {
-  guard !destination.isEmpty else {
-    return false
-  }
-
+) throws(LinkOpeningFailure) {
+  #if os(macOS) || os(Linux)
+    let issues = RuntimeIssueMailbox.current
+    let onExit: @Sendable (pid_t, Int32) -> Void = { _, status in
+      guard status != 0 else { return }
+      issues.record(
+        LinkOpeningFailure(.openerFailed, detail: "wait status \(status)")
+          .issue(openingLinkTo: destination))
+    }
+  #endif
   #if os(macOS)
-    return spawnDetachedProcess(
+    try spawnDetachedProcess(
       command: "/usr/bin/open",
       arguments: ["/usr/bin/open", destination.rawValue],
-      searchPath: false
+      searchPath: false,
+      onExit: onExit
     )
   #elseif os(Linux)
-    return spawnDetachedProcess(
+    try spawnDetachedProcess(
       command: "xdg-open",
       arguments: ["xdg-open", destination.rawValue],
-      searchPath: true
+      searchPath: true,
+      onExit: onExit
     )
   #else
-    return false
+    throw LinkOpeningFailure(.noOpener)
   #endif
 }
 
 #if os(macOS) || os(Linux)
-  // Internal completion hook lets tests observe reaping without polling process state.
+  /// Starts a program without waiting for it. `onExit` gets the process and the
+  /// status of `waitpid` once the program ended.
   func spawnDetachedProcess(
     command: String,
     arguments: [String],
     searchPath: Bool,
-    onExit: (@Sendable (pid_t) -> Void)? = nil
-  ) -> Bool {
+    onExit: (@Sendable (pid_t, Int32) -> Void)? = nil
+  ) throws(LinkOpeningFailure) {
     #if canImport(Darwin)
       var fileActions: posix_spawn_file_actions_t? = nil
     #else
       var fileActions = unsafe posix_spawn_file_actions_t()
     #endif
-    guard unsafe posix_spawn_file_actions_init(&fileActions) == 0 else { return false }
+    let initialization = unsafe posix_spawn_file_actions_init(&fileActions)
+    guard initialization == 0 else {
+      throw LinkOpeningFailure(.openerNotStarted, detail: "errno \(initialization)")
+    }
     defer { _ = unsafe posix_spawn_file_actions_destroy(&fileActions) }
     // The helper must neither consume terminal input nor interleave output
     // with the renderer. Open in the child so the parent owns no extra fd.
@@ -108,7 +167,9 @@ package func openLinkInSystem(
         unsafe posix_spawn_file_actions_addopen(
           &fileActions, descriptor, path, descriptor == STDIN_FILENO ? O_RDONLY : O_WRONLY, 0)
       }
-      guard result == 0 else { return false }
+      guard result == 0 else {
+        throw LinkOpeningFailure(.openerNotStarted, detail: "errno \(result)")
+      }
     }
     var pid = pid_t()
     var cArguments: [UnsafeMutablePointer<CChar>?] = unsafe arguments.map { argument in
@@ -160,7 +221,9 @@ package func openLinkInSystem(
       }
     }
 
-    guard spawnResult == 0 else { return false }
+    guard spawnResult == 0 else {
+      throw LinkOpeningFailure(.openerNotStarted, detail: "\(command): errno \(spawnResult)")
+    }
     let childPID = pid
     // waitpid blocks until the helper exits. Keep it off the caller and the
     // cooperative executor, and reap only this child without changing SIGCHLD.
@@ -169,8 +232,7 @@ package func openLinkInSystem(
       while unsafe waitpid(childPID, &status, 0) == -1 {
         guard errno == EINTR else { break }
       }
-      onExit?(childPID)
+      onExit?(childPID, status)
     }
-    return true
   }
 #endif

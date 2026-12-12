@@ -105,12 +105,20 @@ extension View {
   /// rather than a user-meaningful value. For identity that survives
   /// view-tree refactoring or refers to domain data, prefer
   /// `.panel(id:)`.
+  ///
+  /// Call it in the body of a view. Elsewhere there is no path to take an
+  /// identity from: every such panel gets one common identity, and SwiftTUI
+  /// raises the runtime issue `panel.missingAuthoringScope`.
   public func panel() -> Panel<AnyID, Self> {
-    guard let scope = currentStateOwnerScope() else {
-      preconditionFailure(
-        ".panel() requires an authoring context — call it inside a View's body, or use .panel(id:) with an explicit identity."
-      )
+    let path = currentStateOwnerScope()?.structuralPath
+    if path == nil {
+      RuntimeIssueMailbox.record(
+        RuntimeIssue(
+          severity: .warning, code: .Panel.missingAuthoringScope, origin: .app,
+          message:
+            "panel() was called outside the body of a view. Call it in a body, or use "
+            + "panel(id:) with an identity of your own."))
     }
-    return Panel(id: AnyID(scope.structuralPath), containment: .open, content: self)
+    return Panel(id: AnyID(path ?? StructuralPath()), containment: .open, content: self)
   }
 }

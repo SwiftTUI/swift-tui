@@ -138,7 +138,9 @@ struct RealizedTextTransitionTests {
     }
   }
 
-  @Test("numeric text samples in both indexed and eager List rows", arguments: [true, false])
+  @Test(
+    "numeric text samples in the rows of a data List and of a builder List",
+    arguments: [true, false])
   func listRows(indexed: Bool) throws {
     let renderer = DefaultRenderer()
     let controller = renderer.internalAnimationController

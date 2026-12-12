@@ -14,7 +14,10 @@ enum AnimatedImagePlayback {
     var remainingRepeats = sequence.loopCount ?? 0
     var index = 0
     while !Task.isCancelled {
-      do { try await sleep(sequence.delayNanoseconds[index]) } catch { return }
+      do { try await sleep(sequence.delayNanoseconds[index]) } catch {
+        // recovery-ok: cancelled, because the view left or its sequence changed.
+        return
+      }
       guard !Task.isCancelled else { return }
       if index == sequence.frames.count - 1 {
         guard repeatsForever || remainingRepeats > 0 else { return }

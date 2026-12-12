@@ -181,7 +181,7 @@ extension SemanticExtractor {
           CellRect(
             origin: .init(
               x: layout.contentBounds.origin.x,
-              y: layout.contentBounds.origin.y + line.yOffset
+              y: SaturatingConversion.adding(layout.contentBounds.origin.y, line.yOffset)
             ),
             size: .init(
               width: layout.contentBounds.size.width,
@@ -292,7 +292,7 @@ extension SemanticExtractor {
           CellRect(
             origin: .init(
               x: layout.contentBounds.origin.x,
-              y: layout.contentBounds.origin.y + line.yOffset
+              y: SaturatingConversion.adding(layout.contentBounds.origin.y, line.yOffset)
             ),
             size: .init(
               width: layout.contentBounds.size.width,

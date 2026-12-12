@@ -79,6 +79,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
   private let hooks: WebSocketInputReaderTestHooks?
   private let sharedViewportRequired: Bool
   private let state = Mutex(ReaderState())
+  private let issues = RuntimeIssueMailbox.current
   // Byte parsing and timeout delivery share one ordered lane. Connection
   // retirement remains independent so a suspended delivery cannot pin a lease.
   private let inputTail = Mutex<Task<Void, Never>?>(nil)
@@ -114,11 +115,15 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
         do {
           try await Task.sleep(
             for: .milliseconds(InputReaderTiming.escapeDisambiguationDelayMilliseconds))
-        } catch { return }
+        } catch {
+          // recovery-ok: cancelled, because more input arrived.
+          return
+        }
         guard let self else { return }
         await self.enqueueInput {
           let records = self.state.withLock { state -> [HostWireInputRecord] in
             guard state.idleGeneration == generation, state.parserToken == token else { return [] }
+            defer { state.parser.reportDrops(to: self.issues) }
             return state.parser.flushIdleInput()
           }
           await self.apply(records, token: token, yielding: yield)
@@ -209,12 +214,13 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
             || (capabilities.geometryRevisions && capabilities.sharedViewport)
         else {
           let issue = RuntimeIssue(
-            severity: .error, code: .Companion.clientOutdated,
+            severity: .error, code: .Companion.clientOutdated, origin: .host,
             message:
               "This shared terminal session requires its matching browser assets. Reload the companion URL with the browser cache cleared."
           )
+          // recovery-ok: the issue is about a client that is gone when this fails.
           try? await channel.send(
-            Array(HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8), connectionToken: token)
+            Array(try HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8), connectionToken: token)
           return
         }
         await channel.applyCapabilities(
@@ -380,6 +386,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
       guard !Task.isCancelled else { return }
       let parsed = state.withLock { state in
         state.parserToken = token
+        defer { state.parser.reportDrops(to: issues) }
         return state.parser.feedRecords(Array(bytes[offset..<min(offset + 4096, bytes.count)]))
       }
       hooks?.parserStateDidChange?(token, state.withLock(\.parser.bufferedCommandBytes).count)

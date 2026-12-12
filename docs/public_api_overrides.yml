@@ -69,6 +69,7 @@ classifications:
     - SwiftTUIViews.ConditionalContent
     - SwiftTUIViews.ControlGroup
     - SwiftTUIViews.DisclosureGroup
+    - SwiftTUIViews.DismissAction
     - SwiftTUIViews.Divider
     - SwiftTUIViews.DragGesture
     - SwiftTUIViews.Ellipse
@@ -148,6 +149,7 @@ classifications:
     # ─── AnimatedImage (finite pre-composed animation + GIF codec) ───────
     - SwiftTUIAnimatedImage.AnimatedGIF
     - SwiftTUIAnimatedImage.AnimatedImage
+    - SwiftTUIAnimatedImage.AnimatedImageError
     - SwiftTUIAnimatedImage.AnimatedImageFrame
     - SwiftTUIAnimatedImage.AnimatedImagePixel
     - SwiftTUIAnimatedImage.AnimatedImageSequence
@@ -253,6 +255,8 @@ classifications:
     - SwiftTUIAndroidHost.AndroidHostHandleRegistry
     - SwiftTUIAndroidHost.AndroidHostSceneHost
     - SwiftTUIAndroidHost.AndroidHostStyle
+    # The extension that adds the logcat sink.
+    - SwiftTUIAndroidHost.RuntimeIssueSink
     - "SwiftTUIAndroidHost.swift_tui_android_copy_clipboard_text(_:_:_:)"
     - "SwiftTUIAndroidHost.swift_tui_android_copy_latest_frame(_:_:_:)"
     - "SwiftTUIAndroidHost.swift_tui_android_copy_open_link(_:_:_:)"

@@ -28,7 +28,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct PercentProgressViewStyle: ProgressViewStyle {
+/// struct PercentProgressViewStyle: ProgressViewStyle, Equatable {
 ///   func makeBody(configuration: ProgressViewStyleConfiguration) -> some View {
 ///     HStack(spacing: 1) {
 ///       configuration.label

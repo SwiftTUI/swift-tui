@@ -29,7 +29,7 @@ public import SwiftTUICore
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct WordStepperStyle: StepperStyle {
+/// struct WordStepperStyle: StepperStyle, Equatable {
 ///   func makeBody(configuration: StepperStyleConfiguration) -> some View {
 ///     HStack(spacing: 1) {
 ///       configuration.label
@@ -185,7 +185,7 @@ public struct StepperStyleConfiguration: Sendable {
   /// takes keyboard focus.
   public var showsFocusEffect: Bool
   /// Whether a pointer press is currently held on the stepper, including a
-  /// press on either action half.
+  /// press on either action half. A keyboard activation does not set it.
   public var isPressed: Bool
   /// The `StyleEnvironmentSnapshot` for this resolve: the terminal
   /// appearance, the active theme, the ambient foreground and tint paints,

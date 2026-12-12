@@ -83,7 +83,7 @@ public struct AnyTabViewStyle: Sendable, CustomStringConvertible, CustomDebugStr
       family: "TabViewStyle",
       styleLabel: description,
       identity: identity,
-      report: ImperativeRuntimeIssueQueue.record,
+      report: RuntimeIssueMailbox.record,
       fallback: { Self.automatic.resolveStyle(for: configuration) }
     )
   }
@@ -194,7 +194,7 @@ public struct PowerlineTabViewStyle: Sendable {
 /// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
-/// struct PillTabViewStyle: TabViewStyle {
+/// struct PillTabViewStyle: TabViewStyle, Equatable {
 ///   var snapshotLabel: String { "PillTabViewStyle" }
 ///
 ///   func resolveStyle(

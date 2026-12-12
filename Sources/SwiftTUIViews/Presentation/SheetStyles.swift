@@ -252,7 +252,7 @@ public struct SheetStyleConfiguration: Sendable {
 /// ``PaletteStyle`` instead. Conform with a `Sendable` struct or enum.
 ///
 /// ```swift
-/// struct WideSheetStyle: SheetStyle {
+/// struct WideSheetStyle: SheetStyle, Equatable {
 ///   func resolveStyle(
 ///     for configuration: SheetStyleConfiguration
 ///   ) -> ResolvedSheetSurfaceStyle {

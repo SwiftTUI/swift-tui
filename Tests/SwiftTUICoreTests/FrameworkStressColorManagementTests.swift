@@ -6,24 +6,24 @@ import Testing
 @Suite("Framework stress: color management", .serialized)
 struct FrameworkStressColorManagementTests {
   @Test("stress color management 001 repeated Bradford adaptation remains reversible")
-  func colorManagement001RepeatedBradfordAdaptationRemainsReversible() {
-    let original = XYZColor(x: 0.31, y: 0.42, z: 0.17, whitePoint: .d65)
+  func colorManagement001RepeatedBradfordAdaptationRemainsReversible() throws {
+    let original = try XYZColor(x: 0.31, y: 0.42, z: 0.17, whitePoint: .d65)
     var cycled = original
 
     for _ in 0..<256 {
-      cycled = adapt(adapt(cycled, to: .d50, method: .bradford), to: .d65, method: .bradford)
+      cycled = try adapt(adapt(cycled, to: .d50, method: .bradford), to: .d65, method: .bradford)
     }
 
     expectXYZ(cycled, equals: original, tolerance: 1e-10)
   }
 
   @Test("stress color management 002 repeated CAT02 adaptation remains reversible")
-  func colorManagement002RepeatedCAT02AdaptationRemainsReversible() {
-    let original = XYZColor(x: 0.73, y: 0.11, z: 0.09, whitePoint: .d60)
+  func colorManagement002RepeatedCAT02AdaptationRemainsReversible() throws {
+    let original = try XYZColor(x: 0.73, y: 0.11, z: 0.09, whitePoint: .d60)
     var cycled = original
 
     for _ in 0..<256 {
-      cycled = adapt(adapt(cycled, to: .d75, method: .cat02), to: .d60, method: .cat02)
+      cycled = try adapt(adapt(cycled, to: .d75, method: .cat02), to: .d60, method: .cat02)
     }
 
     expectXYZ(cycled, equals: original, tolerance: 1e-10)
@@ -111,9 +111,9 @@ struct FrameworkStressColorManagementTests {
   }
 
   @Test("stress color management 010 CIEDE2000 hue-wrap reference stays exact")
-  func colorManagement010CIEDE2000HueWrapReferenceStaysExact() {
-    let lhs = LabColor(l: 50, a: -0.0010, b: 2.4900, whitePoint: .d50)
-    let rhs = LabColor(l: 50, a: 0.0009, b: -2.4900, whitePoint: .d50)
+  func colorManagement010CIEDE2000HueWrapReferenceStaysExact() throws {
+    let lhs = try LabColor(l: 50, a: -0.0010, b: 2.4900, whitePoint: .d50)
+    let rhs = try LabColor(l: 50, a: 0.0009, b: -2.4900, whitePoint: .d50)
 
     #expect(abs(_deltaE2000(lhs, rhs) - 4.8045) < 0.0001)
   }

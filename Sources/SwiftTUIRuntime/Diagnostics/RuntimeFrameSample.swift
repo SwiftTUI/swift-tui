@@ -145,12 +145,10 @@ import SwiftTUICore
     self.scheduledFrame = scheduledFrame
     self.diagnostics = diagnostics
     self.desiredGeneration = desiredGeneration
-    // This one column holds two counters. A frame that the cancellable path
-    // committed reports a render generation here; a synchronous frame reports
-    // its intent ordinal. The raw numbers meet here, at the edge of the
-    // diagnostics record, and nowhere before it.
+    // Nothing can ask for a newer pass while a synchronous frame renders, so
+    // its own pass is the newest one.
     self.newestDesiredAtTailResult =
-      newestDesiredAtTailResult?.rawValue ?? desiredGeneration.rawValue
+      (newestDesiredAtTailResult ?? diagnostics.timing.renderGenerations.render).rawValue
     self.coalescedEventBatches = coalescedEventBatches
     self.coalescedWakeCauses = coalescedWakeCauses
     self.intentRequestCount = intentRequestCount

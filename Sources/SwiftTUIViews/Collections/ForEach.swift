@@ -20,6 +20,19 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   }
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
+    if context.collectsRowSources {
+      if case .fixed(let rowsPerElement) = SwiftTUIViews.declaredViewCount(of: Content.self),
+        let rows = rowSourceNode(
+          in: context, makeSource: { rowSource(rowsPerElement: rowsPerElement, in: $0) })
+      {
+        return .value([rows])
+      }
+      // An element can make more rows than the next one, so the collection has
+      // to resolve each of them to know where a row is.
+      if let issue = varyingRowCountIssue(elementCount: data.count, identity: context.identity) {
+        RuntimeIssueMailbox.record(issue)
+      }
+    }
     let result = DeclaredChildrenWorkState()
     let dynamicPropertyScope = currentStateOwnerScope() ?? authoringScope
     // Adopt the retained identity artifacts the lazy containers already
@@ -89,10 +102,7 @@ extension ForEach: DeclaredChildrenView {
     let occurrences = makeForEachOccurrences(ids: ids)
     let iterationAuthoringScope = currentStateOwnerScope() ?? authoringScope
 
-    var offset = 0
-    for element in data {
-      let currentOffset = offset
-      let id = ids[offset]
+    forEachIdentifiedElement(of: data, ids: ids) { element, id, offset in
       let occurrence = occurrences[offset]
       children.append(
         ScopedContentPayload(resolveElementsWork: { _, placementRoot in
@@ -100,7 +110,7 @@ extension ForEach: DeclaredChildrenView {
           let iteration = makeForEachIteration(
             element: element,
             id: id,
-            offset: currentOffset,
+            offset: offset,
             occurrence: occurrence,
             in: baseContext,
             authoringScope: iterationAuthoringScope
@@ -111,7 +121,6 @@ extension ForEach: DeclaredChildrenView {
           )
         })
       )
-      offset += 1
     }
   }
 
@@ -130,10 +139,7 @@ extension ForEach: DeclaredChildrenView {
     let occurrences = makeForEachOccurrences(ids: ids)
     let iterationAuthoringScope = currentStateOwnerScope() ?? authoringScope
 
-    var offset = 0
-    for element in data {
-      let currentOffset = offset
-      let id = ids[offset]
+    forEachIdentifiedElement(of: data, ids: ids) { element, id, offset in
       let occurrence = occurrences[offset]
       children.append(
         PortalAttachmentPayload(
@@ -143,7 +149,7 @@ extension ForEach: DeclaredChildrenView {
             let iteration = makeForEachIteration(
               element: element,
               id: id,
-              offset: currentOffset,
+              offset: offset,
               occurrence: occurrence,
               in: baseContext,
               authoringScope: iterationAuthoringScope
@@ -154,7 +160,6 @@ extension ForEach: DeclaredChildrenView {
             )
           })
       )
-      offset += 1
     }
   }
 

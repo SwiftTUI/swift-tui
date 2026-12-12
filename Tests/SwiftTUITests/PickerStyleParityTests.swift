@@ -202,7 +202,9 @@ struct PickerStyleParityTests {
     }
     #expect(issues.count == 4)
     #expect(
-      issues.allSatisfy { $0.source == "PickerStyle" && $0.message.contains("ConsumerPickerStyle") }
+      issues.allSatisfy {
+        $0.reason?.rawValue == "PickerStyle" && $0.message.contains("ConsumerPickerStyle")
+      }
     )
     let targets = pointerTargets(artifacts.resolvedTree)
     for issue in issues {

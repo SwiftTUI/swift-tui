@@ -69,6 +69,7 @@ import Synchronization
       // uses only what was stored before the signal: the reset bytes that
       // `TerminalCrash.c` holds, and the saved terminal modes.
       #if canImport(ucrt)
+        // recovery-ok: the process is at its end, and nobody is left to tell.
         try? WindowsTerminalController.restoreConsole(
           savedSnapshot, input: inputFileDescriptor, output: outputFileDescriptor)
       #else
