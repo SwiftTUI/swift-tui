@@ -5,7 +5,7 @@
 # `Thread.isMainThread` is not a portable proxy for main-actor isolation.
 # On Linux's swift-corelibs Foundation it returns `false` for code
 # synchronously invoked from `@MainActor` context, even though that code is
-# provably on the main actor's executor. See LINUX_ISSUES.md issue #2.
+# provably on the main actor's executor.
 #
 # Use the portable `currentlyOnMainActor()` helper in
 # Tests/SwiftTUITests/Support/MainActorTestSupport.swift instead. If you
@@ -33,20 +33,24 @@ cd "$repo_root"
 # an arbitrary line-count cap, while still requiring the comment to be
 # adjacent enough to the call that a reader sees them together.
 
-# Find every Swift file that mentions Thread.isMainThread (excluding the
-# usual non-source dirs). For each, walk the file and emit one line per
-# unjustified hit.
+# Find every Swift file that mentions Thread.isMainThread (excluding build
+# output). For each, walk the file and emit one line per unjustified hit.
+# ripgrep exits with 1 when it finds nothing and with 2 when it could not
+# scan, for example because a directory is gone.
+scan_status=0
 files=$(
-  rg -l --no-messages \
+  rg -l \
     --glob '*.swift' \
-    --glob '!Vendor/**' \
     --glob '!**/.build/**' \
     --glob '!**/.swiftpm/**' \
     --glob '!**/.build-linux/**' \
-    --glob '!Sources/Vendor/**' \
     'Thread\.isMainThread' \
-    Sources Tests Platforms 2>/dev/null || true
-)
+    Contracts Platforms Sources Tests Tools Vendor Package.swift
+) || scan_status=$?
+if [ "$scan_status" -gt 1 ]; then
+  >&2 echo "The scan for Thread.isMainThread did not finish."
+  exit 1
+fi
 
 if [ -z "$files" ]; then
   exit 0
@@ -103,7 +107,8 @@ violations=$(
 
 if [ -n "$violations" ]; then
   >&2 echo "Bare Thread.isMainThread is forbidden — it is not a portable proxy"
-  >&2 echo "for main-actor isolation (see LINUX_ISSUES.md issue #2)."
+  >&2 echo "for main-actor isolation: on Linux it is false for code that a"
+  >&2 echo "@MainActor context calls synchronously."
   >&2 echo ""
   >&2 echo "In tests, prefer:"
   >&2 echo "  currentlyOnMainActor()"

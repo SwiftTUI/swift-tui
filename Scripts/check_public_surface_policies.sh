@@ -254,15 +254,14 @@ AGENTS.md
 docs/PUBLIC-API.md
 EOF
 
-if [ ! -f Tests/SwiftTUIViewsTests/ActorIsolationSurfaceTests.swift ] && [ ! -f Tests/SwiftTUITests/ActorIsolationSurfaceTests.swift ]; then
-  fail "Tests/SwiftTUIViewsTests/ActorIsolationSurfaceTests.swift should exist to pin the actor-isolated surface."
+if [ ! -f Tests/SwiftTUITests/ActorIsolationSurfaceTests.swift ]; then
+  fail "Tests/SwiftTUITests/ActorIsolationSurfaceTests.swift should exist to pin the actor-isolated surface."
 fi
 
 while IFS= read -r pattern; do
   [ -z "$pattern" ] && continue
   if rg -n -P \
     --glob '*.swift' \
-    --glob '!Sources/Vendor/**' \
     -- "$pattern" Sources Platforms; then
     fail "Unexpected public AnyView-array or node-erasure surface matched $pattern."
   fi
@@ -291,7 +290,6 @@ EOF
 stored_anyview_matches=$(
   rg -n -P \
     --glob '*.swift' \
-    --glob '!Sources/Vendor/**' \
     -- '^\s*(public|internal|package|private|fileprivate)?\s*(var|let)\s+[A-Za-z_][A-Za-z0-9_]*\s*:\s*(\[\s*Any(View|Scene)\s*\]|Any(View|Scene)\??|\([^)]*\)\s*->\s*Any(View|Scene))\s*(=\s*.+)?$' \
     Sources Platforms || true
 )

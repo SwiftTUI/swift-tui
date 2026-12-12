@@ -856,8 +856,8 @@ struct AsyncFrameTailRenderingTests {
     // `recordCacheApply` is `@MainActor`-isolated. The recorder uses
     // `currentlyOnMainActor()` which derives the answer from the caller's
     // `#isolation` rather than `Thread.isMainThread`, so this assertion is
-    // portable across Darwin and Linux despite the Linux Foundation gap
-    // documented in LINUX_ISSUES.md issue #2.
+    // portable: Linux's Foundation answers `false` for code that a
+    // `@MainActor` context calls synchronously.
     #expect(workerLayoutState.cacheApplyRanOnMainThread == true)
     #expect(workerLayoutState.cacheApplyIdentity == rootIdentity)
     #expect(workerTimings.layoutCompute != .zero)

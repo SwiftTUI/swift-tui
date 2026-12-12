@@ -162,8 +162,9 @@ Full policy in [docs/PUBLIC-API.md](docs/PUBLIC-API.md#anyview-policy).
 - **public-surface-policies** — enforces the guardrails documented in
   [docs/PUBLIC-API.md](docs/PUBLIC-API.md).
 - **structured-concurrency-escape-hatches** — blocks `@unchecked Sendable` and
-  `nonisolated(unsafe)`. Prefer explicit isolation, `Sendable` constraints, or
-  `Synchronization` primitives.
+  `nonisolated(unsafe)`, also under `Vendor/`. Prefer explicit isolation,
+  `Sendable` constraints, or `Synchronization` primitives. Each exception is a
+  row with its reason in `Scripts/data/concurrency_escape_hatches.tsv`.
 - **main-thread-usage** — forbids bare `Thread.isMainThread` without
   justification.
 - **no-ai-coauthors** — uses

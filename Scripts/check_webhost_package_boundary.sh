@@ -9,15 +9,44 @@ fail() {
   exit 1
 }
 
+# Prints the declaration of one target. A declaration that takes its
+# dependencies from a list at the top of the manifest
+# (`dependencies: swiftTUIRuntimeDependencies`) is followed by that list, so
+# the checks below see names and not only the name of a constant. A target or
+# a list that is not found is an error: an empty block would pass every
+# `must not depend on` check.
 target_block() {
   target_name=$1
   # Anchor to declaration-level `.target(` (4-space indent): conditional
   # dependency entries also spell `.target(` but sit deeper in the block.
   awk -v target_name="$target_name" '
+    /^let [A-Za-z0-9_]+: \[Target\.Dependency\] = \[/ {
+      list = $2
+      sub(/:$/, "", list)
+    }
+    list != "" { lists[list] = lists[list] "\n" $0 }
+    /^\]/ { list = "" }
     /^    \.target\(/ { collecting = 1; block = $0; wanted = 0; next }
     collecting { block = block "\n" $0 }
     collecting && $0 ~ "name: \"" target_name "\",$" { wanted = 1 }
-    wanted && /swiftSettings: swiftSettings\(\)/ { print block; exit }
+    wanted && /^      dependencies: *[A-Za-z_]/ {
+      named = $0
+      sub(/^      dependencies: */, "", named)
+      sub(/,$/, "", named)
+      if (!(named in lists)) {
+        printf "cannot read the dependencies of %s: no list named %s\n", target_name, named > "/dev/stderr"
+        failed = 1
+        exit 1
+      }
+      block = block lists[named]
+    }
+    wanted && /swiftSettings: swiftSettings\(\)/ { print block; found = 1; exit }
+    END {
+      if (!found && !failed) {
+        printf "no declaration of target %s in Package.swift\n", target_name > "/dev/stderr"
+        exit 1
+      }
+    }
   ' Package.swift
 }
 

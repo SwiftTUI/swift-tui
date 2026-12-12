@@ -36,7 +36,7 @@ hooks = [
     name = "enforce public surface and documentation guardrails",
     entry = "./Scripts/check_public_surface_policies.sh",
     language = "system",
-    files = '^(Package\.swift|README\.md|AGENTS\.md|docs/(ARCHITECTURE|PUBLIC-API)\.md|Sources/.*\.swift|Platforms/.*\.swift|Tests/SwiftTUIViewsTests/(ActorIsolationSurfaceTests|CollectionSupportTests|ViewCompositionSurfaceTests)\.swift|Tests/SwiftTUICoreTests/Phase0FoundationTests\.swift|Tests/SwiftTUITests/(AppRuntimeTests|DiagnosticsAndCacheTests|InteractiveRuntimeTests|LayoutAndRenderingPipelineTests|Phase1BenchmarkScenariosTests|Phase5ReliabilityGatesTests|Support/InteractiveDemoTestSupport)\.swift)$',
+    files = '^(Package\.swift|README\.md|AGENTS\.md|docs/(ARCHITECTURE|PUBLIC-API)\.md|Sources/.*\.swift|Platforms/.*\.swift|Tests/SwiftTUIViewsTests/(CollectionSupportTests|ViewCompositionSurfaceTests)\.swift|Tests/SwiftTUICoreTests/Phase0FoundationTests\.swift|Tests/SwiftTUITests/(ActorIsolationSurfaceTests|AppRuntimeTests|DiagnosticsAndCacheTests|InteractiveRuntimeTests|LayoutAndRenderingPipelineTests|Phase1BenchmarkScenariosTests|Phase5ReliabilityGatesTests|Support/InteractiveDemoTestSupport)\.swift)$',
     pass_filenames = false
   },
   {
@@ -44,7 +44,7 @@ hooks = [
     name = "forbid unchecked concurrency and @safe escape hatches",
     entry = "./Scripts/check_concurrency_safety_policies.sh",
     language = "system",
-    files = '^(Package\.swift|(Sources|Tests|Platforms)/.*\.swift)$',
+    files = '^(Package\.swift|(Contracts|Platforms|Sources|Tests|Tools|Vendor)/.*\.swift|Scripts/data/concurrency_escape_hatches\.tsv)$',
     pass_filenames = false
   },
   {
@@ -52,7 +52,7 @@ hooks = [
     name = "forbid bare Thread.isMainThread without thread-ismain-ok justification",
     entry = "./Scripts/check_main_thread_usage.sh",
     language = "system",
-    files = '^((Sources|Tests|Platforms)/.*\.swift|Scripts/check_main_thread_usage\.sh)$',
+    files = '^(Package\.swift|(Contracts|Platforms|Sources|Tests|Tools|Vendor)/.*\.swift|Scripts/check_main_thread_usage\.sh)$',
     pass_filenames = false
   },
 ]

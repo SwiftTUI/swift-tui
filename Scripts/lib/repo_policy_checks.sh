@@ -119,6 +119,13 @@ run_repo_policy_phase() {
   run_repo_policy_check \
     "$mode" \
     "$repo_root" \
+    "Test the reach of the source policies" \
+    "bun test Scripts/check_policy_scopes.test.ts" \
+    bun test Scripts/check_policy_scopes.test.ts
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
     "Test staged hook scope" \
     "sh Scripts/check_prek_scope.sh" \
     sh Scripts/check_prek_scope.sh

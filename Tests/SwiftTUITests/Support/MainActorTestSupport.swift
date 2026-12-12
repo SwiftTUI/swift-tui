@@ -7,7 +7,7 @@ import Foundation
 /// is *not* a portable proxy for main-actor isolation — on Linux's
 /// swift-corelibs Foundation, it returns `false` for code synchronously
 /// invoked from a `@MainActor`-isolated context, even though that code is
-/// provably on the main actor's executor. See `LINUX_ISSUES.md` issue #2.
+/// provably on the main actor's executor.
 ///
 /// How it works: the `isolation` parameter defaults to `#isolation`, the
 /// Swift 6 expression that captures the caller's static actor isolation

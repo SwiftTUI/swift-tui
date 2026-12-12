@@ -1,0 +1,17 @@
+# Places where Scripts/check_concurrency_safety_policies.sh allows an escape
+# hatch. Each row names a file, the declaration that carries the escape hatch,
+# and the reason. The list is exact: a row that excuses nothing fails the
+# check. Columns are separated by tabs.
+path	declaration	reason
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashResetFD	the signal handler reads it: a C function pointer captures nothing, and a handler must not take a lock
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashInputFlags	the signal handler reads it: a C function pointer captures nothing, and a handler must not take a lock
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashOutputFlags	the signal handler reads it: a C function pointer captures nothing, and a handler must not take a lock
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashRestoreTermios	the signal handler reads it: a C function pointer captures nothing, and a handler must not take a lock
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashSavedTermios	the signal handler reads it: a C function pointer captures nothing, and a handler must not take a lock
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashTermiosFD	the signal handler reads it: a C function pointer captures nothing, and a handler must not take a lock
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashGuardActive	install and uninstall own it, on one serialized caller, beside the state that the signal handler reads
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashHandledSignals	install and uninstall own it, on one serialized caller, beside the state that the signal handler reads
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashPreviousActions	install and uninstall own it, on one serialized caller, beside the state that the signal handler reads
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashHandledSignalCount	install and uninstall own it, on one serialized caller, beside the state that the signal handler reads
+Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashAltStackBuffer	install and uninstall own it, on one serialized caller, beside the state that the signal handler reads
+Vendor/UnixSignals/Sources/UnixSignals/SignalRegistrationTrampoline.swift	registrationGapHookForTesting	a test sets it before the one reader starts; a lock can replace it

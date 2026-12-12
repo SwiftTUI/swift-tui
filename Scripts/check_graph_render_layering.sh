@@ -9,34 +9,20 @@ fail() {
   exit 1
 }
 
-# Static deny-list scan over the extracted SwiftTUIGraph engine target (Phase
-# 2b).  It asserts the graph layer (Resolve/, Runtime/, Pipeline/Scheduler.swift,
-# Animation/) never names a render-engine / phase-product / engine-context type
-# as code.  The compiler is now the authoritative backstop — SwiftTUIGraph
-# depends on SwiftTUIPrimitives only and cannot name a render-Core type — so this
-# stays as a belt-and-suspenders guard.  See the boundary manifest in the
-# coordination root:
+# Static deny-list scan over SwiftTUIGraph, the reconciliation engine. No file
+# of the target may name a render-engine, phase-product or engine-context type
+# as code. The compiler holds the same boundary: SwiftTUIGraph depends on
+# SwiftTUIPrimitives only, so a render type is not in scope there. This scan
+# runs without a toolchain, and it names the boundary in its message. See the
+# boundary manifest in the coordination root:
 #   docs/plans/2026-07-08-001-graph-render-boundary-manifest.md
-# and Phase 1a (the PlacedNode viewport-lifecycle inversion).
 
-# ---- graph-side file set (relative to repo root) ----------------------------
-# Every .swift under SwiftTUIGraph's Resolve/ and Runtime/, plus
-# Pipeline/Scheduler.swift, plus every .swift under Animation/.
-graph_files=()
-while IFS= read -r f; do
-  graph_files+=("$f")
-done < <(
-  {
-    find Sources/SwiftTUIGraph/Resolve -name '*.swift' -type f
-    find Sources/SwiftTUIGraph/Runtime -name '*.swift' -type f
-    printf '%s\n' Sources/SwiftTUIGraph/Pipeline/Scheduler.swift
-    find Sources/SwiftTUIGraph/Animation -name '*.swift' -type f
-  } | sort -u
-)
+graph_root=Sources/SwiftTUIGraph
+render_root=Sources/SwiftTUICore
 
-if [ "${#graph_files[@]}" -eq 0 ]; then
-  fail 'graph-side file set is empty — expected Resolve/, Runtime/, Pipeline/Scheduler.swift, Animation/.'
-fi
+for directory in "$graph_root" "$render_root"; do
+  [ -d "$directory" ] || fail "$directory does not exist; this check would scan nothing."
+done
 
 # ---- deny set ---------------------------------------------------------------
 # Render engine / algorithm / phase-product / context / cache / index names
@@ -99,6 +85,12 @@ is_allowlisted() {
 # ---- scan -------------------------------------------------------------------
 violations=()
 for type in "${deny_types[@]}"; do
+  # A name that no render type has any more guards nothing.
+  if ! rg --quiet --glob '*.swift' \
+    "\\b(struct|class|enum|actor|protocol|typealias) ${type}\\b" "$render_root"; then
+    fail "$render_root declares no type named $type; correct the deny list in this script."
+  fi
+
   while IFS= read -r hit; do
     [ -n "$hit" ] || continue
     # rg --no-heading --line-number output: path:lineno:content
@@ -125,7 +117,8 @@ for type in "${deny_types[@]}"; do
 
     violations+=("$path:$lineno: references render-engine type '$type' — $trimmed")
   done < <(
-    rg --no-heading --line-number --word-regexp --fixed-strings "$type" "${graph_files[@]}" || true
+    rg --no-heading --line-number --word-regexp --fixed-strings --glob '*.swift' \
+      "$type" "$graph_root" || true
   )
 done
 
@@ -134,9 +127,9 @@ if [ "${#violations[@]}" -gt 0 ]; then
     printf '%s\n' "$v" >&2
   done
   printf '\n' >&2
-  fail "graph-side code (Resolve/, Runtime/, Pipeline/Scheduler.swift, Animation/) must not name render-engine types.
+  fail "code in $graph_root must not name render-engine types.
 These names belong to the render layer (SwiftTUICore) that graph code (SwiftTUIGraph) must not depend on.
 See docs/plans/2026-07-08-001-graph-render-boundary-manifest.md (in the swift-tui-org coordination root) and Phase 1a (the PlacedNode viewport-lifecycle inversion) for how each coupling is removed."
 fi
 
-printf '[check_graph_render_layering] ok — graph layer (Resolve/, Runtime/, Pipeline/Scheduler.swift, Animation/) names no render-engine types.\n'
+printf '[check_graph_render_layering] ok — %s names no render-engine types.\n' "$graph_root"
