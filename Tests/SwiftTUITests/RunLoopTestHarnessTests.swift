@@ -468,7 +468,7 @@ struct RunLoopTestHarnessTests {
   func hostActionsAreDeclined() throws {
     let log = HarnessLog()
     let harness = try RunLoopTestHarness(
-      size: CellSize(width: 20, height: 2), expecting: [.Clipboard.writeFailed]
+      size: CellSize(width: 20, height: 2), expecting: [.Clipboard.writeFailed, .Link.notOpened]
     ) {
       HarnessHostActionsScene(log: log)
     }
@@ -482,7 +482,8 @@ struct RunLoopTestHarnessTests {
     // No clipboard takes the text.
     try harness.press(KeyPress(.character("w")))
     #expect(log.answers == [false, false])
-    #expect(harness.runtimeIssues.map(\.typedCode) == [.Clipboard.writeFailed])
+    #expect(
+      harness.runtimeIssues.map(\.typedCode) == [.Link.notOpened, .Clipboard.writeFailed])
   }
 
   // MARK: - Transitions

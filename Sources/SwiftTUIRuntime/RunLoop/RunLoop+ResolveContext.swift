@@ -42,7 +42,7 @@ extension RunLoop {
       || usesTerminalCursorForTextInput
     if effectiveEnvironmentValues.openLinkAction.isPlaceholder {
       effectiveEnvironmentValues.openLinkAction = systemOpenLinkAction(
-        presentingOn: host)
+        presentingOn: host, report: { [weak self] in self?.reportRuntimeIssue($0) })
     }
     if effectiveEnvironmentValues.requestTermination.isPlaceholder {
       effectiveEnvironmentValues.requestTermination = runtimeRequestTerminationAction()

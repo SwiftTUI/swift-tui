@@ -110,6 +110,13 @@ extension RuntimeIssue {
       public static let userExitUnsupported = Code(rawValue: "lifecycle.userExitUnsupported")
     }
 
+    /// The default open-link action.
+    public enum Link {
+      /// The link was not opened, and the action answered `false`. The reason
+      /// says why, and the detail has the scheme of the link.
+      public static let notOpened = Code(rawValue: "link.notOpened")
+    }
+
     public enum Navigation {
       public static let depthLimitExceeded = Code(rawValue: "navigation.depthLimitExceeded")
       public static let missingValueDestination = Code(

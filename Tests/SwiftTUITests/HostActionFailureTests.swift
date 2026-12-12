@@ -65,8 +65,16 @@ struct HostActionFailureTests {
     loop.scheduler.requestInvalidation(of: [loop.rootIdentity])
     let frame = try #require(loop.scheduler.consumeReadyFrame(at: .now()))
     let open = loop.resolveContext(for: frame).environmentValues.openLinkAction
-    #expect(open("https://example.test/secret") == false)
+    for _ in 0..<3 { #expect(open("https://example.test/secret") == false) }
     #expect(open("") == false)
+    let entries = loop.reportedRuntimeIssues.entries
+    #expect(entries.map(\.issue.typedCode) == [.Link.notOpened, .Link.notOpened])
+    #expect(
+      entries.map(\.issue.reason) == [
+        .init(LinkOpeningFailure.Reason.refused), .init(LinkOpeningFailure.Reason.emptyDestination),
+      ])
+    #expect(entries.map(\.issue.detail) == ["https:", nil], "a destination can hold a secret")
+    #expect(entries.map(\.repeatCount) == [2, 0])
   }
 
   /// Expects that `loop` reported this issue and no other, and that the report

@@ -39,14 +39,13 @@
         test /dev/fd/2 -ef /dev/null && c=null || c=inherited
         printf '%s\\n' "$a" "$b" "$c" > "$1"
         """
-      let spawned = spawnDetachedProcess(
+      try spawnDetachedProcess(
         command: command, arguments: [command, "-c", script, command, report.path],
         searchPath: searchPath,
-        onExit: { pid in
+        onExit: { pid, _ in
           continuation.yield(pid)
           continuation.finish()
         })
-      try #require(spawned)
       var iterator = exits.makeAsyncIterator()
       _ = try #require(await iterator.next())
       #expect(try String(contentsOf: report, encoding: .utf8) == "null\nnull\nnull\n")
@@ -66,16 +65,15 @@
         continuation.finish()
       }
       let command = searchPath ? "sh" : "/bin/sh"
-      let spawned = spawnDetachedProcess(
+      try spawnDetachedProcess(
         command: command,
         arguments: [command, "-c", "exit \(exitStatus)"],
         searchPath: searchPath,
-        onExit: { pid in
+        onExit: { pid, _ in
           continuation.yield(pid)
           continuation.finish()
         }
       )
-      try #require(spawned)
       var iterator = exits.makeAsyncIterator()
       let pid = try #require(await iterator.next())
       var status: Int32 = 0
@@ -89,7 +87,10 @@
     func failedSpawn(searchPath: Bool) {
       let command = "/swift-tui-no-such-link-helper"
       #expect(
-        !spawnDetachedProcess(command: command, arguments: [command], searchPath: searchPath))
+        throws: LinkOpeningFailure(.openerNotStarted, detail: "\(command): errno \(ENOENT)")
+      ) {
+        try spawnDetachedProcess(command: command, arguments: [command], searchPath: searchPath)
+      }
     }
   }
 #endif
