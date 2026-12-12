@@ -17,8 +17,9 @@
 # self-recursive walker in these files, or a tree type whose `==` quietly
 # reverts to the synthesized (recursive) form, fails here.
 #
-# Escape hatch: put `// recursion-allowed: <reason>` on the calling line for a
-# helper that genuinely is not a tree walk (bounded depth by construction).
+# Escape hatch: put `// recursion-allowed: <reason>` on the calling line, or on
+# the line directly above it, for a helper that genuinely is not a tree walk
+# (bounded depth by construction).
 #
 # Usage:
 #   Scripts/check_tree_walker_recursion.sh              # check this repo

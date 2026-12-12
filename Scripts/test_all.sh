@@ -499,6 +499,15 @@ run_swift_runtime_tests_without_isolated_async_suites() {
   run_swift test "$@"
 }
 
+# The rerun command of that launch, from the same list of isolated suites.
+runtime_single_command_text() {
+  set -- --filter SwiftTUITests --no-parallel
+  for isolated_suite in $(manifest_isolated_suites); do
+    set -- "$@" --skip "$isolated_suite"
+  done
+  swift_command_text test "$@"
+}
+
 # Same lane, one shard of it (CI `runtime:<shard>` lane). Regex characters
 # must not be glob-expanded while the manifest lines are re-split into
 # arguments, hence the `set -f` bracket.
@@ -1094,7 +1103,7 @@ fi
 #     every test <= 10 s target, > 20 s fails; churn loops read their counts
 #     from stressIterations(full:hotPath:). Under SWIFTTUI_STRESS_FULL=1 the
 #     full counts run by design, so the ratchet is skipped rather than made
-#     to fail the nightly lane it exists to complement.
+#     to fail the lanes that it exists to complement.
 check_runtime_lane_log() {
   launch_label=$1
   runtime_lane_log=$log_root/step-$step_index.log
@@ -1134,7 +1143,7 @@ check_runtime_lane_log() {
 if [ "$lane" = all ] && [ "${SWIFTTUI_RUNTIME_LANE_SHAPE:-shards}" = single ]; then
   run_function_step \
     "Run SwiftTUI runtime tests" \
-    "$(swift_command_text test --filter SwiftTUITests --no-parallel --skip AsyncLifecycleGenerationTests --skip AsyncFrameTailRenderingTests --skip TaskReadsUnbodiedStateTests --skip PerTickPresentCadenceTests --skip ObservationDraftWindowRuntimeTests)" \
+    "$(runtime_single_command_text)" \
     run_swift_runtime_tests_without_isolated_async_suites --filter SwiftTUITests
   check_runtime_lane_log ""
 elif [ "$lane" = all ]; then

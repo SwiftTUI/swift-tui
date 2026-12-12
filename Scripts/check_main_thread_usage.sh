@@ -12,8 +12,8 @@
 # genuinely need `Thread.isMainThread` (e.g. you're implementing the helper
 # itself, or you specifically want to know "is this the OS main thread?"
 # regardless of actor isolation), justify the call site with a
-# `thread-ismain-ok:` comment within the same line or the 3 lines above it,
-# explaining why.
+# `thread-ismain-ok:` comment on the same line or in the comment block directly
+# above it, explaining why.
 #
 # Example of an acceptable use:
 #
@@ -28,7 +28,8 @@ cd "$repo_root"
 
 # Justification policy: the marker `thread-ismain-ok:` may appear either
 # on the same line as the call, or anywhere inside the *contiguous* comment
-# block (no blank lines, no code lines) immediately preceding the call.
+# block (blank lines can be in it, code lines cannot) immediately preceding the
+# call.
 # This lets multi-line explanations span as many lines as needed without
 # an arbitrary line-count cap, while still requiring the comment to be
 # adjacent enough to the call that a reader sees them together.

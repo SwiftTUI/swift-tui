@@ -13,9 +13,8 @@ fail() {
 # of the target may name a render-engine, phase-product or engine-context type
 # as code. The compiler holds the same boundary: SwiftTUIGraph depends on
 # SwiftTUIPrimitives only, so a render type is not in scope there. This scan
-# runs without a toolchain, and it names the boundary in its message. See the
-# boundary manifest in the coordination root:
-#   docs/plans/2026-07-08-001-graph-render-boundary-manifest.md
+# runs without a toolchain, and it names the boundary in its message. See
+# docs/RULES.md, "The graph names no render type".
 
 graph_root=Sources/SwiftTUIGraph
 render_root=Sources/SwiftTUICore
@@ -56,19 +55,11 @@ deny_types=(
 )
 
 # ---- allowlist --------------------------------------------------------------
-# THIS LIST MUST SHRINK TO EMPTY AT THE END OF PHASE 1a.  Each entry names a
-# coupling the migration will invert; DO NOT add entries to widen the boundary.
-#
-# The one known coupling today is the viewport lifecycle-by-placement seam:
-# ViewGraph's finalizeFrame call chain threads a `PlacedNode` down to the
-# viewport-lifecycle planner.  Phase 1a inverts it (a `ViewportVisibilitySummary`
-# value replaces the `PlacedNode` parameter).  Stored as (file, type) pairs so
-# the allowlist is robust to line-number shifts.
-allowlist=(
-  # EMPTY — Phase 1a inverted the PlacedNode viewport-lifecycle seam
-  # (a ViewportVisibilitySummary value now replaces the PlacedNode parameter).
-  # The graph/render boundary is clean. DO NOT add entries to widen it.
-)
+# The list is empty, and it must stay empty: no graph code names a render type.
+# DO NOT add an entry to widen the boundary. Give the graph a value type of its
+# own instead, as `ViewportVisibilitySummary` does for the viewport lifecycle.
+# An entry is a `file|type` pair, so a shift of line numbers does not break it.
+allowlist=()
 
 is_allowlisted() {
   file=$1
@@ -129,7 +120,7 @@ if [ "${#violations[@]}" -gt 0 ]; then
   printf '\n' >&2
   fail "code in $graph_root must not name render-engine types.
 These names belong to the render layer (SwiftTUICore) that graph code (SwiftTUIGraph) must not depend on.
-See docs/plans/2026-07-08-001-graph-render-boundary-manifest.md (in the swift-tui-org coordination root) and Phase 1a (the PlacedNode viewport-lifecycle inversion) for how each coupling is removed."
+Give the graph a value type of its own instead; see docs/RULES.md, 'The graph names no render type'."
 fi
 
 printf '[check_graph_render_layering] ok — %s names no render-engine types.\n' "$graph_root"

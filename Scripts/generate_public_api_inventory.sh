@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 #
-# Generates `docs/PUBLIC_MODULE_MAP.md` (products, ownership, re-exports),
-# `docs/PUBLIC_API_BASELINE.md` (curated grouping) and
-# `docs/.public-api-baseline.txt` (flat sorted list) from
-# `swift package dump-symbol-graph`.
-#
-# Together those two files are the committed, diff-checkable enumeration
-# of the package's public Swift surface. PRs that add or remove a public
-# symbol see the change show up here.
+# Generates five files from `swift package dump-symbol-graph`:
+# `docs/PUBLIC_MODULE_MAP.md` (products, ownership, re-exports),
+# `docs/PUBLIC_API_BASELINE.md` (curated grouping),
+# `docs/.public-api-baseline.txt` and `docs/.spi-api-baseline.txt` (flat sorted
+# lists) and `Contracts/1/swift/inventory.jsonl` (signatures). They are the
+# committed, diff-checkable enumeration of the package's public Swift surface.
+# PRs that add or remove a public symbol see the change show up here.
 #
 # Classification (canonical / package-only seam / removed / etc.) is
 # applied from `docs/public_api_overrides.yml`. Symbols not in that file
@@ -39,7 +38,7 @@ for arg in "$@"; do
       CHECK_ONLY=1
       ;;
     -h|--help)
-      sed -n '2,18p' "$0"
+      sed -n '2,17p' "$0"
       exit 0
       ;;
     *)

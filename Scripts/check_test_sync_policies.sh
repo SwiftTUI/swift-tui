@@ -20,11 +20,11 @@
 # audit found they slipped past the original regex set.
 #
 # Baseline composition (16): 5 DispatchSemaphore barriers
-# (TerminalOutputTests x4, TerminalHostOutputBatchingTests x1 —
-# the AsyncFrameTailRenderingTests worker gate moved to Sources/SwiftTUITestSupport as the
-# shared AsyncFrameTailBlockingGate, where sanctioned primitives live) + 4 fixed sleeps
-# (InteractiveRuntimeTests x2 usleep, AnimationRepeatForeverGrowthTests x1
-# usleep, RenderDiffTests x1 Thread.sleep) + 3 process/loop watchdogs
+# (TerminalOutputTests x4, TerminalHostOutputBatchingTests x1) + 1 fixed sleep
+# (ForeignSurfaceRenderDiffTests x1 Thread.sleep) + 3 polls or settle times
+# (WindowsInputRecordPumpTests x2 Task.sleep, which wait for the input of a real
+# console, and SegmentedRowJourneyHarness x1 Task.sleep, which polls for the
+# next presented frame) + 3 process/loop watchdogs
 # (EntryPointLaunchTests x1 Task.sleep, GeometryReaderSurfaceTests x1
 # Task.sleep, PresentationPortalForceQueueTests x1 Task.sleep — bounds the
 # scripted-input frame-condition waits so a wrong predicate fails the test
@@ -75,17 +75,12 @@
 # Reader` (it awaits `terminal.frameSignal` conditions), so the sleep cannot be
 # converted without deleting the workload being verified.
 #
-# NOTE: all 4 fixed sleeps are deliberate *presentation-latency injections*
-# inside mock present()/presentObserver methods — they simulate a slow terminal
-# present so a test can exercise frame batching/diffing (e.g.
-# runLoopBatchesQueuedScrollBursts needs present to be slow so scroll events
-# queue and coalesce). They are NOT timeout-driven synchronisation; the real
-# waits in those tests are already signal-based (MainActorConditionSignal). Do
-# not "convert" them to signals — that would defeat the latency they inject.
-# They are grandfathered into the baseline so the ratchet still blocks *new*
-# fixed sleeps. The lasting fix is to route latency injection through a named
-# Sources/SwiftTUITestSupport helper the regex can exclude (then drop the baseline to 6); the
-# DispatchSemaphore barriers are the genuine sync anti-pattern to ratchet down.
+# NOTE: the fixed sleep is a deliberate *presentation-latency injection* inside
+# the present() method of a mock host. It simulates a slow terminal, so it is not
+# timeout-driven synchronisation, and a signal cannot replace it. It is
+# grandfathered into the baseline so the ratchet still blocks *new* fixed sleeps.
+# The DispatchSemaphore barriers and the polls are the genuine sync anti-pattern
+# to ratchet down.
 
 set -eu
 
