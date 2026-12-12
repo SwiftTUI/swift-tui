@@ -55,7 +55,9 @@ struct DebugBundleTests {
     let header = try #require(temporary.text)
     #expect(header.contains("SwiftTUI \(FrameworkVersion.current) debug run\n"))
     #expect(header.contains("configuration: ") && header.contains("debug=true"))
-    #expect(DebugBundle.bundleFilePath(named: "frames.tsv") == directory + "/frames.tsv")
+    #expect(
+      DebugLogRouter.traceFilePath(fileName: "frame-diagnostics.tsv")
+        == directory + "/frame-diagnostics.tsv")
 
     let manifest = try String(contentsOfFile: directory + "/manifest.txt", encoding: .utf8)
     #expect(manifest.hasPrefix("SwiftTUI debug bundle manifest\n"))

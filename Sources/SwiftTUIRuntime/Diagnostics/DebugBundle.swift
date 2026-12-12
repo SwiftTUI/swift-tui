@@ -17,7 +17,7 @@ import SwiftTUICore
 /// The session debug bundle: the `--debug` / `SWIFTTUI_DEBUG_DIR` umbrella.
 ///
 /// A bundle is one directory that collects every armed diagnostic under a
-/// fixed name (`frames.tsv`, `diagnostics.tsv`, `memo.log`, `reuse.log`,
+/// fixed name (`frames.tsv`, `frame-diagnostics.tsv`, `memo.log`, `reuse.log`,
 /// `inval.log`, `soundness.log`, `measure-cutoff.log`, `changes.log`, `changes.jsonl`,
 /// `node-bodies.log`, `cell-effects.log`, `profile.tsv` / `profile.jsonl`) plus
 /// a `manifest.txt` recording what was armed, so "collect debug output" is one
@@ -70,12 +70,6 @@ import SwiftTUICore
     #endif
   }
 
-  /// Resolves a fixed-name file inside the active bundle, or `nil` when no
-  /// bundle directory is active. Seam for runners (the CLI diagnostics TSV).
-  @_spi(Launch) public static func bundleFilePath(named name: String) -> String? {
-    DebugLogRouter.resolvedFilePath(override: nil, bundleFileName: name)
-  }
-
   /// Test seam: clears the prepared-bundle latch. Pair with
   /// `DebugLogRouter.resetInstalledDefaultDirectoryForTesting()` so bundle
   /// tests leave no process-global state behind.
@@ -125,7 +119,8 @@ import SwiftTUICore
       }
       .joined(separator: " ")
     lines.append("gates: \(gates)")
-    let selection = DebugTraceSelection.current.entries
+    let traces = DebugTraceSelection.current
+    let selection = traces.entries
       .map { entry in
         entry.sampleEveryNFrames.map { sample in "\(entry.name.rawValue)@\(sample)" }
           ?? entry.name.rawValue
@@ -135,6 +130,7 @@ import SwiftTUICore
     lines.append(
       "armed: memo-emission=\(MemoSkipTrace.emitsTraceLines)"
         + " frames=\(EnvFrameTraceSink.isArmed(debug: configuration.debug))"
+        + " frame-diagnostics=\(configuration.debug || traces.isArmed(.frameDiagnostics))"
         + " reuse=\(ReuseDenialTrace.isEnabled)"
         + " inval=\(InvalidationSourceTrace.isEnabled)"
         + " soundness-trace=\(SoundnessProbeConfiguration.isTraceEnabled)"

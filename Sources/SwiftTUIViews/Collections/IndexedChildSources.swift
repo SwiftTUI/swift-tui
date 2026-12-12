@@ -173,7 +173,7 @@ package protocol RowSelectionCachingIndexedChildSource {
 /// static `Bool` read and a branch — this fires once per realized row, which is
 /// why the check is a plain main-actor-isolated load rather than anything
 /// synchronized. The run loop resets it at each frame head and samples it at
-/// commit into the `realized_rows` column of `frames.tsv`.
+/// commit into the `realized_rows` column of `frame-diagnostics.tsv`.
 @MainActor
 package enum IndexedChildRealizationProbe {
   /// Whether the probe counts. Latched from the environment on first access;

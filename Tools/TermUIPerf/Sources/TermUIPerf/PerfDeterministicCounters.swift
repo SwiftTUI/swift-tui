@@ -1,6 +1,6 @@
 import Foundation
 
-/// Per-frame deterministic work counters parsed from `frames.tsv` (plan
+/// Per-frame deterministic work counters parsed from `frame-diagnostics.tsv` (plan
 /// 2026-08-11-005 Stage 0).
 ///
 /// Every field is optional because absence is information: an artifact
@@ -100,7 +100,7 @@ public struct PerfFrameWorkCounters: Equatable, Sendable {
 /// a work census that skipped them would under-count exactly the frames a
 /// scheduling regression adds.
 ///
-/// Counter names in `orderedEntries` are the `frames.tsv` column names, so a
+/// Counter names in `orderedEntries` are the `frame-diagnostics.tsv` column names, so a
 /// baseline entry, a compare line, and a raw trace row all speak one
 /// vocabulary.
 public struct PerfDeterministicCounters: Codable, Equatable, Sendable {

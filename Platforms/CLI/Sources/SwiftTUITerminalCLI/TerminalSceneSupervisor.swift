@@ -73,7 +73,7 @@ final class TerminalSceneSupervisor {
     // so `--debug`'s default bundle directory catches every stream.
     DebugBundle.prepareIfNeeded(configuration: configuration)
     let frameSink: (any FrameDiagnosticSink)? =
-      if isPrimary, let path = Self.diagnosticsFilePath(configuration: configuration) {
+      if isPrimary, let path = Self.frameDiagnosticsPath(configuration: configuration) {
         FrameDiagnosticsFileSink(path: path)
       } else {
         nil
@@ -356,45 +356,15 @@ final class TerminalSceneSupervisor {
     )
   }
 
-  /// Returns a diagnostics output file path when debug instrumentation or the
-  /// `SWIFTTUI_DIAGNOSTICS` environment variable is enabled.
-  ///
-  /// A value of `1` or `true` writes the debug bundle's `diagnostics.tsv`
-  /// when a bundle directory is active (`SWIFTTUI_DEBUG_DIR`, or the default
-  /// bundle `--debug` installs), else `/tmp/termui-diagnostics.tsv`; any
-  /// other truthy value is treated as a custom file path. `--debug` /
-  /// `SWIFTTUI_DEBUG=1` follows the same bundle-then-default resolution when
-  /// no custom diagnostics path is present.
-  @MainActor
-  static func diagnosticsFilePath(
+  /// Where the frame diagnostics table goes: `frame-diagnostics.tsv` in the
+  /// debug bundle or in the run's directory. `nil` unless `SWIFTTUI_TRACE`
+  /// arms the `frame-diagnostics` trace, or `--debug` does.
+  static func frameDiagnosticsPath(
     configuration: RuntimeConfiguration,
-    environment: [String: String] = ProcessInfo.processInfo.environment
+    selection: DebugTraceSelection = .current
   ) -> String? {
-    if let string = environment[.diagnostics],
-      let path = diagnosticsFilePath(from: string)
-    {
-      return path
-    }
-    return configuration.debug ? bundleOrDefaultDiagnosticsFilePath() : nil
-  }
-
-  private static let defaultDiagnosticsFilePath = "/tmp/termui-diagnostics.tsv"
-
-  @MainActor
-  private static func bundleOrDefaultDiagnosticsFilePath() -> String {
-    DebugBundle.bundleFilePath(named: "diagnostics.tsv") ?? defaultDiagnosticsFilePath
-  }
-
-  @MainActor
-  private static func diagnosticsFilePath(from string: String) -> String? {
-    switch FeatureFlags.booleanValue(string) {
-    case false:
-      return nil
-    case true:
-      return bundleOrDefaultDiagnosticsFilePath()
-    default:
-      return string
-    }
+    guard configuration.debug || selection.isArmed(.frameDiagnostics) else { return nil }
+    return DebugLogRouter.traceFilePath(fileName: "frame-diagnostics.tsv")
   }
 
   private func waitForClient(

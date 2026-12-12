@@ -12,7 +12,7 @@ import SwiftTUI
 ///
 /// Each insertion and each removal is one event. Its first matching frame is
 /// the frame that starts the transition, the frame in which `panel state`
-/// changes, so `events.tsv` names the start frames in `frames.tsv`.
+/// changes, so `events.tsv` names the start frames in `frame-diagnostics.tsv`.
 ///
 /// The file imports `SwiftTUI` with no SPI: the view, the transition, the
 /// shape and the drive use public API only, as an application would.

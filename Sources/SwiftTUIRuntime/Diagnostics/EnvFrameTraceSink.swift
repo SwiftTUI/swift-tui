@@ -15,15 +15,15 @@ import Synchronization
 
 /// Env-gated frame-pipeline trace sink.
 ///
-/// When the environment contains `SWIFTTUI_FRAME_TRACE=<path>`, the runtime installs this sink.
+/// `SWIFTTUI_TRACE=frames` and `--debug` install this sink.
 /// See `SceneSession` for the installation point.
-/// The sink appends one tab-separated line to `<path>` for each committed, dropped, cancelled, or elided frame.
+/// The sink writes one tab-separated line to `frames.tsv` for each committed, dropped, cancelled, or elided frame.
 /// This trace records the actual frame-pipeline work during an interaction in a real terminal.
 /// For example, it can record a slow tab switch or a blank flash.
 /// A real terminal can expose timing races that deterministic test drivers do not expose.
 ///
 /// This diagnostic is opt-in.
-/// If the environment variable is absent, the runtime installs nothing.
+/// Without either, the runtime installs nothing.
 /// The per-frame emit then stays a single nil branch.
 ///
 /// The columns are `seq`, `kind` (COMMIT / ZEROART / ELIDE), `frame`, and `causes` (scheduler wake causes).
@@ -61,39 +61,31 @@ import Synchronization
     }
   #endif
 
-  /// Returns an installed sink when `SWIFTTUI_FRAME_TRACE` names a non-empty,
-  /// writable path, or, with the `frames` trace armed via `SWIFTTUI_TRACE`
-  /// (or `debug` on and a debug bundle active), the bundle's `frames.tsv`.
-  /// Otherwise, returns `nil`. Each session build can call this method safely.
-  ///
-  /// WASI has no path-based file sink (its capability model makes
-  /// arbitrary-path `open` a no-op), so this always returns `nil` there.
+  /// Whether `SWIFTTUI_TRACE` arms the `frames` trace, or `debug` does.
   package static func isArmed(debug: Bool = false) -> Bool {
     #if canImport(WASILibc)
       false
     #else
-      if let path = FeatureFlags.environmentValue(.frameTrace), !path.isEmpty {
-        return true
-      }
-      return DebugTraceSelection.current.isArmed(.frames) || debug
+      DebugTraceSelection.current.isArmed(.frames) || debug
     #endif
   }
 
+  /// Returns a sink for `frames.tsv`, in the debug bundle or in the run's
+  /// directory, when the trace is armed. Each session build can call this
+  /// method safely.
+  ///
+  /// WASI has no path-based file sink (its capability model makes
+  /// arbitrary-path `open` a no-op), so this always returns `nil` there.
   public static func fromEnvironment(debug: Bool = false) -> EnvFrameTraceSink? {
     #if canImport(WASILibc)
       return nil
     #else
-      if let path = FeatureFlags.environmentValue(.frameTrace), !path.isEmpty {
-        return EnvFrameTraceSink(path: path)
-      }
       guard isArmed(debug: debug),
-        let bundlePath = DebugLogRouter.resolvedFilePath(
-          override: nil, bundleFileName: "frames.tsv"
-        )
+        let path = DebugLogRouter.traceFilePath(fileName: "frames.tsv")
       else {
         return nil
       }
-      return EnvFrameTraceSink(path: bundlePath)
+      return EnvFrameTraceSink(path: path)
     #endif
   }
 

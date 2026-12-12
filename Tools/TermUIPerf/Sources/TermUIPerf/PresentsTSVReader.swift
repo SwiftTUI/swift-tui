@@ -5,7 +5,7 @@ import Foundation
 /// Written by the runtime's output writer, not by this harness: the
 /// `write(2)` that puts a frame's bytes on the wire completes after commit, on
 /// the writer's own queue, so it cannot ride the frame row. Joined to
-/// `frames.tsv` on `frame`.
+/// `frame-diagnostics.tsv` on `frame`.
 public struct PerfPresentRecord: Equatable, Sendable {
   public var frameNumber: Int
   public var submittedMs: Double?

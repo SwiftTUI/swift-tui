@@ -74,8 +74,7 @@ import Testing
           == record.formatted(.json))
       #expect(
         DebugLogRouter.emit(
-          "fallback\n", toFileAt: dir,
-          fallback: .safeStandardError, standardErrorDescriptor: pipes[1]))
+          "fallback\n", toFileAt: dir, standardErrorDescriptor: pipes[1]))
       #expect(readAvailable(pipes[0]) == "fallback\n")
     }
 

@@ -7,7 +7,7 @@ import Synchronization
 /// Armed by ``FeatureGate/collectionProbes`` (`SWIFTTUI_COLLECTION_PROBES`):
 /// always on in DEBUG, opt-in in release. The run loop resets it at each frame
 /// head and samples it at commit into the `list_layout_derivations` column of
-/// `frames.tsv`.
+/// `frame-diagnostics.tsv`.
 ///
 /// Unlike its sibling ``IndexedChildRealizationProbe`` this probe is not
 /// main-actor isolated — list layout derivation runs on the frame-tail worker —

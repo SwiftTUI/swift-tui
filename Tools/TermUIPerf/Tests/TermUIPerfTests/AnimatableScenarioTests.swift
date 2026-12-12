@@ -53,7 +53,8 @@ struct AnimatableScenarioTests {
     // Every frame of the animation evaluated the modifiers again: a frame a
     // deadline woke resolved at least one node for each of them.
     let ticks = try PerfFrameDiagnosticsTSVReader.read(
-      from: run.result.runDirectory.appendingPathComponent("frames.tsv"), presentedFrames: []
+      from: run.result.runDirectory.appendingPathComponent("frame-diagnostics.tsv"),
+      presentedFrames: []
     ).filter { $0.causes.contains("deadline") && !$0.elided && $0.tailJobState == "completed" }
     #expect(ticks.count >= 3)
     for tick in ticks {

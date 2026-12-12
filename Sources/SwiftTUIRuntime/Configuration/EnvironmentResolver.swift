@@ -49,6 +49,15 @@ extension RuntimeConfiguration {
     var glyphsResolved = glyphs
 
     var rejected = RuntimeIssueTally()
+    func reject(_ key: SwiftTUIEnvironmentVariable, _ text: String, expecting expected: String) {
+      rejected.record(
+        RuntimeIssue(
+          severity: .warning, code: .Configuration.unrecognizedValue, origin: .system,
+          message:
+            "\(key.rawValue) has a value that SwiftTUI does not recognize. It expects \(expected).",
+          reason: .init(key), detail: text))
+    }
+
     func value<Value>(
       _ key: SwiftTUIEnvironmentVariable, expecting expected: String,
       _ parse: (String) -> Value?
@@ -58,11 +67,7 @@ extension RuntimeConfiguration {
         return nil
       }
       if let value = parse(text) { return value }
-      rejected.record(
-        RuntimeIssue(
-          severity: .warning, code: .Configuration.unrecognizedValue, origin: .system,
-          message: "\(key.rawValue) has no effect, because SwiftTUI expects \(expected).",
-          reason: .init(key), detail: text))
+      reject(key, text, expecting: expected)
       return nil
     }
 
@@ -136,13 +141,22 @@ extension RuntimeConfiguration {
     configuration.companionPort = port(.companionPort)
     configuration.terminalReader = preference(.reader) == true
 
-    // Each of these is read where it takes effect, once for the process. The
-    // value is checked here because nothing can report it there.
+    // Each of these takes effect where it is read, once for the process. The
+    // check is here, so that the issues of one environment arrive together.
     _ = value(
       .renderMode, expecting: RuntimeRenderMode.allCases.map(\.rawValue).joined(separator: ", "),
       RuntimeRenderMode.init(rawValue:))
-    _ = preference(.kittyKeyboard)
-    for gate in FeatureGate.allCases { _ = preference(gate.environmentVariable) }
+    let switches: [SwiftTUIEnvironmentVariable] = [
+      .kittyKeyboard, .invalTrace, .memoTrace, .publicationDiagnostics, .reuseTrace,
+      .soundnessProbeTrace,
+    ]
+    for key in FeatureGate.allCases.map(\.environmentVariable) + switches { _ = preference(key) }
+    let unknownTraces = DebugTraceSelection.parse(environment[.trace]).unrecognized
+    if !unknownTraces.isEmpty {
+      reject(
+        .trace, unknownTraces.joined(separator: ","),
+        expecting: "trace names, such as frames,memo@256")
+    }
     configuration.issues = rejected.issues
     return configuration
   }

@@ -129,7 +129,7 @@ public struct PerfAggregateSummary: Codable, Equatable, Sendable {
   public var headAnimationProcessResolvedTreeP50Ms: PerfStat
   public var headAnimationApplyInterpolationsP50Ms: PerfStat
   /// Cross-iteration stats for the run-total deterministic work counters
-  /// (plan 2026-08-11-005 Stage 0), keyed by counter name (the `frames.tsv`
+  /// (plan 2026-08-11-005 Stage 0), keyed by counter name (the `frame-diagnostics.tsv`
   /// column vocabulary). A deterministic lane shows `min == max` for every
   /// entry; spread here is itself a finding. `nil` for aggregates recorded
   /// before the counters existed.

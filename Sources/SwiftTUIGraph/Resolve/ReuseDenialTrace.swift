@@ -57,7 +57,7 @@ package enum ReuseDenialReason: String, CaseIterable, Sendable {
 /// Each resolve pass that recomputes a node instead of reusing it records the
 /// reason (suppressed / env-mismatch / dirty / invalidation-conflict / …); for
 /// `env-mismatch` it also records which environment keys differ. ``ViewGraph``
-/// dumps and resets the per-frame histogram to stderr at `beginFrame`, so the
+/// dumps and resets the per-frame histogram at `beginFrame`, so the
 /// stream shows one `[REUSE-TRACE]` line per frame. Used to find what re-resolves
 /// the background on sheet/palette open.
 /// Process-global by design (F119): this subsystem's state is `@MainActor`
@@ -67,24 +67,14 @@ package enum ReuseDenialReason: String, CaseIterable, Sendable {
 /// `ViewGraph` instance (or task-locals, the animation-sink storages' shape).
 @MainActor
 package enum ReuseDenialTrace {
-  package static let environmentVariableName = SwiftTUIEnvironmentVariable.reuseTrace.rawValue
+  package static var isEnabled: Bool = DebugTraceSelection.current.isArmed(
+    .reuse, switch: .reuseTrace, file: .reuseTraceFile)
 
-  /// Optional file sink. When `SWIFTTUI_REUSE_TRACE_FILE` names a writable path,
-  /// each `[REUSE-TRACE]` line is appended there instead of stderr. The trace is
-  /// otherwise stderr-only, where it is easily lost among build/runtime output
-  /// (this is why it was previously misread as silent on the release perf path).
-  /// A file sink makes the diagnostic a durable, run-correlated artifact.
-  /// `nil` keeps the historical stderr behavior. Settable for tests.
-  package static let fileEnvironmentVariableName = SwiftTUIEnvironmentVariable.reuseTraceFile
-    .rawValue
-
-  package static var isEnabled: Bool = environmentDefault()
-
-  /// Resolved once on first emit. When set, trace lines append to this path
-  /// (created if missing); when `nil`, they go to stderr.
-  package static var outputFilePath: String? = environmentValue(
-    named: fileEnvironmentVariableName
-  )
+  /// The file that each `[REUSE-TRACE]` line is appended to (created if
+  /// missing). `SWIFTTUI_REUSE_TRACE_FILE` names it, and arms the trace. When
+  /// `nil`, the lines go to `reuse.log` in the debug bundle or in the run's
+  /// directory. Resolved once on first emit; settable for tests.
+  package static var outputFilePath: String? = FeatureFlags.environmentValue(.reuseTraceFile)
 
   package private(set) static var reasonCounts: [ReuseDenialReason: Int] = [:]
   package private(set) static var environmentKeyDiffCounts: [String: Int] = [:]
@@ -193,7 +183,7 @@ package enum ReuseDenialTrace {
     planTargetDescriptions.removeAll(keepingCapacity: true)
   }
 
-  /// Writes the accumulated histogram to stderr (if non-empty) and resets it.
+  /// Writes the accumulated histogram (if non-empty) and resets it.
   /// Called at `ViewGraph.beginFrame`, so each line summarizes the frame that
   /// just finished resolving.
   package static func dumpAndReset(frameID: UInt64) {
@@ -238,26 +228,7 @@ package enum ReuseDenialTrace {
     reset()
   }
 
-  /// Routes a trace line to the configured file sink (when `outputFilePath`
-  /// is set and writable), else the debug bundle, otherwise stderr — see
-  /// ``DebugLogRouter``.
   private static func emit(_ message: String) {
-    DebugLogRouter.emit(
-      message,
-      toFileAt: DebugLogRouter.resolvedFilePath(
-        override: outputFilePath, bundleFileName: "reuse.log"
-      )
-    )
-  }
-
-  private static func environmentDefault() -> Bool {
-    guard let rawValue = environmentValue(named: environmentVariableName) else {
-      return DebugTraceSelection.current.isArmed(.reuse)
-    }
-    return FeatureFlags.booleanValue(rawValue) ?? false
-  }
-
-  private static func environmentValue(named name: String) -> String? {
-    FeatureFlags.environmentValue(named: name)
+    DebugLogRouter.emitTrace(message, override: outputFilePath, fileName: "reuse.log")
   }
 }

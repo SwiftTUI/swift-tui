@@ -81,7 +81,7 @@ struct ScenarioSmokeTests {
     #expect(event.firstMatchingFrame == event.finalSettledFrame)
     #expect(try #require(event.finalSettledTimeSeconds) >= event.dispatchTimeSeconds)
     let frames = try PerfFrameDiagnosticsTSVReader.read(
-      from: result.runDirectory.appendingPathComponent("frames.tsv"), presentedFrames: []
+      from: result.runDirectory.appendingPathComponent("frame-diagnostics.tsv"), presentedFrames: []
     )
     #expect(frames.map(\.answeredInputCount).reduce(0, +) == 12)
     #expect(frames.contains { $0.frameNumber == event.finalSettledFrame })
@@ -166,7 +166,7 @@ struct ScenarioSmokeTests {
         break
       }
       #expect(fileExists("run.json", in: result.runDirectory))
-      #expect(fileExists("frames.tsv", in: result.runDirectory))
+      #expect(fileExists("frame-diagnostics.tsv", in: result.runDirectory))
       #expect(fileExists("events.tsv", in: result.runDirectory))
       #expect(fileExists("cpu.tsv", in: result.runDirectory))
       #expect(fileExists("summary.json", in: result.runDirectory))
@@ -258,7 +258,7 @@ struct ScenarioSmokeTests {
       ))
 
     let frames = try PerfFrameDiagnosticsTSVReader.read(
-      from: result.runDirectory.appendingPathComponent("frames.tsv"),
+      from: result.runDirectory.appendingPathComponent("frame-diagnostics.tsv"),
       presentedFrames: []
     )
     #expect(!frames.isEmpty)

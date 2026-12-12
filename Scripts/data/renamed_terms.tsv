@@ -907,3 +907,6 @@ FrameImperativeRuntimeIssues	FrameMailboxIssues	type	internal	all	W4
 imperativeRuntimeIssues	mailboxIssues	member	internal	all	W4
 Sources/SwiftTUIGraph/Diagnostics/ImperativeRuntimeIssueQueue.swift	Sources/SwiftTUIGraph/Diagnostics/RuntimeIssueMailbox.swift	file	internal	all	W4
 drainQueue	drainMailbox	member	internal	all	W4
+SWIFTTUI_DIAGNOSTICS	SWIFTTUI_TRACE=frame-diagnostics	token	public	manual	X1
+SWIFTTUI_FRAME_DIAGNOSTICS	SWIFTTUI_TRACE=frame-diagnostics	token	public	manual	X1
+SWIFTTUI_FRAME_TRACE	SWIFTTUI_TRACE=frames	token	public	manual	X1

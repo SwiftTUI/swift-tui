@@ -149,8 +149,7 @@ import Testing
       let clock = ContinuousClock()
       let start = clock.now
       let delivered = DebugLogRouter.emit(
-        "setC176 fifo fallback\n", toFileAt: path, fallback: .safeStandardError,
-        standardErrorDescriptor: fallback[1])
+        "setC176 fifo fallback\n", toFileAt: path, standardErrorDescriptor: fallback[1])
       let elapsed = clock.now - start
       #expect(delivered)
       #expect(elapsed < .seconds(1), "\(elapsed)")

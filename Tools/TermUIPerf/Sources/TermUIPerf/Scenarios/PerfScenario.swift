@@ -549,7 +549,7 @@ public enum PerfScenarioRunner {
       : terminalHost
     let inputReader = PerfScriptedInputReader()
     let signalReader = InProcessSignalReader()
-    let framesURL = runDirectory.appendingPathComponent("frames.tsv")
+    let framesURL = runDirectory.appendingPathComponent("frame-diagnostics.tsv")
     guard let framesSink = TSVFileSink(path: framesURL.path) else {
       throw PerfScenarioError.cannotCreateDiagnostics(framesURL.path)
     }

@@ -51,7 +51,7 @@ public enum PerfDamageRows: Equatable, Sendable {
 }
 
 /// The seven typed pipeline phases plus their total, as reduced from
-/// `frames.tsv`.
+/// `frame-diagnostics.tsv`.
 ///
 /// These columns have been written for every frame since long before this
 /// program, and never parsed — the gate could see a frame's total cost but not

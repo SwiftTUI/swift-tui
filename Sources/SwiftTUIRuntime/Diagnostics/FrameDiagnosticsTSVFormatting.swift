@@ -1,6 +1,6 @@
 import SwiftTUICore
 
-/// Column layout for `frames.tsv`.
+/// Column layout for `frame-diagnostics.tsv`.
 ///
 /// ## Input latency columns
 ///

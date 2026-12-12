@@ -17,16 +17,19 @@ import Synchronization
 
 /// Central router for the framework's env-gated debug output.
 ///
-/// Every diagnostic stream (graph traces, the frame-pipeline trace, the CLI
-/// diagnostics TSV, profiling sinks) resolves its destination and writes its
+/// Every diagnostic stream (graph traces, the frame-pipeline trace, the frame
+/// diagnostics table, profiling sinks) resolves its destination and writes its
 /// bytes through this one type, so the append-file plumbing, the stderr
 /// fallback, and the WASI compile-out seam exist in exactly one place.
 ///
 /// Destination resolution, most-specific first:
-/// 1. an explicit per-stream file override (`SWIFTTUI_*_FILE`, or a
-///    path-valued variable like `SWIFTTUI_FRAME_TRACE`),
+/// 1. an explicit per-stream file override (`SWIFTTUI_*_FILE`),
 /// 2. `SWIFTTUI_DEBUG_DIR/<bundleFileName>` — the debug-bundle directory,
-/// 3. `nil` — the caller's historical stderr behavior.
+/// 3. for an armed trace, the run's directory beside the run log
+///    (``RunFiles/runDirectory``); see ``emitTrace(_:override:fileName:)``.
+///
+/// Output with no file, as on WASI, goes to standard error, and never to a
+/// terminal that the application draws on.
 ///
 /// The bundle directory comes from `SWIFTTUI_DEBUG_DIR`, or from
 /// ``installDefaultDebugDirectory(_:)`` when the runtime arms a default
@@ -83,7 +86,7 @@ package enum DebugLogRouter {
 
   /// Resolves where a diagnostic stream writes: explicit `override` file,
   /// else `<debug dir>/<bundleFileName>` (creating the directory on first
-  /// use), else `nil` for stderr.
+  /// use), else `nil`.
   package static func resolvedFilePath(
     override: String?,
     bundleFileName: String
@@ -97,37 +100,40 @@ package enum DebugLogRouter {
     return directory + "/" + bundleFileName
   }
 
-  /// Emits `message` to the file at `filePath` (created if missing) when one
-  /// is configured and writable, otherwise to stderr.
-  package enum FallbackPolicy { case legacyStandardError, safeStandardError }
-
-  package static func emit(_ message: String, toFileAt filePath: String?) {
-    _ = emit(message, toFileAt: filePath, fallback: .legacyStandardError)
+  /// Resolves where an armed trace writes: as ``resolvedFilePath(override:bundleFileName:)``
+  /// does, else in the run's directory. `nil` on WASI, which has no files at a
+  /// path, and when the directory cannot be made.
+  package static func traceFilePath(override: String? = nil, fileName: String) -> String? {
+    if let path = resolvedFilePath(override: override, bundleFileName: fileName) { return path }
+    guard let files = RunFiles.process, files.createRunDirectory() else { return nil }
+    return files.runDirectory + "/" + fileName
   }
 
-  /// Safe callers opt in to terminal protection and bounded nonblocking writes.
-  /// Legacy trace destinations keep their established fallback behavior.
+  /// Emits the output of an armed trace to the file that
+  /// ``traceFilePath(override:fileName:)`` resolves.
+  package static func emitTrace(_ message: String, override: String? = nil, fileName: String) {
+    emit(message, toFileAt: traceFilePath(override: override, fileName: fileName))
+  }
+
+  /// Emits `message` to the file at `filePath` (created if missing) when one
+  /// is configured and writable, otherwise to standard error. Returns whether
+  /// the message was delivered.
+  ///
+  /// Never waits for a slow reader, and never writes to a terminal that the
+  /// application draws on.
   @discardableResult
   package static func emit(
-    _ message: String, toFileAt filePath: String?,
-    fallback: FallbackPolicy,
-    standardErrorDescriptor: Int32 = 2
+    _ message: String, toFileAt filePath: String?, standardErrorDescriptor: Int32 = 2
   ) -> Bool {
     #if !canImport(WASILibc)
-      if let filePath, !filePath.isEmpty,
-        appendToFile(message, at: filePath, nonblocking: fallback == .safeStandardError)
-      {
+      if let filePath, !filePath.isEmpty, appendToFile(message, at: filePath, nonblocking: true) {
         return true
       }
     #endif
-    if fallback == .safeStandardError {
-      guard DiagnosticScreenOwnership.allowsDiagnosticWrite(to: standardErrorDescriptor) else {
-        return false
-      }
-      return writeDiagnostic(message, to: standardErrorDescriptor)
+    guard DiagnosticScreenOwnership.allowsReport(to: standardErrorDescriptor) else {
+      return false
     }
-    writeToStandardError(message)
-    return true
+    return writeDiagnostic(message, to: standardErrorDescriptor)
   }
 
   /// Appends `message` to `path`, returning `false` on any open/write
@@ -189,9 +195,7 @@ package enum DebugLogRouter {
       }
       defer { _ = close(descriptor) }
       if nonblocking {
-        if isatty(descriptor) == 1,
-          !DiagnosticScreenOwnership.allowsDiagnosticWrite(to: descriptor)
-        {
+        if isatty(descriptor) == 1, !DiagnosticScreenOwnership.allowsReport(to: descriptor) {
           return false
         }
         return writeDiagnostic(message, to: descriptor)
@@ -337,22 +341,6 @@ package enum DebugLogRouter {
         return false
       #endif
     }
-  }
-
-  package static func writeToStandardError(_ message: String) {
-    #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
-      var message = message
-      message.withUTF8 { buffer in
-        guard let base = buffer.baseAddress, buffer.count > 0 else {
-          return
-        }
-        _ = unsafe write(STDERR_FILENO, base, buffer.count)
-      }
-    #elseif canImport(WASILibc) || canImport(ucrt)
-      message.withCString { cMessage in
-        _ = unsafe fputs(cMessage, stderr)
-      }
-    #endif
   }
 
   /// Best-effort recursive `mkdir` for the bundle directory. Recheck the leaf

@@ -23,7 +23,7 @@ package struct ScrollTranslationFrameLedger: Equatable {
   }
 
   /// The run-loop frame ordinal this ledger was captured for (the same
-  /// ordinal `frames.tsv` reports).
+  /// ordinal `frame-diagnostics.tsv` reports).
   package var frameOrdinal: Int
   package var surfaceSize: CellSize
   package var routes: [Identity: RouteState]
@@ -119,7 +119,7 @@ extension RunLoop {
   /// present-time R2.2 candidate otherwise. On the ~0.5 % async-skew frames
   /// where the two disagree, the committed claim is the one the planner's
   /// verification (cell or row-identity) can actually prove against the
-  /// written baseline. `frames.tsv` keeps recording both currencies
+  /// written baseline. `frame-diagnostics.tsv` keeps recording both currencies
   /// unchanged (`translation_candidate`, `translation_committed`).
   func presentScrollTranslationCandidate(
     committed: CommittedScrollTranslation?,
@@ -148,7 +148,7 @@ extension RunLoop {
   /// always 0 or 1), so a route-free frame pays one `isEmpty` check.
   ///
   /// Production only: nothing acts on the candidate in this slice. It is
-  /// recorded in `frames.tsv` (`translation_candidate`) and carried through
+  /// recorded in `frame-diagnostics.tsv` (`translation_candidate`) and carried through
   /// the present call chain for the scroll-region planner and translation
   /// blit to consume, gated there by the output trust latch
   /// (`TerminalOutputSession.outputTranslationCandidate`).

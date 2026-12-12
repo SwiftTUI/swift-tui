@@ -6,9 +6,10 @@ import SwiftTUIPrimitives
 ///
 /// The observer is active on every frame in DEBUG/test builds and sampled
 /// 1-in-256 in release by default (F90, mirroring the F34 soundness-probe
-/// promotion); `SWIFTTUI_MEMO_TRACE=0` opts out. Trace lines are emitted only
-/// when the env flag or `SWIFTTUI_MEMO_TRACE_FILE` is present, so the default
-/// oracle does not spam stderr. On a sampled frame the resolver additionally
+/// promotion); `SWIFTTUI_MEMO_ORACLE=0` turns it off. `SWIFTTUI_MEMO_TRACE` is a
+/// separate switch, for the output only: the oracle runs and raises its alarm
+/// without writing a line. `SWIFTTUI_TRACE=memo` and `SWIFTTUI_MEMO_TRACE_FILE`
+/// arm the output too. On a sampled frame the resolver additionally
 /// stashes every recomputed view value (not just `Equatable` ones), so the
 /// frame after a sampled frame pays the production gate's guard chain for
 /// those nodes — the same bounded, vanishes-in-profiles trade F34 made.
@@ -49,9 +50,6 @@ import SwiftTUIPrimitives
 /// task-locals, the animation-sink storages' shape).
 @MainActor
 package enum MemoSkipTrace {
-  package static let environmentVariableName = SwiftTUIEnvironmentVariable.memoTrace.rawValue
-  package static let fileEnvironmentVariableName = SwiftTUIEnvironmentVariable.memoTraceFile
-    .rawValue
   package static let sampleEnvironmentVariableName = SwiftTUIEnvironmentVariable.memoTraceSample
     .rawValue
 
@@ -59,7 +57,7 @@ package enum MemoSkipTrace {
   /// rate. ``OracleFrameSampling/latched(frameID:)`` asks it once per frame of
   /// each graph.
   package static var sampler = OracleFrameSampler(
-    isEnabled: environmentDefault(),
+    isEnabled: FeatureGate.memoOracle.initialIsEnabled(),
     sampleEveryNFrames: OracleFrameSampler.initialSampleEveryNFrames(
       environmentVariableName: sampleEnvironmentVariableName,
       trace: .memo
@@ -73,10 +71,9 @@ package enum MemoSkipTrace {
     get { sampler.sampleEveryNFrames }
     set { sampler.sampleEveryNFrames = newValue }
   }
-  package static var outputFilePath: String? = environmentValue(
-    named: fileEnvironmentVariableName
-  )
-  package static var emitsTraceLines: Bool = traceEmissionDefault()
+  package static var outputFilePath: String? = FeatureFlags.environmentValue(.memoTraceFile)
+  package static var emitsTraceLines: Bool = DebugTraceSelection.current.isArmed(
+    .memo, switch: .memoTrace, file: .memoTraceFile)
 
   package private(set) static var computed = 0
   package private(set) static var addressableMemoSkip = 0
@@ -247,36 +244,6 @@ package enum MemoSkipTrace {
   }
 
   private static func emit(_ message: String) {
-    DebugLogRouter.emit(
-      message,
-      toFileAt: DebugLogRouter.resolvedFilePath(
-        override: outputFilePath, bundleFileName: "memo.log"
-      )
-    )
-  }
-
-  private static func environmentDefault() -> Bool {
-    guard let rawValue = environmentValue(named: environmentVariableName) else {
-      // Default ON in every configuration (F90, mirroring the F34 probe
-      // promotion): the memo-soundness alarm this observer feeds must run in
-      // the builds users actually run, not only under DEBUG.
-      // `SWIFTTUI_MEMO_TRACE=0` opts out.
-      return true
-    }
-    return FeatureFlags.booleanValue(rawValue) ?? true
-  }
-
-  private static func traceEmissionDefault() -> Bool {
-    if let rawValue = environmentValue(named: environmentVariableName) {
-      return FeatureFlags.booleanValue(rawValue) ?? false
-    }
-    if environmentValue(named: fileEnvironmentVariableName) != nil {
-      return true
-    }
-    return DebugTraceSelection.current.isArmed(.memo)
-  }
-
-  private static func environmentValue(named name: String) -> String? {
-    FeatureFlags.environmentValue(named: name)
+    DebugLogRouter.emitTrace(message, override: outputFilePath, fileName: "memo.log")
   }
 }

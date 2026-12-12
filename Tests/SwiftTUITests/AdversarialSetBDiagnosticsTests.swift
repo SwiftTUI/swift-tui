@@ -93,7 +93,7 @@ struct AdversarialSetBDiagnosticsTests {
   }
 
   // Duration columns are signed decimals with two truncated fractional digits
-  // in both frames.tsv and presents.tsv.
+  // in both frame-diagnostics.tsv and presents.tsv.
   @Test func setB322NegativeDurationsFormatAsSignedDecimals() throws {
     let index = try #require(header.firstIndex(of: "present_ms"))
     func presentMs(_ duration: Duration) -> String {
@@ -278,7 +278,7 @@ struct AdversarialSetBDiagnosticsTests {
     try FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(atPath: base) }
 
-    let stale = base + "/frames.tsv"
+    let stale = base + "/frame-diagnostics.tsv"
     try "stale line\n".write(toFile: stale, atomically: true, encoding: .utf8)
     let frames = try #require(TSVFileSink(path: stale))
     frames.record(.zeroArtifact(SetBSamples.zeroArtifact(frameNumber: 8)))

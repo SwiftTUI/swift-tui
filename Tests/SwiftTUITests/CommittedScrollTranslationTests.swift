@@ -13,7 +13,7 @@ import Testing
 /// candidate derivation rules (exactly one moved route, rigid vertical
 /// anchor shift, unchanged viewport), the surface clamp, and the end-to-end
 /// wheel-notch agreement with the present-time candidate through a live run
-/// loop (including the `translation_committed` frames.tsv verdict column).
+/// loop (including the `translation_committed` frame-diagnostics.tsv verdict column).
 @MainActor
 @Suite
 struct CommittedScrollTranslationTests {

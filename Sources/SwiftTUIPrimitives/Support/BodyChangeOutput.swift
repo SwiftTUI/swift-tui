@@ -38,7 +38,7 @@ package enum BodyChangeOutput {
       record.formatted(format),
       toFileAt: DebugLogRouter.resolvedFilePath(
         override: nil, bundleFileName: format == .text ? "changes.log" : "changes.jsonl"),
-      fallback: .safeStandardError, standardErrorDescriptor: descriptor)
+      standardErrorDescriptor: descriptor)
     if !written { suppressed.withLock { $0 = min($0, Int.max - 1) + 1 } }
   }
 

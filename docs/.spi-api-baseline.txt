@@ -37,7 +37,6 @@ SwiftTUIRuntime.BoundedStepFrameClock.init(maximumStep:)
 SwiftTUIRuntime.BoundedStepFrameClock.now()
 SwiftTUIRuntime.CommittedFrameSample
 SwiftTUIRuntime.DebugBundle
-SwiftTUIRuntime.DebugBundle.bundleFilePath(named:)
 SwiftTUIRuntime.DebugBundle.prepareIfNeeded(configuration:)
 SwiftTUIRuntime.DebugBundle.preparedDirectory
 SwiftTUIRuntime.DebugBundle.resetForTesting()

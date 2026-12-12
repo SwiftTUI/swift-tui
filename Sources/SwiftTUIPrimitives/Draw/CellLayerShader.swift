@@ -150,8 +150,7 @@ public struct CellLayerShader: Equatable, Sendable {
         DebugLogRouter.emit(
           "SwiftTUI cell effect: a negative distance or a read beyond maxSampleOffset.\n",
           toFileAt: DebugLogRouter.resolvedFilePath(
-            override: nil, bundleFileName: "cell-effects.log"),
-          fallback: .safeStandardError)
+            override: nil, bundleFileName: "cell-effects.log"))
       }
     }
   }
