@@ -24,8 +24,9 @@ struct LifetimeRelationConsumerTests {
     )
     #expect(collapse.contains("lifetimeAnchors.qualifiedEntityHome"))
 
-    let graph = try SourceParsingTestSupport.sourceText(
-      relativePath: "Sources/SwiftTUIGraph/Resolve/ViewGraph.swift"
+    let graph = try SourceParsingTestSupport.splitTypeSourceText(
+      typeName: "ViewGraph",
+      relativeDirectory: "Sources/SwiftTUIGraph/Resolve"
     )
     #expect(graph.contains("lifetimeAnchors.replaceNavigationSurfaces"))
     #expect(graph.contains("lifetimeReachabilitySnapshot()"))

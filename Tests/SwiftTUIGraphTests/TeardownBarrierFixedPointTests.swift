@@ -8,8 +8,9 @@ import Testing
 struct TeardownBarrierFixedPointTests {
   @Test("preview and finalize delegate teardown only to the shared barrier")
   func previewAndFinalizeUseOnlySharedBarrier() throws {
-    let source = try SourceParsingTestSupport.sourceText(
-      relativePath: "Sources/SwiftTUIGraph/Resolve/ViewGraph.swift"
+    let source = try SourceParsingTestSupport.splitTypeSourceText(
+      typeName: "ViewGraph",
+      relativeDirectory: "Sources/SwiftTUIGraph/Resolve"
     )
 
     #expect(source.components(separatedBy: "settleTeardownBarrier(").count - 1 == 4)
