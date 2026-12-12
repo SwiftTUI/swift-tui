@@ -81,7 +81,7 @@ struct LayoutEpicScrollJourneyTests {
   }
 
   @Test(
-    "STUI-352: eager Table wheel and programmatic anchors change rendered rows",
+    "STUI-352: builder Table wheel and programmatic anchors change rendered rows",
     arguments: [true, false])
   func eagerTableAnchor(showsIndicators: Bool) throws {
     let harness = try StressRuntimeHarness(

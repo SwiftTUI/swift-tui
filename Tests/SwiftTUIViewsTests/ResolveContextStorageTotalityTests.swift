@@ -219,6 +219,9 @@ struct ResolveContextStorageTotalityTests {
     "suppressesStructuralLifecycle": equated(
       draft: .survives("resolve-scope flag, not a registration")
     ),
+    "collectsRowSources": equated(
+      draft: .survives("resolve-scope flag, not a registration")
+    ),
     "withinChurnedSubtree": notEquated(
       "acts as a direct reuse veto at both reuse layers before any equality gate runs",
       draft: .survives("resolve-scope flag, not a registration")
@@ -461,6 +464,7 @@ struct ResolveContextStorageTotalityTests {
     context.requestDeadline = { _ in }
     context.makeGestureDeadline = { FrameDeadlineHandle { _, _, _ in } }
     context.suppressesStructuralLifecycle = true
+    context.collectsRowSources = true
     context.withinChurnedSubtree = true
     context.propagated.authoredFocusPressOverrides = [.focusedIdentity]
     context.propagated.authoredTransactionOverride = true
@@ -534,7 +538,7 @@ struct ResolveContextStorageTotalityTests {
           #expect(unwrappedObject(value) === log, "\(name) must survive the draft swap")
         case "imageAssetResolver", "requestDeadline", "makeGestureDeadline":
           #expect(unwrappedOptional(value) != nil, "\(name) must survive the draft swap")
-        case "suppressesStructuralLifecycle", "withinChurnedSubtree",
+        case "suppressesStructuralLifecycle", "collectsRowSources", "withinChurnedSubtree",
           "authoredTransactionOverride":
           #expect(value as? Bool == true, "\(name) must survive the draft swap")
         case "authoredFocusPressOverrides":
