@@ -100,6 +100,7 @@ struct PerfStillImagePresentationView: View {
         )
       }
     }
-    return AnimatedImageFrame(width: width, height: height, pixels: pixels).imageData
+    // The loops above make one pixel for each place.
+    return try! AnimatedImageFrame(width: width, height: height, pixels: pixels).imageData
   }()
 }

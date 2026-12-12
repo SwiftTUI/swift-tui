@@ -6,22 +6,22 @@ import Testing
 @Suite(.serialized)
 struct FrameworkStressAnimatedImageCodecTests {
   @Test("stress animated image codec 001 billion-Hz playback clamps to one nanosecond")
-  func animatedImageCodec001BillionHzPlaybackClampsToOneNanosecond() {
-    let sequence = AnimatedImageSequence(frames: [Self.pixelFrame(.red)], framesPerSecond: 1e9)
+  func animatedImageCodec001BillionHzPlaybackClampsToOneNanosecond() throws {
+    let sequence = try AnimatedImageSequence(frames: [Self.pixelFrame(.red)], framesPerSecond: 1e9)
 
     #expect(sequence.frameDelays == [.nanoseconds(1)])
   }
 
   @Test("stress animated image codec 002 fractional frame rate rounds to the nearest nanosecond")
-  func animatedImageCodec002FractionalFrameRateRoundsToNearestNanosecond() {
-    let sequence = AnimatedImageSequence(frames: [Self.pixelFrame(.red)], framesPerSecond: 24)
+  func animatedImageCodec002FractionalFrameRateRoundsToNearestNanosecond() throws {
+    let sequence = try AnimatedImageSequence(frames: [Self.pixelFrame(.red)], framesPerSecond: 24)
 
     #expect(sequence.frameDelays == [.nanoseconds(41_666_667)])
   }
 
   @Test("stress animated image codec 003 subnanosecond duration rounds up to one nanosecond")
-  func animatedImageCodec003SubnanosecondDurationRoundsUpToOneNanosecond() {
-    let sequence = AnimatedImageSequence(
+  func animatedImageCodec003SubnanosecondDurationRoundsUpToOneNanosecond() throws {
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red)],
       frameDelays: [Duration(secondsComponent: 0, attosecondsComponent: 1)]
     )
@@ -30,8 +30,8 @@ struct FrameworkStressAnimatedImageCodecTests {
   }
 
   @Test("stress animated image codec 004 fractional nanosecond duration rounds upward")
-  func animatedImageCodec004FractionalNanosecondDurationRoundsUpward() {
-    let sequence = AnimatedImageSequence(
+  func animatedImageCodec004FractionalNanosecondDurationRoundsUpward() throws {
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red)],
       frameDelays: [Duration(secondsComponent: 0, attosecondsComponent: 1_000_000_001)]
     )
@@ -40,8 +40,8 @@ struct FrameworkStressAnimatedImageCodecTests {
   }
 
   @Test("stress animated image codec 005 enormous duration saturates its public projection")
-  func animatedImageCodec005EnormousDurationSaturatesPublicProjection() {
-    let sequence = AnimatedImageSequence(
+  func animatedImageCodec005EnormousDurationSaturatesPublicProjection() throws {
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red)],
       frameDelays: [.seconds(Int64.max)]
     )
@@ -50,8 +50,8 @@ struct FrameworkStressAnimatedImageCodecTests {
   }
 
   @Test("stress animated image codec 006 delay projection remains independent after copying")
-  func animatedImageCodec006DelayProjectionRemainsIndependentAfterCopying() {
-    let sequence = AnimatedImageSequence(
+  func animatedImageCodec006DelayProjectionRemainsIndependentAfterCopying() throws {
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red), Self.pixelFrame(.blue)],
       frameDelays: [.milliseconds(20), .milliseconds(40)]
     )
@@ -70,7 +70,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 008 PNG IHDR retains dimensions above one byte")
   func animatedImageCodec008PNGIHDRRetainsDimensionsAboveOneByte() throws {
-    let frame = Self.solidFrame(width: 257, height: 3, pixel: .green)
+    let frame = try Self.solidFrame(width: 257, height: 3, pixel: .green)
     let ihdr = try #require(Self.pngChunks(frame.imageData).first)
 
     #expect(Self.uint32(ihdr.data[0..<4]) == 257)
@@ -79,7 +79,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 009 PNG stored scanline preserves authored pixel order")
   func animatedImageCodec009PNGStoredScanlinePreservesAuthoredPixelOrder() throws {
-    let frame = AnimatedImageFrame(
+    let frame = try AnimatedImageFrame(
       width: 2,
       height: 1,
       pixels: [.red, .blue]
@@ -92,7 +92,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 010 PNG emission splits oversized raw data into stored blocks")
   func animatedImageCodec010PNGEmissionSplitsOversizedRawDataIntoStoredBlocks() throws {
-    let frame = Self.solidFrame(width: 16_384, height: 1, pixel: .red)
+    let frame = try Self.solidFrame(width: 16_384, height: 1, pixel: .red)
     let idat = try #require(Self.pngChunks(frame.imageData).first { $0.type == "IDAT" })
     let firstBlockLength = Int(idat.data[3]) | (Int(idat.data[4]) << 8)
     let secondBlockOffset = 2 + 5 + firstBlockLength
@@ -106,8 +106,8 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 011 alpha-only pixel changes alter the PNG checksum")
   func animatedImageCodec011AlphaOnlyPixelChangesAlterPNGChecksum() throws {
-    let opaque = Self.pixelFrame(.red).imageData
-    let translucent = Self.pixelFrame(.init(red: 255, green: 0, blue: 0, alpha: 1)).imageData
+    let opaque = try Self.pixelFrame(.red).imageData
+    let translucent = try Self.pixelFrame(.init(red: 255, green: 0, blue: 0, alpha: 1)).imageData
     let opaqueIDAT = try #require(Self.pngChunks(opaque).first { $0.type == "IDAT" })
     let translucentIDAT = try #require(Self.pngChunks(translucent).first { $0.type == "IDAT" })
 
@@ -116,7 +116,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 012 opaque GIF pixel round-trips exactly")
   func animatedImageCodec012OpaqueGIFPixelRoundTripsExactly() throws {
-    let sequence = Self.sequence(pixels: [.init(red: 23, green: 47, blue: 89)])
+    let sequence = try Self.sequence(pixels: [.init(red: 23, green: 47, blue: 89)])
     let decoded = try Self.gifRoundTrip(sequence)
 
     #expect(decoded.frames == sequence.frames)
@@ -124,7 +124,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 013 transparent GIF pixel stays transparent")
   func animatedImageCodec013TransparentGIFPixelStaysTransparent() throws {
-    let sequence = Self.sequence(pixels: [.init(red: 200, green: 100, blue: 50, alpha: 0)])
+    let sequence = try Self.sequence(pixels: [.init(red: 200, green: 100, blue: 50, alpha: 0)])
     let decoded = try Self.gifRoundTrip(sequence)
 
     #expect(decoded.frames[0].pixels[0].alpha == 0)
@@ -141,12 +141,12 @@ struct FrameworkStressAnimatedImageCodecTests {
   @Test("stress animated image codec 015 GIF frame order survives repeated colors")
   func animatedImageCodec015GIFFrameOrderSurvivesRepeatedColors() throws {
     let frames = [
-      Self.pixelFrame(.red),
-      Self.pixelFrame(.blue),
-      Self.pixelFrame(.red),
-      Self.pixelFrame(.green),
+      try Self.pixelFrame(.red),
+      try Self.pixelFrame(.blue),
+      try Self.pixelFrame(.red),
+      try Self.pixelFrame(.green),
     ]
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: frames,
       frameDelays: Array(repeating: .milliseconds(20), count: frames.count)
     )
@@ -157,7 +157,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 016 sub-centisecond GIF delay reaches the decoder floor")
   func animatedImageCodec016SubCentisecondGIFDelayReachesDecoderFloor() throws {
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red)],
       frameDelays: [.milliseconds(1)]
     )
@@ -168,7 +168,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 017 fractional-centisecond GIF delay rounds upward")
   func animatedImageCodec017FractionalCentisecondGIFDelayRoundsUpward() throws {
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red)],
       frameDelays: [.milliseconds(25)]
     )
@@ -179,7 +179,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 018 oversized GIF delay clamps to UInt16 centiseconds")
   func animatedImageCodec018OversizedGIFDelayClampsToUInt16Centiseconds() throws {
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red)],
       frameDelays: [.seconds(10_000)]
     )
@@ -232,14 +232,14 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 022 repeated GIF encoding is byte deterministic")
   func animatedImageCodec022RepeatedGIFEncodingIsByteDeterministic() throws {
-    let sequence = Self.sequence(pixels: [.red, .green, .blue])
+    let sequence = try Self.sequence(pixels: [.red, .green, .blue])
 
     #expect(try AnimatedGIF.encode(sequence) == AnimatedGIF.encode(sequence))
   }
 
   @Test("stress animated image codec 023 loop metadata never changes decoded frame content")
   func animatedImageCodec023LoopMetadataNeverChangesDecodedFrameContent() throws {
-    let sequence = Self.sequence(pixels: [.red, .green, .blue])
+    let sequence = try Self.sequence(pixels: [.red, .green, .blue])
     let finite = try AnimatedGIF.decode(data: AnimatedGIF.encode(sequence, loopCount: 3))
     let infinite = try AnimatedGIF.decode(data: AnimatedGIF.encode(sequence, loopCount: 0))
 
@@ -252,7 +252,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 024 trailing transport bytes do not corrupt GIF decoding")
   func animatedImageCodec024TrailingTransportBytesDoNotCorruptGIFDecoding() throws {
-    let sequence = Self.sequence(pixels: [.red, .green, .blue])
+    let sequence = try Self.sequence(pixels: [.red, .green, .blue])
     let encoded = try AnimatedGIF.encode(sequence) + [0xCA, 0xFE, 0xBA, 0xBE]
     let decoded = try AnimatedGIF.decode(data: encoded)
     let cleanRoundTrip = try Self.gifRoundTrip(sequence)
@@ -262,7 +262,7 @@ struct FrameworkStressAnimatedImageCodecTests {
 
   @Test("stress animated image codec 025 GIF initializer renders the decoded first frame")
   func animatedImageCodec025GIFInitializerRendersDecodedFirstFrame() throws {
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red), Self.pixelFrame(.blue)],
       frameDelays: [.milliseconds(20), .milliseconds(20)]
     )
@@ -277,10 +277,10 @@ struct FrameworkStressAnimatedImageCodecTests {
   @Test(
     "stress animated image codec 026 vanishing frame rate saturates like an enormous duration",
     arguments: [1e-11, Double.leastNonzeroMagnitude])
-  func animatedImageCodec026VanishingFrameRateSaturates(framesPerSecond: Double) {
-    let sequence = AnimatedImageSequence(
+  func animatedImageCodec026VanishingFrameRateSaturates(framesPerSecond: Double) throws {
+    let sequence = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red)], framesPerSecond: framesPerSecond)
-    let enormous = AnimatedImageSequence(
+    let enormous = try AnimatedImageSequence(
       frames: [Self.pixelFrame(.red)], frameDelays: [.seconds(Int64.max)])
 
     #expect(sequence.frameDelays == [.nanoseconds(Int64.max)])
@@ -325,23 +325,23 @@ struct FrameworkStressAnimatedImageCodecTests {
     try AnimatedGIF.decode(data: AnimatedGIF.encode(sequence))
   }
 
-  private static func sequence(pixels: [AnimatedImagePixel]) -> AnimatedImageSequence {
-    AnimatedImageSequence(
+  private static func sequence(pixels: [AnimatedImagePixel]) throws -> AnimatedImageSequence {
+    try AnimatedImageSequence(
       frames: [AnimatedImageFrame(width: pixels.count, height: 1, pixels: pixels)],
       frameDelays: [.milliseconds(20)]
     )
   }
 
-  private static func pixelFrame(_ pixel: AnimatedImagePixel) -> AnimatedImageFrame {
-    AnimatedImageFrame(width: 1, height: 1, pixels: [pixel])
+  private static func pixelFrame(_ pixel: AnimatedImagePixel) throws -> AnimatedImageFrame {
+    try AnimatedImageFrame(width: 1, height: 1, pixels: [pixel])
   }
 
   private static func solidFrame(
     width: Int,
     height: Int,
     pixel: AnimatedImagePixel
-  ) -> AnimatedImageFrame {
-    AnimatedImageFrame(
+  ) throws -> AnimatedImageFrame {
+    try AnimatedImageFrame(
       width: width,
       height: height,
       pixels: Array(repeating: pixel, count: width * height)

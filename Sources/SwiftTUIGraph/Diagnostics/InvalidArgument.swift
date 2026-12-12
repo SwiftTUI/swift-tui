@@ -15,6 +15,7 @@ package enum InvalidArgument: String, RuntimeIssueReason, CaseIterable {
   case tilePattern
   case tilePaint
   case styleNesting
+  case animatedImageFrames
 
   /// What is wrong, and what SwiftTUI uses in its place.
   package var message: String {
@@ -31,6 +32,8 @@ package enum InvalidArgument: String, RuntimeIssueReason, CaseIterable {
       "A tile pattern needs rows of one width, made of glyphs that are one cell wide. "
         + "It draws nothing."
     case .tilePaint: "A tile style cannot paint another tile style. It draws nothing."
+    case .animatedImageFrames:
+      "The frames of an AnimatedImage do not make a sequence. It draws nothing."
     case .styleNesting: "A style refers to itself, so it has no color."
     }
   }

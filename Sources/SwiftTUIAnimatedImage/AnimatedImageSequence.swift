@@ -1,9 +1,7 @@
 import Synchronization
 
 /// Lazily-populated per-frame PNG byte cache (F153). Reference storage is
-/// shared by value copies of the owning sequence; any `frames` mutation swaps
-/// the box via `didSet`, so a mutated copy can never be served bytes encoded
-/// from the pre-mutation frames.
+/// shared by value copies of the owning sequence, whose frames never change.
 private final class EncodedFrameStore: Sendable {
   private let slots = Mutex<[[UInt8]?]>([])
 
@@ -32,30 +30,19 @@ private final class EncodedFrameStore: Sendable {
 }
 
 /// A finite set of pre-composed frames and display delays.
+///
+/// Its parts depend on each other, so a sequence does not change. Make another
+/// one from ``frames``, ``frameDelays`` and ``loopCount`` to change a part.
 public struct AnimatedImageSequence: Equatable, Hashable, Sendable {
-  /// The sequence's frames. Replacements must keep the frame count and have
-  /// matching pixel sizes; construct a new sequence to change frames and delays together.
-  public var frames: [AnimatedImageFrame] {
-    willSet {
-      precondition(
-        newValue.count == delayNanoseconds.count,
-        "AnimatedImageSequence requires one delay per frame; construct a new sequence to change the count"
-      )
-      Self.validateFrames(newValue)
-    }
-    didSet {
-      encodedFrameStore = EncodedFrameStore()
-    }
-  }
-  internal var delayNanoseconds: [UInt64]
+  /// The frames: at least one, all of one pixel size.
+  public let frames: [AnimatedImageFrame]
+  internal let delayNanoseconds: [UInt64]
   /// GIF repeat count: `nil` means play once, `0` repeats forever, and a
   /// positive value repeats that many times after the initial play.
   /// Valid finite repeat counts are 1...65535. Programmatic initializers
   /// without this argument retain their historical infinite-loop default.
-  public var loopCount: Int? {
-    didSet { Self.validateLoopCount(loopCount) }
-  }
-  private var encodedFrameStore = EncodedFrameStore()
+  public let loopCount: Int?
+  private let encodedFrameStore = EncodedFrameStore()
 
   /// PNG bytes for the frame at `index`, encoded once per frame (F153):
   /// playback loops and body re-evaluations reuse the cached encoding
@@ -66,8 +53,7 @@ public struct AnimatedImageSequence: Equatable, Hashable, Sendable {
     }
   }
 
-  // The encoded-frame store is derived data (invalidated on `frames`
-  // mutation) and deliberately excluded: equality and hashing speak for the
+  // The encoded-frame store is derived data and deliberately excluded: equality and hashing speak for the
   // authored value — frames and delays — exactly as the synthesized
   // conformances did before the cache existed.
   public static func == (lhs: Self, rhs: Self) -> Bool {
@@ -88,46 +74,54 @@ public struct AnimatedImageSequence: Equatable, Hashable, Sendable {
     }
   }
 
+  /// - Throws: ``AnimatedImageError`` when there are no frames, when their sizes
+  ///   differ, or when the rate is not a finite number above 0.
   public init(
     frames: [AnimatedImageFrame],
     framesPerSecond: Double
-  ) {
-    self.init(frames: frames, framesPerSecond: framesPerSecond, loopCount: 0)
+  ) throws(AnimatedImageError) {
+    try self.init(frames: frames, framesPerSecond: framesPerSecond, loopCount: 0)
   }
 
+  /// - Throws: ``AnimatedImageError`` when there are no frames, when their sizes
+  ///   differ, when the rate is not a finite number above 0, or when the loop
+  ///   count is not in `0...65535`.
   public init(
     frames: [AnimatedImageFrame], framesPerSecond: Double, loopCount: Int?
-  ) {
-    precondition(
-      framesPerSecond.isFinite && framesPerSecond > 0,
-      "AnimatedImageSequence requires a positive finite frame rate"
-    )
+  ) throws(AnimatedImageError) {
+    guard framesPerSecond.isFinite, framesPerSecond > 0 else {
+      throw .invalidFrameRate(framesPerSecond)
+    }
     let period = (1_000_000_000.0 / framesPerSecond).rounded()
     // A period past `UInt64` nanoseconds saturates like an enormous
     // `frameDelays` duration. `Double(UInt64.max)` rounds up to 2^64, the
     // first value that does not convert.
     let delay = period >= Double(UInt64.max) ? UInt64.max : UInt64(max(1, period))
-    self.init(
+    try self.init(
       frames: frames,
       delayNanoseconds: Array(repeating: delay, count: frames.count), loopCount: loopCount
     )
   }
 
+  /// - Throws: ``AnimatedImageError`` when there are no frames, when their sizes
+  ///   differ, or when there is not one delay above 0 for each frame.
   public init(
     frames: [AnimatedImageFrame],
     frameDelays: [Duration]
-  ) {
-    self.init(frames: frames, frameDelays: frameDelays, loopCount: 0)
+  ) throws(AnimatedImageError) {
+    try self.init(frames: frames, frameDelays: frameDelays, loopCount: 0)
   }
 
+  /// - Throws: ``AnimatedImageError`` when there are no frames, when their sizes
+  ///   differ, when there is not one delay above 0 for each frame, or when the
+  ///   loop count is not in `0...65535`.
   public init(
     frames: [AnimatedImageFrame], frameDelays: [Duration], loopCount: Int?
-  ) {
-    precondition(
-      frames.count == frameDelays.count,
-      "AnimatedImageSequence requires one delay per frame"
-    )
-    self.init(
+  ) throws(AnimatedImageError) {
+    if let delay = frameDelays.first(where: { $0 <= .zero }) {
+      throw .invalidFrameDelay(delay)
+    }
+    try self.init(
       frames: frames,
       delayNanoseconds: frameDelays.map(Self.nanoseconds), loopCount: loopCount
     )
@@ -136,35 +130,21 @@ public struct AnimatedImageSequence: Equatable, Hashable, Sendable {
   internal init(
     frames: [AnimatedImageFrame],
     delayNanoseconds: [UInt64], loopCount: Int? = 0
-  ) {
-    Self.validateFrames(frames)
-    precondition(
-      frames.count == delayNanoseconds.count,
-      "AnimatedImageSequence requires one delay per frame"
-    )
+  ) throws(AnimatedImageError) {
+    guard let size = frames.first?.pixelSize else { throw .noFrames }
+    guard frames.allSatisfy({ $0.pixelSize == size }) else { throw .frameSizeMismatch }
+    guard frames.count == delayNanoseconds.count else {
+      throw .delayCountMismatch(frames: frames.count, delays: delayNanoseconds.count)
+    }
+    if let loopCount, !(0...65535).contains(loopCount) { throw .invalidLoopCount(loopCount) }
     self.frames = frames
     self.delayNanoseconds = delayNanoseconds.map { max(1, $0) }
-    Self.validateLoopCount(loopCount)
     self.loopCount = loopCount
-  }
-
-  private static func validateLoopCount(_ value: Int?) {
-    precondition(
-      value == nil || (0...65535).contains(value!), "GIF loop count must be absent or in 0...65535")
-  }
-
-  private static func validateFrames(_ frames: [AnimatedImageFrame]) {
-    precondition(!frames.isEmpty, "AnimatedImageSequence requires at least one frame")
-    let firstSize = frames[0].pixelSize
-    precondition(
-      frames.allSatisfy { $0.pixelSize == firstSize },
-      "AnimatedImageSequence requires all frames to have the same pixel size")
   }
 
   private static func nanoseconds(
     for duration: Duration
   ) -> UInt64 {
-    precondition(duration > .zero, "AnimatedImageSequence frame delays must be positive")
     let components = duration.components
 
     let seconds = components.seconds > 0 ? UInt64(components.seconds) : 0

@@ -12,8 +12,9 @@ struct AnimatedImageTests {
   func gifFileByteLimit() throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: url) }
-    let frame = AnimatedImageFrame(width: 1, height: 1, pixels: [.init(red: 1, green: 2, blue: 3)])
-    let sequence = AnimatedImageSequence(frames: [frame], framesPerSecond: 10)
+    let frame = try AnimatedImageFrame(
+      width: 1, height: 1, pixels: [.init(red: 1, green: 2, blue: 3)])
+    let sequence = try AnimatedImageSequence(frames: [frame], framesPerSecond: 10)
     let bytes = try AnimatedGIF.encode(sequence)
     try Data(bytes).write(to: url)
     #expect(try AnimatedGIF.decode(contentsOf: url.path, byteLimit: bytes.count).frames == [frame])
@@ -25,7 +26,7 @@ struct AnimatedImageTests {
   #if os(macOS) || os(Linux)
     @Test("GIF byte limits also apply when reading a pipe")
     func gifStreamByteLimit() throws {
-      let frame = AnimatedImageFrame(
+      let frame = try AnimatedImageFrame(
         width: 1, height: 1, pixels: [.init(red: 1, green: 2, blue: 3)])
       let bytes = try AnimatedGIF.encode(.init(frames: [frame], framesPerSecond: 10))
       func readPipe(limit: Int) throws -> AnimatedImageSequence {
@@ -44,7 +45,7 @@ struct AnimatedImageTests {
 
   @Test("GIF encoding and decoding round-trips pre-composed frames and delays")
   func gifEncodingAndDecodingRoundTripsFramesAndDelays() throws {
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: [
         Self.frame(red: 255, green: 0, blue: 0),
         Self.frame(red: 0, green: 0, blue: 255),
@@ -62,11 +63,11 @@ struct AnimatedImageTests {
 
   @Test("GIF export saturates enormous frame delays without overflow")
   func saturatedGIFDelays() throws {
-    let frame = Self.frame(red: 255, green: 0, blue: 0)
+    let frame = try Self.frame(red: 255, green: 0, blue: 0)
     let sequences = [
-      AnimatedImageSequence(frames: [frame], framesPerSecond: Double.leastNonzeroMagnitude),
-      AnimatedImageSequence(frames: [frame], framesPerSecond: 1e-11),
-      AnimatedImageSequence(frames: [frame], frameDelays: [.seconds(Int64.max)]),
+      try AnimatedImageSequence(frames: [frame], framesPerSecond: Double.leastNonzeroMagnitude),
+      try AnimatedImageSequence(frames: [frame], framesPerSecond: 1e-11),
+      try AnimatedImageSequence(frames: [frame], frameDelays: [.seconds(Int64.max)]),
     ]
     for sequence in sequences {
       let decoded = try AnimatedGIF.decode(data: AnimatedGIF.encode(sequence))
@@ -76,7 +77,7 @@ struct AnimatedImageTests {
 
   @Test("GIF export rounds up then clamps to the format's delay range")
   func gifDelayBoundaries() throws {
-    let frame = Self.frame(red: 255, green: 0, blue: 0)
+    let frame = try Self.frame(red: 255, green: 0, blue: 0)
     #expect(delayCentiseconds(forNanoseconds: 0) == 1)
     #expect(delayCentiseconds(forNanoseconds: UInt64.max) == Int(UInt16.max))
     for (nanos, milliseconds): (Int64, Int) in [
@@ -84,7 +85,7 @@ struct AnimatedImageTests {
       (20_000_001, 30), (655_340_000_001, 655_350),
       (655_350_000_000, 655_350), (655_350_000_001, 655_350),
     ] {
-      let sequence = AnimatedImageSequence(frames: [frame], frameDelays: [.nanoseconds(nanos)])
+      let sequence = try AnimatedImageSequence(frames: [frame], frameDelays: [.nanoseconds(nanos)])
       let decoded = try AnimatedGIF.decode(data: AnimatedGIF.encode(sequence))
       #expect(decoded.frameDelays == [.milliseconds(milliseconds)])
     }
@@ -104,7 +105,7 @@ struct AnimatedImageTests {
 
   @Test("AnimatedImage renders supplied frames through static image attachments")
   func animatedImageRendersSuppliedFramesThroughStaticImageAttachments() throws {
-    let frame = Self.frame(red: 255, green: 255, blue: 255)
+    let frame = try Self.frame(red: 255, green: 255, blue: 255)
     let artifacts = DefaultRenderer().render(
       AnimatedImage(frames: [frame], framesPerSecond: 12)
     )
@@ -117,7 +118,7 @@ struct AnimatedImageTests {
 
   @Test("AnimatedImage blendMode attaches compositing metadata to the current PNG frame")
   func animatedImageBlendModeAttachesCompositingMetadataToCurrentPNGFrame() throws {
-    let frame = Self.frame(red: 255, green: 255, blue: 255)
+    let frame = try Self.frame(red: 255, green: 255, blue: 255)
     let artifacts = DefaultRenderer().render(
       ZStack(alignment: .topLeading) {
         Rectangle().fill(Color.blue).frame(width: 1, height: 1)
@@ -140,12 +141,12 @@ struct AnimatedImageTests {
   @Test("AnimatedImage advances through every GIF-decoded frame")
   func animatedImageAdvancesThroughEveryGIFDecodedFrame() async throws {
     let frames = [
-      Self.frame(red: 255, green: 0, blue: 0),
-      Self.frame(red: 0, green: 0, blue: 255),
-      Self.frame(red: 0, green: 255, blue: 0),
-      Self.frame(red: 255, green: 255, blue: 0),
+      try Self.frame(red: 255, green: 0, blue: 0),
+      try Self.frame(red: 0, green: 0, blue: 255),
+      try Self.frame(red: 0, green: 255, blue: 0),
+      try Self.frame(red: 255, green: 255, blue: 0),
     ]
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: frames,
       frameDelays: [
         .milliseconds(20),
@@ -208,11 +209,11 @@ struct AnimatedImageTests {
     async throws
   {
     let frames = [
-      Self.frame(red: 255, green: 0, blue: 0),
-      Self.frame(red: 0, green: 0, blue: 255),
-      Self.frame(red: 0, green: 255, blue: 0),
+      try Self.frame(red: 255, green: 0, blue: 0),
+      try Self.frame(red: 0, green: 0, blue: 255),
+      try Self.frame(red: 0, green: 255, blue: 0),
     ]
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: frames,
       frameDelays: [
         .milliseconds(20),
@@ -275,10 +276,10 @@ struct AnimatedImageTests {
   @Test("AnimatedImage renders first frame without playback task under reduced motion")
   func animatedImageRendersFirstFrameWithoutPlaybackTaskUnderReducedMotion() throws {
     let frames = [
-      Self.frame(red: 255, green: 0, blue: 0),
-      Self.frame(red: 0, green: 0, blue: 255),
+      try Self.frame(red: 255, green: 0, blue: 0),
+      try Self.frame(red: 0, green: 0, blue: 255),
     ]
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: frames,
       frameDelays: [.milliseconds(20), .milliseconds(20)]
     )
@@ -304,10 +305,10 @@ struct AnimatedImageTests {
   @Test("AnimatedImage uses stable first-frame output without claiming reduced motion")
   func animatedImageUsesStableOutputWithoutAccessibilityPreference() throws {
     let frames = [
-      Self.frame(red: 255, green: 0, blue: 0),
-      Self.frame(red: 0, green: 0, blue: 255),
+      try Self.frame(red: 255, green: 0, blue: 0),
+      try Self.frame(red: 0, green: 0, blue: 255),
     ]
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: frames,
       frameDelays: [.milliseconds(20), .milliseconds(20)]
     )
@@ -334,10 +335,10 @@ struct AnimatedImageTests {
   @Test("AnimatedImage blendMode renders first frame with compositing under reduced motion")
   func animatedImageBlendModeRendersFirstFrameWithCompositingUnderReducedMotion() throws {
     let frames = [
-      Self.frame(red: 255, green: 0, blue: 0),
-      Self.frame(red: 0, green: 0, blue: 255),
+      try Self.frame(red: 255, green: 0, blue: 0),
+      try Self.frame(red: 0, green: 0, blue: 255),
     ]
-    let sequence = AnimatedImageSequence(
+    let sequence = try AnimatedImageSequence(
       frames: frames,
       frameDelays: [.milliseconds(20), .milliseconds(20)]
     )
@@ -367,8 +368,8 @@ struct AnimatedImageTests {
     red: UInt8,
     green: UInt8,
     blue: UInt8
-  ) -> AnimatedImageFrame {
-    AnimatedImageFrame(
+  ) throws -> AnimatedImageFrame {
+    try AnimatedImageFrame(
       width: 1,
       height: 1,
       pixels: [AnimatedImagePixel(red: red, green: green, blue: blue)]

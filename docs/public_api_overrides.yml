@@ -149,6 +149,7 @@ classifications:
     # ─── AnimatedImage (finite pre-composed animation + GIF codec) ───────
     - SwiftTUIAnimatedImage.AnimatedGIF
     - SwiftTUIAnimatedImage.AnimatedImage
+    - SwiftTUIAnimatedImage.AnimatedImageError
     - SwiftTUIAnimatedImage.AnimatedImageFrame
     - SwiftTUIAnimatedImage.AnimatedImagePixel
     - SwiftTUIAnimatedImage.AnimatedImageSequence

@@ -77,8 +77,8 @@ private struct PerfGifPlaybackProbeView: View {
           )
         }
       }
-      return AnimatedImageFrame(width: width, height: height, pixels: pixels)
+      return try! AnimatedImageFrame(width: width, height: height, pixels: pixels)
     }
-    return AnimatedImageSequence(frames: frames, framesPerSecond: 30)
+    return try! AnimatedImageSequence(frames: frames, framesPerSecond: 30)
   }()
 }

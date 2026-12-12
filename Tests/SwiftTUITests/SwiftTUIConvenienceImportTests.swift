@@ -5,14 +5,14 @@ import Testing
 
 struct SwiftTUIConvenienceImportTests {
   @Test("SwiftTUI import exposes WebHost and animated image conveniences")
-  func swiftTUIImportExposesWebHostAndAnimatedImageConveniences() {
+  func swiftTUIImportExposesWebHostAndAnimatedImageConveniences() throws {
     // The umbrella deliberately serves no WebHost surface on Windows
     // (Stage 5.3: one launch surface per platform).
     #if !os(Windows)
       _ = SwiftTUILauncher.installWebHost
     #endif
     _ = AnimatedGIF.self
-    _ = AnimatedImageFrame(
+    _ = try AnimatedImageFrame(
       width: 1,
       height: 1,
       pixels: [AnimatedImagePixel(red: 0, green: 0, blue: 0)]
