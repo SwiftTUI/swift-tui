@@ -313,7 +313,8 @@ private func lowerOrEvaluateBody<V: View>(
   }
   let bound = bindingBodyDynamicPropertyCaptures(view, in: context)
   if context.collectsRowSources, let outline = bound as? any IndexedChildSourceView,
-    let rows = rowSourceNode(for: outline, in: context)
+    let rows = rowSourceNode(
+      in: context, makeSource: { outline.indexedChildSource(in: $0) as? any CollectionRowSource })
   {
     return .value([rows])
   }

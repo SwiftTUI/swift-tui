@@ -28,15 +28,16 @@ extension ResolvedNode {
   }
 }
 
-/// The node that stands for the rows of `view` in the content of a collection.
+/// The node that stands for the rows of a `ForEach` or an outline in the
+/// content of a collection. `makeSource` gets the context the rows resolve in.
 @MainActor
-func rowSourceNode<V: IndexedChildSourceView>(
-  for view: V, in context: ResolveContext
+func rowSourceNode(
+  in context: ResolveContext,
+  makeSource: (ResolveContext) -> (any CollectionRowSource)?
 ) -> ResolvedNode? {
   var rowContext = context
   rowContext.collectsRowSources = false
-  guard let source = view.indexedChildSource(in: rowContext) as? any CollectionRowSource
-  else { return nil }
+  guard let source = makeSource(rowContext) else { return nil }
   return ResolvedNode(
     identity: context.identity, kind: .view(.rowSource),
     environmentSnapshot: context.environment, transactionSnapshot: context.transaction,
@@ -115,7 +116,6 @@ private struct ResolvedRowSource: IndexedChildSource {
 
   var count: Int { rows.count }
   var identityRoot: Identity { rows[0].identity }
-  var viewsPerElement: DeclaredViewCount { .fixed(1) }
   func child(at index: Int) -> ResolvedNode { rows[index] }
   func elementIdentity(at index: Int) -> Identity { rows[index].identity }
   func estimationSegment(at index: Int) -> Identity { rows[index].identity }
@@ -125,5 +125,13 @@ private struct ResolvedRowSource: IndexedChildSource {
 
 extension ResolvedRowSource: CollectionRowSource {
   func rowTags(at index: Int) -> [SelectionTag] { tags[index] }
+
+  func rowsOfElement(at index: Int) -> Range<Int> {
+    guard let element = rows[index].elementTag else { return index..<(index + 1) }
+    let first = rows[..<index].lastIndex { $0.elementTag != element }.map { $0 + 1 } ?? 0
+    let end = rows[index...].firstIndex { $0.elementTag != element } ?? rows.count
+    return first..<end
+  }
+
   func rowValueIndex<Value: Hashable & Sendable>(of _: Value.Type) -> RowValueIndex<Value>? { nil }
 }

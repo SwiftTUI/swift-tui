@@ -203,6 +203,22 @@ func collectionInteractionBand(
 /// direct-data spelling of the same collection would have been windowed.
 private let eagerCollectionRowThreshold = 256
 
+/// The advisory issue for a `ForEach` of at least
+/// ``eagerCollectionRowThreshold`` elements that a collection resolved one by
+/// one to count their rows, or `nil` below that number.
+func varyingRowCountIssue(elementCount: Int, identity: Identity) -> RuntimeIssue? {
+  guard elementCount >= eagerCollectionRowThreshold else { return nil }
+  return RuntimeIssue(
+    severity: .warning,
+    code: .Collection.varyingRowCount,
+    message:
+      "ForEach resolved all \(elementCount) elements to count their rows, because the number of "
+      + "views in its content depends on the element. When each element has one view, such as an "
+      + "HStack or a VStack, the List or Table resolves only the rows near the viewport.",
+    identity: identity,
+    source: "ForEach")
+}
+
 /// The advisory issue for a collection that resolved eagerly at a scale where
 /// the windowed path would have mattered, or `nil` below the threshold.
 func eagerCollectionRuntimeIssue(

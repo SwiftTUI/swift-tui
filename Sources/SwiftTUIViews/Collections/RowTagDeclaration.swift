@@ -46,8 +46,8 @@ package struct RowTagDeclaration {
 protocol RowTagProvidingView {
   /// Adds the tags that the type of this view names.
   static func declareRowTags(in declaration: inout RowTagDeclaration)
-  /// Adds the tags that this value carries, innermost first.
-  func appendRowTags(to tags: inout [SelectionTag])
+  /// Adds the tags of one of the rows that this value makes, innermost first.
+  func appendRowTags(ofRow row: Int, to tags: inout [SelectionTag])
 }
 
 /// A modifier that gives its content a tag.
@@ -97,10 +97,40 @@ private func declareRowTags<V: View>(of type: V.Type, in declaration: inout RowT
   }
 }
 
-/// The tags that `view` carries as a value, innermost first.
+/// The tags that one of the rows `view` makes carries as a value, innermost
+/// first.
 @MainActor
-func appendRowTags<V: View>(of view: V, to tags: inout [SelectionTag]) {
-  (view as? any RowTagProvidingView)?.appendRowTags(to: &tags)
+func appendRowTags<V: View>(of view: V, row: Int = 0, to tags: inout [SelectionTag]) {
+  (view as? any RowTagProvidingView)?.appendRowTags(ofRow: row, to: &tags)
+}
+
+/// The tags of each row that `view` makes, as far as its value tells.
+@MainActor
+func rowTags<V: View>(of view: V, rowCount: Int) -> [[SelectionTag]] {
+  (0..<rowCount).map { row in
+    var tags: [SelectionTag] = []
+    appendRowTags(of: view, row: row, to: &tags)
+    return tags
+  }
+}
+
+extension TupleView: RowTagProvidingView {
+  static func declareRowTags(in declaration: inout RowTagDeclaration) {
+    for child in repeat (each Content).self {
+      SwiftTUIViews.declareRowTags(of: child, in: &declaration)
+    }
+  }
+
+  func appendRowTags(ofRow row: Int, to tags: inout [SelectionTag]) {
+    var row = row
+    for child in repeat each value {
+      guard case .fixed(let count) = SwiftTUIViews.declaredViewCount(of: type(of: child)) else {
+        return
+      }
+      if row < count { return SwiftTUIViews.appendRowTags(of: child, row: row, to: &tags) }
+      row -= count
+    }
+  }
 }
 
 extension ModifiedContent: RowTagProvidingView where Content: View, Modifier: ViewModifier {
@@ -113,8 +143,8 @@ extension ModifiedContent: RowTagProvidingView where Content: View, Modifier: Vi
     SwiftTUIViews.declareRowTags(of: Content.self, in: &declaration)
   }
 
-  func appendRowTags(to tags: inout [SelectionTag]) {
-    SwiftTUIViews.appendRowTags(of: content, to: &tags)
+  func appendRowTags(ofRow row: Int, to tags: inout [SelectionTag]) {
+    SwiftTUIViews.appendRowTags(of: content, row: row, to: &tags)
     if let modifier = modifier as? any RowTagModifier { tags.append(modifier.rowTag) }
   }
 }
@@ -124,8 +154,8 @@ extension Group: RowTagProvidingView {
     SwiftTUIViews.declareRowTags(of: Content.self, in: &declaration)
   }
 
-  func appendRowTags(to tags: inout [SelectionTag]) {
-    SwiftTUIViews.appendRowTags(of: content, to: &tags)
+  func appendRowTags(ofRow row: Int, to tags: inout [SelectionTag]) {
+    SwiftTUIViews.appendRowTags(of: content, row: row, to: &tags)
   }
 }
 
@@ -134,8 +164,8 @@ extension EquatableView: RowTagProvidingView {
     SwiftTUIViews.declareRowTags(of: Content.self, in: &declaration)
   }
 
-  func appendRowTags(to tags: inout [SelectionTag]) {
-    SwiftTUIViews.appendRowTags(of: content, to: &tags)
+  func appendRowTags(ofRow row: Int, to tags: inout [SelectionTag]) {
+    SwiftTUIViews.appendRowTags(of: content, row: row, to: &tags)
   }
 }
 
@@ -145,10 +175,10 @@ extension ConditionalContent: RowTagProvidingView {
     SwiftTUIViews.declareRowTags(of: FalseContent.self, in: &declaration)
   }
 
-  func appendRowTags(to tags: inout [SelectionTag]) {
+  func appendRowTags(ofRow row: Int, to tags: inout [SelectionTag]) {
     switch storage {
-    case .trueContent(let content): SwiftTUIViews.appendRowTags(of: content, to: &tags)
-    case .falseContent(let content): SwiftTUIViews.appendRowTags(of: content, to: &tags)
+    case .trueContent(let content): SwiftTUIViews.appendRowTags(of: content, row: row, to: &tags)
+    case .falseContent(let content): SwiftTUIViews.appendRowTags(of: content, row: row, to: &tags)
     }
   }
 }
@@ -158,5 +188,5 @@ extension AnyView: RowTagProvidingView {
     declaration.addErasedView()
   }
 
-  func appendRowTags(to _: inout [SelectionTag]) {}
+  func appendRowTags(ofRow _: Int, to _: inout [SelectionTag]) {}
 }

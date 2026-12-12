@@ -200,7 +200,7 @@ struct ListRealizationCharacterizationTests {
     #expect(harness.frame.contains("footer"))
   }
 
-  // MARK: - Rows for each element (stage 5)
+  // MARK: - Rows for each element
 
   // The elements of the outer `ForEach` resolve, and each gives the list one
   // source of rows: 8 groups of 5 elements make 40 rows.
@@ -219,16 +219,11 @@ struct ListRealizationCharacterizationTests {
     #expect(shape == windowed(rows: 40))
   }
 
-  // (a) In the builder spelling, an element that yields two views makes two
-  //     rows: 40 elements make 80 rows. The 256-row threshold counts rows, not
-  //     elements: 128 elements report the issue and 127 do not. Each element
-  //     is evaluated, and three of them appear in the six drawn rows.
-  // (b) Stage 5 (the rows-per-element rule). Stage 6 retires the issue code.
-  @Test("List { ForEach(data) { a; b } } makes two rows for each element")
+  // An element whose content always declares two views makes two rows, and the
+  // list stays windowed. The six drawn rows are those of three elements.
+  @Test("List { ForEach(data) { a; b } } makes two rows for each element and is windowed")
   func builderElementWithTwoViewsMakesTwoRows() throws {
-    for (count, issues) in [
-      (40, []), (127, []), (128, ["collection.eagerLargeCollection"]),
-    ] as [(Int, [String])] {
+    for count in [40, 300] {
       let items = realizationItems(count)
       let shape = try observeRealization("list-two-views-\(count)") { log in
         List {
@@ -241,15 +236,13 @@ struct ListRealizationCharacterizationTests {
       #expect(
         shape
           == RealizationShape(
-            realization: .indexed, rows: count * 2, evaluated: count, appears: 3,
-            issues: issues))
+            realization: .indexed, rows: count * 2, evaluated: 4, appears: 3, issues: []))
     }
   }
 
-  // (a) The data spelling makes the same rows as the builder spelling: two
-  //     for each element (SwiftUI reference experiment 3).
-  // (b) Stage 5 (the rows-per-element rule).
-  @Test("List(data) { a; b } makes two rows for each element")
+  // The data spelling makes the same rows as the builder spelling (SwiftUI
+  // reference experiment 3).
+  @Test("List(data) { a; b } makes two rows for each element and is windowed")
   func dataElementWithTwoViewsMakesTwoRows() throws {
     let items = realizationItems(40)
     let shape = try observeRealization("list-data-two-views") { log in
@@ -260,7 +253,7 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       shape
-        == RealizationShape(realization: .indexed, rows: 80, evaluated: 40, appears: 3, issues: []))
+        == RealizationShape(realization: .indexed, rows: 80, evaluated: 4, appears: 3, issues: []))
 
     let harness = try SetDLiveHarness(
       "RealizationTwoViewsFrame", size: .init(width: 30, height: 10)
@@ -275,11 +268,10 @@ struct ListRealizationCharacterizationTests {
     #expect(harness.tokens(prefix: "b") == ["b000", "b001", "b002"])
   }
 
-  // (a) In the builder spelling, an element makes as many rows as it yields
-  //     views. Even elements yield two views and odd elements one: 60 rows.
-  //     When odd elements yield no view, they make no row: 20 rows.
-  // (b) Stage 5: a varying number of views takes the eager fallback with a
-  //     diagnostic. No diagnostic is reported today.
+  // An element makes as many rows as it yields views. Even elements yield two
+  // views and odd elements one: 60 rows. When odd elements yield no view, they
+  // make no row: 20 rows. The list resolves each element to count its rows, and
+  // reports that from 256 elements on. The rows still appear with the window.
   @Test("List { ForEach(data) { a; if c { b } } } makes one row for each view")
   func builderElementWithVaryingViewsMakesOneRowForEachView() throws {
     let items = realizationItems(40)
@@ -295,22 +287,27 @@ struct ListRealizationCharacterizationTests {
       oneOrTwo
         == RealizationShape(realization: .indexed, rows: 60, evaluated: 40, appears: 4, issues: []))
 
-    let zeroOrOne = try observeRealization("list-varying-empty") { log in
-      List {
-        ForEach(items) { item in
-          if item.id.isMultiple(of: 2) { log.row(item.label) }
+    for (count, issues) in [
+      (40, []), (255, []), (256, ["collection.varyingRowCount"]),
+    ] as [(Int, [String])] {
+      let items = realizationItems(count)
+      let zeroOrOne = try observeRealization("list-varying-empty-\(count)") { log in
+        List {
+          ForEach(items) { item in
+            if item.id.isMultiple(of: 2) { log.row(item.label) }
+          }
         }
       }
+      let rows = (count + 1) / 2
+      #expect(
+        zeroOrOne
+          == RealizationShape(
+            realization: .indexed, rows: rows, evaluated: rows, appears: 6, issues: issues))
     }
-    #expect(
-      zeroOrOne
-        == RealizationShape(realization: .indexed, rows: 20, evaluated: 20, appears: 6, issues: []))
   }
 
-  // (a) The data spelling makes the same rows as the builder spelling. An
-  //     element that yields no view makes no row, and no blank line.
-  // (b) Stage 5: a varying number of views takes the eager fallback with a
-  //     diagnostic. No diagnostic is reported today.
+  // The data spelling makes the same rows as the builder spelling. An element
+  // that yields no view makes no row, and no blank line.
   @Test("List(data) { a; if c { b } } makes one row for each view")
   func dataElementWithVaryingViewsMakesOneRowForEachView() throws {
     let items = realizationItems(40)

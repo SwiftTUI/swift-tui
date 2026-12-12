@@ -80,7 +80,41 @@ struct DeclaredViewCountTests {
     #expect(count { Text("a").modifier(Boxed()) } == .fixed(1))
     #expect(count { Text("a").modifier(Doubled()) } == .fixed(2))
     #expect(count { TwoViews().padding() } == .fixed(2))
+    #expect(count { TwoViews().foregroundStyle(.red).disabled(true) } == .fixed(2))
+    #expect(count { TwoViews().onAppear {}.id(1) } == .varies)
     #expect(count { Text("a").animation(.default) { $0.opacity(0.5) } } == .fixed(1))
+  }
+
+  // The collection trusts the type, so the resolve has to agree with it.
+  @Test("content resolves to as many views as its type declares")
+  func resolveAgreesWithTheType() {
+    func check<V: View>(@ViewBuilder _ content: @escaping () -> V) {
+      let source = ForEach(0..<1) { _ in content() }
+        .indexedChildSource(in: .init(identity: testIdentity("DeclaredViewCount")))
+      let resolved = source?.childElements(at: 0).count
+      #expect(
+        declaredViewCount(of: V.self) == resolved.map(DeclaredViewCount.fixed), "\(V.self)")
+    }
+    check { Text("a") }
+    check { EmptyView() }
+    check { TwoViews() }
+    check {
+      TwoViews()
+      Group {
+        Text("c")
+        TwoViews()
+      }
+    }
+    check { if true { Text("a") } else { Divider() } }
+    check { TwoViews().padding() }
+    check { TwoViews().frame(width: 4) }
+    check { TwoViews().foregroundStyle(.red).disabled(true) }
+    check { TwoViews().onAppear {} }
+    check { TwoViews().task {} }
+    check { TwoViews().animation(.default, value: 1) }
+    check { TwoViews().equatable() }
+    check { Text("a").modifier(Boxed()) }
+    check { Text("a").modifier(Doubled()) }
   }
 
   @Test("the number of views in an AnyView, a ForEach or a Section is not in its type")
@@ -91,7 +125,7 @@ struct DeclaredViewCountTests {
   }
 }
 
-private struct TwoViews: View {
+private struct TwoViews: View, Equatable {
   var body: some View {
     Text("a")
     Text("b")

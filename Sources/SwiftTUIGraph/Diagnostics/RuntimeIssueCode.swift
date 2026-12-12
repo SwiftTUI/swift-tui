@@ -32,6 +32,7 @@ extension RuntimeIssue {
         rawValue: "collection.incompatibleSelectionTag")
       public static let missingSelectionTag = Code(rawValue: "collection.missingSelectionTag")
       public static let unboundedRealization = Code(rawValue: "collection.unboundedRealization")
+      public static let varyingRowCount = Code(rawValue: "collection.varyingRowCount")
     }
 
     public enum Companion {

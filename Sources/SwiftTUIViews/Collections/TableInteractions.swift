@@ -206,7 +206,8 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
     // A disabled selected row still anchors the walk.
     guard
       let next = rows.nextSelectableIndex(
-        from: rows.selectedIndex ?? (delta > 0 ? -1 : rows.count), by: delta),
+        from: rows.selectedIndex ?? (delta > 0 ? -1 : rows.count), by: delta,
+        where: { !policy.contains($0) }),
       let tag = rows.tag(at: next)
     else {
       return false

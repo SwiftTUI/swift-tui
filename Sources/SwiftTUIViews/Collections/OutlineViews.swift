@@ -142,8 +142,6 @@ private struct OutlineIndexedSource: IndexedChildSource {
   /// around it has none.
   let rowTagDeclaration: RowTagDeclaration
   let readTags: @MainActor (Int) -> [SelectionTag]
-  /// Each entry is one row, which draws whatever the content declares.
-  var viewsPerElement: DeclaredViewCount { .fixed(1) }
   var duplicateEntityIssues: [RuntimeIssue] { base.duplicateEntityIssues }
   var count: Int { base.count }
   var identityRoot: Identity { base.identityRoot }

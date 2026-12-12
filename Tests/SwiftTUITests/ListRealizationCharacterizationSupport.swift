@@ -23,7 +23,7 @@ import Testing
 // 2. A collection whose content is one `ForEach` is windowed. (Done.)
 // 3. `List` and `Table` use the compositional source. (Done.)
 // 4. Section chrome joins the windowed line model. (Done.)
-// 5. The rows-per-element rule.
+// 5. The rows-per-element rule. (Done.)
 // 6. The unbounded-axis rule; `eagerLargeCollection` retires.
 
 /// Records what a collection did with its rows: which row closures ran, and

@@ -199,18 +199,11 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
     return nil
   }
 
-  /// The selected row, or the first one in dataset order when the selection
-  /// holds several.
-  var selectedIndex: Int? {
-    switch storage {
-    case .resolved(let rows):
-      rows.firstIndex { $0.tag.map(policy.contains) == true }
-    case .indexed(let segments, _):
-      rows(naming: policy.selectedValues, in: segments).min()
-    }
-  }
+  /// The first selected row in dataset order.
+  var selectedIndex: Int? { selectedIndices.min() }
 
-  /// Each row whose value the selection holds.
+  /// Each row whose value the selection holds. Also a selection of one value
+  /// can have several: the rows of one element that have no tag share its ID.
   var selectedIndices: Set<Int> {
     switch storage {
     case .resolved(let rows):
@@ -230,13 +223,23 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
     }
   }
 
-  /// The rows that `values` name: for each value, one row of each segment that
-  /// has one.
+  /// The rows that `values` name: for each value, the rows of one element in
+  /// each segment that has one.
   private func rows(naming values: [SelectionValue], in segments: [Segment]) -> [Int] {
     segments.flatMap { rows(naming: values, in: $0) }
   }
 
-  /// The row that each of `values` names, for the values that name one.
+  /// The rows that `value` names among those that the element of the row at
+  /// `index` makes.
+  private func rows(
+    naming value: SelectionValue, inElementOfRow index: Int, of segment: Segment
+  ) -> [Int] {
+    segment.source.rowsOfElement(at: index - segment.start)
+      .map { $0 + segment.start }
+      .filter { tag(at: $0, in: segment).flatMap(policy.value(from:)) == value }
+  }
+
+  /// The rows that each of `values` names in `segment`.
   ///
   /// The element ID and the place a tag was last seen are tried first, at a
   /// constant cost for each value. Only a value that neither finds costs a
@@ -252,11 +255,11 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
       let candidates = [
         source.elementIndex(forSelectionTag: SelectionTag(value: value)), lastSeen?.rows[value],
       ].compactMap { $0.map { $0 + segment.start } }
-      if let index = candidates.first(where: {
-        segment.indices.contains($0)
-          && tag(at: $0, in: segment).flatMap(policy.value(from:)) == value
-      }) {
-        found.append(index)
+      let rows = candidates.lazy.filter(segment.indices.contains)
+        .map { self.rows(naming: value, inElementOfRow: $0, of: segment) }
+        .first { !$0.isEmpty }
+      if let rows {
+        found += rows
       } else if segment.readsRowTags, lastSeen?.absentValues.contains(value) != true {
         missing.insert(value)
       }
@@ -266,7 +269,7 @@ struct HostedCollectionRows<SelectionValue: Hashable & Sendable> {
       guard let value = tag(at: index, in: segment).flatMap(policy.value(from:)),
         missing.remove(value) != nil
       else { continue }
-      found.append(index)
+      found += rows(naming: value, inElementOfRow: index, of: segment)
       if missing.isEmpty { break }
     }
     lastSeen?.absentValues.formUnion(missing)

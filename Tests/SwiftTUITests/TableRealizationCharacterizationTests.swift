@@ -161,7 +161,7 @@ struct TableRealizationCharacterizationTests {
     #expect(!harness.frame.contains("footer"))
   }
 
-  // MARK: - Rows for each element (stage 5)
+  // MARK: - Rows for each element
 
   // The elements of the outer `ForEach` resolve, and each gives the table one
   // source of rows: 8 groups of 5 elements make 40 rows.
@@ -180,15 +180,11 @@ struct TableRealizationCharacterizationTests {
     #expect(shape == windowed(rows: 40))
   }
 
-  // (a) An element that yields two `TableRow` makes two rows: 40 elements make
-  //     80 rows. The 256-row threshold counts rows, not elements. Each element
-  //     is evaluated, and two of them appear in the three drawn rows.
-  // (b) Stage 5 (the rows-per-element rule). Stage 6 retires the issue code.
-  @Test("Table { ForEach(data) { TableRow; TableRow } } makes two rows for each element")
+  // An element whose content always declares two `TableRow` makes two rows, and
+  // the table stays windowed. The three drawn rows are those of two elements.
+  @Test("Table { ForEach(data) { TableRow; TableRow } } makes two rows and is windowed")
   func elementWithTwoRowsMakesTwoRows() throws {
-    for (count, issues) in [
-      (40, []), (127, []), (128, ["collection.eagerLargeCollection"]),
-    ] as [(Int, [String])] {
+    for count in [40, 300] {
       let items = realizationItems(count)
       let shape = try observeRealization("table-two-rows-\(count)") { log in
         Table(columns: columns) {
@@ -201,15 +197,13 @@ struct TableRealizationCharacterizationTests {
       #expect(
         shape
           == RealizationShape(
-            realization: .indexed, rows: count * 2, evaluated: count, appears: 2,
-            issues: issues))
+            realization: .indexed, rows: count * 2, evaluated: 2, appears: 2, issues: []))
     }
   }
 
-  // (a) An element makes as many rows as it yields: even elements yield two
-  //     `TableRow` and odd elements one, which makes 60 rows.
-  // (b) Stage 5: a varying number of views takes the eager fallback with a
-  //     diagnostic. No diagnostic is reported today.
+  // An element makes as many rows as it yields: even elements yield two
+  // `TableRow` and odd elements one, which makes 60 rows. The table resolves
+  // each element to count its rows.
   @Test("Table { ForEach(data) { TableRow; if c { TableRow } } } makes one row for each TableRow")
   func elementWithVaryingRowsMakesOneRowForEachTableRow() throws {
     let items = realizationItems(40)

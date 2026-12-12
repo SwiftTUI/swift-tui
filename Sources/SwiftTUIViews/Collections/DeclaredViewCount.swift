@@ -1,7 +1,7 @@
 /// How many views a view declares to the container it is written in, as far
 /// as its type tells.
 ///
-/// A collection makes one row of each view an element declares. It can realize
+/// A collection makes one row of each view an element declares. It realizes
 /// its rows on demand only when that number is the same for each element:
 /// otherwise the place of a row depends on the elements before it, and each of
 /// them has to be resolved first.
@@ -140,7 +140,12 @@ extension ScopedTransactionContent: DeclaredViewCounting {
 extension ModifiedContent: DeclaredViewCounting where Content: View, Modifier: ViewModifier {
   static var declaredViewCount: DeclaredViewCount {
     let count = SwiftTUIViews.declaredViewCount(of: Content.self)
-    if Modifier.self is any PerElementViewModifier.Type { return count }
+    if Modifier.self is any PerElementViewModifier.Type
+      || Modifier.self is any ContextEditingPrimitiveViewModifier.Type
+      || Modifier.self is any StructurePreservingModifier.Type
+    {
+      return count
+    }
     // Any other modifier wraps its content in one view. What it makes of
     // content that is not one view is the modifier's own rule.
     guard count == .fixed(1) else { return .varies }

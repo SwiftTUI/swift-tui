@@ -212,7 +212,8 @@ extension Table {
         resolvedContent.children = resolvedContent.children.map(graph.installWrapperNodes)
       }
     }
-    let selectedIndex = rows.selectedIndex
+    let selectedIndices = rows.selectedIndices
+    let selectedIndex = selectedIndices.min()
 
     let ownerNode =
       ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity)
@@ -250,6 +251,7 @@ extension Table {
     var payload = makePayload(
       for: resolvedContent,
       rows: rows,
+      selectedIndices: selectedIndices,
       selectedRowIndex: selectionPolicy.isMultiple ? activeRowIndex : selectedIndex,
       inputs: inputs)
     payload.scrollAnchor = scrollCurrency?.storedAnchor
@@ -376,6 +378,7 @@ extension Table {
   private func makePayload(
     for resolvedContent: ResolvedRows,
     rows: HostedCollectionRows<SelectionValue>,
+    selectedIndices: Set<Int>,
     selectedRowIndex: Int?,
     inputs: EnvironmentInputs
   ) -> TablePayload {
@@ -409,8 +412,8 @@ extension Table {
       showsIndicators: inputs.showsIndicators,
       opacity: chrome.opacity
     )
-    if selectionPolicy.isMultiple {
-      payload.selectedRowIndices = rows.selectedIndices
+    if selectionPolicy.isMultiple || selectedIndices.count > 1 {
+      payload.selectedRowIndices = selectedIndices
     }
     payload.isViewportBacked = resolvedContent.indexedSource != nil
     if resolvedContent.indexedSource != nil { payload.virtualRowCount = rows.count }
@@ -557,9 +560,9 @@ extension Table {
     result.resolvedRowCount = collected.resolvedRowCount
 
     let policy = selectionPolicy
-    // Single selection is one indexed lookup, not a binding read for every
-    // realized row. Multiple selection tests only the realized viewport.
-    let selectedIndex = policy.isMultiple ? nil : rows.selectedIndex
+    // Single selection is one binding read, not one for every realized row.
+    // Multiple selection tests only the realized viewport.
+    let selectedValue = policy.isMultiple ? nil : policy.selectedValues.first
     let selectionOwner =
       (ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity))?.viewNodeID
     result.indexedSource = HostedCollectionIndexedChildSource(base: collected.joined) {
@@ -603,7 +606,8 @@ extension Table {
       }
       if let tag {
         node.semanticMetadata.hostedCollectionItem?.selection = .init(
-          isSelected: policy.isMultiple ? policy.contains(tag) : selectedIndex == index,
+          isSelected: policy.isMultiple
+            ? policy.contains(tag) : policy.value(from: tag) == selectedValue,
           actionIdentity: tableRowIdentity(
             for: context.identity, rowIndex: index, rowIdentity: node.identity),
           ownerNodeID: selectionOwner)

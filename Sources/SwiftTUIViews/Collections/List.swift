@@ -157,7 +157,8 @@ extension List {
     let rows =
       completed.indexedRows
       ?? HostedCollectionRows(resolved: completed.resolvedRows, policy: selectionPolicy)
-    let selectedIndex = rows.selectedIndex
+    let selectedIndices = rows.selectedIndices
+    let selectedIndex = selectedIndices.min()
     // Likewise for focus: the focused identity already encodes its row index,
     // so parsing it beats minting an identity per row until one matches.
     let focusedRowIndex = context.environmentValues.focusedIdentity.flatMap { focused in
@@ -196,7 +197,8 @@ extension List {
     }
 
     var payload = makePayload(
-      for: resolvedContent, rows: rows, activeRowIndex: activeRowIndex,
+      for: resolvedContent, rows: rows, selectedIndices: selectedIndices,
+      activeRowIndex: activeRowIndex,
       showsRowFocus: isListOrRowFocused && inputs.showsFocusEffect, inputs: inputs)
     payload.scrollAnchor = scrollCurrency?.storedAnchor
     var metadata = containerMetadata(
@@ -324,6 +326,7 @@ extension List {
   private func makePayload(
     for resolvedContent: ResolvedItems,
     rows: HostedCollectionRows<SelectionValue>,
+    selectedIndices: Set<Int>,
     activeRowIndex: Int?,
     showsRowFocus: Bool,
     inputs: EnvironmentInputs
@@ -357,8 +360,8 @@ extension List {
       showsIndicators: inputs.showsIndicators,
       opacity: chrome.opacity
     )
-    if selectionPolicy.isMultiple {
-      payload.selectedRowIndices = rows.selectedIndices
+    if selectionPolicy.isMultiple || selectedIndices.count > 1 {
+      payload.selectedRowIndices = selectedIndices
     }
     payload.isViewportBacked = resolvedContent.indexedSource != nil
     if resolvedContent.indexedSource != nil {
@@ -414,9 +417,9 @@ extension List {
     result.resolvedRowCount = collected.resolvedRowCount
 
     let policy = selectionPolicy
-    // Single selection is one indexed lookup, not a binding read for every
-    // realized row. Multiple selection tests only the realized viewport.
-    let selectedIndex = policy.isMultiple ? nil : rows.selectedIndex
+    // Single selection is one binding read, not one for every realized row.
+    // Multiple selection tests only the realized viewport.
+    let selectedValue = policy.isMultiple ? nil : policy.selectedValues.first
     let selectionOwner =
       (ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity))?.viewNodeID
     result.indexedSource = HostedCollectionIndexedChildSource(base: collected.joined) {
@@ -445,7 +448,8 @@ extension List {
       }
       if let tag {
         node.semanticMetadata.hostedCollectionItem?.selection = .init(
-          isSelected: policy.isMultiple ? policy.contains(tag) : selectedIndex == index,
+          isSelected: policy.isMultiple
+            ? policy.contains(tag) : policy.value(from: tag) == selectedValue,
           actionIdentity: listRowIdentity(
             for: context.identity, rowIndex: index, rowIdentity: node.identity),
           ownerNodeID: selectionOwner)

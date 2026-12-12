@@ -864,6 +864,7 @@ SwiftTUIGraph.RuntimeIssue.Code.Collection.eagerLargeCollection
 SwiftTUIGraph.RuntimeIssue.Code.Collection.incompatibleSelectionTag
 SwiftTUIGraph.RuntimeIssue.Code.Collection.missingSelectionTag
 SwiftTUIGraph.RuntimeIssue.Code.Collection.unboundedRealization
+SwiftTUIGraph.RuntimeIssue.Code.Collection.varyingRowCount
 SwiftTUIGraph.RuntimeIssue.Code.Companion
 SwiftTUIGraph.RuntimeIssue.Code.Companion.clientOutdated
 SwiftTUIGraph.RuntimeIssue.Code.ForEach

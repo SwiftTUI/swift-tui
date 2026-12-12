@@ -126,9 +126,6 @@ package final class RowValueIndex<Value: Hashable & Sendable> {
 /// row at a time.
 @MainActor
 package protocol CollectionRowSource: IndexedChildSource {
-  /// How many rows each element makes, as far as its type tells.
-  var viewsPerElement: DeclaredViewCount { get }
-
   /// What the type of the row view says about the tags of the rows.
   var rowTagDeclaration: RowTagDeclaration { get }
 
@@ -137,11 +134,19 @@ package protocol CollectionRowSource: IndexedChildSource {
   /// row when it does not.
   func rowTags(at index: Int) -> [SelectionTag]
 
+  /// The rows that the element of the row at `index` makes. The ones with no
+  /// tag of their own all have the ID of that element as their value.
+  func rowsOfElement(at index: Int) -> Range<Int>
+
   /// The rows last seen with a tag of their own. It lasts as long as the
   /// element IDs do. `nil` for a source that has each row in memory.
   func rowValueIndex<Value: Hashable & Sendable>(
     of valueType: Value.Type
   ) -> RowValueIndex<Value>?
+}
+
+extension CollectionRowSource {
+  package func rowsOfElement(at index: Int) -> Range<Int> { index..<(index + 1) }
 }
 
 /// Instrumentation (the F118 probe pattern): counts how many distinct
@@ -375,7 +380,12 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   private weak var mintHost: SwiftTUIGraph.ViewNode?
   private var cache: [Int: ResolvedNode] = [:]
   private var elementsCache: [Int: [ResolvedNode]] = [:]
-  private var rowTagsCache: [Int: [SelectionTag]] = [:]
+  /// The tags of each row that an element makes, by element.
+  private var rowTagsCache: [Int: [[SelectionTag]]] = [:]
+  /// How many rows each element makes in a `List` or a `Table`. A stack asks
+  /// for ``childElements(at:)``, whose number can differ for each element.
+  private lazy var rowsPerElement: Int =
+    if case .fixed(let count) = declaredViewCount(of: Content.self) { count } else { 1 }
   package private(set) lazy var rowTagDeclaration = SwiftTUIViews.rowTagDeclaration(
     of: Content.self)
 
@@ -537,7 +547,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
         // Keep the tags now, so that a collection that reads them does not
         // call the row closure again.
         if !rowTagDeclaration.valueTypes.isEmpty, rowTagDeclaration.isReadableFromValue {
-          rowTagsCache[index] = tagsOfRow(view)
+          rowTagsCache[index] = SwiftTUIViews.rowTags(of: view, rowCount: rowsPerElement)
         }
         let normalized = iteration.resolve(view, rebuilding: content)
         // The realized element joins no children array — the container's
@@ -614,23 +624,24 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
 }
 
 extension ForEachIndexedChildSource: CollectionRowSource {
-  package var viewsPerElement: DeclaredViewCount { declaredViewCount(of: Content.self) }
+  package func rowTags(at index: Int) -> [SelectionTag] { rowTags(at: index, row: 0) }
 
-  package func rowTags(at index: Int) -> [SelectionTag] {
+  /// The tags of one of the rows that the element at `index` makes.
+  func rowTags(at index: Int, row: Int) -> [SelectionTag] {
     guard rowTagDeclaration.canCarryTags else { return [] }
-    if let cached = rowTagsCache[index] { return cached }
-    let tags =
-      rowTagDeclaration.isReadableFromValue
-      ? tagsOfRow(iteration(at: index).makeView(content))
-      : tagsOfRealizedRow(child(at: index))
-    rowTagsCache[index] = tags
-    return tags
-  }
-
-  private func tagsOfRow(_ view: Content) -> [SelectionTag] {
-    var tags: [SelectionTag] = []
-    appendRowTags(of: view, to: &tags)
-    return tags
+    let rows: [[SelectionTag]]
+    if let cached = rowTagsCache[index] {
+      rows = cached
+    } else if rowTagDeclaration.isReadableFromValue {
+      rows = SwiftTUIViews.rowTags(
+        of: iteration(at: index).makeView(content), rowCount: rowsPerElement)
+    } else {
+      rows =
+        rowsPerElement == 1
+        ? [tagsOfRealizedRow(child(at: index))] : childElements(at: index).map(tagsOfRealizedRow)
+    }
+    rowTagsCache[index] = rows
+    return rows.indices.contains(row) ? rows[row] : []
   }
 
   package func rowValueIndex<Value: Hashable & Sendable>(
@@ -723,6 +734,17 @@ package final class HostedCollectionIndexedChildSource: IndexedChildSource {
       tableColumnWidths = widths
       widenedCache.removeAll(keepingCapacity: true)
     }
+  }
+}
+
+extension ForEach {
+  /// The rows of a collection that this `ForEach` makes, when the content of
+  /// each element declares `rowsPerElement` views.
+  func rowSource(rowsPerElement: Int, in context: ResolveContext) -> any CollectionRowSource {
+    let elements = ForEachIndexedChildSource(
+      data: data, id: id, content: content, childContext: context)
+    return rowsPerElement == 1
+      ? elements : ElementRowSource(elements: elements, rowsPerElement: rowsPerElement)
   }
 }
 
