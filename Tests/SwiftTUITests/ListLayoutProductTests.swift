@@ -13,22 +13,21 @@ import Testing
 @Suite(.serialized)
 struct ListLayoutProductTests {
   @Test(
-    "intrinsic padded rows retain their cells in indexed and builder lists",
+    "padded rows retain their cells in indexed and builder lists",
     arguments: [false, true]
   )
-  func intrinsicPaddedRowsKeepTheirSpacing(builder: Bool) throws {
+  func paddedRowsKeepTheirSpacing(builder: Bool) throws {
     let artifacts = DefaultRenderer().render(
       PaddedLayoutList(builder: builder).listStyle(MeasuredLayoutListStyle()),
       context: ResolveContext(
         identity: testIdentity("IntrinsicPaddedRows", builder ? "Builder" : "Indexed"),
         applyEnvironmentValues: false
       ),
-      proposal: ProposedSize(width: .finite(32), height: .unspecified)
+      proposal: ProposedSize(width: 32, height: 9)
     )
     let lines = artifacts.rasterSurface.lines
     let surface = lines.joined(separator: "\n")
 
-    #expect(lines.count == 9, "three three-line rows occupy nine cells:\n\(surface)")
     for (label, expectedLine) in [("«0»", 1), ("«1»", 4), ("«2»", 7)] {
       let actualLine = try #require(lines.firstIndex { $0.contains(label) }, "\(surface)")
       #expect(actualLine == expectedLine, "\(label) retains its padding:\n\(surface)")
@@ -205,13 +204,11 @@ struct ListLayoutProductTests {
     #expect(layout.lines.compactMap(\.rowIndex) == [0])
   }
 
-  @Test("T-33: a windowed measurement attributes row heights to their own rows")
+  @Test("T-33: a windowed layout attributes row heights to their own rows")
   func windowedHeightsAreAttributedBySourceIndex() throws {
-    // The measured size used to zip window measurements POSITIONALLY against
-    // the global item array, so a window starting at row N had its heights
-    // credited to rows 0, 1, 2… Invisible while every row is one cell tall,
-    // wrong the moment one is not.
-    let engine = LayoutEngine()
+    // A window that starts at row N once had its heights credited to rows
+    // 0, 1, 2… Invisible while every row is one cell tall, wrong the moment
+    // one is not.
     var payload = ListPayload(
       items: (0..<100).map { .init(kind: .row, text: "row \($0)") },
       selectedRowIndex: 0,
@@ -219,28 +216,18 @@ struct ListLayoutProductTests {
     )
     payload.isViewportBacked = true
 
-    let tallMeasurement = MeasuredNode(
-      identity: testIdentity("Tall"),
-      proposal: .init(width: .finite(20), height: .unspecified),
-      measuredSize: .init(width: 4, height: 3),
-      childMeasurements: []
-    )
-    let positional = engine.measuredHostedListSize(
-      for: payload,
-      childMeasurements: [tallMeasurement],
-      proposal: .init(width: .finite(20), height: .unspecified)
-    )
-    let attributed = engine.measuredHostedListSize(
-      for: payload,
-      childMeasurements: [tallMeasurement],
-      sourceIndices: [50],
-      proposal: .init(width: .finite(20), height: .unspecified)
-    )
+    var size = payload.style.listContentSize(for: payload)
+    size.height += 2
+    let bounds = CellRect(origin: .zero, size: size)
+    let full = payload.style.visibleListLayout(for: payload, in: bounds, rowHeights: [50: 3])
+    let windowed = payload.style.visibleListLayout(
+      for: payload, in: bounds, rowHeights: [50: 3], rowWindow: 48..<53)
 
-    // Both credit the same extra height — the point is that the attributed
-    // form asks item 50 for its kind rather than item 0.
-    #expect(positional.height == attributed.height)
-    #expect(attributed.height > 100, "the tall row's extra cells are counted")
+    let rows = windowed.lines.filter { $0.rowIndex != nil }
+    #expect(rows.count < 20, "the layout has the lines of its window")
+    #expect(rows.filter { $0.height > 1 }.map(\.rowIndex) == [50])
+    #expect(rows == full.lines.filter { line in rows.contains { $0.rowIndex == line.rowIndex } })
+    #expect(windowed.totalContentHeight == size.height, "the tall row's extra cells are counted")
   }
 
   @Test("T-34: semantics row rects land on the cells the rows were placed at")

@@ -75,7 +75,8 @@ struct OutlineFocusUpdateTests {
           Text("Second").tag(10)
         }
       },
-      context: ResolveContext(identity: testIdentity("AmbiguousOutlineTagCounterexample")))
+      context: ResolveContext(identity: testIdentity("AmbiguousOutlineTagCounterexample")),
+      proposal: .init(width: 16, height: 4))
     let text = snapshot.rasterSurface.lines.joined(separator: "\n")
     #expect(text.contains("First") && text.contains("Second"))
     #expect(

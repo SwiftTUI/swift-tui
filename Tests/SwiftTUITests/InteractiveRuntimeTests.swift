@@ -6358,6 +6358,7 @@ private struct ScrollWrappedListFixture: View {
               .tag(index)
           }
         }
+        .frame(height: 14)
       }
       .id(scrollIdentity)
       .listStyle(.insetGrouped)
@@ -6391,6 +6392,7 @@ private struct LayoutPickerShapedScrollFixture: View {
             }
           }
         }
+        .frame(height: 90)
       }
       .listStyle(.insetGrouped)
       Divider()

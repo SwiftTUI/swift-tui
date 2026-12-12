@@ -5,26 +5,14 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-// Shared fixtures for the list-realization characterization suites: stage 0 of
-// "Lists and lazy stacks: what matching SwiftUI entails (decision 8)" in org
-// plan 2026-12-08-001 (items V13 and V14).
-//
-// The suites pin what the code does today, before any behaviour changes:
+// Shared fixtures for the suites that pin which rows a `List` and a `Table`
+// realize (org plan 2026-12-08-001, items V13 and V14):
 //
 // - `ListRealizationCharacterizationTests`: `List` content shapes.
 // - `TableRealizationCharacterizationTests`: `Table` content shapes.
 // - `UnboundedRealizationCharacterizationTests`: no viewport on the axis.
 // - `ListRowBehaviourCharacterizationTests`: selection tags, row state,
 //   lifecycle, focus and ideal width.
-//
-// The stages the comments in those suites refer to are the plan's:
-//
-// 1. Tags behave as in SwiftUI; tag diagnostics move to realization. (Done.)
-// 2. A collection whose content is one `ForEach` is windowed. (Done.)
-// 3. `List` and `Table` use the compositional source. (Done.)
-// 4. Section chrome joins the windowed line model. (Done.)
-// 5. The rows-per-element rule. (Done.)
-// 6. The unbounded-axis rule; `eagerLargeCollection` retires.
 
 /// Records what a collection did with its rows: which row closures ran, and
 /// which rows reported `onAppear`, `onDisappear`, a started task and a
@@ -90,7 +78,7 @@ enum RowRealization: Equatable, Sendable {
   case indexed
 }
 
-/// What one content shape does today.
+/// What one content shape does.
 struct RealizationShape: Equatable, CustomStringConvertible {
   var realization: RowRealization
   /// The rows the collection reports.

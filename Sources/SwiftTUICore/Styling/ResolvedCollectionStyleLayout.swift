@@ -156,10 +156,9 @@ extension ResolvedListStyle {
   /// `itemSizes` carries eager child measurements by payload item index, so
   /// authored headers and footers contribute their measured cells too.
   /// `rowWindow` bounds line GENERATION to a band of rows, for the case where
-  /// `bounds` is not the viewport: inside a `ScrollView` a hosted collection is
-  /// laid out against its own full content height, so asking for "the visible
-  /// lines" over those bounds builds one display line per row of the whole
-  /// dataset even though only a window of rows was ever realized. Passing the
+  /// `bounds` is not the viewport: in a frame that holds all its rows, inside a
+  /// `ScrollView`, "the visible lines" over those bounds are one display line
+  /// for each row, although only a window of rows was realized. Passing the
   /// measured window keeps the line array O(window); the skipped rows still
   /// occupy their cells, arithmetically: one each, or the height `rowHeights`
   /// retained for a row known to be taller.
@@ -493,7 +492,7 @@ extension ResolvedListStyle {
     }
   }
 
-  package func measuredListIdealSize(
+  package func listContentSize(
     for payload: ListPayload
   ) -> CellSize {
     if payload.isViewportBacked {
@@ -615,7 +614,7 @@ extension ResolvedListStyle {
     in bounds: CellRect
   ) -> CellRect {
     // Vertical insets are layout-bearing for every chrome scope, matching the
-    // horizontal axis and `measuredListIdealSize` (which reserves them on
+    // horizontal axis and `listContentSize` (which reserves them on
     // both payload paths). `eachSection` styles used to zero them and model
     // the border rows as scrollable spacer lines instead — so an overflowing
     // list slid a real row under the stroked box (only one spacer fits in a

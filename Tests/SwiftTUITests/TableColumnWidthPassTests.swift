@@ -21,7 +21,7 @@ struct TableColumnWidthPassTests {
     @ViewBuilder
     func root() -> some View {
       if scrollHosted {
-        ScrollView([.vertical]) { table() }
+        ScrollView([.vertical]) { table().frame(height: 11) }
       } else {
         table()
       }
@@ -67,7 +67,7 @@ struct TableColumnWidthPassTests {
           viewportSize: .init(width: 48, height: 8)))
       defer { pass.popMeasureViewportHint() }
       let measured = LayoutEngine().measure(
-        node, proposal: .init(width: .finite(48), height: .unspecified), passContext: pass)
+        node, proposal: .init(width: 48, height: 83), passContext: pass)
       let widths = try #require(
         measured.containerAllocationSnapshot?.hostedCollection?.tableColumnWidths)
       for row in measured.childMeasurements {

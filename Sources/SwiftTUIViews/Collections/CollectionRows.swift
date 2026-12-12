@@ -51,8 +51,6 @@ struct CollectedRowSource {
   var sources: [any CollectionRowSource]
   /// All the rows as one source.
   var joined: any IndexedChildSource
-  /// How many of the rows resolved with the content of the collection.
-  var resolvedRowCount: Int
 }
 
 /// Makes one source of the rows in the content of a collection, which resolved
@@ -66,11 +64,9 @@ func collectedRowSource(
   for node in nodes { context.viewGraph?.reportDetachedResolvedLifetimeResult(node) }
   var sources: [any CollectionRowSource] = []
   var resolved: [ResolvedNode] = []
-  var resolvedRowCount = 0
   func flush() {
     guard !resolved.isEmpty else { return }
     sources.append(ResolvedRowSource(rows: resolved))
-    resolvedRowCount += resolved.count
     resolved = []
   }
   for rows in content {
@@ -87,8 +83,7 @@ func collectedRowSource(
     sources: sources,
     joined: sources.count == 1
       ? sources[0]
-      : CompositionalIndexedChildSource(identityRoot: context.identity, sources: sources),
-    resolvedRowCount: resolvedRowCount)
+      : CompositionalIndexedChildSource(identityRoot: context.identity, sources: sources))
 }
 
 /// The rows of a windowed collection that resolved with its content: the views

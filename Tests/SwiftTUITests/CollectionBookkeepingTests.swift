@@ -121,20 +121,13 @@ struct CollectionBookkeepingTests {
     #endif
   }
 
-  @Test("T-45: an eagerly-resolved large collection reports the fork")
-  func eagerLargeCollectionIsReported() {
-    let large = DefaultRenderer().render(
+  @Test("T-45: a large list reports no issue, with static rows and with a ForEach")
+  func largeListsReportNothing() {
+    let resolved = DefaultRenderer().render(
       List {
         for row in 0..<300 { TaggedRow(row: row) }
       },
       context: .init(identity: testIdentity("EagerLarge"), applyEnvironmentValues: false),
-      proposal: .init(width: .finite(20), height: .finite(10))
-    )
-    let small = DefaultRenderer().render(
-      List {
-        for row in 0..<100 { TaggedRow(row: row) }
-      },
-      context: .init(identity: testIdentity("EagerSmall"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(10))
     )
     let windowed = DefaultRenderer().render(
@@ -145,12 +138,8 @@ struct CollectionBookkeepingTests {
       proposal: .init(width: .finite(20), height: .finite(10))
     )
 
-    func reportsFork(_ artifacts: RenderResult) -> Bool {
-      artifacts.diagnostics.runtime.issues.map(\.code).contains("collection.eagerLargeCollection")
-    }
-    #expect(reportsFork(large))
-    #expect(!reportsFork(small), "below the threshold the fork is not worth reporting")
-    #expect(!reportsFork(windowed), "a list of a ForEach is windowed")
+    #expect(resolved.diagnostics.runtime.issues.isEmpty)
+    #expect(windowed.diagnostics.runtime.issues.isEmpty)
   }
 
   @Test("a virtual collection retains diagnostics authored by the list")

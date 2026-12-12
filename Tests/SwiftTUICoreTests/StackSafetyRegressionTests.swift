@@ -808,7 +808,14 @@ private func makeNestedHostedListChain(depth: Int) -> ResolvedNode {
     rowContent: makeLayoutLeaf("hosted-leaf", size: .init(width: 2, height: 1))
   )
   for level in 1..<max(1, depth) {
-    node = makeHostedListNode("hosted-\(level)", rowContent: node)
+    // A row proposes no height, so the list in it needs one of its own.
+    let framed = ResolvedNode(
+      identity: testIdentity("hosted-frame-\(level)"),
+      kind: .view(.init("Frame")),
+      children: [node],
+      layoutBehavior: .frame(width: nil, height: 4, alignment: .topLeading)
+    )
+    node = makeHostedListNode("hosted-\(level)", rowContent: framed)
   }
   return node
 }

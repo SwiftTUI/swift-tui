@@ -270,10 +270,10 @@ func w3faKnown(_ comment: Comment, _ body: () throws -> Void) {
 @MainActor
 @Suite(.serialized)
 struct Wave3HuntFATableClipBindingTests {
-  // w3fa011: a scroll-hosted table whose width hugs its columns widens when
+  // w3fa011: a table in the leading corner of a scroll-hosted stack widens when
   // row20x scrolls in, and the armed layout shadow agrees (SOUNDNESS-ORACLES.md
   // layout-shadow-divergence; LayoutShadowOracle.swift:182-192).
-  @Test func w3fa011HuggingScrollHostedTableWidensWithoutShadowDivergence() async {
+  @Test func w3fa011LeadingScrollHostedTableWidensWithoutShadowDivergence() async {
     let result = await #expect(
       processExitsWith: .success, observing: [\.standardErrorContent]
     ) {
@@ -281,7 +281,7 @@ struct Wave3HuntFATableClipBindingTests {
         SoundnessProbeConfiguration.isEnabled = true
         SoundnessProbeConfiguration.sampleEveryNFrames = 1
         let before = SoundnessProbeConfiguration.layoutShadowDivergenceCount
-        let h = try W3FATable.harness("w3fa011", rows: W3FATable.wideRows(at: 20), shape: .hugging)
+        let h = try W3FATable.harness("w3fa011", rows: W3FATable.wideRows(at: 20), shape: .leading)
         defer { h.shutdown() }
         let reached = try W3FATable.wheel(h, until: { $0.contains("row21") })
         #expect(reached, "\(h.frame)")
@@ -298,14 +298,14 @@ struct Wave3HuntFATableClipBindingTests {
     }
   }
 
-  // w3fa012: the same hugging table shows the widened column whole: one table
+  // w3fa012: the same leading table shows the widened column whole: one table
   // line shape, row20x untruncated, unchanged after a re-render
   // (Collections.md:133-138). The shadow is w3fa011's subject, so it is off here.
-  @Test func w3fa012HuggingScrollHostedTableShowsTheWidenedColumnWhole() throws {
+  @Test func w3fa012LeadingScrollHostedTableShowsTheWidenedColumnWhole() throws {
     let saved = SoundnessProbeConfiguration.isEnabled
     SoundnessProbeConfiguration.isEnabled = false
     defer { SoundnessProbeConfiguration.isEnabled = saved }
-    let h = try W3FATable.harness("w3fa012", rows: W3FATable.wideRows(at: 20), shape: .hugging)
+    let h = try W3FATable.harness("w3fa012", rows: W3FATable.wideRows(at: 20), shape: .leading)
     defer { h.shutdown() }
     try #require(try W3FATable.wheel(h, until: { $0.contains("row21") }), "\(h.frame)")
     let frame = h.frame
@@ -1182,7 +1182,7 @@ final class W3FASelection {
 }
 
 enum W3FATableShape: Sendable {
-  case plain, hugging, twoColumn, twoAxis, lazyTail
+  case plain, leading, twoColumn, twoAxis, lazyTail
 }
 
 struct W3FATableHost: View {
@@ -1193,12 +1193,10 @@ struct W3FATableHost: View {
   var body: some View {
     switch shape {
     case .plain:
-      ScrollView { table }.scrollIndicators(.hidden)
-    case .hugging:
+      ScrollView { table.frame(height: height) }.scrollIndicators(.hidden)
+    case .leading:
       ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          table.fixedSize(horizontal: true, vertical: false)
-        }
+        VStack(alignment: .leading, spacing: 0) { table.frame(height: height) }
       }.scrollIndicators(.hidden)
     case .twoColumn:
       ScrollView {
@@ -1208,13 +1206,15 @@ struct W3FATableHost: View {
           Text(row.id)
           Text(row.detail)
         }
+        .frame(height: height)
       }.scrollIndicators(.hidden)
     case .twoAxis:
-      ScrollView([.vertical, .horizontal]) { table }.scrollIndicators(.hidden)
+      ScrollView([.vertical, .horizontal]) { table.frame(width: 24, height: height) }
+        .scrollIndicators(.hidden)
     case .lazyTail:
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          table
+          table.frame(height: height)
           LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(0..<6, id: \.self) { index in
               Text("tail \(index)")
@@ -1224,6 +1224,9 @@ struct W3FATableHost: View {
       }.scrollIndicators(.hidden)
     }
   }
+
+  /// The height that holds all the rows, so that the scroll view scrolls them.
+  private var height: Int { 2 * rows.count + 3 }
 
   private var table: some View {
     Table(rows, selection: selection, columns: [TableColumn("Name")]) { row in
@@ -1244,6 +1247,7 @@ struct W3FATabTableFixture: View {
           Table(rows, selection: selection, columns: [TableColumn("Name")]) { row in
             Text(row.id)
           }
+          .frame(height: 2 * rows.count + 3)
         }.scrollIndicators(.hidden)
       }
       Tab("B", value: "B") {

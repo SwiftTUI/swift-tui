@@ -482,15 +482,15 @@ struct ListRowBehaviourCharacterizationTests {
 
   // MARK: - Ideal width
 
-  // A content-sized list takes its width from the rows of the window. The
-  // column of a marker after the list is 8 at the top, 23 while the wide row
-  // 30 is in the window, and 8 again after the list scrolls back: the list
-  // grows and shrinks as it scrolls.
+  // A list and a table have no ideal width, so one that asks for it takes no
+  // column and the marker after it is in column 0. SwiftUI does the same
+  // (experiment 11).
   @Test(
-    "List.fixedSize(horizontal:): the width follows the rows in the window",
+    "List.fixedSize(horizontal:) and Table.fixedSize(horizontal:) take no width",
     arguments: CollectionSpelling.allCases)
-  func listWidthFollowsTheRowsInTheWindow(_ spelling: CollectionSpelling) throws {
-    let harness = try SetDLiveHarness(
+  func collectionsHaveNoIdealWidth(_ spelling: CollectionSpelling) throws {
+    let columns = [TableColumn("Name")]
+    let list = try SetDLiveHarness(
       "RowWidthList\(spelling)", size: .init(width: 40, height: 8)
     ) {
       HStack(spacing: 0) {
@@ -504,38 +504,11 @@ struct ListRowBehaviourCharacterizationTests {
         Text("#")
       }
     }
-    defer { harness.shutdown() }
-    #expect(try markerColumns(harness) == [8, 23, 8])
-  }
+    defer { list.shutdown() }
+    #expect(list.cell(of: "#")?.x == 0, "\(list.frame)")
+    #expect(list.tokens(prefix: "w").isEmpty, "\(list.frame)")
 
-  // A content-sized `ScrollView { LazyVStack }` behaves like the list: the
-  // marker is at column 5, then 20, then 5 again.
-  @Test("ScrollView { LazyVStack }.fixedSize(horizontal:): the width follows the rows in view")
-  func lazyStackWidthFollowsTheRowsInView() throws {
-    let harness = try SetDLiveHarness("RowWidthLazyStack", size: .init(width: 40, height: 8)) {
-      HStack(spacing: 0) {
-        ScrollView {
-          LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(0..<60, id: \.self) { Text(widthLabel($0)) }
-          }
-        }
-        .fixedSize(horizontal: true, vertical: false)
-        Text("#")
-      }
-    }
-    defer { harness.shutdown() }
-    #expect(try markerColumns(harness) == [5, 20, 5])
-  }
-
-  // A content-sized table grows when a wide row enters the window and does NOT
-  // shrink back: the marker is at column 8, then 23, and stays at 23. C-08 in
-  // `CollectionScrollCharacterizationTests` pins the column-width ratchet.
-  @Test(
-    "Table.fixedSize(horizontal:): the width grows with a wide row and stays",
-    arguments: CollectionSpelling.allCases)
-  func tableWidthOnlyGrows(_ spelling: CollectionSpelling) throws {
-    let columns = [TableColumn("Name")]
-    let harness = try SetDLiveHarness(
+    let table = try SetDLiveHarness(
       "RowWidthTable\(spelling)", size: .init(width: 40, height: 12)
     ) {
       HStack(spacing: 0) {
@@ -552,8 +525,30 @@ struct ListRowBehaviourCharacterizationTests {
         Text("#")
       }
     }
+    defer { table.shutdown() }
+    #expect(table.cell(of: "#")?.x == 0, "\(table.frame)")
+    #expect(table.tokens(prefix: "w").isEmpty, "\(table.frame)")
+  }
+
+  // A content-sized `ScrollView { LazyVStack }` takes its width from the rows in
+  // view. The column of a marker after it is 5 at the top, 20 while the wide
+  // row 30 is in view, and 5 again after the stack scrolls back: the stack
+  // grows and shrinks as it scrolls.
+  @Test("ScrollView { LazyVStack }.fixedSize(horizontal:): the width follows the rows in view")
+  func lazyStackWidthFollowsTheRowsInView() throws {
+    let harness = try SetDLiveHarness("RowWidthLazyStack", size: .init(width: 40, height: 8)) {
+      HStack(spacing: 0) {
+        ScrollView {
+          LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<60, id: \.self) { Text(widthLabel($0)) }
+          }
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        Text("#")
+      }
+    }
     defer { harness.shutdown() }
-    #expect(try markerColumns(harness) == [8, 23, 23])
+    #expect(try markerColumns(harness) == [5, 20, 5])
   }
 }
 

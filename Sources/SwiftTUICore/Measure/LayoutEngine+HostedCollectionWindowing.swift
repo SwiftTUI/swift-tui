@@ -20,13 +20,39 @@ extension LayoutEngine {
       viewportSize: viewport.viewportRect.size, scrollIdentity: viewport.scrollIdentity)
     hint.indexedContainerContentOrigin = .zero
     let expected = hostedCollectionHintWindow(
-      hint: hint, count: count, rowStride: stride, tallRowHeights: snapshot.tallRowHeights,
+      hint: hintFromFirstRow(hint, of: node, size: measured.measuredSize),
+      count: count, rowStride: stride, tallRowHeights: snapshot.tallRowHeights,
       hiddenSeparators: itemsWithoutSeparator(
         in: node, hiddenEdges: snapshot.hiddenRowSeparatorEdges))
     guard let expected, !band.contains(expected) else { return measured }
     return passContext.withMeasureViewportHint(hint) {
       measure(node, proposal: measured.proposal, passContext: passContext)
     }
+  }
+
+  /// `hint`, whose offset counts from the top of a collection of `size`, with an
+  /// offset that counts from the collection's first row line. The chrome above
+  /// the rows takes up to three lines, and a window that counted them as rows
+  /// would begin below the first visible row.
+  func hintFromFirstRow(
+    _ hint: MeasureViewportHint, of node: ResolvedNode, size: CellSize
+  ) -> MeasureViewportHint {
+    let bounds = CellRect(origin: .zero, size: size)
+    let firstRowLine: Int
+    switch node.drawPayload {
+    case .list(let payload):
+      firstRowLine = payload.style.contentInsets.top
+    case .table(let payload):
+      firstRowLine =
+        CollectionVisibleLayout.viewportBackedTableContentBounds(for: payload, in: bounds)?
+        .origin.y ?? 0
+    case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:
+      firstRowLine = 0
+    }
+    var rowHint = hint
+    rowHint.contentOffset.y = max(
+      0, SaturatingConversion.subtracting(hint.contentOffset.y, firstRowLine))
+    return rowHint
   }
 
   /// Admits a node to hosted-collection windowing. A non-empty `List` or
@@ -55,6 +81,18 @@ extension LayoutEngine {
       source.count > 0
     else {
       return nil
+    }
+    let size = measuredCollectionSize(for: effectiveProposal)
+    guard size.width > 0, size.height > 0 else {
+      // A collection without an extent shows no row, so it realizes none.
+      return MeasuredNode(
+        viewNodeID: node.viewNodeID,
+        identity: node.identity,
+        proposal: originalProposal,
+        measuredSize: size,
+        childMeasurements: [],
+        containerAllocationSnapshot: nil
+      )
     }
     return measureWindowedHostedCollection(
       for: node,
@@ -174,19 +212,7 @@ extension LayoutEngine {
     effectiveProposal: ProposedSize,
     passContext: LayoutPassContext?
   ) -> HostedCollectionWindowPlan? {
-    let fallbackSize: CellSize
-    switch node.drawPayload {
-    case .list(let payload):
-      fallbackSize = measuredListIdealSize(for: payload)
-    case .table(let payload):
-      fallbackSize = measuredTableIdealSize(for: payload)
-    case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:
-      return nil
-    }
-    let concreteSize = CellSize(
-      width: proposedCollectionDimension(effectiveProposal.width, fallback: fallbackSize.width),
-      height: proposedCollectionDimension(effectiveProposal.height, fallback: fallbackSize.height)
-    )
+    let concreteSize = measuredCollectionSize(for: effectiveProposal)
     let bounds = CellRect(origin: .zero, size: concreteSize)
     let retainedTallRows = retainedTallRowHeights(
       for: node,
@@ -211,32 +237,46 @@ extension LayoutEngine {
       ? retainedHiddenRowSeparatorEdges(for: node, source: source, passContext: passContext)
       : [:]
 
-    // The line model answers "which rows are visible" exactly, but only when
-    // the height it is asked about really is the viewport. Two callers break
-    // that: an unbounded proposal (nothing to slice against), and the
-    // placement pass inside a scroll view, which re-measures the collection
-    // against its own CONTENT height — as tall as the dataset. In both cases
-    // the enclosing scroll layout's declared measure viewport is the better
-    // information, so it wins.
+    // The line model answers "which rows are visible" exactly. One case has a
+    // better answer: a collection that shows all its rows in a frame taller
+    // than the viewport of the scroll view around it. Its line model would name
+    // every row, and the viewport shows a few of them. A collection that
+    // scrolls its own rows shows one window of them, wherever the outer
+    // viewport is, and the line model names that window.
     let hint = passContext.flatMap { context in
       context.currentMeasureViewportHint.map {
-        localIndexedContainerHint($0, for: node, axis: .vertical, passContext: context)
+        hintFromFirstRow(
+          localIndexedContainerHint($0, for: node, axis: .vertical, passContext: context),
+          of: node, size: concreteSize)
       }
     }
-    let viewportHeight = hint?.viewportSize.height ?? 0
-    let usesLineModel: Bool
-    switch effectiveProposal.height {
-    case .finite(let height):
-      usesLineModel = viewportHeight <= 0 || height <= viewportHeight
-    case .unspecified, .infinity:
-      usesLineModel = false
+    var measuredWindow: Range<Int>?
+    if let hint, hint.viewportSize.height < concreteSize.height,
+      collectionShowsAllRows(
+        node.drawPayload, in: bounds, rowHeights: retainedTallRows,
+        hiddenEdges: retainedHiddenEdges),
+      let window = hostedCollectionHintWindow(
+        hint: hint,
+        count: source.count,
+        rowStride: rowStride,
+        tallRowHeights: retainedTallRows,
+        hiddenSeparators: rowStride > 1
+          ? itemsWithoutSeparator(in: node, hiddenEdges: retainedHiddenEdges) : []
+      ),
+      passContext?.claimCurrentMeasureViewportHint(for: node.identity, allowsHostedSibling: true)
+        != nil
+    {
+      // The claim keeps a collection NESTED inside an outer windowed stack
+      // from anchoring the outer scroll's offset at its own origin: the
+      // outermost indexed container wins over its descendants. Siblings
+      // validate separate windows using their actual placed bounds.
+      measuredWindow = window
     }
 
-    var sourceIndices: [Int]
-    var measuredWindow: Range<Int>?
-    if usesLineModel {
-      // The proposal fits inside the viewport, so the line model's answer is
-      // both exact and cheap.
+    let sourceIndices: [Int]
+    if let measuredWindow {
+      sourceIndices = Array(measuredWindow)
+    } else {
       let visibleIndices: [Int]
       switch (collection.kind, node.drawPayload) {
       case (.list, .list(let payload)) where isCellPosition(payload.scrollAnchor):
@@ -266,36 +306,6 @@ extension LayoutEngine {
         visibleIndices: visibleIndices,
         count: source.count
       )
-    } else if let window = hostedCollectionHintWindow(
-      hint: hint,
-      count: source.count,
-      rowStride: rowStride,
-      tallRowHeights: retainedTallRows,
-      hiddenSeparators: rowStride > 1
-        ? itemsWithoutSeparator(in: node, hiddenEdges: retainedHiddenEdges) : []
-    ),
-      passContext?.claimCurrentMeasureViewportHint(for: node.identity, allowsHostedSibling: true)
-        != nil
-    {
-      // Deriving the window from the hint — rather than from the line model
-      // over the full content height — is the whole point: asking the line
-      // model here would generate a display line per row before windowing
-      // anything, which is the O(dataset) collapse this path exists to avoid.
-      // The claim keeps a collection NESTED inside an outer windowed stack
-      // from anchoring the outer scroll's offset at its own origin: the
-      // outermost indexed container wins over its descendants. Siblings
-      // validate separate windows using their actual placed bounds.
-      sourceIndices = Array(window)
-      measuredWindow = window
-    } else {
-      // Nothing bounds the realization. Report the cliff rather than guessing
-      // a size for content whose true ideal was explicitly asked for.
-      passContext?.recordUnboundedCollectionRealization(
-        identity: node.identity,
-        count: source.count,
-        source: collection.kind == .table ? "Table" : "List"
-      )
-      sourceIndices = Array(0..<source.count)
     }
 
     var contentWidth = concreteSize.width
@@ -308,15 +318,8 @@ extension LayoutEngine {
       markerWidth = payload.showsSelectionMarker ? 2 : 0
       sectionItems = payload.sectionItems
     }
-    // An intrinsic-width request must discover the realized rows' widths.
-    // Constraining them to the empty payload's fallback width erases their
-    // text before it can contribute to the collection's ideal size.
     func proposal(forWidth width: Int) -> ProposedSize {
-      switch effectiveProposal.width {
-      case .finite: ProposedSize(width: .finite(max(0, width)), height: .unspecified)
-      case .unspecified, .infinity:
-        ProposedSize(width: effectiveProposal.width, height: .unspecified)
-      }
+      ProposedSize(width: .finite(max(0, width)), height: .unspecified)
     }
     return HostedCollectionWindowPlan(
       bounds: bounds,
@@ -359,14 +362,7 @@ extension LayoutEngine {
       into: &tallRowHeights
     )
     let hidden = hiddenRowSeparators(from: hiddenEdges, rowCount: payload.itemCount)
-    let measuredSize = measuredHostedListSize(
-      for: payload,
-      childMeasurements: measurements,
-      sourceIndices: sourceIndices,
-      retainedTallRowHeights: plan.retainedTallRowHeights,
-      hiddenSeparatorCount: payload.separatorCount(hiddenByRows: hidden),
-      proposal: effectiveProposal
-    )
+    let measuredSize = plan.bounds.size
     let listLayout = payload.style.visibleListLayout(
       for: payload,
       in: .init(origin: .zero, size: measuredSize),
@@ -471,14 +467,7 @@ extension LayoutEngine {
       into: &tallRowHeights
     )
     let hiddenSeparators = hiddenRowSeparators(from: hiddenEdges, rowCount: source.count)
-    let measuredSize = measuredHostedTableSize(
-      for: payload,
-      childMeasurements: measurements,
-      sourceIndices: sourceIndices,
-      retainedTallRowHeights: plan.retainedTallRowHeights,
-      hiddenSeparatorCount: hiddenSeparators.count,
-      proposal: effectiveProposal
-    )
+    let measuredSize = measuredTableSize(for: payload, proposal: effectiveProposal)
     let tableLayout = CollectionVisibleLayout.visibleTableLayout(
       for: payload,
       in: .init(origin: .zero, size: measuredSize),
@@ -733,15 +722,30 @@ extension LayoutEngine {
     return first..<(last + 1)
   }
 
-  private func proposedCollectionDimension(
-    _ proposal: ProposedDimension,
-    fallback: Int
-  ) -> Int {
-    switch proposal {
-    case .finite(let value):
-      max(0, value)
-    case .unspecified, .infinity:
-      max(0, fallback)
+  /// Whether a collection's bounds hold all its rows, so that it never scrolls
+  /// them itself.
+  private func collectionShowsAllRows(
+    _ payload: DrawPayload, in bounds: CellRect, rowHeights: [Int: Int],
+    hiddenEdges: [Int: HiddenRowSeparatorEdges]
+  ) -> Bool {
+    switch payload {
+    case .list(let list):
+      let hidden = hiddenRowSeparators(from: hiddenEdges, rowCount: list.itemCount)
+      return CollectionScrollGeometry(
+        rowCount: list.rowCount, rowSpan: list.style.listRowDisplaySpan, rowHeights: rowHeights,
+        hiddenSeparators: list.itemsWithoutSeparator(hiddenByRows: hidden),
+        places: list.sectionItems?.places
+      ).displayLineCount <= list.style.listContentHeight(in: bounds)
+    case .table(let table):
+      guard
+        let body = CollectionVisibleLayout.viewportBackedTableContentBounds(for: table, in: bounds)
+      else { return false }
+      return CollectionScrollGeometry(
+        rowCount: table.rowCount, rowSpan: 2, rowHeights: rowHeights,
+        hiddenSeparators: hiddenRowSeparators(from: hiddenEdges, rowCount: table.rowCount)
+      ).displayLineCount <= body.size.height
+    case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:
+      return false
     }
   }
 
@@ -831,21 +835,6 @@ extension LayoutEngine {
     return lower..<upper
   }
 
-}
-
-/// The cells the rows `tallRowHeights` knows are taller than one cell add to a
-/// collection's one-cell-per-row line model, counting only the rows whose index
-/// satisfies `isIncluded`.
-package func tallRowExtraCells(
-  in tallRowHeights: [Int: Int],
-  where isIncluded: (Int) -> Bool
-) -> Int {
-  tallRowHeights.reduce(0) { partial, entry in
-    isIncluded(entry.key)
-      ? SaturatingConversion.adding(
-        partial, max(0, SaturatingConversion.subtracting(entry.value, 1)))
-      : partial
-  }
 }
 
 /// The window `measureWindowedHostedCollection` realizes, planned out of

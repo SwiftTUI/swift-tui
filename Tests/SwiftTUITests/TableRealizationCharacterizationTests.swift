@@ -4,23 +4,16 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Stage 0 of "Lists and lazy stacks: what matching SwiftUI entails" (org plan
-/// 2026-12-08-001, item V13), for `Table`. The `List` suite is
+/// Which rows a `Table` realizes for each shape of its content (org plan
+/// 2026-12-08-001, item V13). The `List` suite is
 /// `ListRealizationCharacterizationTests`.
 ///
-/// Each test pins what `Table` does TODAY with one content shape. Every shape
-/// runs in a 30 x 10 terminal, where the rounded table style draws three rows
-/// below its header. The stage numbers are listed in
-/// `ListRealizationCharacterizationSupport.swift`.
+/// Every shape runs in a 30 x 10 terminal, where the rounded table style draws
+/// three rows below its header.
 ///
 /// A row of the data spelling is `Table(data, columns:) { cells }`: its
 /// closure yields the cells of one row, so an element cannot yield two rows
 /// there. The rows-per-element shapes below exist in the builder spelling only.
-///
-/// Tests that exist already and pin a part of this: the direct-data tests in
-/// `NodeHostedCollectionRowsTests` (windowed realization bounds) and T-23 in
-/// `HostedCollectionHintWindowingTests`. No test pins `eagerLargeCollection`
-/// for `Table`.
 @MainActor
 @Suite(.serialized)
 struct TableRealizationCharacterizationTests {
@@ -28,10 +21,8 @@ struct TableRealizationCharacterizationTests {
 
   // MARK: - The data initializer
 
-  // (a) `Table(data, columns:) { cells }` is windowed: one pass evaluates four
-  //     row closures for three drawn rows, three rows appear, and the count of
-  //     the data set changes neither number. No issue is reported at 300 rows.
-  // (b) No stage changes this.
+  // One pass evaluates four row closures for three drawn rows and three rows
+  // appear, whatever the count of the data set.
   @Test("Table(data) { cells } is windowed", arguments: [40, 300])
   func dataInitializerIsWindowed(count: Int) throws {
     let items = realizationItems(count)

@@ -902,3 +902,6 @@ Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportBase64.swift	Sources/Swif
 Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportJSON.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportJSON.swift	file	internal	all	H10
 HostedCollectionRowSelections	HostedCollectionRows	type	internal	all	V13
 usesEagerBuilder	usesBuilderContent	member	internal	all	V13
+measuredListIdealSize	listContentSize	member	internal	all	V14
+measuredTableIdealSize	tableContentSize	member	internal	all	V14
+eagerCollectionRowThreshold	varyingRowCountThreshold	member	internal	all	V14

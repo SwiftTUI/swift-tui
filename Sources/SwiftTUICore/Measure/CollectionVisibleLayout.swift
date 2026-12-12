@@ -80,7 +80,7 @@ package enum CollectionVisibleLayout {
   /// for a row-less payload: a top border, the header and its rule when the
   /// table shows headers, and a bottom border. Structural, not stylistic — a
   /// border glyph set that renders as blank still occupies its line, which is
-  /// why ``measuredTableIdealSize(for:)`` counts the same cells.
+  /// why ``tableContentSize(for:)`` counts the same cells.
   package static func tableChromeLineCounts(
     for payload: TablePayload
   ) -> (top: Int, bottom: Int) {
@@ -141,9 +141,9 @@ package enum CollectionVisibleLayout {
   /// where a tall row's borders and separators go (register item D19).
   /// `rowWindow` bounds line GENERATION to a band of rows, on the same terms as
   /// ``ResolvedListStyle/visibleListLayout(for:in:rowHeights:rowWindow:)``:
-  /// inside a `ScrollView` the table is laid out against its own full content
-  /// height, so generating "the visible lines" over those bounds builds a line
-  /// per row of the whole dataset even though only a window was realized. The
+  /// in a frame that holds all its rows, inside a `ScrollView`, "the visible
+  /// lines" over those bounds are a line for each row, although only a window
+  /// was realized. The
   /// skipped body lines still occupy their cells, arithmetically: one each, or
   /// the height `rowHeights` retained for a row known to be taller.
   ///

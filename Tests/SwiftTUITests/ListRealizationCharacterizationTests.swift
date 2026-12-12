@@ -4,38 +4,20 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Stage 0 of "Lists and lazy stacks: what matching SwiftUI entails" (org plan
+/// Which rows a `List` realizes for each shape of its content (org plan
 /// 2026-12-08-001, item V13).
-///
-/// Each test pins what `List` does TODAY with one content shape, so that a
-/// later stage changes a test on purpose. The stage numbers are listed in
-/// `ListRealizationCharacterizationSupport.swift`.
 ///
 /// Every shape runs in a 30 x 10 terminal. The rounded list style draws six
 /// rows there. `observeRealization` reports the realization path, the rows the
 /// list reports, the row closures that one render pass evaluates, the
 /// `onAppear` calls after the first live frame, and the runtime issues.
-///
-/// Tests that exist already and pin a part of this:
-///
-/// - T-45 in `CollectionBookkeepingTests`: a range `ForEach` reports the issue
-///   at 300 rows and not at 100, and the data spelling does not report it.
-/// - C-09 in `CollectionScrollCharacterizationTests`: a range `ForEach` of
-///   2000 rows resolves with an indexed source.
-/// - "direct-data List realizes only a viewport-bounded row band" in
-///   `NodeHostedCollectionRowsTests`.
-///
-/// They do not pin the `onAppear` calls, the other shapes below, the row
-/// counts, or the exact threshold.
 @MainActor
 @Suite(.serialized)
 struct ListRealizationCharacterizationTests {
   // MARK: - The data initializer
 
-  // (a) `List(data) { row }` is windowed: one pass evaluates seven row
-  //     closures for six drawn rows, six rows appear, and the count of the
-  //     data set changes neither number. No issue is reported at 300 rows.
-  // (b) No stage changes this.
+  // One pass evaluates seven row closures for six drawn rows and six rows
+  // appear, whatever the count of the data set.
   @Test("List(data) { row } is windowed", arguments: [40, 300])
   func dataInitializerIsWindowed(count: Int) throws {
     let items = realizationItems(count)

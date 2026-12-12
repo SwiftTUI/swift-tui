@@ -270,21 +270,20 @@ struct AdversarialSetDRuntimeIssueModeTests {
     #expect(issues.count(staleCode) == 1, "\(issues.issues.map(\.code))")
   }
 
-  @Test("setD177: an unbounded table reports its realization once across resizes")
-  func setD177UnboundedTableAcrossResizes() throws {
+  @Test("setD177: a table that counts the rows of every element reports it once across resizes")
+  func setD177VaryingTableAcrossResizes() throws {
     let issues = SetDIssueLog()
-    let rows = setDRows(30)
-    // Correction C6: an enclosing ScrollView declares a measure viewport, so
-    // the unbounded fallback needs a bare fixed-size table.
+    let rows = setDRows(300)
     let h = try SetDLiveHarness("177", size: .init(width: 30, height: 10)) {
-      Table(rows, columns: [TableColumn("Name")]) { row in Text(row.id) }.fixedSize()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      Table(columns: [TableColumn("Name")]) {
+        ForEach(rows) { row in
+          if row.id != "r001" { TableRow { Text(row.id) } }
+        }
+      }
     }
     defer { h.shutdown() }
     h.runLoop.runtimeIssueSink = RuntimeIssueSink { issues.issues.append($0) }
     try h.renderRoot()
-    // A fixed-size table's raster follows its ideal size, so the resizes are
-    // driven without the harness's raster-size precondition.
     for size in [CellSize(width: 32, height: 12), CellSize(width: 30, height: 10)] {
       h.surface.surfaceSize = size
       #expect(
@@ -292,7 +291,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
       try h.render()
     }
     let distinct = h.runLoop.reportedRuntimeIssues.filter {
-      $0.typedCode == .Collection.unboundedRealization
+      $0.typedCode == .Collection.varyingRowCount
     }
     #expect(distinct.count == 1, "\(distinct.map(\.message)); sink \(issues.issues.map(\.code))")
   }

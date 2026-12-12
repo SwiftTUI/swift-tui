@@ -209,14 +209,15 @@ extension LayoutEngine {
     )
   }
 
-  /// The cells a hosted collection's rows known to be taller than one cell
-  /// add to its one-line-per-row ideal. The collection's own scroll route
-  /// publishes that ideal as its content extent, and without them the extent
-  /// ended before the last rows of a collection whose rows render taller.
+  /// The cells a hosted collection's rows known to be taller than one cell add
+  /// to its content at one line for each row. Without them the extent that the
+  /// collection's own scroll route publishes ended before the last rows.
   private func knownTallRowExtraCells(in measured: MeasuredNode) -> Int {
-    tallRowExtraCells(
-      in: measured.containerAllocationSnapshot?.hostedCollection?.tallRowHeights ?? [:]
-    ) { _ in true }
+    (measured.containerAllocationSnapshot?.hostedCollection?.tallRowHeights ?? [:])
+      .reduce(0) { partial, entry in
+        SaturatingConversion.adding(
+          partial, max(0, SaturatingConversion.subtracting(entry.value, 1)))
+      }
   }
 
   package func resolvedContentBounds(
@@ -234,32 +235,32 @@ extension LayoutEngine {
     case .image:
       return childContentBounds
     case .list(let payload):
-      var idealSize = measuredListIdealSize(for: payload)
-      idealSize.height = SaturatingConversion.adding(
-        idealSize.height, knownTallRowExtraCells(in: measured))
+      var contentSize = payload.style.listContentSize(for: payload)
+      contentSize.height = SaturatingConversion.adding(
+        contentSize.height, knownTallRowExtraCells(in: measured))
       if payload.isViewportBacked, payload.style.showsRowSeparators,
         let edges = measured.containerAllocationSnapshot?.hostedCollection?.hiddenRowSeparatorEdges
       {
-        idealSize.height -= payload.separatorCount(
+        contentSize.height -= payload.separatorCount(
           hiddenByRows: hiddenRowSeparators(from: edges, rowCount: payload.itemCount))
       }
       return union(
         childContentBounds,
-        CellRect(origin: bounds.origin, size: idealSize)
+        CellRect(origin: bounds.origin, size: contentSize)
       )
     case .table(let payload):
-      var idealSize = measuredTableIdealSize(for: payload)
-      idealSize.height = SaturatingConversion.adding(
-        idealSize.height, knownTallRowExtraCells(in: measured))
+      var contentSize = tableContentSize(for: payload)
+      contentSize.height = SaturatingConversion.adding(
+        contentSize.height, knownTallRowExtraCells(in: measured))
       if payload.isViewportBacked,
         let edges = measured.containerAllocationSnapshot?.hostedCollection?.hiddenRowSeparatorEdges,
         !edges.isEmpty
       {
-        idealSize.height -= hiddenRowSeparators(from: edges, rowCount: payload.rowCount).count
+        contentSize.height -= hiddenRowSeparators(from: edges, rowCount: payload.rowCount).count
       }
       return union(
         childContentBounds,
-        CellRect(origin: bounds.origin, size: idealSize)
+        CellRect(origin: bounds.origin, size: contentSize)
       )
     case .none, .text, .textFigure, .richText, .shape, .rule, .canvas, .foreignSurface:
       break

@@ -4,6 +4,12 @@
 // `Section.swift`.
 
 /// Presents selectable rows in a vertically scrollable list.
+///
+/// A list takes the width and the height that its parent proposes, and makes the
+/// rows that are visible in that space. In a ``VStack`` it fills the height that
+/// the other views leave. It has no size of its own: in a ``ScrollView``, or
+/// under `fixedSize()`, it has no height until you give it one with
+/// `frame(height:)`.
 public struct List<SelectionValue: Hashable & Sendable, Content: View>: PrimitiveView,
   IterativeResolvableView
 {
@@ -63,8 +69,6 @@ extension List {
     /// The rows of a list that resolved each of them; `indexedRows` has them
     /// otherwise.
     var resolvedRows: [HostedCollectionRowSelection] = []
-    /// How many rows resolved with the content.
-    var resolvedRowCount = 0
     var children: [ResolvedNode] = []
     var runtimeIssues: [RuntimeIssue] = []
     /// The rows of a windowed list as one source.
@@ -131,17 +135,10 @@ extension List {
     return resolveDeclaredChildrenWork(content, in: itemContext, kindName: .listContent)
       .map { nodes in
         let content = ListContent(of: nodes)
-        var resolvedContent =
-          realizesRowsOnDemand
+        return realizesRowsOnDemand
           ? windowedItems(
             from: content, resolvedAs: nodes, style: style, in: itemContext, for: context)
           : eagerItems(from: content)
-        if let issue = eagerCollectionRuntimeIssue(
-          rowCount: resolvedContent.resolvedRowCount, identity: context.identity, source: "List")
-        {
-          resolvedContent.runtimeIssues.append(issue)
-        }
-        return resolvedContent
       }
   }
 
@@ -414,7 +411,6 @@ extension List {
     let rows = HostedCollectionRows(
       sources: collected.sources, joined: collected.joined, policy: selectionPolicy)
     result.indexedRows = rows
-    result.resolvedRowCount = collected.resolvedRowCount
 
     let policy = selectionPolicy
     // Single selection is one binding read, not one for every realized row.
@@ -474,7 +470,6 @@ extension List {
         assertionFailure("A list that resolves its rows has no source of them.")
       }
     }
-    result.resolvedRowCount = result.resolvedRows.count
     return result
   }
 

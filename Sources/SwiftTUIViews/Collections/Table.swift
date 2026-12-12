@@ -29,6 +29,11 @@ extension TableRow {
 }
 
 /// Presents row and column data in a terminal table.
+///
+/// A table takes the width and the height that its parent proposes, and makes
+/// the rows that are visible in that space. It has no size of its own: in a
+/// ``ScrollView``, or under `fixedSize()`, it has no height until you give it one
+/// with `frame(height:)`.
 public struct Table<SelectionValue: Hashable & Sendable, Rows: View>: PrimitiveView,
   IterativeResolvableView
 {
@@ -89,8 +94,6 @@ extension Table {
     /// The rows of a table that resolved each of them; `indexedRows` has them
     /// otherwise.
     var resolvedRows: [HostedCollectionRowSelection] = []
-    /// How many rows resolved with the content.
-    var resolvedRowCount = 0
     var children: [ResolvedNode] = []
     var runtimeIssues: [RuntimeIssue] = []
     var indexedSource: (any IndexedChildSource)?
@@ -174,18 +177,11 @@ extension Table {
     return resolveDeclaredChildrenWork(rows, in: rowContext, kindName: .tableContent)
       .map { nodes in
         let collected = collectedRows(in: nodes)
-        var resolvedContent =
-          realizesRowsOnDemand
+        return realizesRowsOnDemand
           ? windowedRows(
             from: collectedRowSource(of: collected, resolvedAs: nodes, in: rowContext),
             for: context, columns: inputs.columns, tableStyle: inputs.tableStyle)
           : eagerRows(from: collected)
-        if let issue = eagerCollectionRuntimeIssue(
-          rowCount: resolvedContent.resolvedRowCount, identity: context.identity, source: "Table")
-        {
-          resolvedContent.runtimeIssues.append(issue)
-        }
-        return resolvedContent
       }
   }
 
@@ -557,7 +553,6 @@ extension Table {
     let rows = HostedCollectionRows(
       sources: collected.sources, joined: collected.joined, policy: selectionPolicy)
     result.indexedRows = rows
-    result.resolvedRowCount = collected.resolvedRowCount
 
     let policy = selectionPolicy
     // Single selection is one binding read, not one for every realized row.
@@ -695,7 +690,6 @@ extension Table {
         hasTag: !tags.isEmpty, identity: node.identity, source: "Table")
       if !result.runtimeIssues.contains(issue) { result.runtimeIssues.append(issue) }
     }
-    result.resolvedRowCount = result.resolvedRows.count
     return result
   }
 }

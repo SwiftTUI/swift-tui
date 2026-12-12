@@ -100,8 +100,10 @@ extents in display lines. Core publishes measured rows and the usable viewport
 together in `CollectionScrollLayout`; collection input handlers consume that
 geometry through `ScrollPositionRegistry`. Indexed collections retain
 sparse measurements and estimate unrealized rows without evaluating the dataset.
-Hosted collection measurement hints and list/table layout use the same sparse
-row extents as input handlers; separator fitting remains a layout policy.
+A `List` and a `Table` take the size that their parent proposes and have no ideal
+size, so a measurement without a height realizes no row. Hosted collection
+measurement hints and list/table layout use the same sparse row extents as input
+handlers; separator fitting remains a layout policy.
 Focus reconciliation matches a collection region's authored item and owner
 before its positional route, preserving the entity across row membership changes.
 Selection navigation keeps logical order separate from interaction admission;

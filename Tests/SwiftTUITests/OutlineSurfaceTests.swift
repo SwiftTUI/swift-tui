@@ -98,7 +98,8 @@ struct OutlineSurfaceTests {
         environmentValues: environmentValues,
         draftKeyHandlerRegistry: registry,
         applyEnvironmentValues: true
-      )
+      ),
+      proposal: .init(width: 19, height: 6)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")
@@ -142,7 +143,8 @@ struct OutlineSurfaceTests {
       context: .init(
         identity: testIdentity("Root"),
         environmentValues: environmentValues
-      )
+      ),
+      proposal: .init(width: 14, height: 4)
     )
 
     let surface = artifacts.rasterSurface.lines.joined(separator: "\n")

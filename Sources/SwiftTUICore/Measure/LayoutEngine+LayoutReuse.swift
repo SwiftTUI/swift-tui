@@ -96,7 +96,10 @@ extension LayoutEngine {
         let rowStride = hostedSnapshot.estimatedRowStride,
         hostedCollectionHintWindow(
           hint: passContext.currentMeasureViewportHint.map {
-            localIndexedContainerHint($0, for: resolved, axis: .vertical, passContext: passContext)
+            hintFromFirstRow(
+              localIndexedContainerHint(
+                $0, for: resolved, axis: .vertical, passContext: passContext),
+              of: resolved, size: previousMeasured.measuredSize)
           },
           count: resolved.indexedChildSource?.count ?? 0,
           rowStride: rowStride,

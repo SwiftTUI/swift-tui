@@ -27,11 +27,9 @@ extension RuntimeIssue {
 
     public enum Collection {
       public static let ambiguousSelectionTag = Code(rawValue: "collection.ambiguousSelectionTag")
-      public static let eagerLargeCollection = Code(rawValue: "collection.eagerLargeCollection")
       public static let incompatibleSelectionTag = Code(
         rawValue: "collection.incompatibleSelectionTag")
       public static let missingSelectionTag = Code(rawValue: "collection.missingSelectionTag")
-      public static let unboundedRealization = Code(rawValue: "collection.unboundedRealization")
       public static let varyingRowCount = Code(rawValue: "collection.varyingRowCount")
     }
 

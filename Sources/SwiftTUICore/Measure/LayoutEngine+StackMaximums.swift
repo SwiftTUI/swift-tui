@@ -131,14 +131,14 @@ extension LayoutEngine {
     switch node.layoutBehavior {
     case .intrinsic:
       switch node.drawPayload {
-      case .shape, .canvas, .foreignSurface:
+      case .shape, .canvas, .foreignSurface, .list, .table:
         return DirectMaximum(value: nil)
       case .rule:
         if let leafStackAxis = node.drawMetadata.leafStackAxis, leafStackAxis != axis {
           return DirectMaximum(value: nil)
         }
         return DirectMaximum(value: idealMain)
-      case .text, .richText, .textFigure, .image, .list, .table:
+      case .text, .richText, .textFigure, .image:
         return DirectMaximum(value: idealMain)
       case .none:
         // An explicit intrinsic size pins the node regardless of

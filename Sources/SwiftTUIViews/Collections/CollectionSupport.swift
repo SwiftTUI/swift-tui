@@ -198,16 +198,15 @@ func collectionInteractionBand(
   )
 }
 
-/// Past this many top-level rows, an eagerly-resolved collection is worth
-/// reporting: every row is realized and measured on every frame, and the
-/// direct-data spelling of the same collection would have been windowed.
-private let eagerCollectionRowThreshold = 256
+/// The number of elements from which a collection reports that it resolved
+/// every element of a `ForEach` to count its rows.
+private let varyingRowCountThreshold = 256
 
 /// The advisory issue for a `ForEach` of at least
-/// ``eagerCollectionRowThreshold`` elements that a collection resolved one by
+/// ``varyingRowCountThreshold`` elements that a collection resolved one by
 /// one to count their rows, or `nil` below that number.
 func varyingRowCountIssue(elementCount: Int, identity: Identity) -> RuntimeIssue? {
-  guard elementCount >= eagerCollectionRowThreshold else { return nil }
+  guard elementCount >= varyingRowCountThreshold else { return nil }
   return RuntimeIssue(
     severity: .warning,
     code: .Collection.varyingRowCount,
@@ -217,27 +216,6 @@ func varyingRowCountIssue(elementCount: Int, identity: Identity) -> RuntimeIssue
       + "HStack or a VStack, the List or Table resolves only the rows near the viewport.",
     identity: identity,
     source: "ForEach")
-}
-
-/// The advisory issue for a collection that resolved eagerly at a scale where
-/// the windowed path would have mattered, or `nil` below the threshold.
-func eagerCollectionRuntimeIssue(
-  rowCount: Int,
-  identity: Identity,
-  source: String
-) -> RuntimeIssue? {
-  guard rowCount >= eagerCollectionRowThreshold else {
-    return nil
-  }
-  return RuntimeIssue(
-    severity: .warning,
-    code: .Collection.eagerLargeCollection,
-    message:
-      "\(source) resolved \(rowCount) rows eagerly. Builder-authored content takes the "
-      + "unwindowed path; the data-source initializer realizes only the visible band.",
-    identity: identity,
-    source: source
-  )
 }
 
 /// The issue for a row of a selectable collection that cannot be selected:

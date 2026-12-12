@@ -80,13 +80,13 @@ extension LayoutEngine {
             }
             continue
           }
-        case .shape, .canvas, .foreignSurface:
+        case .shape, .canvas, .foreignSurface, .list, .table:
           // Raw shape primitives (Rectangle, RoundedRectangle, ...),
-          // Canvas views and foreign surfaces size to the proposal on
-          // every axis, so they will expand to any finite cross the
-          // reconciliation hands them.
+          // Canvas views, foreign surfaces, lists and tables size to the
+          // proposal on every axis, so they will expand to any finite cross
+          // the reconciliation hands them.
           return true
-        case .none, .text, .textFigure, .richText, .image, .list, .table:
+        case .none, .text, .textFigure, .richText, .image:
           break
         }
       case .flexibleFrame(let minW, _, let maxW, let minH, _, let maxH, _):
@@ -294,6 +294,11 @@ extension LayoutEngine {
         !payload.visibleText.isEmpty
       {
         return min(1, mainDimension(of: idealMeasurement.measuredSize, for: axis))
+      }
+      if node.semanticMetadata.hostedCollectionContainer != nil {
+        // A collection scrolls its rows in any space it gets, so they set no
+        // minimum.
+        return 0
       }
       return childMinimums.max() ?? 0
     case .decoration(let primaryIndex, _):
