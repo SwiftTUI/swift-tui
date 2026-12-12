@@ -111,6 +111,12 @@ cd swift-tui-counter-demo
 swift run --package-path counter counter
 ```
 
+### When something looks wrong
+
+SwiftTUI reports a mistake to a log and not to the terminal that your app draws
+on. `tail -F /tmp/swifttui/<binary>/latest.log` shows it.
+[Where reports go](docs/DIAGNOSTICS.md) lists the destination of each host.
+
 ## Project index
 
 | What | Where |

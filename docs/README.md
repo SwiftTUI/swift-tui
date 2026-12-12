@@ -25,11 +25,13 @@ flowchart TD
     API["PUBLIC-API.md<br/>public surface policy"]
     GLOSS["GLOSSARY.md<br/>framework vocabulary"]
     ORACLES["SOUNDNESS-ORACLES.md<br/>soundness probe map"]
+    DIAG["DIAGNOSTICS.md<br/>where reports go"]
 
     README --> VISION
     README --> ARCH
     ARCH --> HOSTS
     HOSTS --> WIRE
+    HOSTS --> DIAG
     ARCH --> A11Y
     ARCH --> API
     ARCH --> GLOSS
@@ -44,6 +46,7 @@ flowchart TD
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Modules, products, the dependency graph, source layout, layout model, and a glossary. The starting point for understanding the codebase. |
 | [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) | Host-code partitioning, platform support, and packaging. |
 | [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md) | The normative converged host-wire record, state, capability, delivery, and consumer contract at `HEAD`, including known gaps. |
+| [DIAGNOSTICS.md](DIAGNOSTICS.md) | Where each host sends the framework's reports, what a report holds, and the switches that help to find its cause. |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Maintainer notes on the semantic substrate: how one snapshot feeds all five host-side consumer paths. See the SwiftTUIViews API reference for individual modifiers. |
 | [PUBLIC-API.md](PUBLIC-API.md) | The public surface policy and inventory: what is canonical, what is package-only, and what was removed. |
 | [PUBLIC_MODULE_MAP.md](PUBLIC_MODULE_MAP.md) | Generated library products, supported direct imports, public declaration owners, and conditional re-export reachability. |

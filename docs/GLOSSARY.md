@@ -660,6 +660,15 @@ The graph's frame ID is a different number again; see **Frame ID**.
   option `--accessibility-palette`, `SWIFTTUI_ACCESSIBILITY_PALETTE` and the key
   `accessibilityPalette` of a host's render style carry it. `RGBColorProfile`
   belongs to one color: it says what the numbers of its channels mean.
+- **Runtime issue** — `RuntimeIssue` is the framework's report of a mistake or
+  a failure that it survived. Its `origin` says who caused it. Its `code` and
+  its `reason` say what happened. A session reports an issue once for each code,
+  reason and view, and `RuntimeIssueTally` counts the rest.
+- **Run log** — `RunLog` is the log of one run of the process, and the default
+  destination of every report. [Where reports go](DIAGNOSTICS.md) lists the
+  destination of each host.
+- **Issue mailbox** — `RuntimeIssueMailbox` takes a runtime issue from any
+  thread, outside the frame that reports it. The next frame head drains it.
 - **PlatformLock** — This package class is a lock around one state value. It
   wraps the standard library `Mutex`, so the same code builds on Apple
   platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's

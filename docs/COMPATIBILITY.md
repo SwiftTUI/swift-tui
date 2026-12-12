@@ -18,6 +18,10 @@ minor must preserve existing clients of its supported profiles. Adding an option
 capability is compatible; removing a required operation or changing its meaning is
 not. Matching repository version numbers never establish compatibility.
 
+The `SWIFTTUI_*` environment variables are outside this promise: a minor release
+can rename or remove one. So are the files that the diagnostics write and the
+text of a report. A `RuntimeIssue.Code` value is a supported name.
+
 Unratified implementation SPI, private engine inspection and explicitly experimental
 tooling remain outside this promise. Their tests use the exact versions recorded
 in committed lockfiles or an explicitly qualified coordination overlay. A manifest
