@@ -28,6 +28,22 @@ import SwiftTUICore
 /// writer's queue. It is reported in the sibling `presents.tsv`, joined to this
 /// file on the `frame` column.
 ///
+/// ## Generation columns
+///
+/// Two counters number the work, and each column holds one of them. Compare
+/// only columns of the same counter: one intent can take several passes.
+///
+/// - Render intents, which the run loop counts: `desired_generation` and
+///   `newest_desired_at_tail_start`.
+/// - Renderer passes: `render_generation`, the layout and raster generations,
+///   `newest_desired_at_tail_result`, `drop_generation` and
+///   `newest_desired_at_drop`.
+///
+/// `newest_desired_at_tail_result` is the newest pass that was asked for when
+/// the frame's tail ended. It equals `render_generation` unless a newer frame
+/// was already wanted, and it is `-` for an elided frame, which renders
+/// nothing.
+///
 /// ## Animation clock columns
 ///
 /// `frame_instant_lag_ms` is `consume reading − frame instant`: how far
