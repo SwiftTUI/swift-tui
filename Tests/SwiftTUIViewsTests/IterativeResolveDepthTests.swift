@@ -8,9 +8,11 @@ struct IterativeResolveDepthTests {
   @Test("deep custom bodies consume completed child shapes once")
   func customBodyDepth() {
     let probe = ResolveDepthProbe()
-    let result = Resolver().resolve(DeepResolveBody(depth: 1_000, probe: probe))
-    #expect(probe.evaluations == 1_001)
+    ResolveWorkDiagnostics.reset()
+    let result = Resolver().resolve(DeepResolveBody(depth: 1_024, probe: probe))
+    #expect(probe.evaluations == 1_025)
     #expect(result.subtreeNodeCount >= 1)
+    #expect(ResolveWorkDiagnostics.maximumDrains == 1)
   }
 
   @Test("erased modifier and entity chains resolve with their actual children")
@@ -18,9 +20,38 @@ struct IterativeResolveDepthTests {
     // AnyView policy: runtime depth is the subject of this type-erasure test.
     var view = AnyView(Text("leaf"))
     for index in 0..<300 { view = AnyView(view.padding(0).id(index)) }
+    ResolveWorkDiagnostics.reset()
     let result = Resolver().resolve(view)
     #expect(result.subtreeNodeCount >= 300)
+    #expect(ResolveWorkDiagnostics.maximumDrains == 1)
   }
+
+  @Test("nested collections resolve into a live graph in one drain")
+  func graphCollectionDepth() {
+    let graph = ViewGraph()
+    var context = ResolveContext(
+      identity: testIdentity("DeepCollection"), environmentValues: .init(),
+      applyEnvironmentValues: true)
+    context.viewGraph = graph
+    let probe = ResolveDepthProbe()
+    ResolveWorkDiagnostics.reset()
+    graph.beginFrame()
+    let resolved = Resolver().resolve(DeepResolveCollection(depth: 256, probe: probe), in: context)
+    _ = graph.finalizeFrame(rootIdentity: context.identity, resolved: resolved, placed: nil)
+    #expect(probe.evaluations == 257)
+    #expect(resolved.subtreeNodeCount > 256)
+    #expect(ResolveWorkDiagnostics.maximumDrains == 1)
+    #expect(ResolveWorkDiagnostics.activeDrains == 0)
+  }
+
+  @Test("a body that resolves synchronously is counted as a second drain")
+  func nestedDrainIsCounted() {
+    ResolveWorkDiagnostics.reset()
+    _ = Resolver().resolve(NestedDrainBody())
+    #expect(ResolveWorkDiagnostics.maximumDrains == 2)
+    #expect(ResolveWorkDiagnostics.activeDrains == 0)
+  }
+
   @Test("a completed deep continuation draft restores the exact graph checkpoint")
   func deepDraftRollback() {
     let graph = ViewGraph()
@@ -65,5 +96,30 @@ private struct DeepResolveBody: View {
         DeepResolveBody(depth: depth - 1, probe: probe)
       }
     }
+  }
+}
+
+private struct DeepResolveCollection: View {
+  let depth: Int
+  let probe: ResolveDepthProbe
+
+  var body: some View {
+    probe.evaluations += 1
+    return VStack {
+      ForEach(0..<1, id: \.self) { _ in
+        if depth == 0 {
+          Text("leaf")
+        } else {
+          DeepResolveCollection(depth: depth - 1, probe: probe)
+        }
+      }
+    }
+  }
+}
+
+private struct NestedDrainBody: View {
+  var body: some View {
+    _ = Resolver().resolve(Text("inner"))
+    return Text("outer")
   }
 }
