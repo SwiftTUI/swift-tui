@@ -54,7 +54,7 @@ private func forbiddenStylingMatches(
   let fileManager = FileManager.default
   var matches: [String] = []
   let ignoredSuffixes = [
-    "/Tests/SwiftTUITests/StylingGuardTests.swift"
+    "/Tests/SwiftTUIRuntimeTests/StylingGuardTests.swift"
   ]
   let ignoredPathFragments = [
     "/.build/",

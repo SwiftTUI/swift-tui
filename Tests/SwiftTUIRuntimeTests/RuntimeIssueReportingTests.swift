@@ -248,7 +248,7 @@ struct RuntimeIssueReportingTests {
     ) { Page() }
     #expect(types["test.author.badge"]?.hasSuffix(".Badge") == true, "\(types)")
     #expect(types["test.author.decoration"]?.hasSuffix(".Decoration") == true, "\(types)")
-    #expect(types.values.allSatisfy { $0.hasPrefix("SwiftTUITests.") }, "\(types)")
+    #expect(types.values.allSatisfy { $0.hasPrefix("SwiftTUIRuntimeTests.") }, "\(types)")
   }
 
   @Test("an issue found after the body ran names the application's view around it")

@@ -14,7 +14,7 @@ import Testing
 // The no-invalidator resolver harness mirrors imperative writes into the box
 // seed (the triage's false-green trap), so these tests distinguish routing by
 // the DEBUG census counters, not by value alone; the live invalidator-backed
-// behavioral A/B lives in SwiftTUITests/CaptureBindingLiveStateTests.swift.
+// behavioral A/B lives in SwiftTUIRuntimeTests/CaptureBindingLiveStateTests.swift.
 @MainActor
 @Suite("State capture binding", .serialized)
 struct StateCaptureBindingTests {

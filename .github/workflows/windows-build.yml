@@ -68,7 +68,7 @@ jobs:
     if: needs.changes.outputs.changed == 'true'
     # The expanded x64 suite needs ~32 minutes after a ~21-minute cold build.
     # Leave room for the remaining lanes and cache upload; suite time limits
-    # still bound individual tests. At 0.19.5 the x64 SwiftTUITests lane ran
+    # still bound individual tests. At 0.19.5 the x64 SwiftTUIRuntimeTests lane ran
     # past 56 minutes after a 30-minute build and the job hit a 90-minute cap
     # (arm64: 46 minutes, from 40 at 0.19.4).
     timeout-minutes: 120
@@ -133,7 +133,7 @@ jobs:
         run: |
           $lanes = @(
             'SwiftTUICoreTests', 'SwiftTUIGraphTests', 'SwiftTUIViewsTests',
-            'SwiftTUITests', 'SwiftTUIArgumentsTests', 'SwiftTUICLITests',
+            'SwiftTUIRuntimeTests', 'SwiftTUIArgumentsTests', 'SwiftTUICLITests',
             'SwiftTUIWASIHostWireBridgeTests', 'SwiftTUIWASITests', 'SwiftTUIWebHostTests',
             'SwiftTUIAnimatedImageTests', 'SwiftTUIProfilingTests',
             'SwiftTUIVendorFigletTests', 'SwiftTUIVendorGIFTests',

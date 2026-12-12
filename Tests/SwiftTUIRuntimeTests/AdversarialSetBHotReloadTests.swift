@@ -25,14 +25,15 @@ struct AdversarialSetBHotReloadTests {
   // reflected type name, including the `(extension in Module):` context.
   @Test func setB301ExtensionContextModuleNamesCanonicalize() throws {
     let hostName = String(reflecting: Int.SetBReloadExtensionPayload.self)
-    try #require(hostName.contains("extension in SwiftTUITests"), "\(hostName)")
-    let imageName = hostName.replacingOccurrences(of: "SwiftTUITests", with: "SetBImage")
-    let aliases = ["SetBImage": "SwiftTUITests"]
+    try #require(hostName.contains("extension in SwiftTUIRuntimeTests"), "\(hostName)")
+    let imageName = hostName.replacingOccurrences(of: "SwiftTUIRuntimeTests", with: "SetBImage")
+    let aliases = ["SetBImage": "SwiftTUIRuntimeTests"]
     #expect(
-      HotReloadTypeNames.canonical("SetBImage.Model", aliases: aliases) == "SwiftTUITests.Model")
+      HotReloadTypeNames.canonical("SetBImage.Model", aliases: aliases)
+        == "SwiftTUIRuntimeTests.Model")
     #expect(
       HotReloadTypeNames.canonical("Swift.Array<SetBImage.Model>", aliases: aliases)
-        == "Swift.Array<SwiftTUITests.Model>")
+        == "Swift.Array<SwiftTUIRuntimeTests.Model>")
     let slot = setBSlot(10)
     let encoded = try SnapshotCoding.encode(Int.SetBReloadExtensionPayload(value: 9))
     var replay = HotReloadReplay(

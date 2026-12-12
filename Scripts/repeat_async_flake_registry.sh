@@ -180,21 +180,21 @@ run_candidate \
   "async/runtime-adjacent" \
   "runtime test support" \
   "Scripts/repeat_async_flake_registry.sh" \
-  "Scripts/run_selected_tests.sh swiftly run swift test --filter SwiftTUITests.InteractiveRuntimeTests/toastAutoDismissRerendersWithoutAdditionalInput"
+  "Scripts/run_selected_tests.sh swiftly run swift test --filter SwiftTUIRuntimeTests.InteractiveRuntimeTests/toastAutoDismissRerendersWithoutAdditionalInput"
 
 run_candidate \
   "AsyncFrameTailRenderingTests" \
   "async renderer/runtime" \
   "runtime test support" \
   "Scripts/repeat_async_flake_registry.sh" \
-  "Scripts/run_selected_tests.sh swiftly run swift test --filter SwiftTUITests.AsyncFrameTailRenderingTests"
+  "Scripts/run_selected_tests.sh swiftly run swift test --filter SwiftTUIRuntimeTests.AsyncFrameTailRenderingTests"
 
 run_candidate \
   "ForeignSurfaceRenderDiffTests" \
   "process/presentation integration and wall-clock sensitivity" \
   "terminal embedding test support" \
   "Scripts/repeat_async_flake_registry.sh" \
-  "Scripts/run_selected_tests.sh swiftly run swift test --filter SwiftTUITests.ForeignSurfaceRenderDiffTests"
+  "Scripts/run_selected_tests.sh swiftly run swift test --filter SwiftTUIRuntimeTests.ForeignSurfaceRenderDiffTests"
 
 unsorted_summary_file="$run_root/summary.unsorted.tsv"
 awk -F '\t' '

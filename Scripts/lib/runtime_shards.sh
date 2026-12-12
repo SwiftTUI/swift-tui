@@ -5,7 +5,7 @@
 # Sourced by Scripts/test_all.sh (the repo gate's `runtime:<shard>` lanes and
 # the isolated-suite skip list of its `all` lane) and by
 # Scripts/release_soundness_lane.sh (the release lane's serialized shards). One
-# reader for one manifest, so the two lanes cannot partition the SwiftTUITests
+# reader for one manifest, so the two lanes cannot partition the SwiftTUIRuntimeTests
 # surface differently. Scripts/check_root_test_target_coverage.sh parses the
 # same file independently and fails the policy lane when a suite is claimed by
 # no shard or a shard claims nothing.

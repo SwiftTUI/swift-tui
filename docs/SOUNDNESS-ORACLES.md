@@ -457,7 +457,7 @@ frames cannot change another graph's decision. The probe's switch, its rate, its
 trace switch and its counters are **process globals**, and many suites save and
 restore them. Under a parallel `swift test` the suites that suspend between the
 two interleave, so one suite's restore can leave the probe or its trace off for
-the rest of the process. All of those suites are in `SwiftTUITests`. In every
+the rest of the process. All of those suites are in `SwiftTUIRuntimeTests`. In every
 other test target, the code between save and restore is synchronous on the main
 actor, so no other test runs while the probe is off. That is why the gate may
 launch those targets in parallel and still scan their traces.

@@ -31,7 +31,7 @@ Sources/SwiftTUIGraph/Resolve/RetainedSubviewState.swift	Sources/SwiftTUIGraph/R
 ConcurrentRegistrationCarry	AnimationRegistrationCarry	type	internal	all	L2
 ConcurrentRegistrationCarryTests	AnimationRegistrationCarryTests	type	internal	all	L2
 Sources/SwiftTUIRuntime/Lifecycle/ConcurrentRegistrationCarry.swift	Sources/SwiftTUIRuntime/Lifecycle/AnimationRegistrationCarry.swift	file	internal	all	L2
-Tests/SwiftTUITests/ConcurrentRegistrationCarryTests.swift	Tests/SwiftTUITests/AnimationRegistrationCarryTests.swift	file	internal	all	L2
+Tests/SwiftTUITests/ConcurrentRegistrationCarryTests.swift	Tests/SwiftTUIRuntimeTests/AnimationRegistrationCarryTests.swift	file	internal	all	L2
 viewport lifecycle carry	viewport row transfer	prose	doc	all	L2
 property	treeSlot	case	internal	manual	L7
 value	bodyData	case	internal	manual	L7
@@ -41,7 +41,7 @@ PresentationToken.Family	PresentationKind	type	internal	all	L9
 Layer A	retained reuse	prose	doc	manual	R1
 Layer B	memo reuse	prose	doc	manual	R1
 Sources/SwiftTUITestSupport/SoundnessGuard.swift	Sources/SwiftTUITestSupport/FailOnSoundnessViolationGrowth.swift	file	internal	all	R6
-Tests/SwiftTUITests/SoundnessGuardConcurrencyTests.swift	Tests/SwiftTUITests/FailOnSoundnessViolationGrowthConcurrencyTests.swift	file	internal	all	R6
+Tests/SwiftTUITests/SoundnessGuardConcurrencyTests.swift	Tests/SwiftTUIRuntimeTests/FailOnSoundnessViolationGrowthConcurrencyTests.swift	file	internal	all	R6
 SoundnessGuardConcurrencyTests	FailOnSoundnessViolationGrowthConcurrencyTests	type	internal	all	R6
 SoundnessGuardNestedSuiteTests	FailOnSoundnessViolationGrowthNestedSuiteTests	type	internal	all	R6
 SoundnessGuard	FailOnSoundnessViolationGrowth	prose	doc	all	R6
@@ -126,7 +126,7 @@ forEachIterationAuthoringContext	forEachIterationStateOwnerScope	member	internal
 applyOwnedAuthoringContext	applyOwnedStateOwnerScope	member	internal	all	V3
 Sources/SwiftTUIViews/State/AuthoringContext.swift	Sources/SwiftTUIViews/State/StateOwnerScope.swift	file	internal	all	V3
 Tests/SwiftTUIViewsTests/ImperativeAuthoringContextPreservationTests.swift	Tests/SwiftTUIViewsTests/ImperativeStateOwnerScopePreservationTests.swift	file	internal	all	V3
-Tests/SwiftTUITests/ImperativeAuthoringContextDispatchTests.swift	Tests/SwiftTUITests/ImperativeStateOwnerScopeDispatchTests.swift	file	internal	all	V3
+Tests/SwiftTUITests/ImperativeAuthoringContextDispatchTests.swift	Tests/SwiftTUIRuntimeTests/ImperativeStateOwnerScopeDispatchTests.swift	file	internal	all	V3
 ModifierContentInputs	ModifierResolveInputs	type	internal	all	V4
 ResolveWorkTracker	ResolveWorkMetricsRecorder	type	internal	all	V5
 resolveWorkTracker	resolveWorkMetricsRecorder	member	internal	all	V5
@@ -551,8 +551,8 @@ TabStripPresentationWriteNarrowingTests	TabStripFocusWriteNarrowingTests	type	in
 Sources/SwiftTUICore/Semantics/FocusPresentation.swift	Sources/SwiftTUICore/Semantics/FocusIndicator.swift	file	internal	all	L1
 Sources/SwiftTUIRuntime/RunLoop/FocusPresentationInvalidationFilter.swift	Sources/SwiftTUIRuntime/RunLoop/FocusIndicatorInvalidationFilter.swift	file	internal	all	L1
 Tests/SwiftTUICoreTests/FocusPresentationTests.swift	Tests/SwiftTUICoreTests/FocusIndicatorTests.swift	file	internal	all	L1
-Tests/SwiftTUITests/FocusPresentationInertSlotTests.swift	Tests/SwiftTUITests/FocusIndicatorInertSlotTests.swift	file	internal	all	L1
-Tests/SwiftTUITests/TabStripPresentationWriteNarrowingTests.swift	Tests/SwiftTUITests/TabStripFocusWriteNarrowingTests.swift	file	internal	all	L1
+Tests/SwiftTUITests/FocusPresentationInertSlotTests.swift	Tests/SwiftTUIRuntimeTests/FocusIndicatorInertSlotTests.swift	file	internal	all	L1
+Tests/SwiftTUITests/TabStripPresentationWriteNarrowingTests.swift	Tests/SwiftTUIRuntimeTests/TabStripFocusWriteNarrowingTests.swift	file	internal	all	L1
 AccessibilityTextPresentation	AccessibilityTextRoute	type	internal	all	L1
 textPresentation	textRoute	member	internal	all	L1
 textPresentations	textRoutes	member	internal	all	L1
@@ -638,7 +638,7 @@ Sources/SwiftTUIRuntime/Scenes/HostedRasterSurface.swift	Sources/SwiftTUIRuntime
 Sources/SwiftTUIRuntime/Scenes/HostedRasterSurfaceState.swift	Sources/SwiftTUIRuntime/Scenes/NativeRasterHostState.swift	file	internal	all	H6
 Sources/SwiftTUIRuntime/Scenes/SharedSceneSurface.swift	Sources/SwiftTUIRuntime/Scenes/SharedSceneHost.swift	file	internal	all	H6
 Sources/SwiftTUIRuntime/Accessibility/TerminalReaderSurface.swift	Sources/SwiftTUIRuntime/Accessibility/TerminalReaderHost.swift	file	internal	all	H6
-Tests/SwiftTUITests/PresentationSurfaceTests.swift	Tests/SwiftTUITests/TerminalHostTests.swift	file	internal	all	H6
+Tests/SwiftTUITests/PresentationSurfaceTests.swift	Tests/SwiftTUIRuntimeTests/TerminalHostTests.swift	file	internal	all	H6
 PresentationSurfaceTests	TerminalHostTests	type	internal	all	H6
 MetricsOnlyPresentationSurface	MetricsOnlyHost	type	internal	all	H6
 CompanionTestSurface	CompanionTestHost	type	internal	all	H6
@@ -711,12 +711,12 @@ Sources/SwiftTUIRuntime/Terminal/TerminalPresentationState.swift	Sources/SwiftTU
 Sources/SwiftTUIRuntime/RunLoop/RunLoop+Presentation.swift	Sources/SwiftTUIRuntime/RunLoop/RunLoop+Presenting.swift	file	internal	all	L1
 Sources/SwiftTUIRuntime/Diagnostics/PresentationWriteSample.swift	Sources/SwiftTUIRuntime/Diagnostics/TerminalOutputWriteSample.swift	file	internal	all	L1
 Sources/SwiftTUIProfiling/Sinks/PresentationWriteTSVSink.swift	Sources/SwiftTUIProfiling/Sinks/TerminalOutputWriteTSVSink.swift	file	internal	all	L1
-Tests/SwiftTUITests/TerminalHostPresentationBatchingTests.swift	Tests/SwiftTUITests/TerminalHostOutputBatchingTests.swift	file	internal	all	L1
-Tests/SwiftTUITests/TerminalPresentationTests.swift	Tests/SwiftTUITests/TerminalOutputTests.swift	file	internal	all	L1
-Tests/SwiftTUITests/TerminalPresentationContractTests.swift	Tests/SwiftTUITests/TerminalOutputContractTests.swift	file	internal	all	L1
-Tests/SwiftTUITests/AdversarialSetATerminalPresentationLifetimeTests.swift	Tests/SwiftTUITests/AdversarialSetATerminalOutputLifetimeTests.swift	file	internal	all	L1
-Tests/SwiftTUITests/Phase1PresentationIntegrationTests.swift	Tests/SwiftTUITests/Phase1TerminalOutputIntegrationTests.swift	file	internal	all	L1
-Tests/SwiftTUITests/PresentationWriteRecordTests.swift	Tests/SwiftTUITests/TerminalOutputWriteRecordTests.swift	file	internal	all	L1
+Tests/SwiftTUITests/TerminalHostPresentationBatchingTests.swift	Tests/SwiftTUIRuntimeTests/TerminalHostOutputBatchingTests.swift	file	internal	all	L1
+Tests/SwiftTUITests/TerminalPresentationTests.swift	Tests/SwiftTUIRuntimeTests/TerminalOutputTests.swift	file	internal	all	L1
+Tests/SwiftTUITests/TerminalPresentationContractTests.swift	Tests/SwiftTUIRuntimeTests/TerminalOutputContractTests.swift	file	internal	all	L1
+Tests/SwiftTUITests/AdversarialSetATerminalPresentationLifetimeTests.swift	Tests/SwiftTUIRuntimeTests/AdversarialSetATerminalOutputLifetimeTests.swift	file	internal	all	L1
+Tests/SwiftTUITests/Phase1PresentationIntegrationTests.swift	Tests/SwiftTUIRuntimeTests/Phase1TerminalOutputIntegrationTests.swift	file	internal	all	L1
+Tests/SwiftTUITests/PresentationWriteRecordTests.swift	Tests/SwiftTUIRuntimeTests/TerminalOutputWriteRecordTests.swift	file	internal	all	L1
 Tests/SwiftTUIProfilingTests/PresentationWriteTSVSinkTests.swift	Tests/SwiftTUIProfilingTests/TerminalOutputWriteTSVSinkTests.swift	file	internal	all	L1
 TerminalHostPresentationBatchingTests	TerminalHostOutputBatchingTests	type	internal	all	L1
 TerminalPresentationTests	TerminalOutputTests	type	internal	all	L1
@@ -738,8 +738,8 @@ FrameTailPresentationDamageReachabilityTests	RasterReuseHintReachabilityTests	ty
 Sources/SwiftTUICore/Commit/PresentationDamage.swift	Sources/SwiftTUICore/Commit/HostDamage.swift	file	internal	all	F8
 Sources/SwiftTUIRuntime/Rendering/FrameTailPresentationDamage.swift	Sources/SwiftTUIRuntime/Rendering/RasterReuseHintResolver.swift	file	internal	all	F8
 Sources/SwiftTUIRuntime/Rendering/FrameTailPresentationDamage+Translation.swift	Sources/SwiftTUIRuntime/Rendering/RasterReuseHintResolver+Translation.swift	file	internal	all	F8
-Tests/SwiftTUITests/FrameTailPresentationDamageProducerTests.swift	Tests/SwiftTUITests/RasterReuseHintProducerTests.swift	file	internal	all	F8
-Tests/SwiftTUITests/FrameTailPresentationDamageReachabilityTests.swift	Tests/SwiftTUITests/RasterReuseHintReachabilityTests.swift	file	internal	all	F8
+Tests/SwiftTUITests/FrameTailPresentationDamageProducerTests.swift	Tests/SwiftTUIRuntimeTests/RasterReuseHintProducerTests.swift	file	internal	all	F8
+Tests/SwiftTUITests/FrameTailPresentationDamageReachabilityTests.swift	Tests/SwiftTUIRuntimeTests/RasterReuseHintReachabilityTests.swift	file	internal	all	F8
 surface	host	member	public	manual	H6
 surface	rasterHost	member	internal	manual	H6
 latestSemanticHostFrameSequence	latestSemanticFrameSequence	member	internal	all	H6
@@ -753,7 +753,7 @@ Sources/SwiftTUIGraph/Runtime/StateContainer.swift	Sources/SwiftTUIGraph/Pipelin
 TaskPriority	ViewTaskPriority	type	public	manual	V18
 # `KeyEvent` is also a name of Windows' INPUT_RECORD, of Android and of Compose.
 # The scope leaves out the Kotlin files and the two Windows console files.
-KeyEvent	Key	type	public	path:swift-tui/Sources/SwiftTUIGraph/**,swift-tui/Sources/SwiftTUIViews/**,swift-tui/Sources/SwiftTUIRuntime/Input/**,swift-tui/Sources/SwiftTUIRuntime/RunLoop/**,swift-tui/Sources/SwiftTUIRuntime/Scenes/**,swift-tui/Platforms/**/*.swift,swift-tui/Tools/**/*.swift,swift-tui/Tests/SwiftTUIGraphTests/**,swift-tui/Tests/SwiftTUIViewsTests/**,swift-tui/Tests/SwiftTUITests/[!W]*,swift-tui/docs/**,swift-tui/Contracts/**,swift-tui-examples/**/*.swift,swift-tui-swiftui/**/*.swift,swift-tui-terminal-view/**/*.swift,swift-tui-transitions/**/*.swift,org/**/*.swift,org/docs/**,org/audio-course/**	V21
+KeyEvent	Key	type	public	path:swift-tui/Sources/SwiftTUIGraph/**,swift-tui/Sources/SwiftTUIViews/**,swift-tui/Sources/SwiftTUIRuntime/Input/**,swift-tui/Sources/SwiftTUIRuntime/RunLoop/**,swift-tui/Sources/SwiftTUIRuntime/Scenes/**,swift-tui/Platforms/**/*.swift,swift-tui/Tools/**/*.swift,swift-tui/Tests/SwiftTUIGraphTests/**,swift-tui/Tests/SwiftTUIViewsTests/**,swift-tui/Tests/SwiftTUIRuntimeTests/[!W]*,swift-tui/docs/**,swift-tui/Contracts/**,swift-tui-examples/**/*.swift,swift-tui-swiftui/**/*.swift,swift-tui-terminal-view/**/*.swift,swift-tui-transitions/**/*.swift,org/**/*.swift,org/docs/**,org/audio-course/**	V21
 keyEvent	key	member	internal	manual	V21
 KeyHandlingResult	AppKeyHandlerResult	type	public	all	V21
 geometryStalepointer	geometryStalePointer	member	public	all	H17
@@ -887,7 +887,7 @@ Sources/SwiftTUIAnimatedImage/Exports.swift	Sources/SwiftTUIAnimatedImage/SwiftT
 Tests/SwiftTUICoreTests/TestIdentitySupport.swift	Tests/SwiftTUICoreTests/CoreTestIdentitySupport.swift	file	internal	all	S4
 Tests/SwiftTUIGraphTests/TestIdentitySupport.swift	Tests/SwiftTUIGraphTests/GraphTestIdentitySupport.swift	file	internal	all	S4
 Tests/SwiftTUIViewsTests/TestIdentitySupport.swift	Tests/SwiftTUIViewsTests/ViewsTestIdentitySupport.swift	file	internal	all	S4
-Tests/SwiftTUITests/TestIdentitySupport.swift	Tests/SwiftTUITests/RuntimeTestIdentitySupport.swift	file	internal	all	S4
+Tests/SwiftTUITests/TestIdentitySupport.swift	Tests/SwiftTUIRuntimeTests/RuntimeTestIdentitySupport.swift	file	internal	all	S4
 Sources/SwiftTUIRuntime/Terminal/BoundedLRUCache.swift	Sources/SwiftTUIRuntime/Host/BoundedLRUCache.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/HostGeometry.swift	Sources/SwiftTUIRuntime/Host/HostGeometry.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/HostRoles.swift	Sources/SwiftTUIRuntime/Host/HostRoles.swift	file	internal	all	H10
@@ -927,3 +927,5 @@ usesEagerBuilder	usesBuilderContent	member	internal	all	V13
 measuredListIdealSize	listContentSize	member	internal	all	V14
 measuredTableIdealSize	tableContentSize	member	internal	all	V14
 eagerCollectionRowThreshold	varyingRowCountThreshold	member	internal	all	V14
+SwiftTUITests	SwiftTUIRuntimeTests	target	internal	all	T2
+Tests/SwiftTUITests	Tests/SwiftTUIRuntimeTests	directory	internal	all	T2

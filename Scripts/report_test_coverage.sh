@@ -20,7 +20,7 @@ set -eu
 # invalidate each other.
 #
 # The tests launch in the repo gate's partition rather than as one unfiltered
-# `swift test`: the SwiftTUITests runtime surface must run serialized, and one
+# `swift test`: the SwiftTUIRuntimeTests runtime surface must run serialized, and one
 # parallel launch of the whole package does not get through it reliably. That
 # is one parallel launch of everything else, the contention-sensitive targets
 # and the isolated suites each alone, then the serialized runtime shards.
@@ -205,7 +205,7 @@ codecov_dir=$bin_path/codecov
 # The gate's unsharded lane: one parallel launch, then the targets it keeps
 # out of that launch, each in its own process.
 run_launch unsharded-parallel \
-  --skip '^SwiftTUITests\.' \
+  --skip '^SwiftTUIRuntimeTests\.' \
   --skip '^EntryPointLaunchTests\.' \
   --skip '^SwiftTUICLITests\.' \
   --skip '^SwiftTUIPTYPrimitivesTests\.' \
@@ -219,7 +219,7 @@ run_launch webhost --filter SwiftTUIWebHostTests
 run_launch unix-signals --filter SwiftTUIVendorUnixSignalsTests
 run_launch entry-point-launch --filter EntryPointLaunchTests
 
-# The SwiftTUITests suites every runtime shard skips, each alone and
+# The SwiftTUIRuntimeTests suites every runtime shard skips, each alone and
 # serialized.
 for suite in $(manifest_isolated_suites); do
   if [ "$suite" = HotReloadLoaderTests ]; then
@@ -228,21 +228,21 @@ for suite in $(manifest_isolated_suites); do
     record_launch SKIP "isolated-$suite" - "compiles against the gate's .build/debug/Modules"
     continue
   fi
-  run_launch "isolated-$suite" --no-parallel --filter "SwiftTUITests.$suite"
+  run_launch "isolated-$suite" --no-parallel --filter "SwiftTUIRuntimeTests.$suite"
 done
 
 # The environment-gated resolve paths the gate launches separately.
 SWIFTTUI_STACK_LEAN_PROFILE=1 && export SWIFTTUI_STACK_LEAN_PROFILE
-run_launch cadence-lean --filter SwiftTUITests.PerTickPresentCadenceTests
+run_launch cadence-lean --filter SwiftTUIRuntimeTests.PerTickPresentCadenceTests
 SWIFTTUI_LEAN_RETAINED_REUSE=1 && export SWIFTTUI_LEAN_RETAINED_REUSE
 run_launch cadence-lean-reuse \
-  --filter 'SwiftTUITests.PerTickPresentCadenceTests|LeanRetainedReuseGateTests'
+  --filter 'SwiftTUIRuntimeTests.PerTickPresentCadenceTests|LeanRetainedReuseGateTests'
 unset SWIFTTUI_STACK_LEAN_PROFILE SWIFTTUI_LEAN_RETAINED_REUSE
 SWIFTTUI_ASSERT_ITERATIVE_RESOLVE=1 && export SWIFTTUI_ASSERT_ITERATIVE_RESOLVE
-run_launch cadence-iterative --filter SwiftTUITests.PerTickPresentCadenceTests
+run_launch cadence-iterative --filter SwiftTUIRuntimeTests.PerTickPresentCadenceTests
 unset SWIFTTUI_ASSERT_ITERATIVE_RESOLVE
 
-# The gate's runtime lane: the serialized SwiftTUITests shards.
+# The gate's runtime lane: the serialized SwiftTUIRuntimeTests shards.
 for runtime_shard in $(manifest_shard_ids); do
   run_runtime_shard "$runtime_shard"
 done

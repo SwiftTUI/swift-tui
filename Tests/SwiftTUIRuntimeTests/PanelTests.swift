@@ -366,7 +366,7 @@ private func extractFocusRegionsForTest<V: View>(_ view: V) -> [FocusRegion] {
 /// Resolves `view` by running it through the full resolver once and
 /// returning the root `ResolvedNode`. Mirrors what existing tests do in
 /// `Tests/ViewTests/ViewResolutionTests.swift` but keeps Panel tests
-/// scoped to the `SwiftTUITests` target where `DefaultRenderer` lives.
+/// scoped to the `SwiftTUIRuntimeTests` target where `DefaultRenderer` lives.
 @MainActor
 private func resolveForTest<V: View>(_ view: V) -> ResolvedNode {
   let resolver = Resolver()

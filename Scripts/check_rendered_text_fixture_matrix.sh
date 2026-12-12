@@ -12,8 +12,8 @@ fail() {
   failures=1
 }
 
-fixture_support="Tests/SwiftTUITests/Support/RenderedTextFixtureSupport.swift"
-fixtures_root="Tests/SwiftTUITests/Fixtures"
+fixture_support="Tests/SwiftTUIRuntimeTests/Support/RenderedTextFixtureSupport.swift"
+fixtures_root="Tests/SwiftTUIRuntimeTests/Fixtures"
 
 expected_fixture_manifest=$(
   rg -o 'init\(name: "[^"]+"' "$fixture_support" \

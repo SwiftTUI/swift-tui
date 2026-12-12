@@ -200,9 +200,9 @@ describe("policy scripts", () => {
   });
 
   test("a dead exclusion and a moved file are found", () => {
-    const exists = (path: string) => ["Sources", "Tests/SwiftTUITests"].includes(path);
+    const exists = (path: string) => ["Sources", "Tests/SwiftTUIRuntimeTests"].includes(path);
     expect(missingPaths("rg --glob '!Sources/Vendor/**' Sources Tests\n", exists)).toEqual(["Sources/Vendor"]);
     expect(missingPaths("rg pattern \\\n  Sources/Runtime/Worker.swift; then\n", exists)).toEqual(["Sources/Runtime/Worker.swift"]);
-    expect(missingPaths("# Sources/Old/Place.swift\nrg pattern Tests/SwiftTUITests/*.swift\n", exists)).toEqual([]);
+    expect(missingPaths("# Sources/Old/Place.swift\nrg pattern Tests/SwiftTUIRuntimeTests/*.swift\n", exists)).toEqual([]);
   });
 });

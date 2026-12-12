@@ -254,8 +254,8 @@ AGENTS.md
 docs/PUBLIC-API.md
 EOF
 
-if [ ! -f Tests/SwiftTUITests/ActorIsolationSurfaceTests.swift ]; then
-  fail "Tests/SwiftTUITests/ActorIsolationSurfaceTests.swift should exist to pin the actor-isolated surface."
+if [ ! -f Tests/SwiftTUIRuntimeTests/ActorIsolationSurfaceTests.swift ]; then
+  fail "Tests/SwiftTUIRuntimeTests/ActorIsolationSurfaceTests.swift should exist to pin the actor-isolated surface."
 fi
 
 while IFS= read -r pattern; do

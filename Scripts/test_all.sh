@@ -211,9 +211,9 @@ Pass --lane to run one CI lane of the surface instead of all of it:
   policy           the toolchain-free policy phase, guardrails, and self-tests
   unsharded        everything that needs Swift and that no runtime shard runs:
                    build once; every non-runtime test target in one parallel
-                   launch; the isolated SwiftTUITests suites; entry-point
+                   launch; the isolated SwiftTUIRuntimeTests suites; entry-point
                    launch fixtures and tests
-  runtime:<shard>  one serialized SwiftTUITests shard from
+  runtime:<shard>  one serialized SwiftTUIRuntimeTests shard from
                    Scripts/data/runtime-shards.txt, plus its
                    serialized-execution check
 The three CI lanes partition the `all` surface exactly; the soundness-trace
@@ -501,7 +501,7 @@ run_swift_runtime_tests_without_isolated_async_suites() {
 
 # The rerun command of that launch, from the same list of isolated suites.
 runtime_single_command_text() {
-  set -- --filter SwiftTUITests --no-parallel
+  set -- --filter SwiftTUIRuntimeTests --no-parallel
   for isolated_suite in $(manifest_isolated_suites); do
     set -- "$@" --skip "$isolated_suite"
   done
@@ -539,7 +539,7 @@ runtime_shard_command_text() {
 }
 
 # The unsharded lane's single parallel launch of every test target except the
-# serialized SwiftTUITests lane (its shards run in the runtime jobs) and
+# serialized SwiftTUIRuntimeTests lane (its shards run in the runtime jobs) and
 # EntryPointLaunchTests (which needs the fixture executables built first and
 # keeps its own launch below). swift-testing matches the regexes against the
 # fully qualified name `Module.Suite/test()`, so the anchored module prefix
@@ -554,7 +554,7 @@ runtime_shard_command_text() {
 # the process. Keep these targets' own launches and their original bounds.
 run_non_runtime_test_targets() {
   run_swift test \
-    --skip '^SwiftTUITests\.' \
+    --skip '^SwiftTUIRuntimeTests\.' \
     --skip '^EntryPointLaunchTests\.' \
     --skip '^SwiftTUICLITests\.' \
     --skip '^SwiftTUIPTYPrimitivesTests\.' \
@@ -567,12 +567,12 @@ run_non_runtime_test_targets() {
 # child paths that accidentally start a nested synchronous drain keep native coverage.
 run_per_tick_cadence_lean_lane() {
   SWIFTTUI_STACK_LEAN_PROFILE=1 run_swift test \
-    --filter SwiftTUITests.PerTickPresentCadenceTests
+    --filter SwiftTUIRuntimeTests.PerTickPresentCadenceTests
 }
 
 run_per_tick_cadence_iterative_lane() {
   SWIFTTUI_ASSERT_ITERATIVE_RESOLVE=1 run_swift test \
-    --filter SwiftTUITests.PerTickPresentCadenceTests
+    --filter SwiftTUIRuntimeTests.PerTickPresentCadenceTests
 }
 
 # The lean + retained-reuse lane (bounded-depth-reuse program): the same
@@ -583,7 +583,7 @@ run_per_tick_cadence_iterative_lane() {
 # bare-lean lanes — it is environment-adaptive.
 run_per_tick_cadence_lean_reuse_lane() {
   SWIFTTUI_STACK_LEAN_PROFILE=1 SWIFTTUI_LEAN_RETAINED_REUSE=1 run_swift test \
-    --filter "SwiftTUITests.PerTickPresentCadenceTests|LeanRetainedReuseGateTests"
+    --filter "SwiftTUIRuntimeTests.PerTickPresentCadenceTests|LeanRetainedReuseGateTests"
 }
 
 require_command() {
@@ -980,7 +980,7 @@ if [ "$lane" = all ]; then
 elif [ "$lane" = unsharded ]; then
   run_function_step \
     "Run non-runtime test targets" \
-    "$(swift_command_text test --skip '^SwiftTUITests\.' --skip '^EntryPointLaunchTests\.' --skip '^SwiftTUICLITests\.' --skip '^SwiftTUIPTYPrimitivesTests\.' --skip '^SwiftTUIWebHostTests\.' --skip '^SwiftTUIVendorUnixSignalsTests\.')" \
+    "$(swift_command_text test --skip '^SwiftTUIRuntimeTests\.' --skip '^EntryPointLaunchTests\.' --skip '^SwiftTUICLITests\.' --skip '^SwiftTUIPTYPrimitivesTests\.' --skip '^SwiftTUIWebHostTests\.' --skip '^SwiftTUIVendorUnixSignalsTests\.')" \
     run_non_runtime_test_targets
 
   run_function_step \
@@ -1010,37 +1010,37 @@ fi
 if lane_runs_unsharded; then
   run_function_step \
     "Run SwiftTUI async lifecycle tests" \
-    "$(swift_command_text test --filter SwiftTUITests.AsyncLifecycleGenerationTests)" \
-    run_swift test --filter SwiftTUITests.AsyncLifecycleGenerationTests
+    "$(swift_command_text test --filter SwiftTUIRuntimeTests.AsyncLifecycleGenerationTests)" \
+    run_swift test --filter SwiftTUIRuntimeTests.AsyncLifecycleGenerationTests
 
   run_function_step \
     "Run SwiftTUI async frame-tail tests" \
-    "$(swift_command_text test --filter SwiftTUITests.AsyncFrameTailRenderingTests)" \
-    run_swift test --filter SwiftTUITests.AsyncFrameTailRenderingTests
+    "$(swift_command_text test --filter SwiftTUIRuntimeTests.AsyncFrameTailRenderingTests)" \
+    run_swift test --filter SwiftTUIRuntimeTests.AsyncFrameTailRenderingTests
 
   run_function_step \
     "Run SwiftTUI task-state observation tests" \
-    "$(swift_command_text test --filter SwiftTUITests.TaskReadsUnbodiedStateTests)" \
-    run_swift test --filter SwiftTUITests.TaskReadsUnbodiedStateTests
+    "$(swift_command_text test --filter SwiftTUIRuntimeTests.TaskReadsUnbodiedStateTests)" \
+    run_swift test --filter SwiftTUIRuntimeTests.TaskReadsUnbodiedStateTests
 
   run_function_step \
     "Run SwiftTUI per-tick present cadence tests" \
-    "$(swift_command_text test --filter SwiftTUITests.PerTickPresentCadenceTests)" \
-    run_swift test --filter SwiftTUITests.PerTickPresentCadenceTests
+    "$(swift_command_text test --filter SwiftTUIRuntimeTests.PerTickPresentCadenceTests)" \
+    run_swift test --filter SwiftTUIRuntimeTests.PerTickPresentCadenceTests
 
   run_function_step \
     "Run SwiftTUI per-tick present cadence tests (stack-lean profile)" \
-    "SWIFTTUI_STACK_LEAN_PROFILE=1 $(swift_command_text test --filter SwiftTUITests.PerTickPresentCadenceTests)" \
+    "SWIFTTUI_STACK_LEAN_PROFILE=1 $(swift_command_text test --filter SwiftTUIRuntimeTests.PerTickPresentCadenceTests)" \
     run_per_tick_cadence_lean_lane
 
   run_function_step \
     "Run SwiftTUI per-tick present cadence tests (iterative resolve assertion)" \
-    "SWIFTTUI_ASSERT_ITERATIVE_RESOLVE=1 $(swift_command_text test --filter SwiftTUITests.PerTickPresentCadenceTests)" \
+    "SWIFTTUI_ASSERT_ITERATIVE_RESOLVE=1 $(swift_command_text test --filter SwiftTUIRuntimeTests.PerTickPresentCadenceTests)" \
     run_per_tick_cadence_iterative_lane
 
   run_function_step \
     "Run SwiftTUI per-tick present cadence tests (stack-lean + retained reuse)" \
-    "SWIFTTUI_STACK_LEAN_PROFILE=1 SWIFTTUI_LEAN_RETAINED_REUSE=1 $(swift_command_text test --filter 'SwiftTUITests.PerTickPresentCadenceTests|LeanRetainedReuseGateTests')" \
+    "SWIFTTUI_STACK_LEAN_PROFILE=1 SWIFTTUI_LEAN_RETAINED_REUSE=1 $(swift_command_text test --filter 'SwiftTUIRuntimeTests.PerTickPresentCadenceTests|LeanRetainedReuseGateTests')" \
     run_per_tick_cadence_lean_reuse_lane
 
   # Isolated like the other held-tail suites: the draft-window test parks a
@@ -1050,8 +1050,8 @@ if lane_runs_unsharded; then
   # Linux container lane).
   run_function_step \
     "Run SwiftTUI observation draft-window tests" \
-    "$(swift_command_text test --filter SwiftTUITests.ObservationDraftWindowRuntimeTests)" \
-    run_swift test --filter SwiftTUITests.ObservationDraftWindowRuntimeTests
+    "$(swift_command_text test --filter SwiftTUIRuntimeTests.ObservationDraftWindowRuntimeTests)" \
+    run_swift test --filter SwiftTUIRuntimeTests.ObservationDraftWindowRuntimeTests
 
   # Isolated for the duration ratchet, not for contention: the three
   # lab-mirror journeys are linear harness journeys with no iteration count
@@ -1060,39 +1060,39 @@ if lane_runs_unsharded; then
   # T174). The unsharded lane has no per-test duration bound.
   run_function_step \
     "Run SwiftTUI presentation overlay coexistence tests" \
-    "$(swift_command_text test --filter SwiftTUITests.PresentationOverlayCoexistenceTests)" \
-    run_swift test --filter SwiftTUITests.PresentationOverlayCoexistenceTests
+    "$(swift_command_text test --filter SwiftTUIRuntimeTests.PresentationOverlayCoexistenceTests)" \
+    run_swift test --filter SwiftTUIRuntimeTests.PresentationOverlayCoexistenceTests
 
   # Isolated for the duration ratchet, like the lab-mirror journeys above.
   run_function_step \
     "Run SwiftTUI scroll momentum journey tests" \
-    "$(swift_command_text test --filter SwiftTUITests.ScrollMomentumJourneyTests)" \
-    run_swift test --filter SwiftTUITests.ScrollMomentumJourneyTests
+    "$(swift_command_text test --filter SwiftTUIRuntimeTests.ScrollMomentumJourneyTests)" \
+    run_swift test --filter SwiftTUIRuntimeTests.ScrollMomentumJourneyTests
 
   # Each case traverses all collection styles and eager/indexed interactions
   # in one retained scene. These are distinct coverage states, so keep the
   # complete journey in the unsharded lane instead of reducing a churn count.
   run_function_step \
     "Run SwiftTUI collection accessibility transport journeys" \
-    "$(swift_command_text test --filter SwiftTUITests.CollectionAccessibilityTransportRegressionTests)" \
-    run_swift test --filter SwiftTUITests.CollectionAccessibilityTransportRegressionTests
+    "$(swift_command_text test --filter SwiftTUIRuntimeTests.CollectionAccessibilityTransportRegressionTests)" \
+    run_swift test --filter SwiftTUIRuntimeTests.CollectionAccessibilityTransportRegressionTests
 
   # Real compiler/dynamic-loader integration retains its complete serialized
   # cases without applying the runtime hot-path latency ratchet (STUI-1496).
   run_function_step \
     "Run SwiftTUI native reload image integration tests" \
-    "$(swift_command_text test --no-parallel --filter SwiftTUITests.HotReloadLoaderTests)" \
-    run_swift test --no-parallel --filter SwiftTUITests.HotReloadLoaderTests
+    "$(swift_command_text test --no-parallel --filter SwiftTUIRuntimeTests.HotReloadLoaderTests)" \
+    run_swift test --no-parallel --filter SwiftTUIRuntimeTests.HotReloadLoaderTests
 
   # The source must exceed the production wire budget; preserve the complete
   # renderer-to-encoder boundary case outside the hot-path ratchet (STUI-1521).
   run_function_step \
     "Run SwiftTUI large-text accessibility wire-boundary test" \
-    "$(swift_command_text test --no-parallel --filter SwiftTUITests.AccessibilityLargeTextWireBudgetTests)" \
-    run_swift test --no-parallel --filter SwiftTUITests.AccessibilityLargeTextWireBudgetTests
+    "$(swift_command_text test --no-parallel --filter SwiftTUIRuntimeTests.AccessibilityLargeTextWireBudgetTests)" \
+    run_swift test --no-parallel --filter SwiftTUIRuntimeTests.AccessibilityLargeTextWireBudgetTests
 fi
 
-# --- Runtime lane: the serialized SwiftTUITests surface --------------------
+# --- Runtime lane: the serialized SwiftTUIRuntimeTests surface --------------------
 # Two checks follow every runtime launch, against that launch's own log:
 #   * serialized execution — the launch claims `--no-parallel`; verify the
 #     claim rather than trusting the flag (two earlier serialization spellings
@@ -1144,7 +1144,7 @@ if [ "$lane" = all ] && [ "${SWIFTTUI_RUNTIME_LANE_SHAPE:-shards}" = single ]; t
   run_function_step \
     "Run SwiftTUI runtime tests" \
     "$(runtime_single_command_text)" \
-    run_swift_runtime_tests_without_isolated_async_suites --filter SwiftTUITests
+    run_swift_runtime_tests_without_isolated_async_suites --filter SwiftTUIRuntimeTests
   check_runtime_lane_log ""
 elif [ "$lane" = all ]; then
   for runtime_shard in $(manifest_shard_ids); do

@@ -8,7 +8,7 @@
 # provably on the main actor's executor.
 #
 # Use the portable `currentlyOnMainActor()` helper in
-# Tests/SwiftTUITests/Support/MainActorTestSupport.swift instead. If you
+# Tests/SwiftTUIRuntimeTests/Support/MainActorTestSupport.swift instead. If you
 # genuinely need `Thread.isMainThread` (e.g. you're implementing the helper
 # itself, or you specifically want to know "is this the OS main thread?"
 # regardless of actor isolation), justify the call site with a
@@ -113,7 +113,7 @@ if [ -n "$violations" ]; then
   >&2 echo ""
   >&2 echo "In tests, prefer:"
   >&2 echo "  currentlyOnMainActor()"
-  >&2 echo "    from Tests/SwiftTUITests/Support/MainActorTestSupport.swift"
+  >&2 echo "    from Tests/SwiftTUIRuntimeTests/Support/MainActorTestSupport.swift"
   >&2 echo ""
   >&2 echo "If you genuinely need Thread.isMainThread, justify the call site"
   >&2 echo "with a 'thread-ismain-ok:' comment on the same line, or anywhere"

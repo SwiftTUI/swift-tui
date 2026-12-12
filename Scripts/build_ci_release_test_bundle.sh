@@ -5,7 +5,7 @@
 # The build itself is Scripts/release_soundness_lane.sh --build-only, so its
 # flags stay spelled in one file. This wrapper adds the record, because a
 # compiler process the kernel kills leaves no diagnostic of its own. Until
-# SwiftTUITests was compiled per file, its one whole-module process was
+# SwiftTUIRuntimeTests was compiled per file, its one whole-module process was
 # killed that way, and SwiftDriver reported only that its `-primary.d` output
 # was missing. The record states what the processes and the runner were doing:
 # the largest compiler resident set, the container's peak memory, the

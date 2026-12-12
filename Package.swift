@@ -39,7 +39,7 @@ let warningSwiftSettings: [PackageDescription.SwiftSetting] =
 let warningCSettings: [PackageDescription.CSetting] =
   warningsAsErrors ? [.treatAllWarnings(as: .error)] : []
 
-// The Release Soundness Lane compiles SwiftTUITests per file, in batches,
+// The Release Soundness Lane compiles SwiftTUIRuntimeTests per file, in batches,
 // rather than as one whole module (`SWIFTTUI_RELEASE_TESTS_PER_FILE=1`, set
 // by Scripts/release_soundness_lane.sh; STUI-1539).
 //
@@ -47,7 +47,7 @@ let warningCSettings: [PackageDescription.CSetting] =
 // Swift 6.4.0 compiler re-sorts its source-buffer table after every macro
 // expansion (`SourceManager::findBufferContainingLocInternal`), so that
 // process's type-checking time grows with the square of the module's macro
-// uses. SwiftTUITests holds about 26,000 `#expect`/`#require` uses. Its one
+// uses. SwiftTUIRuntimeTests holds about 26,000 `#expect`/`#require` uses. Its one
 // process took 28 to 46 minutes on the hosted runner when it finished, and
 // the kernel killed it for memory in three of the ten release builds of 14
 // and 15 November 2026; reproduced, it held 14.6 GiB when a 15 GiB container
@@ -596,7 +596,7 @@ let package = Package(
       swiftSettings: swiftSettings()
     ),
     .testTarget(
-      name: "SwiftTUITests",
+      name: "SwiftTUIRuntimeTests",
       dependencies: swiftTUITestDependencies,
       exclude: [
         "Accessibility/README.md",

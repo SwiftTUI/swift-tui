@@ -774,7 +774,7 @@ default-focus declaration names another. The first region is not always the
 first focusable view whose body runs: under a presentation that is active at
 launch, the content behind it is not a focus region. A `@FocusState` binding
 is written after the pass, so the body that reads it must run again.
-`Tests/SwiftTUITests/FirstFrameFocusAdoptionTests.swift` pins this shape for
+`Tests/SwiftTUIRuntimeTests/FirstFrameFocusAdoptionTests.swift` pins this shape for
 both frame drivers and shows what the second pass is for: with the focused
 identity supplied before the first pass, a tree with no `@FocusState` binding
 presents the same frame in one pass.

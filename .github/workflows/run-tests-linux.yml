@@ -650,7 +650,7 @@ jobs:
           pattern: soundness-trace-*
 
       # The quarantine ledger (Scripts/soundness_quarantine.txt) holds exact
-      # whole-surface counts, keyed by kind only. Every SwiftTUITests suite
+      # whole-surface counts, keyed by kind only. Every SwiftTUIRuntimeTests suite
       # runs in exactly one of {unsharded (isolated), runtime A, B, C} — the
       # coverage check in the policy lane enforces that partition — and every
       # other target runs once in the unsharded lane, so the merged trace set

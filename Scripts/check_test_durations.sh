@@ -129,7 +129,7 @@ self_test() {
 Building for debugging...
 Build complete! (1.23s)
 ◇ Test run started.
-◇ Suite SwiftTUITests started.
+◇ Suite SwiftTUIRuntimeTests started.
 ◇ Test quick() started.
 ✔ Test quick() passed after 0.001 seconds.
 ◇ Test "named test" started.
@@ -137,7 +137,7 @@ Build complete! (1.23s)
 ✔ Test "named test" passed after 4.500 seconds.
 ◇ Test failing() started.
 ✘ Test failing() failed after 0.003 seconds with 1 issue.
-✔ Suite SwiftTUITests passed after 40.010 seconds.
+✔ Suite SwiftTUIRuntimeTests passed after 40.010 seconds.
 ✔ Test run with 3 tests passed after 40.010 seconds.
 LOG
   if ! sh "$0" "$work_dir/fast.log" 20 10 >/dev/null 2>&1; then

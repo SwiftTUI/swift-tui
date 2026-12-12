@@ -10,8 +10,8 @@ repository. Keep this file concise. The architecture documentation in
 bun run test                                       # Repo gate: every test suite and policy check
 swiftly run swift build                            # Build all root-package targets
 swiftly run swift test                             # Run root-package tests
-swiftly run swift test --filter SwiftTUITests.SwiftUISurfaceTests             # One test suite
-swiftly run swift test --filter SwiftTUITests.SwiftUISurfaceTests/testName    # One test
+swiftly run swift test --filter SwiftTUIRuntimeTests.SwiftUISurfaceTests             # One test suite
+swiftly run swift test --filter SwiftTUIRuntimeTests.SwiftUISurfaceTests/testName    # One test
 swift format format -i --configuration .swift-format.json Sources/ Tests/     # Format
 ```
 
@@ -191,7 +191,7 @@ Full policy in [docs/PUBLIC-API.md](docs/PUBLIC-API.md#anyview-policy).
 Root test targets cover the following areas.
 
 - Engine and authoring — `SwiftTUIGraphTests`, `SwiftTUICoreTests`, `SwiftTUIViewsTests`.
-- Runtime and tools — `SwiftTUITests`, `SwiftTUIProfilingTests`, `SwiftTUIAnimatedImageTests`, `SwiftTUIArgumentsTests`, `EntryPointLaunchTests`.
+- Runtime and tools — `SwiftTUIRuntimeTests`, `SwiftTUIProfilingTests`, `SwiftTUIAnimatedImageTests`, `SwiftTUIArgumentsTests`, `EntryPointLaunchTests`.
 - Platform integrations — `SwiftTUICLITests`, `SwiftTUIPTYPrimitivesTests`, `SwiftTUIWASIHostWireBridgeTests`, `SwiftTUIWASITests`, `SwiftTUIWebHostTests`, `SwiftTUIAndroidHostTests`.
 - Vendored libraries — `SwiftTUIVendorUnixSignalsTests`, `SwiftTUIVendorFigletTests`, `SwiftTUIVendorGIFTests`, `SwiftTUIVendorJPEGTests`, `SwiftTUIVendorPNGTests`.
 

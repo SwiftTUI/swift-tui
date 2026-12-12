@@ -157,7 +157,7 @@ shared contract. A WCAG conformance suite and screen-reader listening evidence
 are not established by semantic snapshots or runtime tests.
 
 The manual screen-reader listening review protocol lives in
-`Tests/SwiftTUITests/Accessibility/README.md`.
+`Tests/SwiftTUIRuntimeTests/Accessibility/README.md`.
 
 ## Optional widget properties
 

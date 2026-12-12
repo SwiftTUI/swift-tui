@@ -796,7 +796,7 @@ one of these terms.
 
 | Term | What it is | Where it is |
 | --- | --- | --- |
-| Rendered-text golden | The text that a view renders, in one file for each view and terminal profile. A test fails when the output differs. `Scripts/record_rendered_text_fixtures.sh` writes the files. | `Tests/SwiftTUITests/Fixtures/` |
+| Rendered-text golden | The text that a view renders, in one file for each view and terminal profile. A test fails when the output differs. `Scripts/record_rendered_text_fixtures.sh` writes the files. | `Tests/SwiftTUIRuntimeTests/Fixtures/` |
 | Wire fixture | Records of the host wire and the results that a decoder must give. The web and the Android repository hold the same bytes. | `Fixtures/Transport/` |
 | Contract fixture | Cases for a host that follows the published host contract kit. The kit's own runner uses them, and it needs no Swift. | `Contracts/1/fixtures/` |
 | Launch fixture | A small executable that `EntryPointLaunchTests` starts as a process of its own, to test what `@main` does. | `Tests/EntryPointLaunchFixtures/` |

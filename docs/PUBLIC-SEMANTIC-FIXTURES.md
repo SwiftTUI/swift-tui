@@ -10,7 +10,7 @@ named unsupported skips for the Apple adapter; these are never counted as
 passing parity. The SwiftTUI fixture itself also runs in the normal native tests.
 
 Both adapters compile the exact same
-`Tests/SwiftTUITests/PublicSemanticFixture.swift`, changing only the module
+`Tests/SwiftTUIRuntimeTests/PublicSemanticFixture.swift`, changing only the module
 import. Inputs are captured public state/binding writes, followed by a host
 update. Outputs are public `onChange`, `onAppear` and `onDisappear` callbacks
 and their observed state values. No Apple private symbols, ABI assumptions,

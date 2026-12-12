@@ -64,22 +64,22 @@ fi
 echo "All root Package.swift test targets are covered by Scripts/test_all.sh."
 
 # --- Runtime shard census (plan 2026-08-25-001 Stage 1a) --------------------
-# The serialized SwiftTUITests lane runs as shards in CI, selected by the
+# The serialized SwiftTUIRuntimeTests lane runs as shards in CI, selected by the
 # regexes in Scripts/data/runtime-shards.txt (first match wins). A suite that
 # matches no shard would silently fall out of CI, and a shard whose regex
 # matches nothing would pass silently (`swift test --filter` with no match
 # exits 0), so this census requires:
-#   1. every SwiftTUITests suite type is claimed by some shard, and
+#   1. every SwiftTUIRuntimeTests suite type is claimed by some shard, and
 #   2. every shard claims at least one non-isolated suite, and
 #   3. every `isolated|` row names an existing suite type, and
 #   4. every regex is valid ERE with no whitespace (it is re-split into
 #      `swift test` arguments by test_all.sh).
 # Suite types are top-level `struct`/`class`/`final class`/`enum`/`actor`
-# declarations in Tests/SwiftTUITests files that contain `@Test`. Remove only
+# declarations in Tests/SwiftTUIRuntimeTests files that contain `@Test`. Remove only
 # the two-space indentation owned by conditional-compilation blocks, so suites
 # guarded by #if are counted while nested helper types remain indented. Use the
-# `SwiftTUITests.<Type>` prefix swift-testing puts on the fully qualified test
-# name (`SwiftTUITests.<Type>/<test>()`), which is what the regexes match.
+# `SwiftTUIRuntimeTests.<Type>` prefix swift-testing puts on the fully qualified test
+# name (`SwiftTUIRuntimeTests.<Type>/<test>()`), which is what the regexes match.
 manifest=Scripts/data/runtime-shards.txt
 # Exercise the release selector without building. Its unsharded part
 # and its soak together must retain every isolated suite that exists in the optimized configuration.
@@ -99,7 +99,7 @@ fi
 
 grep -v '^[[:space:]]*#' "$manifest" | grep -v '^[[:space:]]*$' >"$manifest_rows"
 
-grep -l '@Test' $(find Tests/SwiftTUITests -type f -name '*.swift') |
+grep -l '@Test' $(find Tests/SwiftTUIRuntimeTests -type f -name '*.swift') |
   xargs awk '
     FNR == 1 { conditionalDepth = 0 }
     /^[[:space:]]*#endif/ { conditionalDepth-- }
@@ -115,7 +115,7 @@ grep -l '@Test' $(find Tests/SwiftTUITests -type f -name '*.swift') |
   ' | LC_ALL=C sort -u >"$suite_names"
 
 if [ ! -s "$suite_names" ]; then
-  >&2 echo "No SwiftTUITests suite types found; the census grep drifted."
+  >&2 echo "No SwiftTUIRuntimeTests suite types found; the census grep drifted."
   exit 1
 fi
 
@@ -140,23 +140,23 @@ while IFS= read -r row; do
   esac
   if [ "$kind" = isolated ]; then
     if ! grep -qx "$value" "$suite_names"; then
-      >&2 echo "Isolated suite '$value' in $manifest is not a SwiftTUITests suite type."
+      >&2 echo "Isolated suite '$value' in $manifest is not a SwiftTUIRuntimeTests suite type."
       census_failed=1
     fi
-    if ! grep -Fq -- "--filter SwiftTUITests.$value" Scripts/test_all.sh; then
+    if ! grep -Fq -- "--filter SwiftTUIRuntimeTests.$value" Scripts/test_all.sh; then
       >&2 echo "Isolated suite '$value' has no explicit unsharded-lane launch in Scripts/test_all.sh."
       census_failed=1
     fi
     if [ "$value" = HotReloadLoaderTests ]; then
-      if ! head -n 1 Tests/SwiftTUITests/HotReloadLoaderTests.swift | grep -Eq '^#if DEBUG &&'; then
+      if ! head -n 1 Tests/SwiftTUIRuntimeTests/HotReloadLoaderTests.swift | grep -Eq '^#if DEBUG &&'; then
         >&2 echo "HotReloadLoaderTests is no longer Debug-only; review its release selection."
         census_failed=1
       fi
-      if printf '%s\n' "$release_launches" | grep -Fq -- "--filter SwiftTUITests.$value "; then
+      if printf '%s\n' "$release_launches" | grep -Fq -- "--filter SwiftTUIRuntimeTests.$value "; then
         >&2 echo "Debug-only suite '$value' must not be selected by the release lane."
         census_failed=1
       fi
-    elif ! printf '%s\n' "$release_launches" | grep -Fq -- "--filter SwiftTUITests.$value "; then
+    elif ! printf '%s\n' "$release_launches" | grep -Fq -- "--filter SwiftTUIRuntimeTests.$value "; then
       >&2 echo "Isolated suite '$value' has no optimized launch: neither the unsharded part nor the soak selects it."
       census_failed=1
     fi
@@ -179,7 +179,7 @@ fi
 # Claim every suite for the first shard whose regex matches its qualified name.
 : >"$claims"
 while IFS= read -r suite; do
-  qualified="SwiftTUITests.$suite"
+  qualified="SwiftTUIRuntimeTests.$suite"
   claimed=""
   while IFS= read -r row; do
     kind=${row%%|*}
@@ -219,4 +219,4 @@ if [ "$census_failed" -ne 0 ]; then
   exit 1
 fi
 
-echo "All $(wc -l <"$suite_names" | tr -d ' ') SwiftTUITests suite types are claimed by exactly one runtime shard."
+echo "All $(wc -l <"$suite_names" | tr -d ' ') SwiftTUIRuntimeTests suite types are claimed by exactly one runtime shard."

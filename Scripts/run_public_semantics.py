@@ -59,7 +59,7 @@ def main():
                 subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=timeout)
             return (args.output / log).read_text(errors="replace")
 
-        fixture = ROOT / "Tests/SwiftTUITests/PublicSemanticFixture.swift"
+        fixture = ROOT / "Tests/SwiftTUIRuntimeTests/PublicSemanticFixture.swift"
         executable = args.output.resolve() / "swiftui-oracle"
         run(["swiftly", "run", "swiftc", "-parse-as-library", "-D", "PUBLIC_SEMANTIC_ORACLE",
              "Tools/PublicSemanticOracle.swift", str(fixture), "-o", str(executable)], "swiftui-build.log", 120)
@@ -70,7 +70,7 @@ def main():
         run(["swiftly", "run", "swift", "build", "--build-system", "native", "--build-tests"],
             "swifttui-build.log", 1800)
         tui_text = run(["Scripts/run_selected_tests.sh", "swiftly", "run", "swift", "test", "--build-system", "native", "--skip-build", "--no-parallel",
-                        "--filter", "SwiftTUITests.PublicSemanticDifferentialTests"], "swifttui.log", 900)
+                        "--filter", "SwiftTUIRuntimeTests.PublicSemanticDifferentialTests"], "swifttui.log", 900)
         records = [line.removeprefix("[public-semantics] ") for line in tui_text.splitlines() if line.startswith("[public-semantics] ")]
         if len(records) != 1:
             raise RuntimeError(f"Expected exactly one SwiftTUI observation record, got {len(records)}")

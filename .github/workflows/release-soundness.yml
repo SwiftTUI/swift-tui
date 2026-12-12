@@ -11,8 +11,8 @@ name: Release Soundness Lane
 # this lane has not yet passed, never re-fail one it already cleared.
 #
 # Shape (since 2026-08-31): the Repo Gate's shape, in release. One job per
-# part — `unsharded` (SwiftTUICoreTests, the isolated SwiftTUITests launches,
-# then the runtime soak step) and one serialized SwiftTUITests shard each for
+# part — `unsharded` (SwiftTUICoreTests, the isolated SwiftTUIRuntimeTests launches,
+# then the runtime soak step) and one serialized SwiftTUIRuntimeTests shard each for
 # the rows of Scripts/data/runtime-shards.txt — plus the actor data-race
 # variant, every one in the swift-tui-linux image with gdb and SYS_PTRACE so
 # the per-launch silence watchdog can dump a wedge instead of burning the
@@ -20,7 +20,7 @@ name: Release Soundness Lane
 # exact-revision bundle; every part restores it and runs its launches with
 # --skip-build. `record` merges the parts' soundness traces, scans them once
 # against the exact-count ledger, and only then records the verdict. Before
-# 2026-08-31 the lane ran all of SwiftTUITests in ONE parallel `swift test` —
+# 2026-08-31 the lane ran all of SwiftTUIRuntimeTests in ONE parallel `swift test` —
 # ~1,600 tests in flight on a four-vCPU runner — and had not been green since
 # 2026-08-04 (flake register entry 20 records the two failure shapes).
 #
@@ -269,7 +269,7 @@ jobs:
     # a second time, outside the watchdog. The job took 23.5 and 33.5 minutes
     # on the hosted runner (runs 44015903471 and 43945363284), almost all of
     # it build. The cap leaves the 2400 s backstop room to fire after a build
-    # of that length; with the whole-module SwiftTUITests compile the build
+    # of that length; with the whole-module SwiftTUIRuntimeTests compile the build
     # alone took 83 of the 90 minutes (run 43364371621).
     timeout-minutes: 90
     env:

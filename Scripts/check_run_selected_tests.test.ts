@@ -156,8 +156,8 @@ esac
     expect(new Set(named).size).toBeGreaterThan(30);
     expect([...new Set(named)].filter((name) => !declared.has(name))).toEqual([]);
 
-    expect(suiteNames("run_swift test \\\n  --filter 'SwiftTUITests.KeptTests|GoneTests'\n# OldTests\n"))
-      .toEqual(["SwiftTUITests", "KeptTests", "GoneTests"]);
+    expect(suiteNames("run_swift test \\\n  --filter 'SwiftTUIRuntimeTests.KeptTests|GoneTests'\n# OldTests\n"))
+      .toEqual(["SwiftTUIRuntimeTests", "KeptTests", "GoneTests"]);
   });
 });
 

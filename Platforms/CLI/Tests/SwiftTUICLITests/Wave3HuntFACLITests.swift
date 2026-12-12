@@ -1,6 +1,6 @@
 // Campaign two, wave-3 regression hunt part FA (STUI-1167): the attach-discovery
 // and Linux facade neighbours of FW3-A (3af7dd55, STUI-1227). The rest of the
-// part is in Tests/SwiftTUITests/Wave3HuntFATests.swift; contracts and
+// part is in Tests/SwiftTUIRuntimeTests/Wave3HuntFATests.swift; contracts and
 // predictions are in the coordination root's
 // docs/reports/evidence/2026-10-25-campaign-two-wave-3-hunt/fa/.
 //

@@ -117,7 +117,7 @@ self_test() {
 Building for debugging...
 Build complete! (1.23s)
 ◇ Test run started.
-◇ Suite SwiftTUITests started.
+◇ Suite SwiftTUIRuntimeTests started.
 ◇ Test parserHandlesEmptyInput() started.
 ✔ Test parserHandlesEmptyInput() passed after 0.001 seconds.
 ◇ Test "braille cell rounds" started.
@@ -129,7 +129,7 @@ Build complete! (1.23s)
 ✘ Test inputModifierOrder() failed after 0.003 seconds with 1 issue.
 ◇ Test slowPathSkipped() started.
 ⏭ Test slowPathSkipped() skipped.
-✔ Suite SwiftTUITests passed after 0.010 seconds.
+✔ Suite SwiftTUIRuntimeTests passed after 0.010 seconds.
 ✔ Test run with 4 tests passed after 0.010 seconds.
 EOF
   if ! sh "$0" "$work_dir/serial.log" >/dev/null 2>&1; then

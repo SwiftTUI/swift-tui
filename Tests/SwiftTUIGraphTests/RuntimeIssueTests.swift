@@ -94,7 +94,7 @@ struct RuntimeIssueTests {
       ("App.Wrapper<SwiftTUIViews.Text>", false),
       ("(extension in App):SwiftTUIViews.Text.Badge", false),
       ("App.(private).Row", false),
-      ("SwiftTUITests.Probe", false),
+      ("SwiftTUIRuntimeTests.Probe", false),
     ])
   func frameworkDeclarations(name: String, isFramework: Bool) {
     #expect(AuthoredBodyType.isFrameworkDeclaration(name) == isFramework)

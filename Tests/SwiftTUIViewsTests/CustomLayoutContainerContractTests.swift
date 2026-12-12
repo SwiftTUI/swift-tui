@@ -11,7 +11,7 @@ import Testing
 ///
 /// Fixtures are `ResolvedNode` trees built directly, so each assertion reads
 /// one engine seam. The rendered-view counterparts live in
-/// `SwiftTUITests/CustomLayoutContainerContractRenderTests.swift`.
+/// `SwiftTUIRuntimeTests/CustomLayoutContainerContractRenderTests.swift`.
 @MainActor
 @Suite("Custom layout container contract (plan 2026-08-31-001)")
 struct CustomLayoutContainerContractTests {

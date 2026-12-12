@@ -14,7 +14,7 @@
 # Not part of the push/PR gate: nightly-if-changed, every release tag, and
 # dispatch via .github/workflows/release-soundness.yml.
 #
-# Execution shape (since 2026-08-31). The SwiftTUITests surface runs
+# Execution shape (since 2026-08-31). The SwiftTUIRuntimeTests surface runs
 # SERIALIZED, in the same shards as the repo gate (Scripts/data/runtime-shards.txt
 # through Scripts/lib/runtime_shards.sh), each launch under the gate's silence
 # watchdog (Scripts/lib/step_watchdog.sh) and followed by the
@@ -39,9 +39,9 @@
 #   --part unsharded   what no shard runs: SwiftTUICoreTests in one parallel
 #                      launch (the gate's unsharded lane runs its non-runtime
 #                      targets the same way), then each of the manifest's
-#                      isolated SwiftTUITests suites in its own serialized
+#                      isolated SwiftTUIRuntimeTests suites in its own serialized
 #                      launch, minus the ones the --soak step owns.
-#   --part <shard>     one serialized SwiftTUITests shard (A, B, C, ...),
+#   --part <shard>     one serialized SwiftTUIRuntimeTests shard (A, B, C, ...),
 #                      minus the isolated suites and the load-flaky run-loop
 #                      suites documented in
 #                      swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md.
@@ -90,7 +90,7 @@ if command -v swiftly >/dev/null 2>&1; then
   SWIFT="swiftly run swift"
 fi
 
-# SwiftTUITests is compiled per file, in batches, instead of as one whole
+# SwiftTUIRuntimeTests is compiled per file, in batches, instead of as one whole
 # module (Package.swift reads SWIFTTUI_RELEASE_TESTS_PER_FILE and explains
 # the compiler behaviour). The framework targets keep their whole-module
 # release build; those are what this lane observes. Swift Build, the default
@@ -315,7 +315,7 @@ run_part_unsharded() {
     if [ "$suite" = HotReloadLoaderTests ]; then
       continue
     fi
-    release_test_serialized --filter "SwiftTUITests.$suite"
+    release_test_serialized --filter "SwiftTUIRuntimeTests.$suite"
   done
 }
 
@@ -328,7 +328,7 @@ run_part_shard() {
   set -- $(runtime_shard_test_args "$shard")
   set +f
   for suite in $FLAKY_SUITES; do
-    set -- "$@" --skip "SwiftTUITests.$suite"
+    set -- "$@" --skip "SwiftTUIRuntimeTests.$suite"
   done
   release_test_serialized "$@"
 }
@@ -352,7 +352,7 @@ case "$mode" in
   MALLOC_CHECK_=3 && export MALLOC_CHECK_
   MALLOC_PERTURB_=165 && export MALLOC_PERTURB_
   for suite in $FLAKY_SUITES $ISOLATED_ASYNC_SUITES; do
-    release_test_serialized --filter "SwiftTUITests.$suite"
+    release_test_serialized --filter "SwiftTUIRuntimeTests.$suite"
   done
   ;;
 --race-checks)
@@ -361,7 +361,7 @@ case "$mode" in
   # plain release build in the same tree is recompiled rather than reused.
   release_build -Xswiftc -enable-actor-data-race-checks
   release_test_serialized \
-    --filter 'SwiftTUITests.(FrameworkStressTests|BoundedReconciliationTests|DirtyTrackingCoherenceTests|RetainedSubtreeReuseTests|RuntimeRenderPipelineTests|PipelineContractTests)'
+    --filter 'SwiftTUIRuntimeTests.(FrameworkStressTests|BoundedReconciliationTests|DirtyTrackingCoherenceTests|RetainedSubtreeReuseTests|RuntimeRenderPipelineTests|PipelineContractTests)'
   ;;
 --part)
   release_build
