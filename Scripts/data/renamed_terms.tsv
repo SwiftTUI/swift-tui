@@ -841,3 +841,4 @@ Sources/SwiftTUIGraph/Runtime/ScrollPositionRegistry.swift	Sources/SwiftTUIGraph
 Sources/SwiftTUIGraph/Runtime/TaskRegistry.swift	Sources/SwiftTUIGraph/Registries/TaskRegistry.swift	file	internal	all	S2
 Sources/SwiftTUIGraph/Runtime/TerminationRegistry.swift	Sources/SwiftTUIGraph/Registries/TerminationRegistry.swift	file	internal	all	S2
 Sources/SwiftTUIGraph/Runtime/ViewNodeRuntimeKey.swift	Sources/SwiftTUIGraph/Registries/ViewNodeRuntimeKey.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Commit	Sources/SwiftTUIGraph/Resolve	directory	internal	all	S5
