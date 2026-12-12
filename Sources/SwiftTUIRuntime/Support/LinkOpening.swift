@@ -113,13 +113,15 @@ package func systemOpenLinkAction(
 package func openLinkInSystem(
   _ destination: LinkDestination
 ) throws(LinkOpeningFailure) {
-  let issues = RuntimeIssueMailbox.current
-  let onExit: @Sendable (pid_t, Int32) -> Void = { _, status in
-    guard status != 0 else { return }
-    issues.record(
-      LinkOpeningFailure(.openerFailed, detail: "wait status \(status)")
-        .issue(openingLinkTo: destination))
-  }
+  #if os(macOS) || os(Linux)
+    let issues = RuntimeIssueMailbox.current
+    let onExit: @Sendable (pid_t, Int32) -> Void = { _, status in
+      guard status != 0 else { return }
+      issues.record(
+        LinkOpeningFailure(.openerFailed, detail: "wait status \(status)")
+          .issue(openingLinkTo: destination))
+    }
+  #endif
   #if os(macOS)
     try spawnDetachedProcess(
       command: "/usr/bin/open",
