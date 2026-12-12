@@ -88,7 +88,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
       draft: draft,
       layout: layout
     )
-    let tail = frameTailRenderer.renderRaster(
+    var tail = frameTailRenderer.renderRaster(
       reconciledTailLayout.input,
       layout: layout,
       placed: placed,
@@ -100,6 +100,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
       clock: draft.clock
     )
     Self.recordIncrementalRasterMismatchIfCaught(tail.incrementalMismatch)
+    tail.runtimeIssues = draft.frameTailInput.mailboxIssues.drainMailbox()
     return tail
   }
 
@@ -305,7 +306,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
     let suspensionHooks = frameTailRenderer.renderSuspensionHooksSnapshot()
     let rasterSuspensionStart = draft.clock?.now
     suspensionHooks?.onBegin?()
-    let tail = await frameTailRenderer.renderRasterAsync(
+    var tail = await frameTailRenderer.renderRasterAsync(
       layoutStage.frameTailInput,
       layout: layout,
       placed: placed,
@@ -317,6 +318,7 @@ struct DefaultRendererFrameTailCoordinator: Sendable {
     )
     suspensionHooks?.onEnd?()
     Self.recordIncrementalRasterMismatchIfCaught(tail.incrementalMismatch)
+    tail.runtimeIssues = draft.frameTailInput.mailboxIssues.drainMailbox()
     let rasterSuspensionDuration =
       if let rasterSuspensionStart, let clock = draft.clock {
         rasterSuspensionStart.duration(to: clock.now)

@@ -186,14 +186,18 @@ final class FrameMailboxIssues: Sendable {
   /// Drains the queue into `context`, this frame's issue channel.
   @MainActor
   func drainMailbox(into context: LayoutPassContext) {
-    let issues = RuntimeIssueMailbox.drain()
-    guard !issues.isEmpty else {
-      return
-    }
-    drained.withLock { $0.append(contentsOf: issues) }
-    for issue in issues {
+    for issue in drainMailbox() {
       context.recordRuntimeIssue(issue)
     }
+  }
+
+  /// Drains the queue for this frame. The frame does this again when its raster
+  /// stage is done, because a style is checked where it is drawn.
+  @MainActor
+  func drainMailbox() -> [RuntimeIssue] {
+    let issues = RuntimeIssueMailbox.drain()
+    if !issues.isEmpty { drained.withLock { $0.append(contentsOf: issues) } }
+    return issues
   }
 
   /// Records what this frame drained so far into `context`: a relayout pass
@@ -311,6 +315,8 @@ struct FrameTailOutput {
   /// coordinator records it on the soundness probe — the tail itself may run
   /// off-main.
   var incrementalMismatch: Rasterizer.IncrementalRasterMismatch?
+  /// What the raster stage reported. The main-actor coordinator fills it in.
+  var runtimeIssues: [RuntimeIssue] = []
   /// This frame's committed scroll-route table, extracted from the effective
   /// placed tree (R3.2a). Stored with the committed frame as the next tail's
   /// translation baseline.

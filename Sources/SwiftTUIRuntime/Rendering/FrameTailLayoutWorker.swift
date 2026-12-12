@@ -82,7 +82,8 @@ private struct ImmediateFrameTailLayoutWorker: Sendable {
     func async<Value>(
       _ operation: @escaping @Sendable () -> Value
     ) async -> Value {
-      await withCheckedContinuation { continuation in
+      let operation = RuntimeIssueMailbox.keepingCurrent(operation)
+      return await withCheckedContinuation { continuation in
         queue.async {
           continuation.resume(returning: operation())
         }

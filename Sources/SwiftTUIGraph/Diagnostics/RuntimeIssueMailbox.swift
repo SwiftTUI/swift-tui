@@ -6,8 +6,9 @@ import Synchronization
 /// `ViewGraph.frameRuntimeIssues` resets at `beginFrame`, before the frame
 /// head reads it. Code off the main actor, such as an input parser or a writer
 /// thread, reaches no run loop at all. Both record here, from any thread. The
-/// next frame head drains the mailbox into that frame's issue channel, and the
-/// end of a session reports what no frame drained.
+/// next frame head drains the mailbox into that frame's issue channel. The
+/// frame drains it again after its raster stage, which checks what it draws, and
+/// the end of a session reports what no frame drained.
 ///
 /// A frame that is abandoned without reporting its issues (cancelled before
 /// its tail, skipped on a stale baseline, elided, aborted) returns what it
@@ -30,6 +31,15 @@ package enum RuntimeIssueMailbox {
   /// the task's values, such as a dispatch queue, takes this while it still has
   /// them, and records to what it took.
   package static var current: Contents { substitute ?? process }
+
+  /// `operation`, so that it records to the mailbox of the current task also on
+  /// a dispatch queue, which has none of the values of a task.
+  package static func keepingCurrent<Value>(
+    _ operation: @escaping @Sendable () -> Value
+  ) -> @Sendable () -> Value {
+    guard let substitute else { return operation }
+    return { $substitute.withValue(substitute, operation: operation) }
+  }
 
   package static var pending: [RuntimeIssue] { current.pending }
 

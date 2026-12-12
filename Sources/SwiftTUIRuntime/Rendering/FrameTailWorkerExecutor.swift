@@ -126,13 +126,14 @@ final class FrameTailWorkerExecutor: Sendable {
     _ operation: @escaping @Sendable () -> Value
   ) async -> Value {
     #if canImport(Dispatch)
-      await withCheckedContinuation { continuation in
+      let operation = RuntimeIssueMailbox.keepingCurrent(operation)
+      return await withCheckedContinuation { continuation in
         queue.async {
           continuation.resume(returning: operation())
         }
       }
     #else
-      operation()
+      return operation()
     #endif
   }
 }

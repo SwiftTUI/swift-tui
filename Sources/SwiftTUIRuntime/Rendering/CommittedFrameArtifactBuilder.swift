@@ -159,7 +159,7 @@ enum CommittedFrameArtifactBuilder {
         headTimings: draft.headTimings,
         workerTimings: workerTimings,
         mainActorTimings: mainActorTimings,
-        runtimeIssues: runtimeIssues,
+        runtimeIssues: runtimeIssues + tail.runtimeIssues,
         runtimeRegistrationDiagnostics: runtimeRegistrationDiagnostics
       )
     )
