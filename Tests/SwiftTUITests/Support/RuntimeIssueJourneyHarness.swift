@@ -51,6 +51,7 @@ final class RuntimeIssueJourneyHarness {
     named name: String,
     mode: RuntimeRenderMode,
     size: CellSize = CellSize(width: 60, height: 20),
+    configuration: RuntimeConfiguration = .default,
     showing firstText: String,
     @ViewBuilder root: @escaping @MainActor () -> Root
   ) async throws -> RuntimeIssueJourneyHarness {
@@ -74,8 +75,9 @@ final class RuntimeIssueJourneyHarness {
       ),
       focusTracker: focusTracker,
       environmentValues: environment,
+      runtimeConfiguration: configuration,
       proposal: .init(width: size.width, height: size.height),
-      viewBuilder: { _, _ in root() }
+      viewBuilder: ScopedMapper { _ in root() }
     )
     focusTracker.invalidator = scheduler
     runLoop.renderMode = mode

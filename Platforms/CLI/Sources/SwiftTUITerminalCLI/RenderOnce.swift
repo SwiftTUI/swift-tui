@@ -27,8 +27,8 @@ import SwiftTUIRuntime
 /// env-var precedence (`NO_COLOR`, `CLICOLOR`, `FORCE_COLOR`, `CLICOLOR_FORCE`,
 /// `TERM=dumb`, `LANG`/`LC_*` for Unicode).
 ///
-/// A runtime issue of the rendered tree goes to the run log and to standard
-/// error. The output never holds one.
+/// A runtime issue of the rendered tree or of the environment goes to the run
+/// log and to standard error. The output never holds one.
 public enum RenderOnce {
   /// Resolves, measures, places, draws, and rasters the view tree once at the requested width.
   /// Then it writes the ANSI-decorated text of the cell buffer to stdout.
@@ -91,6 +91,7 @@ public enum RenderOnce {
       proposal: .init(width: resolvedWidth, height: nil)
     )
 
+    for issue in configuration.issues { RuntimeIssueSink.runLog.report(issue) }
     renderer.reportRuntimeIssues(of: frame, to: .runLog)
 
     let surfaceRenderer = TerminalSurfaceRenderer(capabilityProfile: profile)

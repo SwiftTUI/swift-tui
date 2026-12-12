@@ -143,7 +143,7 @@ public enum TerminalRunner {
       let supervisor = try TerminalSceneSupervisor(
         selection: selection,
         isPrimary: index == 0,
-        configuration: configuration,
+        configuration: index == 0 ? configuration : configuration.withoutIssues,
         browserOnlySecondary: startsCompanion || configuration.output == .tui
       )
       sceneSupervisors.append(supervisor)

@@ -136,6 +136,10 @@ public struct RuntimeIssue: Sendable, Hashable, CustomStringConvertible {
 package protocol RuntimeIssueReason: RawRepresentable, Hashable, Sendable
 where RawValue == String {}
 
+/// The variable whose value has no meaning is the reason that it raises an
+/// issue, so two variables make two issues.
+extension SwiftTUIEnvironmentVariable: RuntimeIssueReason {}
+
 extension RuntimeIssue {
   /// What makes two issues the same one to a session.
   package struct Key: Hashable, Sendable {

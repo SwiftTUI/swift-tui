@@ -42,12 +42,14 @@ struct RenderOnceTests {
     let output = RunLog.$substitute.withValue(log) {
       RenderOnce.render(
         VStack { ForEach(["same", "same"], id: \.self) { Text($0) } },
-        width: 20, options: options, environment: [:], isStdoutTTY: false)
+        width: 20, options: options, environment: ["SWIFTTUI_COMPANION": "sometimes"],
+        isStdoutTTY: false)
     }
     try standardError.fileHandleForWriting.close()
     let reports = String(
       decoding: try standardError.fileHandleForReading.readToEnd() ?? Data(), as: UTF8.self)
     #expect(reports.contains("[identity.duplicateEntity]"), "\(reports)")
+    #expect(reports.contains("[configuration.unrecognizedValue]"), "\(reports)")
     #expect(output.split(separator: "\n").allSatisfy { $0.hasPrefix("same") }, "\(output)")
   }
 

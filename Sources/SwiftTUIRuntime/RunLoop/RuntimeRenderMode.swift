@@ -15,7 +15,7 @@ import SwiftTUIPrimitives
 #endif
 
 /// Selects the runtime rendering pipeline used by ``RunLoop``.
-public enum RuntimeRenderMode: String, Sendable {
+public enum RuntimeRenderMode: String, Sendable, CaseIterable {
   case sync
   case async
   case asyncNoCancel = "async-no-cancel"

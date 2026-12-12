@@ -867,6 +867,8 @@ SwiftTUIGraph.RuntimeIssue.Code.Collection.missingSelectionTag
 SwiftTUIGraph.RuntimeIssue.Code.Collection.unboundedRealization
 SwiftTUIGraph.RuntimeIssue.Code.Companion
 SwiftTUIGraph.RuntimeIssue.Code.Companion.clientOutdated
+SwiftTUIGraph.RuntimeIssue.Code.Configuration
+SwiftTUIGraph.RuntimeIssue.Code.Configuration.unrecognizedValue
 SwiftTUIGraph.RuntimeIssue.Code.ForEach
 SwiftTUIGraph.RuntimeIssue.Code.ForEach.staleElementBindingWrite
 SwiftTUIGraph.RuntimeIssue.Code.Host
@@ -3239,6 +3241,7 @@ SwiftTUIRuntime.RuntimeConfiguration.default
 SwiftTUIRuntime.RuntimeConfiguration.detect(environment:isStdoutTTY:)
 SwiftTUIRuntime.RuntimeConfiguration.glyphs
 SwiftTUIRuntime.RuntimeConfiguration.init(color:glyphs:motion:stableOutput:output:web:debug:cursorFollowsFocus:)
+SwiftTUIRuntime.RuntimeConfiguration.issues
 SwiftTUIRuntime.RuntimeConfiguration.motion
 SwiftTUIRuntime.RuntimeConfiguration.output
 SwiftTUIRuntime.RuntimeConfiguration.printCompanionURL

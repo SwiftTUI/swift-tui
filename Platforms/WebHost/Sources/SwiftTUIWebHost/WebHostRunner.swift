@@ -113,7 +113,9 @@ public enum WebHostRunner {
           channel: channel, transport: transport, signalReader: signalReader)
         let resources = SceneSessionResources(
           host: transport, terminalInputReader: inputReader,
-          signalReader: signalReader, sceneHostKind: .web, runtimeConfiguration: configuration)
+          signalReader: signalReader, sceneHostKind: .web,
+          runtimeConfiguration: selection.identifier == selections[0].identifier
+            ? configuration : configuration.withoutIssues)
         resources.runtimeIssueSink = .runLog.combined(
           with: RuntimeIssueSink { issue in try? transport.notifyRuntimeIssue(issue) })
         _ = try await runSelectedScene(

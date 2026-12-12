@@ -101,6 +101,11 @@ public struct RuntimeConfiguration: Sendable, Equatable {
   public var debug: Bool
   /// Move the terminal hardware cursor to the focused accessibility node with each TUI commit.
   public var cursorFollowsFocus: Bool
+  /// What was wrong with the values that this configuration was made from, such
+  /// as an environment variable with an unknown value. No session exists yet
+  /// when a configuration is made, so it carries its issues, and the first
+  /// frame reports them.
+  public package(set) var issues: [RuntimeIssue] = []
 
   public init(
     color: ColorMode = .auto,
@@ -120,6 +125,14 @@ public struct RuntimeConfiguration: Sendable, Equatable {
     self.web = web
     self.debug = debug
     self.cursorFollowsFocus = cursorFollowsFocus
+  }
+
+  /// This configuration for a further scene of the same launch. The first
+  /// scene reports the issues for both.
+  package var withoutIssues: RuntimeConfiguration {
+    var configuration = self
+    configuration.issues = []
+    return configuration
   }
 
   /// The framework's documented defaults: unicode, normal motion, auto color, TUI output.

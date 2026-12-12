@@ -170,6 +170,25 @@ struct RuntimeIssueReportingTests {
     #expect(RuntimeIssueMailbox.takeRepeats().isEmpty)
   }
 
+  // MARK: Issues that a configuration carries
+
+  @Test("the first frame reports the issues of the configuration, once")
+  func configurationIssuesAreReportedWithTheFirstFrame() async throws {
+    let configuration = RuntimeConfiguration.detect(
+      environment: ["SWIFTTUI_COMPANION": "sometimes"], isStdoutTTY: true)
+    let harness = try await RuntimeIssueJourneyHarness.start(
+      named: "IssueConfiguration", mode: .sync, configuration: configuration,
+      showing: "ready"
+    ) {
+      Text("ready")
+    }
+    defer { harness.stop() }
+    #expect(harness.issues == configuration.issues)
+    try await harness.finish()
+    #expect(harness.issues == configuration.issues)
+    #expect(harness.repeats.isEmpty)
+  }
+
   // MARK: The view type that a report names
 
   private struct Badge: View {

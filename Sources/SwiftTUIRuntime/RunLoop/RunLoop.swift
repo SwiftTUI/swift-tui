@@ -522,6 +522,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     // Runs after all session cleanup, even if the setup or a present throws.
     // Shutdown can record violations without leaving a frame to apply.
     defer { finishRuntimeIssueReporting() }
+    // The first frame reports them, or the line above when there is none.
+    for issue in runtimeConfiguration.issues { RuntimeIssueMailbox.record(issue) }
     sceneStateStore.invalidator = scheduler
     isSessionActive = true
     installFocusTrackerInvalidator()

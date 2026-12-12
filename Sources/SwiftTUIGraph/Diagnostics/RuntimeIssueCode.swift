@@ -38,6 +38,12 @@ extension RuntimeIssue {
       public static let clientOutdated = Code(rawValue: "companion.clientOutdated")
     }
 
+    public enum Configuration {
+      /// A `SWIFTTUI_*` variable holds a value that has no meaning, so the
+      /// setting keeps its default. The reason names the variable.
+      public static let unrecognizedValue = Code(rawValue: "configuration.unrecognizedValue")
+    }
+
     public enum ForEach {
       public static let staleElementBindingWrite = Code(
         rawValue: "forEach.staleElementBindingWrite")
