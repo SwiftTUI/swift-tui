@@ -110,7 +110,7 @@ The pipeline and source layout are documented in
   `--triple aarch64-unknown-linux-android28 --build-system native`: Google
   ships Linux NDK host tools for x86_64 only.
 - Treat a change of a rendered-text golden as evidence, not housekeeping — see
-  [DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md#rendered-text-fixtures).
+  [DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md#rendered-text-goldens).
 - For runtime state bugs, distinguish transient flicker from true state loss.
   If state must survive lazy-tab, deferred-content, or presentation churn,
   hoist ownership above that seam. Do not hoist unrelated state. Distinguish
