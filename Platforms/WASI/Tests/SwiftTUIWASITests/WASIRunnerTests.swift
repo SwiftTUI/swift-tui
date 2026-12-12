@@ -30,23 +30,29 @@ struct WASIRunnerTests {
 
   @Test("native execution without manifest mode reports an explicit error")
   func nativeExecutionWithoutManifestModeReportsError() {
-    #if canImport(WASILibc)
-      #expect(resolveWASITransportMode(environmentValue: { _ in nil }) == .surface)
-    #else
-      #expect(
-        WASIRunnerError.nativeExecutionUnsupported.description.contains("manifest mode")
-      )
-    #endif
+    #expect(WASIRunnerError.nativeExecutionUnsupported.description.contains("manifest mode"))
   }
 
-  @Test("transport mode defaults to surface and keeps ANSI aliases explicit")
-  func transportModeResolution() {
-    #expect(resolveWASITransportMode(environmentValue: { _ in nil }) == .surface)
-    #expect(resolveWASITransportMode(environmentValue: { _ in "surface" }) == .surface)
-    #expect(resolveWASITransportMode(environmentValue: { _ in "ansi" }) == .ansi)
-    #expect(resolveWASITransportMode(environmentValue: { _ in "terminal" }) == .ansi)
-    #expect(resolveWASITransportMode(environmentValue: { _ in "xterm" }) == .ansi)
-    #expect(resolveWASITransportMode(environmentValue: { _ in "ghostty-web" }) == .ansi)
+  @Test("the host wire is the transport of a page that names surface or nothing")
+  func hostWireTransportIsAccepted() throws {
+    for name in [nil, "", "surface", "Surface"] {
+      try validateWASITransport { variable in
+        #expect(variable == "SWIFTTUI_TRANSPORT")
+        return name
+      }
+    }
+  }
+
+  @Test(
+    "a page that names another transport gets an error that names it",
+    arguments: ["ansi", "terminal", "xterm", "ghostty-web", "canvas"])
+  func anotherTransportIsRefused(name: String) {
+    #expect(throws: WASIRunnerError.transportUnsupported(name)) {
+      try validateWASITransport { _ in name }
+    }
+    let description = WASIRunnerError.transportUnsupported(name).description
+    #expect(description.hasPrefix("wasi.transport.unsupported: "))
+    #expect(description.contains(name))
   }
 
   @Test("surface delta parser enables only explicit truthy values")

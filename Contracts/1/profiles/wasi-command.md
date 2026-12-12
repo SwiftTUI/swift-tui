@@ -38,8 +38,11 @@ encodes output. There is no foreign size-query/copy transaction. A new module
 instance starts a fresh host session and retires pending actions and images.
 The browser input encoder emits RS-framed commands from `../grammar/host.abnf`.
 A valid repair request schedules presentation even when the application is idle;
-it does not wait for another action or animation. The terminal shim's legacy
-transport remains a separately selected adapter.
+it does not wait for another action or animation.
+
+`surface` is the only transport, and an absent `SWIFTTUI_TRANSPORT` selects it.
+The runner refuses another value before the first frame with the error
+`wasi.transport.unsupported`.
 
 `SWIFTTUI_MODE=manifest` runs scene discovery natively without executing the
 WASI application. Catalog normalization follows the scene schema and wire

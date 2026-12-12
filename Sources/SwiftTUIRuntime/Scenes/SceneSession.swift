@@ -6,7 +6,7 @@ import SwiftTUIViews
 
 /// The host that owns a scene session.
 @_spi(Launch) public enum SceneHostKind: Hashable, Sendable {
-  case terminal, web, hostWire, ghosttyWeb
+  case terminal, web, hostWire
   case hosted(WindowIdentifier)
   case custom(String)
 
@@ -15,7 +15,6 @@ import SwiftTUIViews
     case .terminal: "terminal"
     case .web: "web"
     case .hostWire: "host-wire"
-    case .ghosttyWeb: "ghostty-web"
     case .hosted(let id): "hosted-\(id.rawValue)"
     case .custom(let name): name
     }

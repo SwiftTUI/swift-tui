@@ -12,11 +12,17 @@ import SwiftTUIWASIHostWireBridge
 public enum WASIRunnerError: Error, Hashable, Sendable, CustomStringConvertible {
   case nativeExecutionUnsupported
   case sceneNotFound(WindowIdentifier)
+  /// The page asked, through `SWIFTTUI_TRANSPORT`, for an output that this
+  /// runner does not have. The host wire, named `surface`, is the only one.
+  case transportUnsupported(String)
 
   public var description: String {
     switch self {
     case .sceneNotFound(let identifier):
       return "wasi.scene.notFound: no scene named \(identifier.rawValue)."
+    case .transportUnsupported(let name):
+      return
+        "wasi.transport.unsupported: SWIFTTUI_TRANSPORT is \(name). The only transport is surface."
     case .nativeExecutionUnsupported:
       return
         "WASIRunner can run natively only in manifest mode. Build for WASI to execute scenes."
@@ -24,20 +30,15 @@ public enum WASIRunnerError: Error, Hashable, Sendable, CustomStringConvertible 
   }
 }
 
-package enum WASITransportMode: Equatable, Sendable {
-  case surface
-  case ansi
-}
-
-package func resolveWASITransportMode(
+/// Refuses a page that asks for an output other than the host wire. Without
+/// this check the page would receive host wire records that it cannot read.
+package func validateWASITransport(
   environmentValue: (String) -> String?
-) -> WASITransportMode {
-  switch environmentValue(SwiftTUIEnvironmentVariable.transport.rawValue)?.lowercased() {
-  case "ansi", "terminal", "xterm", "ghostty-web":
-    return .ansi
-  default:
-    return .surface
-  }
+) throws(WASIRunnerError) {
+  guard let name = environmentValue(SwiftTUIEnvironmentVariable.transport.rawValue),
+    !name.isEmpty, name.lowercased() != "surface"
+  else { return }
+  throw .transportUnsupported(name)
 }
 
 package func wasiHostWireDeltaEnabled(
@@ -126,10 +127,11 @@ public enum WASIRunner {
     }
 
     #if canImport(WASILibc)
+      try validateWASITransport { environmentValue(named: $0) }
       _ = try await runSelectedScene(
         selection: selectedWASISelection(from: selections),
         sessionName: String(reflecting: A.self),
-        resources: wasiSceneResources()
+        resources: hostWireSceneResources()
       )
     #else
       throw WASIRunnerError.nativeExecutionUnsupported
@@ -175,16 +177,6 @@ public enum WASIRunner {
 
       return selections.first(where: { $0.identifier == selector })
         ?? selections[0]
-    }
-
-    @MainActor
-    private static func wasiSceneResources() -> SceneSessionResources {
-      switch wasiTransportMode() {
-      case .surface:
-        return hostWireSceneResources()
-      case .ansi:
-        return ansiSceneResources()
-      }
     }
 
     @MainActor
@@ -250,46 +242,6 @@ public enum WASIRunner {
         try? host.notifyRuntimeIssue(issue)
       }
       return resources
-    }
-
-    @MainActor
-    private static func ansiSceneResources() -> SceneSessionResources {
-      let signalReader = InProcessSignalReader()
-      let initialStyle = wasiRenderStyle()
-      let host = WebTerminalHost(
-        surfaceSize: wasiSurfaceSize(),
-        theme: initialStyle?.theme
-      )
-      if let initialStyle {
-        host.updateStyle(initialStyle)
-      }
-      let inputReader = InputReader { message in
-        switch message {
-        case .resize(let size):
-          host.updateSurfaceSize(size)
-          signalReader.send(.windowChange)
-        case .style(let style):
-          host.updateStyle(style)
-          signalReader.send(.windowChange)
-        }
-      }
-
-      let resources = SceneSessionResources(
-        host: host,
-        terminalInputReader: inputReader,
-        signalReader: signalReader,
-        sceneHostKind: .ghosttyWeb
-      )
-      resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        try? host.writeInvalidatingBaseline(HostWireFrameEncoder.encodeRuntimeIssue(issue))
-      }
-      return resources
-    }
-
-    private static func wasiTransportMode() -> WASITransportMode {
-      resolveWASITransportMode { name in
-        environmentValue(named: name)
-      }
     }
 
     private static func wasiRenderStyle() -> TerminalRenderStyle? {

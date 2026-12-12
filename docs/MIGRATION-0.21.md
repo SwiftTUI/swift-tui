@@ -65,8 +65,7 @@ StyleFixtures. Private renderer/graph access, raw internal probes
 and outgoing SwiftUIHost Raster capture tooling are experimental, even when an
 exact package selection happens to build them.
 
-Platform-only public hosting APIs remain protected on their platforms. WASI's
-`WebTerminalHost` provides the ANSI terminal surface. Android's
+Platform-only public hosting APIs remain protected on their platforms. Android's
 `AndroidMainExecutorPump.installIfNeeded()` must run before all main-actor work;
 the C host creation entry point performs that bootstrap. Android profiling now
 imports its platform libc and builds as a separately linkable product.
