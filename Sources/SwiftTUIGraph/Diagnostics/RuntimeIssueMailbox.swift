@@ -26,7 +26,10 @@ package enum RuntimeIssueMailbox {
   /// those that another test left behind.
   @TaskLocal package static var substitute: Contents?
 
-  private static var current: Contents { substitute ?? process }
+  /// The mailbox of the current task. Code that runs later in a place without
+  /// the task's values, such as a dispatch queue, takes this while it still has
+  /// them, and records to what it took.
+  package static var current: Contents { substitute ?? process }
 
   package static var pending: [RuntimeIssue] { current.pending }
 
@@ -65,13 +68,18 @@ extension RuntimeIssueMailbox {
 
     package init() {}
 
-    var pending: [RuntimeIssue] { state.withLock { $0.pending.issues } }
+    package var pending: [RuntimeIssue] { state.withLock { $0.pending.issues } }
 
-    func record(_ issue: RuntimeIssue) {
-      state.withLock { _ = $0.pending.record(issue) }
+    /// Adds an issue that occurred `repeatCount` times after the first.
+    package func record(_ issue: RuntimeIssue, repeatCount: Int = 0) {
+      state.withLock { state in
+        state.pending.record(issue)
+        guard repeatCount > 0 else { return }
+        state.pending.merge(.init(issue: issue, repeatCount: repeatCount))
+      }
     }
 
-    func drain() -> [RuntimeIssue] {
+    package func drain() -> [RuntimeIssue] {
       state.withLock { state in
         let drained = state.pending
         state.pending = RuntimeIssueTally()
@@ -92,7 +100,7 @@ extension RuntimeIssueMailbox {
       }
     }
 
-    func takeRepeats() -> [RuntimeIssueTally.Entry] {
+    package func takeRepeats() -> [RuntimeIssueTally.Entry] {
       state.withLock { $0.repeats.takeRepeated() }
     }
   }

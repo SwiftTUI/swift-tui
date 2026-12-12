@@ -9,6 +9,7 @@ struct TerminalInputEventDecoder<Event: Sendable> {
   private var lastInputAt: ContinuousClock.Instant?
   private let controlChannelEnabled: Bool
   private let currentMouseCoordinateMode: (@Sendable () -> MouseCoordinateMode)?
+  private let issues: RuntimeIssueMailbox.Contents
   private let transform: @Sendable (inout TerminalInputParser, [UInt8]) -> [Event]
   private let flushTransform: @Sendable (inout TerminalInputParser) -> [Event]
 
@@ -19,16 +20,21 @@ struct TerminalInputEventDecoder<Event: Sendable> {
   /// armed there lets a typed Ctrl+^ silently divert ALL input into the
   /// control buffer until the next newline. Off, bytes flow straight to the
   /// key/mouse parser.
+  ///
+  /// `issues` gets what the parsers dropped. A decoder runs on a queue or in a
+  /// task of its own, so it takes the mailbox when it is made.
   init(
     mouseCoordinateMode: MouseCoordinateMode,
     currentMouseCoordinateMode: (@Sendable () -> MouseCoordinateMode)? = nil,
     controlChannelEnabled: Bool = true,
+    issues: RuntimeIssueMailbox.Contents = RuntimeIssueMailbox.current,
     transform: @escaping @Sendable (inout TerminalInputParser, [UInt8]) -> [Event],
     flushTransform: @escaping @Sendable (inout TerminalInputParser) -> [Event]
   ) {
     parser = TerminalInputParser(mouseCoordinateMode: mouseCoordinateMode)
     self.currentMouseCoordinateMode = currentMouseCoordinateMode
     self.controlChannelEnabled = controlChannelEnabled
+    self.issues = issues
     self.transform = transform
     self.flushTransform = flushTransform
   }
@@ -43,6 +49,7 @@ struct TerminalInputEventDecoder<Event: Sendable> {
     _ bytes: [UInt8], at now: ContinuousClock.Instant = .now
   ) -> TerminalInputDecodedBatch<Event> {
     refreshMouseCoordinateMode()
+    defer { parser.reportDrops(to: issues) }
     if !bytes.isEmpty { lastInputAt = now }
     guard controlChannelEnabled else {
       return TerminalInputDecodedBatch(
@@ -62,6 +69,7 @@ struct TerminalInputEventDecoder<Event: Sendable> {
   /// receive it. Returns an empty array when no lone ESC is pending.
   mutating func flushEscape() -> [Event] {
     refreshMouseCoordinateMode()
+    defer { parser.reportDrops(to: issues) }
     controlParser.endPendingPaste()
     return flushTransform(&parser)
   }

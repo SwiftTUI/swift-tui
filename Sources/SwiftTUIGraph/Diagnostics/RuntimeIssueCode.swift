@@ -61,6 +61,12 @@ extension RuntimeIssue {
       public static let unresolvedSource = Code(rawValue: "image.unresolvedSource")
     }
 
+    public enum Input {
+      /// The terminal sent bytes that have no meaning, so the parser dropped
+      /// them. The reason says what is wrong with them.
+      public static let unreadableTerminalInput = Code(rawValue: "input.unreadableTerminalInput")
+    }
+
     public enum KeyCommand {
       public static let modifierlessIgnored = Code(rawValue: "keyCommand.modifierlessIgnored")
       public static let requiresEnhancedKeyboard = Code(

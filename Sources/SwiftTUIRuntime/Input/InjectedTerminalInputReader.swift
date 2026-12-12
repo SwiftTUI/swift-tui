@@ -5,6 +5,7 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
 
   private struct State: Sendable {
     var parser: TerminalInputParser
+    let issues: RuntimeIssueMailbox.Contents
     var controlParser = ControlMessageParser()
     var continuation: AsyncStream<InputEvent>.Continuation?
     var continuationGeneration: UInt64 = 0
@@ -20,6 +21,24 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     var finished = false
     var draining = false
     var hasConsumer: Bool { directHandler != nil || continuation != nil }
+
+    mutating func parse(_ bytes: [UInt8]) -> (messages: [TerminalControlMessage], [InputEvent]) {
+      let filtered = controlParser.feed(bytes)
+      let events = parser.feed(filtered.payload)
+      reportDrops()
+      return (filtered.messages, events)
+    }
+
+    /// The events of a sequence whose end did not arrive.
+    mutating func flush() -> [InputEvent] {
+      controlParser.endPendingPaste()
+      defer { reportDrops() }
+      return parser.flush()
+    }
+
+    private mutating func reportDrops() {
+      parser.reportDrops(to: issues)
+    }
   }
 
   private enum Delivery {
@@ -36,7 +55,10 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     mouseFlushScheduling: MouseFlushScheduling = .automatic,
     controlHandler: @escaping @Sendable (TerminalControlMessage) -> Void = { _ in }
   ) {
-    state = Mutex(State(parser: TerminalInputParser(mouseCoordinateMode: mouseCoordinateMode)))
+    state = Mutex(
+      State(
+        parser: TerminalInputParser(mouseCoordinateMode: mouseCoordinateMode),
+        issues: RuntimeIssueMailbox.current))
     self.mouseFlushScheduling = mouseFlushScheduling
     self.controlHandler = controlHandler
   }
@@ -44,14 +66,13 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
   package func send(_ bytes: [UInt8]) {
     let result = state.withLock { state -> ([TerminalControlMessage], UInt64?, UInt64?) in
       guard !state.finished else { return ([], nil, nil) }
-      let filtered = state.controlParser.feed(bytes)
-      let events = state.parser.feed(filtered.payload)
+      let (messages, events) = state.parse(bytes)
       let mouseToken = append(events, to: &state)
       // This is an idle deadline: continued input renews it, including a
       // paste arriving in several reads over a slow connection.
       state.activeEscapeFlushToken = nil
       let escapeToken = armEscapeFlush(&state)
-      return (filtered.messages, mouseToken, escapeToken)
+      return (messages, mouseToken, escapeToken)
     }
     for message in result.0 { controlHandler(message) }
     scheduleMouseFlush(result.1)
@@ -65,8 +86,7 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     guard !events.isEmpty else { return }
     let token = state.withLock { state -> UInt64? in
       guard !state.finished else { return nil }
-      state.controlParser.endPendingPaste()
-      let pending = state.parser.flush()
+      let pending = state.flush()
       state.activeEscapeFlushToken = nil
       return append(pending + events, to: &state)
     }
@@ -180,8 +200,7 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     state.withLock { state in
       guard !state.finished else { return }
       state.finished = true
-      state.controlParser.endPendingPaste()
-      let events = state.parser.flush()
+      let events = state.flush()
       _ = append(events, to: &state)
       _ = appendPendingMouse(&state)
       state.activeEscapeFlushToken = nil
@@ -267,8 +286,7 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
         return
       }
       state.activeEscapeFlushToken = nil
-      state.controlParser.endPendingPaste()
-      let events = state.parser.flush()
+      let events = state.flush()
       _ = append(events, to: &state)
     }
     drain()
