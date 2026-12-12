@@ -22,9 +22,9 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUIRuntime` | 60 | 539 |
 | `SwiftTUIProfiling` | 9 | 52 |
 | `SwiftTUIViews` | 432 | 2656 |
-| `SwiftTUIAnimatedImage` | 5 | 36 |
+| `SwiftTUIAnimatedImage` | 6 | 46 |
 | `SwiftTUIArguments` | 4 | 61 |
-| `SwiftTUIPTYPrimitives` | 7 | 40 |
+| `SwiftTUIPTYPrimitives` | 7 | 41 |
 | `SwiftTUITerminalCLI` | 5 | 22 |
 | `SwiftTUICLIAttach` | 1 | 6 |
 | `SwiftTUICLI` | 0 | 0 |
@@ -34,7 +34,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUIAndroidHost` | 21 | 51 |
 | `SwiftTUICore` | 43 | 296 |
 | `SwiftTUIPrimitives` | 198 | 1692 |
-| `SwiftTUIGraph` | 78 | 617 |
+| `SwiftTUIGraph` | 78 | 650 |
 | `SwiftTUIPTYCPrimitives` | 0 | 0 |
 | `SwiftTUIPlatformIO` | 1 | 19 |
 | `SwiftTUITestSupport` | 0 | 0 |
@@ -563,10 +563,11 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIAnimatedImage
 
-### Canonical surface (5)
+### Canonical surface (6)
 
 - `AnimatedGIF` — enum — 5 members
 - `AnimatedImage` — struct — 7 members
+- `AnimatedImageError` — enum — 9 members
 - `AnimatedImageFrame` — struct — 5 members
 - `AnimatedImagePixel` — struct — 5 members
 - `AnimatedImageSequence` — struct — 9 members
@@ -589,7 +590,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `openPTY()` — func
 - `PTYError` — enum — 9 members
 - `PTYHandles` — struct — 4 members
-- `PTYPair` — class — 9 members
+- `PTYPair` — class — 10 members
 - `ptyResize(masterFD:cols:rows:)` — func
 
 ## SwiftTUITerminalCLI
@@ -984,7 +985,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `PreferenceKey` — protocol — 3 members
 - `RouteID` — struct — 4 members
 - `RouteKind` — enum — 2 members
-- `RuntimeIssue` — struct — 97 members
+- `RuntimeIssue` — struct — 130 members
 - `RuntimeIssueSeverity` — enum — 3 members
 - `RuntimeIssueSink` — struct — 2 members
 - `RuntimeRegistrationDiagnostics` — struct — 5 members
