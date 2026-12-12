@@ -180,6 +180,10 @@ Root test targets cover the following areas.
 - Platform integrations — `SwiftTUICLITests`, `SwiftTUIPTYPrimitivesTests`, `SwiftTUIWASIHostWireBridgeTests`, `SwiftTUIWASITests`, `SwiftTUIWebHostTests`, `SwiftTUIAndroidHostTests`.
 - Vendored libraries — `SwiftTUIVendorUnixSignalsTests`, `SwiftTUIVendorFigletTests`, `SwiftTUIVendorGIFTests`, `SwiftTUIVendorJPEGTests`, `SwiftTUIVendorPNGTests`.
 
+A new test source needs a row in `Scripts/data/test-ownership.json`; see
+[`docs/TEST-OWNERSHIP.md`](docs/TEST-OWNERSHIP.md). `#expect` does not stop a
+test: before a subscript, check the count with `try #require`.
+
 Use Swift Testing (`import Testing`, `@Test`, `#expect`) for tests. For runtime
 and animation tests, use real `RunLoop` input-path coverage. Use bounded
 condition-based waits instead of fixed sleeps. See

@@ -336,6 +336,20 @@ run_repo_policy_phase() {
   run_repo_policy_check \
     "$mode" \
     "$repo_root" \
+    "Check subscripts after a count expectation" \
+    "python3 Scripts/check_expectation_subscripts.py" \
+    python3 Scripts/check_expectation_subscripts.py
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
+    "Test the check of subscripts after a count expectation" \
+    "python3 Scripts/test_expectation_subscripts.py" \
+    python3 Scripts/test_expectation_subscripts.py
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
     "Check test ownership entries" \
     "python3 Scripts/source_inventory.py --check-ownership" \
     python3 Scripts/source_inventory.py --check-ownership
