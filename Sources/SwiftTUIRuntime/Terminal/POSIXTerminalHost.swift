@@ -720,7 +720,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         RuntimeIssueMailbox.record(
           RuntimeIssue(
             severity: .warning, code: .Terminal.unreadableReply, origin: .terminal,
-            message: "The terminal answered a colour query with a value that is not a colour.",
+            message: "The terminal answered a color query with a value that is not a color.",
             detail: response))
       }
       noteUnansweredQuery(query, reply: buffer)
