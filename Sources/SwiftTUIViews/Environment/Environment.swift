@@ -335,7 +335,7 @@ public struct Environment<Value: Sendable> {
       EnvironmentValues.recordRuntimeFocusStateDependencyRead(for: keyPath)
     }
     let source =
-      HandlerInvocationScope.current?.environment
+      handlerEnvironment
       ?? (ViewNodeContext.current != nil
         ? EnvironmentValuesStorage.current
         : capture ?? EnvironmentValuesStorage.current)
@@ -355,6 +355,21 @@ public struct Environment<Value: Sendable> {
       return read(EnvironmentValues())
     }
     return read(current)
+  }
+
+  /// The environment that a running handler reads, or `nil` outside a handler.
+  ///
+  /// A handler reads the environment it was registered in. `dismiss` and
+  /// `isPresented` are different: they describe the place of the view that
+  /// declares the property. A presenter that calls its own `dismiss` from a
+  /// button in its alert or its sheet means the presentation around itself, as
+  /// in SwiftUI, so those two read the environment of the declaration.
+  private var handlerEnvironment: EnvironmentValues? {
+    guard let environment = HandlerInvocationScope.current?.environment else { return nil }
+    guard let capture, let keyPath, EnvironmentValues.describesPresentation(keyPath) else {
+      return environment
+    }
+    return capture
   }
 }
 

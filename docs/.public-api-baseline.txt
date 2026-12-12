@@ -4080,6 +4080,8 @@ SwiftTUIViews.DisclosureGroupStyleConfiguration.label
 SwiftTUIViews.DisclosureGroupStyleConfiguration.showsFocusEffect
 SwiftTUIViews.DisclosureGroupStyleConfiguration.styleEnvironment
 SwiftTUIViews.DisclosureGroupStyleConfiguration.trigger(content:)
+SwiftTUIViews.DismissAction
+SwiftTUIViews.DismissAction.callAsFunction()
 SwiftTUIViews.Divider
 SwiftTUIViews.Divider.init(strokeStyle:)
 SwiftTUIViews.Divider.strokeStyle
@@ -4137,12 +4139,14 @@ SwiftTUIViews.EnvironmentValues.clipboardWriteAction
 SwiftTUIViews.EnvironmentValues.colorSchemeContrast
 SwiftTUIViews.EnvironmentValues.contentTransition
 SwiftTUIViews.EnvironmentValues.controlProminence
+SwiftTUIViews.EnvironmentValues.dismiss
 SwiftTUIViews.EnvironmentValues.foregroundStyle
 SwiftTUIViews.EnvironmentValues.imageResourceRoots
 SwiftTUIViews.EnvironmentValues.init()
 SwiftTUIViews.EnvironmentValues.isEnabled
 SwiftTUIViews.EnvironmentValues.isFocusEffectEnabled
 SwiftTUIViews.EnvironmentValues.isFocused
+SwiftTUIViews.EnvironmentValues.isPresented
 SwiftTUIViews.EnvironmentValues.lineLimit
 SwiftTUIViews.EnvironmentValues.openLinkAction
 SwiftTUIViews.EnvironmentValues.outlineStyle

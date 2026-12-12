@@ -50,9 +50,14 @@ makes a small number of intentional departures:
 
 ## Principled deviations
 
-SwiftTUI omits `NavigationLink`, an environment dismiss command, and
+SwiftTUI omits `NavigationLink`, `NavigationSplitView`, and
 `View.tabItem(_:)`. Navigation and presentation state must stay derivable from (and mutable through) app data, and tab chrome stays
 structured value metadata rather than an arbitrary label view tree.
+
+The environment's `dismiss` action is not one of these omissions. A presentation
+takes a Boolean or an optional binding that can be reset, and a navigation stack
+takes a path. The action resets that binding, or removes the last value of the
+path, so the state stays in the app's data.
 
 ## In scope today
 

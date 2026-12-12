@@ -747,8 +747,11 @@ private struct NavigationDestinationSurface: PrimitiveView, ActionScope, Iterati
   }
 
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    return instance.payload.resolveWork(in: context.child(component: .named("Content"))).map {
-      payloadNode in
+    let contentContext = context.child(component: .named("Content"))
+      .settingEnvironment(
+        \.dismissAction,
+        to: DismissAction(presentation: instance.identity, handler: instance.dismiss))
+    return instance.payload.resolveWork(in: contentContext).map { payloadNode in
       // A pushed navigation destination is a command host (Role A): a focus scope,
       // not a focus target. Tab passes through to the destination's item leaves.
       var metadata = focusStructureMetadata(scopeBoundary: true)

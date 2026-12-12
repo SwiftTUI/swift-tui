@@ -21,7 +21,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUI` | 1 | 3 |
 | `SwiftTUIRuntime` | 60 | 538 |
 | `SwiftTUIProfiling` | 9 | 52 |
-| `SwiftTUIViews` | 431 | 2652 |
+| `SwiftTUIViews` | 432 | 2656 |
 | `SwiftTUIAnimatedImage` | 5 | 36 |
 | `SwiftTUIArguments` | 4 | 61 |
 | `SwiftTUIPTYPrimitives` | 7 | 40 |
@@ -126,7 +126,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIViews
 
-### Canonical surface (431)
+### Canonical surface (432)
 
 - `AccessibilityAdjustmentDirection` — enum — 2 members
 - `AccessibilityAnnouncer` — enum — 1 member
@@ -246,6 +246,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `DisclosureGroup` — struct — 3 members
 - `DisclosureGroupStyle` — protocol — 6 members
 - `DisclosureGroupStyleConfiguration` — struct — 13 members
+- `DismissAction` — struct — 1 member
 - `Divider` — struct — 2 members
 - `DragGesture` — struct — 16 members
 - `DrawMetadataModifier` — struct
@@ -258,7 +259,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `EnvironmentKey` — protocol — 2 members
 - `EnvironmentReader` — struct — 1 member
 - `EnvironmentTransformModifier` — struct
-- `EnvironmentValues` — struct — 35 members
+- `EnvironmentValues` — struct — 37 members
 - `EnvironmentWritingModifier` — struct
 - `EquatableView` — struct — 2 members
 - `ExclusiveGesture` — struct — 6 members

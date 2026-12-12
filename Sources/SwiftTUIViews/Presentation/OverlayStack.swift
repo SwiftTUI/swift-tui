@@ -47,6 +47,23 @@ package struct OverlayStackEntry: Sendable {
     portalEntryID?.placementStableKey ?? id.description
   }
 
+  /// The action that the entry's content reads as `dismiss`, or `nil` when the
+  /// content keeps the action of the presentation around the presenter.
+  ///
+  /// An alert, a dialog and a menu keep that action, as in SwiftUI: choosing
+  /// one of their items closes them, so `dismiss` in an item can only mean the
+  /// presentation that shows them. One toast entry holds every toast, so each
+  /// toast row sets its own action.
+  package var contentDismissAction: DismissAction? {
+    guard let dismiss, case .presentation(let kind, _) = id else { return nil }
+    return switch kind {
+    case .sheet, .fullScreenCover, .popover, .popoverTip:
+      DismissAction(presentation: id, handler: dismiss)
+    case .alert, .confirmationDialog, .menu, .toast:
+      nil
+    }
+  }
+
   package func declarationOwnerEdge(
     placementRoot: StructuralPath
   ) -> DeclarationOwnerEdge? {
@@ -203,6 +220,9 @@ private struct OverlayStackEntryHost: PrimitiveView, IterativeResolvableView {
       // source's domain even when their actions block background interaction.
       // The entry's own disabled modifiers always govern its controls.
       bodyContext = bodyContext.settingEnvironment(\.isEnabled, to: true)
+    }
+    if let dismissAction = entry.contentDismissAction {
+      bodyContext = bodyContext.settingEnvironment(\.dismissAction, to: dismissAction)
     }
     return entry.payload.resolveWork(in: bodyContext).map { bodyNode in
       var entryNode = ResolvedNode(

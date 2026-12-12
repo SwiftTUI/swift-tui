@@ -881,7 +881,10 @@ private struct ToastSourceEnvironmentView: PrimitiveView, IterativeResolvableVie
   var stackCount: Int
 
   func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
-    let rowContext = item.sourceEnvironmentValues.map(context.replacingEnvironmentValues) ?? context
+    let sourceContext =
+      item.sourceEnvironmentValues.map(context.replacingEnvironmentValues) ?? context
+    let rowContext = sourceContext.settingEnvironment(
+      \.dismissAction, to: DismissAction(presentation: item.id, handler: item.dismiss))
     return resolveNodeWork(
       ToastPresentationView(item: item, stackIndex: stackIndex, stackCount: stackCount),
       in: rowContext

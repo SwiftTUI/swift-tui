@@ -69,6 +69,7 @@ classifications:
     - SwiftTUIViews.ConditionalContent
     - SwiftTUIViews.ControlGroup
     - SwiftTUIViews.DisclosureGroup
+    - SwiftTUIViews.DismissAction
     - SwiftTUIViews.Divider
     - SwiftTUIViews.DragGesture
     - SwiftTUIViews.Ellipse
