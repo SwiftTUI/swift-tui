@@ -169,7 +169,7 @@ struct EntityRoutedOwnerPreparationTests {
       relativeDirectory: "Sources/SwiftTUIGraph/Resolve"
     )
     let routingSource = try SourceParsingTestSupport.sourceText(
-      relativePath: "Sources/SwiftTUIGraph/Resolve/ViewGraphEntityRouting.swift"
+      relativePath: "Sources/SwiftTUIGraph/Resolve/ViewGraph+EntityRouting.swift"
     )
     let preparationBody = try #require(
       routingSource

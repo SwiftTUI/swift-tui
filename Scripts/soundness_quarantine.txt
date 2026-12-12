@@ -239,7 +239,7 @@
 #    ParentDetachedKeepGuardBarrierTests in both directions; the reclaim test
 #    fails on all three of its assertions with the enqueue neutered. 66 -> 30.
 #
-# C. ViewGraphChainCollapse: new adoptAbsorbedDetachedHostedRoots(from:),
+# C. ViewGraph+ChainCollapse: new adoptAbsorbedDetachedHostedRoots(from:),
 #    called from pruneAbsorbedShadowedNodes immediately after
 #    adoptAbsorbedRuntimeRegistrations(from:). A transparent collapse chain
 #    hosts each level on the one above it, so an interior mint's hostedDetached
@@ -258,7 +258,7 @@
 #    "plus one ScopedAnyViewButton line" the retired row never assigned to
 #    either named shape: it was never a member of (a) or (b).
 #
-# A. ViewGraphLifetimeRelation: replaceCommittedValueAnchors(in:) no longer
+# A. ViewGraph+LifetimeRelation: replaceCommittedValueAnchors(in:) no longer
 #    lets a STALE parent back-reference veto a committed-value edge (11 lines).
 #    It proved a stamped node's adjacency to nearestStampedAncestor via
 #    stampedNode.parent?.viewNodeID == nearestStampedAncestor. An
@@ -283,7 +283,7 @@
 # tests in 69 suites.
 #
 # One earlier candidate was written and then REVERTED as redundant: a fix in
-# ViewGraphEntityRouting.swift having releaseInactiveEntityRoutes drop the last
+# ViewGraph+EntityRouting.swift having releaseInactiveEntityRoutes drop the last
 # claim post-barrier. Fix B removes the same nodes upstream and strictly
 # dominates it, because B also catches nodes whose entity stays ACTIVE, which a
 # !activeEntities.contains(entity) predicate structurally cannot express. The

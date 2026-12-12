@@ -186,7 +186,7 @@ content has. `pruneAbsorbedShadowedNodes` reclaimed that mint as a shadow while
 the content itself was spared as visited-this-frame, and re-homed the shadow's
 runtime *registrations* while leaving its lifetime *anchor* behind. The new
 `adoptAbsorbedDetachedHostedRoots(from:)` in
-[`ViewGraphChainCollapse.swift`](../Sources/SwiftTUIGraph/Resolve/ViewGraphChainCollapse.swift)
+[`ViewGraph+ChainCollapse.swift`](../Sources/SwiftTUIGraph/Resolve/ViewGraph+ChainCollapse.swift)
 runs immediately after `adoptAbsorbedRuntimeRegistrations(from:)` and transfers
 hosting, guarded on `visitedThisFrame` — an unvisited target is genuinely
 departing and the cascade must still reach it. The shape is cold-render only
@@ -202,7 +202,7 @@ assigned to either named shape: it belonged to neither.
 **under-anchoring** bug on the arriving side rather than an under-removal bug,
 and it carried the larger half of the count.
 `replaceCommittedValueAnchors(in:)` in
-[`ViewGraphLifetimeRelation.swift`](../Sources/SwiftTUIGraph/Resolve/ViewGraphLifetimeRelation.swift)
+[`ViewGraph+LifetimeRelation.swift`](../Sources/SwiftTUIGraph/Resolve/ViewGraph+LifetimeRelation.swift)
 proved a stamped node's adjacency to `nearestStampedAncestor` through
 `stampedNode.parent?.viewNodeID == nearestStampedAncestor`. An
 `.id(_:)`-re-rooted control keeps a stale `parent` back-reference to the
@@ -227,7 +227,7 @@ leaks rather than trading them for over-removals. `SwiftTUIGraphTests` passes
 
 One candidate fix was written and then **reverted as redundant**: having
 `releaseInactiveEntityRoutes` drop the last claim post-barrier in
-`ViewGraphEntityRouting.swift`. Fix B removes the same nodes upstream and
+`ViewGraph+EntityRouting.swift`. Fix B removes the same nodes upstream and
 strictly dominates it, because B also catches nodes whose entity stays
 **active**, which a `!activeEntities.contains(entity)` predicate structurally
 cannot express.
@@ -634,7 +634,7 @@ The stranded-listing implementation must compare **objects**, not names from
 mixed identity systems. `identityByNodeID` describes nodes in
 `resolvedIdentity` space, while `ViewNode.identity` and `parent.identity` are
 authored-space names. Comparing those maps manufactured 13 to 14 apparent
-co-listings on a healthy graph. `ViewGraphStrandedListingProbe.swift` instead
+co-listings on a healthy graph. `ViewGraph+StrandedListingProbe.swift` instead
 tests `child.parent !== node`, the same object relation the upward staleness
 walk follows.
 

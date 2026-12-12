@@ -42,7 +42,7 @@ package final class ViewNode {
   }
 
   /// Reuse/freshness gating, grouped so checkpoint/restore move it as a unit
-  /// (see ``ReuseState`` in ViewNodeFieldGroups.swift). The freshness stamps
+  /// (see ``ReuseState`` in ViewNode+FieldGroups.swift). The freshness stamps
   /// live in ``CommittedFreshness`` and mutate only through its named
   /// transitions; the read-only forwarders below preserve the stamp names.
   var reuseState = ReuseState() {
@@ -92,7 +92,7 @@ package final class ViewNode {
   }
 
   /// Retained per-node state, grouped so checkpoint/restore move it as a unit
-  /// (see ``PersistentState`` in ViewNodeFieldGroups.swift). The six fields are
+  /// (see ``PersistentState`` in ViewNode+FieldGroups.swift). The six fields are
   /// computed forwarders preserving their names and `package private(set)`.
   var persistentState = PersistentState() {
     didSet { recordCheckpointMutation() }
@@ -140,7 +140,7 @@ package final class ViewNode {
   }
 
   /// Per-frame working set, grouped into a value sub-struct so checkpoint and
-  /// restore move it as a unit (see ``FrameState`` in ViewNodeFieldGroups.swift).
+  /// restore move it as a unit (see ``FrameState`` in ViewNode+FieldGroups.swift).
   /// The eight fields below are computed forwarders preserving their original
   /// names and visibility; the reconciler is unchanged.
   private var frameState = FrameState() {
@@ -238,7 +238,7 @@ package final class ViewNode {
 
   let dependencyTracker: DependencyTracker
   /// Cross-frame internal bookkeeping, grouped so checkpoint/restore move it as
-  /// a unit (see ``EvaluationState`` in ViewNodeFieldGroups.swift). The five
+  /// a unit (see ``EvaluationState`` in ViewNode+FieldGroups.swift). The five
   /// fields below are computed forwarders preserving their original names.
   private var evaluationState = EvaluationState() {
     didSet { recordCheckpointMutation() }

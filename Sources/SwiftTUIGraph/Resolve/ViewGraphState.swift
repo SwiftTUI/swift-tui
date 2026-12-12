@@ -90,7 +90,7 @@ package struct SignatureCacheEntry: Equatable, Sendable {
 
 extension ViewGraph {
   // The checkpoint mirrors ViewGraph's field groups (see
-  // ViewGraphFieldGroups.swift) one-for-one, so makeCheckpoint/restoreCheckpoint
+  // ViewGraph+FieldGroups.swift) one-for-one, so makeCheckpoint/restoreCheckpoint
   // move whole groups instead of copying every field by hand. `root` and
   // `nodeCheckpoints` are the only non-group members. Per-node staleness rides
   // each image's capture-metadata generation; graph fields restore

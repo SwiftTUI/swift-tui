@@ -20,10 +20,14 @@ struct TeardownBarrierFixedPointTests {
     // dormantRestorePlaceholder, sparedVisitedDescent) plus the helper's
     // definition.
     #expect(source.components(separatedBy: "runTeardownStage(").count - 1 == 8)
-    #expect(
-      source.components(separatedBy: "prunePendingEntityRoutedRemovals(").count - 1 == 1
-    )
-    #expect(source.components(separatedBy: "pruneAbsorbedShadowedNodes(").count - 1 == 1)
+    // The barrier is the one caller of each prune. The text holds their
+    // definitions too, which are not calls.
+    func callCount(of function: String) -> Int {
+      source.components(separatedBy: "\(function)(").count
+        - source.components(separatedBy: "func \(function)(").count
+    }
+    #expect(callCount(of: "prunePendingEntityRoutedRemovals") == 1)
+    #expect(callCount(of: "pruneAbsorbedShadowedNodes") == 1)
   }
 
   @Test("resolve-scope scratch is consumed before the other teardown stages")

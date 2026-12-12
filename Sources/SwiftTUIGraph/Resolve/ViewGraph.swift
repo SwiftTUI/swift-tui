@@ -159,7 +159,7 @@ extension ViewGraph {
 package final class ViewGraph {
   // CHECKPOINT TOTALITY CONTRACT (audit finding F4):
   // The mutable graph state is grouped into the value-typed field groups in
-  // ViewGraphFieldGroups.swift. Every field of every group MUST appear in
+  // ViewGraph+FieldGroups.swift. Every field of every group MUST appear in
   // ViewGraph.Checkpoint and DebugTotalStateSnapshot. The source-level
   // ViewGraphCheckpointTotalityTests guard fails when a new field escapes
   // checkpoint coverage. makeCheckpoint/restoreCheckpoint move whole groups,
@@ -200,7 +200,7 @@ package final class ViewGraph {
     }
   #endif
 
-  // Cohesive field groups (see ViewGraphFieldGroups.swift). Every original field
+  // Cohesive field groups (see ViewGraph+FieldGroups.swift). Every original field
   // is forwarded by a computed accessor below, so reconciliation logic
   // is unchanged while makeCheckpoint/restoreCheckpoint move whole groups.
   // Unlike ViewNode's groups these carry no mutation observers: graph fields

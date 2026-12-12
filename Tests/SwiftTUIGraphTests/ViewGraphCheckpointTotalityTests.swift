@@ -4,7 +4,7 @@ import Testing
 @testable import SwiftTUIGraph
 
 // The mutable graph state lives in the value-typed field groups declared in
-// ViewGraphFieldGroups.swift. ViewGraph and ViewGraph.Checkpoint each store one
+// ViewGraph+FieldGroups.swift. ViewGraph and ViewGraph.Checkpoint each store one
 // instance of every group (plus `root`, and `nodeCheckpoints` on the
 // checkpoint), so the canonical covered-field set is the union of every group's
 // fields. DebugTotalStateSnapshot stays flat, mirroring those same field names.
@@ -25,7 +25,7 @@ private func parsedFieldGroupMemberNames() throws -> [String] {
     try SourceParsingTestSupport.parsedStoredVarNames(
       typeKind: "struct",
       typeName: groupName,
-      relativePath: "Sources/SwiftTUIGraph/Resolve/ViewGraphFieldGroups.swift"
+      relativePath: "Sources/SwiftTUIGraph/Resolve/ViewGraph+FieldGroups.swift"
     )
   }
 }
@@ -216,7 +216,7 @@ struct ViewGraphCheckpointTotalityTests {
 
   @Test("ViewNode field-group members are all mirrored in the flat debug snapshot")
   func viewNodeFieldGroupsAreDebugSnapshotCovered() throws {
-    // The ViewNode field groups (in ViewNodeFieldGroups.swift) are checkpointed
+    // The ViewNode field groups (in ViewNode+FieldGroups.swift) are checkpointed
     // and restored as whole structs, so makeCheckpoint / restoreCheckpoint are
     // compiler-enforced complete for their members. The flat
     // debugTotalStateSnapshot is the one remaining hand-mirror of those members;
@@ -227,7 +227,7 @@ struct ViewGraphCheckpointTotalityTests {
       try SourceParsingTestSupport.parsedStoredVarNames(
         typeKind: "struct",
         typeName: name,
-        relativePath: "Sources/SwiftTUIGraph/Resolve/ViewNodeFieldGroups.swift"
+        relativePath: "Sources/SwiftTUIGraph/Resolve/ViewNode+FieldGroups.swift"
       )
     }
     // 13 FrameState + 7 EvaluationState + 2 ReuseState + 9 PersistentState.
