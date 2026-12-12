@@ -1,16 +1,10 @@
 import SwiftTUICore
-import Synchronization
 
 /// A focusable multiline text editor that accepts terminal keyboard input.
 public struct TextEditor: PrimitiveView, IterativeResolvableView {
   public var text: Binding<String>
   @State private var scrollPosition = ScrollCellOffset.zero
   @State private var textInputValue = TextInputValue()
-  // Transient for dormancy: the carrier is re-derived by the first layout pass
-  // after a dormant tab returns, so the archive must neither keep the
-  // reference nor report it as unsupported state.
-  @State(dormantPolicy: .transient) private var measuredContentWidth =
-    TextEditorMeasuredContentWidth()
   private let authoringScope: StateOwnerScope?
 
   public init(text: Binding<String>) {
@@ -47,24 +41,24 @@ extension TextEditor {
 
     // The movement layout map must wrap at the same width the inner `Text`
     // actually renders at, so Up/Down move the caret by VISUAL line. That width
-    // is only known after layout places the editor, so a companion box captures
-    // it during the layout-realization pass (see `TextEditorContentWidthProbe`)
-    // and the closure — invoked at key-dispatch time, one full render after the
-    // measurement — reads it live. It falls back to `nil` (unwrapped, one
-    // visual line per logical line) only before the first measurement.
-    let measuredContentWidth = measuredContentWidth
+    // is only known after layout places the editor, so the closure reads it at
+    // key-dispatch time from the last committed frame, which is the frame on
+    // the screen. It is `nil` (unwrapped, one visual line per logical line)
+    // only before the first commit.
+    let ownerIdentity = context.identity
+    let graph = context.viewGraph
     registerTextInputBinding(
       text,
       value: $textInputValue,
       traits: .multiline,
-      layout: { value in
+      layout: { [weak graph] value in
         TextInputDisplay(
           value: value,
           traits: .multiline,
           prompt: nil,
           isFocused: isFocused,
           cursorFollowsFocus: cursorFollowsFocus,
-          width: measuredContentWidth.value
+          width: graph?.committedTextInputContentWidths[ownerIdentity]
         ).layoutMap
       },
       authoringScope: authoringScope,
@@ -83,7 +77,6 @@ extension TextEditor {
       width: nil
     )
 
-    let ownerIdentity = context.identity
     let position = $scrollPosition
     let configuration = TextEditorStyleConfiguration(
       editorContent: .init(stateOwnerScope: authoringScope) {
@@ -108,12 +101,10 @@ extension TextEditor {
           // The caret map must wrap at the width the text is placed at. The
           // scroll body proposes its viewport minus a reserved indicator
           // track and any scroll-style insets, which the ScrollView's own
-          // width does not reflect, so the probe sits on the content and
-          // the content fills that proposal.
+          // width does not reflect, so the content fills that proposal and
+          // names the editor whose width it has.
           .frame(maxWidth: .infinity, alignment: .leading)
-          .background {
-            TextEditorContentWidthProbe(measuredContentWidth: measuredContentWidth)
-          }
+          .layoutMetadata(LayoutMetadata().holdingTextInputContent(of: ownerIdentity))
         }
         .fittingContent()
         .focusable(false)
@@ -153,73 +144,5 @@ extension TextEditor {
       )
 
     }
-  }
-}
-
-/// A stable, reference-typed carrier for the editor's last-measured content
-/// width. It lives in `@State` so the same instance survives every re-render;
-/// the layout-realization pass writes it and the key-dispatch closure reads it,
-/// both on the main actor. Mutating `value` is deliberately not a `@State`
-/// write — it must not itself schedule a frame.
-final class TextEditorMeasuredContentWidth: Sendable {
-  private let storage = Mutex<Int?>(nil)
-
-  init() {}
-
-  var value: Int? {
-    get { storage.withLock { $0 } }
-    set { storage.withLock { $0 = newValue } }
-  }
-}
-
-/// A zero-output view that measures the width it is placed at and records the
-/// editor's content width into
-/// `measuredContentWidth`. Attached as a `.background`, it is sized to the
-/// protected viewport without influencing its layout, and it draws
-/// nothing. This is the channel that carries the realized wrap width back to
-/// the movement layout map.
-private struct TextEditorContentWidthProbe: PrimitiveView, IterativeResolvableView {
-  let measuredContentWidth: TextEditorMeasuredContentWidth
-
-  func resolveElements(
-    in context: ResolveContext
-  ) -> [ResolvedNode] {
-    let realizer = TextEditorContentWidthRealizer(measuredContentWidth: measuredContentWidth)
-    let boundary = LayoutRealizedContentBoundary(
-      identity: context.identity,
-      sizingPolicy: .fillsProposal(unspecifiedIdeal: CellSize(width: 0, height: 0)),
-      safeAreaInsets: context.environmentValues.safeAreaInsets,
-      cellPixelMetrics: context.environmentValues.cellPixelMetrics,
-      pointerInputCapabilities: context.environmentValues.pointerInputCapabilities,
-      debugName: "TextEditorContentWidthProbe",
-      handle: LayoutDependentContentHandle(realizer)
-    )
-    return [
-      ResolvedNode(
-        identity: context.identity,
-        kind: .view(.textEditorContentWidthProbe),
-        environmentSnapshot: context.environment,
-        transactionSnapshot: context.transaction,
-        layoutRealizedContent: boundary
-      )
-    ]
-  }
-}
-
-@MainActor
-private final class TextEditorContentWidthRealizer: LayoutDependentContentRealizer {
-  private let measuredContentWidth: TextEditorMeasuredContentWidth
-
-  init(
-    measuredContentWidth: TextEditorMeasuredContentWidth
-  ) {
-    self.measuredContentWidth = measuredContentWidth
-  }
-
-  func realize(
-    in context: LayoutRealizationContext
-  ) -> [ResolvedNode] {
-    measuredContentWidth.value = max(0, context.bounds.size.width)
-    return []
   }
 }

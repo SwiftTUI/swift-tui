@@ -13,16 +13,16 @@ struct TextEditorFrameTailTests {
   // MARK: - Where layout runs
 
   @Test(
-    "a text editor lays out every async frame on the main actor",
+    "a text editor lays out every async frame on the worker",
     arguments: EditorSurroundings.allCases)
-  func textEditorLaysOutOnTheMainActor(in surroundings: EditorSurroundings) async throws {
+  func textEditorLaysOutOnTheWorker(in surroundings: EditorSurroundings) async throws {
     let fixture = EditorFrameFixture(surroundings)
     for width in [30, 30, 12] {
       let artifacts = await fixture.render(width: width)
       let workerTimings = try #require(artifacts.diagnostics.timing.workerTimings)
-      #expect(artifacts.diagnostics.work.layoutDependentRealizations == 1)
-      #expect(artifacts.diagnostics.work.layoutDependentMainActorFallbacks == 1)
-      #expect(workerTimings.layoutCompute == .zero)
+      #expect(artifacts.diagnostics.work.layoutDependentRealizations == 0)
+      #expect(artifacts.diagnostics.work.layoutDependentMainActorFallbacks == 0)
+      #expect(workerTimings.layoutCompute != .zero)
     }
   }
 
@@ -53,14 +53,14 @@ struct TextEditorFrameTailTests {
     }
   }
 
-  @Test("a text editor beside a geometry reader keeps the worker from the second layout")
+  @Test("a text editor beside a geometry reader leaves the second layout to the worker")
   func textEditorBesideAGeometryReader() async throws {
     let fixture = EditorFrameFixture()
     let artifacts = await fixture.renderBesideGeometryReader(width: 30)
     let workerTimings = try #require(artifacts.diagnostics.timing.workerTimings)
-    #expect(artifacts.diagnostics.work.layoutDependentRealizations == 2)
+    #expect(artifacts.diagnostics.work.layoutDependentRealizations == 1)
     #expect(artifacts.diagnostics.work.layoutDependentMainActorFallbacks == 1)
-    #expect(workerTimings.layoutCompute == .zero)
+    #expect(workerTimings.layoutCompute != .zero)
   }
 
   // MARK: - The width of the caret map
@@ -69,7 +69,11 @@ struct TextEditorFrameTailTests {
   // start. At 12 cells it wraps, and Up stops on the row above.
   @Test(
     "Up after an async frame wraps at the width of that frame",
-    arguments: [(first: 30, second: 12, wraps: true), (first: 12, second: 30, wraps: false)])
+    arguments: [
+      (first: 30, second: 12, wraps: true),
+      (first: 12, second: 30, wraps: false),
+      (first: 12, second: 12, wraps: true),
+    ])
   func upUsesTheWidthOfTheLastFrame(first: Int, second: Int, wraps: Bool) async throws {
     let fixture = EditorFrameFixture()
     _ = await fixture.render(width: first)
@@ -78,7 +82,7 @@ struct TextEditorFrameTailTests {
   }
 
   @Test(
-    "the width of a frame that does not commit moves the caret",
+    "the width of a frame that does not commit never moves the caret",
     arguments: UncommittedFrame.allCases)
   func uncommittedFrameWidth(_ kind: UncommittedFrame) async throws {
     let fixture = EditorFrameFixture()
@@ -98,7 +102,7 @@ struct TextEditorFrameTailTests {
     if kind == .aborted {
       fixture.renderer.abortPreparedFrameHeadForCancellationTesting(draft)
     }
-    #expect(try fixture.offsetAfterUp() > 0)
+    #expect(try fixture.offsetAfterUp() == 0)
     if kind == .inFlight {
       fixture.renderer.abortPreparedFrameHeadForCancellationTesting(draft)
     }

@@ -183,6 +183,10 @@ extension ViewGraph {
     // restore rolls the queued roots back alongside the node records they
     // describe.
     package var pendingRuntimeRegistrationRefreshRoots: Set<Identity> = []
+    // The width that each multiline text input wraps its text at in the last
+    // committed frame, by the identity of the input. Only a commit writes it,
+    // so a frame that is dropped or superseded never moves the caret.
+    package var committedTextInputContentWidths: [Identity: Int] = [:]
     // Environment values owed to the subtrees that the reader-scoped
     // toleration served over a changed-but-unobservable key, keyed by the
     // boundary node that served them. Persists across frames (like

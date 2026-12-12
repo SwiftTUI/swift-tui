@@ -151,6 +151,10 @@ public struct SemanticSnapshot: Equatable, Sendable {
     programmaticScrollRoutes.isEmpty ? scrollRoutes : programmaticScrollRoutes
   }
   package var scrollTargets: [ScrollTarget]
+  /// The width, in cells, that each multiline text input wraps its text at,
+  /// by the identity of the input. The movement of the caret reads the width
+  /// of the last committed frame.
+  package var textInputContentWidths: [Identity: Int] = [:]
   public var selectionRoutes: [SelectionRoute]
   public var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect]
   public var accessibilityNodes: [AccessibilityNode]

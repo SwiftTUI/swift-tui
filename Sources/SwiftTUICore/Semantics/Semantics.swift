@@ -15,6 +15,7 @@ private struct SemanticCollection {
   var programmaticScrollRoutes: [ScrollRoute] = []
   var navigationRoutes: [NavigationRoute] = []
   var selectionRoutes: [SelectionRoute] = []
+  var textInputContentWidths: [Identity: Int] = [:]
   var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect] = [:]
   var modalNodes: [(identity: Identity, scope: [Identity])] = []
   /// The deepest modal focus scope the walk has met.
@@ -131,6 +132,7 @@ package struct SemanticExtractor: Sendable {
     snapshot.paragraphs = collection.paragraphs
     snapshot.accessibilityActionRegions = collection.accessibilityActionRegions
     snapshot.programmaticScrollRoutes = collection.programmaticScrollRoutes
+    snapshot.textInputContentWidths = collection.textInputContentWidths
     return snapshot
   }
 
@@ -157,6 +159,9 @@ package struct SemanticExtractor: Sendable {
     }
     if node.layoutMetadata.focusOrderAnchor != nil {
       collection.anchoredFocusStarts[node.identity] = collection.focusRegions.count
+    }
+    if let owner = node.layoutMetadata.textInputContentOwner {
+      collection.textInputContentWidths[owner] = max(0, node.bounds.size.width)
     }
     if let path = context.modalFocusScopePath {
       collection.modalNodes.append((node.identity, path))
