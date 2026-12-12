@@ -9,6 +9,7 @@
     import Dispatch
     import Foundation
     @testable import SwiftTUIVendorUnixSignals
+    import Synchronization
     import Testing
 
     // Joins UnixSignalTests so the shared `.serialized` trait keeps this raise
@@ -84,7 +85,7 @@
       @Test(.timeLimit(.minutes(1)))
       func signalRaisedDuringRegistrationWindowIsDelivered() async {
         let signal = UnixSignal.sigusr2
-        unsafe SignalRegistrationTrampoline.registrationGapHookForTesting = {
+        let raiseInWindow: @Sendable () async -> Void = {
           // TSan's test threads inherit SIGUSR2 blocked. Process-directed
           // kill can remain pending throughout registration and the wait.
           // Explicitly unmask and raise on one dedicated thread so the signal
@@ -108,8 +109,9 @@
           }
           #expect(result == 0)
         }
+        SignalRegistrationTrampoline.registrationGapHookForTesting.withLock { $0 = raiseInWindow }
         defer {
-          unsafe SignalRegistrationTrampoline.registrationGapHookForTesting = nil
+          SignalRegistrationTrampoline.registrationGapHookForTesting.withLock { $0 = nil }
         }
 
         let signals = await UnixSignalsSequence(trapping: signal)

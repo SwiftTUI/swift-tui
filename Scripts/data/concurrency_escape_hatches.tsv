@@ -14,4 +14,3 @@ Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashHandledSign
 Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashPreviousActions	install and uninstall own it, on one serialized caller, beside the state that the signal handler reads
 Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashHandledSignalCount	install and uninstall own it, on one serialized caller, beside the state that the signal handler reads
 Vendor/UnixSignals/Sources/UnixSignals/CrashSignalHandler.swift	crashAltStackBuffer	install and uninstall own it, on one serialized caller, beside the state that the signal handler reads
-Vendor/UnixSignals/Sources/UnixSignals/SignalRegistrationTrampoline.swift	registrationGapHookForTesting	a test sets it before the one reader starts; a lock can replace it

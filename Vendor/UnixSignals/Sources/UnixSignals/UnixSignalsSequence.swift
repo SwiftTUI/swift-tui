@@ -125,7 +125,9 @@ extension UnixSignalsSequence {
         }
 
         #if canImport(Darwin)
-          unsafe await SignalRegistrationTrampoline.registrationGapHookForTesting?()
+          let registrationGapHook =
+            SignalRegistrationTrampoline.registrationGapHookForTesting.withLock { $0 }
+          await registrationGapHook?()
         #endif
 
         let stream = AsyncStream<UnixSignal> { continuation in
