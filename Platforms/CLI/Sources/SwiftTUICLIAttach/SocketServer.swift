@@ -193,7 +193,8 @@
   /// Unix domain socket server that advertises scenes for attachment.
   ///
   /// The server listens at `/tmp/swifttui/<appName>/<identifier>.sock`.
-  /// Clients send `LIST\n` or `ATTACH <sceneID>\n`.
+  /// A client sends one request: `LIST\n`, `COMPANION\n` or
+  /// `ATTACH <sceneID>\n`. See ``SocketRequest``.
   package final class SceneDiscoveryServer: Sendable {
     package let socketPath: String
 

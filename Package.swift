@@ -329,8 +329,10 @@ let package = Package(
       swiftSettings: swiftSettings()
     ),
     // Portable launch half of the old SwiftTUICLI. The attach edge is
-    // platform-conditional; TerminalRunner gates the attach verbs on
-    // `canImport(SwiftTUICLIAttach)` (the SignalReader/UnixSignals pattern).
+    // platform-conditional, so TerminalRunner compiles the attach verbs under a
+    // platform test. It does not ask `canImport(SwiftTUICLIAttach)`: the module
+    // builds empty on the other platforms, so the answer would depend on what
+    // the build directory already holds.
     .target(
       name: "SwiftTUITerminalCLI",
       dependencies: [
@@ -509,8 +511,9 @@ let package = Package(
 
     // Launch-entry-point regression fixtures. Tiny executables that
     // `EntryPointLaunchTests` runs under a PTY to prove `@main` starts the
-    // runtime and a bare `MyApp.main()` is rejected with a diagnostic. They are
-    // build-order dependencies of that test target, not importable modules.
+    // runtime and a bare `MyApp.main()` is rejected with a diagnostic. No test
+    // target depends on them: the gate builds them first, and the suite finds
+    // the binaries on disk. The target `EntryPointLaunchTests` gives the reason.
     .executableTarget(
       name: "EntryPointFixtureAtMain",
       dependencies: ["SwiftTUI"],

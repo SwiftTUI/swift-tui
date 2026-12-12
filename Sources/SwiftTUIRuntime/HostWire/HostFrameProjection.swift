@@ -2,31 +2,25 @@ import SwiftTUICore
 
 /// The host-neutral **serialization seam** for a ``SemanticFrame``.
 ///
-/// Non-terminal hosts (WASI/WebHost, Android) serialize a committed frame
-/// into the converged host wire (`HostWireFrameEncoder`; the legacy
-/// Android keyed-JSON format retired with convergence Stage C4). The wire
-/// serializes a defined **subset** of a frame: the raster, the sequence, the
-/// focus, the damage, and exactly three of `SemanticSnapshot`'s ten fields —
-/// accessibility nodes, announcements, and scroll routes. The remaining
-/// semantic records (interaction/focus/navigation/selection regions, scroll
-/// targets, named coordinate spaces, accessibility warnings) are
-/// routing/diagnostic data that hosts do not serialize.
+/// The browser host and the Android host get a committed frame on one wire,
+/// which `HostWireFrameEncoder` writes. The wire carries a
+/// defined **subset** of a frame. `HostWireSchema` records which keys carry
+/// each stored property of this type. Of ``semantics`` the wire carries what
+/// ``HostWireFrameModel`` reads: the accessibility nodes, the announcements,
+/// the action response, the focus request, the paragraphs, the scroll routes,
+/// the focus indicator, and the drag regions, which are the interaction regions
+/// that capture on press. The other records of `SemanticSnapshot` route input
+/// or serve diagnostics, and no host gets them. No test asks for a decision
+/// when `SemanticSnapshot` gets a new property.
 ///
-/// Historically each host's encoder reached into `SemanticFrame`/
-/// `SemanticSnapshot` independently, so a field added to the host contract
-/// had to be wired into two encoders by hand — and a forgotten one silently
-/// dropped data on one host with no compile error. `HostFrameProjection` is
-/// the single seam both encoders read a frame through.
+/// The projection carries values untransformed. ``HostWireFrameModel`` reads
+/// it and derives each emitted value once per frame, and the encoder writes
+/// the model. So a frame has one way to the wire, and a new field has one
+/// place where it can be forgotten. The projection keeps the full
+/// ``semantics`` snapshot and not a copy of the subset.
 ///
-/// The projection carries values untransformed — each encoder keeps its own
-/// serialization, so its exact wire bytes are unchanged. The shared
-/// ``HostWireFrameModel`` builds on this seam: it derives every emitted
-/// value once per frame, and the encoders are format adapters over it. It retains the full
-/// ``semantics`` snapshot (not a copy of the subset) so snapshot-threaded
-/// encoders pass it through identically.
-///
-/// `package`-scoped: an internal intermediate used inside the encoders, never
-/// part of any host's public API.
+/// `package`-scoped: an internal intermediate, never part of the public API of
+/// a host.
 package struct HostFrameProjection: Equatable, Sendable {
   package var hostGeometryStamp: HostGeometryStamp?
   /// Monotonic producer sequence; hosts use it to detect stale async work.
@@ -51,8 +45,8 @@ package struct HostFrameProjection: Equatable, Sendable {
   /// Per-frame raster damage relative to the previous committed frame.
   package var rasterDamage: HostDamage?
 
-  /// Projects `frame` for host serialization. The single seam through which both
-  /// host encoders read frame/semantic data.
+  /// Projects `frame` for host serialization. The single seam through which the
+  /// host wire reads frame and semantic data.
   package init(_ frame: SemanticFrame) {
     hostGeometryStamp = frame.hostGeometryStamp
     sequence = frame.sequence

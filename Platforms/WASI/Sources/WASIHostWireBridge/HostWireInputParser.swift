@@ -4,8 +4,8 @@
 //
 // `HostWireInputParser` is the incremental byte parser for the host
 // wire's input protocol: it separates the raw terminal-input byte stream
-// from newline-terminated control commands introduced by a `0x1E` byte
-// (`resize`, `style`, `key`, `mouse`, `paste`). The parser is stateful — it
+// from newline-terminated control commands introduced by a `0x1E` byte.
+// docs/HOST-WIRE-CONTRACT.md lists the commands. The parser is stateful — it
 // buffers a partial command across `feed` calls and tracks the most recent
 // reported cell-pixel size so pointer locations can be resolved to sub-cell
 // precision.

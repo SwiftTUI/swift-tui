@@ -81,8 +81,8 @@ package struct HostWireFrameModel {
   package let focusedIdentity: Identity?
   package let damage: HostDamage?
   /// The derived focus indicator (`nil` when the frame carried no
-  /// semantic snapshot). Emission gates stay adapter-owned: web emits only
-  /// when a focused identity exists; Android always emits.
+  /// semantic snapshot). The encoder emits it only when it has a focused
+  /// identity, for every host.
   package let focusIndicator: FocusIndicator?
   /// The resolved terminal appearance for hosts that consume a
   /// runtime-owned style (the converged Android stream). Host config, not

@@ -4,15 +4,13 @@ import Testing
 @testable import SwiftTUIRuntime
 
 /// Locks ``HostFrameProjection`` as the **faithful single seam** through which
-/// the WASI and Android encoders read a ``SemanticFrame``.
+/// the host wire reads a ``SemanticFrame``.
 ///
-/// The cross-host serialization bug class is "add a host-serialized field, wire
-/// it into one of the two ~570-line encoders, forget the other → silent data
-/// drop on that host." The projection collapses the two read sites into one. The
-/// guard below feeds a frame with a distinctive, **non-default** value in every
-/// host-serialized field and asserts the projection surfaces each unchanged — so
-/// a regression that drops a field in the projection builder (the now-single
-/// place encoders read) fails here, before it can reach a host. Adding a new
+/// A field that the projection loses is lost for every host, without an error.
+/// The guard below feeds a frame with a distinctive, **non-default** value in
+/// every host-serialized field and asserts that the projection surfaces each
+/// unchanged. So a projection that drops a field fails here, before it can
+/// reach a host. Adding a new
 /// host-serialized field means surfacing it on the projection and extending this
 /// fixture.
 @Suite
