@@ -102,7 +102,8 @@ public enum WASIRunner {
   /// ```
   ///
   /// `@main` alone does not compile. The `SwiftTUI` module is the only one that
-  /// declares an `App.main()`, and it does not build for WASI.
+  /// declares an `App.main()`, and it does not build for WASI, because it
+  /// contains the terminal runner (`SwiftTUITerminalCLI`).
   @MainActor
   public static func run<A: App>(_ appType: A.Type) async throws {
     try await run(appType.init())
