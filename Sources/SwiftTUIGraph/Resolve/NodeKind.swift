@@ -107,7 +107,6 @@ package struct ViewKind: Hashable, Sendable, CustomStringConvertible, CustomDebu
   package static let tableRow = Self("TableRow")
   package static let text = Self("Text")
   package static let textEditor = Self("TextEditor")
-  package static let textEditorContentWidthProbe = Self("TextEditorContentWidthProbe")
   package static let textField = Self("TextField")
   package static let textFigure = Self("TextFigure")
   package static let toastContent = Self("ToastContent")

@@ -2994,6 +2994,10 @@
       "category": "test-support",
       "reason": "Tests shared synchronization, soundness or clock support used by runtime tests."
     },
+    "Tests/SwiftTUITests/TextEditorFrameTailTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Where the layout stage of an editor or a GeometryReader runs, and the width of the caret map."
+    },
     "Tests/SwiftTUITests/TextEditorSurfaceTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."

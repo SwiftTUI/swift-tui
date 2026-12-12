@@ -54,6 +54,7 @@ extension ViewGraph {
     package var committedRuntimeRegistrationFingerprint: RuntimeRegistrationGraphFingerprint?
     package var committedRuntimeRegistrationTargetIdentity: RuntimeRegistrationTargetIdentity?
     package var pendingRuntimeRegistrationRefreshRoots: Set<Identity>
+    package var committedTextInputContentWidths: [Identity: Int]
     /// Reader-scoped environment drift, projected to comparable text: each
     /// owing boundary's node ID against the sorted reflected names of the keys
     /// it owes. `EnvironmentSnapshotValue` carries a type-erased comparator

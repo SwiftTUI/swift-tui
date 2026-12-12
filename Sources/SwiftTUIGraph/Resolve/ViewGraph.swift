@@ -489,6 +489,13 @@ package final class ViewGraph {
     set { frameCommit.pendingRuntimeRegistrationRefreshRoots = newValue }
     _modify { yield &frameCommit.pendingRuntimeRegistrationRefreshRoots }
   }
+  /// The width that each multiline text input wraps its text at in the last
+  /// committed frame, by the identity of the input.
+  package var committedTextInputContentWidths: [Identity: Int] {
+    get { frameCommit.committedTextInputContentWidths }
+    set { frameCommit.committedTextInputContentWidths = newValue }
+    _modify { yield &frameCommit.committedTextInputContentWidths }
+  }
   // Internal rather than file-private: the reader-scoped environment
   // toleration owns this map from ViewGraphEnvironmentToleration.swift.
   var environmentDriftByBoundary: [ViewNodeID: [ObjectIdentifier: EnvironmentSnapshotValue]] {
@@ -622,6 +629,7 @@ package final class ViewGraph {
       committedRuntimeRegistrationTargetIdentity:
         committedRuntimeRegistrationTargetIdentity,
       pendingRuntimeRegistrationRefreshRoots: pendingRuntimeRegistrationRefreshRoots,
+      committedTextInputContentWidths: committedTextInputContentWidths,
       environmentDriftByBoundary: environmentDriftByBoundary.mapValues { drift in
         drift.values.map(\.keyDebugName).sorted()
       }

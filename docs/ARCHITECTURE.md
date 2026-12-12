@@ -1099,8 +1099,10 @@ runs on another thread.
 `FrameTailRenderer.canOffloadLayout` decides whether the tree permits the
 worker. It refuses a tree that has one of these:
 
-- content that is made during layout, as a `GeometryReader` or a `TextEditor`
-  has;
+- content that is made during layout, as a `GeometryReader` has. The content
+  needs the placed size, and it resolves views into the graph. So the main
+  actor lays out every frame of such a tree. The worker then lays out the tree
+  again with that content in place, if nothing else refuses it;
 - a live collection source that only the main actor can read. The frame first
   copies a source that has no more elements than about one screen, and then the
   worker can lay it out;

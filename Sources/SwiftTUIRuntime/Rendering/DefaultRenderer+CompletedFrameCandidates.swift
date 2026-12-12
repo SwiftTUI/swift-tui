@@ -230,6 +230,8 @@ extension DefaultRenderer {
       scrollTargets: artifacts.semanticSnapshot.scrollTargets,
       resolvedScrollPositionRegistry: draft.resolveContext.draftScrollPositionRegistry
     )
+    viewGraph.committedTextInputContentWidths =
+      artifacts.semanticSnapshot.textInputContentWidths
     frameTailRenderer.storeCommittedFrame(
       artifacts,
       baselinePlacedTree: baselinePlacedTree,
