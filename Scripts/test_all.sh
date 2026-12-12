@@ -130,18 +130,8 @@ host_os=$(uname -s)
 is_linux=0
 step_index=0
 
-for name in \
-  PARALLEL_RECORD_RENDERED_FIXTURES \
-  SWIFTTUI_REGENERATE_CONFORMANCE_FIXTURES \
-  SWIFTTUI_RECORD_RENDERED_TEXT_FIXTURES \
-  SWIFTTUI_RENDERED_TEXT_FIXTURE_RECORDING_SCRIPT; do
-  eval "is_set=\${$name+x}"
-  if [ -n "$is_set" ]; then
-    >&2 echo "$name must not be set when running the repo gate."
-    >&2 echo "Use the fixture recorder named in swift-tui-org/docs/swift-tui/DEVELOPMENT.md."
-    exit 1
-  fi
-done
+. "$repo_root/Scripts/lib/fixture_recording.sh"
+refuse_fixture_recording
 
 tmp_root=${TMPDIR:-/tmp}
 log_root=$(mktemp -d "$tmp_root/swift-tui-test-all.XXXXXX")
@@ -757,21 +747,6 @@ check_bun_environment() {
   bun --version
 }
 
-check_fixture_recording_environment_disabled() {
-  for name in \
-    PARALLEL_RECORD_RENDERED_FIXTURES \
-    SWIFTTUI_REGENERATE_CONFORMANCE_FIXTURES \
-    SWIFTTUI_RECORD_RENDERED_TEXT_FIXTURES \
-    SWIFTTUI_RENDERED_TEXT_FIXTURE_RECORDING_SCRIPT; do
-    eval "is_set=\${$name+x}"
-    if [ -n "$is_set" ]; then
-      >&2 echo "$name must not be set when running the repo gate."
-      >&2 echo "Use the fixture recorder named in swift-tui-org/docs/swift-tui/DEVELOPMENT.md."
-      return 1
-    fi
-  done
-}
-
 clean_swift_build_directories() {
   build_dirs=$(find "$repo_root" -type d -name .build -prune 2>/dev/null)
 
@@ -820,11 +795,6 @@ if lane_runs_policy; then
     "bun --version" \
     check_bun_environment
 fi
-
-run_function_step \
-  "Check fixture recording is disabled" \
-  "env | rg '^(PARALLEL_RECORD_RENDERED_FIXTURES|SWIFTTUI_REGENERATE_CONFORMANCE_FIXTURES|SWIFTTUI_RECORD_RENDERED_TEXT_FIXTURES|SWIFTTUI_RENDERED_TEXT_FIXTURE_RECORDING_SCRIPT)='" \
-  check_fixture_recording_environment_disabled
 
 if lane_needs_swift; then
   stamp_layer_sources_fingerprint

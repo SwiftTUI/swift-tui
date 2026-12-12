@@ -82,6 +82,9 @@ set -eu
 repo_root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$repo_root"
 
+. "$repo_root/Scripts/lib/fixture_recording.sh"
+refuse_fixture_recording
+
 SWIFT="swift"
 if command -v swiftly >/dev/null 2>&1; then
   SWIFT="swiftly run swift"

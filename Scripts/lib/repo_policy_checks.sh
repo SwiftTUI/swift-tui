@@ -192,6 +192,13 @@ run_repo_policy_phase() {
   run_repo_policy_check \
     "$mode" \
     "$repo_root" \
+    "Test that the gates refuse fixture recording" \
+    "bun test Scripts/check_fixture_recording.test.ts" \
+    bun test Scripts/check_fixture_recording.test.ts
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
     "Check CI test matrix summary" \
     "./Scripts/check_ci_test_matrix_summary.sh" \
     ./Scripts/check_ci_test_matrix_summary.sh
