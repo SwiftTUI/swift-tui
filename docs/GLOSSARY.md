@@ -110,9 +110,10 @@ behind a `Binding`. Each of the five has its own scope.
 - **CommittedFreshness** — This per-node module owns the freshness stamps. The
   stamps are `isCommittedSnapshotFresh`, `hasStaleIslandDescendant`, and
   `hasForeignParentedChild`. The named transitions are `commitApplied`,
-  `markDescendantChanged(crossingIslandSeam:)`, `markChildReseated`, and
-  `reclaimChildren`. The module also provides the `canServeValueBlind` and
-  `canServeMemo` queries. A
+  `snapshotRefreshed`, `markDescendantChanged(crossingIslandSeam:)` and
+  `markChildReseated`. Only `commitApplied` clears all three stamps. A refresh
+  makes the snapshot fresh and keeps the other two as they are. The module also
+  provides the `canServeValueBlind` and `canServeMemo` queries. A
   foreign-parented child prevents value-blind reuse but does not prevent memo
   reuse. Value equality gives memo reuse a separate proof of freshness. Code,
   not a comment, defines this difference between the queries.
@@ -268,11 +269,11 @@ behind a `Binding`. Each of the five has its own scope.
   that can cancel a queued tail and the one that cannot.
 - **Render result** — `RenderResult` is the public value that
   `DefaultRenderer.render` returns: the raster surface, the semantic snapshot,
-  the presentation damage and the diagnostics. `FrameArtifacts` is the
+  the host damage and the diagnostics. `FrameArtifacts` is the
   package-only value that holds all seven phase products of the same frame.
 - **Artifact text printer** — `ArtifactTextPrinter` prints frame artifacts
   (the resolved, measured, placed and draw trees, the semantic snapshot, the
-  raster surface) as readable text for fixtures and diagnostics. It renders
+  raster surface) as readable text for tests and diagnostics. It renders
   nothing. The renderer is `DefaultRenderer`.
 - **Frame ending** — `FrameEnding` names the five ways a frame ends.
   `committed`: the frame ran through its commit stage. `elided`: the
@@ -308,6 +309,24 @@ one to another.
 | Geometry revision | `HostGeometryRevision` | The host, with each geometry request | The geometry that a frame was laid out for. The record key is `geometryRevision`. |
 
 The graph's frame ID is a different number again; see **Frame ID**.
+
+### Clocks and ordinals
+
+- **Frame clock and stage clock** — `RunLoop.frameClock` gives the time that a
+  frame is about. The frame's deadlines and animation samples use it, and a
+  test can replace it. `StageClock` gives no time. It is in
+  `SwiftTUITestSupport` and counts stages, where one stage is one completed
+  turn of the run loop, so a test can limit its wait by progress and not by
+  seconds.
+- **Animatable site ordinal and value-gate ordinal** — Two positions. Each one
+  counts from the outside in and starts again at each identity boundary.
+  `AnimatableValueSite.ordinal` is the position of a view or a modifier that
+  conforms to `Animatable`, among those that share an identity;
+  `ResolveContext.animatableSiteOrdinalCursor` gives the next one.
+  `ResolveContext.valueAnimationOrdinalCursor` is the position of the next
+  modifier that compares a value, such as `animation(_:value:)`. The two never
+  name the same thing: the first keys an animation, and the second keys the
+  last value that a modifier saw.
 
 ## Run loop, input and focus
 
@@ -345,6 +364,12 @@ The graph's frame ID is a different number again; see **Frame ID**.
   terminal and `WebHostRunner` serves it to a browser. The launcher knows the
   web host only after `SwiftTUILauncher.installWebHost()`. `App.main()` in
   `SwiftTUI` makes both calls.
+- **The three CLI modules** — `SwiftTUITerminalCLI` has the code that starts an
+  app on a terminal, and it builds on every platform with a terminal.
+  `SwiftTUICLIAttach` has the code by which one process shows the scene of
+  another. It needs a PTY and POSIX sockets, so Windows and WASI do not have
+  it. `SwiftTUICLI` has no code of its own: it is a product that re-exports
+  the other two.
 - **Scene session and terminal scene supervisor** — `SceneSession` builds the
   run loop of one scene and runs it once. `TerminalSceneSupervisor` is around
   it in a command-line app, one for each scene: it makes the scene's terminal
@@ -573,8 +598,10 @@ The graph's frame ID is a different number again; see **Frame ID**.
   transmitted-image set. Thus, each declaration starts an epoch. Negotiation
   returns a new state instead of changing an existing state.
 - **Ingress lifecycle** — Each transport has a separate declaration window. A
-  WebSocket accepts declarations at any time, and each declaration starts an
-  epoch. Android accepts declarations only before the scene starts. Its poll
+  WebSocket accepts one declaration for each connection, and only before the
+  first surface record of that connection. The accepted declaration starts an
+  epoch, so a client that connects again starts a new one. Android accepts
+  declarations only before the scene starts. Its poll
   model cannot change the record shape during a session. WASI accepts a
   declaration only during construction. A reload creates a new in-process
   transport. The derivation is shared, but the declaration window is not.
@@ -692,3 +719,20 @@ that a lazy container scrolls over.
 | `ScrollViewportContext` | The viewport during placement. | The axes, the placed viewport rectangle and the content offset. The lazy stack helpers name it `LazyStackViewportContext`. |
 | `makeIndexedChildSource` | The factory for the rows of a `List` or a `Table`. It takes one view that can give its children by index, such as one `ForEach`. | An `IndexedChildSource`, or `nil` when the view cannot do this. |
 | `makeCompositionalIndexedChildSource` | The factory for the children of a lazy stack. It takes any content. | A `CompositionalIndexedChildSource`, which joins the sources and the single views of the content into one sequence of indices. |
+
+## Goldens and fixtures
+
+The word "fixture" alone does not say which file is meant, so the documents use
+one of these terms.
+
+| Term | What it is | Where it is |
+| --- | --- | --- |
+| Rendered-text golden | The text that a view renders, in one file for each view and terminal profile. A test fails when the output differs. `Scripts/record_rendered_text_fixtures.sh` writes the files. | `Tests/SwiftTUITests/Fixtures/` |
+| Wire fixture | Records of the host wire and the results that a decoder must give. The web and the Android repository hold the same bytes. | `Fixtures/Transport/` |
+| Contract fixture | Cases for a host that follows the published host contract kit. The kit's own runner uses them, and it needs no Swift. | `Contracts/1/fixtures/` |
+| Launch fixture | A small executable that `EntryPointLaunchTests` starts as a process of its own, to test what `@main` does. | `Tests/EntryPointLaunchFixtures/` |
+
+Two more names have the word in them and mean something else. A *public semantic
+fixture* is a view that runs under SwiftTUI and under SwiftUI; see
+[PUBLIC-SEMANTIC-FIXTURES.md](PUBLIC-SEMANTIC-FIXTURES.md). The `StyleFixtures`
+SPI makes the configuration values that the tests of a style need.

@@ -27,8 +27,8 @@ see [Snapshot consumers and their limits](ACCESSIBILITY.md#snapshot-consumers-an
 - **Wire contract.** The normative converged host-wire record, state,
   capability, delivery, and consumer contract is
   [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md). The `SwiftTUIAndroidHost`
-  and `swift-tui-web`/`swift-tui-swiftui` implementations must track it; the
-  fixture corpus is byte-synced across those repositories (see
+  and `swift-tui-web`/`swift-tui-swiftui` implementations must track it. The
+  wire fixtures are byte-synced to the web and the Android repository (see
   [DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md)).
 - **Platform declarations.** The package declares `macOS 15` and `iOS 18`
   platforms unless the build sets `DISABLE_EXPLICIT_PLATFORMS=1` (Linux CI
@@ -51,9 +51,9 @@ see [Snapshot consumers and their limits](ACCESSIBILITY.md#snapshot-consumers-an
   kills deep-descent suites.
 - **Windows checkouts are LF.** The committed `.gitattributes`
   (`* text=auto eol=lf`) exists because `core.autocrlf=true` checkouts append
-  `\r` to fixture lines and break byte-compare and parser tests. Never remove
-  it; a CRLF-smudged working tree is the first suspect for
-  Windows-only fixture failures.
+  `\r` to the lines of rendered-text goldens and wire fixtures, and break
+  byte-compare and parser tests. Never remove it; a CRLF-smudged working tree
+  is the first suspect when one of these files fails on Windows only.
 - **Windows dev workflow.** The macOS→Parallels-VM loop (prlctl exec, the
   `\\Mac\Home` share, the no-console trap, exit-code capture) is documented in
   the appendix of the org repo's

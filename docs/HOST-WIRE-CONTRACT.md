@@ -319,7 +319,7 @@ arbitrarily long stream; the record cap alone would not achieve that.
 recipes (not multi-megabyte padding files). Swift tests verify the policy and
 producer/input paths; both consumer suites materialize the same recipes,
 including non-ASCII byte boundaries, and test refusal/recovery. The coordination
-fixture-sync gate byte-compares all three copies.
+gate for wire fixtures byte-compares all three copies.
 
 ## String token vocabularies
 
@@ -856,10 +856,10 @@ The measurement is recorded in the coordination root's
 ## Conformance corpus
 
 `Fixtures/Transport/conformance-manifest.json` and its `conformance-*.jsonl`
-bodies form the cross-host conformance corpus. The recorder test
-(`Scripts/record_host_wire_conformance_fixtures.sh`) writes them from the
+bodies are the wire fixtures of the cross-host conformance corpus. The recorder
+test (`Scripts/record_host_wire_conformance_fixtures.sh`) writes them from the
 production encoder. The web and Android repositories mirror them byte for
-byte, and the coordination fixture-sync gate compares the three copies. A
+byte, and the coordination gate for wire fixtures compares the three copies. A
 `record` fixture replays its emits through each runner it lists: the Swift
 reference applier, the browser Canvas and DOM painters, and the Android
 decoder. Each expectation compares retained explicit cells, visible images,
