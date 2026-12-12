@@ -24,18 +24,18 @@ package enum HostWireFrameEncoder {
     return "\u{001E}clipboard:{\"text\":\(jsonString(text))}\n"
   }
 
+  /// Throws when the text of the issue is larger than a record.
   package static func encodeRuntimeIssue(
     _ issue: RuntimeIssue
-  ) -> String {
+  ) throws(HostWireBudget.Exceeded) -> String {
     let strings = [
       issue.severity.rawValue, issue.code, issue.message, issue.description,
       issue.origin.rawValue, issue.identity?.path ?? "", issue.viewType ?? "",
     ]
     var bytes = 128
     for string in strings {
-      guard let count = try? HostWireBudget.jsonStringBytes(string),
-        count <= HostWireBudget.recordBytes - bytes
-      else { return HostWireBudget.rejectionRecord }
+      let count = try HostWireBudget.jsonStringBytes(string)
+      guard count <= HostWireBudget.recordBytes - bytes else { throw .limit }
       bytes += count
     }
     var fields = [
@@ -66,6 +66,7 @@ package enum HostWireFrameEncoder {
     let suffix = "]}"
     var bytes = prefix.utf8.count + suffix.utf8.count + max(0, fields.count - 1)
     for field in fields {
+      // recovery-reported: surface.budgetExceeded
       guard let count = try? HostWireBudget.jsonStringBytes(field),
         count <= HostWireBudget.recordBytes - bytes
       else { return HostWireBudget.rejectionRecord }

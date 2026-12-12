@@ -221,6 +221,8 @@ extension RuntimeIssue {
       public static let clientRejected = Code(rawValue: "webHost.clientRejected")
       /// The listener ended while the application still runs.
       public static let listenerStopped = Code(rawValue: "webHost.listenerStopped")
+      /// A record could not be sent, so the connection of the client ended.
+      public static let sendFailed = Code(rawValue: "webHost.sendFailed")
     }
 
     public enum Windows {

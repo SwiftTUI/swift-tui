@@ -21,6 +21,8 @@ enum WebHostRejection: String, Error, RuntimeIssueReason, CaseIterable {
   case protocolViolation
   case inputFlood
   case outputBacklog
+  /// The client stopped reading what it was sent.
+  case stalled
 }
 
 /// Reports what goes wrong between the web host and a browser.
@@ -38,6 +40,16 @@ struct WebHostIssues: Sendable {
         severity: .warning, code: .WebHost.clientRejected, origin: .host,
         message: "The web host refused a request, or ended the connection of a client.",
         reason: .init(rejection), detail: detail))
+  }
+
+  /// A record that did not reach the client, for a cause that is neither the
+  /// end of the connection nor a limit.
+  func reportFailedSend(_ cause: String) {
+    log.reportWithoutScene(
+      RuntimeIssue(
+        severity: .warning, code: .WebHost.sendFailed, origin: .host,
+        message: "The web host could not send a record. The connection of the client ended.",
+        detail: cause))
   }
 
   /// A connection that could not be accepted. The listener tries again.

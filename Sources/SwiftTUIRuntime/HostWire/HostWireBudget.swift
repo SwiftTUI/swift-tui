@@ -202,7 +202,7 @@ package enum HostWireBudget {
   }
 
   /// Checks JSON escaping before constructing the escaped copy.
-  package static func jsonStringBytes(_ text: String) throws -> Int {
+  package static func jsonStringBytes(_ text: String) throws(Exceeded) -> Int {
     var count = 2
     for scalar in text.unicodeScalars {
       count += JSONStringEncoding.byteCount(of: scalar)

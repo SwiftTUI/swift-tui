@@ -232,11 +232,14 @@ public enum WASIRunner {
           environmentValue(named: name)
         }
           ? WASIFrameDiagnosticsSink(notify: { record in
+            // recovery-ok: the output that fails here is the one of the frames,
+            // and a frame that fails ends the run loop with its error.
             try? host.notifyFrameDiagnostic(record)
           }) : nil
       )
       resources.runtimeIssueSink = RuntimeIssueSink { issue in
         do { try host.notifyRuntimeIssue(issue) } catch {
+          // recovery-ok: the run log takes the issue in place of the page.
           // The page gets nothing from a wire that failed, but the console does.
           RunLog.current.report(issue)
         }

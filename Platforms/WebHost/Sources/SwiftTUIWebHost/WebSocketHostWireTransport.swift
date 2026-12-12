@@ -17,6 +17,8 @@ extension WebHostByteSink {
 
 package enum WebHostByteSinkError: Error, Equatable, Sendable, CustomStringConvertible {
   case sendFailed(String)
+  /// Another client took the place of the one that the record was for.
+  case connectionReplaced
   case sendDidNotComplete
   case sendTimedOut
   case outboundBacklogExceeded
@@ -25,6 +27,8 @@ package enum WebHostByteSinkError: Error, Equatable, Sendable, CustomStringConve
     switch self {
     case .sendFailed(let message):
       return "WebHost byte sink failed: \(message)"
+    case .connectionReplaced:
+      return "WebHost connection was replaced."
     case .sendDidNotComplete:
       return "WebHost byte sink did not complete."
     case .sendTimedOut:
@@ -316,7 +320,7 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
   }
 
   package func notifyRuntimeIssue(_ issue: RuntimeIssue) throws {
-    if !sendBytes(Array(HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8)) {
+    if !sendBytes(Array(try HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8)) {
       throw WebHostByteSinkError.outboundBacklogExceeded
     }
   }
@@ -469,6 +473,7 @@ private final class ByteSinkPump: Sendable {
   }
 
   private let sink: any WebHostByteSink
+  private let issues = WebHostIssues()
   private let sendTimeoutNanoseconds: UInt64
   private let state = Mutex(State())
 
@@ -519,6 +524,7 @@ private final class ByteSinkPump: Sendable {
       return (true, false)
     }
     if result.disconnect {
+      issues.reportRejection(.outputBacklog)
       Task { await sink.disconnect(connectionToken: connectionToken) }
     }
     return result.allowed
@@ -552,6 +558,7 @@ private final class ByteSinkPump: Sendable {
       Task { await self.drain() }
     }
     if disconnect {
+      issues.reportRejection(.outputBacklog)
       Task { await sink.disconnect(connectionToken: connectionToken) }
     }
     return accepted
@@ -605,9 +612,11 @@ private final class ByteSinkPump: Sendable {
             }
           }
         } catch let error as WebHostByteSinkError {
+          // recovery-reported: webHost.sendFailed
           recordFailure(error, generation: batch.generation)
           await sink.disconnect(connectionToken: batch.connectionToken)
         } catch {
+          // recovery-reported: webHost.sendFailed
           recordFailure(.sendFailed(String(describing: error)), generation: batch.generation)
           await sink.disconnect(connectionToken: batch.connectionToken)
         }
@@ -626,6 +635,13 @@ private final class ByteSinkPump: Sendable {
   /// hand the decoder deltas against a baseline it never received. The next
   /// enqueue starts a fresh attempt.
   private func recordFailure(_ error: WebHostByteSinkError, generation: UInt64) {
+    switch error {
+    case .sendFailed(let cause): issues.reportFailedSend(cause)
+    case .sendTimedOut: issues.reportRejection(.stalled)
+    case .outboundBacklogExceeded: issues.reportRejection(.outputBacklog)
+    // A browser leaves in the middle of a record when its page is closed.
+    case .sendDidNotComplete, .connectionReplaced: break
+    }
     state.withLock { state in
       guard generation == state.generation, !state.overflowed else { return }
       state.lastError = error

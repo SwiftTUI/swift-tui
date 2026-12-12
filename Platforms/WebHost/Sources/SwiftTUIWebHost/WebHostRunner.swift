@@ -118,7 +118,11 @@ public enum WebHostRunner {
           runtimeConfiguration: selection.identifier == selections[0].identifier
             ? configuration : configuration.withoutIssues)
         resources.runtimeIssueSink = .runLog.combined(
-          with: RuntimeIssueSink { issue in try? transport.notifyRuntimeIssue(issue) })
+          with: RuntimeIssueSink { issue in
+            // recovery-ok: the run log has the issue, and the transport reports
+            // a connection that takes no more records.
+            try? transport.notifyRuntimeIssue(issue)
+          })
         _ = try await runSelectedScene(
           selection: selection, sessionName: String(reflecting: A.self), resources: resources)
       }

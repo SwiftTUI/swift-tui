@@ -65,6 +65,62 @@ struct WebHostIssueTests {
     #expect(log.text.isEmpty, "\(log.text)")
   }
 
+  @Test("a record that fails is reported, and a page that closes is not")
+  func sends() async throws {
+    let causes: [(WebHostByteSinkError, String?)] = [
+      (.sendFailed("cause"), "webHost.sendFailed"), (.sendTimedOut, "webHost.clientRejected"),
+      (.outboundBacklogExceeded, "webHost.clientRejected"),
+      (.sendDidNotComplete, nil), (.connectionReplaced, nil),
+    ]
+    for (cause, code) in causes {
+      let log = try await reports {
+        let transport = WebSocketHostWireTransport(
+          surfaceSize: .init(width: 2, height: 1), sink: FailingSink(error: cause))
+        for _ in 0..<3 {
+          _ = try transport.present(RasterSurface(size: .init(width: 2, height: 1), lines: ["AA"]))
+          await #expect(throws: cause) { try await transport.drain() }
+        }
+      }
+      if let code {
+        #expect(log.text.split(separator: "\n").count == 2, "\(log.text)")
+        #expect(log.text.contains("[\(code)]"), "\(log.text)")
+        #expect(log.text.contains("occurred 2 more times"), "\(log.text)")
+      } else {
+        #expect(log.text.isEmpty, "\(log.text)")
+      }
+    }
+  }
+
+  @Test("an overloaded connection is closed and reported, and an ended scene is not")
+  func overload() async throws {
+    let log = try await reports {
+      let channel = WebHostSceneChannel()
+      let client = AsyncStream<WebHostSocketMessage>.makeStream()
+      let output = await channel.attach(client: client.stream)
+      let token = try #require(await channel.currentConnectionToken())
+      await channel.inputOverloaded(token: token)
+      #expect(await channel.currentConnectionToken() == nil)
+      await channel.inputOverloaded(token: token)
+      var closes = 0
+      for await message in output { if case .close = message { closes += 1 } }
+      #expect(closes == 1)
+      client.continuation.finish()
+    }
+    #expect(log.reasons == ["inputFlood"])
+    #expect(!log.text.contains("more time"), "\(log.text)")
+  }
+
+  @Test("an issue that is too large for a record is not replaced by another")
+  func largeIssue() throws {
+    let transport = WebSocketHostWireTransport(
+      surfaceSize: .init(width: 2, height: 1), sink: FailingSink(error: .sendTimedOut))
+    let issue = RuntimeIssue(
+      severity: .warning, code: "test.large", origin: .app,
+      message: String(repeating: "x", count: HostWireBudget.recordBytes))
+    #expect(throws: HostWireBudget.Exceeded.limit) { try transport.notifyRuntimeIssue(issue) }
+    #expect(transport.outboundBacklog.records == 0)
+  }
+
   @Test("the head parser says why it refuses")
   func heads() {
     func reason(_ text: String) -> WebHostRejection? {
@@ -79,6 +135,11 @@ struct WebHostIssueTests {
     #expect(reason("GET / HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n") == .duplicateHeader)
     #expect(reason("GET / HTTP/1.1\r\n\r\n") == .missingHost)
   }
+}
+
+private struct FailingSink: WebHostByteSink {
+  var error: WebHostByteSinkError
+  func send(_ bytes: [UInt8]) async throws { throw error }
 }
 
 struct WebHostReports {

@@ -756,7 +756,7 @@
         identity: Identity(components: ["root", "body"]),
         viewType: "App.ToolbarPage"
       )
-      let output = HostWireFrameEncoder.encodeRuntimeIssue(issue)
+      let output = try HostWireFrameEncoder.encodeRuntimeIssue(issue)
       let prefix = "\u{001E}runtimeIssue:"
       let line = output.trimmingCharacters(in: .newlines)
       #expect(line.hasPrefix(prefix))

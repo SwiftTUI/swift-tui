@@ -201,7 +201,7 @@ package final class HostWireTransport: LayoutConfigurationHost,
   }
 
   package func notifyRuntimeIssue(_ issue: RuntimeIssue) throws {
-    try writeBytes(Array(HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8))
+    try writeBytes(Array(try HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8))
   }
 
   package func notifyFrameDiagnostic(_ record: FrameDiagnosticRecord) throws {

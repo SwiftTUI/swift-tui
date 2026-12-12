@@ -215,8 +215,9 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
             message:
               "This shared terminal session requires its matching browser assets. Reload the companion URL with the browser cache cleared."
           )
+          // recovery-ok: the issue is about a client that is gone when this fails.
           try? await channel.send(
-            Array(HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8), connectionToken: token)
+            Array(try HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8), connectionToken: token)
           return
         }
         await channel.applyCapabilities(

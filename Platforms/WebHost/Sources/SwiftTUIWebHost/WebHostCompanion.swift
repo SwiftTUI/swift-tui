@@ -30,6 +30,8 @@ package enum WebHostCompanion {
           sharedViewportRequired: true))
       endpoint.resources.runtimeIssueSink = endpoint.resources.runtimeIssueSink.combined(
         with: RuntimeIssueSink { issue in
+          // recovery-ok: the run log has the issue, and the transport reports
+          // a connection that takes no more records.
           if transport.isConnected { try? transport.notifyRuntimeIssue(issue) }
         })
     }
