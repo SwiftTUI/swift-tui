@@ -19,6 +19,26 @@ struct AnimationSchedulerTests {
     #expect(wakeCount.withLock { $0 } == 1, "requestDeadline should fire the wake handler")
   }
 
+  @Test("an input request and a signal request do not fire the wake handler")
+  func inputAndSignalRequestsDoNotFireWakeHandler() throws {
+    let scheduler = FrameScheduler()
+    let wakeCount = Mutex<Int>(0)
+    scheduler.setWakeHandler {
+      wakeCount.withLock { $0 += 1 }
+    }
+
+    scheduler.requestInput()
+    #expect(wakeCount.withLock { $0 } == 0, "the run loop is awake when it requests input")
+    scheduler.requestSignal(.windowChange)
+    scheduler.requestSignal(named: "SIGWINCH")
+    #expect(wakeCount.withLock { $0 } == 0, "the run loop is awake when it requests a signal")
+    #expect(scheduler.hasPendingFrame(at: .now()), "each request still asks for a frame")
+
+    // The handler is installed: a request that any code can make does fire it.
+    scheduler.requestExternalWake(reason: "control")
+    #expect(wakeCount.withLock { $0 } == 1)
+  }
+
   @Test("coalesced earlier deadline fires wake handler again")
   func coalescedEarlierDeadlineWakes() throws {
     let scheduler = FrameScheduler()

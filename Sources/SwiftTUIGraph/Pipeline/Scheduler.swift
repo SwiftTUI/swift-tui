@@ -440,6 +440,16 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
     coalescingLock.withLock { $0.invalidationRequestGeneration }
   }
 
+  /// Records that an input needs a frame. It does not call the wake handler,
+  /// and ``requestSignal(_:)`` does not call it either.
+  ///
+  /// The run loop makes both requests itself, while it dispatches an event. It
+  /// is awake then, and it looks for a pending frame after the events of that
+  /// wake. The wake handler puts another wake into the event stream of the run
+  /// loop, so a call here would give each key press a second wake with nothing
+  /// to do. An invalidation, an external wake and a deadline can come from any
+  /// code while the run loop sleeps. Those requests call the handler, and code
+  /// outside the run loop must use one of them.
   public func requestInput() {
     coalescingLock.withLock { state in
       state.pendingCauses.insert(.input)
@@ -462,6 +472,8 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
 
   public func requestSignal(named name: String) { requestSignal(RuntimeSignal(name: name)) }
 
+  /// Records that a signal needs a frame. It does not call the wake handler,
+  /// for the reason that ``requestInput()`` gives.
   public func requestSignal(_ signal: RuntimeSignal) {
     coalescingLock.withLock { state in
       state.pendingCauses.insert(.signal)
