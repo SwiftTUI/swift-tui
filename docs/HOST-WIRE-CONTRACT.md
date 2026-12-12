@@ -889,13 +889,13 @@ that host policy.
 
 The principal Swift sources for this contract are:
 
-- `Sources/SwiftTUIRuntime/Terminal/HostWireSchema.swift`
-- `Sources/SwiftTUIRuntime/Terminal/HostWireCapabilities.swift`
-- `Sources/SwiftTUIRuntime/Terminal/HostWireFrameModel.swift`
-- `Sources/SwiftTUIRuntime/Terminal/HostWireStyleTable.swift`
-- `Sources/SwiftTUIRuntime/Terminal/HostWireBudget.swift`
-- `Sources/SwiftTUIRuntime/Terminal/HostWireFrameEncoder.swift`
-- `Sources/SwiftTUIRuntime/Terminal/HostWireImageEncoder.swift`
+- `Sources/SwiftTUIRuntime/HostWire/HostWireSchema.swift`
+- `Sources/SwiftTUIRuntime/HostWire/HostWireCapabilities.swift`
+- `Sources/SwiftTUIRuntime/HostWire/HostWireFrameModel.swift`
+- `Sources/SwiftTUIRuntime/HostWire/HostWireStyleTable.swift`
+- `Sources/SwiftTUIRuntime/HostWire/HostWireBudget.swift`
+- `Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift`
+- `Sources/SwiftTUIRuntime/HostWire/HostWireImageEncoder.swift`
 - `Sources/SwiftTUIRuntime/Input/TextInputEditWire.swift`
 - `Platforms/WASI/Sources/WASIHostWireBridge/HostWireInputParser.swift`
 - `Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift`

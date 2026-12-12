@@ -375,7 +375,14 @@ event. Completed receive tasks retire by connection token. See the
 
 ## Source layout
 
-`SwiftTUIRuntime/Terminal/HostGeometry.swift` defines the atomic host layout
+Three directories of `SwiftTUIRuntime` divide the host code by what uses it.
+`Terminal/` holds what only a terminal needs: escape sequences, capabilities,
+raw mode, output planning and the terminal image protocols. `HostWire/` holds
+the cross-host wire, and the resize and style messages that a host sends with
+its input. `Host/` holds what a host without a terminal uses too: the host
+roles, the geometry request, and the image repositories and blend compositor.
+
+`SwiftTUIRuntime/Host/HostGeometry.swift` defines the atomic host layout
 configuration and private session/revision stamp. WASI and WebSocket transports
 capture them under their configuration lock; `RunLoop/` carries that capture
 from acquisition to the present. `RunLoop+HostGeometry.swift` cancels
@@ -388,7 +395,7 @@ documented in [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md).
 one wake, dispatching a drained batch of events, and finishing a programmatic
 termination. It also holds the pump state of Android's direct wake.
 
-`SwiftTUIRuntime/Terminal/HostWireBudget.swift` owns shared producer grid and
+`SwiftTUIRuntime/HostWire/HostWireBudget.swift` owns shared producer grid and
 record admission, bounded component collection, and the encoded-byte builder.
 `HostWireFrameEncoder` applies it transactionally; the WASI, WebHost, and
 Android ingresses apply grid/record limits before wire-driven allocation.
@@ -639,8 +646,8 @@ Sources/
                        State, Focus, Gestures, Collections, Modifiers,
                        NavigationViews, TabViews, Presentation, ScrollView, Shapes,
                        Animation, Environment, GeometryReading
-  SwiftTUIRuntime/     RunLoop, Rendering, Scenes, Terminal, Lifecycle, Input,
-                       Accessibility, Configuration, Diagnostics
+  SwiftTUIRuntime/     RunLoop, Rendering, Scenes, Terminal, Host, HostWire,
+                       Lifecycle, Input, Accessibility, Configuration, Diagnostics
   SwiftTUIAnimatedImage/  Animated image playback
   SwiftTUI/            Convenience re-export target
   SwiftTUIProfiling/   Activation, Sinks, CPU, Memory, Progress
