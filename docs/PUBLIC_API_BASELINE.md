@@ -640,11 +640,12 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIAndroidHost
 
-### Canonical surface (20)
+### Canonical surface (21)
 
 - `AndroidHostHandleRegistry` — enum — 3 members
 - `AndroidHostSceneHost` — class — 22 members
 - `AndroidHostStyle` — struct — 4 members
+- `RuntimeIssueSink` — extension — 1 member
 - `swift_tui_android_accessibility_action(_:_:_:)` — func
 - `swift_tui_android_copy_clipboard_text(_:_:_:)` — func
 - `swift_tui_android_copy_latest_frame(_:_:_:)` — func
@@ -662,10 +663,6 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `swift_tui_android_take_clipboard_text(_:_:_:)` — func
 - `swift_tui_android_text_input(_:_:_:)` — func
 - `swift_tui_android_tick(_:)` — func
-
-### Pending review ⚠ (1)
-
-- `RuntimeIssueSink` — extension — 1 member
 
 ## SwiftTUICore
 
