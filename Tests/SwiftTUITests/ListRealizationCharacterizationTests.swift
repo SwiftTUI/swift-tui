@@ -21,9 +21,8 @@ import Testing
 /// - T-45 in `CollectionBookkeepingTests`: a range `ForEach` reports the issue
 ///   at 300 rows and not at 100, and the data spelling does not report it.
 /// - C-09 in `CollectionScrollCharacterizationTests`: a range `ForEach` of
-///   2000 rows resolves with no indexed source.
-/// - "direct-data List realizes only a viewport-bounded row band" and
-///   "builder-authored List retains its eager fallback" in
+///   2000 rows resolves with an indexed source.
+/// - "direct-data List realizes only a viewport-bounded row band" in
 ///   `NodeHostedCollectionRowsTests`.
 ///
 /// They do not pin the `onAppear` calls, the other shapes below, the row
@@ -36,8 +35,8 @@ struct ListRealizationCharacterizationTests {
   // (a) `List(data) { row }` is windowed: one pass evaluates seven row
   //     closures for six drawn rows, six rows appear, and the count of the
   //     data set changes neither number. No issue is reported at 300 rows.
-  // (b) No stage changes this. It is the behaviour that stages 2 and 3 move
-  //     the builder shapes to.
+  // (b) No stage changes this. It is the behaviour that stage 3 moves the
+  //     shapes with several sources to.
   @Test("List(data) { row } is windowed", arguments: [40, 300])
   func dataInitializerIsWindowed(count: Int) throws {
     let items = realizationItems(count)
@@ -50,81 +49,38 @@ struct ListRealizationCharacterizationTests {
           realization: .indexed, rows: count, evaluated: 7, appears: 6, issues: []))
   }
 
-  // MARK: - One ForEach (stage 2)
+  // MARK: - One ForEach
 
-  // (a) `List { ForEach(data) { row } }` is eager: every row closure runs and
-  //     every row appears on the first frame. The list reports
-  //     `collection.eagerLargeCollection` from 256 rows, and not at 255.
-  // (b) Stage 2 makes this shape windowed. Stage 6 retires the issue code.
-  @Test("List { ForEach(data) { row } } is eager and warns from 256 rows")
-  func forEachOverDataIsEager() throws {
-    for (count, issues) in [
-      (40, []), (255, []), (256, ["collection.eagerLargeCollection"]),
-    ] as [(Int, [String])] {
-      let items = realizationItems(count)
-      let shape = try observeRealization("list-foreach-\(count)") { log in
-        List { ForEach(items) { item in log.row(item.label) } }
-      }
-      #expect(
-        shape
-          == RealizationShape(
-            realization: .eager, rows: count, evaluated: count, appears: count, issues: issues))
+  // A list whose content is one `ForEach` is windowed, like the data
+  // spelling, over identified data and over a range.
+  @Test("List { ForEach(data) { row } } is windowed", arguments: [40, 300])
+  func forEachOverDataIsWindowed(count: Int) throws {
+    let items = realizationItems(count)
+    let overData = try observeRealization("list-foreach-\(count)") { log in
+      List { ForEach(items) { item in log.row(item.label) } }
     }
+    #expect(overData == windowed(rows: count))
+    let overRange = try observeRealization("list-range-\(count)") { log in
+      List { ForEach(0..<count) { index in log.row(setDPadded(index, "r")) } }
+    }
+    #expect(overRange == windowed(rows: count))
   }
 
-  // (a) `List { ForEach(0..<n) { row } }` is eager, like a `ForEach` over
-  //     identified data.
-  // (b) Stage 2 makes this shape windowed. Stage 6 retires the issue code.
-  @Test("List { ForEach(0..<n) { row } } is eager")
-  func forEachOverRangeIsEager() throws {
-    for (count, issues) in [(40, []), (300, ["collection.eagerLargeCollection"])]
-      as [(Int, [String])]
-    {
-      let shape = try observeRealization("list-range-\(count)") { log in
-        List { ForEach(0..<count) { index in log.row(setDPadded(index, "r")) } }
-      }
-      #expect(
-        shape
-          == RealizationShape(
-            realization: .eager, rows: count, evaluated: count, appears: count, issues: issues))
+  // A `Group` and an `if` add no row, so they do not change that.
+  @Test("a Group or an if around the ForEach keeps the list windowed", arguments: [40, 300])
+  func structureAroundForEachIsWindowed(count: Int) throws {
+    let items = realizationItems(count)
+    let group = try observeRealization("list-group-\(count)") { log in
+      List { Group { ForEach(items) { item in log.row(item.label) } } }
     }
-  }
-
-  // (a) `List { Group { ForEach(data) { row } } }` is eager.
-  // (b) Stage 2 makes this shape windowed. Stage 6 retires the issue code.
-  @Test("List { Group { ForEach(data) { row } } } is eager")
-  func groupAroundForEachIsEager() throws {
-    for (count, issues) in [(40, []), (300, ["collection.eagerLargeCollection"])]
-      as [(Int, [String])]
-    {
-      let items = realizationItems(count)
-      let shape = try observeRealization("list-group-\(count)") { log in
-        List { Group { ForEach(items) { item in log.row(item.label) } } }
-      }
-      #expect(
-        shape
-          == RealizationShape(
-            realization: .eager, rows: count, evaluated: count, appears: count, issues: issues))
-    }
-  }
-
-  // (a) A `ForEach` that is the only content of an `if` branch is eager. The
-  //     plan's table does not list this shape. The recognizer accepts it
-  //     (`ConditionalContent` in `IndexedChildSources.swift`), so only the
-  //     flag keeps it eager.
-  // (b) Stage 2 makes this shape windowed.
-  @Test("List { if c { ForEach(data) { row } } } is eager")
-  func forEachAloneInAnIfIsEager() throws {
-    let items = realizationItems(40)
+    #expect(group == windowed(rows: count))
     let condition = true
-    let shape = try observeRealization("list-only-if") { log in
+    let branch = try observeRealization("list-only-if-\(count)") { log in
       List {
         if condition { ForEach(items) { item in log.row(item.label) } }
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .eager, rows: 40, evaluated: 40, appears: 40, issues: []))
+    #expect(branch == windowed(rows: count))
   }
 
   // MARK: - Several sources (stage 3)
@@ -318,12 +274,11 @@ struct ListRealizationCharacterizationTests {
     }
   }
 
-  // (a) In the data spelling, an element that yields two views makes ONE row.
-  //     The row is one line and both views are drawn in it, the second over
-  //     the first: `r000` under `b0` reads `b000`.
+  // (a) The data spelling makes the same rows as the builder spelling: two
+  //     for each element (SwiftUI reference experiment 3).
   // (b) Stage 5 (the rows-per-element rule).
-  @Test("List(data) { a; b } makes one row for each element")
-  func dataElementWithTwoViewsMakesOneRow() throws {
+  @Test("List(data) { a; b } makes two rows for each element")
+  func dataElementWithTwoViewsMakesTwoRows() throws {
     let items = realizationItems(40)
     let shape = try observeRealization("list-data-two-views") { log in
       List(items) { item in
@@ -333,19 +288,19 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       shape
-        == RealizationShape(realization: .indexed, rows: 40, evaluated: 7, appears: 6, issues: []))
+        == RealizationShape(realization: .eager, rows: 80, evaluated: 40, appears: 40, issues: []))
 
     let harness = try SetDLiveHarness(
       "RealizationTwoViewsFrame", size: .init(width: 30, height: 10)
     ) {
       List(items) { item in
         Text(item.label)
-        Text("b\(item.id)")
+        Text(setDPadded(item.id, "b"))
       }
     }
     defer { harness.shutdown() }
-    #expect(harness.tokens(prefix: "b") == ["b000", "b101", "b202", "b303", "b404", "b505"])
-    #expect(harness.tokens(prefix: "r").isEmpty)
+    #expect(harness.tokens(prefix: "r") == ["r000", "r001", "r002"])
+    #expect(harness.tokens(prefix: "b") == ["b000", "b001", "b002"])
   }
 
   // (a) In the builder spelling, an element makes as many rows as it yields
@@ -380,14 +335,12 @@ struct ListRealizationCharacterizationTests {
         == RealizationShape(realization: .eager, rows: 20, evaluated: 20, appears: 20, issues: []))
   }
 
-  // (a) In the data spelling, every element makes one row, whatever it
-  //     yields. Two views share the line (`e000`). An element that yields no
-  //     view still takes a line, which is blank: of six drawn rows, three
-  //     show a label.
+  // (a) The data spelling makes the same rows as the builder spelling. An
+  //     element that yields no view makes no row, and no blank line.
   // (b) Stage 5: a varying number of views takes the eager fallback with a
   //     diagnostic. No diagnostic is reported today.
-  @Test("List(data) { a; if c { b } } makes one row for each element")
-  func dataElementWithVaryingViewsMakesOneRow() throws {
+  @Test("List(data) { a; if c { b } } makes one row for each view")
+  func dataElementWithVaryingViewsMakesOneRowForEachView() throws {
     let items = realizationItems(40)
     let oneOrTwo = try observeRealization("list-data-varying") { log in
       List(items) { item in
@@ -397,21 +350,8 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       oneOrTwo
-        == RealizationShape(realization: .indexed, rows: 40, evaluated: 7, appears: 6, issues: []))
-    let shared = try SetDLiveHarness(
-      "RealizationVaryingSharedFrame", size: .init(width: 30, height: 10)
-    ) {
-      List(items) { item in
-        Text(item.label)
-        if item.id.isMultiple(of: 2) { Text("e\(item.id)") }
-      }
-    }
-    defer { shared.shutdown() }
-    #expect(shared.tokens(prefix: "e") == ["e000", "e202", "e404"])
-    #expect(shared.tokens(prefix: "r") == ["r001", "r003", "r005"])
+        == RealizationShape(realization: .eager, rows: 60, evaluated: 40, appears: 40, issues: []))
 
-    // Seven elements are realized. The four even ones call the row closure's
-    // `log.row`, and three of those are drawn.
     let zeroOrOne = try observeRealization("list-data-varying-empty") { log in
       List(items) { item in
         if item.id.isMultiple(of: 2) { log.row(item.label) }
@@ -419,7 +359,7 @@ struct ListRealizationCharacterizationTests {
     }
     #expect(
       zeroOrOne
-        == RealizationShape(realization: .indexed, rows: 40, evaluated: 4, appears: 3, issues: []))
+        == RealizationShape(realization: .eager, rows: 20, evaluated: 20, appears: 20, issues: []))
 
     let harness = try SetDLiveHarness(
       "RealizationVaryingFrame", size: .init(width: 30, height: 10)
@@ -429,10 +369,10 @@ struct ListRealizationCharacterizationTests {
       }
     }
     defer { harness.shutdown() }
-    #expect(harness.tokens(prefix: "r") == ["r000", "r002", "r004"])
+    #expect(harness.tokens(prefix: "r") == ["r000", "r002", "r004", "r006", "r008", "r010"])
     let lineOfFirst = try #require(harness.lines.firstIndex { $0.contains("r000") })
     let lineOfSecond = try #require(harness.lines.firstIndex { $0.contains("r002") })
-    #expect(lineOfSecond - lineOfFirst == 2)
+    #expect(lineOfSecond - lineOfFirst == 1)
   }
 
   // MARK: - Shapes that no stage moves
@@ -459,13 +399,9 @@ struct ListRealizationCharacterizationTests {
     }
   }
 
-  // (a) `List { OutlineGroup(...) }` is windowed today although no data
-  //     initializer set the flag: `List.resolvedContent` also windows content
-  //     that is an `IndexedOutlineSourceView`. The plan says that only the
-  //     flag selects the windowed path.
-  // (b) No stage names this shape. Stage 2 removes the flag and must keep it.
-  @Test("List { OutlineGroup(data) { row } } is windowed without the flag")
-  func outlineGroupContentIsWindowedWithoutTheFlag() throws {
+  // An outline is one source of rows, like a `ForEach`.
+  @Test("List { OutlineGroup(data) { row } } is windowed")
+  func outlineGroupContentIsWindowed() throws {
     let nodes = (0..<40).map { RealizationOutlineNode(id: $0, children: nil) }
     let shape = try observeRealization("list-outline") { log in
       List {
@@ -474,9 +410,13 @@ struct ListRealizationCharacterizationTests {
         }
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .indexed, rows: 40, evaluated: 7, appears: 6, issues: []))
+    #expect(shape == windowed(rows: 40))
+  }
+
+  /// The windowed shape of a list of one-line rows: one pass evaluates seven
+  /// row closures for the six drawn rows, and those six appear.
+  private func windowed(rows: Int) -> RealizationShape {
+    RealizationShape(realization: .indexed, rows: rows, evaluated: 7, appears: 6, issues: [])
   }
 }
 

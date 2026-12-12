@@ -24,12 +24,12 @@ public struct Table1Kx4Scenario: PerfScenario {
   @MainActor
   public func run(options: PerfScenarioRunOptions) async throws -> PerfScenarioRunResult {
     let rowCount = Self.resolvedRowCount()
-    let usesEagerBuilder = Self.usesEagerBuilder()
+    let usesBuilderContent = Self.usesBuilderContent()
     return try await PerfScenarioRunner.runWindow(
       scenario: self,
       options: options
     ) {
-      PerfTableView(rowCount: rowCount, usesEagerBuilder: usesEagerBuilder)
+      PerfTableView(rowCount: rowCount, usesBuilderContent: usesBuilderContent)
     } drive: { driver in
       _ = try await driver.waitForFrame(containing: "trow 0", timeout: .seconds(120))
       let lastFrame = driver.terminalHost.presentedFrames.last?.frameNumber ?? 0
@@ -70,14 +70,14 @@ public struct Table1Kx4Scenario: PerfScenario {
     return parsed
   }
 
-  private static func usesEagerBuilder() -> Bool {
-    environmentValue("SWIFTTUI_PERF_COLLECTION_SOURCE_MODE") == "eager"
+  private static func usesBuilderContent() -> Bool {
+    environmentValue("SWIFTTUI_PERF_COLLECTION_SOURCE_MODE") == "builder"
   }
 }
 
 private struct PerfTableView: View {
   let rowCount: Int
-  let usesEagerBuilder: Bool
+  let usesBuilderContent: Bool
 
   @State private var selection: Int? = 0
 
@@ -88,7 +88,7 @@ private struct PerfTableView: View {
       // Deterministic mirror of the selection — independent of row chrome —
       // so the driver can settle each selection step.
       Text("sel:\(selection ?? -1)|")
-      if usesEagerBuilder {
+      if usesBuilderContent {
         Table(selection: $selection, columns: Self.columns) {
           ForEach(0..<rowCount, id: \.self) { index in
             TableRow {

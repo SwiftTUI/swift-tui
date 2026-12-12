@@ -1,10 +1,10 @@
 @_spi(Testing) import SwiftTUI
 
 /// Proposal 2026-07-13-002 Stage-2 vehicle (design note 2026-07-14-004): a
-/// ScrollView-hosted `LazyVStack` over an indexed `ForEach` source — the ONLY
-/// committed scenario that exercises `ForEachIndexedChildSource` (List/Table
-/// resolve eagerly, so `lazy-list-1k`/`table-1kx4` never touch the lazy
-/// path). The driver settles the initial render (the F144 full-realization
+/// ScrollView-hosted `LazyVStack` over an indexed `ForEach` source. It is the
+/// scenario whose window belongs to an enclosing `ScrollView`; `lazy-list-1k`
+/// and `table-1kx4` scroll collections that window their own rows. The driver
+/// settles the initial render (the F144 full-realization
 /// cost: measure materializes and ideal-measures every row today), then
 /// drives wheel bursts that move the VIEWPORT — not a selection binding, the
 /// List-scenario trap — so window-shift work is exercised directly.

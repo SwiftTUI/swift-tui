@@ -582,8 +582,8 @@ struct NodeHostedCollectionRowsTests {
     #expect(frame.contains("selection 1"))
   }
 
-  @Test("builder-authored List retains its eager fallback")
-  func builderListFallbackRemainsEager() {
+  @Test("builder-authored List realizes only a viewport-bounded row band")
+  func builderListRealizesAViewportOfRows() {
     final class Counter {
       var value = 0
     }
@@ -596,11 +596,11 @@ struct NodeHostedCollectionRowsTests {
           Text("Builder \(index)")
         }
       },
-      context: .init(identity: testIdentity("EagerBuilderList")),
+      context: .init(identity: testIdentity("BuilderList")),
       proposal: .init(width: .finite(30), height: .finite(8))
     )
 
-    #expect(counter.value == 64)
+    #expect((1...10).contains(counter.value), "evaluated \(counter.value) rows")
   }
 
   @Test("10k direct-data List realization and placement stay viewport bounded")

@@ -35,7 +35,6 @@ public struct Table<SelectionValue: Hashable & Sendable, Rows: View>: PrimitiveV
   public var columns: [TableColumn]
   private var selectionPolicy: CollectionSelectionPolicy<SelectionValue>
   private var rows: Rows
-  package var usesIndexedDataSource = false
 
   @_disfavoredOverload
   public init(
@@ -157,8 +156,8 @@ extension Table {
     )
   }
 
-  /// Resolves the rows: windowed through an indexed source when the table was
-  /// built from data, eagerly otherwise.
+  /// Resolves the rows: windowed when the content is one source of rows, each
+  /// of them eagerly otherwise.
   private func resolvedContent(
     inputs: EnvironmentInputs,
     in context: ResolveContext
@@ -168,9 +167,7 @@ extension Table {
       // With no column schema there are no hosted cells or row lifetimes.
       return .value(ResolvedRows())
     }
-    if usesIndexedDataSource,
-      let source = makeIndexedChildSource(from: rows, in: rowContext) as? any CollectionRowSource
-    {
+    if let source = hostedRowSource(from: rows, in: rowContext) {
       return .value(
         resolvedIndexedRows(
           from: source,
@@ -181,7 +178,6 @@ extension Table {
     }
     return resolvedRows(in: rowContext).map { completed in
       var resolvedContent = completed
-      // See the matching note in `List.resolvedContent` (register item D22).
       if let issue = eagerCollectionRuntimeIssue(
         rowCount: resolvedContent.payloads.count,
         identity: context.identity,
@@ -661,7 +657,9 @@ extension Table {
         node.semanticMetadata.accessibilityProperties =
           node.semanticMetadata.accessibilityProperties.map { properties.merging($0) } ?? properties
         let tags = node.semanticMetadata.selectionTags
-        let compatibleTag = tags.first { selectionPolicy.value(from: $0) != nil }
+        let compatibleTag = (tags + [node.elementTag].compactMap { $0 }).first {
+          selectionPolicy.value(from: $0) != nil
+        }
         result.payloads.append(
           .init(
             tag: compatibleTag,

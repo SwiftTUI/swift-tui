@@ -20,7 +20,6 @@ extension List {
     self.init {
       ForEach(data, id: id, content: rowContent)
     }
-    usesIndexedDataSource = true
   }
 
   public init<Data, RowContent>(
@@ -38,7 +37,6 @@ extension List {
     self.init(selection: selection, onActivate: onActivate) {
       ForEach(data, id: id, content: rowContent)
     }
-    usesIndexedDataSource = true
   }
 
   public init<Data, RowContent>(
@@ -56,7 +54,6 @@ extension List {
     self.init(selection: selection, onActivate: onActivate) {
       ForEach(data, id: id, content: rowContent)
     }
-    usesIndexedDataSource = true
   }
 }
 
@@ -144,7 +141,6 @@ extension Table {
         }
       }
     }
-    usesIndexedDataSource = true
   }
 
   public init<Data, CellContent>(
@@ -166,7 +162,6 @@ extension Table {
         }
       }
     }
-    usesIndexedDataSource = true
   }
 
   public init<Data, CellContent>(
@@ -188,7 +183,6 @@ extension Table {
         }
       }
     }
-    usesIndexedDataSource = true
   }
 }
 

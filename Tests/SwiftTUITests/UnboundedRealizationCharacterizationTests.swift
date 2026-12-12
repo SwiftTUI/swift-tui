@@ -26,13 +26,37 @@ import Testing
 ///   ideal" in `HostedCollectionHintWindowingTests`, and setD177 in
 ///   `AdversarialSetDRuntimeIssueModeTests`, pin the realized-row count and
 ///   the `unboundedRealization` issue for the data spelling. These tests add
-///   the `onAppear` calls, a plain `VStack` with no frame, and the builder
-///   spelling of each arrangement.
+///   the `onAppear` calls and a plain `VStack` with no frame.
+///
+/// The tests of `List` and `Table` run for the two spellings of the same
+/// content, which behave the same.
 @MainActor
 @Suite(.serialized)
 struct UnboundedRealizationCharacterizationTests {
   private let items = realizationItems(300)
   private let columns = [TableColumn("Name")]
+
+  /// A list of every item, in one of its two spellings.
+  @ViewBuilder
+  private func list(_ spelling: CollectionSpelling, _ log: RealizationLog) -> some View {
+    switch spelling {
+    case .data: List(items) { item in log.row(item.label) }
+    case .builder: List { ForEach(items) { item in log.row(item.label) } }
+    }
+  }
+
+  /// A table of every item, in one of its two spellings.
+  @ViewBuilder
+  private func table(_ spelling: CollectionSpelling, _ log: RealizationLog) -> some View {
+    switch spelling {
+    case .data:
+      Table(items, columns: columns) { item in log.row(item.label) }
+    case .builder:
+      Table(columns: columns) {
+        ForEach(items) { item in TableRow { log.row(item.label) } }
+      }
+    }
+  }
 
   // MARK: - Lazy stacks
 
@@ -81,19 +105,21 @@ struct UnboundedRealizationCharacterizationTests {
           realization: .indexed, rows: 300, evaluated: 12, appears: 10, issues: []))
   }
 
-  // MARK: - The data spelling of List
+  // MARK: - List
 
-  // (a) `List(data)` in a `VStack` evaluates all 300 row closures, because the
+  // (a) A `List` in a `VStack` evaluates all 300 row closures, because the
   //     stack asks for the list's ideal height, and reports
   //     `collection.unboundedRealization`. Only the drawn rows appear: four
   //     between two siblings, six when the list is alone in the stack.
   // (b) Stage 6.
-  @Test("List(data) in a VStack realizes every row, and only the drawn rows appear")
-  func dataListInAStackRealizesEveryRow() throws {
-    let withSiblings = try observeRealization("unbounded-list-data-siblings") { log in
+  @Test(
+    "a List in a VStack realizes every row, and only the drawn rows appear",
+    arguments: CollectionSpelling.allCases)
+  func listInAStackRealizesEveryRow(spelling: CollectionSpelling) throws {
+    let withSiblings = try observeRealization("unbounded-list-siblings-\(spelling)") { log in
       VStack(alignment: .leading, spacing: 0) {
         Text("head")
-        List(items) { item in log.row(item.label) }
+        list(spelling, log)
         Text("foot")
       }
     }
@@ -103,9 +129,9 @@ struct UnboundedRealizationCharacterizationTests {
           realization: .indexed, rows: 300, evaluated: 300, appears: 4,
           issues: ["collection.unboundedRealization"]))
 
-    let alone = try observeRealization("unbounded-list-data-alone") { log in
+    let alone = try observeRealization("unbounded-list-alone-\(spelling)") { log in
       VStack(alignment: .leading, spacing: 0) {
-        List(items) { item in log.row(item.label) }
+        list(spelling, log)
       }
     }
     #expect(
@@ -115,13 +141,15 @@ struct UnboundedRealizationCharacterizationTests {
           issues: ["collection.unboundedRealization"]))
   }
 
-  // (a) `List(data).fixedSize()` evaluates all 300 row closures, all 300 rows
+  // (a) `List.fixedSize()` evaluates all 300 row closures, all 300 rows
   //     appear, and the list reports `collection.unboundedRealization`.
   // (b) Stage 6.
-  @Test("List(data).fixedSize() realizes every row, and every row appears")
-  func dataListUnderFixedSizeRealizesEveryRow() throws {
-    let shape = try observeRealization("unbounded-list-data-fixed") { log in
-      List(items) { item in log.row(item.label) }.fixedSize()
+  @Test(
+    "List.fixedSize() realizes every row, and every row appears",
+    arguments: CollectionSpelling.allCases)
+  func listUnderFixedSizeRealizesEveryRow(spelling: CollectionSpelling) throws {
+    let shape = try observeRealization("unbounded-list-fixed-\(spelling)") { log in
+      list(spelling, log).fixedSize()
     }
     #expect(
       shape
@@ -130,16 +158,18 @@ struct UnboundedRealizationCharacterizationTests {
           issues: ["collection.unboundedRealization"]))
   }
 
-  // (a) `ScrollView { List(data) }` evaluates 12 row closures and reports no
+  // (a) `ScrollView { List }` evaluates 12 row closures and reports no
   //     issue. All 12 realized rows appear, although the ten-line viewport
   //     draws nine: here a row appears when it is realized, not when it is
   //     drawn.
   // (b) Stage 6, if the reference experiments change the rule for a `List`
   //     inside a `ScrollView`.
-  @Test("ScrollView { List(data) } realizes the window, and every realized row appears")
-  func dataListInsideAScrollViewRealizesTheWindow() throws {
-    let shape = try observeRealization("unbounded-list-data-scroll") { log in
-      ScrollView { List(items) { item in log.row(item.label) } }
+  @Test(
+    "ScrollView { List } realizes the window, and every realized row appears",
+    arguments: CollectionSpelling.allCases)
+  func listInsideAScrollViewRealizesTheWindow(spelling: CollectionSpelling) throws {
+    let shape = try observeRealization("unbounded-list-scroll-\(spelling)") { log in
+      ScrollView { list(spelling, log) }
     }
     #expect(
       shape
@@ -147,72 +177,26 @@ struct UnboundedRealizationCharacterizationTests {
           realization: .indexed, rows: 300, evaluated: 12, appears: 12, issues: []))
 
     let harness = try SetDLiveHarness("UnboundedListInScroll", size: .init(width: 30, height: 10)) {
-      ScrollView { List(items) { item in Text(item.label) } }
+      ScrollView { list(spelling, RealizationLog()) }
     }
     defer { harness.shutdown() }
     #expect(harness.tokens(prefix: "r").count == 9)
   }
 
-  // MARK: - The builder spelling of List
-
-  // The builder spelling is eager in every arrangement: all 300 row closures
-  // run and all 300 rows appear. It reports `collection.eagerLargeCollection`
-  // and never `collection.unboundedRealization`.
-  private let everyBuilderRow = RealizationShape(
-    realization: .eager, rows: 300, evaluated: 300, appears: 300,
-    issues: ["collection.eagerLargeCollection"])
-
-  // (a) `List { ForEach(data) }` in a `VStack` is eager: all 300 rows appear,
-  //     where the data spelling lets only the drawn rows appear.
-  // (b) Stage 2 makes the spelling windowed, and then the data-spelling test
-  //     above describes it. Stage 6 sets the unbounded-axis rule and retires
-  //     the issue code.
-  @Test("List { ForEach(data) } in a VStack is eager")
-  func builderListInAStackIsEager() throws {
-    let shape = try observeRealization("unbounded-list-builder-stack") { log in
-      VStack(alignment: .leading, spacing: 0) {
-        Text("head")
-        List { ForEach(items) { item in log.row(item.label) } }
-        Text("foot")
-      }
-    }
-    #expect(shape == everyBuilderRow)
-  }
-
-  // (a) `List { ForEach(data) }.fixedSize()` is eager and reports no
-  //     `collection.unboundedRealization`.
-  // (b) Stage 2, then stage 6, as for the test above.
-  @Test("List { ForEach(data) }.fixedSize() is eager")
-  func builderListUnderFixedSizeIsEager() throws {
-    let shape = try observeRealization("unbounded-list-builder-fixed") { log in
-      List { ForEach(items) { item in log.row(item.label) } }.fixedSize()
-    }
-    #expect(shape == everyBuilderRow)
-  }
-
-  // (a) `ScrollView { List { ForEach(data) } }` is eager: the scroll view does
-  //     not window the builder spelling.
-  // (b) Stage 2, then stage 6, as for the test above.
-  @Test("ScrollView { List { ForEach(data) } } is eager")
-  func builderListInsideAScrollViewIsEager() throws {
-    let shape = try observeRealization("unbounded-list-builder-scroll") { log in
-      ScrollView { List { ForEach(items) { item in log.row(item.label) } } }
-    }
-    #expect(shape == everyBuilderRow)
-  }
-
   // MARK: - Table
 
-  // (a) `Table(data)` in a `VStack` behaves like `List(data)`: it evaluates all
+  // (a) A `Table` in a `VStack` behaves like a `List`: it evaluates all
   //     300 row closures, the two drawn rows appear, and it reports
   //     `collection.unboundedRealization`.
   // (b) Stage 6.
-  @Test("Table(data) in a VStack realizes every row, and only the drawn rows appear")
-  func dataTableInAStackRealizesEveryRow() throws {
-    let shape = try observeRealization("unbounded-table-data-stack") { log in
+  @Test(
+    "a Table in a VStack realizes every row, and only the drawn rows appear",
+    arguments: CollectionSpelling.allCases)
+  func tableInAStackRealizesEveryRow(spelling: CollectionSpelling) throws {
+    let shape = try observeRealization("unbounded-table-stack-\(spelling)") { log in
       VStack(alignment: .leading, spacing: 0) {
         Text("head")
-        Table(items, columns: columns) { item in log.row(item.label) }
+        table(spelling, log)
         Text("foot")
       }
     }
@@ -223,15 +207,17 @@ struct UnboundedRealizationCharacterizationTests {
           issues: ["collection.unboundedRealization"]))
   }
 
-  // (a) `Table(data).fixedSize()` evaluates all 300 row closures, all 300 rows
+  // (a) `Table.fixedSize()` evaluates all 300 row closures, all 300 rows
   //     appear, and the table reports `collection.unboundedRealization`.
   //     setD177 in `AdversarialSetDRuntimeIssueModeTests` pins the issue. This
   //     test adds the row closures and the `onAppear` calls.
   // (b) Stage 6.
-  @Test("Table(data).fixedSize() realizes every row, and every row appears")
-  func dataTableUnderFixedSizeRealizesEveryRow() throws {
-    let shape = try observeRealization("unbounded-table-data-fixed") { log in
-      Table(items, columns: columns) { item in log.row(item.label) }.fixedSize()
+  @Test(
+    "Table.fixedSize() realizes every row, and every row appears",
+    arguments: CollectionSpelling.allCases)
+  func tableUnderFixedSizeRealizesEveryRow(spelling: CollectionSpelling) throws {
+    let shape = try observeRealization("unbounded-table-fixed-\(spelling)") { log in
+      table(spelling, log).fixedSize()
     }
     #expect(
       shape
@@ -240,16 +226,18 @@ struct UnboundedRealizationCharacterizationTests {
           issues: ["collection.unboundedRealization"]))
   }
 
-  // (a) `ScrollView { Table(data) }` evaluates seven row closures and reports
+  // (a) `ScrollView { Table }` evaluates seven row closures and reports
   //     no issue. All seven realized rows appear, although the ten-line
-  //     viewport draws four: as in `ScrollView { List(data) }`, a row appears
+  //     viewport draws four: as in `ScrollView { List }`, a row appears
   //     when it is realized, not when it is drawn.
   // (b) Stage 6, if the reference experiments change the rule for a
   //     collection inside a `ScrollView`.
-  @Test("ScrollView { Table(data) } realizes the window, and every realized row appears")
-  func dataTableInsideAScrollViewRealizesTheWindow() throws {
-    let shape = try observeRealization("unbounded-table-data-scroll") { log in
-      ScrollView { Table(items, columns: columns) { item in log.row(item.label) } }
+  @Test(
+    "ScrollView { Table } realizes the window, and every realized row appears",
+    arguments: CollectionSpelling.allCases)
+  func tableInsideAScrollViewRealizesTheWindow(spelling: CollectionSpelling) throws {
+    let shape = try observeRealization("unbounded-table-scroll-\(spelling)") { log in
+      ScrollView { table(spelling, log) }
     }
     #expect(
       shape
@@ -257,32 +245,9 @@ struct UnboundedRealizationCharacterizationTests {
 
     let harness = try SetDLiveHarness("UnboundedTableInScroll", size: .init(width: 30, height: 10))
     {
-      ScrollView { Table(items, columns: columns) { item in Text(item.label) } }
+      ScrollView { table(spelling, RealizationLog()) }
     }
     defer { harness.shutdown() }
     #expect(harness.tokens(prefix: "r").count == 4)
-  }
-
-  // (a) The builder spelling of `Table` is eager in a `VStack`: 300 row
-  //     closures run, 300 rows appear, and it reports
-  //     `collection.eagerLargeCollection`.
-  // (b) Stage 2 makes the spelling windowed. Stage 6 sets the unbounded-axis
-  //     rule and retires the issue code.
-  @Test("Table { ForEach(data) } is eager in a VStack")
-  func builderTableIsEagerInAStack() throws {
-    let shape = try observeRealization("unbounded-table-builder-stack") { log in
-      VStack(alignment: .leading, spacing: 0) {
-        Text("head")
-        Table(columns: columns) {
-          ForEach(items) { item in TableRow { log.row(item.label) } }
-        }
-        Text("foot")
-      }
-    }
-    #expect(
-      shape
-        == RealizationShape(
-          realization: .eager, rows: 300, evaluated: 300, appears: 300,
-          issues: ["collection.eagerLargeCollection"]))
   }
 }

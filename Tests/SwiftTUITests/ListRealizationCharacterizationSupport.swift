@@ -19,8 +19,8 @@ import Testing
 //
 // The stages the comments in those suites refer to are the plan's:
 //
-// 1. Tags behave as in SwiftUI; tag diagnostics move to realization.
-// 2. The `usesIndexedDataSource` flag goes for single-`ForEach` content.
+// 1. Tags behave as in SwiftUI; tag diagnostics move to realization. (Done.)
+// 2. A collection whose content is one `ForEach` is windowed. (Done.)
 // 3. `List` and `Table` use the compositional source.
 // 4. Section chrome joins the windowed line model.
 // 5. The rows-per-element rule.
@@ -162,25 +162,12 @@ private func firstCollectionNode(in root: ResolvedNode) -> ResolvedNode? {
   return nil
 }
 
-extension List {
-  /// The same list on the windowed path.
-  ///
-  /// Only the data initializers set this package flag today. Stage 2 drops the
-  /// flag, so this is how a builder-authored list will resolve after it.
-  func forcingIndexedDataSource() -> Self {
-    var copy = self
-    copy.usesIndexedDataSource = true
-    return copy
-  }
-}
-
-extension Table {
-  /// The same table on the windowed path. See `List.forcingIndexedDataSource()`.
-  func forcingIndexedDataSource() -> Self {
-    var copy = self
-    copy.usesIndexedDataSource = true
-    return copy
-  }
+/// The two ways to write a collection over data. They behave the same.
+enum CollectionSpelling: CaseIterable, Sendable {
+  /// `List(data) { row }` or `Table(data, columns:) { cells }`.
+  case data
+  /// `List { ForEach(data) { row } }` or `Table { ForEach(data) { TableRow } }`.
+  case builder
 }
 
 /// A row that owns state: a button whose label counts its presses (`c002=1`).

@@ -901,3 +901,4 @@ Sources/SwiftTUIRuntime/Terminal/TerminalRenderStyleCodec.swift	Sources/SwiftTUI
 Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportBase64.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportBase64.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportJSON.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportJSON.swift	file	internal	all	H10
 HostedCollectionRowSelections	HostedCollectionRows	type	internal	all	V13
+usesEagerBuilder	usesBuilderContent	member	internal	all	V13

@@ -171,6 +171,58 @@ struct CollectionRowTagTests {
     #expect(codes(harness).isEmpty)
   }
 
+  // The number of rows that an erased element makes is in its value, so such a
+  // list resolves each element. Its rows have the same values as the others.
+  @Test("an untagged row behind AnyView selects the ID of its element", arguments: [false, true])
+  func erasedRowSelectsTheID(inTable: Bool) throws {
+    let items = items
+    let columns = columns
+    let selection = SetDSelection<Int?>(nil)
+    let harness = try SetDLiveHarness(
+      "RowTagErasedID\(inTable)", size: .init(width: 30, height: 12)
+    ) {
+      // An erased row is the case under test.
+      if inTable {
+        Table(items, selection: selection.binding, columns: columns) { item in
+          AnyView(TableRow { Text(item.label) })
+        }
+      } else {
+        List(items, selection: selection.binding) { item in AnyView(Text(item.label)) }
+      }
+    }
+    defer { harness.shutdown() }
+    #expect(try journey(selection, harness) == [3, 4, 5])
+    #expect(codes(harness).isEmpty)
+  }
+
+  // MARK: - Static rows
+
+  // Reference experiments 4 and 9: a static row has no element whose ID could
+  // stand in for a tag.
+  @Test("a static row is selected by a tag of its own only", arguments: [false, true])
+  func staticRowNeedsATagOfItsOwn(besideAForEach: Bool) throws {
+    let selection = SetDSelection<Int?>(nil)
+    let harness = try SetDLiveHarness(
+      "RowTagStatic\(besideAForEach)", size: .init(width: 30, height: 12)
+    ) {
+      List(selection: selection.binding) {
+        Text("own").tag(5)
+        HStack { Text("inside").tag(7) }
+        Text("double").tag(9).tag("text")
+        if besideAForEach { ForEach(20..<60, id: \.self) { Text("row \($0)") } }
+      }
+    }
+    defer { harness.shutdown() }
+    for text in ["own", "inside", "double"] { try harness.clickText(text) }
+    #expect(selection.value == 9)
+    #expect(selection.writes == 2)
+    #expect(codes(harness) == ["collection.missingSelectionTag"])
+    if besideAForEach {
+      try harness.clickText("row 20")
+      #expect(selection.value == 20)
+    }
+  }
+
   // MARK: - Rows with no usable value
 
   @Test("rows whose tag and ID do not match the selection report it and select nothing")
@@ -181,7 +233,6 @@ struct CollectionRowTagTests {
       List(selection: untaggedSelection.binding) {
         ForEach(items) { item in Text(item.label) }
       }
-      .forcingIndexedDataSource()
     }
     defer { untagged.shutdown() }
     #expect(codes(untagged) == ["collection.missingSelectionTag"])
@@ -193,7 +244,6 @@ struct CollectionRowTagTests {
       Table(selection: taggedSelection.binding, columns: columns) {
         ForEach(items) { item in TableRow { Text(item.label) }.tag(item.id + 100) }
       }
-      .forcingIndexedDataSource()
     }
     defer { tagged.shutdown() }
     #expect(codes(tagged) == ["collection.incompatibleSelectionTag"])
@@ -211,7 +261,6 @@ struct CollectionRowTagTests {
       List(selection: selection.binding) {
         ForEach(items) { item in Text(item.label) }
       }
-      .forcingIndexedDataSource()
     }
     defer { harness.shutdown() }
     let reports = harness.runLoop.reportedRuntimeIssues.filter {

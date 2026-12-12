@@ -126,6 +126,9 @@ package final class RowValueIndex<Value: Hashable & Sendable> {
 /// row at a time.
 @MainActor
 package protocol CollectionRowSource: IndexedChildSource {
+  /// How many rows each element makes, as far as its type tells.
+  var viewsPerElement: DeclaredViewCount { get }
+
   /// What the type of the row view says about the tags of the rows.
   var rowTagDeclaration: RowTagDeclaration { get }
 
@@ -611,6 +614,8 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
 }
 
 extension ForEachIndexedChildSource: CollectionRowSource {
+  package var viewsPerElement: DeclaredViewCount { declaredViewCount(of: Content.self) }
+
   package func rowTags(at index: Int) -> [SelectionTag] {
     guard rowTagDeclaration.canCarryTags else { return [] }
     if let cached = rowTagsCache[index] { return cached }

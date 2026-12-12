@@ -299,7 +299,7 @@ func collectedNodeTextParts(
 }
 
 package struct ResolvedListRow {
-  var tag: SelectionTag?
+  /// The views in the row that have a tag.
   var tagCount: Int
   var isEnabled: Bool
   var labelNode: ResolvedNode
@@ -314,7 +314,6 @@ func resolvedHostedListRow(
   let content = authoredOutlineRowContent(of: node) ?? node
 
   return .init(
-    tag: taggedNode?.semanticMetadata.selectionTag,
     tagCount: taggedNodes.count,
     isEnabled: node.environmentSnapshot.style.isEnabled
       && content.environmentSnapshot.style.isEnabled
@@ -428,6 +427,11 @@ func tagsOfRealizedRow(_ row: ResolvedNode) -> [SelectionTag] {
     }
   }
   return tags.reversed()
+}
+
+extension ResolvedNode {
+  /// The ID of the `ForEach` element that made this row, as a selection value.
+  var elementTag: SelectionTag? { entityIdentity?.forEachElementTag }
 }
 
 /// The content that the author wrote for an outline row, which the row shows

@@ -729,10 +729,31 @@ package enum CollectionVisibleLayout {
       )
     }
 
-    let selectedLine = min(
-      max((payload.selectedRowIndex ?? 0) * 2, 0),
-      max(0, bodyLineCount - 1)
-    )
+    let selectedRow = geometry.lineRange(
+      forRow: min(max(payload.selectedRowIndex ?? 0, 0), max(0, payload.rowCount - 1)))
+    /// The line that covers `cell`.
+    func position(atCell cell: Int) -> Int {
+      let row = geometry.row(atOrBeforeLine: cell)
+      return row * 2 + (cell < geometry.lineRange(forRow: row).upperBound ? 0 : 1)
+    }
+    func firstCell(of position: Int) -> Int {
+      let row = geometry.lineRange(forRow: position / 2)
+      return position.isMultiple(of: 2) ? row.lowerBound : row.upperBound
+    }
+    // Centred on the selected row, as far as that leaves its first cells in
+    // the window: tall rows before it must not push it out.
+    func selectedOffset(capacity: Int) -> Int {
+      let centred = position(atCell: max(0, selectedRow.lowerBound - capacity / 2))
+      let selectedEnd = SaturatingConversion.adding(
+        selectedRow.lowerBound, min(capacity, selectedRow.count))
+      if selectedEnd <= SaturatingConversion.adding(firstCell(of: centred), capacity) {
+        return centred
+      }
+      let start = selectedEnd - capacity
+      var fitted = position(atCell: start)
+      while firstCell(of: fitted) < start { fitted += 1 }
+      return fitted
+    }
     // A stored anchor pins the top of the body window; without one the window
     // stays centred on the selection, which is what payload-only callers get.
     let anchorRow = payload.scrollAnchor?.rowIndex(rowCount: payload.rowCount)
@@ -757,7 +778,7 @@ package enum CollectionVisibleLayout {
         if let anchorLine {
           min(anchorLine, maxOffset)
         } else {
-          min(max(0, selectedLine - capacity / 2), maxOffset)
+          min(selectedOffset(capacity: capacity), maxOffset)
         }
       var end = offset
       var cells = 0
@@ -798,8 +819,17 @@ package enum CollectionVisibleLayout {
           count: min(capacity - used, Rasterizer.maximumSurfaceExtent))
     }
 
-    guard showsIndicators else {
-      let range = window(capacity: bodyCapacity)
+    // An overflow line must leave a cell for a row.
+    let initial = window(capacity: bodyCapacity)
+    let reservedIndicators = min(
+      (initial.offset > 0 ? 1 : 0) + (initial.end < bodyLineCount ? 1 : 0), bodyCapacity - 1)
+    let bodyWindowCapacity = bodyCapacity - reservedIndicators
+    var range = window(capacity: bodyWindowCapacity)
+    // Nor must it cut a row that fits the body without it.
+    let firstLineHeight = lineHeight(range.offset)
+    let cutsFirstLine = bodyWindowCapacity < firstLineHeight && firstLineHeight <= bodyCapacity
+    guard showsIndicators, bodyCapacity >= 2, !cutsFirstLine else {
+      range = initial
       let visible =
         top
         + filled(
@@ -817,12 +847,6 @@ package enum CollectionVisibleLayout {
       )
     }
 
-    let initial = window(capacity: bodyCapacity)
-    let reservedIndicators =
-      (initial.offset > 0 ? 1 : 0)
-      + (initial.end < bodyLineCount ? 1 : 0)
-    let bodyWindowCapacity = max(1, bodyCapacity - reservedIndicators)
-    let range = window(capacity: bodyWindowCapacity)
     var visibleBody: [TableDisplayLine] = []
     visibleBody.reserveCapacity(min(bodyCapacity, Rasterizer.maximumSurfaceExtent))
     if range.offset > 0 {

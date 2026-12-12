@@ -114,9 +114,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
 
 /// A direct OutlineGroup in List has a logical source without evaluating rows.
 @MainActor
-package protocol IndexedOutlineSourceView: IndexedChildSourceView {}
-
-extension OutlineGroup: IndexedOutlineSourceView {
+extension OutlineGroup: IndexedChildSourceView {
   package func indexedChildSource(in context: ResolveContext) -> (any IndexedChildSource)? {
     withDynamicPropertyUpdateScope(self, for: context) {
       let entries = outlineEntries(elements, id: id, children: children, collapsed: collapsed)
@@ -145,6 +143,8 @@ private struct OutlineIndexedSource: IndexedChildSource {
   /// around it has none.
   let rowTagDeclaration: RowTagDeclaration
   let readTags: @MainActor (Int) -> [SelectionTag]
+  /// Each entry is one row, which draws whatever the content declares.
+  var viewsPerElement: DeclaredViewCount { .fixed(1) }
   var duplicateEntityIssues: [RuntimeIssue] { base.duplicateEntityIssues }
   var count: Int { base.count }
   var identityRoot: Identity { base.identityRoot }

@@ -10,7 +10,6 @@ public struct List<SelectionValue: Hashable & Sendable, Content: View>: Primitiv
   private var selectionPolicy: CollectionSelectionPolicy<SelectionValue>
   private var onActivate: (@MainActor (SelectionValue) -> Void)?
   private var content: Content
-  package var usesIndexedDataSource = false
 
   @_disfavoredOverload
   public init(
@@ -114,27 +113,20 @@ extension List {
     )
   }
 
-  /// Resolves the rows: windowed through an indexed source when the content
-  /// offers one, eagerly otherwise.
+  /// Resolves the rows: windowed when the content is one source of rows, each
+  /// of them eagerly otherwise.
   private func resolvedContent(
     in context: ResolveContext
   ) -> ResolveWork<ResolvedItems> {
     let itemContext = context.child(component: .named("ListItems"))
-    if usesIndexedDataSource || content is any IndexedOutlineSourceView,
-      let source = makeIndexedChildSource(
-        from: content,
-        in: itemContext.settingEnvironment(\.isResolvingHostedCollectionContent, to: true)
-      ) as? any CollectionRowSource
+    if let source = hostedRowSource(
+      from: content,
+      in: itemContext.settingEnvironment(\.isResolvingHostedCollectionContent, to: true))
     {
       return .value(resolvedIndexedItems(from: source, in: context))
     }
     return resolvedItems(in: itemContext).map { completed in
       var resolvedContent = completed
-      // D22: `usesIndexedDataSource` is set only by the direct-data
-      // initializers, so `List { ForEach(data) }` silently takes the eager
-      // path even though the recognition machinery would have succeeded on it.
-      // Flipping that spelling to windowed is its own characterization
-      // program; making the fork visible is not.
       if let issue = eagerCollectionRuntimeIssue(
         rowCount: resolvedContent.resolvedRows.count,
         identity: context.identity,
@@ -612,8 +604,7 @@ extension List {
   ) {
     let rowIndex = result.resolvedRows.count
     let ownTags = tagsOfRealizedRow(node)
-    // A row with no tag of its own takes the only one inside it.
-    let compatibleTag = (ownTags.isEmpty ? row.tag.map { [$0] } ?? [] : ownTags).first {
+    let compatibleTag = (ownTags + [node.elementTag].compactMap { $0 }).first {
       selectionPolicy.value(from: $0) != nil
     }
     result.items.append(listItemPayload(from: row))
@@ -646,7 +637,7 @@ extension List {
       )
     } else {
       issue = unselectableRowIssue(
-        hasTag: row.tagCount > 0, identity: node.identity, source: "List")
+        hasTag: !ownTags.isEmpty, identity: node.identity, source: "List")
     }
     if let issue, !result.runtimeIssues.contains(issue) {
       result.runtimeIssues.append(issue)
