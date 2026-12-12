@@ -369,6 +369,9 @@ extension FrameResolveInputBox {
 /// Previous-frame selector memory used to prepare ``FrameResolveInputs``.
 @MainActor
 package final class FrameResolveState {
+  /// Whether a frame may evaluate only its dirty nodes. It is false until
+  /// `DefaultRenderer.enableSelectiveEvaluation()`, which the run loop calls
+  /// after it has presented the initial frames.
   package var selectiveEvaluationEnabled: Bool
 
   /// Whether frames rasterize to at most the proposal's finite dimensions

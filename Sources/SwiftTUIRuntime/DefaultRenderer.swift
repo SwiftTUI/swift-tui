@@ -204,6 +204,12 @@ public final class DefaultRenderer {
   /// (`TerminalRunner`/host integration), which suppresses reuse of focus/press
   /// cones. Use `render(_:)` for snapshots, previews, and tests.
   ///
+  /// A one-shot render is not a session, and its behavior does not predict one.
+  /// Its graph has no invalidator and no run loop. A write of a `State` value
+  /// asks for no frame. No `onAppear` action and no task runs, and no view takes
+  /// focus by itself. Every call evaluates the tree from its root. To test what
+  /// a session does, drive a run loop.
+  ///
   /// The result's raster surface keeps the content's natural extent, which
   /// can exceed `proposal`, up to 65,536 cells on either axis and 1,048,576
   /// cells in all; content beyond that bound is clipped. An interactive run
@@ -247,8 +253,12 @@ public final class DefaultRenderer {
     }
   }
 
-  /// Renders `root` into a committed frame, suspending while the
-  /// frame-tail worker computes the Sendable semantics, draw, and raster phases.
+  /// Renders `root` into a committed frame, as `render(_:)` does, and suspends
+  /// while the frame tail runs off the main actor. Layout leaves the main actor
+  /// only when the tree permits it.
+  ///
+  /// This is also a one-shot render. What `render(_:)` says about a session
+  /// applies here too.
   public func renderAsync<V: View>(
     _ root: V,
     context: ResolveContext = .init(),
@@ -934,6 +944,10 @@ public final class DefaultRenderer {
   /// Enables selective dirty-frontier evaluation for subsequent frames.
   /// Call after the first full render has established the tree and
   /// evaluator closures.
+  ///
+  /// It is off until this call. The run loop makes the call once, after it has
+  /// presented the initial frames. Nothing makes it for a one-shot render, so
+  /// each of those evaluates from the root.
   ///
   /// WASI builds stay on full-root evaluation: JavaScriptCore executes wasm
   /// calls on the host thread's native stack, and worker threads get a small

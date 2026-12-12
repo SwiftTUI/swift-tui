@@ -19,6 +19,11 @@ public import SwiftTUIRuntime
 
 /// Snapshot facade for external view-library tests. It renders synchronously on
 /// the main actor; it does not start application tasks or dispatch user input.
+///
+/// Each call is a one-shot render, and its behavior does not predict a session:
+/// a write of a `State` value asks for no frame, no `onAppear` action runs, and
+/// no view takes focus by itself. Use ``RunLoopTestHarness`` to test what a
+/// session does.
 @MainActor
 @_spi(Testing) public final class ViewTestRenderer {
   private var renderer = DefaultRenderer()

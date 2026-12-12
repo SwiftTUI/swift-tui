@@ -756,10 +756,10 @@ public struct State<Value> {
         // seeded from the same box.
         //
         // A no-invalidator graph is the one-shot `DefaultRenderer` snapshot
-        // path, and it is not a mount lifetime at all: the graph is discarded
-        // when `render` returns. Its only reader is a subsequent snapshot of
-        // the same view value, which is exactly the same-instance continuity
-        // an imperative dispatch between two renders depends on, so a
+        // path, and it is not a mount lifetime at all: no run loop drives the
+        // graph, so a write asks for no frame. Its only reader is a subsequent
+        // snapshot of the same view value, which is exactly the same-instance
+        // continuity an imperative dispatch between two renders depends on, so a
         // snapshot owner's write reaches the box's snapshot seed — whether
         // its node is still live or its renderer is already released (a
         // projected binding writes here, not through a capture, STUI-1265).
