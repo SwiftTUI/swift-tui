@@ -24,11 +24,11 @@ public struct SpatialTapGesture: Gesture {
   public let count: Int
   public let coordinateSpace: CoordinateSpace
 
+  /// - Parameter count: The number of taps, at least 1. See ``TapGesture``.
   public init(
     count: Int = 1,
     coordinateSpace: CoordinateSpace = .local
   ) {
-    precondition(count >= 1, "SpatialTapGesture count must be >= 1")
     self.count = count
     self.coordinateSpace = coordinateSpace
   }
@@ -43,7 +43,7 @@ public struct SpatialTapGesture: Gesture {
     let deadline = context.makeDeadline()
     return AnyGestureRecognizer(
       SpatialTapGestureRecognizer(
-        count: count,
+        count: usableTapCount(count, in: context),
         coordinateSpace: coordinateSpace,
         requestDeadline: { deadline.request($0) },
         cancelDeadline: { deadline.cancel() }

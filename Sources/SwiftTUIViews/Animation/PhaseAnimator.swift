@@ -45,9 +45,8 @@
 /// phase without animating (the content still updates but the
 /// controller does not add an animation to the queue).
 ///
-/// - Note: The phases array must not be empty. Calling
-///   `PhaseAnimator([])` is a programmer error and will stop in
-///   debug builds.
+/// - Note: The animator needs at least one phase. Without one it draws nothing
+///   and raises the runtime issue `argument.invalidValue`.
 public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
   private let phases: [Phase]
   private let content: @MainActor (Phase) -> Content
@@ -63,7 +62,8 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
   /// own owner (see ``KeyframeAnimator``).
   private let contentStateOwnerScope: StateOwnerScope?
 
-  @State private var currentPhase: Phase
+  /// `nil` only while the animator was made with no phases.
+  @State private var currentPhase: Phase?
   // Trigger mode: the trigger value the last cycle ran for, or the value
   // seen at mount (which runs nothing). Only a *change* runs a cycle. A
   // dormant tab archives this value with the rest of the view's state, so
@@ -79,16 +79,12 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
     @ViewBuilder content: @escaping @MainActor (Phase) -> Content,
     animation: @escaping @Sendable (Phase) -> Animation? = { _ in .default }
   ) {
-    precondition(
-      !phases.isEmpty,
-      "PhaseAnimator requires at least one phase"
-    )
     self.phases = phases
     self.content = content
     self.animation = animation
     self.trigger = nil
     contentStateOwnerScope = currentStateOwnerScope()
-    _currentPhase = State(wrappedValue: phases[0])
+    _currentPhase = State(wrappedValue: phases.first)
   }
 
   public init<Trigger: Hashable & Sendable>(
@@ -97,17 +93,13 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
     @ViewBuilder content: @escaping @MainActor (Phase) -> Content,
     animation: @escaping @Sendable (Phase) -> Animation? = { _ in .default }
   ) {
-    precondition(
-      !phases.isEmpty,
-      "PhaseAnimator requires at least one phase"
-    )
     self.phases = phases
     self.content = content
     self.animation = animation
     let triggerKey = PhaseAnimatorTriggerKey(base: trigger)
     self.trigger = triggerKey
     contentStateOwnerScope = currentStateOwnerScope()
-    _currentPhase = State(wrappedValue: phases[0])
+    _currentPhase = State(wrappedValue: phases.first)
     // Mount must establish the baseline before its task can be cancelled by
     // a trigger change. Existing graph state still wins on body re-evaluation
     // and dormant-tab restoration.
@@ -115,27 +107,36 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
   }
 
   public var body: some View {
+    let _ = reportMissingPhases()
     EnvironmentReader(\.renderingReduceMotion) { renderingReduceMotion in
-      phaseAnimatorBody(accessibilityReduceMotion: renderingReduceMotion)
+      if let rest = phases.first {
+        phaseAnimatorBody(rest: rest, accessibilityReduceMotion: renderingReduceMotion)
+      }
     }
   }
 
+  private func reportMissingPhases() {
+    guard phases.isEmpty else { return }
+    RuntimeIssueMailbox.record(.invalidArgument(.phases))
+  }
+
+  /// - Parameter rest: The first phase, which the animator rests in.
   @ViewBuilder
-  private func phaseAnimatorBody(accessibilityReduceMotion: Bool) -> some View {
+  private func phaseAnimatorBody(rest: Phase, accessibilityReduceMotion: Bool) -> some View {
     // Bind both task-written slots even when the reduced branch renders the
     // constant rest phase, so its reconciliation writes reach mounted state.
     _ = currentPhase
     _ = lastRunTrigger
     if accessibilityReduceMotion {
-      if currentPhase != phases[0] || lastRunTrigger != trigger {
-        phaseContent(phases[0])
+      if currentPhase != rest || lastRunTrigger != trigger {
+        phaseContent(rest)
           .task(id: trigger) { @MainActor in
             guard !Task.isCancelled else { return }
-            currentPhase = phases[0]
+            currentPhase = rest
             lastRunTrigger = trigger
           }
       } else {
-        phaseContent(phases[0])
+        phaseContent(rest)
       }
     } else if let trigger {
       // Touch `lastRunTrigger` in body so `State.remember(...)`
@@ -147,7 +148,7 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
       // `updateSeedValue(...)` (global seed) instead of persisting on
       // this PhaseAnimator instance.
       _ = lastRunTrigger
-      phaseContent(currentPhase)
+      phaseContent(currentPhase ?? rest)
         .task(id: trigger) { @MainActor in
           // .task(id:) fires on initial appearance and on every re-mount
           // (a dormant tab returning), not only on trigger changes. Run a
@@ -161,12 +162,12 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
           self.lastRunTrigger = trigger
           await runCycleOnce()
         }
-    } else if phases.dropFirst().allSatisfy({ $0 == phases[0] }) {
+    } else if phases.dropFirst().allSatisfy({ $0 == rest }) {
       // An unchanged state write completes inline. A constant sequence has
       // nothing to animate and needs no lifecycle task.
-      phaseContent(phases[0])
+      phaseContent(rest)
     } else {
-      phaseContent(currentPhase)
+      phaseContent(currentPhase ?? rest)
         .task { @MainActor in
           await runPhaseLoop()
         }
@@ -179,12 +180,17 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
     withStateOwnerScope(contentStateOwnerScope) { content(phase) }
   }
 
+  /// The place of the current phase, or 0 when the phases no longer have it.
+  private var currentIndex: Int {
+    currentPhase.flatMap(phases.firstIndex) ?? 0
+  }
+
   @MainActor
   private func runPhaseLoop() async {
     // Find the index of the current phase in the array.  The loop
     // advances to (index + 1) % count and waits for that
     // transition's animation to drain before continuing.
-    var currentIndex = phases.firstIndex(of: currentPhase) ?? 0
+    var currentIndex = currentIndex
     while !Task.isCancelled {
       let nextIndex = (currentIndex + 1) % phases.count
       let nextPhase = phases[nextIndex]
@@ -203,7 +209,7 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
     // If we're already at phase 0, this is (count - 1) + 1 = count
     // transitions, forming a complete round trip.
     guard phases.count > 1 else { return }
-    var index = phases.firstIndex(of: currentPhase) ?? 0
+    var index = currentIndex
     let restIndex = 0
     repeat {
       index = (index + 1) % phases.count

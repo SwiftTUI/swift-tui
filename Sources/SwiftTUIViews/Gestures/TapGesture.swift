@@ -38,8 +38,10 @@ public struct TapGesture: Gesture {
 
   public let count: Int
 
+  /// - Parameter count: The number of taps, at least 1. A view that attaches a
+  ///   gesture with a lower count recognizes 1 tap and raises the runtime issue
+  ///   `argument.invalidValue`.
   public init(count: Int = 1) {
-    precondition(count >= 1, "TapGesture count must be >= 1")
     self.count = count
   }
 
@@ -53,13 +55,23 @@ public struct TapGesture: Gesture {
     let deadline = context.makeDeadline()
     return AnyGestureRecognizer(
       TapGestureRecognizer(
-        count: count,
+        count: usableTapCount(count, in: context),
         interTapWindow: TapGesture.effectiveInterTapWindow,
         requestDeadline: { deadline.request($0) },
         cancelDeadline: { deadline.cancel() }
       )
     )
   }
+}
+
+/// The tap count of a gesture that attaches: 1 in place of a lower one, which it
+/// reports.
+@MainActor
+func usableTapCount(_ count: Int, in context: GestureRecognizerBuildContext) -> Int {
+  guard count < 1 else { return count }
+  RuntimeIssueMailbox.record(
+    .invalidArgument(.tapCount, detail: "\(count)", identity: context.attachingIdentity))
+  return 1
 }
 
 @MainActor

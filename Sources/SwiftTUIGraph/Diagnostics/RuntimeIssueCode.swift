@@ -32,6 +32,12 @@ extension RuntimeIssue {
       public static let invalidValue = Code(rawValue: "argument.invalidValue")
     }
 
+    public enum Binding {
+      /// A binding to the value of an optional was read after the optional became
+      /// `nil`. The read answers the value that the binding was made with.
+      public static let readAfterNil = Code(rawValue: "binding.readAfterNil")
+    }
+
     /// The default clipboard actions. The reason says why they could not act.
     public enum Clipboard {
       /// The text did not reach the clipboard, and the action answered `false`.
@@ -133,6 +139,12 @@ extension RuntimeIssue {
         rawValue: "navigation.missingValueDestination")
       public static let multipleActiveDestinations = Code(
         rawValue: "navigation.multipleActiveDestinations")
+    }
+
+    public enum Panel {
+      /// `panel()` was called outside the body of a view, so the panel has no
+      /// identity of its own.
+      public static let missingAuthoringScope = Code(rawValue: "panel.missingAuthoringScope")
     }
 
     public enum Picker {
