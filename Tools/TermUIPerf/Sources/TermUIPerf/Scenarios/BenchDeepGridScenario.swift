@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// `bench-deep-grid` (plan 2026-08-11-005 D2): a depth-8 alternating
 /// `VStack`/`HStack` tree, branching factor 2 per level — 256 `Text` leaves

@@ -2,7 +2,7 @@ import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
 @testable import SwiftTUIGraph
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Plan 2026-08-25-003 P3: the gallery's Animations tab trips the DEBUG

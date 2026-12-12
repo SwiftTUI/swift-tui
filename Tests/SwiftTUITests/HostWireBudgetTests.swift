@@ -1,5 +1,5 @@
 import Foundation
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Host) import SwiftTUIRuntime
 import Testing
 
 @Suite struct HostWireBudgetTests {

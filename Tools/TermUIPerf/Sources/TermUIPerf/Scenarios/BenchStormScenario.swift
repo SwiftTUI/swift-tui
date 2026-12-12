@@ -1,5 +1,5 @@
 import Observation
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// `bench-storm` (plan 2026-08-11-005 D2): everything at once. A 200-row
 /// keyed list under a chrome header carrying a perpetual Spinner and eight

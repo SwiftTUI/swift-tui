@@ -2,7 +2,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// State a view declares belongs to the node that evaluates it, not to the

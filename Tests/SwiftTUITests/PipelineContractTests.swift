@@ -2,7 +2,7 @@ import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
 @testable import SwiftTUIGraph
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Host) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 @MainActor

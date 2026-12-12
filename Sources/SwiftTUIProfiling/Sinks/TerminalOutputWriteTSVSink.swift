@@ -1,4 +1,4 @@
-@_spi(Runners) public import SwiftTUIRuntime
+@_spi(Launch) public import SwiftTUIRuntime
 import Synchronization
 
 #if canImport(Darwin)
@@ -24,8 +24,8 @@ import Synchronization
 /// supersession are recorded on the main actor, completion on the writer
 /// queue. A mutex guards the descriptor and the lazy header so rows from both
 /// never interleave mid-line.
-@_spi(Runners) public final class TerminalOutputWriteTSVSink: TerminalOutputWriteSink {
-  @_spi(Runners) public static let headerFields = [
+@_spi(Launch) public final class TerminalOutputWriteTSVSink: TerminalOutputWriteSink {
+  @_spi(Launch) public static let headerFields = [
     "frame",
     "submitted_ms",
     "written_ms",
@@ -42,7 +42,7 @@ import Synchronization
   private let ownsDescriptor: Bool
   private let state = Mutex(State())
 
-  @_spi(Runners) public init?(path: String) {
+  @_spi(Launch) public init?(path: String) {
     #if !canImport(WASILibc)
       #if canImport(ucrt)
         var descriptor: CInt = -1
@@ -76,7 +76,7 @@ import Synchronization
     #endif
   }
 
-  @_spi(Runners) public func record(_ sample: TerminalOutputWriteSample) {
+  @_spi(Launch) public func record(_ sample: TerminalOutputWriteSample) {
     let writeDuration = sample.writtenAt.map { sample.submittedAt.duration(to: $0) }
     let row = [
       String(sample.frame),

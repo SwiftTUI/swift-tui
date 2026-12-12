@@ -22,9 +22,11 @@ platform qualification in addition to the complete macOS census.
 | --- | --- |
 | `SwiftTUIViews` | Author views, styles and modifiers using ordinary public declarations classified canonical. |
 | `SwiftTUIRuntime` | Scenes, application configuration, committed raster/semantic values and public host roles. |
-| `@_spi(Host) import SwiftTUIRuntime` | Native-host operations below, without opting into broad runner internals. |
+| `@_spi(Host) import SwiftTUIRuntime` | The native-host operations below: embed a scene and show its frames. |
+| `@_spi(Launch) import SwiftTUIRuntime` | The launcher operations below: select an app's scenes, run a scene session, and record its frames. |
+| `@_spi(Launch) import SwiftTUIProfiling` | The file sinks for frame and output samples, and the memory occupancy snapshot. |
 | `@_spi(Testing) import SwiftTUITestSupport` | Synchronous snapshot facade, run-loop test harness and documented test synchronization/assistive-output helpers. |
-| `@_spi(Testing) import SwiftTUIRuntime` | Hosted-frame test waiters and explicit retained-history initialization. |
+| `@_spi(Testing) import SwiftTUIRuntime` | Hosted-frame test waiters, explicit retained-history initialization, test frame clocks, the run-loop progress probe and the terminal emission simulation. |
 | `@_spi(StyleFixtures) import SwiftTUIViews` | Inert style configurations and captured slots for style tests. |
 
 ## Native host values and ownership
@@ -36,6 +38,11 @@ identity. `Identity.hasEntityOccurrence` is the typed occurrence query.
 Hosts compare these values; they do not parse rendered identity paths. Neither
 value substitutes for an opaque action target, request correlation ID or focus
 generation. A removed target cannot be made live by retaining an old node.
+
+`ImageContentRepository.content(for:)` returns the encoded bytes of an image
+source, their format and a content ID. An unchanged source reuses the bytes and
+the ID while the repository holds it. After eviction, the same source gets a new
+ID.
 
 `ImageBlendCompositor.encodedPNGPayload` returns owned value bytes, pixel size and
 an opaque content ID. A host may retain the payload after another lookup or
@@ -51,6 +58,21 @@ presentation and callbacks; it need not serialize and decode a frame in process.
 The explicit `NativeRasterHostFrameDelivery.assumedMainActor` option requires
 the producer to call from the main actor and checks that promise in optimized
 builds. The ordinary initializer schedules callbacks on the main actor.
+
+## Launcher operations
+
+A launcher collects an app's windows with `collectWindowSceneSelections`. It runs
+one window with `SelectedWindowScene.run`, or calls `SceneSession.run` directly.
+Both run on the main actor and return when the session ends.
+`SceneSessionResources` holds what the launcher gives to the session: the host,
+the input and signal readers, the scheduler, the environment values, the runtime
+configuration and the sinks.
+
+A `FrameDiagnosticSink` gets one `RuntimeFrameSample` for each committed,
+cancelled or dropped frame, on the main actor. A `TerminalOutputWriteSink` gets
+one sample for each submission of terminal output. Its calls come from the main
+actor and from the output writer's queue. The two samples of a frame have the
+same frame ordinal.
 
 ## Test behavior
 
@@ -90,9 +112,7 @@ Hosted-frame waiters match retained or future committed frames. They are test
 synchronization, not a production subscription API: arrange a matching frame
 and a bounded test lifetime; cancellation does not synthesize a frame or resume
 an unmatched waiter. Production hosts use callbacks and bounded default history.
-Graph dumps, phase-tree assertions and broad `Runners` SPI remain internal or
-legacy tooling. `Runners` aliases are retained for the tagged compatibility
-floor, but new native host code uses Host and Testing explicitly.
+Graph dumps and phase-tree assertions remain internal tooling.
 
 The shipping native SwiftUI host and external test packages preserve their
 exact tagged dependency's adapter until that tag contains this profile. A

@@ -2,7 +2,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 /// Exit-during-phase drain-policy matrix (campaign two F4, setF071–setF085).
 /// The run loop's `FrameDrainPolicy` owns the acquisition bound, work budget,

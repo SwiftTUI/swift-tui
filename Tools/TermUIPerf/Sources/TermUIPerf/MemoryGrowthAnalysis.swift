@@ -1,5 +1,5 @@
 import Foundation
-@_spi(Runners) import SwiftTUIProfiling
+@_spi(Launch) import SwiftTUIProfiling
 
 /// Per-provider growth summary over a run's memory time-series.
 public struct MemoryGrowthRow: Codable, Equatable, Sendable {

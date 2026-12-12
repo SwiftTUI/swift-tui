@@ -3,7 +3,7 @@
 #if !os(Windows)
 
   import Dispatch
-  @_spi(Runners) import SwiftTUI
+  @_spi(Launch) import SwiftTUI
   import SwiftTUIPlatformIO
   @_spi(Testing) import SwiftTUITestSupport
   import Synchronization

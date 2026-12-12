@@ -3,7 +3,7 @@ import SwiftTUITestSupport
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 @MainActor

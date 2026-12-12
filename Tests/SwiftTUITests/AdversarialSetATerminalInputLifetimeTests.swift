@@ -5,7 +5,7 @@
   import Synchronization
   import Testing
 
-  @_spi(Runners) @testable import SwiftTUIRuntime
+  @testable import SwiftTUIRuntime
 
   #if canImport(Darwin)
     import Darwin

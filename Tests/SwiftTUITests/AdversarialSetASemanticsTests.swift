@@ -1,7 +1,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// A third-pass investigation of authored semantics, independent of host JSON.

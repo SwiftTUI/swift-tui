@@ -13,7 +13,7 @@
 // the defined bits, pin token precedence and scene routing, and stop the
 // session while a socket write is stuck.
 import Foundation
-@_spi(Runners) import SwiftTUI
+import SwiftTUI
 @_spi(Testing) import SwiftTUITestSupport
 import Synchronization
 import Testing

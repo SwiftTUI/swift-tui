@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Characterization tests for keyboard activation. They pin what the code does

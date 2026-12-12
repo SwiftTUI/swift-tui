@@ -17,13 +17,13 @@ struct ImageContentOwnerID: Hashable, Sendable {
 
 /// Immutable encoded content owned independently of any image placement.
 /// IDs are unique for this owner lifetime and cannot alias a retired owner.
-@_spi(Runners) public final class ImageContent: Sendable {
-  @_spi(Runners) public var id: String { "image-content:\(ownerID.ordinal)" }
+@_spi(Host) public final class ImageContent: Sendable {
+  @_spi(Host) public var id: String { "image-content:\(ownerID.ordinal)" }
   let ownerID: ImageContentOwnerID
-  @_spi(Runners) public let bytes: [UInt8]
-  @_spi(Runners) public let format: HostWireImageFormat
+  @_spi(Host) public let bytes: [UInt8]
+  @_spi(Host) public let format: HostWireImageFormat
   /// The existing deterministic wire identifier, computed once at admission.
-  @_spi(Runners) public var wireID: String { encodedID.rawValue }
+  @_spi(Host) public var wireID: String { encodedID.rawValue }
   package let encodedID: ImageWireID
   package let kittyDigest: UInt32
   package let blendPrimaryDigest: UInt64
@@ -75,8 +75,8 @@ struct ImageContentOwnerID: Hashable, Sendable {
 /// A bounded source owner shared by resolution, wire encoding and native hosts.
 /// Unchanged sources reuse immutable bytes and identity while admitted. Eviction
 /// retires that ownership; acquiring the source again creates a fresh identity.
-@_spi(Runners) public final class ImageContentRepository: Sendable {
-  @_spi(Runners) public static let shared = ImageContentRepository()
+@_spi(Host) public final class ImageContentRepository: Sendable {
+  @_spi(Host) public static let shared = ImageContentRepository()
 
   private struct ByteKey: Hashable, Sendable {
     var bytes: [UInt8]
@@ -122,7 +122,7 @@ struct ImageContentOwnerID: Hashable, Sendable {
   private let policy: Cost
   private let memoryMetricToken: MemoryMetricRegistry.Token
 
-  @_spi(Runners) public init(maxEntries: Int = 256, maxBytes: Int = 128 * 1024 * 1024) {
+  @_spi(Host) public init(maxEntries: Int = 256, maxBytes: Int = 128 * 1024 * 1024) {
     policy = Cost(entries: max(0, maxEntries), bytes: max(0, maxBytes))
     let storage = storage
     memoryMetricToken = MemoryMetricRegistry.shared.register(
@@ -139,7 +139,7 @@ struct ImageContentOwnerID: Hashable, Sendable {
       })
   }
 
-  @_spi(Runners) public func content(for attachment: RasterImageAttachment) -> ImageContent? {
+  @_spi(Host) public func content(for attachment: RasterImageAttachment) -> ImageContent? {
     if let reference = attachment.resolvedReference {
       switch reference {
       case .filePath, .embeddedImage: return content(for: reference)
@@ -153,7 +153,7 @@ struct ImageContentOwnerID: Hashable, Sendable {
     }
   }
 
-  @_spi(Runners) public func content(for reference: ImageAssetReference) -> ImageContent? {
+  @_spi(Host) public func content(for reference: ImageAssetReference) -> ImageContent? {
     switch reference {
     case .namedResource: return nil
     case .embeddedImage(let bytes):
@@ -181,7 +181,7 @@ struct ImageContentOwnerID: Hashable, Sendable {
     }
   }
 
-  @_spi(Runners) public func removeAll() {
+  @_spi(Host) public func removeAll() {
     storage.withLockUnchecked { $0.cache.removeAll() }
   }
 

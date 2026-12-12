@@ -4,7 +4,7 @@ import SwiftTUIVendorFigletEmbeddedFonts
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 #if canImport(Darwin)

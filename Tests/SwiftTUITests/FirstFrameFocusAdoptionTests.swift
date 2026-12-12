@@ -2,7 +2,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Characterizes the first frame of a session: how many render passes run

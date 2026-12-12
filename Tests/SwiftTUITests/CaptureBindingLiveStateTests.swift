@@ -2,7 +2,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Live-graph A/B for bound-at-capture state ownership (plan 2026-08-20-001

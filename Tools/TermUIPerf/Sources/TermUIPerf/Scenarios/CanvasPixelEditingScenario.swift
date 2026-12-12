@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Fixed-viewport pixel editing, with a separate cursor canvas as in a pixel editor.
 /// Unlike canvas-partial-reuse, these events change the canvas itself.

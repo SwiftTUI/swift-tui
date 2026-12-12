@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// F149 measurement fixture: one finite property tween in a wide static tree.
 ///

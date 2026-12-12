@@ -2,7 +2,7 @@ import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
 @testable import SwiftTUIGraph
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// A matched-geometry swap composes with the pair's `.transition`s: the

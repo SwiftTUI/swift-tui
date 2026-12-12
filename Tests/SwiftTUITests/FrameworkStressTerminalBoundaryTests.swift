@@ -2,7 +2,7 @@ import SwiftTUITestSupport
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 @Suite(
   "SwiftTUI terminal boundary stress behavior",

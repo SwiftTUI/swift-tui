@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reconstructs the file previewer's multi-column (miller) selection-move flow
 /// without depending on `swift-tui-examples`.

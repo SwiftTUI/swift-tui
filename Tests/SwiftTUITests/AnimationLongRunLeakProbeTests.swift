@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Diagnostic probe: drives a real `RunLoop` hosting an auto-cycling

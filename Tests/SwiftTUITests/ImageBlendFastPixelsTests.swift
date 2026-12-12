@@ -1,7 +1,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 /// Correctness gate for the F20 fast blend pipeline (`ImageBlendFastPixels`).
 ///

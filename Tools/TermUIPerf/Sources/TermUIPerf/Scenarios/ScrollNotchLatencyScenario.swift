@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Program Stage 0, WP-2: per-notch **closed-loop** scroll latency over a
 /// windowed collection — the Class-A vehicle.

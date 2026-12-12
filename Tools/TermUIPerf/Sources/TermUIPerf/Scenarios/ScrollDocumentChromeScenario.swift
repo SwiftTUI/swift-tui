@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Scroll-latency R4-C: the heterogeneous document behind real-app chrome —
 /// the silhouette the 2026-08-01 app-tier stage found missing (finding 4).

@@ -4,7 +4,7 @@
 #if !os(Windows)
 
   import Foundation
-  @_spi(Runners) import SwiftTUIRuntime
+  import SwiftTUIRuntime
 
   extension HostWireConformanceStreamRecorder {
     static func recordedScenarios() throws -> [Scenario] {

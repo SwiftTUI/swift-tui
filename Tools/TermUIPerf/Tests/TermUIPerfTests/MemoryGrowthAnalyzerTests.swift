@@ -1,5 +1,5 @@
 import Foundation
-@_spi(Runners) import SwiftTUIProfiling
+@_spi(Launch) import SwiftTUIProfiling
 import Testing
 
 @testable import TermUIPerf

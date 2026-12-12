@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reproduces P1 (the retained phase-product whole-tree gate): a single narrow
 /// `@State` mutation in a large, otherwise-static tree that **also contains a

@@ -2,7 +2,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Runtime `@FocusState` flips are reader-attributed: when focus-sync applies

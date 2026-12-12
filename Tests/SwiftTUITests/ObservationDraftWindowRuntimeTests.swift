@@ -3,7 +3,7 @@ import SwiftTUICore
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// The draft-window observation deafness class (the amd64 stack-lean cadence

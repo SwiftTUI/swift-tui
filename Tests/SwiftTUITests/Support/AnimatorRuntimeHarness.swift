@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // MARK: - Run-loop harness for the `.task`-driven animators

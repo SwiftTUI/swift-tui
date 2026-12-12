@@ -106,7 +106,7 @@ package func sceneManifest(
 }
 
 extension SceneManifest {
-  @_spi(Runners) public var jsonString: String { encodedJSON(defaultKey: "defaultSceneID") }
+  @_spi(Launch) public var jsonString: String { encodedJSON(defaultKey: "defaultSceneID") }
 
   package var canonicalJSONString: String { encodedJSON(defaultKey: "defaultSceneId") }
 
@@ -120,7 +120,7 @@ extension SceneManifest {
 }
 
 extension SceneDescriptor {
-  @_spi(Runners) public var jsonString: String {
+  @_spi(Launch) public var jsonString: String {
     let titleValue =
       if let title {
         "\"\(escapedJSONString(title))\""

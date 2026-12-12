@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUIRuntime
 import Testing
 
 @testable import SwiftTUIProfiling

@@ -1,11 +1,11 @@
 public import SwiftTUICore
 public import SwiftTUIViews
 
-@_spi(Runners) public struct WindowSceneConfiguration<Content: View> {
-  @_spi(Runners) public var identifier: WindowIdentifier
-  @_spi(Runners) public var title: String?
-  @_spi(Runners) public var rootIdentity: Identity
-  @_spi(Runners) public var exitKeyBindings: ExitKeyBindings
+@_spi(Launch) public struct WindowSceneConfiguration<Content: View> {
+  @_spi(Launch) public var identifier: WindowIdentifier
+  @_spi(Launch) public var title: String?
+  @_spi(Launch) public var rootIdentity: Identity
+  @_spi(Launch) public var exitKeyBindings: ExitKeyBindings
 
   private let makeScopedRootViewClosure: @MainActor () -> ScopedBuilder<Content>
 
@@ -23,7 +23,7 @@ public import SwiftTUIViews
     makeScopedRootViewClosure = makeRootView
   }
 
-  @_spi(Runners) @MainActor public func makeRootView() -> Content {
+  @_spi(Launch) @MainActor public func makeRootView() -> Content {
     makeScopedRootViewClosure().build()
   }
 

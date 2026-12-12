@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Preview-readiness Stage-0 control for resolving, laying out, and presenting
 /// one non-trivial still image through the real `Image(data:)` path.

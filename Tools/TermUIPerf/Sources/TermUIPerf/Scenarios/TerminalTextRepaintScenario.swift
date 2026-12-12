@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Full-row terminal encoding after a real input-driven repaint. Run
 /// with SWIFTTUI_PERF_EMISSION=1 to include the terminal planner and encoder.

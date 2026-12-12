@@ -1,5 +1,5 @@
 import SwiftTUICore
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUIRuntime
 import SwiftTUIViews
 import Testing
 

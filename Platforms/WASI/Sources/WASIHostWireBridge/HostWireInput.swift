@@ -1,4 +1,4 @@
-@_spi(Runners) package import SwiftTUIRuntime
+package import SwiftTUIRuntime
 import Synchronization
 
 /// Reads the host wire's input from the stdin ring.

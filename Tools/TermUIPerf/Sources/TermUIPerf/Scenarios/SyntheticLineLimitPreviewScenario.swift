@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// B1 / item B (D71) — the long-document `lineLimit` A/B class the
 /// pipeline/runtime paydown program specified and never built.

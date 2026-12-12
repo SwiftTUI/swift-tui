@@ -1,7 +1,7 @@
 import SwiftTUICore
 
 /// Optional retained-validation census. Nil means collection was disabled.
-@_spi(Runners) public struct RetainedValidationCounterSnapshot: Equatable, Sendable {
+@_spi(Launch) public struct RetainedValidationCounterSnapshot: Equatable, Sendable {
   public let validationMeasurementNodes: Int
   public let validationPlacementNodes: Int
   public let validationEnvironmentSnapshots: Int
@@ -16,7 +16,7 @@ import SwiftTUICore
 }
 
 extension FrameDiagnosticWork {
-  @_spi(Runners) public var retainedValidationCounters: RetainedValidationCounterSnapshot? {
+  @_spi(Launch) public var retainedValidationCounters: RetainedValidationCounterSnapshot? {
     retainedValidation.map { work in
       RetainedValidationCounterSnapshot(
         validationMeasurementNodes: work.comparison.measurementNodes,
@@ -41,7 +41,7 @@ extension FrameDiagnosticWork {
 /// counters are otherwise package-internal. A mirror rather than an exposure
 /// of `LayoutBranchingMetrics`: the public work surface stays frozen and the
 /// package type stays free to move.
-@_spi(Runners) public struct LayoutBranchingCounterSnapshot: Equatable, Sendable {
+@_spi(Launch) public struct LayoutBranchingCounterSnapshot: Equatable, Sendable {
   public let builtinContainerMeasures: Int
   public let builtinChildMeasureRequests: Int
   public let builtinChildMeasureRequestsProbe: Int
@@ -52,7 +52,7 @@ extension FrameDiagnosticWork {
 }
 
 extension FrameDiagnosticWork {
-  @_spi(Runners) public var layoutBranchingCounters: LayoutBranchingCounterSnapshot {
+  @_spi(Launch) public var layoutBranchingCounters: LayoutBranchingCounterSnapshot {
     LayoutBranchingCounterSnapshot(
       builtinContainerMeasures: layoutBranching.builtinContainerMeasureComputations,
       builtinChildMeasureRequests: layoutBranching.builtinChildMeasureRequests,
@@ -70,14 +70,14 @@ extension FrameDiagnosticWork {
 /// ``LayoutBranchingCounterSnapshot``: the cold bench lane reads its work
 /// census off the one-shot `RenderResult`, and the package type stays
 /// free to move.
-@_spi(Runners) public struct LifetimeAnchorCounterSnapshot: Equatable, Sendable {
+@_spi(Launch) public struct LifetimeAnchorCounterSnapshot: Equatable, Sendable {
   public let nodesWalked: Int
   public let replaceCalls: Int
   public let replaceNoops: Int
 }
 
 extension FrameDiagnosticWork {
-  @_spi(Runners) public var lifetimeAnchorCounters: LifetimeAnchorCounterSnapshot {
+  @_spi(Launch) public var lifetimeAnchorCounters: LifetimeAnchorCounterSnapshot {
     LifetimeAnchorCounterSnapshot(
       nodesWalked: lifetimeAnchorTallies.nodesWalked,
       replaceCalls: lifetimeAnchorTallies.replaceCalls,
@@ -94,7 +94,7 @@ extension FrameDiagnosticWork {
 /// Collection is opt-in and intended for one-shot benchmarks, not normal rendering.
 /// The count is captured after the operation returns. This API does not wait for
 /// separately scheduled work.
-@_spi(Runners) @MainActor public enum TextRasterWorkProbe {
+@_spi(Testing) @MainActor public enum TextRasterWorkProbe {
   /// Runs synchronous rendering work and counts text-line paint-loop iterations.
   ///
   /// Lines excluded before the loop do not count. Lines visited but later skipped

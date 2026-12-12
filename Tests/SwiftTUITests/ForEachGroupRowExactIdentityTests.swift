@@ -2,7 +2,7 @@ import SwiftTUICore
 import Testing
 
 @testable import SwiftTUIGraph
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Plan 2026-08-25-003 P3 part 2: a nested exact `.id` inside a *multi-statement*

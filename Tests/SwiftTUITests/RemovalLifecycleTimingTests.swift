@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Pins when an app observes the lifecycle of a view that leaves under a

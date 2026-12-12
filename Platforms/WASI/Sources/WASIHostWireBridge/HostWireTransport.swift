@@ -1,4 +1,4 @@
-@_spi(Runners) package import SwiftTUIRuntime
+@_spi(Host) package import SwiftTUIRuntime
 import Synchronization
 
 package final class HostWireTransport: LayoutConfigurationHost,

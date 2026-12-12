@@ -3,7 +3,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 /// R3.2a: the committed-products translation candidate — the tail-time
 /// sibling of the present-time R2.2 candidate, derived from committed placed

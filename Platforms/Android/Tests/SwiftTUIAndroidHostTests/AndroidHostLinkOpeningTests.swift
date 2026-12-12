@@ -8,7 +8,7 @@
   import Foundation
   import SwiftTUIAndroidHost
   @_spi(Testing) import SwiftTUICore
-  @_spi(Runners) import SwiftTUIRuntime
+  @_spi(Testing) import SwiftTUIRuntime
   import Synchronization
   import Testing
 

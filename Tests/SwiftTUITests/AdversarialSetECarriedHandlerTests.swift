@@ -2,7 +2,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Campaign two F3 pass 2 (setE114–setE122): lifecycle handlers carried past a

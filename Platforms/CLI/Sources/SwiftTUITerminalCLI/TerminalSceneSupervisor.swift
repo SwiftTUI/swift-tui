@@ -1,5 +1,5 @@
 import Foundation
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUIRuntime
 
 // Secondary (attachable) scenes render into a PTY, which only exists where
 // the POSIX-only attach subsystem is linked (its dependency edge is

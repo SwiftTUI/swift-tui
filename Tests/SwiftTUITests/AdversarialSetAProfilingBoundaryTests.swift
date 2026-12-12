@@ -3,8 +3,8 @@ import Testing
 
 @testable import SwiftTUICore
 @testable import SwiftTUIPrimitives
-@_spi(Runners) @testable import SwiftTUIProfiling
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIProfiling
+@_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 @MainActor

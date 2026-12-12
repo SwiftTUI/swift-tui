@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Keep the real wire-limit workload in the isolated core lane (STUI-1521).

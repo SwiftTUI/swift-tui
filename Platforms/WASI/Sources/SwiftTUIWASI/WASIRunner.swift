@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUIRuntime
 import SwiftTUIWASIHostWireBridge
 
 #if canImport(Darwin)

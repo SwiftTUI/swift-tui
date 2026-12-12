@@ -1,7 +1,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Stage 0 of "Lists and lazy stacks: what matching SwiftUI entails" (org plan

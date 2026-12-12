@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUIRuntime
+import SwiftTUIRuntime
 import SwiftTUIWASIHostWireBridge
 import Synchronization
 

@@ -947,8 +947,8 @@ function renderFlatBaseline(reports: ReadonlyArray<ModuleReport>): string {
 // SPI baseline (F58)
 //
 // The public baseline above intentionally excludes SPI. The SPI baseline is a
-// second, classification-free flat ratchet for the `@_spi` host contract
-// (`@_spi(Runners)` is what the swiftui/web/android host repos consume):
+// second, classification-free flat ratchet for the `@_spi` groups that hosts,
+// launchers and tests in other packages import (docs/PUBLIC-API.md lists them):
 // SPI-only symbols = (SPI-inclusive dump) − (public dump), both collected the
 // same raw way so the subtraction is exact and the public pipeline stays
 // byte-identical.

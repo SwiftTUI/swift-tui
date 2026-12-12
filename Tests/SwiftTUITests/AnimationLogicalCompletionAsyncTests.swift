@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// On the real async run loop, a `@State` write made by an early

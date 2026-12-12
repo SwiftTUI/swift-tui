@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reconstructs the gallery's tab / sidebar switch flow without depending on
 /// `swift-tui-examples`.

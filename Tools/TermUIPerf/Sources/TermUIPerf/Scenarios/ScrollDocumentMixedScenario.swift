@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Program Stage 0, WP-2: the heterogeneous-document shape — the mrkdwn
 /// silhouette, and the scenario that pinned the windowing-eligibility cliff

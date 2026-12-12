@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // STUI-1350: a view whose body root is an `if`/`else` produces the active

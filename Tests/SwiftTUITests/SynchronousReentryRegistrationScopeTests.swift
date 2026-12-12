@@ -2,7 +2,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// The Android one-ripple-per-launch defect (counter demo, 2026-08-16).

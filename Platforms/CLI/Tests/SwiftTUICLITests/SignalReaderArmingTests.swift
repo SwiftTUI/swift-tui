@@ -2,8 +2,8 @@
 // POSIX-only subsystem whose modules build empty (or not at all) on Windows.
 #if !os(Windows)
 
-  @_spi(Runners) import SwiftTUI
-  @_spi(Runners) import SwiftTUIRuntime
+  @_spi(Launch) import SwiftTUI
+  @_spi(Launch) import SwiftTUIRuntime
   import SwiftTUIPlatformIO
   import Synchronization
   import Testing

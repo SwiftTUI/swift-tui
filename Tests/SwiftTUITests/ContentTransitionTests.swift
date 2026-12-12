@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// N0 pins for `ContentTransition` (plan 2026-08-25-004 §4), driven through a

@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reproduces H4: continuous visible damage from a `.repeatForever` animation
 /// that keeps repainting on-screen cells every tick.

@@ -1,4 +1,4 @@
-@_spi(Runners) public import SwiftTUIRuntime
+@_spi(Host) public import SwiftTUIRuntime
 import Synchronization
 
 #if os(Android)

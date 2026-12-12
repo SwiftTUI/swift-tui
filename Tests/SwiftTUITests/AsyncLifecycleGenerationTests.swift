@@ -2,7 +2,7 @@
 import Synchronization
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 @Suite("Async lifecycle generation fences")
 struct AsyncLifecycleGenerationTests {

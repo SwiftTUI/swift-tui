@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Host) import SwiftTUIRuntime
 import Synchronization
 
 package protocol WebHostByteSink: Sendable {

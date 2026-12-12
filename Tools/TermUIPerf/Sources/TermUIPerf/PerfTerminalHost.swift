@@ -1,6 +1,6 @@
 import Dispatch
-@_spi(Runners) import SwiftTUI
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Host) import SwiftTUI
+@_spi(Host) import SwiftTUIRuntime
 
 public struct PerfPresentedFrame {
   public var frameNumber: Int
@@ -136,7 +136,7 @@ public final class PerfTerminalHost: TerminalHost {
   }
 }
 
-@_spi(Runners)
+@_spi(Host)
 extension PerfTerminalHost: SemanticFrameHost {
   public var hostFrameOptions: HostFrameOptions { [.rasterDamage] }
 

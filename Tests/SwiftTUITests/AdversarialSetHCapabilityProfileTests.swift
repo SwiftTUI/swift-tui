@@ -4,7 +4,7 @@
 // emulators' own documentation and terminfo. Pure functions; no descriptors.
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 @Suite("Adversarial set H: capability profile")
 struct AdversarialSetHCapabilityProfileTests {

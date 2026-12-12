@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 /// Unknown presentation destinations conservatively defer. Concrete PTY,
 /// alias, pipe, bundle and failure paths are covered in DebugDestinationTests.

@@ -1,4 +1,4 @@
-@_spi(Runners) package import SwiftTUIRuntime
+@_spi(Testing) package import SwiftTUIRuntime
 
 /// The profiling product's run-loop progress event log. This is the perf half
 /// of the old probe: it conforms to the runtime's ``RunLoopProgressObserver``

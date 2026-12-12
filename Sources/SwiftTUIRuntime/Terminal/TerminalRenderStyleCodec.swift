@@ -1,6 +1,6 @@
-@_spi(Runners) public enum TerminalRenderStyleCodec {
+@_spi(Launch) public enum TerminalRenderStyleCodec {
   // Keep this transport schema aligned with swift-tui-web/packages/web/src/WebHostTerminalStyle.ts.
-  @_spi(Runners) public static func decodeBase64(
+  @_spi(Launch) public static func decodeBase64(
     _ encoded: String
   ) -> TerminalRenderStyle? {
     guard let bytes = StyleTransportBase64.decode(encoded) else {
@@ -16,7 +16,7 @@
     return decodeStyle(from: value)
   }
 
-  @_spi(Runners) public static func encodeBase64(
+  @_spi(Launch) public static func encodeBase64(
     _ style: TerminalRenderStyle
   ) -> String? {
     let json = encodeStyle(style)

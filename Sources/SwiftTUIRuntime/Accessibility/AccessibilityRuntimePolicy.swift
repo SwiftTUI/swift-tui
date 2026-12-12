@@ -34,7 +34,7 @@ extension AccessibilityNode {
   /// route, and any other node in a later duplicate publishes its
   /// occurrence-qualified identity (STUI-1296). A unique node's runtime
   /// identity is its action identity or reported identity, as before.
-  @_spi(Host) @_spi(Runners) public var runtimeFocusIdentity: Identity {
+  @_spi(Host) public var runtimeFocusIdentity: Identity {
     actionIdentity ?? occurrenceIdentity ?? identity
   }
 }

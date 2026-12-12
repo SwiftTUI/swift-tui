@@ -9,7 +9,7 @@ through the current major line. The 0.21.0 floor remains protected across later
 0.x minors; a new minor does not reset the compatibility baseline.
 
 This promise covers supported public APIs and ratified SPI equally, including
-Host, Testing and StyleFixtures where provided. It preserves signature-reachable
+Host, Launch, Testing and StyleFixtures where provided. It preserves signature-reachable
 types, actor/Sendable and generic requirements, default witnesses, documented
 behavior, and platform/toolchain minimums. Swift contracts cover source rebuilt
 with the supported toolchain/platform set, not a cross-toolchain precompiled ABI.

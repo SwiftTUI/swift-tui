@@ -2,7 +2,7 @@ import Foundation
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Host) @_spi(Launch) @testable import SwiftTUIRuntime
 
 @MainActor
 @Suite

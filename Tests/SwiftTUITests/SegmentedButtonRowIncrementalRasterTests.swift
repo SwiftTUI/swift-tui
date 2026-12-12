@@ -1,7 +1,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Regression coverage for GitHub issue SwiftTUI/swift-tui#5: a segmented row

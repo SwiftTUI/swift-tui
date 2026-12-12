@@ -1,7 +1,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // GitHub issue SwiftTUI/swift-tui#5, narrowed by the reporter: the segmented

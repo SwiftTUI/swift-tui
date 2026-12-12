@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Campaign two F3 pass 2 (setE109–setE113): main-actor writes while a tab

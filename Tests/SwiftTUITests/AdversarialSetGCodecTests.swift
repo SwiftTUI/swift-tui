@@ -2,7 +2,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 @MainActor
 @Suite("Campaign F5 codec properties", .serialized)

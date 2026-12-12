@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reconstructs per-keystroke text editing in a focused field embedded in a
 /// larger static form, without depending on `swift-tui-examples`.

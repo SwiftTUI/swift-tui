@@ -3,7 +3,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 /// R2.2: the scroll-translation candidate — a per-presented-frame claim that
 /// exactly one scroll route's content moved vertically, produced from the run

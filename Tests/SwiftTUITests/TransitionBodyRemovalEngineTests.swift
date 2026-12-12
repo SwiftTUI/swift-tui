@@ -2,7 +2,7 @@ import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
 @testable import SwiftTUIGraph
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// The engine side of the removal of a `Transition` body (STUI-1545): what a

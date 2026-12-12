@@ -2,8 +2,8 @@ import Foundation
 import SwiftTUICore
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIProfiling
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIProfiling
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 /// `presents.tsv`: the sibling artifact that carries write completion, which
 /// cannot ride the frame row because it happens after commit on the writer's

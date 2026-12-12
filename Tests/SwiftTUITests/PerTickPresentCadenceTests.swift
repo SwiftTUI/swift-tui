@@ -1,10 +1,10 @@
 import Foundation
 import SwiftTUICore
-@_spi(Runners) import SwiftTUIProfiling
+@_spi(Launch) import SwiftTUIProfiling
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Per-tick present cadence under completed-frame disposal policies.

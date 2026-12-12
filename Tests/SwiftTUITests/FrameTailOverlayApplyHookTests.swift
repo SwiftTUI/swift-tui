@@ -1,7 +1,7 @@
 import Synchronization
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Regression guard for the `beforeOverlayApply` frame-tail render hook.

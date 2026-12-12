@@ -3,7 +3,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Testing) @testable import SwiftTUIRuntime
 
 /// R2.3: verified scroll-region emission — the planner proves a
 /// scroll-translation candidate cell-for-cell against the written baseline

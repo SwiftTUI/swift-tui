@@ -8,8 +8,8 @@ import SwiftTUICore
 /// A delay can also lose rows during teardown.
 /// Instead, write completion is a separate record with the same run-loop frame ordinal.
 /// A reducer can join the two records by `frame` and calculate input→write latency.
-@_spi(Runners) public struct TerminalOutputWriteSample: Sendable {
-  @_spi(Runners) public enum Outcome: String, Sendable {
+@_spi(Launch) public struct TerminalOutputWriteSample: Sendable {
+  @_spi(Launch) public enum Outcome: String, Sendable {
     /// The submission reached `write(2)`.
     case written
     /// The controller failed after attempting this submission. A prefix may
@@ -24,16 +24,16 @@ import SwiftTUICore
 
   /// Run-loop frame ordinal this submission carries, the same value as the
   /// `frame` column in `frames.tsv`.
-  @_spi(Runners) public var frame: Int
+  @_spi(Launch) public var frame: Int
   /// When the frame was handed to the output writer, on the main actor.
-  @_spi(Runners) public var submittedAt: MonotonicInstant
+  @_spi(Launch) public var submittedAt: MonotonicInstant
   /// When `write(2)` returned, on the writer queue. `nil` when superseded or failed.
-  @_spi(Runners) public var writtenAt: MonotonicInstant?
+  @_spi(Launch) public var writtenAt: MonotonicInstant?
   /// UTF-8 byte count of the submitted emission.
-  @_spi(Runners) public var bytes: Int
-  @_spi(Runners) public var outcome: Outcome
+  @_spi(Launch) public var bytes: Int
+  @_spi(Launch) public var outcome: Outcome
 
-  @_spi(Runners) public init(
+  @_spi(Launch) public init(
     frame: Int,
     submittedAt: MonotonicInstant,
     writtenAt: MonotonicInstant?,
@@ -53,7 +53,7 @@ import SwiftTUICore
 /// Conformers must accept calls from the output writer's queue and the main actor.
 /// The main actor records submission and supersession.
 /// The writer queue records completion.
-@_spi(Runners) public protocol TerminalOutputWriteSink: Sendable {
+@_spi(Launch) public protocol TerminalOutputWriteSink: Sendable {
   func record(_ sample: TerminalOutputWriteSample)
 }
 

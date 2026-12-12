@@ -4,7 +4,7 @@ import Synchronization
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Host) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Campaign two, wave-2 regression hunt part FA (STUI-1165): forty pre-specified

@@ -1,4 +1,4 @@
-@_spi(Runners) public import SwiftTUIRuntime
+@_spi(Launch) public import SwiftTUIRuntime
 
 /// Errors thrown while selecting or launching a WebHost scene.
 public enum WebHostRunnerError: Error, Equatable, Sendable, CustomStringConvertible {

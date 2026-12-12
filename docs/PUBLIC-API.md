@@ -14,16 +14,27 @@ consistent new API.
 
 A machine-generated enumeration of every public symbol lives in
 `PUBLIC_API_BASELINE.md` (grouped) and `.public-api-baseline.txt` (flat). The
-`.spi-api-baseline.txt` file separately tracks the `@_spi` surface. The supported native host import is `@_spi(Host)`; `Runners` remains a bounded
-legacy/internal adapter. `@_spi(Testing)` exposes the external snapshot facade,
-hosted-frame test synchronization and the run-loop test harness
-(`RunLoopTestHarness` in `SwiftTUITestSupport`, see
-[Testing on the run loop](#testing-on-the-run-loop)). `@_spi(StyleFixtures)` is the
-style-library testing contract (the
-fixture initializers on every style configuration and captured slot;
-resolved styles keep ordinary public initializers because styles
-construct them). Thus, an SPI
-break creates a reviewable diff instead of a silent downstream failure. The inventory script generates and compares all
+`.spi-api-baseline.txt` file separately tracks the `@_spi` surface. Thus, an SPI
+break creates a reviewable diff instead of a silent downstream failure. There are
+four SPI groups, one for each kind of client. All four are under the
+[compatibility policy](COMPATIBILITY.md):
+
+- `@_spi(Host)` is for a program that embeds a scene and shows its frames. It has
+  the host roles, the hosted scene session, the native raster host, and the
+  decoded and encoded images.
+- `@_spi(Launch)` is for a launcher, which starts an app's scenes on a terminal or
+  a browser. It has the scene selection, the resources of a scene session, the
+  function that runs the session, the render style codec, the debug bundle, and
+  the frame samples with the sinks that take them.
+- `@_spi(Testing)` is for tests. It has the external snapshot facade, the frame
+  waiters, the test clocks, the probes, the emission simulation, and the run-loop
+  test harness (`RunLoopTestHarness` in `SwiftTUITestSupport`, see
+  [Testing on the run loop](#testing-on-the-run-loop)).
+- `@_spi(StyleFixtures)` is for the tests of a style library. It has the fixture
+  initializers on every style configuration and captured slot. Resolved styles
+  keep ordinary public initializers because styles construct them.
+
+The inventory script generates and compares all
 three symbol files and the [product and module map](PUBLIC_MODULE_MAP.md):
 `Scripts/generate_public_api_inventory.sh`; see
 [DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md#public-api-baseline). The [native Swift profile](../Contracts/1/profiles/swift-source.md) and its

@@ -1,6 +1,6 @@
 internal import ArgumentParser
 public import SwiftTUIArguments
-@_spi(Runners) import SwiftTUIRuntime
+import SwiftTUIRuntime
 import Synchronization
 
 /// The installed web-launch arm, when one is linked.

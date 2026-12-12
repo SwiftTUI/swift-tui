@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reproduces H2/H3 (the resolve hot path): a single narrow `@State` mutation in
 /// a large, otherwise-static view tree.

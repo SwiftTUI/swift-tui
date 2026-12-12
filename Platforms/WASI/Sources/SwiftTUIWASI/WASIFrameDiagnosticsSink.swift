@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUIRuntime
 
 /// Forwards per-frame diagnostics over the host wire to the browser.
 /// It derives the rich record from the runtime's neutral ``RuntimeFrameSample``

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 
 /// Units for the `--debug` / `SWIFTTUI_DEBUG_DIR` session bundle: one
 /// directory that collects every armed diagnostic under a fixed name plus a

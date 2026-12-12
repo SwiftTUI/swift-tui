@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reproduces H1: an off-screen perpetual PhaseAnimator that drives many
 /// committed frames while producing near-zero visible damage (the animator

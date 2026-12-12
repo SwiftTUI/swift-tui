@@ -4,7 +4,7 @@ import Synchronization
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Runtime pins for trigger-mode `PhaseAnimator` (plan 2026-08-25-003 P1),

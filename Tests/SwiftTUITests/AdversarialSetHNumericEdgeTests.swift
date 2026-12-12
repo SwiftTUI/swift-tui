@@ -10,7 +10,7 @@ import SwiftTUIProfiling
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 @Suite("Adversarial set H: numeric edges", .serialized)

@@ -1,15 +1,15 @@
 public import SwiftTUICore
 import SwiftTUIViews
 
-@_spi(Runners) @MainActor public func collectWindowSceneDescriptors<S: Scene>(
+@_spi(Launch) @MainActor public func collectWindowSceneDescriptors<S: Scene>(
   from scene: S
 ) -> [SceneDescriptor] {
   collectSceneDescriptors(from: scene)
 }
 
-@_spi(Runners) @MainActor public struct SelectedWindowScene {
-  @_spi(Runners) public let descriptor: SceneDescriptor
-  @_spi(Runners) public let rootIdentity: Identity
+@_spi(Launch) @MainActor public struct SelectedWindowScene {
+  @_spi(Launch) public let descriptor: SceneDescriptor
+  @_spi(Launch) public let rootIdentity: Identity
 
   private let runSceneClosure:
     @MainActor (
@@ -36,19 +36,19 @@ import SwiftTUIViews
     }
   }
 
-  @_spi(Runners) public var identifier: WindowIdentifier {
+  @_spi(Launch) public var identifier: WindowIdentifier {
     descriptor.id
   }
 
-  @_spi(Runners) public var title: String? {
+  @_spi(Launch) public var title: String? {
     descriptor.title
   }
 
-  @_spi(Runners) public var isDefault: Bool {
+  @_spi(Launch) public var isDefault: Bool {
     descriptor.isDefault
   }
 
-  @_spi(Runners) @MainActor public func run(
+  @_spi(Launch) @MainActor public func run(
     sessionName: String,
     resources: SceneSessionResources,
     sceneStateStore: SceneStateStore<SceneSessionState>,
@@ -63,7 +63,7 @@ import SwiftTUIViews
   }
 }
 
-@_spi(Runners) @MainActor public func collectWindowSceneSelections<S: Scene>(
+@_spi(Launch) @MainActor public func collectWindowSceneSelections<S: Scene>(
   from scene: S
 ) -> [SelectedWindowScene] {
   var visitor = SelectedWindowSceneCollector()

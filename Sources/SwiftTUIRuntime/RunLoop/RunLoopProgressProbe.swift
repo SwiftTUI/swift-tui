@@ -1,7 +1,7 @@
 import SwiftTUICore
 
-@_spi(Runners) public struct RunLoopProgressEvent: Equatable, Sendable {
-  @_spi(Runners) public enum Kind: String, Equatable, Sendable {
+@_spi(Testing) public struct RunLoopProgressEvent: Equatable, Sendable {
+  @_spi(Testing) public enum Kind: String, Equatable, Sendable {
     case frameIntent = "frame_intent"
     case frameAcquired = "frame_acquired"
     case frameSkipped = "frame_skipped"
@@ -25,16 +25,16 @@ import SwiftTUICore
     case preStartCancelBoundHeld = "pre_start_cancel_bound_held"
   }
 
-  @_spi(Runners) public var sequence: UInt64
-  @_spi(Runners) public var kind: Kind
-  @_spi(Runners) public var frameNumber: Int
-  @_spi(Runners) public var desiredGeneration: UInt64?
-  @_spi(Runners) public var renderGeneration: UInt64?
-  @_spi(Runners) public var tailJobState: String?
-  @_spi(Runners) public var eventCount: Int?
-  @_spi(Runners) public var coalescedEventBatches: Int?
+  @_spi(Testing) public var sequence: UInt64
+  @_spi(Testing) public var kind: Kind
+  @_spi(Testing) public var frameNumber: Int
+  @_spi(Testing) public var desiredGeneration: UInt64?
+  @_spi(Testing) public var renderGeneration: UInt64?
+  @_spi(Testing) public var tailJobState: String?
+  @_spi(Testing) public var eventCount: Int?
+  @_spi(Testing) public var coalescedEventBatches: Int?
 
-  @_spi(Runners) public init(
+  @_spi(Testing) public init(
     sequence: UInt64,
     kind: Kind,
     frameNumber: Int,
@@ -66,7 +66,7 @@ import SwiftTUICore
 /// The *perf* event log is a separate concern: the runtime forwards every
 /// recorded event to the ``RunLoopProgressObserver`` installed in
 /// ``ProfilingRegistry`` (the profiling product's event log).
-@_spi(Runners) @MainActor public final class RunLoopProgressProbe {
+@_spi(Testing) @MainActor public final class RunLoopProgressProbe {
   private struct Waiter {
     var predicate: @MainActor (RunLoopProgressEvent) -> Bool
     var continuation: CheckedContinuation<RunLoopProgressEvent, Never>
@@ -76,13 +76,13 @@ import SwiftTUICore
   private var recordedEvents: [RunLoopProgressEvent] = []
   private var waiters: [Waiter] = []
 
-  @_spi(Runners) public init() {}
+  @_spi(Testing) public init() {}
 
-  @_spi(Runners) public var events: [RunLoopProgressEvent] {
+  @_spi(Testing) public var events: [RunLoopProgressEvent] {
     recordedEvents
   }
 
-  @_spi(Runners) public func frameCommitted(
+  @_spi(Testing) public func frameCommitted(
     where predicate: @escaping @MainActor (RunLoopProgressEvent) -> Bool = { _ in true }
   ) async -> RunLoopProgressEvent {
     await event { event in
@@ -90,13 +90,13 @@ import SwiftTUICore
     }
   }
 
-  @_spi(Runners) public func idle() async -> RunLoopProgressEvent {
+  @_spi(Testing) public func idle() async -> RunLoopProgressEvent {
     await event { event in
       event.kind == .runLoopIdle
     }
   }
 
-  @_spi(Runners) public func event(
+  @_spi(Testing) public func event(
     where predicate: @escaping @MainActor (RunLoopProgressEvent) -> Bool
   ) async -> RunLoopProgressEvent {
     if let event = recordedEvents.first(where: predicate) {

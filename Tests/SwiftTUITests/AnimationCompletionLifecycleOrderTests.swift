@@ -1,7 +1,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 /// The stuck-ripple absorbing state (counter demo, 2026-08-06): a
 /// `withAnimation { } completion:` closure and a same-frame `onChange`

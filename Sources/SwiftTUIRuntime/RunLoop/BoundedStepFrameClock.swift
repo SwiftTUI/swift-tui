@@ -23,14 +23,14 @@ import SwiftTUICore
 /// sleeping; the frame drivers consume at this clock, so each of those
 /// frames still advances by at most one step.
 @MainActor
-@_spi(Runners) public final class BoundedStepFrameClock {
+@_spi(Testing) public final class BoundedStepFrameClock {
   private let maximumStep: Duration
   private var last: MonotonicInstant?
   private let wallClock: () -> MonotonicInstant
 
   /// - Parameter maximumStep: the most an acquisition may advance past the
   ///   previous one. Defaults to the 33 ms animation cadence.
-  @_spi(Runners) public init(maximumStep: Duration = .milliseconds(33)) {
+  @_spi(Testing) public init(maximumStep: Duration = .milliseconds(33)) {
     self.maximumStep = maximumStep
     wallClock = { .now() }
   }
@@ -45,7 +45,7 @@ import SwiftTUICore
   }
 
   /// The next reading: the wall clock, clamped to `previous + maximumStep`.
-  @_spi(Runners) public func now() -> MonotonicInstant {
+  @_spi(Testing) public func now() -> MonotonicInstant {
     let wall = wallClock()
     guard let last else {
       self.last = wall

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Campaign two, F2 pass 2 (STUI-1283), setD141–setD150: the centre rule

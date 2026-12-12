@@ -5,7 +5,7 @@
 
   import Foundation
   import SwiftTUIAndroidHost
-  @_spi(Runners) import SwiftTUIRuntime
+  @_spi(Host) import SwiftTUIRuntime
   import Testing
 
   @MainActor

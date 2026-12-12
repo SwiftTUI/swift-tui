@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// B1 / item B (D71/S5) — the rich-text steady-state repaint A/B class the
 /// pipeline/runtime paydown program specified and never built.

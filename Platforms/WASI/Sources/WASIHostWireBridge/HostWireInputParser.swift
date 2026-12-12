@@ -1,4 +1,4 @@
-@_spi(Runners) package import SwiftTUIRuntime
+@_spi(Launch) package import SwiftTUIRuntime
 
 // The host wire input parser.
 //

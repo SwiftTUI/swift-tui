@@ -1,6 +1,6 @@
 import Foundation
 public import SwiftTUIArguments
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUIRuntime
 
 // The attach subsystem (PTY + Unix sockets) is POSIX-only; its dependency
 // edge is platform-conditional, and these gates mirror that allowlist as a

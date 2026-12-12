@@ -94,7 +94,7 @@ public struct HostOutputMetrics: Equatable, Sendable {
     )
   }
 
-  @_spi(Host) @_spi(Runners) public static func rasterHostMetrics(
+  @_spi(Host) public static func rasterHostMetrics(
     for surface: RasterSurface,
     damage: HostDamage?,
     bytesWritten: Int = 0,
@@ -314,7 +314,7 @@ public struct SemanticFrame: Equatable, Sendable {
   }
 }
 
-@_spi(Host) @_spi(Runners)
+@_spi(Host)
 public protocol SemanticFrameHost:
   HostMetricsProvider
 {

@@ -5,7 +5,7 @@ import SwiftTUIViews
 import Synchronization
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))

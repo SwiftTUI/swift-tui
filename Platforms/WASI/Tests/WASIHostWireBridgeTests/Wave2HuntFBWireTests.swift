@@ -4,7 +4,7 @@
 // w2fb020-w2fb023; the brief and hypotheses live in the org root's
 // docs/reports/evidence/2026-10-25-campaign-two-wave-2-hunt/fb/. Pure parser
 // calls; no descriptors.
-@_spi(Runners) import SwiftTUIRuntime
+import SwiftTUIRuntime
 import Testing
 
 @testable import SwiftTUIWASIHostWireBridge

@@ -6,7 +6,7 @@
 /// The sink (the profiling product) owns all derivation, formatting, and persistence.
 /// Thus, the runtime gathers only the raw inputs.
 /// It does no diagnostic work when no sink is installed.
-@_spi(Runners) public protocol FrameDiagnosticSink: Sendable {
+@_spi(Launch) public protocol FrameDiagnosticSink: Sendable {
   @MainActor func record(_ sample: RuntimeFrameSample)
 }
 

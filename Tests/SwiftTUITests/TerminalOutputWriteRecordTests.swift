@@ -3,7 +3,7 @@ import SwiftTUICore
 import Synchronization
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 #if canImport(Darwin)
   import Darwin

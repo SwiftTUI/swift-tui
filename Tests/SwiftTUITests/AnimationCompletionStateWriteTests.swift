@@ -1,7 +1,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 /// H3 — a `@State` write from a `withAnimation` completion closure must reach
 /// the live state location, not a detached seed box.

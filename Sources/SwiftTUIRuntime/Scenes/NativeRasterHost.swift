@@ -1,7 +1,7 @@
 import SwiftTUICore
 import Synchronization
 
-@_spi(Host) @_spi(Testing) @_spi(Runners)
+@_spi(Host) @_spi(Testing)
 public enum NativeRasterHostFrameDelivery: Sendable {
   case asynchronousMainActor
   case assumedMainActor
@@ -13,7 +13,7 @@ public final class NativeRasterHost:
   ClipboardWritingHost, ClipboardReadingHost, Sendable
 {
   /// Production hosts consume frames through `onFrame`; the retained frame
-  /// history exists so the `@_spi(Runners)` frame waiters can match frames
+  /// history exists so the `@_spi(Testing)` frame waiters can match frames
   /// delivered before a waiter attached. Deep history is a test/tooling
   /// concern: a live host retaining hundreds of raster + semantics frames at
   /// animation cadence reads as a steadily growing footprint (each retained
@@ -77,7 +77,7 @@ public final class NativeRasterHost:
     )
   }
 
-  @_spi(Host) @_spi(Runners)
+  @_spi(Host)
   public convenience init(
     surfaceSize: CellSize,
     appearance: TerminalAppearance,
@@ -98,10 +98,10 @@ public final class NativeRasterHost:
   }
 
   /// Designated initializer. `frameHistoryLimit` bounds the retained frame
-  /// history the `@_spi(Runners)` waiters can scan; production hosts keep the
+  /// history the `@_spi(Testing)` waiters can scan; production hosts keep the
   /// small default window (see `defaultFrameHistoryLimit`), while stress
   /// suites that assert on the deep rolling window pass an explicit limit.
-  @_spi(Testing) @_spi(Runners)
+  @_spi(Testing)
   public init(
     surfaceSize: CellSize,
     appearance: TerminalAppearance,
@@ -214,7 +214,7 @@ public final class NativeRasterHost:
     linkOpener = opener
   }
 
-  @_spi(Testing) @_spi(Runners) public func waitForFrame(
+  @_spi(Testing) public func waitForFrame(
     matching predicate: @escaping @Sendable (SemanticFrame) -> Bool = { _ in true }
   ) async -> SemanticFrame {
     if let frame = state.withLock({ state in state.frames.first(where: predicate) }) {
@@ -240,7 +240,7 @@ public final class NativeRasterHost:
     }
   }
 
-  @_spi(Testing) @_spi(Runners) public func waitForSurface(
+  @_spi(Testing) public func waitForSurface(
     matching predicate: @escaping @Sendable (RasterSurface) -> Bool = { _ in true }
   ) async -> RasterSurface {
     let frame = await waitForFrame { frame in
@@ -249,7 +249,7 @@ public final class NativeRasterHost:
     return frame.raster
   }
 
-  @_spi(Testing) @_spi(Runners) public func waitForFrames(
+  @_spi(Testing) public func waitForFrames(
     matching predicate: @escaping @Sendable ([SemanticFrame]) -> Bool
   ) async -> [SemanticFrame] {
     if let frames = state.withLock({ state -> [SemanticFrame]? in
@@ -336,9 +336,9 @@ public final class NativeRasterHost:
   }
 }
 
-@_spi(Host) @_spi(Runners)
+@_spi(Host)
 extension NativeRasterHost: SemanticFrameHost {
-  @_spi(Host) @_spi(Runners)
+  @_spi(Host)
   @discardableResult
   public func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     var prepared = frame

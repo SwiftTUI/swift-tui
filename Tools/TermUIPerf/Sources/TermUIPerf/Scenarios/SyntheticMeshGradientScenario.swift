@@ -1,5 +1,5 @@
 import Foundation
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Measures a 3x3 mesh across first render, retained reuse, and a same-topology
 /// point-and-color animation.

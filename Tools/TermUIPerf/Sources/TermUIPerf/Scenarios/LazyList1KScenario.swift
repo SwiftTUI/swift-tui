@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// F173 vehicle: a direct-data `List` over 1,000 elements by default. The
 /// initializer exposes a total indexed source, so finite frames realize only

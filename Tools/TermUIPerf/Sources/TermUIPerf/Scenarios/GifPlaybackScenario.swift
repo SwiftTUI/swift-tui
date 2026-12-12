@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reproduces F153 (per-tick animated-image encode churn): an `AnimatedImage`
 /// looping a synthetic multi-frame sequence re-encodes the current frame's

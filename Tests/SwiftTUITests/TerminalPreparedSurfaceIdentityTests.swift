@@ -1,7 +1,7 @@
 import SwiftTUICore
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Testing) @testable import SwiftTUIRuntime
 
 /// R3.2c prerequisite pin — G10: for image-free surfaces,
 /// `TerminalImageRenderer.preparedSurface` is the identity function, so

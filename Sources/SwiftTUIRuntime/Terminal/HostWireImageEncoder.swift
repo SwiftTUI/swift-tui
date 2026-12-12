@@ -18,7 +18,7 @@ import SwiftTUICore
 /// side. Mirrors the JSON `format` field on each transmitted image
 /// record, and disambiguates the MIME type that the consumer will
 /// pass to `Blob`/`<img>` when decoding.
-@_spi(Runners) public enum HostWireImageFormat: String, CaseIterable, Sendable {
+@_spi(Host) public enum HostWireImageFormat: String, CaseIterable, Sendable {
   case png, jpeg, gif
 }
 

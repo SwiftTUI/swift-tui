@@ -17,16 +17,16 @@ import SwiftTUICore
 /// Performance scenarios do **not** use this clock.
 /// They measure wall-clock cost on a quiet machine, and a virtual clock measures nothing.
 @MainActor
-@_spi(Runners) public final class VirtualFrameClock {
-  @_spi(Runners) public var now: MonotonicInstant
+@_spi(Testing) public final class VirtualFrameClock {
+  @_spi(Testing) public var now: MonotonicInstant
 
-  @_spi(Runners) public init(_ now: MonotonicInstant = .zero) {
+  @_spi(Testing) public init(_ now: MonotonicInstant = .zero) {
     self.now = now
   }
 
   /// Moves the clock forward and returns the new instant.
   @discardableResult
-  @_spi(Runners) public func advance(by duration: Duration) -> MonotonicInstant {
+  @_spi(Testing) public func advance(by duration: Duration) -> MonotonicInstant {
     now = now.advanced(by: duration)
     return now
   }

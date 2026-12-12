@@ -2,7 +2,7 @@ import Foundation
 import SwiftTUIVendorPNG
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Host) @testable import SwiftTUIRuntime
 
 struct ImageContentOwnershipTests {
   @Test("STUI-301: colliding sampled byte keys remain exact and retired owners never alias")

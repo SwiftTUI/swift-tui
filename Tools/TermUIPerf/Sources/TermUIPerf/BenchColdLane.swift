@@ -1,6 +1,6 @@
 import Foundation
-@_spi(Runners) import SwiftTUI
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Launch) @_spi(Testing) import SwiftTUI
+@_spi(Launch) @_spi(Testing) import SwiftTUIRuntime
 
 /// A suite member that can construct its root view fresh for the cold lane
 /// (plan 2026-08-11-005 D3): construction + one composed `renderOneShot`

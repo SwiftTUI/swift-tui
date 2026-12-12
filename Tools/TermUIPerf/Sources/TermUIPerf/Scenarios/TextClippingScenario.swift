@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Measures clipped ordinary and link-bearing text through the standard UI benchmark runner.
 ///

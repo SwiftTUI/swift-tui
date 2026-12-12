@@ -1,10 +1,10 @@
 import Foundation
-@_spi(Runners) import SwiftTUIProfiling
+@_spi(Launch) import SwiftTUIProfiling
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Runtime coverage for the presentation-portal force-queue narrowing (F08

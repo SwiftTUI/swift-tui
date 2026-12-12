@@ -3,7 +3,7 @@
 #if !os(Windows)
 
   import SwiftTUICore
-  @_spi(Runners) import SwiftTUIRuntime
+  import SwiftTUIRuntime
   @_spi(Testing) import SwiftTUITestSupport
   import Testing
 

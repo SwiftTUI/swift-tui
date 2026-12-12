@@ -798,3 +798,6 @@ applyingColorProfile	applyingAccessibilityPalette	member	internal	all	V23
 WebHostAccessibilityColorProfile	WebHostAccessibilityPalette	type	public	all	V23
 SWIFTTUI_COLOR_PROFILE	SWIFTTUI_ACCESSIBILITY_PALETTE	environment-variable	public	all	V23
 --color-profile	--accessibility-palette	option	public	all	V23
+# The launcher's half of `Runners` is `Launch`. Its other declarations moved to the groups `Host` and
+# `Testing`, so `rewrite` gives a wrong import for a client that used those. Choose the group by hand.
+Runners	Launch	spi-group	spi	all	H12

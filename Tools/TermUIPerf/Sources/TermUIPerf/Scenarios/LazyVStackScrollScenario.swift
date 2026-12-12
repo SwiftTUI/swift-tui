@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Proposal 2026-07-13-002 Stage-2 vehicle (design note 2026-07-14-004): a
 /// ScrollView-hosted `LazyVStack` over an indexed `ForEach` source — the ONLY

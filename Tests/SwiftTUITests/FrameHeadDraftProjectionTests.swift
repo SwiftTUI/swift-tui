@@ -2,7 +2,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 /// `FrameHeadDraft.sampledResolved` projects onto the tail input rather than
 /// duplicating it.

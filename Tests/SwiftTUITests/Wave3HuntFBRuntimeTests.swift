@@ -11,7 +11,7 @@ import Foundation
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Keeps an unmarked reproduction path (`SWIFTTUI_W3HUNT_UNMARKED=1`) while

@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Preview-readiness Stage-0 control for the cost of updating many dynamic
 /// properties ahead of retained reuse.

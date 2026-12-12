@@ -2,7 +2,7 @@ import SwiftTUITestSupport
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Published accessibility values and the typed assistive actions that write

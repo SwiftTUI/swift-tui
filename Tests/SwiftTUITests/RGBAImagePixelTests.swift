@@ -1,6 +1,6 @@
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 /// F52-C1: `RGBAImagePixel` packs its 0-255 channels into four bytes rather than
 /// four `Int`s. Locks the footprint (an 8x shrink in every retained pixel buffer)

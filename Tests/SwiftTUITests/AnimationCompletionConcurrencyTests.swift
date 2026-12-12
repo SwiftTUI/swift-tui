@@ -1,7 +1,7 @@
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 /// Deterministic coverage for the async-task animation-registration race that
 /// stalled the gallery's PhaseAnimator loop: a `withAnimation { … } completion:`

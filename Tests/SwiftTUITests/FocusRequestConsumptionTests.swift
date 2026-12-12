@@ -1,7 +1,7 @@
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 @MainActor

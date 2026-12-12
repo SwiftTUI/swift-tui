@@ -2,7 +2,7 @@ import SwiftTUICore
 import Testing
 
 @testable import SwiftTUIGraph
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// A selective (dirty-frontier) frame serves the ancestors of the nodes it

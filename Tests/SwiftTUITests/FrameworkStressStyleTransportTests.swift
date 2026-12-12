@@ -1,7 +1,7 @@
 import SwiftTUITestSupport
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 @Suite(
   "SwiftTUI style-transport stress behavior",

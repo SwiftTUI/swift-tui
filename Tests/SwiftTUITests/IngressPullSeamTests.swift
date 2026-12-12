@@ -3,7 +3,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 /// The synchronous pull seam (plan 2026-09-24-001 §4D, STUI-618): a reader
 /// whose source is an immediately visible queue is drained by the run loop

@@ -2,7 +2,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// F08 lever B: the eager focus-sync rerender (the at-most-one second pass a

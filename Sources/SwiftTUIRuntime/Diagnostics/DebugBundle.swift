@@ -30,16 +30,16 @@ import SwiftTUICore
 /// does not print to the terminal; use `SWIFTTUI_DEBUG_DIR` to choose a known path.
 /// Unavailable on WASI (no path-based file sinks).
 @MainActor
-@_spi(Runners) public enum DebugBundle {
+@_spi(Launch) public enum DebugBundle {
   /// The bundle directory this session prepared (installed default or
   /// explicit `SWIFTTUI_DEBUG_DIR` with the manifest written), or `nil` when
   /// no bundle is active.
-  @_spi(Runners) public private(set) static var preparedDirectory: String?
+  @_spi(Launch) public private(set) static var preparedDirectory: String?
 
   /// Arms the session bundle. Installs a default directory when
   /// `configuration.debug` is set and `SWIFTTUI_DEBUG_DIR` is not, then
   /// writes `manifest.txt` into whichever directory is active. Idempotent.
-  @_spi(Runners) public static func prepareIfNeeded(configuration: RuntimeConfiguration) {
+  @_spi(Launch) public static func prepareIfNeeded(configuration: RuntimeConfiguration) {
     #if !canImport(WASILibc)
       guard preparedDirectory == nil else {
         return
@@ -64,14 +64,14 @@ import SwiftTUICore
 
   /// Resolves a fixed-name file inside the active bundle, or `nil` when no
   /// bundle directory is active. Seam for runners (the CLI diagnostics TSV).
-  @_spi(Runners) public static func bundleFilePath(named name: String) -> String? {
+  @_spi(Launch) public static func bundleFilePath(named name: String) -> String? {
     DebugLogRouter.resolvedFilePath(override: nil, bundleFileName: name)
   }
 
   /// Test seam: clears the prepared-bundle latch. Pair with
   /// `DebugLogRouter.resetInstalledDefaultDirectoryForTesting()` so bundle
   /// tests leave no process-global state behind.
-  @_spi(Runners) public static func resetForTesting() {
+  @_spi(Testing) public static func resetForTesting() {
     preparedDirectory = nil
   }
 

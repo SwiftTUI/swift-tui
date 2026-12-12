@@ -3,7 +3,7 @@
 #if !os(Windows)
 
   import Foundation
-  @_spi(Runners) import SwiftTUI
+  import SwiftTUI
   import SwiftTUITestSupport
   import Testing
 

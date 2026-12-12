@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 @Suite struct OutputEncodingBoundaryTests {
   @Test func sharedJSONStringEscapingMatchesAdmissionForEveryControlScalar() throws {

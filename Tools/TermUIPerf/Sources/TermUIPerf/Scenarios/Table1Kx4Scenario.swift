@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// F173 vehicle: a direct-data `Table` of 1,000 rows × 4 columns. Finite
 /// frames resolve and place only the selected viewport band, while the two

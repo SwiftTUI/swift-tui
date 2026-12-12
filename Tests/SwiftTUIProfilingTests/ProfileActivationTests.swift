@@ -2,8 +2,8 @@ import Foundation
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIProfiling
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIProfiling
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 @MainActor
 @Suite

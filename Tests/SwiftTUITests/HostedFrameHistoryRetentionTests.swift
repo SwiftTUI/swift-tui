@@ -3,19 +3,19 @@ import Foundation
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Host) @_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Regression pins for hosted-surface frame retention.
 ///
 /// A production host (SwiftUI/Android) consumes frames through `onFrame` and
 /// never reads the surface's retained history — that history exists for the
-/// `@_spi(Runners)` frame waiters. Retaining the deep (256-frame) window in a
+/// `@_spi(Testing)` frame waiters. Retaining the deep (256-frame) window in a
 /// live host held hundreds of raster + semantics frames at animation cadence
 /// and read as a strictly-increasing footprint on continuously animating
 /// screens (the gallery AnimationsTab under the SwiftUI host). Production
 /// constructions now keep a small bounded window; the deep window is opt-in
-/// via the designated `@_spi(Runners)` initializer (see
+/// via the designated `@_spi(Testing)` initializer (see
 /// `FrameworkStressSceneHostTests` attempts 011-013/017 for that coverage).
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(5)))

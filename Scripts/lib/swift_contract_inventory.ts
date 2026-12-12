@@ -59,6 +59,7 @@ export function inventory(
     const spiGroups = inheritedGroups(id).sort();
     const classification = symbol.spi
       ? spiGroups.includes("Host") ? "host-spi"
+        : spiGroups.includes("Launch") ? "launch-spi"
         : spiGroups.includes("Testing") ? "test-support"
         : spiGroups.includes("StyleFixtures") ? "style-fixtures"
         : "internal-or-legacy-spi"

@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUIRuntime
+import SwiftTUIRuntime
 import Testing
 
 @testable import SwiftTUIWASIHostWireBridge

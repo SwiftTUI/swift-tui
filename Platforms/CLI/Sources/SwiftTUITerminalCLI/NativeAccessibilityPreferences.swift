@@ -1,6 +1,6 @@
 #if os(macOS)
   import AppKit
-  @_spi(Runners) import SwiftTUIRuntime
+  @_spi(Launch) import SwiftTUIRuntime
 
   /// Mirrors the desktop's preferences into a local terminal for the lifetime of its scene.
   @MainActor

@@ -32,7 +32,7 @@ import Synchronization
 /// `focusRerenders` contains the number of focus-sync convergence passes.
 /// `drop` contains the completed-frame drop decision, and `blockers` contains the drop-eligibility blockers.
 /// A `ZEROART` row is a frame that produced no pixels and can identify a momentary blank.
-@_spi(Runners) public final class EnvFrameTraceSink: FrameDiagnosticSink {
+@_spi(Launch) public final class EnvFrameTraceSink: FrameDiagnosticSink {
   #if !canImport(WASILibc)
     private let descriptor: Mutex<Int32>
   #endif

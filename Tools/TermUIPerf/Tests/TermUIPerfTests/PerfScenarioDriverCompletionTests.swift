@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+import SwiftTUI
 import Synchronization
 import Testing
 

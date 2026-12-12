@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 public struct LayoutScrollBurstScenario: PerfScenario {
   public let name: PerfScenarioName = .layoutScrollBurst

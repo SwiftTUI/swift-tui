@@ -3,7 +3,7 @@ import SwiftTUICore
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Forward-progress guarantee for the cancelled-before-start path.

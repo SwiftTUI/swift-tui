@@ -61,7 +61,7 @@ and owned image payloads. A native host can install a main-actor clipboard
 reader on its raster host with `setClipboardReader(_:)`, so focused
 paste commands read the current system clipboard. Existing initializers are
 unchanged. Downstream tests use the supported Testing facade and
-StyleFixtures. Private renderer/graph access, raw internal Runners/Testing probes
+StyleFixtures. Private renderer/graph access, raw internal probes
 and outgoing SwiftUIHost Raster capture tooling are experimental, even when an
 exact package selection happens to build them.
 

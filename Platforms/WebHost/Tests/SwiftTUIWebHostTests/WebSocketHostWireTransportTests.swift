@@ -1,5 +1,5 @@
 import Foundation
-@_spi(Runners) import SwiftTUI
+@_spi(Host) import SwiftTUI
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 

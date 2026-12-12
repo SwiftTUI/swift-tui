@@ -4,7 +4,7 @@
   import Testing
   @_spi(Testing) import SwiftTUITestSupport
   @testable import SwiftTUICore
-  @_spi(Runners) @testable import SwiftTUIRuntime
+  @_spi(Launch) @testable import SwiftTUIRuntime
   #if canImport(Darwin)
     import Darwin
   #else

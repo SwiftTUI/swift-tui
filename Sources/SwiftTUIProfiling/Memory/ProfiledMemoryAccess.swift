@@ -3,9 +3,9 @@ import SwiftTUICore
 /// Coordination-only occupancy data for out-of-package performance tooling (TermUIPerf).
 /// The collector, registry, and snapshot types have `package` scope.
 /// Thus, an external tool cannot read them directly.
-/// This public `@_spi(Runners)` data transfer object exposes the occupancy data to the harness.
+/// This public `@_spi(Launch)` data transfer object exposes the occupancy data to the harness.
 /// It does not use the process-wide timer and sink in the activation layer.
-@_spi(Runners)
+@_spi(Launch)
 public struct ProfiledMemorySnapshot: Sendable {
   public let name: String
   public let count: Int
@@ -26,7 +26,7 @@ public struct ProfiledMemorySnapshot: Sendable {
   }
 }
 
-@_spi(Runners)
+@_spi(Launch)
 public enum ProfiledMemory {
   /// Snapshots every registered occupancy provider once. Includes the synthetic
   /// `MemoryMetricRegistry.providerCount` meta metric.

@@ -16,8 +16,8 @@
 #if !os(Windows)
 
   import Foundation
-  @_spi(Runners) import SwiftTUI
-  @_spi(Runners) import SwiftTUIRuntime
+  import SwiftTUI
+  import SwiftTUIRuntime
   import Testing
 
   @testable import SwiftTUIWASIHostWireBridge

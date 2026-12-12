@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Counter-demo ripple repro (0.7.0 diagnosis residual): a one-shot `.task`

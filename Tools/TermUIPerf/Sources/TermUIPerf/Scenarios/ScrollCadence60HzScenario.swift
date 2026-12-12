@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Program Stage 0, WP-2: **open-loop** scroll at a fixed 60 Hz cadence.
 ///

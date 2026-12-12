@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+import SwiftTUI
 
 /// Shared content and knobs for the scroll-latency scenario family
 /// (program Stage 0, WP-2).

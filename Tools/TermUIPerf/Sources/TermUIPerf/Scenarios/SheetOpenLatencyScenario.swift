@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Measures the cost of OPENING and CLOSING a sheet over a large, static
 /// background tree.

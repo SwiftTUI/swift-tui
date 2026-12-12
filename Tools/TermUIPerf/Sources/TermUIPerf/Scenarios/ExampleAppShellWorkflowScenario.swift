@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reconstructs the composition shape used by the larger example apps without
 /// depending on `swift-tui-examples`.

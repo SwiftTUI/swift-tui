@@ -1,5 +1,5 @@
 import Foundation
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUIRuntime
 
 /// Attaches transport to existing scene owners; never constructs app state.
 package enum WebHostCompanion {

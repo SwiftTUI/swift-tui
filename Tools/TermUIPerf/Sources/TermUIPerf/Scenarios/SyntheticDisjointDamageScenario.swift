@@ -1,5 +1,5 @@
 import Observation
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// D70 A/B: incremental raster compute must scale with damage *size*, not
 /// damage *spread*.

@@ -6,7 +6,7 @@ import SwiftTUICore
 /// input counts, eligibility blockers, animation-controller state). Holds no
 /// formatting or derived fields. The profiling product turns this into a
 /// `FrameDiagnosticRecord`.
-@_spi(Runners) public enum RuntimeFrameSample: Sendable {
+@_spi(Launch) public enum RuntimeFrameSample: Sendable {
   case committed(CommittedFrameSample)
   case zeroArtifact(ZeroArtifactFrameSample)
   case elided(ElidedFrameSample)
@@ -18,7 +18,7 @@ import SwiftTUICore
 /// The reduced commit fires completions and advances animation state.
 /// The runtime records the frame as `elided`, not as cancelled or dropped.
 /// The emit point captures the animation-controller scalars after the reduced commit publishes the advanced live state.
-@_spi(Runners) public struct ElidedFrameSample: Sendable {
+@_spi(Launch) public struct ElidedFrameSample: Sendable {
   package var frameNumber: Int
   package var scheduledFrame: ScheduledFrame
   package var desiredGeneration: RenderIntentOrdinal
@@ -60,7 +60,7 @@ import SwiftTUICore
 /// The render-intent coalescing numbers are flattened in (rather than carrying
 /// the run-loop-nested `RenderIntentCoalescingDiagnostics`) so the sample stays
 /// a free, non-generic value type.
-@_spi(Runners) public struct CommittedFrameSample: Sendable {
+@_spi(Launch) public struct CommittedFrameSample: Sendable {
   package var frameNumber: Int
   package var scheduledFrame: ScheduledFrame
   package var diagnostics: FrameDiagnostics
@@ -179,7 +179,7 @@ import SwiftTUICore
 /// before start, dropped completed, or skipped for a stale baseline, and
 /// `ending` says which. The string fields are run-loop facts (enum raw values
 /// and fixed policy tags), captured verbatim at the emit point.
-@_spi(Runners) public struct ZeroArtifactFrameSample: Sendable {
+@_spi(Launch) public struct ZeroArtifactFrameSample: Sendable {
   package var frameNumber: Int
   package var scheduledFrame: ScheduledFrame
   package var desiredGeneration: RenderIntentOrdinal

@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Reproduces H5 (task-progress / TextLayoutCache churn): a TimelineView that
 /// mints fresh text content every tick, producing per-tick text-layout-key

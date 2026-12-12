@@ -3,7 +3,7 @@ import SwiftTUICore
 import Testing
 
 @testable import SwiftTUIGraph
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Counter-demo ripple regression (2026-09-01): a `ForEach` whose data holds a

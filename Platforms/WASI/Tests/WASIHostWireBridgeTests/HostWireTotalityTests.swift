@@ -1,6 +1,6 @@
 import Foundation
-@_spi(Runners) import SwiftTUI
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Host) import SwiftTUI
+@_spi(Host) import SwiftTUIRuntime
 import Testing
 
 /// Pins the `surface` record against ``HostWireSchema`` in both directions:

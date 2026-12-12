@@ -1,7 +1,7 @@
 import Dispatch
 import Foundation
-@_spi(Runners) import SwiftTUI
-@_spi(Runners) import SwiftTUIProfiling
+@_spi(Launch) @_spi(Testing) import SwiftTUI
+@_spi(Launch) import SwiftTUIProfiling
 
 #if canImport(Darwin)
   import Darwin

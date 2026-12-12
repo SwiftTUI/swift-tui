@@ -3,7 +3,7 @@ import SwiftTUIGraph
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 // Pin for the palette CLOSE cone

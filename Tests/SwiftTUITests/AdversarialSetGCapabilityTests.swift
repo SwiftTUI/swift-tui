@@ -2,7 +2,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 private let setGTerms: [String?] = [
   nil, "", "xterm", "xterm-256color", "xterm-direct", "xterm-direct256", "screen-256color",

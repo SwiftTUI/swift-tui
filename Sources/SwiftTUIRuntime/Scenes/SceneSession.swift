@@ -1,11 +1,11 @@
 import SwiftTUIViews
 
-@_spi(Runners) public struct SceneSessionState: Equatable, Sendable {
-  @_spi(Runners) public init() {}
+@_spi(Launch) public struct SceneSessionState: Equatable, Sendable {
+  @_spi(Launch) public init() {}
 }
 
 /// The host that owns a scene session.
-@_spi(Runners) public enum SceneHostKind: Hashable, Sendable {
+@_spi(Launch) public enum SceneHostKind: Hashable, Sendable {
   case terminal, web, hostWire, ghosttyWeb
   case hosted(WindowIdentifier)
   case custom(String)
@@ -22,21 +22,21 @@ import SwiftTUIViews
   }
 }
 
-@_spi(Runners) public final class SceneSessionResources {
-  @_spi(Runners) public let host: any HostMetricsProvider
-  @_spi(Runners) public let terminalInputReader: any TerminalInputReading
-  @_spi(Runners) public let signalReader: (any SignalReading)?
-  @_spi(Runners) public let scheduler: any FrameScheduling
-  @_spi(Runners) public let sceneHostKind: SceneHostKind
-  @_spi(Runners) public let environmentValues: [String: String]
-  @_spi(Runners) public let frameSink: (any FrameDiagnosticSink)?
-  @_spi(Runners) public let progressProbe: RunLoopProgressProbe?
-  @_spi(Runners) public var runtimeIssueSink: RuntimeIssueSink?
-  @_spi(Runners) public let runtimeConfiguration: RuntimeConfiguration
-  @_spi(Runners) public let renderMode: RuntimeRenderMode?
-  @_spi(Runners) public let focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)?
+@_spi(Launch) public final class SceneSessionResources {
+  @_spi(Launch) public let host: any HostMetricsProvider
+  @_spi(Launch) public let terminalInputReader: any TerminalInputReading
+  @_spi(Launch) public let signalReader: (any SignalReading)?
+  @_spi(Launch) public let scheduler: any FrameScheduling
+  @_spi(Launch) public let sceneHostKind: SceneHostKind
+  @_spi(Launch) public let environmentValues: [String: String]
+  @_spi(Launch) public let frameSink: (any FrameDiagnosticSink)?
+  @_spi(Launch) public let progressProbe: RunLoopProgressProbe?
+  @_spi(Launch) public var runtimeIssueSink: RuntimeIssueSink?
+  @_spi(Launch) public let runtimeConfiguration: RuntimeConfiguration
+  @_spi(Launch) public let renderMode: RuntimeRenderMode?
+  @_spi(Launch) public let focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)?
 
-  @_spi(Runners) public init(
+  @_spi(Launch) public init(
     host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
@@ -63,7 +63,7 @@ import SwiftTUIViews
     self.focusIndicatorHandler = focusIndicatorHandler
   }
 
-  @_spi(Runners) public convenience init(
+  @_spi(Launch) public convenience init(
     host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
@@ -90,7 +90,7 @@ import SwiftTUIViews
     )
   }
 
-  @_spi(Runners) public convenience init(
+  @_spi(Launch) public convenience init(
     host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
@@ -117,7 +117,7 @@ import SwiftTUIViews
     )
   }
 
-  @_spi(Runners) public convenience init(
+  @_spi(Launch) public convenience init(
     host: any HostMetricsProvider,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
@@ -143,7 +143,7 @@ import SwiftTUIViews
     )
   }
 
-  @_spi(Runners) public convenience init(
+  @_spi(Launch) public convenience init(
     host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
@@ -172,7 +172,7 @@ import SwiftTUIViews
     )
   }
 
-  @_spi(Runners) public convenience init(
+  @_spi(Launch) public convenience init(
     host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
@@ -200,7 +200,7 @@ import SwiftTUIViews
     )
   }
 
-  @_spi(Runners) public convenience init(
+  @_spi(Launch) public convenience init(
     host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
@@ -228,7 +228,7 @@ import SwiftTUIViews
     )
   }
 
-  @_spi(Runners) public convenience init(
+  @_spi(Launch) public convenience init(
     host: any TerminalHost,
     terminalInputReader: any TerminalInputReading,
     signalReader: (any SignalReading)? = nil,
@@ -256,9 +256,9 @@ import SwiftTUIViews
   }
 }
 
-@_spi(Runners) public enum SceneSession {
+@_spi(Launch) public enum SceneSession {
   @MainActor
-  @_spi(Runners) public static func run<Content: View>(
+  @_spi(Launch) public static func run<Content: View>(
     configuration: WindowSceneConfiguration<Content>,
     sessionName: String,
     sceneStateStore: SceneStateStore<SceneSessionState>,

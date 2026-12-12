@@ -82,7 +82,7 @@ public final class HostedSceneSession {
     )
   }
 
-  @_spi(Runners)
+  @_spi(Host)
   public convenience init<A: App>(
     for app: A,
     sceneID: WindowIdentifier,
@@ -231,7 +231,7 @@ public final class HostedSceneSession {
     inputReader.send(events)
   }
 
-  @_spi(Runners) @discardableResult public func flushPendingInputEventsForTesting()
+  @_spi(Testing) @discardableResult public func flushPendingInputEventsForTesting()
     -> [InputEvent]
   {
     inputReader.flushPendingCoalescedMouseEvents()

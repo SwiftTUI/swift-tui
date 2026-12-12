@@ -3,7 +3,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 
 /// Framework-owned cohort fixture (plan 2026-09-24-001 §4A/§5, STUI-618):
 /// 1, 8, 32, and 64 independently owned finite animations, created in one

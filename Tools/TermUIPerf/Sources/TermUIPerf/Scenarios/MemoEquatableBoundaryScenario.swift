@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Stage-3 evidence for memoized-body reuse via an `Equatable` boundary.
 ///

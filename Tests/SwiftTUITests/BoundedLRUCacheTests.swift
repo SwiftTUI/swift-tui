@@ -1,6 +1,6 @@
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@testable import SwiftTUIRuntime
 
 private struct TestCost: BoundedLRUCost {
   var entries: Int

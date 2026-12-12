@@ -6,7 +6,7 @@
 #if !os(Windows)
 
   import Foundation
-  @_spi(Runners) import SwiftTUI
+  @_spi(Launch) import SwiftTUI
   import Testing
 
   @testable import SwiftTUIWASIHostWireBridge

@@ -91,7 +91,7 @@
   }
 #endif
 
-@_spi(Runners) public func defaultSignalReader() -> (any SignalReading)? {
+@_spi(Launch) public func defaultSignalReader() -> (any SignalReading)? {
   #if os(macOS) || os(iOS) || os(Linux) || os(Android)
     SignalReader()
   #else

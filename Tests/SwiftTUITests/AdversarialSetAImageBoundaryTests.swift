@@ -3,7 +3,7 @@ import Testing
 
 @testable import SwiftTUIAnimatedImage
 @testable import SwiftTUICore
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Host) @testable import SwiftTUIRuntime
 
 @Suite
 struct AdversarialSetAImageBoundaryTests {

@@ -4,7 +4,7 @@ import Testing
 
 @testable import SwiftTUICore
 @testable import SwiftTUIPrimitives
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 private let setGJSONAlphabet =
   hostileGraphemeAlphabet + [

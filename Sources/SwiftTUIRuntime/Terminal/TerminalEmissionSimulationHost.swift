@@ -29,7 +29,7 @@ import SwiftTUICore
   /// written baseline immediately, no frame can drop, and the trust latch
   /// never trips. That matches the run loop's previously-presented damage
   /// baseline exactly and keeps the hinted diffs honest.
-  @_spi(Runners)
+  @_spi(Testing)
   public final class TerminalEmissionSimulationHost: TerminalHost,
     DamageAwareHost
   {

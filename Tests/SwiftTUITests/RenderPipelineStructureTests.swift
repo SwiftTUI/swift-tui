@@ -3,7 +3,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 
 /// Structural guards for the composed runtime render pipeline (F1, F12).
 ///

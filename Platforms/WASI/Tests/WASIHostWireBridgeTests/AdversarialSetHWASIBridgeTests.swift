@@ -2,8 +2,8 @@
 // numeric grammar and budget boundaries (setH083–setH094). The host-wire
 // contract speaks decimal: pointer coordinates use its decimal grammar and
 // integers Swift's Int(String). Pure parser calls; no descriptors.
-@_spi(Runners) import SwiftTUI
-@_spi(Runners) import SwiftTUIRuntime
+import SwiftTUI
+import SwiftTUIRuntime
 import Testing
 
 @testable import SwiftTUIWASIHostWireBridge

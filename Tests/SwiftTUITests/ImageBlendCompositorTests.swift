@@ -3,7 +3,7 @@ import Testing
 
 @testable import SwiftTUICore
 @testable import SwiftTUIProfiling
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Host) @testable import SwiftTUIRuntime
 
 @Suite(.serialized)
 struct ImageBlendCompositorTests {

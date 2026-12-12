@@ -10,7 +10,7 @@
   import Testing
 
   @_spi(Testing) @testable import SwiftTUICore
-  @_spi(Runners) @testable import SwiftTUIRuntime
+  @testable import SwiftTUIRuntime
 
   #if canImport(Darwin)
     import Darwin

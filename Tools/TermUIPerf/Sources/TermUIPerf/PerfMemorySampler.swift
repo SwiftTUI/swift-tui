@@ -1,6 +1,6 @@
 import Dispatch
 import Foundation
-@_spi(Runners) import SwiftTUIProfiling
+@_spi(Launch) import SwiftTUIProfiling
 
 /// Polls occupancy providers on a fixed cadence during a scenario run and
 /// formats the readings as a long-form `memory.tsv` (one row per sample ×

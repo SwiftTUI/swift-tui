@@ -3,7 +3,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @testable import SwiftTUIRuntime
 
 /// WP-4: the collection magnitude probes are armable outside DEBUG and are
 /// sampled per committed frame into `realized_rows` / `list_layout_derivations`.

@@ -1,8 +1,8 @@
-@_spi(Runners) import SwiftTUI
-@_spi(Runners) import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUI
+@_spi(Testing) import SwiftTUIRuntime
 import Testing
 
-@_spi(Runners) @testable import TermUIPerf
+@_spi(Host) @testable import TermUIPerf
 
 struct PerfTerminalHostTests {
   @Test("frame predicates visit each new frame once and choose the newest match")

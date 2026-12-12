@@ -3,7 +3,7 @@ import SwiftTUICore
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 
 /// WP-1: the runtime stamps every event's arrival at the pump seam and reports,
 /// per committed frame, how many inputs the frame answered and the

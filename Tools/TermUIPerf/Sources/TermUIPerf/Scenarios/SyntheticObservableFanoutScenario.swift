@@ -1,5 +1,5 @@
 import Observation
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Measures observable dependency fan-out over a large body.
 ///

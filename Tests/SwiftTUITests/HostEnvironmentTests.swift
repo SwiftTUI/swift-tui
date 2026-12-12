@@ -3,7 +3,7 @@ import SwiftTUITestSupport
 import SwiftTUIViews
 import Testing
 
-@_spi(Runners) @testable import SwiftTUIRuntime
+@_spi(Host) @testable import SwiftTUIRuntime
 
 /// What a view learns about each kind of host: the colours, the theme, the cell
 /// pixel size and the pointer input.

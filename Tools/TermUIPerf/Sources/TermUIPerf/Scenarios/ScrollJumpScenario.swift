@@ -1,4 +1,4 @@
-@_spi(Runners) import SwiftTUI
+@_spi(Testing) import SwiftTUI
 
 /// Program Stage 0, WP-2: the programmatic jump — the Class-B vehicle.
 ///
