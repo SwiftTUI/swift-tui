@@ -1,8 +1,8 @@
 # Source structure observations
 
-Format 1; source revision `83979eba67097cd2e94c0b7206264dc7933fe541`.
+Format 1; source revision `1f77207c789dc208370574324facba12e126f351`.
 
-1060 production source files; 1154 test source files containing `@Test`; 230 unclassified; 45 excluded.
+1059 production source files; 1154 test source files containing `@Test`; 230 unclassified; 45 excluded.
 
 Physical lines include comments and blank lines. Counts are advisory, not limits.
 
@@ -28,7 +28,6 @@ Physical lines include comments and blank lines. Counts are advisory, not limits
 | `Sources/SwiftTUIRuntime/RunLoop/RunLoop+Rendering.swift` | SwiftTUIRuntime | 1040 |
 | `Sources/SwiftTUIGraph/Resolve/NodeHandlers.swift` | SwiftTUIGraph | 995 |
 | `Sources/SwiftTUICore/Measure/LayoutEngine+MeasurementWorkStack.swift` | SwiftTUICore | 992 |
-| `Sources/SwiftTUIRuntime/Terminal/POSIXTerminalHost.swift` | SwiftTUIRuntime | 984 |
 | `Sources/SwiftTUIViews/Layout/CustomLayoutErasure.swift` | SwiftTUIViews | 984 |
 | `Sources/SwiftTUIViews/State/State.swift` | SwiftTUIViews | 977 |
 | `Sources/SwiftTUICore/Draw/DrawExtractor.swift` | SwiftTUICore | 970 |
@@ -40,6 +39,7 @@ Physical lines include comments and blank lines. Counts are advisory, not limits
 | `Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift` | SwiftTUIRuntime | 880 |
 | `Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostSceneHost.swift` | SwiftTUIAndroidHost | 872 |
 | `Sources/SwiftTUIViews/TabViews/BuiltinTabViewStyles.swift` | SwiftTUIViews | 869 |
+| `Sources/SwiftTUIGraph/Pipeline/Scheduler.swift` | SwiftTUIGraph | 864 |
 
 ## Suite ownership
 

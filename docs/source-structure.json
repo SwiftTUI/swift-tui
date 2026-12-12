@@ -1588,9 +1588,9 @@
     },
     {
       "kind": "library",
-      "lines": 234,
+      "lines": 225,
       "path": "Sources/SwiftTUICore/Pipeline/FrameDropEligibility.swift",
-      "sha256": "7e8e385241b0887f278d6c46a4253d08ebaa8b2f9888f50ed1dd34280733732d",
+      "sha256": "5ccb76f4384ae62e74d8efbcca7ab3b3bdc1b3c8da2678f724251a289b914995",
       "target": "SwiftTUICore"
     },
     {
@@ -2476,9 +2476,9 @@
         "reason": "Core phase products, extraction, layout, rasterization or commit contracts; Graph is a supported dependency."
       },
       "kind": "test",
-      "lines": 369,
+      "lines": 351,
       "path": "Tests/SwiftTUICoreTests/FrameDropEligibilityTests.swift",
-      "sha256": "bea616b021d3f90dfee5a92afd1f21b307b5412383f345d620a98455e9cec049",
+      "sha256": "1440ef7c25122f45c0a2fb2dfcb5f1909ed975ee508fd9534a9dbb7fe991a9b6",
       "target": "SwiftTUICoreTests"
     },
     {
@@ -6852,7 +6852,7 @@
       "kind": "library",
       "lines": 89,
       "path": "Sources/SwiftTUIRuntime/Diagnostics/RuntimeIssueSink+Standard.swift",
-      "sha256": "a1fc6511a4c423dfb2d88a52a5c062929aec839f13790671b3759dd8297ddcaa",
+      "sha256": "caa71612b7d251b037e5408f652748b8968e899913fd9dc0ed291e9a6044126b",
       "target": "SwiftTUIRuntime"
     },
     {
@@ -6860,13 +6860,6 @@
       "lines": 81,
       "path": "Sources/SwiftTUIRuntime/Diagnostics/TerminalOutputWriteSample.swift",
       "sha256": "f856a1263bb3f92dfdcf41a5ca094c73a53fefa512f9fdd98953111c0fc25d82",
-      "target": "SwiftTUIRuntime"
-    },
-    {
-      "kind": "library",
-      "lines": 10,
-      "path": "Sources/SwiftTUIRuntime/Diagnostics/TerminalScreenOwnership.swift",
-      "sha256": "a30e0eaafde75292db08cfa5a18d89abe8854ff2fc24ea0bcf145df45edbea4a",
       "target": "SwiftTUIRuntime"
     },
     {
@@ -7928,9 +7921,9 @@
     },
     {
       "kind": "library",
-      "lines": 340,
+      "lines": 339,
       "path": "Sources/SwiftTUIRuntime/Scenes/SceneSession.swift",
-      "sha256": "fce0142ce33f8e62da5cfc7c447bbfcb1b852e3659d4341afd124c91adcb2031",
+      "sha256": "3255aefd915f09ef58974555e98ebddc69e1862ac909a2595243b33f83df9d64",
       "target": "SwiftTUIRuntime"
     },
     {
@@ -7991,9 +7984,9 @@
     },
     {
       "kind": "library",
-      "lines": 984,
+      "lines": 801,
       "path": "Sources/SwiftTUIRuntime/Terminal/POSIXTerminalHost.swift",
-      "sha256": "e777e778bbe1c1ae7fbd13134573761e5ff1a98dcacd6b5724e59c1e8f8f8fa0",
+      "sha256": "7a1eb5350dfbf6da7aea90d33683334caba81ad810b7f12755ec4b765598b836",
       "target": "SwiftTUIRuntime"
     },
     {
@@ -10872,9 +10865,9 @@
         "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
       },
       "kind": "test",
-      "lines": 102,
+      "lines": 101,
       "path": "Tests/SwiftTUITests/BoundStyleFixtureTests.swift",
-      "sha256": "877856ba9cde15b0bc4229def49e039692f2665888efcb72a13ce8b434a11cde",
+      "sha256": "6a54dc79955d8fe3bfaf0f7c812bbcc58e0e083f1acecfd08d591a6e73ffa811",
       "target": "SwiftTUITests"
     },
     {
@@ -11385,16 +11378,16 @@
     },
     {
       "kind": "test",
-      "lines": 127,
+      "lines": 133,
       "path": "Tests/SwiftTUITests/ConsumerBoundStyles.swift",
-      "sha256": "d6df6b2e8c190f87b8aa55e82f4be3f4fddc839c73a81c0a1ec80ed809d9973f",
+      "sha256": "4a0e56b2a12e2562ff3dce36ca2b75f4a596b962e90753ff4e28989e895a1cb5",
       "target": "SwiftTUITests"
     },
     {
       "kind": "test",
-      "lines": 105,
+      "lines": 108,
       "path": "Tests/SwiftTUITests/ConsumerMenuStyles.swift",
-      "sha256": "d8d6f6caf33a22380a3a4e01bc6f2b9f587ba302034b82f2b41ebeab23ed08b2",
+      "sha256": "2d2698f63d5ca927319a64383a2c647cb0b119903b9e7902644f3a56cba3d533",
       "target": "SwiftTUITests"
     },
     {
@@ -11434,16 +11427,16 @@
     },
     {
       "kind": "test",
-      "lines": 67,
+      "lines": 69,
       "path": "Tests/SwiftTUITests/ConsumerStyleContracts.swift",
-      "sha256": "b34d77d1259b21c142470b5526f6e89f78995aaa2d69664f2f5089116cd64d02",
+      "sha256": "f45e9344bd5dfa9014c22ca632c38a0981134ed9b14fb88ef54d0f9035181927",
       "target": "SwiftTUITests"
     },
     {
       "kind": "test",
-      "lines": 132,
+      "lines": 144,
       "path": "Tests/SwiftTUITests/ConsumerValueStyles.swift",
-      "sha256": "bc8ae83b517a6cdc16d76c1f9f4a3657fc42b77e99a1e26850e9985d1c661c86",
+      "sha256": "de4927b2925b5f8faf95fe513d63d63b431282bc3751714494c509846e764667",
       "target": "SwiftTUITests"
     },
     {
@@ -14143,9 +14136,9 @@
         "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
       },
       "kind": "test",
-      "lines": 263,
+      "lines": 233,
       "path": "Tests/SwiftTUITests/PickerMenuFocusEffectTests.swift",
-      "sha256": "8b5cdec53b0bd0fd85632e598626d3c72b02a27c06020d2cea2de244afdb7120",
+      "sha256": "dae466a778399cd53d9de6a0256bdacce587c5a09a0a0fff74954deb03b101e4",
       "target": "SwiftTUITests"
     },
     {
@@ -14187,9 +14180,9 @@
         "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
       },
       "kind": "test",
-      "lines": 779,
+      "lines": 778,
       "path": "Tests/SwiftTUITests/PipelineContractTests.swift",
-      "sha256": "89d3bf8263486f8b630ece45733cc5f7c8c13c01a8beec9fb9e6f69d039a9a5b",
+      "sha256": "aadd10331863ad743dc984d54cdae27d3b4f763e41a53e81f356f6756da968f2",
       "target": "SwiftTUITests"
     },
     {
@@ -14834,7 +14827,7 @@
       "kind": "test",
       "lines": 122,
       "path": "Tests/SwiftTUITests/RuntimeIssueScreenRoutingTests.swift",
-      "sha256": "fb2c45df497cba393bfdf6ac50d3a64ecafb214013e1f9fff2a1209021704147",
+      "sha256": "bb157189060477a36f2482e8b4a2e216bfe959499d19ac265c4b5a2456d9a5c6",
       "target": "SwiftTUITests"
     },
     {
@@ -15478,7 +15471,7 @@
       "kind": "test",
       "lines": 249,
       "path": "Tests/SwiftTUITests/StyleFixtureConstructionTests.swift",
-      "sha256": "7d1d4205254e6919e0943ae608322a5a0ed96f5afd5e8774879753305b7d302a",
+      "sha256": "3d0383f9419055915336afd744d678700a49af9c29209ad15dd2610856b8ecc1",
       "target": "SwiftTUITests"
     },
     {
@@ -15944,7 +15937,7 @@
       "kind": "test",
       "lines": 250,
       "path": "Tests/SwiftTUITests/TerminalHostBackpressureTests.swift",
-      "sha256": "eb3c41804c9d91d797f5ea137422dd54a55be7b8da61db5170e5e8a5623c7c77",
+      "sha256": "20225336f3f9c96ff9a9d31daecfa6aac01bd7fd2e5f4a79971327acaa851be3",
       "target": "SwiftTUITests"
     },
     {
@@ -16173,9 +16166,9 @@
         "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
       },
       "kind": "test",
-      "lines": 100,
+      "lines": 107,
       "path": "Tests/SwiftTUITests/TextFieldStyleStateTests.swift",
-      "sha256": "b4ff6d7e25ae2080eb32664dccb71a5a0409210505bd1d4de8a2e566fc92a701",
+      "sha256": "8069375d0e40934ff73076618554456282642edf80b60e2bb9414003d94131c0",
       "target": "SwiftTUITests"
     },
     {
@@ -17238,14 +17231,14 @@
       "kind": "library",
       "lines": 387,
       "path": "Sources/SwiftTUIViews/Controls/ButtonStyleChrome.swift",
-      "sha256": "0097d20d9a37e3049a12b1463d8a090f7bb786209d5ae2fe1492e0c167fd0cd6",
+      "sha256": "2e39254799dc9071d414d892d1332085f7e441cd69c9b3aa3707f532b7967deb",
       "target": "SwiftTUIViews"
     },
     {
       "kind": "library",
-      "lines": 588,
+      "lines": 580,
       "path": "Sources/SwiftTUIViews/Controls/ButtonStyles.swift",
-      "sha256": "4d70fcce2016691a0fac269476e88f746bdb5491b08bf3d73463b059d7ff7097",
+      "sha256": "73cac72a9b5e4870d68bd640efe07698dc83aef65dcd04424c696d34f48fe3ca",
       "target": "SwiftTUIViews"
     },
     {
@@ -17259,7 +17252,7 @@
       "kind": "library",
       "lines": 32,
       "path": "Sources/SwiftTUIViews/Controls/ControlStyleRow.swift",
-      "sha256": "eacda6b558dc479efb3ddc22496a629ef1d2cfe16a40318a993b38848dc2ece7",
+      "sha256": "1c9bbc6dbeffe17fdeea91cde497e96569f4ccf2e813b45f389277ed58be1350",
       "target": "SwiftTUIViews"
     },
     {
@@ -17278,9 +17271,9 @@
     },
     {
       "kind": "library",
-      "lines": 482,
+      "lines": 480,
       "path": "Sources/SwiftTUIViews/Controls/DisclosureGroupStyles.swift",
-      "sha256": "a15db62776191de3fca07daf4bf9407ad431f090a1dbf37098c7f6130f7230f4",
+      "sha256": "28f6fa94c8df8a18a81cf64d3a212d9570c5570910bf292403a2219df73d43fb",
       "target": "SwiftTUIViews"
     },
     {
@@ -17292,9 +17285,9 @@
     },
     {
       "kind": "library",
-      "lines": 326,
+      "lines": 322,
       "path": "Sources/SwiftTUIViews/Controls/LinkStyles.swift",
-      "sha256": "60edfb61d9fb921142db900ac688ffed569ae6300bb5dcd2234ff4b38c54ea19",
+      "sha256": "b162dc411a68e5ee359c56f13b9cec2f9f6d4d8c0841072d57fb567f493cb4b0",
       "target": "SwiftTUIViews"
     },
     {
@@ -17306,9 +17299,9 @@
     },
     {
       "kind": "library",
-      "lines": 675,
+      "lines": 671,
       "path": "Sources/SwiftTUIViews/Controls/MenuStyles.swift",
-      "sha256": "5e1ed32fd8db0b45fe6713adc29d0973eff2a0800ddf1fe7a3a1717d1d38e352",
+      "sha256": "79f9f243be3fa890ac8af005f6f139b5368e72d3a2147b07ec3a89eb6be1eb5d",
       "target": "SwiftTUIViews"
     },
     {
@@ -17341,9 +17334,9 @@
     },
     {
       "kind": "library",
-      "lines": 88,
+      "lines": 89,
       "path": "Sources/SwiftTUIViews/Controls/PickerMenuStyle.swift",
-      "sha256": "6d59afa5cf51c1b987f28df0d377342ff9d9f8c5c1c7bbbc209257049980c0ba",
+      "sha256": "04dc8921454f295403a483f9aa3a4004d53ab27b63c2a615fe7877e5feb60a5a",
       "target": "SwiftTUIViews"
     },
     {
@@ -17376,9 +17369,9 @@
     },
     {
       "kind": "library",
-      "lines": 808,
+      "lines": 800,
       "path": "Sources/SwiftTUIViews/Controls/PickerStyles.swift",
-      "sha256": "93c820c80f86e9c3046095a54bbe7884654e2c34d0f07ceebe79ffb325042aea",
+      "sha256": "5b71684741ed36b1e0b8b4f4efa6d271e3ce1097a30f52752750021e61ecb51d",
       "target": "SwiftTUIViews"
     },
     {
@@ -17411,9 +17404,9 @@
     },
     {
       "kind": "library",
-      "lines": 454,
+      "lines": 455,
       "path": "Sources/SwiftTUIViews/Controls/SliderStyles.swift",
-      "sha256": "97ad8609167c698f235f211c94a950450588410a8484b70b35ab36ac3d9b4071",
+      "sha256": "7d90951ee3e91ef15205403d6bd41ccc764cfeee3ee52f81a327a744a58fa382",
       "target": "SwiftTUIViews"
     },
     {
@@ -17441,7 +17434,7 @@
       "kind": "library",
       "lines": 475,
       "path": "Sources/SwiftTUIViews/Controls/StepperStyles.swift",
-      "sha256": "96fe48d55adf275a31c2a4755befce214d1e9f5b0a14dfd0de424d338d57971c",
+      "sha256": "ae6babffa1d4f45ad3799feb09c9d5fb75553a9bb79599e0e7aff626f6aae3d8",
       "target": "SwiftTUIViews"
     },
     {
@@ -17462,7 +17455,7 @@
       "kind": "library",
       "lines": 395,
       "path": "Sources/SwiftTUIViews/Controls/ToggleStyles.swift",
-      "sha256": "f833b122a685cd44d1a128f293f093036f04704c0775137255ba270289947386",
+      "sha256": "bba28a7acbbb7e0502c4a6219d246b4c8db675c8379bc071552b0947ab09bd8b",
       "target": "SwiftTUIViews"
     },
     {
@@ -17719,9 +17712,9 @@
     },
     {
       "kind": "library",
-      "lines": 382,
+      "lines": 379,
       "path": "Sources/SwiftTUIViews/Input/TextEditorStyles.swift",
-      "sha256": "c9198c20aa32958ab1a0631668a072b2c3735b4ec7cad49b5365c2519de9c516",
+      "sha256": "df91de47031da8a3b2fb58d6d5101a047c322afc90969463831be470243c95fc",
       "target": "SwiftTUIViews"
     },
     {
@@ -17733,9 +17726,9 @@
     },
     {
       "kind": "library",
-      "lines": 678,
+      "lines": 635,
       "path": "Sources/SwiftTUIViews/Input/TextFieldStyles.swift",
-      "sha256": "6c92e68334d0dcbef651c93072e9dc2c95c340e54ab40b19513ad92a91ccebd8",
+      "sha256": "47e3e60570aceb0e0df54f41631a5cad46d896890591368b4502aab6e0baf67f",
       "target": "SwiftTUIViews"
     },
     {
@@ -19797,7 +19790,7 @@
       "kind": "test",
       "lines": 55,
       "path": "Tests/SwiftTUIViewsTests/ScrollLinkStyleFixtureTests.swift",
-      "sha256": "b968ef218dfae9f0710d102926a17878956c2fae7260b56878167d88422ad2fa",
+      "sha256": "f0982a0a1e7cf00ea525d34c2ef47fdb76cb10888c369bdd7b17d6e5d4993e69",
       "target": "SwiftTUIViewsTests"
     },
     {
@@ -20109,9 +20102,9 @@
     },
     {
       "kind": "library",
-      "lines": 362,
+      "lines": 314,
       "path": "Platforms/WASI/Sources/SwiftTUIWASI/WASIRunner.swift",
-      "sha256": "474435a0f6795874d4a31ae457e1692801017c3562ccc5a85be2ba3863b380da",
+      "sha256": "4f97fb0f0d496e91f68257b273a6667d6c033cc4a1fd7750b2c0c5aa1c52f6c4",
       "target": "SwiftTUIWASI"
     },
     {
@@ -20295,9 +20288,9 @@
         "reason": "Tests the named SwiftPM target and its declared dependencies."
       },
       "kind": "test",
-      "lines": 126,
+      "lines": 132,
       "path": "Platforms/WASI/Tests/SwiftTUIWASITests/WASIRunnerTests.swift",
-      "sha256": "967f21d46cd86c584e27b0401edaaab613dbf836b1f2a766eaaf0ff6b3a4ff81",
+      "sha256": "08a661f592cc0413669e097cdca3f005eb9ef872c3a77a6c373f748849d357cb",
       "target": "SwiftTUIWASITests"
     },
     {
@@ -20735,5 +20728,5 @@
     "SwiftTUIWebHostCLI",
     "SwiftTUIWebHostTests"
   ],
-  "sourceRevision": "83979eba67097cd2e94c0b7206264dc7933fe541"
+  "sourceRevision": "1f77207c789dc208370574324facba12e126f351"
 }
