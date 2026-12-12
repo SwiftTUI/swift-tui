@@ -171,6 +171,8 @@
     case pathIsNotASocket(path: String, fileType: String)
     case failedToBind(path: String, errno: Int32)
     case failedToListen(errno: Int32)
+    /// The listening socket takes no more connections.
+    case failedToAccept(errno: Int32)
 
     var description: String {
       switch self {
@@ -184,6 +186,8 @@
         "Failed to bind discovery socket \(path): \(unsafe String(cString: strerror(errno)))"
       case .failedToListen(let errno):
         "Failed to listen on discovery socket: \(unsafe String(cString: strerror(errno)))"
+      case .failedToAccept(let errno):
+        "Failed to accept on discovery socket: \(unsafe String(cString: strerror(errno)))"
       }
     }
   }
@@ -200,23 +204,28 @@
     private let sceneProvider: @Sendable () -> [SceneInfo]
     private let companionURL: String?
     private let attachHandler: @Sendable (WindowIdentifier) -> SocketResponse
+    private let accept: @Sendable (Int32) -> Int32
 
+    /// - Parameter accept: `accept(2)`. A test gives one that fails.
     package init(
       appName: String,
       identifier: String,
       sceneProvider: @escaping @Sendable () -> [SceneInfo],
       companionURL: String? = nil,
-      attachHandler: @escaping @Sendable (WindowIdentifier) -> SocketResponse
+      attachHandler: @escaping @Sendable (WindowIdentifier) -> SocketResponse,
+      accept: @escaping @Sendable (Int32) -> Int32 = { sceneAccept($0) }
     ) {
       let dir = "/tmp/swifttui/\(appName)"
       self.socketPath = "\(dir)/\(identifier).sock"
       self.companionURL = companionURL
       self.sceneProvider = sceneProvider
       self.attachHandler = attachHandler
+      self.accept = accept
     }
 
     /// Starts the server: creates the socket directory, binds, listens, and accepts in a loop.
-    /// Returns when cancelled or throws on unrecoverable startup error.
+    /// Returns when cancelled. Throws when it cannot start, and when the socket
+    /// takes no more connections.
     ///
     /// - Parameter onReady: invoked exactly once, on the calling task, after the
     ///   listening socket is bound and accepting — i.e. the precise instant a
@@ -306,12 +315,12 @@
       // worker — invisible on a developer machine, but half the pool on a
       // two-core CI runner, where it starved the run loop before first paint.
       // `Task.sleep` suspends instead of blocking, so the worker stays free.
-      await withTaskGroup(of: Void.self) { clients in
+      try await withThrowingTaskGroup(of: Void.self) { clients in
         var pendingClients = 0
         while !Task.isCancelled {
           // Bound both live connections and completed child-task results.
           if pendingClients == 64 {
-            _ = await clients.next()
+            _ = try await clients.next()
             pendingClients -= 1
             continue
           }
@@ -321,10 +330,15 @@
             try? await Task.sleep(for: .milliseconds(20))
             continue
           }
-          let clientFD = sceneAccept(serverFD)
+          let clientFD = accept(serverFD)
           guard clientFD >= 0 else {
-            if errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR { continue }
-            break
+            let failure = errno
+            // The client can leave before the server accepts it.
+            let isOrdinary = [EAGAIN, EWOULDBLOCK, EINTR, ECONNABORTED].contains(failure)
+            guard isOrdinary else {
+              throw SceneDiscoveryServerError.failedToAccept(errno: failure)
+            }
+            continue
           }
           let flags = fcntl(clientFD, F_GETFL)
           guard flags >= 0, fcntl(clientFD, F_SETFL, flags | O_NONBLOCK) == 0 else {

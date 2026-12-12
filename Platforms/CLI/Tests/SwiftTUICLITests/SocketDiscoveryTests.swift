@@ -67,6 +67,30 @@
       }
     #endif
 
+    @Test("a server that can accept nothing more says why")
+    func failedAccept() async throws {
+      let server = SceneDiscoveryServer(
+        appName: uniqueAppName(), identifier: "failed-accept", sceneProvider: { [] },
+        attachHandler: { _ in .error("unsupported") },
+        accept: { _ in
+          errno = EMFILE
+          return -1
+        })
+      let path = server.socketPath
+      do {
+        try await server.run(onReady: {
+          let client = sceneSocket()
+          defer { sceneClose(client) }
+          guard var address = sceneSocketAddress(for: path) else { return }
+          #expect(sceneConnect(client, &address) == 0)
+        })
+        Issue.record("the server ended without an error")
+      } catch SceneDiscoveryServerError.failedToAccept(let failure) {
+        #expect(failure == EMFILE)
+      }
+      #expect(!FileManager.default.fileExists(atPath: path))
+    }
+
     @Test("companion discovery restricts bearer URLs to an owner-only socket")
     func companionURLDiscovery() async throws {
       let url = "http://127.0.0.1:9134/?token=fixture-token&renderer=canvas"
