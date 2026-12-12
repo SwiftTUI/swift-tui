@@ -35,13 +35,13 @@ extension ViewGraph {
       // Retained subtree: this root passed reusableSnapshot's full disjointness
       // check (no identity or structural intersection with the frame's
       // invalidation), so every descendant is unchanged. Its committed snapshot
-      // carries the whole subtree by value, and descendant presence
-      // (`hasCommittedPresence`) and liveness (`liveIdentities`) both persist
-      // across `beginFrame` — so we skip the O(subtree) descendant recursion and
-      // refresh only this root. The root's children are unchanged, so
-      // A retained snapshot already carries the unchanged descendants' runtime
-      // node IDs. Commit it directly so runtime-ID stamping stays O(1) at the
-      // retained root instead of walking the whole subtree again.
+      // carries the whole subtree by value, and each descendant keeps its place
+      // in the graph and its presence (`hasCommittedPresence`) across
+      // `beginFrame` — so we skip the O(subtree) descendant recursion and
+      // refresh only this root. The snapshot already carries the unchanged
+      // descendants' runtime node IDs. Commit it directly so runtime-ID stamping
+      // stays O(1) at the retained root instead of walking the whole subtree
+      // again.
       node.applyRetainedSnapshot(subtree, viaMemoExemption: memoExemption)
       replaceCommittedValueAnchors(in: node.committed)
     } else {

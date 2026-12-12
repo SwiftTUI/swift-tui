@@ -536,9 +536,10 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     let usesRawTerminalMode = runtimeConfiguration.output == .tui
     let terminalCommandHost =
       host as? any TerminalCommandHost
-    // Installed before raw-mode entry can throw, so a failed entry retires the
-    // session too. A surface whose entry failed rolls back its own partial
-    // state and is not asked to leave a mode it never entered.
+    // Installed before `enterSession()` can throw, so a failed entry retires the
+    // run loop's session too. A host whose entry failed rolls back its own
+    // partial state and is not asked to leave a terminal session that it never
+    // entered.
     var enteredRawTerminalMode = false
     defer {
       isSessionActive = false

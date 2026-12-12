@@ -699,8 +699,8 @@ package final class ViewGraph {
   /// Set when a node evaluated as a dirty-frontier root committed a
   /// preference output that differs from its previous commit while an
   /// ancestor above it was served from its committed snapshot. Transient
-  /// within one frame, like the deferred-resolve driver's queue: reset at
-  /// `beginFrame`, consumed by the frame head. Diagnostic notes record every
+  /// within one frame: reset at `beginFrame`, consumed by the frame head.
+  /// Diagnostic notes record every
   /// changed node and the decision taken for it.
   var preferenceDeltaEscalationRequested = false
   package internal(set) var preferenceDeltaNotesThisFrame: [String] = []

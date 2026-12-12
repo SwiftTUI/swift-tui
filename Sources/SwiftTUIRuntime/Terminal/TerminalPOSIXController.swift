@@ -49,7 +49,11 @@ import Synchronization
     func forRawSession(output: Int32) -> any TerminalControlling
 
     func write(_ output: String, to fileDescriptor: Int32) throws
-    /// Implementations that can block must honor the shared shutdown deadline.
+    /// Writes `output` before the deadline of `budget`, or throws. The POSIX
+    /// controller checks the budget before each piece and while it waits for
+    /// the descriptor. The default implementation checks it once, before the
+    /// write. The Windows controller uses the default, so a console that blocks
+    /// can hold its write past the deadline.
     func write(_ output: String, to fileDescriptor: Int32, budget: TerminalWriteBudget) throws
     /// Reads at most `maxBytes` once input is ready, or returns `[]` when
     /// `timeoutMilliseconds` passes first (and at once when `maxBytes` is not

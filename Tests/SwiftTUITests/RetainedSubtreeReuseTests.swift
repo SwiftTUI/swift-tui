@@ -10,8 +10,8 @@ import Testing
 /// (`ViewGraph.recordReusedSubtree(_:invalidator:retained:)`): when a reused
 /// subtree is fully disjoint from a frame's invalidation, the runtime records
 /// only its root and skips the O(subtree) descendant bookkeeping walk, relying
-/// on descendant committed state, presence (`hasCommittedPresence`), and
-/// liveness (`liveIdentities`) carrying forward across `beginFrame`.
+/// on descendant committed state and presence (`hasCommittedPresence`)
+/// carrying forward across `beginFrame`.
 ///
 /// The risk these tests cover is that skipping the descendant walk silently
 /// drops, corrupts, or fails to carry forward a still-present subtree. They

@@ -5,6 +5,11 @@
 package enum TeardownWorkReason: CaseIterable, Hashable, Sendable {
   case resolveScopeScratch
   case entityRoutedRemoval
+  /// A node whose identity index entry was overwritten by another node's
+  /// re-rooted resolved identity this frame (a transparent chain collapse
+  /// absorbed its output). The barrier reclaims the node if it ends the frame
+  /// parentless and un-routed, because nothing can reach it again. See
+  /// `ViewGraph.pruneAbsorbedShadowedNodes`.
   case absorbedShadow
   case departedNavigationSurface
   /// A node a dormant-archive restore seeded as a state placeholder

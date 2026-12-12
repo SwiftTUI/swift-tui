@@ -33,13 +33,13 @@ package struct ResolvedNode: Equatable, Sendable {
   package var kind: NodeKind
   /// Stable per-Swift-type discriminator carried alongside `kind`.
   ///
-  /// `NodeKind.view(String)` is a human-readable role name (e.g. `"Text"`,
-  /// `"Padding"`) that any call site can produce.  When two unrelated views
-  /// happen to pick the same name — intentionally for modifier roles or by
-  /// accident for primitives — the string alone cannot tell them apart, and
-  /// a structural diff would fuse them.  A concrete primitive that
-  /// populates this field with `ObjectIdentifier(Self.self)` refines the
-  /// String identity with a type-level guarantee.
+  /// `NodeKind.view(_:)` takes a `ViewKind`, whose name is a human-readable
+  /// role (e.g. `"Text"`, `"Padding"`) that any call site can produce.  When
+  /// two unrelated views happen to pick the same name — intentionally for
+  /// modifier roles or by accident for primitives — the kind alone cannot tell
+  /// them apart, and a structural diff would fuse them.  A concrete primitive
+  /// that populates this field with `ObjectIdentifier(Self.self)` refines the
+  /// kind with a type-level guarantee.
   ///
   /// Left `nil` by most call sites during the incremental migration.
   /// `ChildDescriptor` equality treats `nil` as "compatible with either

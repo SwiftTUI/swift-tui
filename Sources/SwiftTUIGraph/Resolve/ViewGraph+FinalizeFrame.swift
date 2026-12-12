@@ -5,7 +5,7 @@ extension ViewGraph {
   /// Finalize-barrier teardown of pushed-destination surface content subtrees
   /// that departed a `NavigationStack` host's active set this frame (see
   /// `recordActiveNavigationSurfaces`). Runs the SAME `removeSubtree` cascade a
-  /// host departure uses (`sparingVisitedNodes: true`), so a live descendant
+  /// host departure uses (`.sparingVisitedDescendants`), so a live descendant
   /// the arriving generation re-adopted at a re-rooted identity is spared while
   /// the departed content root and its detached-hosted Button base/overlay are
   /// retired. Self-consuming: the queue is drained here, and a re-run in the

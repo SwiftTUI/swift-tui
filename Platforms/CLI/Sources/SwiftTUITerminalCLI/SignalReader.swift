@@ -4,7 +4,8 @@
   import Synchronization
   import SwiftTUIRuntime
 
-  /// Reads Unix signals and exposes them as strings for the runtime.
+  /// Reads Unix signals for the runtime, as values (``runtimeSignals()``) or as
+  /// text (``events()``).
   public final class SignalReader: SignalReading {
     private let signals: [TerminalSignal]
     // Sources installed ahead of run-loop startup by armSignalSources();

@@ -382,7 +382,7 @@ extension CaptureBinderFieldShim: CaptureRecursableFieldBinding where T: Dynamic
   {
     unsafe DynamicPropertyCaptureFieldBinder(index: index) { base, binding in
       // A nested wrapper's own fields bind under the container's field path —
-      // the same qualification `updateDynamicProperty` gives the nested
+      // the same qualification `applyDynamicPropertyField` gives the nested
       // update walk — so composed-wrapper instances keep distinct slots.
       let nested = binding.appending(index)
       unsafe bindNestedCaptures(

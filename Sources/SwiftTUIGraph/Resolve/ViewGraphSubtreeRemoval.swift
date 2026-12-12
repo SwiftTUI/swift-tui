@@ -1,5 +1,5 @@
-// The subtree-removal cascade, extracted from ViewGraph.swift (F115): the
-// teardown walk that retires a departing node tree — committed-snapshot
+// The subtree-removal cascade:
+// the teardown walk that retires a departing node tree — committed-snapshot
 // descent with per-cascade re-entrancy guarding, visited-node sparing,
 // entity-routed deferral to the frame barrier, hosted-detached descent, and
 // the index/lifecycle cleanup fan-out. Consumes ViewGraph's module-internal

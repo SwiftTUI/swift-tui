@@ -26,7 +26,7 @@ enum ViewGraphStructuralReconciler {
   ///   its action/lifecycle registrations never evict. Planning the old node's
   ///   teardown here lets `applyStructuralChildDiff`'s spare guards (retained
   ///   node ids, visited hosted-detached anchors, entity-routed deferral,
-  ///   `sparingVisitedNodes`) keep any genuinely reused or re-adopted node.
+  ///   `sparingVisitedDescendants`) keep any genuinely reused or re-adopted node.
   static func removalPlan(
     oldChildDescriptors: [ChildDescriptor],
     currentChildCount: Int,

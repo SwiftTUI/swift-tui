@@ -1,5 +1,5 @@
-// Chain-collapse pruning, extracted from ViewGraph.swift (F115): the
-// finalize-barrier reclaim of nodes stranded when a transparent chain
+// Chain-collapse pruning:
+// the finalize-barrier reclaim of nodes stranded when a transparent chain
 // collapse absorbs an interior mint's output (see `reindexIdentity`'s
 // shadowing record). Registration/task-slot and queued change-event
 // re-homing to the absorber happens here before the reclaim so the F43

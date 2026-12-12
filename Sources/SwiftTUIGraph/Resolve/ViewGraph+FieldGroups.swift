@@ -84,11 +84,8 @@ extension ViewGraph {
     package var structuralAppearEvents: [LifecycleCommitEntry] = []
     package var structuralTaskCancelEvents: [LifecycleCommitEntry] = []
     package var structuralDisappearEvents: [LifecycleCommitEntry] = []
-    // Nodes whose identity index entry was overwritten by another node's
-    // re-rooted resolved identity this frame (a transparent chain collapse
-    // absorbed their output). The finalize barrier reclaims the ones that end
-    // the frame parentless and un-routed — nothing can reach them again. See
-    // `pruneAbsorbedShadowedNodes`.
+    // The nodes that are owed a decision at the teardown barrier, each with
+    // its reasons (`TeardownWorkReason`).
     package var teardownBarrierWork: TeardownBarrierWork = .init()
     package var latestLifecycleEvents: [LifecycleCommitEntry] = []
   }
@@ -130,7 +127,7 @@ extension ViewGraph {
     package var environmentKeyWriters: [ObjectIdentifier: Set<ViewNodeID>] = [:]
   }
 
-  /// Frame counter, the live-node working set, the signature cache,
+  /// Frame counter, the set of visited nodes, the signature cache,
   /// `onChange`'s cross-frame previous-value memory, and the committed
   /// runtime-registration fingerprint.
   ///

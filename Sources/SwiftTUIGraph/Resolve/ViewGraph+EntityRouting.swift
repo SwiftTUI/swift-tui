@@ -1,5 +1,5 @@
-// Entity routing and identity adoption, extracted from ViewGraph.swift
-// (F115): the five identity/entity-adoption policies of
+// Entity routing and identity adoption: the five identity/entity-adoption
+// policies of
 // `findOrCreateNode(for:entityIdentity:)` (entity re-route, same-entity
 // re-bind, duplicate-occurrence minting, flattened-state-owner tiebreak,
 // fresh mint), the flattened-state-owner lookup, entity binding/collection,

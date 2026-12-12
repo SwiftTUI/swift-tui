@@ -279,7 +279,8 @@ extension RunLoop {
   @MainActor
   final class AndroidDirectRunLoopPumpState<Pump> {
     var eventPump: Pump?
-    /// Frames committed this session, by `directWake` and by the run loop.
+    /// Frames that this session acquired and finished, by `directWake` and by
+    /// the run loop.
     var acquiredFrames = 0
     var isProcessing = false
     var exitReason: RunLoopExitReason?
@@ -287,9 +288,9 @@ extension RunLoop {
     /// The run loop's own count as of its last ``sync(loopFrames:)``.
     private var syncedLoopFrames = 0
 
-    /// Adds the frames the run loop committed since its last sync to
+    /// Adds the frames that the run loop acquired since its last sync to
     /// `acquiredFrames`, then sets the loop's count to that total, which
-    /// includes the frames `directWake` committed in the meantime.
+    /// includes the frames that `directWake` acquired in the meantime.
     /// Overwriting the total with the loop's count instead would drop them.
     func sync(loopFrames: inout Int) {
       acquiredFrames += loopFrames - syncedLoopFrames

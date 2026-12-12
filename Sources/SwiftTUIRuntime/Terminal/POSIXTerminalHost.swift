@@ -115,7 +115,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       if active { try enterSession() }
     }
     var activeMouseCoordinateMode: MouseCoordinateMode {
-      // Keep the negotiated protocol fixed for the raw-mode session, but
+      // Keep the negotiated protocol fixed for the terminal session, but
       // refresh automatically detected pixel divisors after font/zoom changes.
       if sessionState.isEnabled, case .automatic = mouseInputResolution,
         case .pixels(_, let source) = sessionState.mouseCoordinateMode,

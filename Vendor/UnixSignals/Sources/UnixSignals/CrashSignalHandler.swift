@@ -25,9 +25,12 @@
   //
   // Signal handlers are C function pointers — they cannot capture context.
   // All state must be file-scope globals. This is safe because:
-  //   - Writes happen only from install()/uninstall() on the calling thread
-  //   - The signal handler only reads, and runs after the writing thread has
-  //     completed installation (the sigaction call is the barrier)
+  //   - Writes happen only from install()/uninstall() on the calling thread.
+  //     updateResetBytes() writes too, but not to these globals: the reset
+  //     bytes are in SwiftTUITerminalCrashSupport, which fills a spare slot and
+  //     then publishes it with an atomic store
+  //   - The signal handler only reads these globals, and runs after the writing
+  //     thread has completed installation (the sigaction call is the barrier)
   //   - SA_RESETHAND ensures the handler fires at most once
 
   /// Maximum number of signals we track for save/restore of previous handlers.
@@ -87,8 +90,10 @@
 
   /// The actual signal handler invoked by the kernel.
   ///
-  /// Only async-signal-safe functions may be called here:
-  /// write(2), tcsetattr(3) (practically safe), signal(2), raise(2).
+  /// Only async-signal-safe functions may be called here. The handler calls
+  /// tcsetattr(3), signal(2), raise(2) and fcntl(2) itself. Its C helper, which
+  /// writes the reset bytes, calls write(2), fcntl(2), poll(2) and
+  /// clock_gettime(2).
   private func crashSignalHandler(_ sig: Int32) {
     stui_crash_write_reset(unsafe crashResetFD)
     if unsafe crashOutputFlags >= 0 {
@@ -100,9 +105,7 @@
 
     // Attempt to restore termios.
     if unsafe crashRestoreTermios, unsafe crashTermiosFD >= 0 {
-      // tcsetattr is not officially async-signal-safe per POSIX, but it is
-      // practically safe on Darwin and Linux. This is a crash path — the
-      // small theoretical risk is acceptable.
+      // POSIX lists tcsetattr as async-signal-safe.
       _ = unsafe tcsetattr(crashTermiosFD, TCSANOW, crashSavedTermios)
     }
 
@@ -129,8 +132,6 @@
   /// previous registration.
   ///
   /// - Important: The signal handler only uses async-signal-safe functions.
-  ///   `tcsetattr` is not officially async-signal-safe but is practically safe
-  ///   on Darwin and Linux.
   public enum CrashSignalHandler {
 
     /// Describes the terminal reset to perform when a crash signal fires.
@@ -239,7 +240,7 @@
       unsafe crashGuardActive = true
     }
 
-    /// Publishes complete reset bytes for the current raw-mode session.
+    /// Publishes complete reset bytes for the current terminal session.
     /// Call on the same serialized owner as install and uninstall.
     package static func updateResetBytes(_ bytes: [UInt8]) {
       bytes.withUnsafeBufferPointer { unsafe stui_crash_update_reset($0.baseAddress, $0.count) }

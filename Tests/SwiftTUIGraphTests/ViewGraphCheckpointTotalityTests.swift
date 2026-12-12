@@ -121,11 +121,7 @@ struct ViewGraphCheckpointTotalityTests {
     // transient per-frame class: a diagnostic buffer reset in `beginFrame`
     // and read only by the same frame's head assembly, so a discarded
     // draft's leftover entries are unobservable before the next frame
-    // clears them the
-    // chunked-resolve worklist, transient within one synchronous resolve
-    // pass: its queue is empty and its depth zero at every frame boundary
-    // (asserted in `beginFrame`), so no checkpoint can ever observe
-    // non-default state — and the DEBUG-only
+    // clears them — and the DEBUG-only
     // `debugReachabilityContextBuildCount` and
     // `debugSignatureCacheEvictionFlushCount` diagnostics, whose monotonic
     // observation counts are deliberately not graph state and are not rewound

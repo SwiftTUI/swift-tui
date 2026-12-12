@@ -1,6 +1,6 @@
 import Synchronization
 
-/// A stable identity path used to key state and runtime bookkeeping.
+/// One component of the path of an ``Identity``.
 public struct IdentityComponent: Hashable, Sendable, Codable, CustomStringConvertible {
   public let rawValue: String
 
@@ -187,6 +187,7 @@ private func foldedPathHash(_ partial: Int, appending component: String) -> Int 
 
 private let emptyPathHashSeed = 0
 
+/// A stable identity path used to key state and runtime bookkeeping.
 public struct Identity: Hashable, Comparable, Sendable, Codable, CustomStringConvertible {
   public let typedComponents: [IdentityComponent]
   public var components: [String] { typedComponents.map(\.rawValue) }
