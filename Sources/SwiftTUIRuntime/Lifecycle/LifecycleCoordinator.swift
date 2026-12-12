@@ -287,7 +287,7 @@ package final class LifecycleCoordinator {
 
   /// Ends the coordinator. Cancels the tasks as ``cancelTasksForShutdown()``
   /// does, then clears the retained handlers and task registrations.
-  func shutdown() {
+  package func shutdown() {
     cancelTasksForShutdown()
     retainedTaskRegistrations.removeAll()
     retainedLifecycleHandlers = .init()

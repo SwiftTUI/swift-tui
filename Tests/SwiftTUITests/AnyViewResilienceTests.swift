@@ -1,3 +1,4 @@
+import SwiftTUITestSupport
 import Synchronization
 import Testing
 

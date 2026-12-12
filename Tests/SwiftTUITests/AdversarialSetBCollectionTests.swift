@@ -7,6 +7,7 @@
 // children), selection states the stepper does not model (a disabled or
 // duplicate current option, a disabled row, an absent tag) and the
 // multi-selection paint seam that only knows one row.
+import SwiftTUITestSupport
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore

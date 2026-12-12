@@ -647,8 +647,10 @@ Sources/
                        Measure (LayoutBehavior/LayoutMetadata), Animation (math),
                        Commit (surface composition), Raster (cells), Semantics
                        (focus interactions), Pipeline (frame-drop blockers)
-  SwiftTUITestSupport/ Published test helpers, the run-loop test harness
-                       (RunLoopTestHarness), and autonomous-workload pacing
+  SwiftTUITestSupport/ Published test helpers, the two run-loop harnesses
+                       (RunLoopTestHarness on a virtual clock, and
+                       StressRuntimeHarness, which shows the run loop to the
+                       suites of this package), and autonomous-workload pacing
   SwiftTUIGraph/       Resolve, Registries, Preferences, Presentation (portal
                        entries), Diagnostics (runtime issues), Pipeline (scheduler,
                        scene state store), Animation (intent), Semantics

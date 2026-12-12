@@ -8,6 +8,7 @@
 // reports on `sequenced(before:)` stage two, taps after a returning drag,
 // duplicate long-press updates and the Slider no-op setter.
 
+import SwiftTUITestSupport
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore

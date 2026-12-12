@@ -76,6 +76,9 @@ public import SwiftTUIRuntime
 ///   are off, so `Ctrl+C` reaches the scene as any other key, and the
 ///   `requestTermination` action reports `false`.
 ///
+/// The suites of this package that inspect the run loop itself use
+/// `StressRuntimeHarness`, whose comment says when to choose which.
+///
 /// ## Errors
 ///
 /// A call that renders throws what the run loop throws. It also throws when

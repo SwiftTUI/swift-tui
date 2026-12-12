@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftTUITestSupport
 import Testing
 
 @testable import SwiftTUICore
