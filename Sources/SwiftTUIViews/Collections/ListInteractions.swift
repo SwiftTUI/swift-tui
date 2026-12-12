@@ -23,7 +23,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
   /// content alive until the next resolve replaced them; this keeps that
   /// lifetime unchanged.
   private let view: Any
-  private let rows: [HostedCollectionRowSelection]
+  private let rows: HostedCollectionRows<SelectionValue>
   private let policy: CollectionSelectionPolicy<SelectionValue>
   private let onActivate: (@MainActor (SelectionValue) -> Void)?
   /// The windowed row source, or `nil` when every row resolved eagerly.
@@ -36,7 +36,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
   init(
     context: ResolveContext,
     view: Any,
-    rows: [HostedCollectionRowSelection],
+    rows: HostedCollectionRows<SelectionValue>,
     policy: CollectionSelectionPolicy<SelectionValue>,
     onActivate: (@MainActor (SelectionValue) -> Void)?,
     indexedSource: (any IndexedChildSource)?,
@@ -87,10 +87,6 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
 
   // MARK: - Shared row behaviour
 
-  private func rowIsEnabled(_ index: Int) -> Bool {
-    hostedCollectionRowIsEnabled(at: index, among: rows, indexedSource: indexedSource)
-  }
-
   /// Activates the row tagged `tag`: selects it under single selection, then
   /// runs the list's activation callback. Fails for a tag the selection value
   /// type cannot represent.
@@ -112,7 +108,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
   }
 
   private func rowIdentity(at rowIndex: Int) -> Identity {
-    listRowIdentity(for: identity, rowIndex: rowIndex, rowIdentity: rows[rowIndex].identity)
+    listRowIdentity(for: identity, rowIndex: rowIndex, rowIdentity: rows.identity(at: rowIndex))
   }
 
   // MARK: - Scrolling
@@ -144,7 +140,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
   /// list's rows.
   private func rowIndex(matching query: ScrollTargetQuery) -> Int? {
     if let index = query.expectedCollectionRowIndex {
-      guard rows.indices.contains(index), rows[index].identity == query.identity else {
+      guard rows.indices.contains(index), rows.identity(at: index) == query.identity else {
         return nil
       }
       return index
@@ -156,10 +152,11 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
       return index
     }
     if let indexedSource { return indexedSource.elementIndex(matching: query) }
-    return rows.firstIndex { row in
-      if let identity = query.identity, row.identity == identity { return true }
+    return rows.indices.first { index in
+      let rowIdentity = rows.identity(at: index)
+      if let identity = query.identity, rowIdentity == identity { return true }
       if let component = query.explicitIDComponent {
-        return row.identity.lastComponent == component
+        return rowIdentity.lastComponent == component
       }
       return false
     }
@@ -191,33 +188,24 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
 
   /// The tag of the active row, when that row exists, is enabled and is tagged.
   private var actionableActiveRowTag: SelectionTag? {
-    guard let activeRowIndex, rows.indices.contains(activeRowIndex),
-      rowIsEnabled(activeRowIndex)
-    else {
-      return nil
-    }
-    return rows[activeRowIndex].tag
+    guard let activeRowIndex, rows.isEnabled(at: activeRowIndex) else { return nil }
+    return rows.tag(at: activeRowIndex)
   }
 
   /// Moves single selection to the nearest enabled, tagged, unselected row in
   /// `delta`'s direction and reveals it. Multiple selection has no stepping.
   private func stepSelection(by delta: Int) -> Bool {
-    guard !rows.isEmpty, !policy.isMultiple else { return false }
-    let current =
-      policy.firstSelectedIndex(among: rows)
-      ?? (delta > 0 ? -1 : rows.count)
-    var candidate = current + delta
-    while rows.indices.contains(candidate) {
-      if rowIsEnabled(candidate), let tag = rows[candidate].tag, !policy.contains(tag) {
-        _ = policy.select(tag)
-        break
-      }
-      candidate += delta
-    }
-    guard rows.indices.contains(candidate) else { return false }
+    guard !policy.isMultiple else { return false }
+    let current = rows.selectedIndex ?? (delta > 0 ? -1 : rows.count)
+    guard
+      let next = rows.nextSelectableIndex(
+        from: current, by: delta, where: { !policy.contains($0) }),
+      let tag = rows.tag(at: next)
+    else { return false }
+    _ = policy.select(tag)
     if let scrollCurrency {
       scrollCurrency.pinCurrentAnchor()
-      if let selectedRow = policy.firstSelectedIndex(among: rows) {
+      if let selectedRow = rows.selectedIndex {
         scrollCurrency.reveal(row: selectedRow)
       }
     }
@@ -242,7 +230,9 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
     case .arrowDown:
       return moveFocus(from: rowIndex, by: 1)
     case .return, .space:
-      guard rowIsEnabled(rowIndex), let tag = rows[rowIndex].tag else { return .ignored }
+      guard rows.isEnabled(at: rowIndex), let tag = rows.tag(at: rowIndex) else {
+        return .ignored
+      }
       return toggleOrActivate(tag) ? .handled : .ignored
     default:
       return .ignored
@@ -255,16 +245,8 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
     from rowIndex: Int,
     by delta: Int
   ) -> KeyHandlerRegistry.FocusedKeyPressResult {
-    var targetIndex = rowIndex
-    var candidate = rowIndex + delta
-    while rows.indices.contains(candidate) {
-      if rows[candidate].tag != nil, rowIsEnabled(candidate) {
-        targetIndex = candidate
-        break
-      }
-      candidate += delta
-    }
-    guard rowIsEnabled(targetIndex), let targetTag = rows[targetIndex].tag else {
+    let targetIndex = rows.nextSelectableIndex(from: rowIndex, by: delta) ?? rowIndex
+    guard rows.isEnabled(at: targetIndex), let targetTag = rows.tag(at: targetIndex) else {
       return .ignored
     }
     if !policy.isMultiple { _ = policy.select(targetTag) }
@@ -277,9 +259,12 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
 
   // MARK: - Row actions
 
-  /// Registers the activation action of every tagged row an input can reach:
-  /// all of them for an eagerly resolved list, a bounded band around the
-  /// visible window for an indexed one. Returns that band, if there is one.
+  /// Registers the activation action of every row an input can reach: each
+  /// tagged row of an eagerly resolved list, a bounded band around the visible
+  /// window for an indexed one. Returns that band, if there is one.
+  ///
+  /// The band holds rows the frame does not realize, so an action reads its
+  /// row's tag when it runs.
   private func registerRowActions(with intake: HandlerDescriptorIntake) -> Range<Int>? {
     var interactionBand: Range<Int>?
     if indexedSource != nil {
@@ -292,17 +277,19 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
       )
     }
     for rowIndex in interactionBand ?? rows.indices {
-      guard let tag = rows[rowIndex].tag else {
-        continue
-      }
+      if indexedSource == nil, rows.tag(at: rowIndex) == nil { continue }
       intake.registerAction(
         identity: rowIdentity(at: rowIndex),
         accessibilityHandler: { [self] action in
-          guard action == .activate, rowIsEnabled(rowIndex) else { return .unsupported }
+          guard action == .activate, rows.isEnabled(at: rowIndex),
+            let tag = rows.tag(at: rowIndex)
+          else { return .unsupported }
           return policy.accessibilityActivation(of: tag)
         }
       ) { [self] in
-        guard rowIsEnabled(rowIndex) else { return false }
+        guard rows.isEnabled(at: rowIndex), let tag = rows.tag(at: rowIndex) else {
+          return false
+        }
         return toggleOrActivate(tag)
       }
     }

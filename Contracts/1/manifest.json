@@ -4,7 +4,7 @@
   "profile": "swifttui.host-wire/2",
   "minimumReader": "v4",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "contentSHA256": "9d4c821df170a5cc19e3bf5f735d3cbe5c5111ea5c82ceec81d63334e774ceda",
+  "contentSHA256": "dafda28343b1f97fae686c939cf3f18c024b56845d84cd0999c4ee027bb18e89",
   "files": {
     "README.md": {
       "sha256": "527e937544249b70924b52d9f28a35e7de09ef7dd7639b9d94ed2efa09af687b",
@@ -119,8 +119,8 @@
       "bytes": 180
     },
     "swift/inventory.jsonl": {
-      "sha256": "06539eb809736f08d6e615ec3b3811f8b793036ff63583cfc07ee6673674e661",
-      "bytes": 3423369
+      "sha256": "1b2c21ded8bbd35df808e69fe52db42c77d371fab52501a8f64f727b4e175d13",
+      "bytes": 3419863
     }
   },
   "runner": "conformance/run.py",

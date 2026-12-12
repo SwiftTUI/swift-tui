@@ -1129,9 +1129,14 @@ logical entries without invoking row producers, and keeps disclosure state above
 the lazy recycling boundary. A direct `OutlineGroup` in a List supplies an indexed
 source; standalone outlines use a lazy stack. IDs include the ancestor path, so
 repeated IDs under different branches retain separate disclosure state.
-Direct outline List initializers supply their own row tag. OutlineGroup omits
-its automatic tag only for that adapter, preserving the public initializer types.
-Authored rows with multiple selection tags still report ambiguity.
+The source names each row by the ID of its element. The rows of a standalone
+outline carry that ID as a tag, because there is no source to ask.
+
+`Collections/HostedCollectionRows.swift` tells which value a row of a List or a
+Table selects: the innermost tag of the row that has the selection's type, or
+else the ID of the element. It asks for one row at a time. `RowTagDeclaration`
+reads from the type of a row view whether the view can carry a tag, so a
+collection whose rows have none finds a selected ID without asking a row.
 
 `Collections/CollectionAccessibilityNavigation.swift` stores two logical review
 bookmarks and exposes a position control plus first/last/page/read/return actions.

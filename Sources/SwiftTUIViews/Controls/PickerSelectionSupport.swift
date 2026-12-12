@@ -11,6 +11,7 @@ import SwiftTUICore
 // adjustable numeric-control support.
 
 protocol OptionalSelectionValue {
+  static var wrappedValueType: Any.Type { get }
   static func optionalSelectionValue(from tagValue: Any) -> Self?
 }
 
@@ -19,6 +20,8 @@ protocol OptionalSelectionMatchable {
 }
 
 extension Optional: OptionalSelectionValue where Wrapped: Hashable {
+  static var wrappedValueType: Any.Type { Wrapped.self }
+
   static func optionalSelectionValue(from tagValue: Any) -> Wrapped?? {
     guard let wrapped = tagValue as? Wrapped else {
       return nil

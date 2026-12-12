@@ -87,10 +87,13 @@ public struct Table<SelectionValue: Hashable & Sendable, Rows: View>: PrimitiveV
 extension Table {
   private struct ResolvedRows {
     var payloads: [TableRowPayload] = []
-    var selections = HostedCollectionRowSelections()
+    /// The rows of a table that resolved each of them; `indexedRows` has them
+    /// otherwise.
+    var resolvedRows: [HostedCollectionRowSelection] = []
     var children: [ResolvedNode] = []
     var runtimeIssues: [RuntimeIssue] = []
     var indexedSource: (any IndexedChildSource)?
+    var indexedRows: HostedCollectionRows<SelectionValue>?
   }
 
   /// Environment-derived inputs, read once before the rows resolve.
@@ -165,7 +168,9 @@ extension Table {
       // With no column schema there are no hosted cells or row lifetimes.
       return .value(ResolvedRows())
     }
-    if usesIndexedDataSource, let source = makeIndexedChildSource(from: rows, in: rowContext) {
+    if usesIndexedDataSource,
+      let source = makeIndexedChildSource(from: rows, in: rowContext) as? any CollectionRowSource
+    {
       return .value(
         resolvedIndexedRows(
           from: source,
@@ -197,7 +202,9 @@ extension Table {
     in context: ResolveContext
   ) -> ResolvedNode {
     var resolvedContent = completed
-    let resolvedRows = resolvedContent.selections.rows
+    let rows =
+      completed.indexedRows
+      ?? HostedCollectionRows(resolved: completed.resolvedRows, policy: selectionPolicy)
     if resolvedContent.indexedSource == nil {
       resolvedContent.children = hostedTableRowNodes(
         resolvedContent.children,
@@ -209,21 +216,17 @@ extension Table {
         resolvedContent.children = resolvedContent.children.map(graph.installWrapperNodes)
       }
     }
-    // See the matching note on `CollectionSelectionPolicy.selectedIndex`
-    // (register item D18).
-    let selectedIndex = selectionPolicy.selectedIndex(
-      among: resolvedRows, indexedSource: resolvedContent.indexedSource)
+    let selectedIndex = rows.selectedIndex
 
     let ownerNode =
       ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity)
     markRowSelection(
-      on: &resolvedContent.children, rows: resolvedRows, ownerNode: ownerNode, in: context)
+      on: &resolvedContent.children, rows: rows, ownerNode: ownerNode, in: context)
     let activeRowIndex =
-      keyboardRowIndex(
-        among: resolvedRows, indexedSource: resolvedContent.indexedSource, ownerNode: ownerNode)
-      ?? selectedIndex ?? resolvedContent.selections.selectableIndices.first
+      keyboardRowIndex(among: rows, ownerNode: ownerNode)
+      ?? selectedIndex ?? rows.firstSelectableIndex
     let scrollCurrency = makeScrollCurrency(
-      rowCount: resolvedRows.count, selectedIndex: selectedIndex,
+      rowCount: rows.count, selectedIndex: selectedIndex,
       showsHeaders: inputs.showsHeaders, ownerNode: ownerNode, in: context)
     let review = makeAccessibilityReview(
       decorating: &resolvedContent, scrollCurrency: scrollCurrency, ownerNode: ownerNode,
@@ -236,7 +239,7 @@ extension Table {
       let interactions = TableInteractions(
         context: context,
         view: self,
-        selections: resolvedContent.selections,
+        rows: rows.hosted(by: resolvedContent.indexedSource),
         policy: selectionPolicy,
         indexedSource: resolvedContent.indexedSource,
         scrollCurrency: scrollCurrency,
@@ -250,11 +253,12 @@ extension Table {
 
     var payload = makePayload(
       for: resolvedContent,
+      rows: rows,
       selectedRowIndex: selectionPolicy.isMultiple ? activeRowIndex : selectedIndex,
       inputs: inputs)
     payload.scrollAnchor = scrollCurrency?.storedAnchor
     var metadata = containerMetadata(
-      for: resolvedContent, focusedRowIndex: payload.selectedRowIndex,
+      for: resolvedContent, rows: rows, focusedRowIndex: payload.selectedRowIndex,
       columnCount: inputs.columns.count, interactionBand: interactionBand)
     review?.install(in: &metadata)
 
@@ -277,16 +281,16 @@ extension Table {
   /// the identity its row route is registered under.
   private func markRowSelection(
     on children: inout [ResolvedNode],
-    rows: [HostedCollectionRowSelection],
+    rows: HostedCollectionRows<SelectionValue>,
     ownerNode: SwiftTUICore.ViewNode?,
     in context: ResolveContext
   ) {
     for index in children.indices {
-      guard let tag = rows[index].tag else { continue }
+      guard let tag = rows.tag(at: index) else { continue }
       children[index].semanticMetadata.hostedCollectionItem?.selection = .init(
         isSelected: selectionPolicy.contains(tag),
         actionIdentity: tableRowIdentity(
-          for: context.identity, rowIndex: index, rowIdentity: rows[index].identity),
+          for: context.identity, rowIndex: index, rowIdentity: rows.identity(at: index)),
         ownerNodeID: ownerNode?.viewNodeID)
     }
   }
@@ -294,8 +298,7 @@ extension Table {
   /// The row the keyboard cursor last rested on, when that value is still
   /// one of the table's rows. The cursor persists in the owner's state slot.
   private func keyboardRowIndex(
-    among rows: [HostedCollectionRowSelection],
-    indexedSource: (any IndexedChildSource)?,
+    among rows: HostedCollectionRows<SelectionValue>,
     ownerNode: SwiftTUICore.ViewNode?
   ) -> Int? {
     let keyboardValue: SelectionValue? = withPersistentDormantStateSlot {
@@ -304,15 +307,7 @@ extension Table {
         seed: nil as SelectionValue?
       ) ?? nil
     }
-    return keyboardValue.flatMap { value in
-      if let indexedSource {
-        return indexedSource.elementIndex(
-          forSelectionTag: SelectionTag(value: value, includeOptional: true))
-      }
-      return rows.firstIndex { row in
-        row.tag.flatMap(selectionPolicy.value(from:)) == value
-      }
-    }
+    return keyboardValue.flatMap(rows.index(of:))
   }
 
   /// The scroll currency of a non-empty table; an empty one has nothing to
@@ -384,10 +379,10 @@ extension Table {
 
   private func makePayload(
     for resolvedContent: ResolvedRows,
+    rows: HostedCollectionRows<SelectionValue>,
     selectedRowIndex: Int?,
     inputs: EnvironmentInputs
   ) -> TablePayload {
-    let rows = resolvedContent.selections.rows
     let chrome = inputs.styleEnvironment.controlChrome(
       isEnabled: inputs.isEnabled,
       isFocused: inputs.showsFocus
@@ -419,8 +414,7 @@ extension Table {
       opacity: chrome.opacity
     )
     if selectionPolicy.isMultiple {
-      payload.selectedRowIndices = selectionPolicy.selectedIndices(
-        among: rows, indexedSource: resolvedContent.indexedSource)
+      payload.selectedRowIndices = rows.selectedIndices
     }
     payload.isViewportBacked = resolvedContent.indexedSource != nil
     if resolvedContent.indexedSource != nil { payload.virtualRowCount = rows.count }
@@ -431,11 +425,11 @@ extension Table {
   /// highlights, which is where focus lands when it enters the table.
   private func containerMetadata(
     for resolvedContent: ResolvedRows,
+    rows: HostedCollectionRows<SelectionValue>,
     focusedRowIndex: Int?,
     columnCount: Int,
     interactionBand: Range<Int>?
   ) -> SemanticMetadata {
-    let rows = resolvedContent.selections.rows
     let isSelectable = selectionPolicy.isSelectable
     var metadata = focusableControlMetadata(
       // See the matching note in `List.containerMetadata`: a non-selectable
@@ -451,7 +445,7 @@ extension Table {
     container.hasSelection = isSelectable
     if let index = focusedRowIndex, rows.indices.contains(index) {
       container.focusTarget = CollectionFocusTarget(
-        itemIdentity: rows[index].identity, rowIndex: index)
+        itemIdentity: rows.identity(at: index), rowIndex: index)
     }
     container.headerSorts = columns.map(\.sort)
     container.interactionRows = interactionBand
@@ -550,29 +544,29 @@ extension Table {
     .map { nodes in
       var result = ResolvedRows()
       collectTableRows(from: nodes, into: &result)
-      result.selections = .init(
-        rows: zip(result.payloads, result.children).map {
-          .init(
-            tag: $0.tag, identity: $1.identity,
-            isEnabled: $1.semanticMetadata.interactionAvailability.isEnabled)
-        })
+      result.resolvedRows = zip(result.payloads, result.children).map {
+        .init(
+          tag: $0.tag, identity: $1.identity,
+          isEnabled: $1.semanticMetadata.interactionAvailability.isEnabled)
+      }
       return result
     }
   }
 
   private func resolvedIndexedRows(
-    from source: any IndexedChildSource,
+    from source: any CollectionRowSource,
     in context: ResolveContext,
     columns: [TableColumnPayload],
     tableStyle: ResolvedTableStyle
   ) -> ResolvedRows {
     var result = ResolvedRows()
-    result.selections = selectionPolicy.rowSelections(in: source)
+    let rows = HostedCollectionRows(source: source, policy: selectionPolicy)
+    result.indexedRows = rows
 
     let policy = selectionPolicy
     // Single selection is one indexed lookup, not a binding read for every
     // realized row. Multiple selection tests only the realized viewport.
-    let selectedIndex = policy.isMultiple ? nil : policy.selectedIndex(in: source)
+    let selectedIndex = policy.isMultiple ? nil : rows.selectedIndex
     let selectionOwner =
       (ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity))?.viewNodeID
     result.indexedSource = HostedCollectionIndexedChildSource(base: source) { rawNode, index in
@@ -583,12 +577,16 @@ extension Table {
       let properties = AccessibilityProperties(rowIndex: index + 2)
       node.semanticMetadata.accessibilityProperties =
         node.semanticMetadata.accessibilityProperties.map { properties.merging($0) } ?? properties
-      let tag = node.semanticMetadata.selectionTag
-      let compatibleTag = tag.flatMap { tag in
-        policy.isSelectable && policy.value(from: tag) != nil ? tag : nil
+      let tag = rows.tag(at: index)
+      if tag == nil, policy.isSelectable {
+        // A windowed row resolves during layout, after the frame collected the
+        // issues of its resolve pass.
+        ImperativeRuntimeIssueQueue.record(
+          unselectableRowIssue(
+            hasTag: !source.rowTags(at: index).isEmpty, identity: node.identity, source: "Table"))
       }
       let rowPayload = TableRowPayload(
-        tag: compatibleTag,
+        tag: tag,
         cells: tableRowCellPayloads(from: node),
         style: listItemTextStyle(from: node.drawMetadata),
         rowForegroundStyle: node.drawMetadata.listStyle?.rowForegroundStyle,
@@ -604,14 +602,14 @@ extension Table {
       )
       node.semanticMetadata.hostedCollectionItem = .init(
         role: .tableRow(rowIndex: index),
-        isSelectable: compatibleTag != nil && isEnabled
+        isSelectable: tag != nil && isEnabled
       )
       if !isEnabled {
         node.semanticMetadata.interactionAvailability = .disabled(reason: .authorRequested)
       }
-      if let compatibleTag {
+      if let tag {
         node.semanticMetadata.hostedCollectionItem?.selection = .init(
-          isSelected: policy.isMultiple ? policy.contains(compatibleTag) : selectedIndex == index,
+          isSelected: policy.isMultiple ? policy.contains(tag) : selectedIndex == index,
           actionIdentity: tableRowIdentity(
             for: context.identity, rowIndex: index, rowIdentity: node.identity),
           ownerNodeID: selectionOwner)
@@ -662,10 +660,8 @@ extension Table {
         let properties = AccessibilityProperties(rowIndex: rowIndex + 2)
         node.semanticMetadata.accessibilityProperties =
           node.semanticMetadata.accessibilityProperties.map { properties.merging($0) } ?? properties
-        let tag = node.semanticMetadata.selectionTag
-        let compatibleTag = tag.flatMap { tag in
-          selectionPolicy.value(from: tag) == nil ? nil : tag
-        }
+        let tags = node.semanticMetadata.selectionTags
+        let compatibleTag = tags.first { selectionPolicy.value(from: $0) != nil }
         result.payloads.append(
           .init(
             tag: compatibleTag,
@@ -696,24 +692,9 @@ extension Table {
           continue
         }
         let issue: RuntimeIssue?
-        if tag == nil {
-          issue = RuntimeIssue(
-            severity: .warning,
-            code: .Collection.missingSelectionTag,
-            message:
-              "Selectable Table row has no selection tag; the row remains visible but is not selectable.",
-            identity: node.identity,
-            source: "Table"
-          )
-        } else if compatibleTag == nil {
-          issue = RuntimeIssue(
-            severity: .warning,
-            code: .Collection.incompatibleSelectionTag,
-            message:
-              "Selectable Table row has a tag incompatible with the selection value type; the row remains visible but is not selectable.",
-            identity: node.identity,
-            source: "Table"
-          )
+        if compatibleTag == nil {
+          issue = unselectableRowIssue(
+            hasTag: !tags.isEmpty, identity: node.identity, source: "Table")
         } else {
           issue = nil
         }

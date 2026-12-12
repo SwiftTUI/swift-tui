@@ -406,7 +406,7 @@ extension Picker {
     }
 
     var unsupportedSemantics = node.semanticMetadata
-    unsupportedSemantics.selectionTag = nil
+    unsupportedSemantics.removeSelectionTags()
     unsupportedSemantics.accessibilityLabel = nil
     if unsupportedSemantics != .init() {
       reasons.append("semantic modifier")

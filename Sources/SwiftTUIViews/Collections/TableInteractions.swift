@@ -24,9 +24,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   /// content alive until the next resolve replaced them; this keeps that
   /// lifetime unchanged.
   private let view: Any
-  private let rows: [HostedCollectionRowSelection]
-  /// The indices of the rows that carry a selection tag, in dataset order.
-  private let selectableRowIndices: [Int]
+  private let rows: HostedCollectionRows<SelectionValue>
   private let policy: CollectionSelectionPolicy<SelectionValue>
   /// The windowed row source, or `nil` when every row resolved eagerly.
   private let indexedSource: (any IndexedChildSource)?
@@ -43,7 +41,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   init(
     context: ResolveContext,
     view: Any,
-    selections: HostedCollectionRowSelections,
+    rows: HostedCollectionRows<SelectionValue>,
     policy: CollectionSelectionPolicy<SelectionValue>,
     indexedSource: (any IndexedChildSource)?,
     scrollCurrency: CollectionScrollCurrency?,
@@ -53,8 +51,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   ) {
     self.context = context
     self.view = view
-    rows = selections.rows
-    selectableRowIndices = selections.selectableIndices
+    self.rows = rows
     self.policy = policy
     self.indexedSource = indexedSource
     self.scrollCurrency = scrollCurrency
@@ -81,20 +78,13 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
 
   // MARK: - Shared row behaviour
 
-  /// Eligibility is authored row content (see `tableRowIsEnabled`). Indexed
-  /// rows realize only a navigation or activation candidate on demand, never
-  /// the dataset; the source caches the realized row.
-  private func rowIsEnabled(_ index: Int) -> Bool {
-    hostedCollectionRowIsEnabled(at: index, among: rows, indexedSource: indexedSource)
-  }
-
   /// Moves the keyboard cursor to `index` and persists it across resolves.
   private func setActiveRow(_ index: Int) {
     activeRowIndex = index
     withPersistentDormantStateSlot {
       ownerNode?.setStateSlot(
         ordinal: StateSlotOrdinals.tableKeyboardSelection,
-        value: rows[index].tag.flatMap(policy.value(from:)),
+        value: rows.tag(at: index).flatMap(policy.value(from:)),
         invalidationIdentity: identity
       )
     }
@@ -106,7 +96,7 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
     guard let scrollCurrency else { return }
     if let registry = context.liveScrollPositionRegistry {
       _ = registry.scrollToTarget(
-        ScrollTargetQuery(identity: rows[index].identity),
+        ScrollTargetQuery(identity: rows.identity(at: index)),
         anchor: nil, scopeIdentity: identity)
     } else {
       scrollCurrency.reveal(row: index)
@@ -137,15 +127,16 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   /// table's rows.
   private func rowIndex(matching query: ScrollTargetQuery) -> Int? {
     if let index = query.expectedCollectionRowIndex {
-      guard rows.indices.contains(index), rows[index].identity == query.identity else {
+      guard rows.indices.contains(index), rows.identity(at: index) == query.identity else {
         return nil
       }
       return index
     }
     if let indexedSource { return indexedSource.elementIndex(matching: query) }
-    return rows.firstIndex { row in
-      if let identity = query.identity { return row.identity == identity }
-      return query.explicitIDComponent == row.identity.lastComponent
+    return rows.indices.first { index in
+      let rowIdentity = rows.identity(at: index)
+      if let identity = query.identity { return rowIdentity == identity }
+      return query.explicitIDComponent == rowIdentity.lastComponent
     }
   }
 
@@ -171,7 +162,8 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   private func handleMultipleSelectionKey(_ key: Key) -> Bool {
     switch key {
     case .space, .return:
-      guard let index = activeRowIndex, rowIsEnabled(index), let tag = rows[index].tag else {
+      guard let index = activeRowIndex, rows.isEnabled(at: index), let tag = rows.tag(at: index)
+      else {
         return false
       }
       setActiveRow(index)
@@ -188,22 +180,12 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   /// Moves the keyboard cursor to the next enabled selectable row in `delta`'s
   /// direction and reveals it.
   private func moveActiveRow(by delta: Int) -> Bool {
-    guard !selectableRowIndices.isEmpty else { return false }
-    let current =
-      activeRowIndex.flatMap { selectableRowIndices.firstIndex(of: $0) }
-      ?? (delta > 0 ? -1 : selectableRowIndices.count)
+    let current = activeRowIndex.flatMap { rows.indices.contains($0) ? $0 : nil }
     // Skip disabled rows; with none ahead the cursor stays put.
-    var next = current + delta
-    while selectableRowIndices.indices.contains(next),
-      !rowIsEnabled(selectableRowIndices[next])
-    {
-      next += delta
-    }
-    if !selectableRowIndices.indices.contains(next) {
-      guard selectableRowIndices.indices.contains(current) else { return false }
-      next = current
-    }
-    let index = selectableRowIndices[next]
+    guard
+      let index = rows.nextSelectableIndex(
+        from: current ?? (delta > 0 ? -1 : rows.count), by: delta) ?? current
+    else { return false }
     scrollCurrency?.pinCurrentAnchor()
     setActiveRow(index)
     revealRow(index)
@@ -221,24 +203,21 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
     default:
       return false
     }
-    guard !rows.isEmpty else {
-      return false
-    }
-
-    let selectableTags = selectableRowIndices.compactMap { rows[$0].tag }
+    // A disabled selected row still anchors the walk.
     guard
-      policy.step(
-        orderedTags: selectableTags, delta: delta,
-        isEnabled: { rowIsEnabled(selectableRowIndices[$0]) })
+      let next = rows.nextSelectableIndex(
+        from: rows.selectedIndex ?? (delta > 0 ? -1 : rows.count), by: delta),
+      let tag = rows.tag(at: next)
     else {
       return false
     }
+    _ = policy.select(tag)
     if let scrollCurrency {
       // Pin the currently-shown top row first: while nothing is stored the
       // window IS the selection, so a minimal reveal would still be
       // re-centred by the fallback underneath it.
       scrollCurrency.pinCurrentAnchor()
-      if let selectedRow = policy.firstSelectedIndex(among: rows) {
+      if let selectedRow = rows.selectedIndex {
         revealRow(selectedRow)
       }
     }
@@ -250,6 +229,9 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
   /// Registers the action and pointer route of every row an input can reach:
   /// each selectable row of an eagerly resolved table, a bounded band around
   /// the visible window for an indexed one. Returns that band, if there is one.
+  ///
+  /// The band holds rows the frame does not realize, so a route reads its
+  /// row's tag when it runs.
   private func registerRowRoutes(with intake: HandlerDescriptorIntake) -> Range<Int>? {
     var interactionBand: Range<Int>?
     if indexedSource != nil {
@@ -261,39 +243,40 @@ final class TableInteractions<SelectionValue: Hashable & Sendable> {
         visibleRowCount: window?.rowCount
       )
     }
-    let interactionIndices: any Sequence<Int> =
-      if let interactionBand { interactionBand } else { selectableRowIndices }
-    for rowIndex in interactionIndices {
-      guard let tag = rows[rowIndex].tag else {
-        continue
-      }
-      registerRowRoute(at: rowIndex, tag: tag, with: intake)
+    for rowIndex in interactionBand ?? rows.indices {
+      if indexedSource == nil, rows.tag(at: rowIndex) == nil { continue }
+      registerRowRoute(at: rowIndex, with: intake)
     }
     return interactionBand
   }
 
   private func registerRowRoute(
     at rowIndex: Int,
-    tag: SelectionTag,
     with intake: HandlerDescriptorIntake
   ) {
     let rowIdentity = tableRowIdentity(
-      for: identity, rowIndex: rowIndex, rowIdentity: rows[rowIndex].identity)
+      for: identity, rowIndex: rowIndex, rowIdentity: rows.identity(at: rowIndex))
     intake.registerAction(
       identity: rowIdentity,
       accessibilityHandler: { [self] action in
-        guard action == .activate, rowIsEnabled(rowIndex) else { return .unsupported }
+        guard action == .activate, rows.isEnabled(at: rowIndex),
+          let tag = rows.tag(at: rowIndex)
+        else { return .unsupported }
         return policy.accessibilityActivation(of: tag)
       }
     ) { [self] in
-      guard rowIsEnabled(rowIndex) else { return false }
+      guard rows.isEnabled(at: rowIndex), let tag = rows.tag(at: rowIndex) else {
+        return false
+      }
       return toggleOrSelect(tag)
     }
 
     intake.registerPointerHandler(route: runtimePrimaryRoute(for: rowIdentity)) {
       [self] event in
       // A disabled row has no pointer action, like a disabled control.
-      guard rowIsEnabled(rowIndex) else { return .ignored }
+      guard rows.isEnabled(at: rowIndex), let tag = rows.tag(at: rowIndex) else {
+        return .ignored
+      }
       switch event.kind {
       case .down(.primary):
         if policy.isMultiple { setActiveRow(rowIndex) }

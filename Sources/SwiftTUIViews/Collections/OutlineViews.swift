@@ -31,7 +31,6 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
   private let children: (Data.Element) -> [Data.Element]?
   private let rowContent: (Data.Element) -> RowContent
   private let authoringScope: StateOwnerScope?
-  private let hasListProvidedRowContentTag: Bool
 
   public init(
     _ data: Data,
@@ -44,7 +43,6 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
     self.children = { $0[keyPath: children] }
     self.rowContent = rowContent
     authoringScope = currentStateOwnerScope()
-    hasListProvidedRowContentTag = false
   }
 
   public init(
@@ -61,44 +59,27 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, RowContent: View {
     }
     self.rowContent = rowContent
     authoringScope = currentStateOwnerScope()
-    hasListProvidedRowContentTag = false
-  }
-
-  private init(listTaggedRowContentFrom outline: Self) {
-    _collapsed = outline._collapsed
-    elements = outline.elements
-    id = outline.id
-    children = outline.children
-    rowContent = outline.rowContent
-    authoringScope = outline.authoringScope
-    hasListProvidedRowContentTag = true
   }
 
   public var body: some View {
     LazyVStack(alignment: .leading, spacing: 0) {
       rows(
         outlineEntries(elements, id: id, children: children, collapsed: collapsed),
-        collapsed: $collapsed)
+        collapsed: $collapsed, tagsRows: true)
     }.accessibilityRole(.list)
   }
 
-  func withListProvidedRowContentTag() -> Self {
-    OutlineGroup(listTaggedRowContentFrom: self)
-  }
-
-  private func rows(_ entries: [OutlineEntry<Data.Element, ID>], collapsed: Binding<Set<[ID]>>)
-    -> some View & IndexedChildSourceView
-  {
+  /// The rows of `entries`. `tagsRows` gives each row its element's ID as a
+  /// tag, for a container that resolved the whole outline and has no source to
+  /// ask for the ID.
+  private func rows(
+    _ entries: [OutlineEntry<Data.Element, ID>], collapsed: Binding<Set<[ID]>>, tagsRows: Bool
+  ) -> some View & IndexedChildSourceView {
     return ForEach(entries, id: \.path) { entry in
       EnvironmentReader(\.outlineStyle) { style in
         EnvironmentReader(\.styleEnvironmentSnapshot) { environment in
           let resolvedStyle = style.resolveStyle(for: .init(styleEnvironment: environment))
-          // Direct List initializers retain their public tagged RowContent type.
-          // Only that known adapter tag replaces the outline's automatic tag;
-          // authored tags remain subject to the ordinary ambiguity checks.
-          let automaticTag =
-            hasListProvidedRowContentTag
-            ? nil : SelectionTag(value: entry.identifier, includeOptional: true)
+          let automaticTag = tagsRows ? SelectionTag(value: entry.identifier) : nil
           OutlineRow(
             prefix: outlinePrefix(
               ancestry: entry.ancestry, isLast: entry.isLast, style: resolvedStyle),
@@ -139,19 +120,31 @@ extension OutlineGroup: IndexedOutlineSourceView {
   package func indexedChildSource(in context: ResolveContext) -> (any IndexedChildSource)? {
     withDynamicPropertyUpdateScope(self, for: context) {
       let entries = outlineEntries(elements, id: id, children: children, collapsed: collapsed)
-      guard let source = rows(entries, collapsed: $collapsed).indexedChildSource(in: context) else {
+      let rows = rows(entries, collapsed: $collapsed, tagsRows: false)
+      guard let source = rows.indexedChildSource(in: context) as? any CollectionRowSource else {
         return nil
       }
       return OutlineIndexedSource(
         base: source,
-        tags: entries.map { SelectionTag(value: $0.identifier, includeOptional: true) })
+        tags: entries.map { SelectionTag(value: $0.identifier) },
+        rowTagDeclaration: SwiftTUIViews.rowTagDeclaration(of: RowContent.self),
+        readTags: { index in
+          var tags: [SelectionTag] = []
+          let content = withStateOwnerScope(authoringScope) { rowContent(entries[index].element) }
+          appendRowTags(of: content, to: &tags)
+          return tags
+        })
     }
   }
 }
 
 private struct OutlineIndexedSource: IndexedChildSource {
-  let base: any IndexedChildSource
+  let base: any CollectionRowSource
   let tags: [SelectionTag]
+  /// What the outline's authored row content says about its tags. The row view
+  /// around it has none.
+  let rowTagDeclaration: RowTagDeclaration
+  let readTags: @MainActor (Int) -> [SelectionTag]
   var duplicateEntityIssues: [RuntimeIssue] { base.duplicateEntityIssues }
   var count: Int { base.count }
   var identityRoot: Identity { base.identityRoot }
@@ -159,6 +152,17 @@ private struct OutlineIndexedSource: IndexedChildSource {
   func child(at index: Int) -> ResolvedNode { base.child(at: index) }
   func elementIdentity(at index: Int) -> Identity { base.elementIdentity(at: index) }
   func elementSelectionTag(at index: Int) -> SelectionTag? { tags[index] }
+}
+
+extension OutlineIndexedSource: CollectionRowSource {
+  func rowTags(at index: Int) -> [SelectionTag] {
+    guard rowTagDeclaration.canCarryTags else { return [] }
+    return rowTagDeclaration.isReadableFromValue
+      ? readTags(index) : tagsOfRealizedRow(child(at: index))
+  }
+  func rowValueIndex<Value: Hashable & Sendable>(of valueType: Value.Type) -> RowValueIndex<Value> {
+    base.rowValueIndex(of: valueType)
+  }
 }
 
 private struct OutlineEntry<Element, ID: Hashable & Sendable> {
@@ -212,23 +216,12 @@ extension List {
   )
   where
     Data: RandomAccessCollection,
-    Content == OutlineGroup<
-      Data,
-      SelectionValue,
-      ModifiedContent<RowContent, TagValueModifier<SelectionValue>>
-    >
+    Content == OutlineGroup<Data, SelectionValue, RowContent>
   {
     self.init(
       selection: selection
     ) {
-      OutlineGroup(data, id: id, children: children) { element in
-        rowContent(element).modifier(
-          TagValueModifier(
-            tag: element[keyPath: id],
-            includeOptional: true
-          )
-        )
-      }.withListProvidedRowContentTag()
+      OutlineGroup(data, id: id, children: children, rowContent: rowContent)
     }
   }
 
@@ -241,23 +234,12 @@ extension List {
   )
   where
     Data: RandomAccessCollection,
-    Content == OutlineGroup<
-      Data,
-      SelectionValue,
-      ModifiedContent<RowContent, TagValueModifier<SelectionValue>>
-    >
+    Content == OutlineGroup<Data, SelectionValue, RowContent>
   {
     self.init(
       selection: selection
     ) {
-      OutlineGroup(data, id: id, children: children) { element in
-        rowContent(element).modifier(
-          TagValueModifier(
-            tag: element[keyPath: id],
-            includeOptional: true
-          )
-        )
-      }.withListProvidedRowContentTag()
+      OutlineGroup(data, id: id, children: children, rowContent: rowContent)
     }
   }
 
@@ -270,23 +252,12 @@ extension List {
   )
   where
     Data: RandomAccessCollection, ID: Hashable & Sendable, SelectionValue == ID?,
-    Content == OutlineGroup<
-      Data,
-      ID,
-      ModifiedContent<RowContent, TagValueModifier<ID>>
-    >
+    Content == OutlineGroup<Data, ID, RowContent>
   {
     self.init(
       selection: selection
     ) {
-      OutlineGroup(data, id: id, children: children) { element in
-        rowContent(element).modifier(
-          TagValueModifier(
-            tag: element[keyPath: id],
-            includeOptional: true
-          )
-        )
-      }.withListProvidedRowContentTag()
+      OutlineGroup(data, id: id, children: children, rowContent: rowContent)
     }
   }
 
@@ -299,23 +270,12 @@ extension List {
   )
   where
     Data: RandomAccessCollection, ID: Hashable & Sendable, SelectionValue == ID?,
-    Content == OutlineGroup<
-      Data,
-      ID,
-      ModifiedContent<RowContent, TagValueModifier<ID>>
-    >
+    Content == OutlineGroup<Data, ID, RowContent>
   {
     self.init(
       selection: selection
     ) {
-      OutlineGroup(data, id: id, children: children) { element in
-        rowContent(element).modifier(
-          TagValueModifier(
-            tag: element[keyPath: id],
-            includeOptional: true
-          )
-        )
-      }.withListProvidedRowContentTag()
+      OutlineGroup(data, id: id, children: children, rowContent: rowContent)
     }
   }
 }
@@ -331,11 +291,7 @@ extension List {
     Data: RandomAccessCollection, Data.Element: Identifiable,
     Data.Element.ID: Sendable,
     SelectionValue == Data.Element.ID,
-    Content == OutlineGroup<
-      Data,
-      Data.Element.ID,
-      ModifiedContent<RowContent, TagValueModifier<Data.Element.ID>>
-    >
+    Content == OutlineGroup<Data, Data.Element.ID, RowContent>
   {
     self.init(
       data,
@@ -356,11 +312,7 @@ extension List {
     Data: RandomAccessCollection, Data.Element: Identifiable,
     Data.Element.ID: Sendable,
     SelectionValue == Data.Element.ID,
-    Content == OutlineGroup<
-      Data,
-      Data.Element.ID,
-      ModifiedContent<RowContent, TagValueModifier<Data.Element.ID>>
-    >
+    Content == OutlineGroup<Data, Data.Element.ID, RowContent>
   {
     self.init(
       data,
@@ -381,11 +333,7 @@ extension List {
     Data: RandomAccessCollection, Data.Element: Identifiable,
     Data.Element.ID: Sendable,
     SelectionValue == Data.Element.ID?,
-    Content == OutlineGroup<
-      Data,
-      Data.Element.ID,
-      ModifiedContent<RowContent, TagValueModifier<Data.Element.ID>>
-    >
+    Content == OutlineGroup<Data, Data.Element.ID, RowContent>
   {
     self.init(
       data,
@@ -406,11 +354,7 @@ extension List {
     Data: RandomAccessCollection, Data.Element: Identifiable,
     Data.Element.ID: Sendable,
     SelectionValue == Data.Element.ID?,
-    Content == OutlineGroup<
-      Data,
-      Data.Element.ID,
-      ModifiedContent<RowContent, TagValueModifier<Data.Element.ID>>
-    >
+    Content == OutlineGroup<Data, Data.Element.ID, RowContent>
   {
     self.init(
       data,
@@ -495,16 +439,19 @@ private struct OutlineRow<Content: View>: PrimitiveView, IterativeResolvableView
       var metadata = SemanticMetadata(isHostedCollectionRowBoundary: true)
       metadata.accessibilityProperties = .init(
         description: "Level \(level), item \(position) of \(count)")
-      return [
-        ResolvedNode(
-          identity: context.identity,
-          kind: .view(.outlineRow),
-          children: children,
-          environmentSnapshot: context.environment,
-          transactionSnapshot: context.transaction,
-          semanticMetadata: metadata
-        )
-      ]
+      var row = ResolvedNode(
+        identity: context.identity,
+        kind: .view(.outlineRow),
+        children: children,
+        environmentSnapshot: context.environment,
+        transactionSnapshot: context.transaction,
+        semanticMetadata: metadata
+      )
+      // The row style that the content asks for belongs to the row that draws it.
+      for style in children.flatMap(\.children).compactMap(\.drawMetadata.listStyle) {
+        row.drawMetadata.listStyle = row.drawMetadata.listStyle?.merging(style) ?? style
+      }
+      return [row]
     }
   }
 }

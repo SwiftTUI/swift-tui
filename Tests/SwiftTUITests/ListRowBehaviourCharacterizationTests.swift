@@ -49,13 +49,11 @@ struct ListRowBehaviourCharacterizationTests {
     #expect(issueCodes(harness).isEmpty)
   }
 
-  // (a) In the data spelling the selected value is the element ID. An authored
-  //     tag on the row is ignored: a click on row 3 writes 3, not 103. No
-  //     issue is reported, although the row has the authored tag and the ID
-  //     tag that the initializer adds.
-  // (b) Stage 1 (tags behave as in SwiftUI, by reference experiment 4).
-  @Test("List(data, selection:) { row.tag(id + 100) } selects the element ID")
-  func dataListSelectsTheElementIDAndIgnoresTheAuthoredTag() throws {
+  // The data spelling selects the authored tag too, as SwiftUI does
+  // (reference experiment 4). The element ID is the value only of a row that
+  // has no tag the selection can use.
+  @Test("List(data, selection:) { row.tag(id + 100) } selects the authored tag")
+  func dataListSelectsTheAuthoredTag() throws {
     let items = items
     let selection = SetDSelection<Int?>(nil)
     let harness = try SetDLiveHarness("RowTagDataList", size: .init(width: 30, height: 10)) {
@@ -64,18 +62,16 @@ struct ListRowBehaviourCharacterizationTests {
       }
     }
     defer { harness.shutdown() }
-    #expect(try selectionJourney(selection, harness) == [3, 4, 5])
+    #expect(try selectionJourney(selection, harness) == [103, 104, 105])
     #expect(selection.writes == 3)
     #expect(issueCodes(harness).isEmpty)
   }
 
-  // (a) Builder content on the windowed path selects the element ID, like the
-  //     data spelling: the authored tag is ignored and no issue is reported.
-  //     The plan expected such a row to stop selecting. It keeps selecting,
-  //     with a different value.
-  // (b) Stage 1 must change this before stage 2 removes the flag.
-  @Test("List { ForEach { row.tag(id + 100) } } on the windowed path selects the element ID")
-  func windowedBuilderListSelectsTheElementID() throws {
+  // Builder content on the windowed path selects the authored tag, like the
+  // data spelling and the eager one.
+  // (b) Stage 2 removes the flag.
+  @Test("List { ForEach { row.tag(id + 100) } } on the windowed path selects the authored tag")
+  func windowedBuilderListSelectsTheAuthoredTag() throws {
     let items = items
     let selection = SetDSelection<Int?>(nil)
     let harness = try SetDLiveHarness("RowTagForcedList", size: .init(width: 30, height: 10)) {
@@ -85,18 +81,16 @@ struct ListRowBehaviourCharacterizationTests {
       .forcingIndexedDataSource()
     }
     defer { harness.shutdown() }
-    #expect(try selectionJourney(selection, harness) == [3, 4, 5])
+    #expect(try selectionJourney(selection, harness) == [103, 104, 105])
     #expect(selection.writes == 3)
     #expect(issueCodes(harness).isEmpty)
   }
 
-  // (a) A row with two tags in the eager spelling selects the outer tag, and
-  //     no issue is reported: the row counts as having one tag. The data
-  //     initializer adds its ID tag outside the row, which is why the data
-  //     spelling above selects the ID.
-  // (b) Stage 1.
-  @Test("List { ForEach { row.tag(id + 100).tag(id) } } selects the outer tag")
-  func eagerListWithTwoTagsSelectsTheOuterTag() throws {
+  // A row with two tags of the selection's type selects the inner one
+  // (reference experiment 9). No issue is reported.
+  // (b) Stage 2 moves this spelling to the windowed path.
+  @Test("List { ForEach { row.tag(id + 100).tag(id) } } selects the inner tag")
+  func eagerListWithTwoTagsSelectsTheInnerTag() throws {
     let items = items
     let selection = SetDSelection<Int?>(nil)
     let harness = try SetDLiveHarness("RowTagEagerTwoTags", size: .init(width: 30, height: 10)) {
@@ -105,7 +99,7 @@ struct ListRowBehaviourCharacterizationTests {
       }
     }
     defer { harness.shutdown() }
-    #expect(try selectionJourney(selection, harness) == [3, 4, 5])
+    #expect(try selectionJourney(selection, harness) == [103, 104, 105])
     #expect(selection.writes == 3)
     #expect(issueCodes(harness).isEmpty)
   }
@@ -129,11 +123,11 @@ struct ListRowBehaviourCharacterizationTests {
     #expect(issueCodes(harness).isEmpty)
   }
 
-  // (a) The same list on the windowed path does not select at all: a click and
-  //     the arrow keys write nothing, and no issue is reported.
-  // (b) Stage 1 must change this before stage 2 removes the flag.
-  @Test("List { ForEach { row.tag(String) } } over Int IDs on the windowed path selects nothing")
-  func windowedBuilderListWithATagOfAnotherTypeSelectsNothing() throws {
+  // The same list on the windowed path selects the tag as well: the tag has
+  // the type of the selection, and the type of the element ID does not matter.
+  // (b) Stage 2 removes the flag.
+  @Test("List { ForEach { row.tag(String) } } over Int IDs on the windowed path selects the tag")
+  func windowedBuilderListSelectsATagOfAnotherTypeThanTheID() throws {
     let items = items
     let selection = SetDSelection<String?>(nil)
     let harness = try SetDLiveHarness("RowTagForcedString", size: .init(width: 30, height: 10)) {
@@ -143,19 +137,18 @@ struct ListRowBehaviourCharacterizationTests {
       .forcingIndexedDataSource()
     }
     defer { harness.shutdown() }
-    #expect(try selectionJourney(selection, harness) == [nil, nil, nil])
-    #expect(selection.writes == 0)
+    #expect(try selectionJourney(selection, harness) == ["tag-3", "tag-4", "tag-5"])
+    #expect(selection.writes == 3)
     #expect(issueCodes(harness).isEmpty)
   }
 
   // (a) A selectable list whose rows have no tag: the eager spelling reports
   //     `collection.missingSelectionTag` and selects nothing. On the windowed
-  //     path the same rows select nothing and report nothing, because only
-  //     the eager path checks tags. `NodeHostedCollectionRowsTests` pins the
-  //     eager issue codes for static rows.
-  // (b) Stage 1 moves tag diagnostics to realization.
-  @Test("List(selection:) { ForEach { row } } without tags reports only in the eager spelling")
-  func untaggedRowsReportOnlyInTheEagerSpelling() throws {
+  //     path each row selects its element ID, as in SwiftUI.
+  //     `NodeHostedCollectionRowsTests` pins the issue codes for static rows.
+  // (b) Stage 2 moves the eager spelling to the windowed path.
+  @Test("List(selection:) { ForEach { row } } without tags selects the ID only when windowed")
+  func untaggedRowsSelectTheElementIDOnlyOnTheWindowedPath() throws {
     let items = items
     let eagerSelection = SetDSelection<Int?>(nil)
     let eager = try SetDLiveHarness("RowTagNoneEager", size: .init(width: 30, height: 10)) {
@@ -176,17 +169,17 @@ struct ListRowBehaviourCharacterizationTests {
       .forcingIndexedDataSource()
     }
     defer { windowed.shutdown() }
-    #expect(try selectionJourney(windowedSelection, windowed) == [nil, nil, nil])
-    #expect(windowedSelection.writes == 0)
+    #expect(try selectionJourney(windowedSelection, windowed) == [3, 4, 5])
+    #expect(windowedSelection.writes == 3)
     #expect(issueCodes(windowed).isEmpty)
   }
 
-  // (a) `Table` follows `List`: the eager spelling selects the authored tag,
-  //     and the data spelling selects the element ID and ignores an authored
-  //     tag on the row's cell.
-  // (b) Stage 1.
-  @Test("Table: the eager spelling selects the authored tag, the data spelling the element ID")
-  func tableSelectsTheAuthoredTagOnlyInTheEagerSpelling() throws {
+  // The eager spelling selects the tag of the row. The data spelling selects
+  // the element ID: its closure makes the cells of a row, and a tag on a cell
+  // is not the tag of the row. A `Table` in SwiftUI selects the ID too.
+  // (b) Stage 2 moves the eager spelling to the windowed path.
+  @Test("Table: a tag on the row is the selected value, a tag on a cell is not")
+  func tableSelectsTheTagOfTheRowAndNotOfACell() throws {
     let items = items
     let columns = tableColumns
     let eagerSelection = SetDSelection<Int?>(nil)
@@ -210,13 +203,11 @@ struct ListRowBehaviourCharacterizationTests {
     #expect(issueCodes(data).isEmpty)
   }
 
-  // (a) Builder rows of a `Table` on the windowed path: a tag of the ID's type
-  //     is ignored and the element ID is selected. A tag of another type
-  //     selects nothing, where the eager spelling selects the tag. No issue
-  //     is reported.
-  // (b) Stage 1 must change this before stage 2 removes the flag.
-  @Test("Table { ForEach { TableRow.tag } } on the windowed path does not select the authored tag")
-  func windowedBuilderTableDoesNotSelectTheAuthoredTag() throws {
+  // Builder rows of a `Table` on the windowed path select the authored tag,
+  // of the ID's type or of another one, as the eager spelling does.
+  // (b) Stage 2 removes the flag.
+  @Test("Table { ForEach { TableRow.tag } } on the windowed path selects the authored tag")
+  func windowedBuilderTableSelectsTheAuthoredTag() throws {
     let items = items
     let columns = tableColumns
     let sameType = SetDSelection<Int?>(nil)
@@ -227,7 +218,7 @@ struct ListRowBehaviourCharacterizationTests {
       .forcingIndexedDataSource()
     }
     defer { forced.shutdown() }
-    #expect(try selectionJourney(sameType, forced) == [3, 4, 5])
+    #expect(try selectionJourney(sameType, forced) == [103, 104, 105])
     #expect(issueCodes(forced).isEmpty)
 
     let otherType = SetDSelection<String?>(nil)
@@ -240,8 +231,8 @@ struct ListRowBehaviourCharacterizationTests {
       .forcingIndexedDataSource()
     }
     defer { forcedString.shutdown() }
-    #expect(try selectionJourney(otherType, forcedString) == [nil, nil, nil])
-    #expect(otherType.writes == 0)
+    #expect(try selectionJourney(otherType, forcedString) == ["tag-3", "tag-4", "tag-5"])
+    #expect(otherType.writes == 3)
     #expect(issueCodes(forcedString).isEmpty)
 
     let eagerOtherType = SetDSelection<String?>(nil)

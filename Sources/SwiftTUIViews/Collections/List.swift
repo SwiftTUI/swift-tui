@@ -59,14 +59,15 @@ public struct List<SelectionValue: Hashable & Sendable, Content: View>: Primitiv
 }
 
 extension List {
-  private typealias RowSelection = HostedCollectionRowSelection
-
   private struct ResolvedItems {
     var items: [ListItemPayload] = []
-    var rows: [RowSelection] = []
+    /// The rows of a list that resolved each of them; `indexedRows` has them
+    /// otherwise.
+    var resolvedRows: [HostedCollectionRowSelection] = []
     var children: [ResolvedNode] = []
     var runtimeIssues: [RuntimeIssue] = []
     var indexedSource: (any IndexedChildSource)?
+    var indexedRows: HostedCollectionRows<SelectionValue>?
   }
 
   /// Environment-derived inputs, read once before the rows resolve.
@@ -123,7 +124,7 @@ extension List {
       let source = makeIndexedChildSource(
         from: content,
         in: itemContext.settingEnvironment(\.isResolvingHostedCollectionContent, to: true)
-      )
+      ) as? any CollectionRowSource
     {
       return .value(resolvedIndexedItems(from: source, in: context))
     }
@@ -135,7 +136,7 @@ extension List {
       // Flipping that spelling to windowed is its own characterization
       // program; making the fork visible is not.
       if let issue = eagerCollectionRuntimeIssue(
-        rowCount: resolvedContent.rows.count,
+        rowCount: resolvedContent.resolvedRows.count,
         identity: context.identity,
         source: "List"
       ) {
@@ -154,9 +155,10 @@ extension List {
     in context: ResolveContext
   ) -> ResolvedNode {
     var resolvedContent = completed
-    let rows = resolvedContent.rows
-    let selectedIndex = selectionPolicy.selectedIndex(
-      among: rows, indexedSource: resolvedContent.indexedSource)
+    let rows =
+      completed.indexedRows
+      ?? HostedCollectionRows(resolved: completed.resolvedRows, policy: selectionPolicy)
+    let selectedIndex = rows.selectedIndex
     // Likewise for focus: the focused identity already encodes its row index,
     // so parsing it beats minting an identity per row until one matches.
     let focusedRowIndex = context.environmentValues.focusedIdentity.flatMap { focused in
@@ -183,7 +185,7 @@ extension List {
       let interactions = ListInteractions(
         context: context,
         view: self,
-        rows: rows,
+        rows: rows.hosted(by: resolvedContent.indexedSource),
         policy: selectionPolicy,
         onActivate: onActivate,
         indexedSource: resolvedContent.indexedSource,
@@ -195,11 +197,11 @@ extension List {
     }
 
     var payload = makePayload(
-      for: resolvedContent, activeRowIndex: activeRowIndex,
+      for: resolvedContent, rows: rows, activeRowIndex: activeRowIndex,
       showsRowFocus: isListOrRowFocused && inputs.showsFocusEffect, inputs: inputs)
     payload.scrollAnchor = scrollCurrency?.storedAnchor
     var metadata = containerMetadata(
-      for: resolvedContent, interactionBand: interactionBand)
+      for: resolvedContent, rowCount: rows.count, interactionBand: interactionBand)
     review?.install(in: &metadata)
 
     var node = ResolvedNode(
@@ -221,7 +223,7 @@ extension List {
   /// the identity its row action is registered under.
   private func markRowSelection(
     on children: inout [ResolvedNode],
-    rows: [RowSelection],
+    rows: HostedCollectionRows<SelectionValue>,
     ownerNode: SwiftTUICore.ViewNode?,
     in context: ResolveContext
   ) {
@@ -229,12 +231,12 @@ extension List {
       guard
         case .listRow(let rowIndex) = children[index].semanticMetadata
           .hostedCollectionItem?.role,
-        let tag = rows[rowIndex].tag
+        let tag = rows.tag(at: rowIndex)
       else { continue }
       children[index].semanticMetadata.hostedCollectionItem?.selection = .init(
         isSelected: selectionPolicy.contains(tag),
         actionIdentity: listRowIdentity(
-          for: context.identity, rowIndex: rowIndex, rowIdentity: rows[rowIndex].identity),
+          for: context.identity, rowIndex: rowIndex, rowIdentity: rows.identity(at: rowIndex)),
         ownerNodeID: ownerNode?.viewNodeID)
     }
   }
@@ -282,7 +284,7 @@ extension List {
   ) -> CollectionAccessibilityNavigation? {
     let reviewSource =
       resolvedContent.indexedSource.map(CollectionAccessibilitySource.init(indexed:))
-      ?? CollectionAccessibilitySource(identities: resolvedContent.rows.map(\.identity))
+      ?? CollectionAccessibilitySource(identities: resolvedContent.resolvedRows.map(\.identity))
     let review = CollectionAccessibilityNavigation(
       source: reviewSource, currency: scrollCurrency, owner: ownerNode, context: context)
     review?.decorateRows(
@@ -298,11 +300,11 @@ extension List {
 
   private func makePayload(
     for resolvedContent: ResolvedItems,
+    rows: HostedCollectionRows<SelectionValue>,
     activeRowIndex: Int?,
     showsRowFocus: Bool,
     inputs: EnvironmentInputs
   ) -> ListPayload {
-    let rows = resolvedContent.rows
     // Focus is signalled at the row layer (caret + selected-row chrome);
     // the list container itself stays neutral so the row signal stays visible.
     let chrome = inputs.styleEnvironment.controlChrome(
@@ -328,13 +330,12 @@ extension List {
       // focus effects are enabled, regardless of whether focus is currently
       // inside the list. Toggling the gutter on focus arrival would shift
       // every row's content sideways at the moment of highlighting.
-      showsSelectionMarker: inputs.showsFocusEffect && !rows.isEmpty,
+      showsSelectionMarker: inputs.showsFocusEffect && rows.count > 0,
       showsIndicators: inputs.showsIndicators,
       opacity: chrome.opacity
     )
     if selectionPolicy.isMultiple {
-      payload.selectedRowIndices = selectionPolicy.selectedIndices(
-        among: rows, indexedSource: resolvedContent.indexedSource)
+      payload.selectedRowIndices = rows.selectedIndices
     }
     payload.isViewportBacked = resolvedContent.indexedSource != nil
     if resolvedContent.indexedSource != nil {
@@ -348,6 +349,7 @@ extension List {
 
   private func containerMetadata(
     for resolvedContent: ResolvedItems,
+    rowCount: Int,
     interactionBand: Range<Int>?
   ) -> SemanticMetadata {
     var metadata = focusableControlMetadata(
@@ -357,7 +359,7 @@ extension List {
       // PageUp/PageDown/Home/End handlers are unreachable — the same bargain
       // `ScrollView` makes. Builder-spelled (eager) lists keep today's
       // behaviour; they take the unwindowed path anyway.
-      isFocusable: resolvedContent.rows.isEmpty
+      isFocusable: rowCount == 0
         ? nil
         : (selectionPolicy.isSelectable || resolvedContent.indexedSource == nil ? false : true),
       focusInteractions: .edit,
@@ -392,25 +394,30 @@ extension List {
   }
 
   private func resolvedIndexedItems(
-    from source: any IndexedChildSource,
+    from source: any CollectionRowSource,
     in context: ResolveContext
   ) -> ResolvedItems {
     var result = ResolvedItems()
-    // Row selection metadata shares the source's retained identity artifacts;
-    // committed children carry the content and the payload carries only count.
-    result.rows = selectionPolicy.rowSelections(in: source).rows
+    // Committed children carry the content and the payload carries only count.
+    let rows = HostedCollectionRows(source: source, policy: selectionPolicy)
+    result.indexedRows = rows
 
     let policy = selectionPolicy
     // Single selection is one indexed lookup, not a binding read for every
     // realized row. Multiple selection tests only the realized viewport.
-    let selectedIndex = policy.isMultiple ? nil : policy.selectedIndex(in: source)
+    let selectedIndex = policy.isMultiple ? nil : rows.selectedIndex
     let selectionOwner =
       (ViewNodeContext.current ?? context.viewGraph?.node(at: context.identity))?.viewNodeID
     result.indexedSource = HostedCollectionIndexedChildSource(base: source) { rawNode, index in
       var node = rawNode
       let row = resolvedHostedListRow(from: node)
-      let compatibleTag = row.tag.flatMap { tag in
-        policy.isSelectable && policy.value(from: tag) != nil ? tag : nil
+      let tag = rows.tag(at: index)
+      if tag == nil, policy.isSelectable {
+        // A windowed row resolves during layout, after the frame collected the
+        // issues of its resolve pass.
+        ImperativeRuntimeIssueQueue.record(
+          unselectableRowIssue(
+            hasTag: !source.rowTags(at: index).isEmpty, identity: node.identity, source: "List"))
       }
       node = applyingHostedRowForegroundStyle(
         row.drawMetadata.listStyle?.rowForegroundStyle,
@@ -418,14 +425,14 @@ extension List {
       )
       node.semanticMetadata.hostedCollectionItem = .init(
         role: .listRow(rowIndex: index),
-        isSelectable: compatibleTag != nil && row.isEnabled
+        isSelectable: tag != nil && row.isEnabled
       )
       if !row.isEnabled {
         node.semanticMetadata.interactionAvailability = .disabled(reason: .authorRequested)
       }
-      if let compatibleTag {
+      if let tag {
         node.semanticMetadata.hostedCollectionItem?.selection = .init(
-          isSelected: policy.isMultiple ? policy.contains(compatibleTag) : selectedIndex == index,
+          isSelected: policy.isMultiple ? policy.contains(tag) : selectedIndex == index,
           actionIdentity: listRowIdentity(
             for: context.identity, rowIndex: index, rowIdentity: node.identity),
           ownerNodeID: selectionOwner)
@@ -603,12 +610,15 @@ extension List {
     row: ResolvedListRow,
     to result: inout ResolvedItems
   ) {
-    let rowIndex = result.rows.count
-    let compatibleTag = row.tag.flatMap { tag in
-      selectionPolicy.value(from: tag) == nil ? nil : tag
+    let rowIndex = result.resolvedRows.count
+    let ownTags = tagsOfRealizedRow(node)
+    // A row with no tag of its own takes the only one inside it.
+    let compatibleTag = (ownTags.isEmpty ? row.tag.map { [$0] } ?? [] : ownTags).first {
+      selectionPolicy.value(from: $0) != nil
     }
     result.items.append(listItemPayload(from: row))
-    result.rows.append(.init(tag: compatibleTag, identity: node.identity, isEnabled: row.isEnabled))
+    result.resolvedRows.append(
+      .init(tag: compatibleTag, identity: node.identity, isEnabled: row.isEnabled))
     node = applyingHostedRowForegroundStyle(
       row.drawMetadata.listStyle?.rowForegroundStyle,
       to: node
@@ -623,18 +633,9 @@ extension List {
     result.children.append(node)
 
     let issue: RuntimeIssue?
-    if !selectionPolicy.isSelectable {
+    if !selectionPolicy.isSelectable || compatibleTag != nil {
       issue = nil
-    } else if row.tagCount == 0 {
-      issue = RuntimeIssue(
-        severity: .warning,
-        code: .Collection.missingSelectionTag,
-        message:
-          "Selectable List row has no selection tag; the row remains visible but is not selectable.",
-        identity: node.identity,
-        source: "List"
-      )
-    } else if row.tagCount > 1 {
+    } else if ownTags.isEmpty, row.tagCount > 1 {
       issue = RuntimeIssue(
         severity: .error,
         code: .Collection.ambiguousSelectionTag,
@@ -643,17 +644,9 @@ extension List {
         identity: node.identity,
         source: "List"
       )
-    } else if compatibleTag == nil {
-      issue = RuntimeIssue(
-        severity: .warning,
-        code: .Collection.incompatibleSelectionTag,
-        message:
-          "Selectable List row has a tag incompatible with the selection value type; the row remains visible but is not selectable.",
-        identity: node.identity,
-        source: "List"
-      )
     } else {
-      issue = nil
+      issue = unselectableRowIssue(
+        hasTag: row.tagCount > 0, identity: node.identity, source: "List")
     }
     if let issue, !result.runtimeIssues.contains(issue) {
       result.runtimeIssues.append(issue)
