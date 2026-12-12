@@ -8,11 +8,11 @@
 /// A `sel:<tag>|` mirror line gives the driver a deterministic settle marker
 /// for selection moves that is independent of row focus chrome. Row count is
 /// `SWIFTTUI_PERF_LAZY_LIST_ROWS`-overridable for scaling probes. The default
-/// is 1k because that is the largest scale HEAD can drive today: the Stage-0
-/// doubling probe measured total-CPU ratios of 2.39x (500->1k) and 2.89x
-/// (1k->2k) — a dominating quadratic term — and a 10k initial frame does not
-/// present within 120 seconds. Flipping the default (and name) to 10k is a
-/// proposal 2026-07-13-002 Stage-2 acceptance criterion.
+/// stays 1k so that a result compares with the recorded baselines, which have
+/// that name. It is not a limit: a release build presents the first frame of
+/// 10,000 rows in about 7 ms, because the cost follows the visible rows. The
+/// first versions had a quadratic term, and 10,000 rows did not present within
+/// 120 seconds.
 public struct LazyList1KScenario: PerfScenario {
   public let name: PerfScenarioName = .lazyList1K
   public let defaultTerminalSize = PerfTerminalSize(columns: 80, rows: 32)

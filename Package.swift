@@ -510,8 +510,8 @@ let package = Package(
     ),
 
     // Launch-entry-point regression fixtures. Tiny executables that
-    // `EntryPointLaunchTests` runs under a PTY to prove `@main` starts the
-    // runtime and a bare `MyApp.main()` is rejected with a diagnostic. No test
+    // `EntryPointLaunchTests` runs under a PTY, because only a real process
+    // shows how a launch, a runner verb, a report and an exit behave. No test
     // target depends on them: the gate builds them first, and the suite finds
     // the binaries on disk. The target `EntryPointLaunchTests` gives the reason.
     .executableTarget(

@@ -80,8 +80,8 @@ A `List` and a `Table` resolve their content with
 `ResolveContext.collectsRowSources` on. A `ForEach` or an outline in it then
 resolves to one `rowSource` node that holds the source of its rows, and the
 other views resolve as static rows. `SwiftTUIViews/Collections/CollectionRows.swift`
-joins both kinds in content order, so the spelling of the content does not
-decide whether rows are realized on demand.
+joins both kinds in content order. A `ForEach` with a varying number of views
+for each element, or with `.id` or `.transition`, resolves every element.
 
 The `@State` of a lazy container's row survives while the row is out of the
 window. `SwiftTUIGraph/Resolve/DormantRowStates.swift` holds the state slots of
@@ -473,7 +473,7 @@ dedicated boundary tests remain the certification evidence.
 value-control, and menu families. Toggle and disclosure primitives retain activation,
 enablement guards, and semantic roles. `Input/TextEditorStyles.swift` surrounds
 the editor's protected content; `TextEditor.swift` owns the binding, selection,
-scroll position, and viewport-width probe used for wrapped caret navigation.
+and scroll position. Caret navigation uses the width of the committed frame.
 Single-line text fields keep a clipped, caret-following viewport inside their
 protected `fieldContent` slot, shared by plain, bordered, secure, and custom
 styles. Editing, layout, and caret geometry use Unicode grapheme boundaries and

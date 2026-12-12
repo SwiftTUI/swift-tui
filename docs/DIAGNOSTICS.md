@@ -103,7 +103,7 @@ such as `RGBColorProfile`, and the frames and sequences of
 | --- | --- |
 | `--debug`, `SWIFTTUI_DEBUG=1` | Creates the run log at launch with a header: the binary, the framework version, the configuration, the terminal and its capabilities. Writes the debug bundle into the directory of the run, `/tmp/swifttui/<binary>/<date>-<process ID>/`. |
 | `SWIFTTUI_DEBUG_DIR=<directory>` | Writes the debug bundle there. |
-| `SWIFTTUI_TRACE=issue-trap` | Stops the process where application code raises an issue, so that a debugger shows the call. The run log gets the issue first. |
+| `SWIFTTUI_TRACE=issue-trap` | Stops the process where application code raises an issue, so that a debugger shows the call. The run log gets the issue first. An issue that layout raises, or that a view passes up as a preference, stops the process only where it is reported. |
 | `SWIFTTUI_TRACE=<names>` | Turns on traces. The names are `frames`, `frame-diagnostics`, `memo`, `reuse`, `inval`, `soundness`, `publication` and `cutoff`, separated by commas. `memo` and `soundness` accept a sampling rate, as in `memo@256`. |
 
 A trace goes to the file that its own `SWIFTTUI_*_FILE` variable names, else to

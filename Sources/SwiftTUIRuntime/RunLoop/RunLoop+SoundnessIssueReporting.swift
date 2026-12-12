@@ -50,7 +50,7 @@ package struct SoundnessViolationCounts: Sendable, Equatable {
 
 extension RunLoop {
   /// F34: route soundness-probe violations through the host-facing
-  /// ``RuntimeIssueSink``. The probe's counters live in `SwiftTUICore`, below
+  /// ``RuntimeIssueSink``. The probe's counters live in `SwiftTUIGraph`, below
   /// the issue sink, so the run loop reads totals at frame and shutdown boundaries
   /// and emits one warning per violation kind that grew — turning what were
   /// test-only counters into signals the host can surface in the builds users

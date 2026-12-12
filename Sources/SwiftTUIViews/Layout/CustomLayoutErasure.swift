@@ -298,9 +298,9 @@ final class LayoutWorkerProxy<L: Layout>: WorkerCustomLayoutProxy,
       // The plan-004 Stage 2 divergence check, size leg: a serve from the
       // persistent store must reproduce the fresh-cache size exactly. DEBUG
       // runs every serve (DEBUG sampling is every frame); record-only —
-      // the runtime issue is the alarm, matching the layout shadow
-      // oracle's current record-only posture — and any firing is the
-      // plan's Stage-2 stop condition.
+      // the runtime issue is the alarm, and a failed test is the stop.
+      // The layout shadow oracle is stricter: it also asserts, in
+      // `DefaultRendererFrameTailCoordinator`.
       if prepared.persisted {
         var freshCache = layout.makeCache(subviews: subviews)
         layout.updateCache(&freshCache, subviews: subviews)
