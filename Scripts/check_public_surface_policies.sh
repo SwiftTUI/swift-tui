@@ -23,10 +23,10 @@ view_protocol_block=$(awk '
   /^public protocol View \{/ { collecting = 1; next }
   collecting && /^\}/ { collecting = 0 }
   collecting { print }
-' Sources/SwiftTUIViews/Foundation/ViewProtocols.swift)
+' Sources/SwiftTUIViews/Resolution/ViewProtocols.swift)
 
 if [ -z "$view_protocol_block" ]; then
-  fail "Could not isolate the public View protocol block in Sources/SwiftTUIViews/Foundation/ViewProtocols.swift."
+  fail "Could not isolate the public View protocol block in Sources/SwiftTUIViews/Resolution/ViewProtocols.swift."
 else
   case "$view_protocol_block" in
   *"associatedtype Body: View = Never"*)
@@ -80,8 +80,8 @@ while IFS= read -r entry; do
     fail "${protocol_name} must keep its unavailable-for-classes value-type witness in ${protocol_file} (plan 2026-08-29-001)."
   fi
 done <<'EOF'
-View:Sources/SwiftTUIViews/Foundation/ViewProtocols.swift
-ViewModifier:Sources/SwiftTUIViews/Foundation/ViewModifier.swift
+View:Sources/SwiftTUIViews/Resolution/ViewProtocols.swift
+ViewModifier:Sources/SwiftTUIViews/Resolution/ViewModifier.swift
 DynamicProperty:Sources/SwiftTUIGraph/Resolve/DynamicProperty.swift
 ButtonStyle:Sources/SwiftTUIViews/Controls/ButtonStyles.swift
 PickerStyle:Sources/SwiftTUIViews/Controls/PickerStyles.swift
@@ -93,12 +93,12 @@ App:Sources/SwiftTUIRuntime/Scenes/App.swift
 EOF
 
 if ! rg -U -n -P --quiet -- '(?:@preconcurrency\s+)?@MainActor(?:\s+@preconcurrency)?\s+public protocol View \{' \
-  Sources/SwiftTUIViews/Foundation/ViewProtocols.swift; then
+  Sources/SwiftTUIViews/Resolution/ViewProtocols.swift; then
   fail "The public View protocol must stay @MainActor-annotated."
 fi
 
 if ! rg -U -n -P --quiet -- '@ViewBuilder\s+(?:@preconcurrency\s+)?@MainActor(?:\s+@preconcurrency)?\s+var body: Body \{ get \}' \
-  Sources/SwiftTUIViews/Foundation/ViewProtocols.swift; then
+  Sources/SwiftTUIViews/Resolution/ViewProtocols.swift; then
   fail "View.body must stay @ViewBuilder and @MainActor-annotated."
 fi
 
@@ -138,12 +138,12 @@ if ! rg -U -n -P --quiet -- '@SceneBuilder\s+(?:@preconcurrency\s+)?@MainActor(?
 fi
 
 if ! rg -U -n -P --quiet -- 'package struct Resolver\s*\{' \
-  Sources/SwiftTUIViews/Foundation/ViewFoundation.swift; then
+  Sources/SwiftTUIViews/Resolution/ViewFoundation.swift; then
   fail "Resolver must stay package-only."
 fi
 
 if rg -U -n -P --quiet -- '@MainActor\s+public func resolve<' \
-  Sources/SwiftTUIViews/Foundation/ViewFoundation.swift; then
+  Sources/SwiftTUIViews/Resolution/ViewFoundation.swift; then
   fail "Resolver.resolve must not be public; render phase IR stays package-only."
 fi
 
@@ -198,7 +198,7 @@ public\s+struct\s+ArtifactTextPrinter\b
 EOF
 
 if ! rg -U -n -P --quiet -- 'public init\s*\(\s*get: @escaping @MainActor @Sendable \(\) -> Value,\s*set: @escaping @MainActor @Sendable \(Value\) -> Void' \
-  Sources/SwiftTUIViews/Foundation/ViewBaseTypes.swift; then
+  Sources/SwiftTUIViews/Resolution/ViewBaseTypes.swift; then
   fail "Binding.init(get:set:) must keep honest @MainActor get/set closures."
 fi
 

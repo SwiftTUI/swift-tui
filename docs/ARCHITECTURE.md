@@ -395,10 +395,10 @@ Android ingresses apply grid/record limits before wire-driven allocation.
 The shipped limits and refusal behavior are in [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md#allocation-budgets).
 
 The passive composition families live beside their primitives in
-`SwiftTUIViews/Primitives/`: `LabeledContainers.swift` captures authored slots,
+`SwiftTUIViews/PrimitiveViews/`: `LabeledContainers.swift` captures authored slots,
 and `LabelStyles.swift`, `LabeledContentStyles.swift`, and `GroupBoxStyles.swift`
 own their public configurations, erasers, and built-in bodies. They resolve
-through the shared `Foundation/StyleBoxing.swift` seam. Environment keys and
+through the shared `Resolution/StyleBoxing.swift` seam. Environment keys and
 modifiers remain in `Environment/StyleEnvironment.swift` and
 `Modifiers/StyleModifiers.swift`.
 All 28 erasers use `ConcreteStyleBox` for storage and reuse comparison.
@@ -454,7 +454,7 @@ shortest finite representation without a fixed fractional precision or scaled
 integer conversion. Slider styles expose the complete track slot: its endpoint
 cell centers map to the bounds, and pressing the current quantized marker
 preserves its value. Default progress labels derive from the current public
-value and total on each resolve. The shared `Foundation/StyleRoute.swift`
+value and total on each resolve. The shared `Resolution/StyleRoute.swift`
 wrapper forwards optional pointer capture to `Controls/PointerRouteView.swift`.
 
 `Presentation/PaletteStyles.swift` defines data-only command configurations and
@@ -490,8 +490,8 @@ and running tasks across inline/floating style changes.
 and paints to the shared presentation host. A finite viewport uses one scroll
 content host and keeps short content intrinsic.
 
-`Primitives/ControlGroupStyles.swift` composes horizontal, vertical, and compact
-menu hosts. `Foundation/CapturedSubviewSequenceView.swift` expands authored
+`PrimitiveViews/ControlGroupStyles.swift` composes horizontal, vertical, and compact
+menu hosts. `Resolution/CapturedSubviewSequenceView.swift` expands authored
 children separately while `CapturedSubviewRetention.swift` keeps their logical
 identity under the declaring group. Graph's `Resolve/HostlessContentState.swift`
 retains persistent slots, including authored reference values, for omitted
@@ -634,7 +634,7 @@ Sources/
                        (extractor), Raster, Commit, Content (text engine),
                        Styling (resolution), Pipeline (drop/elision/snapshots),
                        Pointer
-  SwiftTUIViews/       Foundation, ViewBuilder, Primitives, Controls, Stacks,
+  SwiftTUIViews/       Resolution, ViewBuilder, PrimitiveViews, Controls, Stacks,
                        Layout, State, Focus, Gestures, Collections, Modifiers,
                        NavigationViews, TabViews, Presentation, ScrollView, Shapes,
                        Animation, Environment, GeometryReading
@@ -759,7 +759,7 @@ of those), the modifier does not evaluate the body: the transition travels
 down in the resolve context (`ResolveContext.elementTransition`) and the
 first view on each path that is one view resolves as if the modifier were
 written on it (`Animation/TransitionDistribution.swift`, hooked where a view
-resolves in `Foundation/ViewResolutionWork.swift`). Each view then has its
+resolves in `Resolution/ViewResolutionWork.swift`). Each view then has its
 own graph node, registration and boundary, which is the single-view case.
 The `.transition` host registers the
 transition together with its resolve context detached from the view graph
@@ -782,7 +782,7 @@ are planned in the order of their identities
 (`AnimationController.departingTransitionRoots(of:)`).
 
 A view or a view modifier that conforms to `Animatable` is found where a
-body is about to be evaluated (`Foundation/ViewResolutionWork.swift`), with
+body is about to be evaluated (`Resolution/ViewResolutionWork.swift`), with
 one cached lookup per view type (`Animation/AnimatableSiteResolution.swift`).
 The resolver names the site by its identity and its position there, and asks
 the frame's animation controller, through `AnimatableValueSink`
@@ -1059,7 +1059,7 @@ final cells followed by image attachments; this is ordered image precomposition,
 not a general replay of every interleaved cell paint event. Terminal graphics
 preserve attachment order instead of sorting overlapping placements by identity.
 
-Authored paragraph boundaries originate in `SwiftTUIViews/Primitives/TextParagraph.swift`.
+Authored paragraph boundaries originate in `SwiftTUIViews/PrimitiveViews/TextParagraph.swift`.
 `SwiftTUIGraph/Semantics/ParagraphRegion.swift` carries display-only bounds;
 the Core semantic extractor keeps them independent of accessibility visibility.
 The runtime captures host-requested paragraph spacing with geometry, and the
