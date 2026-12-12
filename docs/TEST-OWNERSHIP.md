@@ -1,4 +1,4 @@
-# Test ownership and source observations
+# Test ownership and the source census
 
 The root SwiftPM manifest owns target membership. Core tests cover rendering
 phase products and commit contracts, including their Graph inputs. Views tests
@@ -43,12 +43,14 @@ synchronization tests remain with their consumers.
 It composes runtime stages; the Core target owns their rendering products and
 algorithms. The renderer's type and API were not changed by this file rename.
 
-## Refresh and compare
+## The source census
 
-Run `python3 Scripts/source_inventory.py` to refresh
-[`source-structure.json`](source-structure.json) and its readable
-[`source-structure.md`](source-structure.md). Review the diff before committing
-it. There is no size ceiling or automatic splitting requirement.
+Run `python3 Scripts/source_inventory.py` for a census of the sources of this
+checkout: each file with its target, its lines and its category, and the largest
+production files. The command writes `census.json` and a readable `census.md` to
+`.build/source-observations/`. No copy is committed, because a census is out of
+date after the next change of a source. There is no size ceiling and no
+requirement to split a file.
 
 The census calls `swiftly run swift package describe --type json`, so custom
 target paths and production support targets under `Tests/` are attributed by
@@ -59,26 +61,26 @@ lines are excluded with an explicit reason. Resources, build outputs and
 dependency checkouts are not in the manifest's source lists. Conditional
 targets follow the platform on which SwiftPM evaluates the manifest.
 
-The source revision is the base checkout's HEAD; per-file SHA-256 values
-identify the actual census, including edits made before the refresh commit.
-No timestamps or absolute checkout paths enter the output.
+The source revision is the `HEAD` of the checkout; per-file SHA-256 values
+identify the actual census, including edits that are not committed. No timestamps
+or absolute checkout paths enter the output.
 
-To compare a saved base with the live head:
+To compare two revisions, run the census in a checkout of the base and keep its
+`census.json`. Then run it at the head:
 
 ```sh
-git show origin/main:docs/source-structure.json > /tmp/source-base.json
-python3 Scripts/source_inventory.py --compare /tmp/source-base.json --output .build/source-head.json
+python3 Scripts/source_inventory.py --compare /path/to/base/census.json
 ```
 
-The `.diff.json` and Markdown show additions, deletions, content changes,
+The readable file and `census.diff.json` then show additions, deletions, content changes,
 same-path target moves and unique identical-content renames. A renamed **and
 edited** file is conservatively an addition/deletion; inspect the accompanying
 `git diff --find-renames`. Ambiguous identical files are not guessed as renames.
 The pure comparison accepts any two saved censuses; it does not require a
 particular Git branch or network access.
 
-The Linux unsharded lane and macOS CI append these observations to their job summaries and
-upload the JSON/Markdown artifacts. Findings are advisory; malformed manifests
+The Linux unsharded lane and macOS CI append the census to their job summaries and
+upload both files as artifacts. Findings are advisory; malformed manifests
 or a broken reporting command remain ordinary infrastructure errors.
 `python3 Scripts/test_source_inventory.py` verifies an independent manifest
 census, custom production paths, exclusions, unknown classification, repeatable

@@ -56,7 +56,7 @@ flowchart TD
 | [PUBLIC_MODULE_MAP.md](PUBLIC_MODULE_MAP.md) | Generated library products, supported direct imports, public declaration owners, and conditional re-export reachability. |
 | [GLOSSARY.md](GLOSSARY.md) | Framework vocabulary for architecture reviews: reconciliation/reuse, lifetimes, the cross-host wire, and the authoring seam. |
 | [SOUNDNESS-ORACLES.md](SOUNDNESS-ORACLES.md) | The canonical map of reconciliation soundness probes: enforcement tier, sampling, release behavior, residual quarantine, and owning tests. |
-| [TEST-OWNERSHIP.md](TEST-OWNERSHIP.md) | What each test source covers, and the advisory census of the sources. |
+| [TEST-OWNERSHIP.md](TEST-OWNERSHIP.md) | What each test source covers, and how to take a census of the sources. |
 | [CANONICAL-DRAW-SNAPSHOTS.md](CANONICAL-DRAW-SNAPSHOTS.md) | The text form of a drawn tree that the diagnostics compare. |
 | [PUBLIC-SEMANTIC-FIXTURES.md](PUBLIC-SEMANTIC-FIXTURES.md) | The fixture that runs the same public source on SwiftUI and on SwiftTUI, and compares the results. |
 

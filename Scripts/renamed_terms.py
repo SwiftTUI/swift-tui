@@ -85,16 +85,12 @@ COLUMNS = ("old", "new", "kind", "surface", "scope", "item")
 
 # Never scanned, in any tree. The two ledgers hold every retired name by
 # design. A changelog records history under the names of its time. Vendored
-# sources belong to other projects. The source census (source_inventory.py)
-# lists the files of the one revision it names, with a hash for each.
+# sources belong to other projects.
 ALWAYS_EXCLUDED = (
     "*/Scripts/data/renamed_terms.tsv",
     "*/Scripts/data/renamed_terms_exceptions.tsv",
     "*/CHANGELOG.md",
     "*/Vendor/**",
-    "*/docs/source-structure.json",
-    "*/docs/source-structure.md",
-    "*/docs/source-structure.diff.json",
 )
 PRUNED_DIRECTORIES = {
     ".git", ".build", ".swiftpm", ".gradle", ".kotlin", ".idea", ".astro",

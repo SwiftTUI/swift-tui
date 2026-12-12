@@ -148,7 +148,7 @@ def render(data, changes=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "docs/source-structure.json")
+    parser.add_argument("--output", type=Path, default=ROOT / ".build/source-observations/census.json")
     parser.add_argument("--compare", type=Path, help="Compare with a saved base census; writes .diff.json")
     parser.add_argument("--check-ownership", action="store_true",
                         help="Fail when a test source has no ownership entry; writes nothing")

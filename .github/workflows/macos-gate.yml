@@ -241,7 +241,7 @@ jobs:
       - name: Source structure observations
         if: always() && matrix.lane == 'unsharded'
         run: |
-          python3 Scripts/source_inventory.py --compare docs/source-structure.json --output .build/source-observations/census.json
+          python3 Scripts/source_inventory.py
           cat .build/source-observations/census.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload source observations
         if: always() && matrix.lane == 'unsharded'
