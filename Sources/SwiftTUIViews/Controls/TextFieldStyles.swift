@@ -35,7 +35,7 @@ public import SwiftTUICore
 ///             : configuration.chrome.foregroundStyle
 ///         )
 ///       Rectangle()
-///         .fill(configuration.focusActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator))
+///         .fill(configuration.isFocused && configuration.showsFocusEffect ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator))
 ///         .frame(height: 1)
 ///     }
 ///   }
@@ -241,20 +241,12 @@ public struct TextFieldStyleConfiguration: Sendable {
   public var isFocused: Bool
   /// Whether the environment permits a focus treatment;
   /// `focusEffectDisabled()` clears it while the field stays focused.
+  /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
   /// The resolved style environment for this pass: the theme, its semantic
   /// colors, the enablement flag, and the `controlChrome`/`rowChrome` helpers a
   /// custom style uses to match the built-in treatments.
   public var styleEnvironment: StyleEnvironmentSnapshot
-
-  /// Whether the field is focused and the focus effect is enabled.
-  ///
-  /// Read this rather than combining `isFocused` and `showsFocusEffect`
-  /// yourself: a field under `focusEffectDisabled()` still edits from the
-  /// keyboard but must not draw a focus treatment.
-  public var focusActive: Bool {
-    isFocused && showsFocusEffect
-  }
 
   /// Constructs the configuration from fixture state for a style test without a
   /// live render.
@@ -290,41 +282,6 @@ public struct TextFieldStyleConfiguration: Sendable {
     self.isFocused = isFocused
     self.showsFocusEffect = showsFocusEffect
     self.styleEnvironment = styleEnvironment
-  }
-
-  /// Constructs a fixture from the combined focus flag this configuration
-  /// carried before it gained `isEnabled`, `isFocused`, and `showsFocusEffect`.
-  ///
-  /// It is the earlier spelling, kept so an existing style-library test keeps
-  /// compiling. `focusActive` sets `isFocused` and `showsFocusEffect` together
-  /// and the field is enabled, which is what the single flag used to mean.
-  /// Prefer the initializer above, which can express a focused field whose
-  /// focus effect is suppressed and a disabled field.
-  @_spi(StyleFixtures)
-  public init(
-    displayText: String,
-    fieldContent: FieldContent? = nil,
-    isShowingPrompt: Bool,
-    label: Label,
-    showsLabel: Bool,
-    chrome: ControlChrome,
-    placeholderStyle: AnyShapeStyle,
-    focusActive: Bool,
-    styleEnvironment: StyleEnvironmentSnapshot
-  ) {
-    self.init(
-      displayText: displayText,
-      fieldContent: fieldContent,
-      isShowingPrompt: isShowingPrompt,
-      label: label,
-      showsLabel: showsLabel,
-      chrome: chrome,
-      placeholderStyle: placeholderStyle,
-      isEnabled: true,
-      isFocused: focusActive,
-      showsFocusEffect: focusActive,
-      styleEnvironment: styleEnvironment
-    )
   }
 }
 
@@ -602,7 +559,7 @@ package struct RoundedBorderTextFieldStyleBody: View {
       .overlay {
         RoundedRectangle(cornerRadius: 1).strokeBorder(
           configuration.chrome.borderStyle,
-          style: configuration.focusActive ? .heavy : .init(),
+          style: configuration.isFocused && configuration.showsFocusEffect ? .heavy : .init(),
           background: configuration.chrome.borderBackgroundStyle
         )
       }

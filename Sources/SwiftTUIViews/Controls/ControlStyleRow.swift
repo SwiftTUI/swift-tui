@@ -6,7 +6,7 @@ import SwiftTUICore
 // semantics.
 struct ControlStyleRow<Content: View>: View {
   let chrome: ControlChrome
-  let focusActive: Bool
+  let showsFocus: Bool
   let isHighlighted: Bool
   /// Keeps one leading cell for the focus rail while unfocused, so gaining
   /// focus never shifts the content. `false` draws no rail at all — the
@@ -16,7 +16,7 @@ struct ControlStyleRow<Content: View>: View {
 
   var body: some View {
     HStack(alignment: .center, spacing: 1) {
-      if focusActive && reservesRail {
+      if showsFocus && reservesRail {
         Text("▌").foregroundStyle(chrome.foregroundStyle)
       } else if reservesRail {
         Text(" ").foregroundStyle(.background)

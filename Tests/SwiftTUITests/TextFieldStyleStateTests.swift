@@ -14,14 +14,15 @@ private struct StateMarkerTextFieldStyle: TextFieldStyle {
       configuration.fieldContent
       if !configuration.isEnabled { Text("[disabled]") }
       if configuration.isFocused { Text("[keyboard]") }
-      if configuration.focusActive { Text("[focused]") }
+      if configuration.isFocused && configuration.showsFocusEffect { Text("[focused]") }
     }
   }
 }
 
 /// `TextFieldStyleConfiguration` exposes `isEnabled`, `isFocused`, and
-/// `showsFocusEffect` like every sibling configuration, with `focusActive`
-/// derived from the last two (org review of the 0.12.1 style system).
+/// `showsFocusEffect` like every sibling configuration. A style draws its
+/// focus treatment while the last two are both true (org review of the 0.12.1
+/// style system).
 @MainActor
 struct TextFieldStyleStateTests {
   private let fieldIdentity = testIdentity("StateField")
@@ -50,8 +51,8 @@ struct TextFieldStyleStateTests {
     #expect(!surface.contains("[focused]"))
   }
 
-  @Test("a focused text field reports focusActive to its style")
-  func textFieldStyleReportsFocusActive() {
+  @Test("a focused text field reports both focus flags to its style")
+  func textFieldStyleReportsBothFocusFlags() {
     let surface = render(
       TextField("Name", text: .constant("ada")).id(fieldIdentity),
       focused: true)
@@ -60,7 +61,7 @@ struct TextFieldStyleStateTests {
     #expect(!surface.contains("[disabled]"))
   }
 
-  @Test("focusEffectDisabled keeps isFocused and clears focusActive")
+  @Test("focusEffectDisabled keeps isFocused and clears showsFocusEffect")
   func textFieldStyleReportsFocusWithoutEffect() {
     let surface = render(
       TextField("Name", text: .constant("ada")).id(fieldIdentity).focusEffectDisabled(),
@@ -69,8 +70,8 @@ struct TextFieldStyleStateTests {
     #expect(!surface.contains("[focused]"))
   }
 
-  @Test("a text-field fixture derives focusActive from isFocused and showsFocusEffect")
-  func textFieldFixtureDerivesFocusActive() {
+  @Test("a text-field fixture keeps each flag that it is given")
+  func textFieldFixtureKeepsItsFlags() {
     func fixture(
       isEnabled: Bool, isFocused: Bool, showsFocusEffect: Bool
     ) -> TextFieldStyleConfiguration {
@@ -91,10 +92,16 @@ struct TextFieldStyleStateTests {
         styleEnvironment: StyleEnvironmentSnapshot()
       )
     }
-    #expect(fixture(isEnabled: true, isFocused: true, showsFocusEffect: true).focusActive)
-    #expect(!fixture(isEnabled: true, isFocused: true, showsFocusEffect: false).focusActive)
-    #expect(fixture(isEnabled: true, isFocused: true, showsFocusEffect: false).isFocused)
-    #expect(!fixture(isEnabled: true, isFocused: false, showsFocusEffect: true).focusActive)
-    #expect(!fixture(isEnabled: false, isFocused: false, showsFocusEffect: true).isEnabled)
+    for isEnabled in [true, false] {
+      for isFocused in [true, false] {
+        for showsFocusEffect in [true, false] {
+          let configuration = fixture(
+            isEnabled: isEnabled, isFocused: isFocused, showsFocusEffect: showsFocusEffect)
+          #expect(configuration.isEnabled == isEnabled)
+          #expect(configuration.isFocused == isFocused)
+          #expect(configuration.showsFocusEffect == showsFocusEffect)
+        }
+      }
+    }
   }
 }

@@ -292,6 +292,7 @@ public struct PickerStyleConfiguration: Sendable {
   public var isActiveNavigation: Bool
   /// Whether the environment permits a focus treatment; `focusEffectDisabled()`
   /// clears it while the picker stays focused.
+  /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
   /// Whether the picker accepts input. A disabled picker still renders, dimmed
   /// by the chrome its style resolves.
@@ -313,15 +314,6 @@ public struct PickerStyleConfiguration: Sendable {
   /// the widest option label plus the two cells for the selection marker.
   public var lineWidth: Int?
   private var triggerIdentity: Identity?
-
-  /// Whether the picker is focused and the focus effect is enabled.
-  ///
-  /// Read this rather than combining `isFocused` and `showsFocusEffect`
-  /// yourself: a picker under `focusEffectDisabled()` is still focused for
-  /// keyboard purposes but must not draw a focus treatment.
-  public var focusActive: Bool {
-    isFocused && showsFocusEffect
-  }
 
   /// Creates a fixture with inert option and trigger routes. `controlIdentity`
   /// is retained for source compatibility; it does not activate fixture routes.

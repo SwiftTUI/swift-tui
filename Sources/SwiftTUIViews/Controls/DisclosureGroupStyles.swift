@@ -99,7 +99,7 @@ extension DisclosureGroupStyle where Self: AnyObject {
 /// slots, which keep the authoring scope of the content the group was declared
 /// with. ``DisclosureGroupStyleConfiguration/isExpanded`` is the primitive's
 /// expansion binding, and the remaining values (`isEnabled`, `isFocused`,
-/// `showsFocusEffect`, `isPressed`, `focusActive`, `styleEnvironment`) are
+/// `showsFocusEffect`, `isPressed`, `styleEnvironment`) are
 /// read-only render state.
 /// ``DisclosureGroupStyleConfiguration/trigger(content:)`` is the group's one
 /// route wrapper.
@@ -196,6 +196,7 @@ public struct DisclosureGroupStyleConfiguration: Sendable {
   public var isFocused: Bool
   /// Whether the environment permits a focus treatment;
   /// `focusEffectDisabled()` clears it while the group stays focused.
+  /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
   /// Whether the pointer is currently pressing the group's trigger row.
   public var isPressed: Bool
@@ -206,12 +207,6 @@ public struct DisclosureGroupStyleConfiguration: Sendable {
   /// `rowChrome(isEnabled:isFocused:isPressed:)` on this snapshot.
   public var styleEnvironment: StyleEnvironmentSnapshot
 
-  /// Whether the group is focused and the focus effect is enabled.
-  ///
-  /// Read this rather than combining `isFocused` and `showsFocusEffect`
-  /// yourself: a group under `focusEffectDisabled()` still toggles from the
-  /// keyboard but must not draw a focus treatment.
-  public var focusActive: Bool { isFocused && showsFocusEffect }
   private var controlIdentity: Identity?
 
   /// Constructs the configuration from fixture state for a style test without
@@ -450,14 +445,17 @@ private struct DisclosureGroupStyleBody: View {
   let compact: Bool
 
   var body: some View {
+    let showsFocus = configuration.isFocused && configuration.showsFocusEffect
     let chrome = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: showsFocus,
       isPressed: configuration.isPressed)
     VStack(alignment: .leading, spacing: 0) {
       configuration.trigger {
         ControlStyleRow(
-          chrome: chrome, focusActive: configuration.focusActive,
-          isHighlighted: configuration.focusActive || configuration.isPressed,
+          chrome: chrome, showsFocus: showsFocus,
+          isHighlighted: showsFocus
+            || configuration.isPressed,
           reservesRail: !compact
         ) {
           Text(configuration.isExpanded ? "▾" : "▸")

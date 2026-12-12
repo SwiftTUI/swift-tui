@@ -26,7 +26,7 @@ public import SwiftTUICore
 /// struct GutterTextEditorStyle: TextEditorStyle {
 ///   func makeBody(configuration: TextEditorStyleConfiguration) -> some View {
 ///     HStack(spacing: 0) {
-///       Text("│").foregroundStyle(configuration.focusActive ? .tint : .separator)
+///       Text("│").foregroundStyle(configuration.isFocused && configuration.showsFocusEffect ? .tint : .separator)
 ///       configuration.editorContent.padding(.init(horizontal: 1))
 ///     }
 ///   }
@@ -138,7 +138,7 @@ public struct TextEditorStyleConfiguration: Sendable {
   public var isEnabled: Bool
   /// Whether the editor is the focused control.
   ///
-  /// Prefer ``focusActive`` when deciding whether to draw a focus treatment:
+  /// Draw a focus treatment only when ``showsFocusEffect`` is true as well:
   /// a control under `focusEffectDisabled()` is still focused for keyboard
   /// purposes but must not show one.
   public var isFocused: Bool
@@ -155,11 +155,6 @@ public struct TextEditorStyleConfiguration: Sendable {
   /// `controlChrome(...)` helper; a custom style can call the same helper to
   /// match.
   public var styleEnvironment: StyleEnvironmentSnapshot
-
-  /// Whether the editor is focused and the focus effect is enabled.
-  ///
-  /// This is the flag a style should draw a focus treatment from.
-  public var focusActive: Bool { isFocused && showsFocusEffect }
 
   /// Constructs a configuration for a style test.
   ///
@@ -360,11 +355,13 @@ private struct RoundedBorderTextEditorStyleBody: View {
   let configuration: TextEditorStyleConfiguration
 
   var body: some View {
+    let showsFocus = configuration.isFocused && configuration.showsFocusEffect
     let contentChrome = configuration.styleEnvironment.controlChrome(
       isEnabled: configuration.isEnabled, isFocused: false)
     let focusChrome = textInputChrome(
       styleEnvironment: configuration.styleEnvironment,
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive)
+      isEnabled: configuration.isEnabled,
+      isFocused: showsFocus)
     configuration.editorContent
       .padding(.init(horizontal: 1, vertical: 1))
       .background {
@@ -373,7 +370,7 @@ private struct RoundedBorderTextEditorStyleBody: View {
       .overlay {
         RoundedRectangle(cornerRadius: 1).strokeBorder(
           focusChrome.borderStyle,
-          style: configuration.focusActive ? .heavy : .init())
+          style: showsFocus ? .heavy : .init())
       }
       // A stack-minimum hint keeps the editor content-sized under a finite
       // proposal; a flexible frame would fill it.

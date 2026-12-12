@@ -15,9 +15,10 @@ package struct MenuPickerStyleBody: View {
   @MainActor
   @ViewBuilder
   package var body: some View {
+    let showsFocus = configuration.isFocused && configuration.showsFocusEffect
     let triggerChrome = configuration.styleEnvironment.rowChrome(
       isEnabled: configuration.isEnabled,
-      isFocused: configuration.isFocused && configuration.showsFocusEffect,
+      isFocused: showsFocus,
       isSelected: configuration.selectedIndex != nil
     )
     let selectedLabel =
@@ -29,9 +30,9 @@ package struct MenuPickerStyleBody: View {
         "Select"
       }
     let triggerRow = makeControlFocusRow(
-      showsRail: configuration.focusActive,
+      showsRail: showsFocus,
       railStyle: triggerChrome.borderStyle,
-      isHighlighted: configuration.focusActive,
+      isHighlighted: showsFocus,
       backgroundStyle: triggerChrome.backgroundStyle,
       reservesRailSpaceWhenHidden: true
     ) {

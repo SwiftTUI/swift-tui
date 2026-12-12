@@ -110,7 +110,7 @@ extension MenuStyle where Self: AnyObject {
 /// which keep the authoring scope of the content the menu was declared with.
 /// ``MenuStyleConfiguration/isPresented`` is the primitive's expansion binding,
 /// and the remaining values (`isEnabled`, `isFocused`, `showsFocusEffect`,
-/// `isPressed`, `focusActive`, `styleEnvironment`) are read-only render state.
+/// `isPressed`, `styleEnvironment`) are read-only render state.
 /// ``MenuStyleConfiguration/trigger(content:)`` and
 /// ``MenuStyleConfiguration/portal(resolvedStyle:content:)`` are the route
 /// wrappers a style composes around the views it builds.
@@ -243,6 +243,7 @@ public struct MenuStyleConfiguration: Sendable {
   public var isFocused: Bool
   /// Whether the environment permits a focus treatment;
   /// `focusEffectDisabled()` clears it while the menu stays focused.
+  /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
   /// Whether the pointer is currently pressing the menu's trigger.
   public var isPressed: Bool
@@ -252,12 +253,6 @@ public struct MenuStyleConfiguration: Sendable {
   /// The built-in triggers derive their paints from
   /// `controlChrome(isEnabled:isFocused:isPressed:)` on this snapshot.
   public var styleEnvironment: StyleEnvironmentSnapshot
-  /// Whether the menu is focused and the focus effect is enabled.
-  ///
-  /// Read this rather than combining `isFocused` and `showsFocusEffect`
-  /// yourself: a menu under `focusEffectDisabled()` still activates from the
-  /// keyboard but must not draw a focus treatment.
-  public var focusActive: Bool { isFocused && showsFocusEffect }
   private var controlIdentity: Identity?
   private var presentationBinding: Binding<Bool>?
 
@@ -565,18 +560,19 @@ private struct FloatingMenuStyleBody<Trigger: View>: View {
 /// The control chrome every built-in trigger derives from its configuration.
 private func menuTriggerChrome(for configuration: MenuStyleConfiguration) -> ControlChrome {
   configuration.styleEnvironment.controlChrome(
-    isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+    isEnabled: configuration.isEnabled,
+    isFocused: configuration.isFocused && configuration.showsFocusEffect,
     isPressed: configuration.isPressed)
 }
 
 private struct MenuAutomaticTrigger: View {
   let configuration: MenuStyleConfiguration
   var body: some View {
+    let showsFocus = configuration.isFocused && configuration.showsFocusEffect
     let chrome = menuTriggerChrome(for: configuration)
     VStack(alignment: .leading, spacing: 0) {
       ControlStyleRow(
-        chrome: chrome, focusActive: configuration.focusActive,
-        isHighlighted: configuration.focusActive || configuration.isPressed
+        chrome: chrome, showsFocus: showsFocus, isHighlighted: showsFocus || configuration.isPressed
       ) {
         configuration.label
         Spacer()
@@ -596,7 +592,7 @@ private struct MenuButtonTrigger: View {
     }
     .foregroundStyle(chrome.foregroundStyle)
     .background {
-      if configuration.focusActive || configuration.isPressed {
+      if (configuration.isFocused && configuration.showsFocusEffect) || configuration.isPressed {
         Rectangle().fill(chrome.backgroundStyle)
       }
     }

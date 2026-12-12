@@ -29,7 +29,7 @@ struct ScrollLinkStyleFixtureTests {
     let automatic = AutomaticLinkStyle().resolveStyle(for: configuration)
     let underlined = UnderlinedLinkStyle().resolveStyle(for: configuration)
     let plain = PlainLinkStyle().resolveStyle(for: configuration)
-    #expect(configuration.focusActive)
+    #expect(configuration.isFocused && configuration.showsFocusEffect)
     #expect(automatic.underline == .visible(.init(pattern: .solid)))
     #expect(underlined.foregroundStyle == .semantic(.link))
     #expect(underlined.underline == .visible(.init(pattern: .solid)))

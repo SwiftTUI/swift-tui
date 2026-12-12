@@ -30,7 +30,7 @@ public import SwiftTUICore
 /// struct BracketButtonStyle: ButtonStyle {
 ///   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
 ///     HStack(spacing: 0) {
-///       Text(configuration.focusActive ? "▶ [" : "  [")
+///       Text(configuration.isFocused && configuration.showsFocusEffect ? "▶ [" : "  [")
 ///       configuration.label
 ///       Text("]")
 ///     }
@@ -177,6 +177,7 @@ public struct ButtonStyleConfiguration: Sendable {
   public var isFocused: Bool
   /// Whether the environment permits a focus treatment; `focusEffectDisabled()`
   /// clears it while the button stays focused.
+  /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
   /// Whether the button is in its pressed state for this pass.
   public var isPressed: Bool
@@ -197,15 +198,6 @@ public struct ButtonStyleConfiguration: Sendable {
   /// colors, the enablement flag, and the `controlChrome`/`rowChrome` helpers a
   /// custom style uses to match the built-in treatments.
   public var styleEnvironment: StyleEnvironmentSnapshot
-
-  /// Whether the button is focused and the focus effect is enabled.
-  ///
-  /// Read this rather than combining ``isFocused`` and ``showsFocusEffect``
-  /// yourself: a button under `focusEffectDisabled()` still activates from the
-  /// keyboard but must not draw a focus treatment.
-  public var focusActive: Bool {
-    isFocused && showsFocusEffect
-  }
 
   /// Constructs the configuration from fixture state for a style test without a
   /// live render.
@@ -375,7 +367,7 @@ public struct AutomaticButtonStyle: Sendable, ButtonStyle {
       usesDenseBorderlessChrome: true,
       verticalPadding: 0,
       needsMinimumHeight: false,
-      focusActive: configuration.focusActive
+      showsFocus: configuration.isFocused && configuration.showsFocusEffect
     )
   }
 }
@@ -411,7 +403,7 @@ public struct PlainButtonStyle: Sendable, ButtonStyle {
         kind: .plain,
         configuration: configuration
       ),
-      focusActive: configuration.focusActive
+      showsFocus: configuration.isFocused && configuration.showsFocusEffect
     )
   }
 }
@@ -452,7 +444,7 @@ public struct BorderedButtonStyle: Sendable, ButtonStyle {
       usesDenseBorderlessChrome: false,
       verticalPadding: 1,
       needsMinimumHeight: true,
-      focusActive: configuration.focusActive
+      showsFocus: configuration.isFocused && configuration.showsFocusEffect
     )
   }
 }
@@ -505,7 +497,7 @@ public struct BorderedProminentButtonStyle: Sendable, ButtonStyle {
       usesDenseBorderlessChrome: true,
       verticalPadding: 0,
       needsMinimumHeight: false,
-      focusActive: configuration.focusActive
+      showsFocus: configuration.isFocused && configuration.showsFocusEffect
     )
   }
 }
@@ -541,7 +533,7 @@ public struct LinkButtonStyle: Sendable, ButtonStyle {
         kind: .link,
         configuration: configuration
       ),
-      focusActive: configuration.focusActive
+      showsFocus: configuration.isFocused && configuration.showsFocusEffect
     )
   }
 }

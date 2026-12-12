@@ -15,7 +15,8 @@ struct ConsumerRoundedEditorStyle: TextEditorStyle {
     let content = configuration.styleEnvironment.controlChrome(
       isEnabled: configuration.isEnabled, isFocused: false)
     let focus = configuration.styleEnvironment.controlChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive)
+      isEnabled: configuration.isEnabled,
+      isFocused: configuration.isFocused && configuration.showsFocusEffect)
     configuration.editorContent
       .padding(.init(horizontal: 1, vertical: 1))
       .background {
@@ -23,7 +24,8 @@ struct ConsumerRoundedEditorStyle: TextEditorStyle {
       }
       .overlay {
         RoundedRectangle(cornerRadius: 1).strokeBorder(
-          focus.borderStyle, style: configuration.focusActive ? .heavy : .init())
+          focus.borderStyle,
+          style: configuration.isFocused && configuration.showsFocusEffect ? .heavy : .init())
       }
       .minimumIntrinsicSize(height: 3)
   }

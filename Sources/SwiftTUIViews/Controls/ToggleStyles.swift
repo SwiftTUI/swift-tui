@@ -135,6 +135,7 @@ public struct ToggleStyleConfiguration: Sendable {
   public var isFocused: Bool
   /// Whether the environment permits a focus treatment; `focusEffectDisabled()`
   /// clears it while the toggle stays focused.
+  /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
   /// Whether the toggle is in its pressed state for this pass.
   public var isPressed: Bool
@@ -142,13 +143,6 @@ public struct ToggleStyleConfiguration: Sendable {
   /// colors, the enablement flag, and the `controlChrome`/`rowChrome` helpers a
   /// custom style uses to match the built-in treatments.
   public var styleEnvironment: StyleEnvironmentSnapshot
-
-  /// Whether the toggle is focused and the focus effect is enabled.
-  ///
-  /// Read this rather than combining `isFocused` and `showsFocusEffect`
-  /// yourself: a toggle under `focusEffectDisabled()` still flips from the
-  /// keyboard but must not draw a focus treatment.
-  public var focusActive: Bool { isFocused && showsFocusEffect }
 
   /// Constructs a configuration for a style test.
   ///
@@ -239,9 +233,9 @@ extension AnyToggleStyle: TypedReuseEqualityProviding {
 ///
 /// The row shows `○` when off, `◉` when on, and `◐` for the reserved mixed
 /// state, using the row chrome's foreground color for the identifying glyph.
-/// The row carries the focus treatment while
-/// ``ToggleStyleConfiguration/focusActive`` is true, and its background is
-/// highlighted while the toggle is focused or pressed. The treatment is fixed,
+/// The row carries the focus treatment while the toggle is focused and
+/// ``ToggleStyleConfiguration/showsFocusEffect`` is true, and its background is
+/// highlighted while it carries that treatment or is pressed. The treatment is fixed,
 /// not environment-driven, and it is not the checkbox glyph set.
 public struct AutomaticToggleStyle: ToggleStyle {
   /// Creates the style.
@@ -362,12 +356,15 @@ private struct GlyphToggleStyleBody: View {
   let glyphs: ToggleGlyphs
 
   var body: some View {
+    let showsFocus = configuration.isFocused && configuration.showsFocusEffect
     let chrome = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: showsFocus,
       isPressed: configuration.isPressed)
     ControlStyleRow(
-      chrome: chrome, focusActive: configuration.focusActive,
-      isHighlighted: configuration.focusActive || configuration.isPressed
+      chrome: chrome, showsFocus: showsFocus,
+      isHighlighted: showsFocus
+        || configuration.isPressed
     ) {
       Text(configuration.isMixed ? glyphs.mixed : configuration.isOn ? glyphs.on : glyphs.off)
         .foregroundStyle(chrome.foregroundStyle)
@@ -380,13 +377,16 @@ private struct ButtonToggleStyleBody: View {
   let configuration: ToggleStyleConfiguration
 
   var body: some View {
+    let showsFocus = configuration.isFocused && configuration.showsFocusEffect
     let selected = configuration.isOn || configuration.isMixed
     let chrome = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: showsFocus,
       isPressed: configuration.isPressed, isSelected: selected)
     ControlStyleRow(
-      chrome: chrome, focusActive: configuration.focusActive,
-      isHighlighted: configuration.focusActive || configuration.isPressed || selected
+      chrome: chrome, showsFocus: showsFocus,
+      isHighlighted: showsFocus
+        || configuration.isPressed || selected
     ) {
       configuration.label
     }

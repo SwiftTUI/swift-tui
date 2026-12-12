@@ -32,11 +32,12 @@ private struct ConsumerAutomaticMenuBody: View {
     configuration.portal(resolvedStyle: .init()) {
       configuration.trigger {
         let chrome = configuration.styleEnvironment.controlChrome(
-          isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+          isEnabled: configuration.isEnabled,
+          isFocused: configuration.isFocused && configuration.showsFocusEffect,
           isPressed: configuration.isPressed)
         VStack(alignment: .leading, spacing: 0) {
           HStack(spacing: 1) {
-            if configuration.focusActive {
+            if configuration.isFocused && configuration.showsFocusEffect {
               Text("▌").foregroundStyle(chrome.foregroundStyle)
             } else {
               Text(" ").foregroundStyle(.background)
@@ -47,7 +48,9 @@ private struct ConsumerAutomaticMenuBody: View {
           }
           .foregroundStyle(chrome.foregroundStyle)
           .background {
-            if configuration.focusActive || configuration.isPressed {
+            if (configuration.isFocused && configuration.showsFocusEffect)
+              || configuration.isPressed
+            {
               Rectangle().fill(chrome.backgroundStyle)
             }
           }

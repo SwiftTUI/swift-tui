@@ -19,7 +19,6 @@ struct BoundStyleFixtureTests {
         }), isMixed: mixed,
       isEnabled: true, isFocused: true, showsFocusEffect: false, isPressed: false,
       styleEnvironment: .init())
-    #expect(!config.focusActive)
     #expect(!text(AutomaticToggleStyle().makeBody(configuration: config)).contains("▌"))
     #expect(
       text(AutomaticToggleStyle().makeBody(configuration: config)).contains(mixed ? "◐" : "○"))

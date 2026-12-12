@@ -22,6 +22,7 @@ public struct LinkStyleConfiguration: Sendable {
   public var isFocused: Bool
   /// Whether the environment permits a focus treatment; `focusEffectDisabled()`
   /// clears it while the link stays focused.
+  /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
   /// Whether the link is in its pressed state for this pass.
   public var isPressed: Bool
@@ -29,12 +30,6 @@ public struct LinkStyleConfiguration: Sendable {
   /// colors (including the link color), the enablement flag, and the chrome
   /// helpers a custom style uses to match the built-in treatments.
   public var styleEnvironment: StyleEnvironmentSnapshot
-  /// Whether the link is focused and the focus effect is enabled.
-  ///
-  /// Read this rather than combining `isFocused` and `showsFocusEffect`
-  /// yourself: a link under `focusEffectDisabled()` still activates from the
-  /// keyboard but must not draw a focus treatment.
-  public var focusActive: Bool { isFocused && showsFocusEffect }
 
   /// Constructs a fixture without registering a link action.
   ///
@@ -136,7 +131,7 @@ public struct ResolvedLinkStyle: Sendable, Equatable {
 ///       foregroundStyle: AnyShapeStyle(.warning),
 ///       emphasis: .bold,
 ///       underline: .hidden,
-///       opacity: configuration.focusActive ? 1 : 0.8
+///       opacity: configuration.isFocused && configuration.showsFocusEffect ? 1 : 0.8
 ///     )
 ///   }
 /// }
@@ -249,7 +244,8 @@ public struct AutomaticLinkStyle: LinkStyle {
       isPressed: configuration.isPressed)
     return .init(
       foregroundStyle: chrome.foregroundStyle,
-      backgroundStyle: configuration.focusActive || configuration.isPressed
+      backgroundStyle: (configuration.isFocused && configuration.showsFocusEffect)
+        || configuration.isPressed
         ? chrome.backgroundStyle : nil,
       underline: .visible(.init(pattern: .solid)), opacity: chrome.opacity)
   }

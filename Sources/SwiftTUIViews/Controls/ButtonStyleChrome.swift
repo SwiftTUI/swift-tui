@@ -207,18 +207,18 @@ private func chromeTone(
 package struct ButtonPlainStyleBody<Label: View>: View {
   let label: Label
   let chrome: ControlChrome
-  let focusActive: Bool
+  let showsFocus: Bool
   let reservesRailGutter: Bool
 
   package init(
     label: Label,
     chrome: ControlChrome,
-    focusActive: Bool,
+    showsFocus: Bool,
     reservesRailGutter: Bool = true
   ) {
     self.label = label
     self.chrome = chrome
-    self.focusActive = focusActive
+    self.showsFocus = showsFocus
     self.reservesRailGutter = reservesRailGutter
   }
 
@@ -251,9 +251,9 @@ package struct ButtonPlainStyleBody<Label: View>: View {
     // (automatic, borderedProminent) draw no border overlay at all
     // and signal focus through the chrome fill alone.
     makeControlFocusRow(
-      showsRail: focusActive,
+      showsRail: showsFocus,
       railStyle: chrome.borderStyle,
-      isHighlighted: focusActive,
+      isHighlighted: showsFocus,
       backgroundStyle: chrome.backgroundStyle,
       reservesRailSpaceWhenHidden: reservesRailGutter,
       spacing: 0
@@ -268,14 +268,14 @@ package struct ButtonPlainStyleBody<Label: View>: View {
 package struct ButtonLinkStyleBody<Label: View>: View {
   let label: Label
   let chrome: ControlChrome
-  let focusActive: Bool
+  let showsFocus: Bool
 
   @MainActor
   package var body: some View {
     ButtonPlainStyleBody(
       label: label.underline(),
       chrome: chrome,
-      focusActive: focusActive
+      showsFocus: showsFocus
     )
     .background {
       Rectangle().fill(chrome.backgroundStyle)
@@ -291,7 +291,7 @@ package struct ButtonChromeStyleBody<Label: View>: View {
   let usesDenseBorderlessChrome: Bool
   let verticalPadding: Int
   let needsMinimumHeight: Bool
-  let focusActive: Bool
+  let showsFocus: Bool
 
   @MainActor
   package var body: some View {
@@ -299,7 +299,7 @@ package struct ButtonChromeStyleBody<Label: View>: View {
       ButtonPlainStyleBody(
         label: label,
         chrome: chrome,
-        focusActive: false,
+        showsFocus: false,
         reservesRailGutter: false
       )
       .padding(
@@ -322,7 +322,7 @@ package struct ButtonChromeStyleBody<Label: View>: View {
             chrome: chrome,
             prominence: controlProminence,
             borderShape: buttonBorderShape,
-            focusActive: focusActive
+            showsFocus: showsFocus
           )
         }
       }
@@ -364,11 +364,11 @@ private struct ButtonStyleChromeBorder: View {
   let chrome: ControlChrome
   let prominence: ControlProminence
   let borderShape: ButtonBorderShape
-  let focusActive: Bool
+  let showsFocus: Bool
 
   @ViewBuilder
   var body: some View {
-    let strokeStyle: StrokeStyle = focusActive ? .heavy : .rounded
+    let strokeStyle: StrokeStyle = showsFocus ? .heavy : .rounded
     switch (borderShape, prominence) {
     case (.roundedRectangle, _), (.automatic, .increased):
       RoundedRectangle(cornerRadius: 1).strokeBorder(

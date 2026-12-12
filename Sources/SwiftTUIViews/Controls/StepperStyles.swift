@@ -171,7 +171,7 @@ public struct StepperStyleConfiguration: Sendable {
   public var isEnabled: Bool
   /// Whether the stepper is the focused control.
   ///
-  /// Prefer ``focusActive`` when deciding whether to draw a focus treatment:
+  /// Draw a focus treatment only when ``showsFocusEffect`` is true as well:
   /// a control under `focusEffectDisabled()` is still focused for keyboard
   /// purposes but must not show one.
   public var isFocused: Bool
@@ -190,10 +190,6 @@ public struct StepperStyleConfiguration: Sendable {
   /// Built-in bodies take every paint from it, through `rowChrome(...)` and
   /// `controlChrome(...)`; a custom style can call the same helpers to match.
   public var styleEnvironment: StyleEnvironmentSnapshot
-  /// Whether the stepper is focused and the focus effect is enabled.
-  ///
-  /// This is the flag a style should draw a focus treatment from.
-  public var focusActive: Bool { isFocused && showsFocusEffect }
   private var decrementIdentity: Identity?
   private var incrementIdentity: Identity?
 
@@ -423,16 +419,20 @@ private struct StepperStyleRow: View {
   }
 
   var body: some View {
-    let active = configuration.focusActive || configuration.isPressed
+    let showsFocus = configuration.isFocused && configuration.showsFocusEffect
+    let active =
+      showsFocus || configuration.isPressed
     let chrome = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: showsFocus,
       isPressed: configuration.isPressed)
     let contentChrome = configuration.styleEnvironment.controlChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: showsFocus,
       isPressed: configuration.isPressed)
     let accent = active ? contentChrome.foregroundStyle : chrome.foregroundStyle
     ControlStyleRow(
-      chrome: chrome, focusActive: configuration.focusActive,
+      chrome: chrome, showsFocus: showsFocus,
       isHighlighted: active, reservesRail: !compact
     ) {
       configuration.label.foregroundStyle(chrome.foregroundStyle)

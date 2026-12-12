@@ -45,7 +45,7 @@ struct StyleFixtureConstructionTests {
       buttonBorderShape: .automatic,
       styleEnvironment: styleEnvironment
     )
-    #expect(configuration.focusActive)
+    #expect(configuration.isFocused && configuration.showsFocusEffect)
     #expect(configuration.role == .destructive)
 
     let artifacts = DefaultRenderer().render(

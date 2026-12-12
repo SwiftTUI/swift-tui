@@ -53,19 +53,25 @@ struct ConsumerStepperStyle: StepperStyle {
 
 struct ConsumerAutomaticSliderStyle: SliderStyle {
   func makeBody(configuration: SliderStyleConfiguration) -> some View {
-    let active = configuration.focusActive || configuration.isPressed
+    let active =
+      (configuration.isFocused && configuration.showsFocusEffect) || configuration.isPressed
     let row = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: configuration.isFocused && configuration.showsFocusEffect,
       isPressed: configuration.isPressed)
     let control = configuration.styleEnvironment.controlChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: configuration.isFocused && configuration.showsFocusEffect,
       isPressed: configuration.isPressed)
     let width = max(1, configuration.trackCellCount)
     let fraction =
       configuration.fractionCompleted.isFinite
       ? min(max(configuration.fractionCompleted, 0), 1) : 0
     let position = min(width - 1, max(0, Int((fraction * Double(width - 1)).rounded())))
-    ConsumerValueStyleRow(chrome: row, focused: configuration.focusActive, active: active) {
+    ConsumerValueStyleRow(
+      chrome: row, focused: configuration.isFocused && configuration.showsFocusEffect,
+      active: active
+    ) {
       configuration.label.foregroundStyle(row.foregroundStyle)
       HStack(alignment: .center, spacing: 1) {
         configuration.track {
@@ -86,15 +92,21 @@ struct ConsumerAutomaticSliderStyle: SliderStyle {
 
 struct ConsumerAutomaticStepperStyle: StepperStyle {
   func makeBody(configuration: StepperStyleConfiguration) -> some View {
-    let active = configuration.focusActive || configuration.isPressed
+    let active =
+      (configuration.isFocused && configuration.showsFocusEffect) || configuration.isPressed
     let row = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: configuration.isFocused && configuration.showsFocusEffect,
       isPressed: configuration.isPressed)
     let control = configuration.styleEnvironment.controlChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: configuration.isFocused && configuration.showsFocusEffect,
       isPressed: configuration.isPressed)
     let accent = active ? control.foregroundStyle : row.foregroundStyle
-    ConsumerValueStyleRow(chrome: row, focused: configuration.focusActive, active: active) {
+    ConsumerValueStyleRow(
+      chrome: row, focused: configuration.isFocused && configuration.showsFocusEffect,
+      active: active
+    ) {
       configuration.label.foregroundStyle(row.foregroundStyle)
       HStack(alignment: .center, spacing: 1) {
         configuration.decrement {

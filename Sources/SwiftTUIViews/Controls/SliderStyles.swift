@@ -176,7 +176,7 @@ public struct SliderStyleConfiguration: Sendable {
   public var isEnabled: Bool
   /// Whether the slider is the focused control.
   ///
-  /// Prefer ``focusActive`` when deciding whether to draw a focus treatment:
+  /// Draw a focus treatment only when ``showsFocusEffect`` is true as well:
   /// a control under `focusEffectDisabled()` is still focused for keyboard
   /// purposes but must not show one.
   public var isFocused: Bool
@@ -201,10 +201,6 @@ public struct SliderStyleConfiguration: Sendable {
   /// Built-in bodies take every paint from it, through `rowChrome(...)` and
   /// `controlChrome(...)`; a custom style can call the same helpers to match.
   public var styleEnvironment: StyleEnvironmentSnapshot
-  /// Whether the slider is focused and the focus effect is enabled.
-  ///
-  /// This is the flag a style should draw a focus treatment from.
-  public var focusActive: Bool { isFocused && showsFocusEffect }
   private var trackIdentity: Identity?
 
   /// Constructs the configuration from fixture state for a style test without
@@ -405,17 +401,22 @@ private struct AutomaticSliderStyleBody: View {
 private struct LinearSliderStyleBody: View {
   let configuration: SliderStyleConfiguration
   var body: some View {
-    let active = configuration.focusActive || configuration.isPressed
+    let showsFocus = configuration.isFocused && configuration.showsFocusEffect
+    let active =
+      showsFocus || configuration.isPressed
     let chrome = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: showsFocus,
       isPressed: configuration.isPressed)
     let contentChrome = configuration.styleEnvironment.controlChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: showsFocus,
       isPressed: configuration.isPressed)
     let width = max(1, configuration.trackCellCount)
     let position = sliderMarkerPosition(fraction: configuration.fractionCompleted, width: width)
     ControlStyleRow(
-      chrome: chrome, focusActive: configuration.focusActive, isHighlighted: active
+      chrome: chrome, showsFocus: showsFocus,
+      isHighlighted: active
     ) {
       configuration.label.foregroundStyle(chrome.foregroundStyle)
       HStack(alignment: .center, spacing: 1) {

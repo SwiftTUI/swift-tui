@@ -6,9 +6,8 @@ import Testing
 
 // The `.menu` picker built-in drew its focus rail and highlight from the raw
 // `isFocused` flag, so `focusEffectDisabled()` still produced the rail. Every
-// other picker built-in combined `isFocused` with `showsFocusEffect`; the
-// configuration now exposes that conjunction as `focusActive` and the menu
-// built-in reads it.
+// other picker built-in combined `isFocused` with `showsFocusEffect`, and the
+// menu built-in does so now.
 @MainActor
 @Suite
 struct PickerMenuFocusEffectTests {
@@ -124,11 +123,11 @@ struct PickerMenuFocusEffectTests {
   @Test("a focused menu picker under focusEffectDisabled expands without a focus rail")
   func focusedMenuPickerHonorsTheFocusEffect() throws {
     let (effectSurface, _) = Self.render(focusEffectDisabled: false)
-    let (plainSurface, plainConfigurationFocusActive) = Self.render(focusEffectDisabled: true)
+    let (plainSurface, plainConfigurationShowsFocus) = Self.render(focusEffectDisabled: true)
 
     // Focus is real in both renders: the menu expands and lists its options.
     #expect(plainSurface.contains("Two"))
-    #expect(plainConfigurationFocusActive == false)
+    #expect(plainConfigurationShowsFocus == false)
 
     // The trigger row is the one carrying the expansion caret. Its rail is the
     // focus treatment, so it appears only while the focus effect is enabled.
@@ -142,17 +141,6 @@ struct PickerMenuFocusEffectTests {
     // why this test reads the trigger row rather than the whole surface.
     #expect(Self.optionRows(in: effectSurface).contains { $0.contains(Self.rail) })
     #expect(Self.optionRows(in: plainSurface).contains { $0.contains(Self.rail) })
-  }
-
-  @Test("focusActive is the conjunction of isFocused and showsFocusEffect")
-  func focusActiveCombinesFocusAndEffect() {
-    var configuration = Self.fixtureConfiguration(isFocused: true, showsFocusEffect: true)
-    #expect(configuration.focusActive)
-    configuration.showsFocusEffect = false
-    #expect(!configuration.focusActive)
-    configuration.showsFocusEffect = true
-    configuration.isFocused = false
-    #expect(!configuration.focusActive)
   }
 
   // MARK: - Helpers
@@ -176,13 +164,13 @@ struct PickerMenuFocusEffectTests {
   }
 
   /// Renders a focused `.menu` picker and reports the surface text plus the
-  /// `focusActive` the style saw, captured through a recording style.
+  /// focus treatment that the style's flags allow, captured through a recording style.
   private static func render(focusEffectDisabled: Bool) -> (String, Bool?) {
     final class SelectionBox {
       var value = 1
     }
     @MainActor final class RecordingBox {
-      var focusActive: Bool?
+      var showsFocus: Bool?
     }
     struct RecordingMenuPickerStyle: PickerStyle {
       let recording: RecordingBox
@@ -191,7 +179,7 @@ struct PickerMenuFocusEffectTests {
         MenuPickerStyle().selectionDelta(for: event)
       }
       func makeBody(configuration: PickerStyleConfiguration) -> some View {
-        recording.focusActive = configuration.focusActive
+        recording.showsFocus = configuration.isFocused && configuration.showsFocusEffect
         return MenuPickerStyle().makeBody(configuration: configuration)
       }
     }
@@ -225,25 +213,7 @@ struct PickerMenuFocusEffectTests {
         applyEnvironmentValues: true
       )
     )
-    return (artifacts.rasterSurface.lines.joined(separator: "\n"), recording.focusActive)
-  }
-
-  private static func fixtureConfiguration(
-    isFocused: Bool,
-    showsFocusEffect: Bool
-  ) -> PickerStyleConfiguration {
-    PickerStyleConfiguration(
-      label: .init { Text("Mode") },
-      options: [.init(label: "One"), .init(label: "Two")],
-      selectedIndex: 0,
-      isFocused: isFocused,
-      isActiveNavigation: isFocused,
-      showsFocusEffect: showsFocusEffect,
-      isEnabled: true,
-      styleEnvironment: StyleEnvironmentSnapshot(),
-      viewportLineCount: nil,
-      lineWidth: nil
-    )
+    return (artifacts.rasterSurface.lines.joined(separator: "\n"), recording.showsFocus)
   }
 }
 

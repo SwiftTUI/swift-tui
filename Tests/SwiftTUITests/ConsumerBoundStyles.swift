@@ -5,12 +5,14 @@ struct ConsumerToggleStyle: ToggleStyle {
   var prefix = ""
   func makeBody(configuration: ToggleStyleConfiguration) -> some View {
     let chrome = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: configuration.isFocused && configuration.showsFocusEffect,
       isPressed: configuration.isPressed)
     HStack(alignment: .center, spacing: 1) {
-      Text(configuration.focusActive ? "▌" : " ")
+      Text(configuration.isFocused && configuration.showsFocusEffect ? "▌" : " ")
         .foregroundStyle(
-          configuration.focusActive ? chrome.foregroundStyle : AnyShapeStyle(.background))
+          configuration.isFocused && configuration.showsFocusEffect
+            ? chrome.foregroundStyle : AnyShapeStyle(.background))
       Text(configuration.isMixed ? "◐" : configuration.isOn ? "◉" : "○")
         .foregroundStyle(chrome.foregroundStyle)
       if !prefix.isEmpty { Text(prefix) }
@@ -18,7 +20,7 @@ struct ConsumerToggleStyle: ToggleStyle {
     }
     .foregroundStyle(chrome.foregroundStyle)
     .background {
-      if configuration.focusActive || configuration.isPressed {
+      if (configuration.isFocused && configuration.showsFocusEffect) || configuration.isPressed {
         Rectangle().fill(chrome.backgroundStyle)
       }
     }
@@ -30,16 +32,18 @@ struct ConsumerDisclosureGroupStyle: DisclosureGroupStyle {
   var prefix = ""
   func makeBody(configuration: DisclosureGroupStyleConfiguration) -> some View {
     let chrome = configuration.styleEnvironment.rowChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive,
+      isEnabled: configuration.isEnabled,
+      isFocused: configuration.isFocused && configuration.showsFocusEffect,
       isPressed: configuration.isPressed)
     VStack(alignment: .leading, spacing: 0) {
       // The trigger wrapper makes the label row the pointer activation;
       // keyboard activation stays with the primitive either way.
       configuration.trigger {
         HStack(alignment: .center, spacing: 1) {
-          Text(configuration.focusActive ? "▌" : " ")
+          Text(configuration.isFocused && configuration.showsFocusEffect ? "▌" : " ")
             .foregroundStyle(
-              configuration.focusActive ? chrome.foregroundStyle : AnyShapeStyle(.background))
+              configuration.isFocused && configuration.showsFocusEffect
+                ? chrome.foregroundStyle : AnyShapeStyle(.background))
           Text(configuration.isExpanded ? "▾" : "▸")
             .foregroundStyle(
               configuration.isExpanded ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator))
@@ -48,7 +52,8 @@ struct ConsumerDisclosureGroupStyle: DisclosureGroupStyle {
         }
         .foregroundStyle(chrome.foregroundStyle)
         .background {
-          if configuration.focusActive || configuration.isPressed {
+          if (configuration.isFocused && configuration.showsFocusEffect) || configuration.isPressed
+          {
             Rectangle().fill(chrome.backgroundStyle)
           }
         }
@@ -67,7 +72,8 @@ struct ConsumerTextEditorStyle: TextEditorStyle {
     let content = configuration.styleEnvironment.controlChrome(
       isEnabled: configuration.isEnabled, isFocused: false)
     let focus = configuration.styleEnvironment.controlChrome(
-      isEnabled: configuration.isEnabled, isFocused: configuration.focusActive)
+      isEnabled: configuration.isEnabled,
+      isFocused: configuration.isFocused && configuration.showsFocusEffect)
     VStack(alignment: .leading, spacing: 0) {
       if !prefix.isEmpty { Text(prefix) }
       configuration.editorContent
@@ -79,7 +85,7 @@ struct ConsumerTextEditorStyle: TextEditorStyle {
     .overlay {
       RoundedRectangle(cornerRadius: 1).strokeBorder(
         configuration.isEnabled ? content.foregroundStyle : focus.borderStyle,
-        style: configuration.focusActive ? .heavy : .init())
+        style: configuration.isFocused && configuration.showsFocusEffect ? .heavy : .init())
     }
     .frame(minHeight: .finite(3), alignment: .topLeading)
   }
