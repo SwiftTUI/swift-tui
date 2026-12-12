@@ -54,9 +54,11 @@ package enum SwiftTUILaunchRegistry {
 /// app on a terminal, and `WebHostRunner` serves one to a browser.
 public enum SwiftTUILauncher {
   /// Constructs an app on the main actor and launches it using parsed CLI options.
+  ///
+  /// The launch is the whole program: see ``run(_:)-(A)``.
   @MainActor
-  public static func run<A: App>(_ appType: A.Type) async throws {
-    try await run(appType.init())
+  public static func run<A: App>(_ appType: A.Type) async {
+    await run(appType.init())
   }
 
   /// Constructs an app on the main actor and launches it with explicit configuration.
@@ -69,8 +71,22 @@ public enum SwiftTUILauncher {
   }
 
   /// Parses CLI options and launches an app through terminal or web mode.
+  ///
+  /// The launch is the whole program. It prints the help, the completion script
+  /// or an error, and ends the process with the code that belongs to it: 0 for
+  /// help, 64 for a wrong command line, and 1 for an error of the launch. To
+  /// handle an error yourself, call ``run(_:configuration:)``.
   @MainActor
-  public static func run<A: App>(_ app: A) async throws {
+  public static func run<A: App>(_ app: A) async {
+    do {
+      try await launch(app)
+    } catch {
+      OptionsOnlyCommand.exit(withError: error)
+    }
+  }
+
+  @MainActor
+  private static func launch<A: App>(_ app: A) async throws {
     let arguments = Array(CommandLine.arguments.dropFirst())
     if RunnerCLI.isInvocation(arguments) {
       // The bare launcher owns this namespace. Validate here so a malformed
@@ -122,12 +138,6 @@ public enum SwiftTUILauncher {
     }
 
     try await terminalRunner(app, configuration)
-  }
-
-  /// Ends the process for an error that ``run(_:)`` threw: prints the help, the
-  /// completion script or the failure, and exits with its code.
-  package static func exit(withError error: any Error) -> Never {
-    OptionsOnlyCommand.exit(withError: error)
   }
 
   package static func runtimeConfiguration(

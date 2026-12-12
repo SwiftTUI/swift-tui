@@ -356,7 +356,7 @@
 
     private static let runnerFixture = "EntryPointFixtureRunner"
 
-    @Test("a main that calls the runner reads no variable of the environment")
+    @Test("a main that calls the runner reads the environment")
     func runnerLaunchReadsTheEnvironment() async throws {
       let plain = try await runFixture(
         Self.runnerFixture, stoppingAt: "motion=full", watchdog: .seconds(20))
@@ -364,18 +364,32 @@
       let reduced = try await runFixture(
         Self.runnerFixture, environment: ["SWIFTTUI_REDUCE_MOTION": "1"],
         stoppingAt: "motion=", watchdog: .seconds(20))
-      #expect(reduced.output.contains("\(Self.frameMarker) motion=full"), "\(reduced.output)")
+      #expect(reduced.output.contains("\(Self.frameMarker) motion=reduced"), "\(reduced.output)")
     }
 
-    @Test("an error that the runner's launch throws stops the process with a signal")
+    @Test("a main that calls the runner honors FORCE_COLOR")
+    func runnerLaunchHonorsForceColor() async throws {
+      // A terminal without color gets none unless the variable asks for it.
+      let red = "\u{1b}[91m" + Self.frameMarker
+      let plain = try await runFixture(
+        Self.runnerFixture, environment: ["TERM": "dumb"], stoppingAt: "motion=",
+        watchdog: .seconds(20))
+      #expect(plain.output.contains(Self.frameMarker), "\(plain.output)")
+      #expect(!plain.output.contains(red), "\(plain.output)")
+      let forced = try await runFixture(
+        Self.runnerFixture, environment: ["TERM": "dumb", "FORCE_COLOR": "1"],
+        stoppingAt: "motion=", watchdog: .seconds(20))
+      #expect(forced.output.contains(red), "\(forced.output)")
+    }
+
+    @Test("an error that the runner's launch throws is printed, and the exit code is 1")
     func runnerLaunchErrorEndsTheProcess() async throws {
       let result = try await runFixture(
         Self.runnerFixture, environment: ["SWIFTTUI_FIXTURE_COLLIDING_SCENES": "1"],
         watchdog: .seconds(20))
-      guard case .signalled = result.exit else {
-        Issue.record("expected a trap, got \(result.exit): \(result.output)")
-        return
-      }
+      #expect(result.exit == .exited(code: 1), "\(result.output)")
+      #expect(result.output.contains("Error: "), "\(result.output)")
+      #expect(result.output.contains("first"), "\(result.output)")
       #expect(!result.output.contains(Self.frameMarker))
     }
 

@@ -1,3 +1,4 @@
+internal import ArgumentParser
 import Foundation
 public import SwiftTUIArguments
 @_spi(Launch) import SwiftTUIRuntime
@@ -33,8 +34,8 @@ public enum TerminalRunner {
   /// @main
   /// struct MyApp: App {
   ///   var body: some Scene { WindowGroup { ContentView() } }
-  ///   static func main() async throws {
-  ///     try await TerminalRunner.run(Self.self)
+  ///   static func main() async {
+  ///     await TerminalRunner.run(Self.self)
   ///   }
   /// }
   /// ```
@@ -42,20 +43,30 @@ public enum TerminalRunner {
   /// `@main` alone does not compile there. Only `SwiftTUI` declares an
   /// `App.main()`.
   ///
-  /// This overload reads the runner's verbs from the command line, but no
-  /// options, and it uses the default configuration. To honor `FORCE_COLOR`
-  /// and variables such as `SWIFTTUI_REDUCE_MOTION`, pass
-  /// `RuntimeConfiguration.detect(environment:isStdoutTTY:)` to
-  /// ``run(_:configuration:)``.
+  /// The launch reads the runner's verbs from the command line, and its
+  /// configuration from the environment, as `App.main()` does: `FORCE_COLOR`,
+  /// and variables such as `SWIFTTUI_REDUCE_MOTION`. It reads no options from
+  /// the command line.
+  ///
+  /// The launch is the whole program. It prints an error to standard error and
+  /// ends the process with the exit code 1. To read options, or to handle an
+  /// error yourself, call ``run(_:configuration:)``.
   @MainActor
-  public static func run<A: App>(_ appType: A.Type) async throws {
-    try await run(appType.init())
+  public static func run<A: App>(_ appType: A.Type) async {
+    await run(appType.init())
   }
 
-  /// Runs a scene-based app. Call this from your app type's `main()`.
+  /// Runs a scene-based app as the whole program, like the overload that takes
+  /// the app's type.
   @MainActor
-  public static func run<A: App>(_ app: A) async throws {
-    try await launch(app, configuration: .default, arguments: CommandLine.arguments)
+  public static func run<A: App>(_ app: A) async {
+    do {
+      let configuration = RuntimeConfiguration.detect(
+        environment: ProcessInfo.processInfo.environment, isStdoutTTY: standardOutputIsATTY())
+      try await launch(app, configuration: configuration, arguments: CommandLine.arguments)
+    } catch {
+      RunnerCLI.exit(withError: error)
+    }
   }
 
   /// Runs a scene-based app with explicit runtime configuration.

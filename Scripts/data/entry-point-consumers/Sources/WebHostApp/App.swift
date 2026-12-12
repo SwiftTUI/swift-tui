@@ -9,8 +9,8 @@ struct WebHostApp: App {
     WindowGroup { Text("WebHostApp") }
   }
 
-  static func main() async throws {
+  static func main() async {
     SwiftTUILauncher.installWebHost()
-    try await SwiftTUILauncher.run(Self.self)
+    await SwiftTUILauncher.run(Self.self)
   }
 }
