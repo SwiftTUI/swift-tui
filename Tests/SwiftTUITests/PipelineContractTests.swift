@@ -170,7 +170,6 @@ struct PipelineContractTests {
         ))
 
       #expect(eligibility.decision == .mustCommit(blockers: [blocker]))
-      #expect(eligibility.canDrop == false)
     }
   }
 

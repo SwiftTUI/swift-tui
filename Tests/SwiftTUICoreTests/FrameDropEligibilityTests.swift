@@ -26,7 +26,6 @@ struct FrameDropEligibilityTests {
     let eligibility = FrameDropEligibility.classify(artifacts)
     #expect(eligibility.decision == .mustCommit(blockers: [.unobservable]))
     #expect(eligibility.blockers == [.unobservable])
-    #expect(eligibility.canDrop == false)
   }
 
   @Test("appear lifecycle entries surface as lifecycleAppear")
@@ -176,7 +175,6 @@ struct FrameDropEligibilityTests {
     #expect(eligibility.decision == .canDropVisualOnly)
     #expect(eligibility.blockers == [])
     #expect(eligibility.impact.isVisualOnly)
-    #expect(eligibility.canDrop == false)
   }
 
   @Test("the presented-progress guard blocks any frame that differs from the presented one")
@@ -291,15 +289,6 @@ struct FrameDropEligibilityTests {
         .lifecycleAppear, .handlerInstallations, .customLayoutFallback,
       ])
     #expect(!eligibility.impact.isVisualOnly)
-    #expect(eligibility.canDrop == false)
-  }
-
-  @Test("canDrop is currently false for every decision")
-  func canDropIsAlwaysFalse() {
-    for decision in allDecisions() {
-      let eligibility = FrameDropEligibility(decision: decision)
-      #expect(eligibility.canDrop == false)
-    }
   }
 
   @Test("an explicit empty blocker set records the visual-only decision")
@@ -308,14 +297,7 @@ struct FrameDropEligibilityTests {
     #expect(eligibility.decision == .canDropVisualOnly)
     #expect(eligibility.blockers == [])
     #expect(eligibility.impact.isVisualOnly)
-    #expect(eligibility.canDrop == false)
   }
-}
-
-private func allDecisions() -> [FrameDropEligibility.Decision] {
-  FrameDropEligibility.Blocker.allCases.map { blocker in
-    .mustCommit(blockers: [blocker])
-  } + [.canDropVisualOnly]
 }
 
 private func makeArtifacts(

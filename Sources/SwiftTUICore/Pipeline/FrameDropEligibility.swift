@@ -122,15 +122,6 @@ package struct FrameDropEligibility: Equatable, Sendable {
     self.impact = impact
   }
 
-  /// Whether this frame is safe to drop.
-  ///
-  /// Currently always `false`. Runtime code should use the explicit
-  /// completed-frame policy and reconciliation result, not this compatibility
-  /// flag, before skipping commit.
-  package var canDrop: Bool {
-    false
-  }
-
   /// Classifies a completed frame.
   ///
   /// This is a pure function of the frame's artifacts and does not
