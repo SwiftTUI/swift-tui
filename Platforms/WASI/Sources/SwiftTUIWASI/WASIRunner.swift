@@ -184,7 +184,8 @@ public enum WASIRunner {
           ?? .init(appearance: .fallback),
         wireCapabilities: wasiHostWireCapabilities { name in
           environmentValue(named: name)
-        }
+        },
+        announcesDebugBuild: RunLog.isDebugBuild
       )
       let inputReader = HostWireInputReader(wireCapabilities: host.wireCapabilities) { message in
         switch message {

@@ -135,6 +135,7 @@ struct HostWireTotalityTests {
   func fullFrameEmitsExactlyTheManifestSurface() throws {
     var state = HostWireCapabilities(geometryRevisions: true, sharedViewport: true)
       .negotiatedEncodingState(epochID: 1)
+    state.announcesDebugBuild = true
     let record = try Self.decodedSurfaceFrame(
       HostWireFrameEncoder.encode(
         HostWireFrameModel(
@@ -152,6 +153,7 @@ struct HostWireTotalityTests {
         .union(HostWireSchema.WebWire.fullFrameOptionalKeys)
     )
     #expect(record["version"] as? Int == 4)
+    #expect(record["debugBuild"] as? Bool == true)
     #expect(record["dragRegions"] as? [[Int]] == [[0, 0, 2, 1]])
 
     let styles = try #require(record["styles"] as? [Any])

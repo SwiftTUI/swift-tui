@@ -73,13 +73,18 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
 
   private let state: Mutex<State>
   private let pump: ByteSinkPump
+  private let announcesDebugBuild: Bool
 
+  /// - Parameter announcesDebugBuild: Whether the page learns that the
+  ///   application is a debug build, and so shows its runtime issues.
   package init(
     surfaceSize: CellSize,
     sink: any WebHostByteSink,
     renderStyle: TerminalRenderStyle = .init(appearance: .fallback),
+    announcesDebugBuild: Bool = false,
     sendTimeoutNanoseconds: UInt64 = 10_000_000_000
   ) {
+    self.announcesDebugBuild = announcesDebugBuild
     self.pump = ByteSinkPump(sink: sink, sendTimeoutNanoseconds: sendTimeoutNanoseconds)
     state = Mutex(
       State(
@@ -87,7 +92,8 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
         renderStyle: renderStyle,
         cellPixelSize: nil,
         pointerInputCapabilities: .cellOnly,
-        encodingState: HostWireCapabilities().negotiatedEncodingState(),
+        encodingState: HostWireCapabilities().negotiatedEncodingState(
+          announcesDebugBuild: announcesDebugBuild),
         wireCapabilities: HostWireCapabilities(),
         lastPresentedFrame: nil
       )
@@ -122,7 +128,8 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
     state.withLock { state in
       state.isConnected = true
       state.wireCapabilities = capabilities
-      state.encodingState = capabilities.negotiatedEncodingState()
+      state.encodingState = capabilities.negotiatedEncodingState(
+        announcesDebugBuild: announcesDebugBuild)
       state.connectionToken = connectionToken
       state.geometryRevision = 0
       state.paragraphSpacing = 0
@@ -417,7 +424,8 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
     guard pump.canEnqueue(connectionToken: state.connectionToken) else { return false }
     let generation = pump.generation
     if state.encodingGeneration != generation {
-      state.encodingState = state.wireCapabilities.negotiatedEncodingState()
+      state.encodingState = state.wireCapabilities.negotiatedEncodingState(
+        announcesDebugBuild: announcesDebugBuild)
       state.encodingGeneration = generation
     }
     return true

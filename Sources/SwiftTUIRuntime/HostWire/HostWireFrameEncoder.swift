@@ -234,6 +234,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       ).output
     }
@@ -248,6 +249,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       )
       state.rebaseline(onFrameStyles: full.styles, gridSize: model.gridSize)
@@ -270,6 +272,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       )
       state.rebaseline(onFrameStyles: full.styles, gridSize: model.gridSize)
@@ -284,6 +287,7 @@ package enum HostWireFrameEncoder {
     generation: HostWireGeneration,
     geometryRevisionsEnabled: Bool,
     sharedViewportEnabled: Bool,
+    announcesDebugBuild: Bool,
     knownImageIDs: inout Set<ImageWireID>
   ) throws -> (output: String, styles: HostWireStyleTable) {
     var styles = HostWireStyleTable(gridSize: model.gridSize)
@@ -314,6 +318,7 @@ package enum HostWireFrameEncoder {
     if sharedViewportEnabled, let revision = model.viewportRevision {
       json += ",\"viewportRevision\":\(revision)"
     }
+    if announcesDebugBuild { json += ",\"debugBuild\":true" }
     if let sequence = model.sequence {
       json += ",\"sequence\":\(sequence.rawValue)"
     }

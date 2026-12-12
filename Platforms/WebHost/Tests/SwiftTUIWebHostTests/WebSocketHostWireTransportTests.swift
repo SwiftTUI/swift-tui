@@ -219,6 +219,30 @@ struct WebSocketHostWireTransportTests {
   }
 
   @MainActor
+  @Test("each connection's full frame says that the application is a debug build")
+  func fullFrameAnnouncesADebugBuild() async throws {
+    for announces in [true, false] {
+      let sink = RecordingByteSink()
+      let transport = WebSocketHostWireTransport(
+        surfaceSize: .init(width: 2, height: 1), sink: sink, announcesDebugBuild: announces)
+      let capabilities = HostWireCapabilities(acceptsDeltaFrames: true)
+      var sequence: UInt64 = 0
+      for token: UInt64 in [1, 2] {
+        transport.declareCapabilities(capabilities, connectionToken: token)
+        for _ in 0..<2 {
+          sequence += 1
+          try transport.present(Self.steadyFrame(sequence: .init(rawValue: sequence)))
+        }
+        try await transport.drain()
+      }
+      let records = await sink.strings()
+      #expect(
+        records.map { $0.contains("\"debugBuild\":true") } == [announces, false, announces, false],
+        "\(records)")
+    }
+  }
+
+  @MainActor
   @Test("oversized reliable records fail explicitly without entering the byte queue")
   func oversizedRecordFailsAdmission() async throws {
     let sink = RecordingByteSink()

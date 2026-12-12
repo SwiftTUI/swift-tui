@@ -78,7 +78,7 @@ The Swift encoder currently emits four record types:
 | --- | --- |
 | `surface` | A JSON object containing a full or delta surface frame. |
 | `clipboard` | A JSON object containing text requested for the system clipboard. |
-| `runtimeIssue` | A JSON object containing a runtime warning or error. |
+| `runtimeIssue` | A JSON object containing a runtime warning or error. See [Runtime issues](#runtime-issues). |
 | `frameDiagnostic` | A JSON object containing the format plus its header and fields. |
 
 The input parser accepts terminal bytes mixed with RS-prefixed `resize`,
@@ -167,6 +167,26 @@ A record with any other `encoding` is invalid. Optional fields such as `epoch`,
 style can appear in both shapes without changing the version. The encoder emits
 a delta only after a consumer declares `acceptsDeltaFrames` and establishes
 a compatible baseline. The record also carries `baselineGen`.
+
+### Runtime issues
+
+A `runtimeIssue` record has these fields:
+
+| Field | Value |
+| --- | --- |
+| `severity` | `warning` or `error`. |
+| `code` | The stable name of the issue, such as `identity.duplicateEntity`. |
+| `message`, `description` | The message alone, and the whole line that a log shows. |
+| `origin` | Who caused the issue: `app`, `terminal`, `host`, `system` or `framework`. |
+| `identity` | Optional. The identity of the view that raised the issue. |
+| `viewType` | Optional. The type of the view whose `body` raised the issue. |
+
+A reader accepts a record without `origin`.
+
+A full frame of the WebHost and WASI transports carries `debugBuild: true` when
+the application is a debug build. A browser writes every issue to its console,
+and shows the issues on the page only after a frame with that field. No other
+transport emits the field, and a delta never carries it.
 
 ## Assistive focus and named navigation
 
@@ -282,8 +302,7 @@ The complete tree returns automatically on the next frame that fits. Other
 metadata retains its normal validation and admission rules.
 
 The first successful omission in an episode reports the fixed warning
-`accessibility.budgetExceeded` through the standard runtime diagnostic channel
-(stderr, a diagnostic bundle, or the bounded terminal-deferred buffer).
+`accessibility.budgetExceeded` to the log of the run (`RuntimeIssueSink.runLog`).
 Diagnostics remain outside the surface record: Android accepts one record per
 copy, and appending a diagnostic could overflow WebHost's outbound byte budget.
 Repeated omitted frames do not repeat the warning; an admitted complete tree or

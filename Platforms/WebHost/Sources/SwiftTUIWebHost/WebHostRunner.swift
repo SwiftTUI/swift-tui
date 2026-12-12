@@ -107,7 +107,8 @@ public enum WebHostRunner {
       Task { @MainActor in
         let channel = session.channels[selection.identifier]!
         let transport = WebSocketHostWireTransport(
-          surfaceSize: CellSize(width: 80, height: 24), sink: channel)
+          surfaceSize: CellSize(width: 80, height: 24), sink: channel,
+          announcesDebugBuild: RunLog.isDebugBuild)
         let signalReader = InProcessSignalReader()
         let inputReader = WebSocketInputReader(
           channel: channel, transport: transport, signalReader: signalReader)

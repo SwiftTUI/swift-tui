@@ -4,23 +4,23 @@
   "profile": "swifttui.host-wire/2",
   "minimumReader": "v4",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "contentSHA256": "254c6472b462d1dbf31e5200a248d5e7637a6b6bcc5b49742c3e2f335c6322a6",
+  "contentSHA256": "77226dcadce4dd660c5887a344a123f0b91c301b8451ff929bc32c2a5061384d",
   "files": {
     "README.md": {
       "sha256": "527e937544249b70924b52d9f28a35e7de09ef7dd7639b9d94ed2efa09af687b",
       "bytes": 5171
     },
     "bindings/HostContract.kt": {
-      "sha256": "fc342dd7e73ebe5699081648caa5decfd3a6b6d6775611799a45819487fc174d",
+      "sha256": "4da724c8aebf46bf2ebafd861ab9650bf48a996c047fbed104abbdeacfbd440a",
       "bytes": 1642
     },
     "bindings/HostContract.swift": {
-      "sha256": "cb94f91fececc873c0ac15fc8c631e142d3f6f2eddeae1314f120b1418ccad52",
-      "bytes": 5780
+      "sha256": "0f3a4b9e5d0150d2941b509866ee5b9542f932f56c627193a0e57daa1afcfbdf",
+      "bytes": 5794
     },
     "bindings/HostContract.ts": {
-      "sha256": "8a61cd571ae2d01e8498a4c952759b62b47dc91b218a0290dd4aae099eff7fa6",
-      "bytes": 5740
+      "sha256": "715f7f8a1b55379e00e4af35e4c6398458825cf106f3d1bbf8b41d8bd09d7e86",
+      "bytes": 5754
     },
     "conformance/requirements-schema.txt": {
       "sha256": "756cc9e506ae4ee1a6f6c0507088b5cfc0dc8ba350fb2d2d46f1ffa72033adb6",
@@ -107,8 +107,8 @@
       "bytes": 4044
     },
     "schemas/host.schema.json": {
-      "sha256": "e8f7a6f050838bbb1f2d28267c773b03d115ce92eb637d3d3d81109fc5a97c72",
-      "bytes": 31090
+      "sha256": "f8a7ce3d9bd202a5bcb4f1805eea0724412fe336044f6a3cc4875193d32222d1",
+      "bytes": 31153
     },
     "schemas/records.schema.json": {
       "sha256": "0dfaa528499a02a820c3769533d8aced3f1cd888cc10cc1ee14d42a494dd2cf9",

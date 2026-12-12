@@ -57,12 +57,18 @@ package struct HostWireCapabilities: Equatable, Sendable {
   /// post-declaration reset through here rather than building an encoding
   /// state itself — a transport that assembles its own can, and once did,
   /// disagree with the declaration it was handed.
-  package func negotiatedEncodingState() -> HostWireEncodingState {
+  ///
+  /// - Parameter announcesDebugBuild: Whether full frames carry `debugBuild`.
+  ///   The host decides it, and not the client.
+  package func negotiatedEncodingState(
+    announcesDebugBuild: Bool = false
+  ) -> HostWireEncodingState {
     HostWireEncodingState(
       deltaEnabled: acceptsDeltaFrames,
       geometryRevisionsEnabled: geometryRevisions,
       sharedViewportEnabled: geometryRevisions && sharedViewport,
-      styleAppendEnabled: styleAppend
+      styleAppendEnabled: styleAppend,
+      announcesDebugBuild: announcesDebugBuild
     )
   }
 

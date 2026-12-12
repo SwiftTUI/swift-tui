@@ -103,6 +103,7 @@ package enum HostWireSchema {
       .init("sharedViewportEnabled", wire: .derived("gates viewportRevision")),
       .init("deltaEnabled", wire: .derived("selects a full record or a delta, which has encoding")),
       .init("styleAppendEnabled", wire: .derived("gates stylesBase and appended styles")),
+      .init("announcesDebugBuild", wire: .key("debugBuild")),
       .init("knownImageIDs", wire: .derived("gates images dataBase64")),
       .init("persistentStyles", wire: .derived("styles and stylesBase")),
       .init("hasBaseline", wire: .derived("selects full or delta record")),

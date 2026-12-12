@@ -53,6 +53,16 @@ package final class RunLog: Sendable {
   /// report.
   package var path: String? { files?.logPath }
 
+  /// Whether the application is a debug build. SwiftPM and Xcode build this
+  /// package with the configuration of the application that uses it.
+  package static var isDebugBuild: Bool {
+    #if DEBUG
+      true
+    #else
+      false
+    #endif
+  }
+
   // MARK: Reports
 
   package func report(_ issue: RuntimeIssue) {
@@ -114,11 +124,9 @@ package final class RunLog: Sendable {
   package func finishRun() {
     for issue in RuntimeIssueMailbox.drain() { reportWithoutScene(issue) }
     reportRepeats(state.withLock { $0.tally.takeRepeated() })
-    #if DEBUG
-      if let closingLine {
-        _ = DebugLogRouter.writeDiagnostic(closingLine, to: standardError)
-      }
-    #endif
+    if Self.isDebugBuild, let closingLine {
+      _ = DebugLogRouter.writeDiagnostic(closingLine, to: standardError)
+    }
   }
 
   /// What a debug build tells its developer at the end, or `nil` when

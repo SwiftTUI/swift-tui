@@ -26,7 +26,8 @@ package enum HostWireBudget {
   package static let rejectionRecord =
     "\u{001E}runtimeIssue:{\"severity\":\"error\",\"code\":\"surface.budgetExceeded\","
     + "\"message\":\"Host wire allocation budget exceeded\","
-    + "\"description\":\"The last valid frame is retained; the next admitted frame is a keyframe.\"}\n"
+    + "\"description\":\"The last valid frame is retained; the next admitted frame is a keyframe.\","
+    + "\"origin\":\"app\"}\n"
 
   package static func admits(_ size: CellSize) -> Bool {
     size.width >= 0 && size.height >= 0
