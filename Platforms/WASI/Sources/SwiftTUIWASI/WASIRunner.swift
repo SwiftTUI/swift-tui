@@ -239,7 +239,10 @@ public enum WASIRunner {
           }) : nil
       )
       resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        try? host.notifyRuntimeIssue(issue)
+        do { try host.notifyRuntimeIssue(issue) } catch {
+          // The page gets nothing from a wire that failed, but the console does.
+          RunLog.current.report(issue)
+        }
       }
       return resources
     }

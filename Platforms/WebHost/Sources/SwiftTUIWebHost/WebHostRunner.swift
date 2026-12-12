@@ -52,6 +52,8 @@ public enum WebHostRunner {
     _ app: A,
     configuration: RuntimeConfiguration
   ) async throws {
+    DebugBundle.prepareIfNeeded(configuration: configuration)
+    defer { RunLog.current.finishRun() }
     try await run(
       app,
       configuration: configuration,
@@ -112,9 +114,8 @@ public enum WebHostRunner {
         let resources = SceneSessionResources(
           host: transport, terminalInputReader: inputReader,
           signalReader: signalReader, sceneHostKind: .web, runtimeConfiguration: configuration)
-        resources.runtimeIssueSink = RuntimeIssueSink { issue in
-          try? transport.notifyRuntimeIssue(issue)
-        }
+        resources.runtimeIssueSink = .runLog.combined(
+          with: RuntimeIssueSink { issue in try? transport.notifyRuntimeIssue(issue) })
         _ = try await runSelectedScene(
           selection: selection, sessionName: String(reflecting: A.self), resources: resources)
       }

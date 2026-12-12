@@ -540,6 +540,14 @@ let package = Package(
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureVerbDispatch",
       swiftSettings: swiftSettings()
     ),
+    // An app that raises a runtime issue. Only a real process shows whether
+    // the report stays off the terminal that the app draws on.
+    .executableTarget(
+      name: "EntryPointFixtureReports",
+      dependencies: ["SwiftTUI"],
+      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureReports",
+      swiftSettings: swiftSettings()
+    ),
 
     .testTarget(
       // The reconciliation-engine unit suites (F108): depends on

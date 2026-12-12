@@ -178,7 +178,7 @@ package enum HostWireFrameEncoder {
   ) -> String {
     let output = encodeReportingFailure(
       model, fallbackBackground: fallbackBackground, state: &state)
-    if let issue = output.runtimeIssue { RuntimeIssueSink.reportToStandardError(issue) }
+    if let issue = output.runtimeIssue { RunLog.current.reportWithoutScene(issue) }
     return output.record
   }
 

@@ -165,6 +165,13 @@ import SwiftTUICore
       return try body()
     }
 
+    /// Notes a query that the terminal did not answer in the log of a debug
+    /// run. Silence means "not supported" here, so it is not an issue.
+    func noteUnansweredQuery<Query>(_ query: Query, reply: [UInt8]) {
+      guard reply.isEmpty else { return }
+      RunLog.current.noteForDebugRun("terminal: no reply to the capability query \(query)")
+    }
+
     private func performGraphicsQuery(
       _ query: TerminalGraphicsQuery
     ) throws -> [UInt8] {
@@ -268,6 +275,7 @@ import SwiftTUICore
         }
       }
 
+      noteUnansweredQuery(query, reply: buffer)
       return buffer
     }
   }

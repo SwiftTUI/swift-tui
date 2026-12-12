@@ -253,6 +253,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       // What "raw mode" means — cfmakeraw, VMIN/VTIME, O_NONBLOCK on POSIX —
       // is owned by the platform controller; this caller only holds the
       // opaque snapshot to restore (Stage 3.2 of the Windows plan).
+      DiagnosticScreenOwnership.protectTerminal(of: outputFileDescriptor)
       let snapshot = try controller.enterRawMode(
         input: inputFileDescriptor,
         output: outputFileDescriptor
@@ -692,6 +693,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         }
       }
 
+      noteUnansweredQuery(query, reply: buffer)
       return nil
     }
 

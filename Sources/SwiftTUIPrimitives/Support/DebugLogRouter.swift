@@ -362,11 +362,15 @@ package enum DebugLogRouter {
     #if canImport(WASILibc)
       return false
     #else
+      // The directory of the run has parents that other users share.
+      if let files = RunFiles.process, path == files.runDirectory {
+        return files.createRunDirectory()
+      }
       let leafResult = path.withCString { pathPointer in
         #if canImport(ucrt)
           unsafe _mkdir(pathPointer)
         #else
-          unsafe mkdir(pathPointer, 0o755)
+          unsafe mkdir(pathPointer, 0o700)
         #endif
       }
       if leafResult == 0 || errno == EEXIST { return true }
@@ -385,7 +389,7 @@ package enum DebugLogRouter {
           #if canImport(ucrt)
             unsafe _mkdir(pathPointer)
           #else
-            unsafe mkdir(pathPointer, 0o755)
+            unsafe mkdir(pathPointer, 0o700)
           #endif
         }
         if result != 0, errno != EEXIST {

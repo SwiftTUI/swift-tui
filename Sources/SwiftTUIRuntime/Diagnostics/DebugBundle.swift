@@ -19,15 +19,15 @@ import SwiftTUICore
 /// A bundle is one directory that collects every armed diagnostic under a
 /// fixed name (`frames.tsv`, `diagnostics.tsv`, `memo.log`, `reuse.log`,
 /// `inval.log`, `soundness.log`, `measure-cutoff.log`, `changes.log`, `changes.jsonl`,
-/// `node-bodies.log`, `runtime-issues.log`, `cell-effects.log`, `profile.tsv` /
-/// `profile.jsonl`) plus a `manifest.txt` recording what was armed, so "collect
-/// debug output" is one variable and the whole directory is the support
-/// artifact.
+/// `node-bodies.log`, `cell-effects.log`, `profile.tsv` / `profile.jsonl`) plus
+/// a `manifest.txt` recording what was armed, so "collect debug output" is one
+/// variable and the whole directory is the support artifact. Runtime issues are
+/// not in it: they go to the ``RunLog``, whose path the manifest records.
 ///
 /// `SWIFTTUI_DEBUG_DIR` names the directory explicitly. With `--debug` /
 /// `SWIFTTUI_DEBUG=1` and no explicit directory, ``prepareIfNeeded(configuration:)``
-/// installs a session default under `$TMPDIR` (or `/tmp`). Bundle creation
-/// does not print to the terminal; use `SWIFTTUI_DEBUG_DIR` to choose a known path.
+/// uses the run's own directory beside the run log (``RunFiles/runDirectory``).
+/// Bundle creation does not print to the terminal.
 /// Unavailable on WASI (no path-based file sinks).
 @MainActor
 @_spi(Launch) public enum DebugBundle {
@@ -36,18 +36,26 @@ import SwiftTUICore
   /// no bundle is active.
   @_spi(Launch) public private(set) static var preparedDirectory: String?
 
-  /// Arms the session bundle. Installs a default directory when
-  /// `configuration.debug` is set and `SWIFTTUI_DEBUG_DIR` is not, then
-  /// writes `manifest.txt` into whichever directory is active. Idempotent.
+  /// Arms the session bundle, and begins the run log with its header. Installs
+  /// a default directory when `configuration.debug` is set and
+  /// `SWIFTTUI_DEBUG_DIR` is not, then writes `manifest.txt` into whichever
+  /// directory is active. Idempotent.
   @_spi(Launch) public static func prepareIfNeeded(configuration: RuntimeConfiguration) {
     #if !canImport(WASILibc)
       guard preparedDirectory == nil else {
         return
       }
-      if configuration.debug, DebugLogRouter.activeDebugDirectory() == nil {
-        DebugLogRouter.installDefaultDebugDirectory(defaultBundleDirectory())
+      guard configuration.debug || DebugLogRouter.environmentDebugDirectory != nil else {
+        return
       }
-      guard configuration.debug || DebugLogRouter.environmentDebugDirectory != nil,
+      let log = RunLog.current
+      log.beginDebugRun(header: header(configuration: configuration))
+      if DebugLogRouter.activeDebugDirectory() == nil, let files = log.files,
+        files.createRunDirectory()
+      {
+        DebugLogRouter.installDefaultDebugDirectory(files.runDirectory)
+      }
+      guard
         let manifestPath = DebugLogRouter.resolvedFilePath(
           override: nil, bundleFileName: "manifest.txt"
         )
@@ -75,22 +83,42 @@ import SwiftTUICore
     preparedDirectory = nil
   }
 
+  /// What the run log of a debug run begins with. A host adds what only it
+  /// knows, such as the size and the capabilities of a terminal.
+  private static func header(configuration: RuntimeConfiguration) -> [String] {
+    var lines = ["SwiftTUI \(FrameworkVersion.current) debug run"]
+    if let executable = CommandLine.arguments.first {
+      lines.append("binary: \(executable.split { $0 == "/" || $0 == "\\" }.last ?? "")")
+    }
+    lines.append("process: \(processID)")
+    lines.append(describe(configuration))
+    return lines
+  }
+
+  private static var processID: Int32 {
+    #if os(Windows)
+      _getpid()
+    #elseif canImport(WASILibc)
+      0
+    #else
+      getpid()
+    #endif
+  }
+
+  private static func describe(_ configuration: RuntimeConfiguration) -> String {
+    "configuration: color=\(configuration.color.rawValue)"
+      + " glyphs=\(configuration.glyphs.rawValue)"
+      + " motion=\(configuration.motion.rawValue)"
+      + " stableOutput=\(configuration.stableOutput)"
+      + " output=\(configuration.output.rawValue)"
+      + " debug=\(configuration.debug)"
+      + " cursorFollowsFocus=\(configuration.cursorFollowsFocus)"
+  }
+
   private static func manifest(configuration: RuntimeConfiguration) -> String {
     var lines: [String] = ["SwiftTUI debug bundle manifest"]
-    #if os(Windows)
-      lines.append("pid: \(_getpid())")
-    #elseif !canImport(WASILibc)
-      lines.append("pid: \(getpid())")
-    #endif
-    lines.append(
-      "configuration: color=\(configuration.color.rawValue)"
-        + " glyphs=\(configuration.glyphs.rawValue)"
-        + " motion=\(configuration.motion.rawValue)"
-        + " stableOutput=\(configuration.stableOutput)"
-        + " output=\(configuration.output.rawValue)"
-        + " debug=\(configuration.debug)"
-        + " cursorFollowsFocus=\(configuration.cursorFollowsFocus)"
-    )
+    lines.append("pid: \(processID)")
+    lines.append(describe(configuration))
     let gates = FeatureGate.allCases
       .map { gate in
         "\(gate.environmentVariableName)=\(gate.initialIsEnabled() ? "on" : "off")"
@@ -117,30 +145,7 @@ import SwiftTUICore
     )
     lines.append(
       "node-bodies: node-bodies.log; the body types each node evaluates; DEBUG builds only")
-    lines.append("runtime-issues: runtime-issues.log; bundle precedes redirected stderr")
+    lines.append("run-log: \(RunLog.current.path ?? "standard error")")
     return lines.joined(separator: "\n") + "\n"
-  }
-
-  private static func defaultBundleDirectory() -> String {
-    var base = FeatureFlags.environmentValue(named: "TMPDIR") ?? "/tmp"
-    while base.count > 1, base.hasSuffix("/") {
-      base.removeLast()
-    }
-    var name = "swifttui"
-    if let executable = CommandLine.arguments.first {
-      let basename = executable.split(separator: "/").last.map(String.init) ?? executable
-      let sanitized = basename.filter { character in
-        character.isLetter || character.isNumber || character == "-" || character == "_"
-      }
-      if !sanitized.isEmpty {
-        name += "-" + sanitized
-      }
-    }
-    #if os(Windows)
-      name += "-\(_getpid())"
-    #elseif !canImport(WASILibc)
-      name += "-\(getpid())"
-    #endif
-    return base + "/" + name
   }
 }

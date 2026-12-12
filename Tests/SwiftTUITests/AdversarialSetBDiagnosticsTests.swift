@@ -189,7 +189,11 @@ struct AdversarialSetBDiagnosticsTests {
       DebugBundle.resetForTesting()
       DebugLogRouter.resetInstalledDefaultDirectoryForTesting()
     }
-    DebugBundle.prepareIfNeeded(configuration: RuntimeConfiguration(debug: true))
+    let temporary = try TemporaryRunLog()
+    defer { temporary.remove() }
+    RunLog.$substitute.withValue(temporary.log) {
+      DebugBundle.prepareIfNeeded(configuration: RuntimeConfiguration(debug: true))
+    }
     let directory = try #require(DebugBundle.preparedDirectory)
     let trace = EnvFrameTraceSink.fromEnvironment(debug: true)
     #expect(trace != nil, "debug mode arms the bundle's frames.tsv")

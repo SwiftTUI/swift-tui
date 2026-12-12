@@ -31,7 +31,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUIWASI` | 2 | 8 |
 | `SwiftTUIWebHost` | 3 | 17 |
 | `SwiftTUIWebHostCLI` | 1 | 2 |
-| `SwiftTUIAndroidHost` | 20 | 49 |
+| `SwiftTUIAndroidHost` | 21 | 51 |
 | `SwiftTUICore` | 43 | 296 |
 | `SwiftTUIPrimitives` | 198 | 1692 |
 | `SwiftTUIGraph` | 78 | 615 |
@@ -662,6 +662,10 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `swift_tui_android_take_clipboard_text(_:_:_:)` — func
 - `swift_tui_android_text_input(_:_:_:)` — func
 - `swift_tui_android_tick(_:)` — func
+
+### Pending review ⚠ (1)
+
+- `RuntimeIssueSink` — extension — 1 member
 
 ## SwiftTUICore
 

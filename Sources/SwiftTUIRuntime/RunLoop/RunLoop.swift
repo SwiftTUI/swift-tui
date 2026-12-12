@@ -287,8 +287,9 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// providers registered and shows up in `MemoryMetricRegistry.providerCount`.
   private var memoryMetricTokens: [MemoryMetricRegistry.Token] = []
 
-  /// Optional host channel for runtime issue notifications.
-  public var runtimeIssueSink: RuntimeIssueSink?
+  /// Where the runtime issues of this run loop go. A host with a channel of
+  /// its own sets it before ``run()``.
+  public var runtimeIssueSink: RuntimeIssueSink = .runLog
 
   /// Rendering pipeline used by the interactive run loop.
   public var renderMode: RuntimeRenderMode

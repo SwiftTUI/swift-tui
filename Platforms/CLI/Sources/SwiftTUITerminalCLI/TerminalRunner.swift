@@ -98,9 +98,10 @@ public enum TerminalRunner {
         throw AppLaunchError.noScenes
       }
 
-      // Report deferred runtime issues after teardown restores the primary screen.
+      // Runs after the teardown, when the terminal shows the shell again.
       defer {
-        RuntimeIssueSink.flushDeferredStandardErrorIssues()
+        BodyChangeOutput.flushSuppressed()
+        RunLog.current.finishRun()
       }
       try await launchApp(
         selections: selections,

@@ -41,7 +41,7 @@ import Testing
       let allowed = DiagnosticScreenOwnership.allowsDiagnosticWrite(to: redirected[1])
       let issue = RuntimeIssue(
         severity: .warning, code: "setC172.pipeOwner", origin: .app, message: "redirected")
-      RuntimeIssueSink.standardError(to: redirected[1]).report(issue)
+      RunLog(files: nil, standardError: redirected[1]).report(issue)
       let received = readAvailable(redirected[0])
       // STUI-1210: a pipe owner is not a terminal to protect (STUI-1089 contract).
       #expect(allowed)

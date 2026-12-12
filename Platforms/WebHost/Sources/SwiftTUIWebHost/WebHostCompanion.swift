@@ -27,11 +27,10 @@ package enum WebHostCompanion {
         WebSocketInputReader(
           channel: channel, transport: transport, signalReader: endpoint.browserSignals,
           sharedViewportRequired: true))
-      let terminalIssues = endpoint.resources.runtimeIssueSink
-      endpoint.resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        terminalIssues?.report(issue)
-        if transport.isConnected { try? transport.notifyRuntimeIssue(issue) }
-      }
+      endpoint.resources.runtimeIssueSink = endpoint.resources.runtimeIssueSink.combined(
+        with: RuntimeIssueSink { issue in
+          if transport.isConnected { try? transport.notifyRuntimeIssue(issue) }
+        })
     }
     return SharedSceneCompanionSession(
       url: session.url(path: "/").absoluteString, stop: { await session.stop() })

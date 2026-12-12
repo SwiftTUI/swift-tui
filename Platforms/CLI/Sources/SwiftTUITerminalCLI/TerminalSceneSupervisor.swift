@@ -66,6 +66,9 @@ final class TerminalSceneSupervisor {
     self.selection = selection
     self.isPrimary = isPrimary
 
+    // A report can come before the first frame, and it must not reach the
+    // terminal that the frame will take.
+    if isPrimary { DiagnosticScreenOwnership.protectTerminal(of: STDOUT_FILENO) }
     // Arm the session debug bundle before any sink resolves its destination,
     // so `--debug`'s default bundle directory catches every stream.
     DebugBundle.prepareIfNeeded(configuration: configuration)
@@ -97,6 +100,8 @@ final class TerminalSceneSupervisor {
       )
       .applying(configuration)
       let terminalHost = POSIXTerminalHost(capabilityProfile: capabilityProfile)
+      RunLog.current.noteForDebugRun(
+        "terminal: size=\(terminalHost.surfaceSize) capabilities=\(capabilityProfile)")
       #if os(Windows)
         terminalHost.crashResetChanged = { bytes in
           bytes.withUnsafeBufferPointer { unsafe stui_crash_update_reset($0.baseAddress, $0.count) }
@@ -129,12 +134,11 @@ final class TerminalSceneSupervisor {
         frameSink: frameSink,
         runtimeConfiguration: configuration
       )
-      resources.runtimeIssueSink = .standardError
       // Windows plan Stage 6 item 9: a below-floor main-thread stack reserve
       // silently degrades the engine — debug builds must say so, loudly,
       // with the /STACK remedy. Nil everywhere else.
       if let stackFloorIssue = WindowsStackFloorDiagnostic.sessionIssue() {
-        RuntimeIssueSink.standardError.report(stackFloorIssue)
+        RuntimeIssueSink.runLog.report(stackFloorIssue)
       }
       self.resources = resources
     } else {
@@ -161,7 +165,6 @@ final class TerminalSceneSupervisor {
           terminalInputReader: inputReader,
           runtimeConfiguration: configuration
         )
-        resources.runtimeIssueSink = .standardError
         self.resources = resources
       #elseif os(Windows)
         guard browserOnlySecondary else {
@@ -172,7 +175,6 @@ final class TerminalSceneSupervisor {
         let resources = SceneSessionResources(
           host: DetachedCompanionHost(),
           terminalInputReader: DetachedCompanionInput(), runtimeConfiguration: configuration)
-        resources.runtimeIssueSink = .standardError
         self.resources = resources
       #else
         throw TerminalSceneSupervisorError.secondaryScenesRequireAttachSubsystem

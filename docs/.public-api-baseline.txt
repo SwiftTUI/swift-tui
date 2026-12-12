@@ -32,6 +32,7 @@ SwiftTUIAndroidHost.AndroidHostStyle.default
 SwiftTUIAndroidHost.AndroidHostStyle.init(renderStyle:initialSurfaceSize:)
 SwiftTUIAndroidHost.AndroidHostStyle.initialSurfaceSize
 SwiftTUIAndroidHost.AndroidHostStyle.renderStyle
+SwiftTUIAndroidHost.RuntimeIssueSink.logcat
 SwiftTUIAndroidHost.swift_tui_android_accessibility_action(_:_:_:)
 SwiftTUIAndroidHost.swift_tui_android_copy_clipboard_text(_:_:_:)
 SwiftTUIAndroidHost.swift_tui_android_copy_latest_frame(_:_:_:)
@@ -3244,7 +3245,7 @@ SwiftTUIRuntime.RuntimeConfiguration.printCompanionURL
 SwiftTUIRuntime.RuntimeConfiguration.stableOutput
 SwiftTUIRuntime.RuntimeConfiguration.terminalReader
 SwiftTUIRuntime.RuntimeConfiguration.web
-SwiftTUIRuntime.RuntimeIssueSink.standardError
+SwiftTUIRuntime.RuntimeIssueSink.runLog
 SwiftTUIRuntime.RuntimeRenderMode
 SwiftTUIRuntime.RuntimeRenderMode.async
 SwiftTUIRuntime.RuntimeRenderMode.asyncNoCancel

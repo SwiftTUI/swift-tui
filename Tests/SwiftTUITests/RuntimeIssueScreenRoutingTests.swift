@@ -3,8 +3,9 @@ import Testing
 
 @testable import SwiftTUIRuntime
 
-/// Unknown presentation destinations conservatively defer. Concrete PTY,
-/// alias, pipe, bundle and failure paths are covered in DebugDestinationTests.
+/// Who owns the screen, and that an issue stays off it. Concrete PTY, alias,
+/// pipe, bundle and failure paths are covered in DebugDestinationTests and
+/// RunLogTests.
 @MainActor
 @Suite("Runtime issue screen-aware routing", .serialized)
 struct RuntimeIssueScreenRoutingTests {
@@ -12,7 +13,6 @@ struct RuntimeIssueScreenRoutingTests {
     while DiagnosticScreenOwnership.isScreenOwned {
       DiagnosticScreenOwnership.release()
     }
-    _ = DeferredRuntimeIssueBuffer.drain()
     DebugLogRouter.resetInstalledDefaultDirectoryForTesting()
   }
 
@@ -48,75 +48,29 @@ struct RuntimeIssueScreenRoutingTests {
     #expect(DiagnosticScreenOwnership.isScreenOwned)
   }
 
-  @Test("issues defer to the bounded buffer while the screen is owned")
-  func ownedScreenDefersIssues() {
+  @Test("issues go to the run log while the screen is owned, and not into a debug bundle")
+  func ownedScreenWritesIssuesToTheRunLog() throws {
     resetProcessState()
-    defer { resetProcessState() }
-
-    DiagnosticScreenOwnership.acquire()
-    RuntimeIssueSink.standardError.report(makeIssue(code: "test.deferredIssue"))
-    DiagnosticScreenOwnership.release()
-
-    let deferred = DeferredRuntimeIssueBuffer.drain()
-    #expect(deferred.count == 1)
-    #expect(deferred.first?.contains("test.deferredIssue") == true)
-    #expect(deferred.first?.hasSuffix("\n") == true)
-
-    // Drained means drained: the flush after teardown must be a no-op.
-    #expect(DeferredRuntimeIssueBuffer.drain().isEmpty)
-    RuntimeIssueSink.flushDeferredStandardErrorIssues()
-    #expect(DeferredRuntimeIssueBuffer.drain().isEmpty)
-  }
-
-  @Test("issues append to the bundle's runtime-issues.log while the screen is owned")
-  func ownedScreenWritesToBundleLog() throws {
-    resetProcessState()
-    let directory =
-      NSTemporaryDirectory()
-      + "swifttui-screen-routing-\(ProcessInfo.processInfo.processIdentifier)"
+    let bundle = NSTemporaryDirectory() + "swifttui-screen-routing-" + UUID().uuidString
+    let temporary = try TemporaryRunLog()
     defer {
-      try? FileManager.default.removeItem(atPath: directory)
+      temporary.remove()
+      try? FileManager.default.removeItem(atPath: bundle)
       resetProcessState()
     }
 
-    DebugLogRouter.installDefaultDebugDirectory(directory)
+    DebugLogRouter.installDefaultDebugDirectory(bundle)
     DiagnosticScreenOwnership.acquire()
-    RuntimeIssueSink.standardError.report(makeIssue(code: "test.bundledIssue"))
-    RuntimeIssueSink.standardError.report(makeIssue(code: "test.bundledIssue.second"))
+    RunLog.$substitute.withValue(temporary.log) {
+      RuntimeIssueSink.runLog.report(makeIssue(code: "test.ownedIssue"))
+      RuntimeIssueSink.runLog.report(makeIssue(code: "test.ownedIssue.second"))
+    }
     DiagnosticScreenOwnership.release()
 
-    let log = try String(
-      contentsOfFile: directory + "/runtime-issues.log", encoding: .utf8
-    )
-    #expect(log.contains("test.bundledIssue"))
-    #expect(log.contains("test.bundledIssue.second"))
-    // Bundle-routed issues must not double-report through the deferral path.
-    #expect(DeferredRuntimeIssueBuffer.drain().isEmpty)
-  }
-
-  @Test("an unowned screen leaves nothing deferred")
-  func unownedScreenDefersNothing() {
-    resetProcessState()
-    defer { resetProcessState() }
-
-    RuntimeIssueSink.standardError.report(makeIssue(code: "test.directIssue"))
-
-    #expect(DeferredRuntimeIssueBuffer.drain().isEmpty)
-  }
-
-  @Test("the deferral buffer bounds itself and reports the overflow")
-  func deferralBufferBoundsItself() {
-    resetProcessState()
-    defer { resetProcessState() }
-
-    let overflow = 3
-    for index in 0..<(DeferredRuntimeIssueBuffer.capacity + overflow) {
-      DeferredRuntimeIssueBuffer.append("issue \(index)\n")
-    }
-
-    let drained = DeferredRuntimeIssueBuffer.drain()
-    #expect(drained.count == DeferredRuntimeIssueBuffer.capacity + 1)
-    #expect(drained.last?.contains("\(overflow) additional issue(s)") == true)
-    #expect(DeferredRuntimeIssueBuffer.drain().isEmpty)
+    let lines = try #require(temporary.text).split(separator: "\n")
+    #expect(lines.count == 2)
+    #expect(lines.first?.contains("[test.ownedIssue] ") == true)
+    #expect(lines.last?.contains("[test.ownedIssue.second] ") == true)
+    #expect(!FileManager.default.fileExists(atPath: bundle + "/runtime-issues.log"))
   }
 }

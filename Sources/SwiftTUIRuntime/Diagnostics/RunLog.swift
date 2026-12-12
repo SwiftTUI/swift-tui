@@ -31,7 +31,8 @@ package final class RunLog: Sendable {
     var tally = RuntimeIssueTally()
   }
 
-  private let files: RunFiles?
+  /// The files of the run, or `nil` on WASI.
+  package let files: RunFiles?
   private let standardError: Int32
   private let state = Mutex(State())
 
