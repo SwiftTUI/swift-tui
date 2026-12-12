@@ -634,8 +634,9 @@ Sources/
                        (extractor), Raster, Commit, Content (text engine),
                        Styling (resolution), Pipeline (drop/elision/snapshots),
                        Pointer
-  SwiftTUIViews/       Resolution, ViewBuilder, PrimitiveViews, Controls, Stacks,
-                       Layout, State, Focus, Gestures, Collections, Modifiers,
+  SwiftTUIViews/       Resolution, ViewBuilder, PrimitiveViews, Controls,
+                       Input (text controls, key presses), Stacks, Layout,
+                       State, Focus, Gestures, Collections, Modifiers,
                        NavigationViews, TabViews, Presentation, ScrollView, Shapes,
                        Animation, Environment, GeometryReading
   SwiftTUIRuntime/     RunLoop, Rendering, Scenes, Terminal, Lifecycle, Input,

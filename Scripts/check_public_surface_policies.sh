@@ -85,7 +85,7 @@ ViewModifier:Sources/SwiftTUIViews/Resolution/ViewModifier.swift
 DynamicProperty:Sources/SwiftTUIGraph/Resolve/DynamicProperty.swift
 ButtonStyle:Sources/SwiftTUIViews/Controls/ButtonStyles.swift
 PickerStyle:Sources/SwiftTUIViews/Controls/PickerStyles.swift
-TextFieldStyle:Sources/SwiftTUIViews/Controls/TextFieldStyles.swift
+TextFieldStyle:Sources/SwiftTUIViews/Input/TextFieldStyles.swift
 TabViewStyle:Sources/SwiftTUIViews/TabViews/TabViewStyles.swift
 Transition:Sources/SwiftTUIViews/Animation/Transition.swift
 Scene:Sources/SwiftTUIRuntime/Scenes/App.swift

@@ -292,7 +292,7 @@ struct StyleReuseTransparencyRosterTests {
     "Sources/SwiftTUIViews/PrimitiveViews/GroupBoxStyles.swift": 3,
     "Sources/SwiftTUIViews/Controls/ButtonStyles.swift": 5,
     "Sources/SwiftTUIViews/Controls/PickerStyles.swift": 5,
-    "Sources/SwiftTUIViews/Controls/TextFieldStyles.swift": 3,
+    "Sources/SwiftTUIViews/Input/TextFieldStyles.swift": 3,
     "Sources/SwiftTUIViews/TabViews/TabViewStyles.swift": 4,
   ]
 
@@ -310,7 +310,7 @@ struct StyleReuseTransparencyRosterTests {
     "Sources/SwiftTUIViews/PrimitiveViews/GroupBoxStyles.swift",
     "Sources/SwiftTUIViews/Controls/ButtonStyles.swift",
     "Sources/SwiftTUIViews/Controls/PickerStyles.swift",
-    "Sources/SwiftTUIViews/Controls/TextFieldStyles.swift",
+    "Sources/SwiftTUIViews/Input/TextFieldStyles.swift",
     "Sources/SwiftTUIViews/TabViews/TabViewStyleHosting.swift",
   ]
 

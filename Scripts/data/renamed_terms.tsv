@@ -807,3 +807,7 @@ Sources/SwiftTUIViews/Foundation	Sources/SwiftTUIViews/Resolution	directory	inte
 Sources/SwiftTUIViews/Primitives	Sources/SwiftTUIViews/PrimitiveViews	directory	internal	all	S1
 SwiftTUIViews/Foundation	SwiftTUIViews/Resolution	directory	internal	all	S1
 SwiftTUIViews/Primitives	SwiftTUIViews/PrimitiveViews	directory	internal	all	S1
+# `ValueControls.swift` held three controls. The row gives `TextField`, the one most often cited.
+# `Toggle` is in `Controls/Toggle.swift` and `DisclosureGroup` in `Controls/DisclosureGroup.swift`.
+Sources/SwiftTUIViews/Controls/ValueControls.swift	Sources/SwiftTUIViews/Input/TextField.swift	file	internal	all	V9
+Sources/SwiftTUIViews/Controls/TextFieldStyles.swift	Sources/SwiftTUIViews/Input/TextFieldStyles.swift	file	internal	all	V9
