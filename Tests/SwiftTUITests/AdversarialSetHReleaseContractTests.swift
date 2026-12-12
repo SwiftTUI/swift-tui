@@ -77,8 +77,16 @@ struct AdversarialSetHReleaseContractTests {
     #expect(TableLayoutDerivationProbe.derivationCount == expected)
   }
 
-  @Test func setH074TextFigureConfigurationErrorNeverTrapsUnderTest() {
-    reportTextFigureConfigurationError("setH074 deliberate configuration error")
+  @Test func setH074TextFigureFontFailureIsAnIssueAndNotATrap() {
+    let mailbox = RuntimeIssueMailbox.Contents()
+    let figure = TextFigurePayload(content: "setH074", font: .standard)
+    RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+      for _ in 0..<3 { TextFigureSupport.reportPlainFigure(figure, CancellationError()) }
+    }
+    let issues = mailbox.drain()
+    #expect(issues.map(\.typedCode) == [.Text.figureNotRendered])
+    #expect(issues.map(\.origin) == [.framework])
+    #expect(mailbox.takeRepeats().map(\.repeatCount) == [2])
   }
 
   #if canImport(Darwin) || canImport(Glibc)

@@ -8,8 +8,8 @@ import SwiftTUICore
 // source-owned image ID so unchanged images are transmitted only once, and
 // base64-encodes the payload.
 //
-// Split out of `HostWireFrameEncoder.swift`. `encodeImages` is widened to
-// `package` (still namespaced under `HostWireFrameEncoder`) because the
+// Split out of `HostWireFrameEncoder.swift`. `encodeImagesBounded` is widened
+// to `package` (still namespaced under `HostWireFrameEncoder`) because the
 // frame encoder's orchestrator calls it; the cluster's other helpers stay
 // `private`. It relies on two `package` leaves left behind in the core file —
 // `jsonString` and `encodeRect`.
@@ -41,19 +41,6 @@ private let hostWireImageBlendCompositor = ImageBlendCompositor()
 extension HostWireFrameEncoder {
   package static func imageBlendCacheSnapshot() -> ImageBlendCompositorCacheSnapshot {
     hostWireImageBlendCompositor.cacheSnapshot()
-  }
-
-  package static func encodeImages(
-    _ attachments: [RasterImageAttachment],
-    fallbackBackground: Color,
-    knownImageIDs: inout Set<ImageWireID>,
-    contentRepository: ImageContentRepository = .shared,
-    paintLayers: [RasterPaintLayer] = []
-  ) -> [String] {
-    (try? encodeImagesBounded(
-      attachments, fallbackBackground: fallbackBackground, knownImageIDs: &knownImageIDs,
-      contentRepository: contentRepository, paintLayers: paintLayers
-    )) ?? []
   }
 
   package static func encodeImagesBounded(

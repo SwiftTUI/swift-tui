@@ -55,7 +55,7 @@ struct ImageContentOwnershipTests {
     let initialID = initialContent.id
     var known: Set<ImageWireID> = []
     for frame in 0..<100 {
-      let encoded = HostWireFrameEncoder.encodeImages(
+      let encoded = try HostWireFrameEncoder.encodeImagesBounded(
         [attachment], fallbackBackground: .black,
         knownImageIDs: &known, contentRepository: contents)
       #expect(encoded.count == 1)
@@ -76,7 +76,7 @@ struct ImageContentOwnershipTests {
     let next = try #require(contents.content(for: attachment))
     #expect(next.id != initialID)
     #expect(next.bytes == replacement)
-    let encoded = HostWireFrameEncoder.encodeImages(
+    let encoded = try HostWireFrameEncoder.encodeImagesBounded(
       [attachment], fallbackBackground: .black,
       knownImageIDs: &known, contentRepository: contents)
     #expect(encoded[0].contains(next.wireID))
@@ -105,7 +105,7 @@ struct ImageContentOwnershipTests {
     var known: Set<ImageWireID> = []
     for _ in 0..<100 {
       #expect(
-        HostWireFrameEncoder.encodeImages(
+        try HostWireFrameEncoder.encodeImagesBounded(
           [attachment], fallbackBackground: .black,
           knownImageIDs: &known, contentRepository: contents
         ).count == 1)

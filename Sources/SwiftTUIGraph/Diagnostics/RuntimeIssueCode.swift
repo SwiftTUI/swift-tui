@@ -138,6 +138,12 @@ extension RuntimeIssue {
         rawValue: "presentation.mutationDuringViewUpdate")
     }
 
+    public enum Profile {
+      /// Profiling was asked for a record that it does not write. The reason
+      /// says what is missing.
+      public static let notRecorded = Code(rawValue: "profile.notRecorded")
+    }
+
     public enum State {
       /// A view wrote state during body evaluation. The write stores its value without requesting another frame.
       public static let mutationDuringViewUpdate = Code(rawValue: "state.mutationDuringViewUpdate")
@@ -179,6 +185,12 @@ extension RuntimeIssue {
       public static let queryFailed = Code(rawValue: "terminal.queryFailed")
       /// The terminal answered a query with a value that has no meaning.
       public static let unreadableReply = Code(rawValue: "terminal.unreadableReply")
+    }
+
+    public enum Text {
+      /// A text figure could not be drawn in its font, so it shows the plain
+      /// text. The reason names the font.
+      public static let figureNotRendered = Code(rawValue: "text.figureNotRendered")
     }
 
     public enum Toolbar {

@@ -147,7 +147,7 @@ struct OrderedImageCompositionTests {
     let delivered = await host.waitForSurface()
     #expect(try pixels(delivered.imageAttachments[1]) == [rgbaPixel(red: 0, green: 0, blue: 0)])
     var known: Set<ImageWireID> = []
-    let wire = HostWireFrameEncoder.encodeImages(
+    let wire = try HostWireFrameEncoder.encodeImagesBounded(
       surface.imageAttachments, fallbackBackground: .white, knownImageIDs: &known)
     let object = try #require(
       JSONSerialization.jsonObject(with: Data(wire[1].utf8)) as? [String: Any])
