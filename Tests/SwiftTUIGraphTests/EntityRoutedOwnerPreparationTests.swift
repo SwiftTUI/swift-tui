@@ -164,8 +164,9 @@ struct EntityRoutedOwnerPreparationTests {
 
   @Test("preparation preserves the fatal state-slot mismatch contract")
   func stateSlotMismatchContractRemainsFatal() throws {
-    let nodeSource = try SourceParsingTestSupport.sourceText(
-      relativePath: "Sources/SwiftTUIGraph/Resolve/ViewNode.swift"
+    let nodeSource = try SourceParsingTestSupport.splitTypeSourceText(
+      typeName: "ViewNode",
+      relativeDirectory: "Sources/SwiftTUIGraph/Resolve"
     )
     let routingSource = try SourceParsingTestSupport.sourceText(
       relativePath: "Sources/SwiftTUIGraph/Resolve/ViewGraphEntityRouting.swift"
