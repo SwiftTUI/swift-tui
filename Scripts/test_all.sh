@@ -180,7 +180,8 @@ Usage: Scripts/test_all.sh [--clean] [--skip-bun-install] [--lane <lane>] [--pre
 --prebuilt verifies and uses the exact-revision CI test bundle downloaded by the
 workflow. Local runs build once automatically; --prebuilt cannot use --clean.
 
-Runs the exhaustive checked-in repo verification surface:
+Holds the steps of the repo gate. Run them with `bun run test` or
+Scripts/test_gate.sh, which call this script with the same arguments. They are:
   - checked-in policy hooks
   - stable-doc source-path guardrails
   - explicit layout work-stack guardrails
@@ -251,9 +252,6 @@ disable) is the backstop for a step that livelocks while still printing.
 After a timeout, the runner sends SIGTERM to the step's process tree, waits
 SWIFTTUI_TEST_TIMEOUT_KILL_GRACE_SECONDS seconds, then sends SIGKILL before
 printing the captured log and failing the gate.
-
-For the curated repo gate, use Scripts/test_gate.sh. That runner keeps the same
-post-split non-example surface and writes a shorter test-gate log name.
 
 Set SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 when the public API baseline is covered by
 the separate CI workflow. Set SWIFTTUI_SKIP_TERMUIPERF=1 when Tools/TermUIPerf is

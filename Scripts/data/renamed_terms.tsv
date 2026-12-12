@@ -802,3 +802,5 @@ SWIFTTUI_COLOR_PROFILE	SWIFTTUI_ACCESSIBILITY_PALETTE	environment-variable	publi
 # `Testing`, so `rewrite` gives a wrong import for a client that used those. Choose the group by hand.
 Runners	Launch	spi-group	spi	all	H12
 TerminalScreenOwnership	DiagnosticScreenOwnership	type	internal	all	H16
+test:all:clean	test:clean	token	tooling	all	T1
+test:all	test	token	tooling	all	T1

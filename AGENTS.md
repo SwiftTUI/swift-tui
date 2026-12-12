@@ -7,8 +7,7 @@ repository. Keep this file concise. The architecture documentation in
 ## Build & Test Commands
 
 ```bash
-bun run test                                       # Repo gate: shared suite + policy checks
-bun run test:all                                   # Exhaustive checked-in primary-repo test surface
+bun run test                                       # Repo gate: every test suite and policy check
 swiftly run swift build                            # Build all root-package targets
 swiftly run swift test                             # Run root-package tests
 swiftly run swift test --filter SwiftTUITests.SwiftUISurfaceTests             # One test suite
