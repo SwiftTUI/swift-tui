@@ -27,7 +27,7 @@ import Synchronization
   @_spi(Testing) public var stages: Int
 
   @_spi(Testing) public init(stages: Int) {
-    precondition(stages >= 1, "A progress budget must allow at least one stage.")
+    guard stages >= 1 else { fatalError("A progress budget must allow at least one stage.") }
     self.stages = stages
   }
 }
@@ -146,7 +146,7 @@ private let stageBudgetWallClockCeilingNanoseconds: UInt64 = 30_000_000_000
   /// Advances the clock by `count` stages, resuming every waiter whose target
   /// has now been reached.
   @_spi(Testing) public func advance(by count: Int = 1) {
-    precondition(count >= 0, "Cannot advance a stage clock backwards.")
+    guard count >= 0 else { fatalError("Cannot advance a stage clock backwards.") }
     let resumed: [CheckedContinuation<Void, Never>] = state.withLock { state in
       state.elapsed += count
       let ready = state.waiters.filter { $0.target <= state.elapsed }

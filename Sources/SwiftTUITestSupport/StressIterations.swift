@@ -15,7 +15,7 @@ import SwiftTUIPrimitives
 ///   - full: the historical iteration count, kept for the full-stress lanes.
 ///   - hotPath: the count the push gate runs; must be in `1...full`.
 @_spi(Testing) public func stressIterations(full: Int, hotPath: Int) -> Int {
-  precondition(hotPath >= 1 && hotPath <= full, "hotPath must be in 1...full")
+  guard hotPath >= 1 && hotPath <= full else { fatalError("hotPath must be in 1...full") }
   return stressFullLaneRequested ? full : hotPath
 }
 

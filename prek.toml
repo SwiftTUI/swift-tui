@@ -56,6 +56,14 @@ hooks = [
     pass_filenames = false
   },
   {
+    id = "trap-sites",
+    name = "require a ledger row for each place that stops the process",
+    entry = "python3 Scripts/check_trap_sites.py",
+    language = "system",
+    files = '^((Sources|Platforms)/.*\.swift|Scripts/(check_trap_sites\.py|lib/swift_source\.py|data/trap_site_ledger\.txt))$',
+    pass_filenames = false
+  },
+  {
     id = "main-thread-usage",
     name = "forbid bare Thread.isMainThread without thread-ismain-ok justification",
     entry = "./Scripts/check_main_thread_usage.sh",

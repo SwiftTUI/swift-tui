@@ -1,0 +1,247 @@
+# Each place where the code stops the process on purpose. Scripts/check_trap_sites.py
+# reads this file and says what each class means. There is no class for an argument
+# of an application: repair it and report a RuntimeIssue. `--print` writes these rows
+# for the current sources, with `?` as the class of a new one.
+host-setup	Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidMainExecutorPump.swift	fatalError	"HostMainExecutor.run() must not be called; the Android host drives the " + "main executor via drainReadyJobs()."
+host-setup	Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidMainExecutorPump.swift	fatalError	"SwiftTUI Android main-actor work ran off the host main thread"
+invariant	Platforms/Embedding/Sources/SwiftTUIPTYPrimitives/OpenPTY.swift	preconditionFailure	"the final allocation attempt always returns or throws"
+host-setup	Platforms/Embedding/Sources/SwiftTUIPTYPrimitives/PTYPair.swift	fatalError	"PTYPair.read() supports one consumer"
+invariant	Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostIngressQueue.swift	precondition	state.waiter == nil, "WebHost ingress has one consumer"
+invariant	Sources/SwiftTUICore/Commit/LayoutPassContext.swift	precondition	!$0.issuedProposalProbeFrames.isEmpty, "issued-proposal probe frame underflow"
+invariant	Sources/SwiftTUICore/Commit/LayoutPassContext.swift	precondition	!$0.measureViewportHints.isEmpty, "measure viewport hint stack underflow"
+invariant	Sources/SwiftTUICore/Commit/LayoutPassContext.swift	precondition	$0.patchedMeasureSession == nil, "the patched measure session is installed at most once per pass"
+invariant	Sources/SwiftTUICore/Commit/LayoutPassContext.swift	precondition	state.customLayoutCompatibilityDepth > 0, "custom layout compatibility depth underflow"
+invariant	Sources/SwiftTUICore/Commit/RetainedFrameQueries.swift	preconditionFailure	"RetainedFrameIndex patch diverged from full rebuild: \(divergence)"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+BuiltinLayoutDelegation.swift	preconditionFailure	"builtin Layout delegation only supports stack and overlay behavior"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+CellSize.swift	preconditionFailure	"LayoutBehavior.custom must carry a CustomLayoutHandle"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+MeasurementResultStack.swift	precondition	!results.isEmpty, "measurement work stack expected a child result"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+MeasurementResultStack.swift	precondition	results.count >= count, "measurement work stack expected \(count) child results"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+MeasurementWorkStack.swift	precondition	results.count == 1, "measurement work stack left \(results.count) roots"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+MeasurementWorkStack.swift	preconditionFailure	"LayoutBehavior.custom must carry a CustomLayoutHandle"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+MeasurementWorkStack.swift	preconditionFailure	"custom layouts are scheduled by scheduleCustomLayoutMeasurement"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+MeasurementWorkStack.swift	preconditionFailure	"dispatched by measureIterative"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+MeasurementWorkStack.swift	preconditionFailure	"finishNodeWorkItem takes a .finishNode item"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+StackMinimums.swift	preconditionFailure	"LayoutBehavior.custom must carry a CustomLayoutHandle"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+StackMinimums.swift	preconditionFailure	"LayoutBehavior.custom must carry a CustomLayoutHandle"
+invariant	Sources/SwiftTUICore/Measure/LayoutEngine+StackSpaceAllocation.swift	precondition	allocatedMeasurements.count == children.count, "stack allocation completed with missing child measurements"
+invariant	Sources/SwiftTUICore/Place/LayoutEngine+PlacementResultStack.swift	precondition	results.count >= count, "placement work stack expected \(count) child results"
+invariant	Sources/SwiftTUICore/Place/LayoutEngine+PlacementWorkStack.swift	precondition	results.count == 1, "placement work stack left \(results.count) roots"
+invariant	Sources/SwiftTUICore/Place/LayoutEngine+PlacementWorkStack.swift	preconditionFailure	"LayoutBehavior.custom must carry a CustomLayoutHandle"
+invariant	Sources/SwiftTUICore/Raster/MeshGradient/PreparedMeshGradient.swift	precondition	!overflow && input.points.count == count && input.colors.count == count
+invariant	Sources/SwiftTUICore/Raster/MeshGradient/PreparedMeshGradient.swift	precondition	boundary.count >= 4
+invariant	Sources/SwiftTUICore/Raster/MeshGradient/PreparedMeshGradient.swift	precondition	input.width >= 2 && input.height >= 2
+invariant	Sources/SwiftTUICore/Raster/Rasterizer+ColorResolution.swift	assertionFailure	"curvedShapeContains called with non-curved geometry"
+invariant	Sources/SwiftTUICore/Semantics/FocusTracker.swift	precondition	count > 0, "sequentialTraversalIndex called with no regions"
+invariant	Sources/SwiftTUIGraph/Diagnostics/RuntimeIssueTrap.swift	fatalError	text
+invariant	Sources/SwiftTUIGraph/Preferences/PreferenceValues.swift	preconditionFailure	"Preference reduction type mismatch for \(nextBox.keyDebugName)."
+invariant	Sources/SwiftTUIGraph/Preferences/PreferenceValues.swift	preconditionFailure	"Preference value type mismatch for \(String(reflecting: key)). Expected \(K.Value.self), found \(boxed.valueTypeDescription)."
+invariant	Sources/SwiftTUIGraph/Preferences/PreferenceValues.swift	preconditionFailure	"Preference value type mismatch for \(String(reflecting: key)). Expected \(K.Value.self), found \(boxed.valueTypeDescription)."
+invariant	Sources/SwiftTUIGraph/Registries/FrameHeadRegistrationDraft.swift	precondition	!didDiscard
+exhaustion	Sources/SwiftTUIGraph/Registries/RuntimeRegistrationSet.swift	precondition	nextTokenRawValue != UInt64.max, "runtime registry identity token space exhausted"
+exhaustion	Sources/SwiftTUIGraph/Resolve/DependencySet.swift	precondition	nextRawValue < .max, "StateGraphScopeID exhausted"
+invariant	Sources/SwiftTUIGraph/Resolve/LifetimeAnchorIndex.swift	precondition	anchors.allSatisfy { $0.kind == kind }
+invariant	Sources/SwiftTUIGraph/Resolve/LifetimeAnchorIndex.swift	preconditionFailure	"entity-home anchors have no ViewNodeID source"
+invariant	Sources/SwiftTUIGraph/Resolve/LiveViewGraphRegistry.swift	precondition	existing === graph, "A graph lifetime cannot be registered twice"
+invariant	Sources/SwiftTUIGraph/Resolve/NodeCheckpointImageStore.swift	assert	Set(images.keys) == Set(nodesByNodeID.keys), "NodeCheckpointImageStore.adopt: images/nodesByNodeID key sets diverge"
+invariant	Sources/SwiftTUIGraph/Resolve/NodeCheckpointImageStore.swift	precondition	images.allSatisfy { viewNodeID, image in nodesByNodeID[viewNodeID]?.viewNodeID == image.viewNodeID }, "NodeCheckpointImageStore.adopt: image belongs to a differ
+invariant	Sources/SwiftTUIGraph/Resolve/ResolveLifetimeScope.swift	assert	unclassified.isEmpty
+invariant	Sources/SwiftTUIGraph/Resolve/ResolvedIndexedChildSupport.swift	precondition	children.count == elements.count && elements.count == identities.count && identities.count == tags.count && tags.count == segments.count
+invariant	Sources/SwiftTUIGraph/Resolve/SoundnessProbeConfiguration.swift	assertionFailure	detail
+invariant	Sources/SwiftTUIGraph/Resolve/StateSlot.swift	fatalError	"State slot accessed before initialization."
+invariant	Sources/SwiftTUIGraph/Resolve/StateSlot.swift	fatalError	"State slot type mismatch. Expected \(T.self), found \(valueType)."
+invariant	Sources/SwiftTUIGraph/Resolve/StateSlot.swift	fatalError	"State slot type mismatch. Expected \(valueType), found \(T.self)."
+invariant	Sources/SwiftTUIGraph/Resolve/ViewEvaluationThreadScope.swift	precondition	key != TLS_OUT_OF_INDEXES
+invariant	Sources/SwiftTUIGraph/Resolve/ViewEvaluationThreadScope.swift	precondition	result
+invariant	Sources/SwiftTUIGraph/Resolve/ViewEvaluationThreadScope.swift	precondition	result == 0
+invariant	Sources/SwiftTUIGraph/Resolve/ViewEvaluationThreadScope.swift	precondition	result == 0
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	assert	recomputed.events == previewedPlan.events, "previewed lifecycle events diverged from the committed frame's plan"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	assert	recomputed.viewportLifecycleOrder == previewedPlan.viewportLifecycleOrder, "previewed viewport-lifecycle order diverged from the committed frame's plan"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	assert	teardownWorkSnapshot().totalCount == 0
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	assertionFailure	violation
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	assertionFailure	violation.detail
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	precondition	barrierResult.didConverge, "frame finalization teardown barrier did not converge"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	precondition	barrierResult.didConverge, "lifecycle preview teardown barrier did not converge"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	precondition	nodeIfExists(for: candidateRootID) != nil, "teardown barrier candidate root must remain stored"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	preconditionFailure	"debug teardown barrier requires a stored candidate root"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	preconditionFailure	"frame finalization requires a stored candidate root"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+FinalizeFrame.swift	preconditionFailure	"lifecycle preview requires a stored candidate root"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+NodeLookup.swift	fatalError	"View graph has no node for root identity \(rootIdentity)."
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+NodeLookup.swift	fatalError	"View graph has no root snapshot."
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+Reuse.swift	assert	node.dependencies.environmentReads.isDisjoint( with: uncoveredEnvironmentKeys ), """ memoized reuse under a focus/press suppression scope served a \ subtree con
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraph+RuntimeRegistrations.swift	assert	committedRuntimeRegistrationFingerprint == currentRuntimeRegistrationFingerprint(), """ an .unchanged-publication frame changed the runtime-registration \ finge
+exhaustion	Sources/SwiftTUIGraph/Resolve/ViewGraph.swift	precondition	nextViewNodeIDRawValue < .max, "ViewNodeID exhausted"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphCheckpointing.swift	precondition	nodeCheckpoint.viewNodeID == node.viewNodeID, "Checkpoint image belongs to a different node"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphCheckpointing.swift	precondition	nodeCheckpoint.viewNodeID == node.viewNodeID, "Checkpoint image belongs to a different node"
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphFrameDraft.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphFrameDraft.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphFrameDraft.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphFrameDraft.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphFrameDraft.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphFrameDraft.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphFrameDraft.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIGraph/Resolve/ViewGraphFrameDraft.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIGraph/Resolve/ViewNode+Apply.swift	assert	viaMemoExemption ? reuseState.freshness.admitsMemoWriteBack : reuseState.freshness.admitsRetainedWriteBack, """ retained write-back onto a node whose freshness
+invariant	Sources/SwiftTUIGraph/Resolve/ViewNode+Apply.swift	assertionFailure	violation
+invariant	Sources/SwiftTUIGraph/Resolve/ViewNode+StateSlots.swift	fatalError	""" State slot type mismatch on node \(identity) slot \(identifier). \ Expected \(Value.self), found \(slot.storedTypeDescription). \ Two wrappers with distinct
+invariant	Sources/SwiftTUIGraph/Resolve/ViewNode.swift	precondition	checkpoint.viewNodeID == viewNodeID, "Cannot restore checkpoint for \(checkpoint.viewNodeID) onto \(viewNodeID)."
+invariant	Sources/SwiftTUIGraph/Semantics/FocusedValues.swift	preconditionFailure	"Focused value type mismatch for \(String(reflecting: key)). Expected \(K.Value.self), found \(boxed.valueTypeDescription)."
+invariant	Sources/SwiftTUIPlatformIO/POSIXReadinessSource.swift	precondition	state.suspensionDepth > 0
+invariant	Sources/SwiftTUIPlatformIO/POSIXReadinessSource.swift	preconditionFailure	"could not create descriptor readiness thread: \(result)"
+invariant	Sources/SwiftTUIPrimitives/Identity/Identity.swift	assert	trustedPathHash == Self.precomputedHash(for: components), "trustedPathHash does not match the components' fold"
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#1E222A"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#20242C"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#56B6C2"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#5BA3FF"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#61C67B"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#79C0FF"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#7DE2D1"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#7EE787"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#8C92AC"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#B46EFF"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#D2A8FF"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#E05757"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#EBB33C"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#ECEFF4"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#ECEFF4"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#F2CC60"),
+literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#FF7B72"),
+invariant	Sources/SwiftTUIPrimitives/Styling/ColorConversions.swift	precondition	xyz.whitePoint == .d65, "Oklab requires D65-referenced XYZ"
+literal	Sources/SwiftTUIPrimitives/Styling/ShapeStyles.swift	try!	Self(hex: "#56B6C2FF") }
+literal	Sources/SwiftTUIPrimitives/Styling/ShapeStyles.swift	try!	Self(hex: "#5BA3FFFF") }
+literal	Sources/SwiftTUIPrimitives/Styling/ShapeStyles.swift	try!	Self(hex: "#61C67BFF") }
+literal	Sources/SwiftTUIPrimitives/Styling/ShapeStyles.swift	try!	Self(hex: "#8C92ACFF") }
+literal	Sources/SwiftTUIPrimitives/Styling/ShapeStyles.swift	try!	Self(hex: "#B46EFFFF") }
+literal	Sources/SwiftTUIPrimitives/Styling/ShapeStyles.swift	try!	Self(hex: "#E05757FF") }
+literal	Sources/SwiftTUIPrimitives/Styling/ShapeStyles.swift	try!	Self(hex: "#EBB33CFF") }
+literal	Sources/SwiftTUIPrimitives/Styling/Theme.swift	try!	.hex("#15181E"),
+literal	Sources/SwiftTUIPrimitives/Styling/Theme.swift	try!	.hex("#1E222A"),
+literal	Sources/SwiftTUIPrimitives/Styling/Theme.swift	try!	.hex("#2B303B"),
+literal	Sources/SwiftTUIPrimitives/Styling/Theme.swift	try!	.hex("#2E3440"),
+literal	Sources/SwiftTUIPrimitives/Styling/Theme.swift	try!	.hex("#4C566A"),
+literal	Sources/SwiftTUIPrimitives/Styling/Theme.swift	try!	.hex("#ECEFF4"),
+invariant	Sources/SwiftTUIPrimitives/Support/PlatformMath.swift	fatalError	"logDouble is unavailable on this platform."
+invariant	Sources/SwiftTUIPrimitives/Support/PlatformMath.swift	fatalError	"powDouble is unavailable on this platform."
+invariant	Sources/SwiftTUIRuntime/DefaultRenderer.swift	preconditionFailure	"Cancellable layout stage completed without a token."
+invariant	Sources/SwiftTUIRuntime/DefaultRenderer.swift	preconditionFailure	"Non-cancellable frame had a stale baseline."
+invariant	Sources/SwiftTUIRuntime/DefaultRenderer.swift	preconditionFailure	"Non-cancellable frame tail unexpectedly cancelled."
+invariant	Sources/SwiftTUIRuntime/DefaultRenderer.swift	preconditionFailure	"Non-cancellable frame unexpectedly dropped."
+invariant	Sources/SwiftTUIRuntime/DefaultRenderer.swift	preconditionFailure	"Off-screen elision must never fire for renderAsyncCancellable (empty causes)."
+invariant	Sources/SwiftTUIRuntime/DefaultRenderer.swift	preconditionFailure	"Off-screen elision must never fire for the public async renderer (empty causes)."
+invariant	Sources/SwiftTUIRuntime/DefaultRenderer.swift	preconditionFailure	"Off-screen elision must never fire for the public one-shot renderer (empty causes)."
+exhaustion	Sources/SwiftTUIRuntime/Host/ImageContentRepository.swift	precondition	next < UInt64.max, "Image content identity exhausted"
+invariant	Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift	preconditionFailure	"one full frame exceeded its grid-sized wire-style budget"
+primitive-body	Sources/SwiftTUIRuntime/HotReload/HotReloadHost.swift	fatalError	"HotReloadHost is a primitive view."
+primitive-body	Sources/SwiftTUIRuntime/HotReload/HotReloadHost.swift	fatalError	"HotReloadProbeRoot is a primitive view."
+invariant	Sources/SwiftTUIRuntime/Input/TerminalInputPollGate.swift	precondition	$0 > 0
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	assertionFailure	""" processResolvedTree skipped for a resolved tree that differs in \ animation-processing inputs — the zero-computed-nodes premise is \ unsound here. First div
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	precondition	!isDeferringCommittedCompletionDispatch, "committed-completion deferral scopes cannot be nested"
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	precondition	!isFrameHeadTransactionActive, "AnimationController frame-head transactions cannot be nested."
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	precondition	isFrameHeadTransactionActive, "No AnimationController frame-head transaction is active."
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	precondition	isFrameHeadTransactionActive, "No AnimationController frame-head transaction is active."
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	preconditionFailure	"Pre-frame-head off-screen animation tick is not eligible."
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift	preconditionFailure	"Pre-frame-head off-screen tick only supports property animations."
+invariant	Sources/SwiftTUIRuntime/Lifecycle/AnimationPropertyValueApplication.swift	preconditionFailure	"propertySlot(for:) called on a key that is not tree-slot: scope=\(key.scope)"
+invariant	Sources/SwiftTUIRuntime/Lifecycle/LifecycleCoordinator.swift	assertionFailure	issue.description
+invariant	Sources/SwiftTUIRuntime/Rendering/DefaultRenderer+CompletedFrameCandidates.swift	precondition	reconciliation.isAvailableToRuntimePolicy
+invariant	Sources/SwiftTUIRuntime/Rendering/DefaultRendererFrameHeadCoordinator.swift	preconditionFailure	"Checkpointed frame heads require baseline checkpoints."
+invariant	Sources/SwiftTUIRuntime/Rendering/DefaultRendererFrameTailCoordinator.swift	assertionFailure	detail
+invariant	Sources/SwiftTUIRuntime/Rendering/DefaultRendererFrameTailCoordinator.swift	assertionFailure	detail
+invariant	Sources/SwiftTUIRuntime/Rendering/DefaultRendererFrameTailCoordinator.swift	preconditionFailure	"Non-cancellable frame tail unexpectedly cancelled."
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameHeadDraftTransaction.swift	preconditionFailure	"Cannot abort a one-shot frame head — it has no checkpoints."
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameTailJobCancellation.swift	preconditionFailure	"Queued frame-tail token failed to transition."
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameTailLayoutOffloadEligibility.swift	assert	(summary.count > 0) == containsMainActorOnlyCustomLayout(resolved), "customLayoutFallbackSummary.count drifted from the resolved tree"
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameTailLayoutOffloadEligibility.swift	assert	(summary.layoutRealizedContentCount > 0) == containsLayoutRealizedContent(resolved), "customLayoutFallbackSummary.layoutRealizedContentCount drifted"
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameTailLayoutOffloadEligibility.swift	assert	(summary.mainActorOnlyIndexedChildSourceCount > 0) == containsMainActorOnlyIndexedChildSource(resolved), "customLayoutFallbackSummary.mainActorOnlyIndexedChildS
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameTailLayoutOffloadEligibility.swift	assert	summary.mainActorOnlyIndexedChildSourceElementCount == mainActorOnlyIndexedChildSourceElementScan(resolved), "customLayoutFallbackSummary.mainActorOnlyIndexedCh
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameTailLayoutOffloadEligibility.swift	assert	summary.maxEngineReentryNestingDepth == maxEngineReentryNestingDepthScan(resolved), "customLayoutFallbackSummary.maxEngineReentryNestingDepth drifted"
+invariant	Sources/SwiftTUIRuntime/Rendering/FrameTailRenderer+InlineStages.swift	assert	layoutEngine.defaultMeasurementGrade == .commit, "the frame tail's measure entry must issue commit-grade requests"
+invariant	Sources/SwiftTUIRuntime/Rendering/RenderResult.swift	preconditionFailure	"This RenderResult was not produced by DefaultRenderer."
+invariant	Sources/SwiftTUIRuntime/Rendering/RuntimeRenderPipeline.swift	preconditionFailure	"Render pipeline finished without a commit stage."
+invariant	Sources/SwiftTUIRuntime/Rendering/RuntimeRenderPipeline.swift	preconditionFailure	"Render pipeline finished without a commit stage."
+invariant	Sources/SwiftTUIRuntime/Rendering/RuntimeRenderPipeline.swift	preconditionFailure	"The raster stage ran before the layout stage."
+invariant	Sources/SwiftTUIRuntime/Rendering/RuntimeRenderPipeline.swift	preconditionFailure	"The raster stage ran before the layout stage."
+invariant	Sources/SwiftTUIRuntime/Rendering/RuntimeRenderPipeline.swift	preconditionFailure	"commit stage ran before the frame tail completed."
+invariant	Sources/SwiftTUIRuntime/Rendering/RuntimeRenderPipeline.swift	preconditionFailure	"commit stage ran before the frame tail completed."
+exhaustion	Sources/SwiftTUIRuntime/RunLoop/AccessibilityFocusCoordinator.swift	precondition	requestGeneration < UInt64.max, "Accessibility focus request generation exhausted"
+exhaustion	Sources/SwiftTUIRuntime/RunLoop/AccessibilityFocusCoordinator.swift	precondition	requestGeneration < UInt64.max, "Accessibility focus request generation exhausted"
+exhaustion	Sources/SwiftTUIRuntime/RunLoop/RunLoop+Accessibility.swift	precondition	next < UInt64.max, "Accessibility action lifetime exhausted"
+invariant	Sources/SwiftTUIRuntime/RunLoop/RunLoop+EnvironmentActions.swift	precondition	!terminalRenderPassInProgress, "terminal render passes must not overlap"
+invariant	Sources/SwiftTUIRuntime/RunLoop/RunLoop+RenderDriverSupport.swift	assertionFailure	"FrameScheduler produced .deadline cause without a triggeredDeadline; " + "gesture deadlines will not drain this frame."
+invariant	Sources/SwiftTUIRuntime/RunLoop/RunLoop+Rendering.swift	preconditionFailure	"Focus synchronization produced no frame artifacts."
+invariant	Sources/SwiftTUIRuntime/RunLoop/RunLoop+Rendering.swift	preconditionFailure	"Focus synchronization produced no frame artifacts."
+primitive-body	Sources/SwiftTUIRuntime/Scenes/App.swift	fatalError	"Never.body is unreachable."
+primitive-body	Sources/SwiftTUIRuntime/Scenes/App.swift	fatalError	"WindowGroup is a primitive scene."
+primitive-body	Sources/SwiftTUIRuntime/Scenes/SceneBuilder.swift	fatalError	"AnyScene is a type-erased scene."
+primitive-body	Sources/SwiftTUIRuntime/Scenes/SceneBuilder.swift	fatalError	"ConditionalScene is a builder composition artifact."
+primitive-body	Sources/SwiftTUIRuntime/Scenes/SceneBuilder.swift	fatalError	"EmptyScene is a builder composition artifact."
+primitive-body	Sources/SwiftTUIRuntime/Scenes/SceneBuilder.swift	fatalError	"TupleScene is a builder composition artifact."
+primitive-body	Sources/SwiftTUIRuntime/Scenes/SceneBuilder.swift	fatalError	"VariadicScene is a builder composition artifact."
+invariant	Sources/SwiftTUIRuntime/Scenes/SharedSceneInputReader.swift	precondition	browser == nil, "One browser ingress owns the scene connection channel"
+invariant	Sources/SwiftTUIRuntime/Terminal/TerminalImageKittyRendering.swift	precondition	maxChunkBytes > 0 && maxChunkBytes.isMultiple(of: 4), "base64 chunk limits must be positive multiples of 4"
+host-setup	Sources/SwiftTUITestSupport/FailOnSoundnessViolationGrowth.swift	fatalError	""" FailOnSoundnessViolationGrowth must be installed on a .serialized suite; \ direct test-function use is unsupported """
+host-setup	Sources/SwiftTUITestSupport/FailOnSoundnessViolationGrowth.swift	fatalError	"FailOnSoundnessViolationGrowth requires a .serialized containing suite"
+host-setup	Sources/SwiftTUITestSupport/SeededGeneration.swift	fatalError	"Gen.element(of:) needs at least one value"
+host-setup	Sources/SwiftTUITestSupport/StageClock.swift	fatalError	"A progress budget must allow at least one stage."
+host-setup	Sources/SwiftTUITestSupport/StageClock.swift	fatalError	"Cannot advance a stage clock backwards."
+host-setup	Sources/SwiftTUITestSupport/StressIterations.swift	fatalError	"hotPath must be in 1...full"
+primitive-body	Sources/SwiftTUIViews/Animation/Keyframes/KeyframeTrackContent.swift	fatalError	"\(Self.self) is a primitive keyframe and has no composed body."
+primitive-body	Sources/SwiftTUIViews/Animation/Keyframes/Keyframes.swift	fatalError	"\(Self.self) is a primitive keyframe collection and has no composed body."
+invariant	Sources/SwiftTUIViews/Animation/OneShotContinuationGate.swift	preconditionFailure	"OneShotContinuationGate.install called more than once"
+primitive-body	Sources/SwiftTUIViews/Animation/TransitionContent.swift	fatalError	"Transition.Content is an opaque transition-content carrier."
+exhaustion	Sources/SwiftTUIViews/Collections/CollectionAccessibilityNavigation.swift	precondition	next.requestGeneration < UInt64.max, "Collection review request exhausted"
+exhaustion	Sources/SwiftTUIViews/Collections/CollectionAccessibilityNavigation.swift	precondition	state.epoch < UInt64.max, "Collection membership generation exhausted"
+exhaustion	Sources/SwiftTUIViews/Collections/CollectionAccessibilityNavigation.swift	precondition	state.requestGeneration < UInt64.max, "Collection review request exhausted"
+invariant	Sources/SwiftTUIViews/Collections/CompositionalIndexedChildSource.swift	precondition	index >= 0 && index < count
+invariant	Sources/SwiftTUIViews/Collections/ForEachIteration.swift	precondition	entityIdentity.occurrence == occurrence, "ForEach iteration occurrence must match its entity identity."
+invariant	Sources/SwiftTUIViews/Collections/ForEachIteration.swift	precondition	suppliedElementIdentities.count == ids.count, "ForEach element identities must be total over the source collection."
+invariant	Sources/SwiftTUIViews/Collections/ForEachIteration.swift	precondition	suppliedEntityIdentities.count == ids.count, "ForEach iteration identities must be total over the source collection."
+invariant	Sources/SwiftTUIViews/Environment/Environment.swift	preconditionFailure	"Environment type mismatch for \(String(reflecting: key)). Expected \(K.Value.self), found \(boxed.valueTypeDescription)."
+invariant	Sources/SwiftTUIViews/Environment/Environment.swift	preconditionFailure	"Environment type mismatch for \(String(reflecting: key)). Expected \(K.Value.self), found \(boxed.valueTypeDescription)."
+no-value-exists	Sources/SwiftTUIViews/Environment/ObservableObjectEnvironment.swift	fatalError	""" No Observable object of type \(Value.self) found. \ A View.environment(_:) for \(Value.self) may be missing as an \ ancestor of this view. """
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	activeDraft == nil
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	activeDraft == nil || activeDraft === draft
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	activeDraft == nil, "Cannot restore observation checkpoint while recording a draft"
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	mailbox.drafts[pass] != nil
+exhaustion	Sources/SwiftTUIViews/Environment/Observation.swift	precondition	nextPass < .max, "Observation pass identity exhausted"
+invariant	Sources/SwiftTUIViews/Environment/Observation.swift	preconditionFailure	"Cannot publish a retired observation draft"
+primitive-body	Sources/SwiftTUIViews/Gestures/Gesture.swift	fatalError	"A primitive Gesture has no body — _makeRecognizer was not called."
+invariant	Sources/SwiftTUIViews/Layout/CustomLayout.swift	precondition	placements.count == subviews.count, "builtin Layout delegation produced a mismatched child placement count"
+invariant	Sources/SwiftTUIViews/Layout/CustomLayoutErasure.swift	assert	engine.defaultMeasurementGrade == .commit, "custom-layout placement received a probe-graded engine"
+primitive-body	Sources/SwiftTUIViews/Modifiers/ViewMetadataModifiers.swift	fatalError	"EntityRootedChainContent is resolved directly."
+invariant	Sources/SwiftTUIViews/Presentation/PresentationPortalState.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Presentation/PresentationPortalState.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Presentation/PresentationPortalState.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Presentation/PresentationPortalState.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Presentation/PresentationPortalState.swift	precondition	!didCommit && !didDiscard
+invariant	Sources/SwiftTUIViews/Presentation/PresentationPortalState.swift	precondition	!didCommit && !didDiscard
+primitive-body	Sources/SwiftTUIViews/Resolution/AnyView.swift	fatalError	"AnyView is a type-erased view."
+invariant	Sources/SwiftTUIViews/Resolution/ResolveWork.swift	precondition	ResolveWorkDiagnostics.activeDrains == 1, "Nested synchronous resolve drain"
+invariant	Sources/SwiftTUIViews/Resolution/ResolveWork.swift	precondition	activeDrains == 0
+invariant	Sources/SwiftTUIViews/Resolution/ResolveWork.swift	precondition	completed, "Resolve work did not complete"
+primitive-body	Sources/SwiftTUIViews/Resolution/ScopedBuilder.swift	fatalError	"ScopedBuilder is a typed scoped view wrapper."
+exhaustion	Sources/SwiftTUIViews/Resolution/ViewBaseTypes.swift	precondition	Self.nextOrdinal < .max, "Binding projection identity exhausted"
+primitive-body	Sources/SwiftTUIViews/Resolution/ViewModifier.swift	fatalError	"A primitive modifier does not expose a composed body."
+primitive-body	Sources/SwiftTUIViews/Resolution/ViewModifier.swift	fatalError	"ViewModifier.Content is an opaque modifier-content carrier."
+primitive-body	Sources/SwiftTUIViews/Resolution/ViewModifier.swift	fatalError	"\(Self.self) is a primitive modifier and does not expose a composed body."
+primitive-body	Sources/SwiftTUIViews/Resolution/ViewProtocols.swift	fatalError	"Never.body is unreachable."
+primitive-body	Sources/SwiftTUIViews/Resolution/ViewProtocols.swift	fatalError	"\(Self.self) is a primitive view and does not expose a composed body."
+primitive-body	Sources/SwiftTUIViews/Shapes/Shape.swift	fatalError	"\(Self.self) is a shape and does not expose a composed body."
+invariant	Sources/SwiftTUIViews/State/DynamicPropertyUpdatePass.swift	precondition	frames.last?.generation == token.generation
+invariant	Sources/SwiftTUIViews/State/StateOwnerScope.swift	precondition	stateGraphScope == resolvedHandle.graphScope, "StateOwnerScope state graph scope and owner handle diverged"
+no-value-exists	Sources/SwiftTUIViews/State/ValueTypeAuthoringInvariant.swift	fatalError	"SwiftTUI views, view modifiers, styles, and dynamic properties must be value types " + "(a struct or an enum); \(type) is a class."
+primitive-body	Sources/SwiftTUIViews/ViewBuilder/ConditionalContentView.swift	fatalError	"ConditionalContent is a builder composition artifact."
+primitive-body	Sources/SwiftTUIViews/ViewBuilder/TupleView.swift	fatalError	"TupleView is a builder composition artifact."
+primitive-body	Sources/SwiftTUIViews/ViewBuilder/VariadicView.swift	fatalError	"VariadicView is a builder composition artifact."
