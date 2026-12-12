@@ -106,11 +106,10 @@ struct AdversarialSetBControlTests {
     }
     log.pressed.removeAll()
     _ = try h.renderAfterExternalMutation()
-    #expect(
-      !log.pressed.contains(true), "the transient press is cleared after the frame: \(log.pressed)")
+    #expect(!log.pressed.contains(true), "no later frame reports a press: \(log.pressed)")
   }
 
-  @Test func keyboardPulsePreservesAHeldPhysicalPress() throws {
+  @Test func keyboardActivationPreservesAHeldPointerPress() throws {
     let log = SetBPressLog()
     let probe = SetBValueProbe(0)
     let h = try harness("HeldPress") {
@@ -120,15 +119,14 @@ struct AdversarialSetBControlTests {
     defer { h.shutdown() }
     let point = try #require(h.point(forText: "+"))
     _ = try h.sendMouse(.down(.primary), at: point)
-    let held = try #require(h.runLoop.pointerPressedIdentity)
+    let held = try #require(h.runLoop.pressedIdentity)
     #expect(log.pressed.last == true)
     log.pressed.removeAll()
     _ = try h.pressKey(KeyPress(.return))
-    #expect(h.runLoop.pointerPressedIdentity == held)
     #expect(h.runLoop.pressedIdentity == held)
     #expect(!log.pressed.contains(false))
     _ = try h.sendMouse(.up(.primary), at: point)
-    #expect(h.runLoop.pointerPressedIdentity == nil)
+    #expect(h.runLoop.pressedIdentity == nil)
     #expect(log.pressed.last == false)
   }
 

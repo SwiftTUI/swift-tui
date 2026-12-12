@@ -179,7 +179,8 @@ public struct ButtonStyleConfiguration: Sendable {
   /// clears it while the button stays focused.
   /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
-  /// Whether the button is in its pressed state for this pass.
+  /// Whether a pointer press is currently held on the button. A keyboard
+  /// activation does not set it.
   public var isPressed: Bool
   /// The prominence the button renders with.
   ///

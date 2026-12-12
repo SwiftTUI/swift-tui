@@ -115,9 +115,9 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var currentFocusIndicator: FocusIndicator = .none
   package var currentFocusedValues = FocusedValues()
   package var previousPreferenceObservations: [PreferenceObservationRegistrationSnapshot] = []
-  package var pointerPressedIdentity: Identity?
-  package var transientPressedIdentity: Identity?
-  package var pressedIdentity: Identity? { transientPressedIdentity ?? pointerPressedIdentity }
+  /// The control that a pointer holds down. A key sets no pressed identity:
+  /// Return and Space run the focused control's action and press nothing.
+  package var pressedIdentity: Identity?
   /// Pointer-routing state — the armed/captured route, the custom-handler flag,
   /// and the press origin — owned as one value so every reset moves the whole
   /// tuple coherently and a missed field can't mis-route the next gesture. See
@@ -156,7 +156,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// Press identity committed by the previous frame. Tracked for the same
   /// scoped retained-reuse safety gate as focus.
   package var previousFramePressedIdentity: Identity?
-  package var previousFramePointerPressedIdentity: Identity?
   package var nextRenderIntentGeneration: RenderIntentOrdinal = 1
   /// `nextRenderIntentGeneration` as it was when the run loop last asked the
   /// event pump for a wake at once. The ordinal moves on with each frame

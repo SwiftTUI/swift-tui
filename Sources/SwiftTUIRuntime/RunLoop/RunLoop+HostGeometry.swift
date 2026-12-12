@@ -37,7 +37,7 @@ extension RunLoop {
       liveGestureStateRegistry.resetAll(for: identity)
     }
     pointerInteraction.reset()
-    setPressedIdentity(nil, transient: false)
+    setPressedIdentity(nil)
     pendingClickFocusRestore = nil
     scrollMomentum.cancelAll()
     momentumDeadline.cancel()

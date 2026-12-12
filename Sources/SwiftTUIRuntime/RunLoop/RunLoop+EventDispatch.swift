@@ -402,11 +402,16 @@ extension RunLoop {
       }
       return nil
     case KeyPress(.return, modifiers: []), KeyPress(.space, modifiers: []):
-      setPressedIdentity(focusedIdentity, transient: true)
+      // A key runs the action and presses nothing: `pressedIdentity` names the
+      // control that a pointer holds.
       if let actionIdentity = focusedActivationIdentity {
         let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
         let handled = liveActionRegistry.dispatch(identity: actionIdentity)
         if handled {
+          // The follow-up invalidation of an untracked effect is flushed when
+          // a frame commits, so ask for that frame here, as an accessibility
+          // activation does.
+          scheduler.requestInput()
           recordFollowUpInvalidation(
             for: actionIdentity,
             schedulerInvalidationGenerationBeforeDispatch: invalidationGenerationBeforeDispatch

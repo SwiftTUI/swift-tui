@@ -245,7 +245,8 @@ public struct MenuStyleConfiguration: Sendable {
   /// `focusEffectDisabled()` clears it while the menu stays focused.
   /// Draw a focus treatment only when this and ``isFocused`` are both true.
   public var showsFocusEffect: Bool
-  /// Whether the pointer is currently pressing the menu's trigger.
+  /// Whether a pointer press is currently held on the menu's trigger. A
+  /// keyboard activation does not set it.
   public var isPressed: Bool
   /// The appearance, theme, ambient paints, and cell metrics in effect where
   /// the menu was declared.

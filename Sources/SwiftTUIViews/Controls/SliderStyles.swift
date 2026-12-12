@@ -186,7 +186,7 @@ public struct SliderStyleConfiguration: Sendable {
   /// takes keyboard focus.
   public var showsFocusEffect: Bool
   /// Whether a pointer press is currently held on the slider, including a
-  /// press or drag on the track route.
+  /// press or drag on the track route. A key does not set it.
   public var isPressed: Bool
   /// Whether one adjustment step would lower the value, that is whether the
   /// value is off the lower bound.

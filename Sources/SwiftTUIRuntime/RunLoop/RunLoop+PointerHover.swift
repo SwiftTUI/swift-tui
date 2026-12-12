@@ -160,40 +160,20 @@ extension RunLoop {
       if region.route != armedRoute {
         pointerInteraction.rekeyArmedRoute(to: region.route)
       }
-      setPressedIdentity(focusIdentity(for: region.identity), transient: false)
+      setPressedIdentity(focusIdentity(for: region.identity))
     } else {
-      setPressedIdentity(nil, transient: false)
+      setPressedIdentity(nil)
     }
   }
 
-  package func setPressedIdentity(
-    _ identity: Identity?,
-    transient: Bool
-  ) {
+  package func setPressedIdentity(_ identity: Identity?) {
     let previousPressedIdentity = pressedIdentity
-    let previousPointerPressedIdentity = pointerPressedIdentity
-    if transient {
-      transientPressedIdentity = identity
-    } else {
-      pointerPressedIdentity = identity
-      transientPressedIdentity = nil
-    }
-
-    guard
-      previousPressedIdentity != pressedIdentity
-        || previousPointerPressedIdentity != pointerPressedIdentity
-    else {
+    guard identity != previousPressedIdentity else {
       return
     }
+    pressedIdentity = identity
 
-    let invalidatedIdentities = Set(
-      [
-        previousPressedIdentity, pressedIdentity,
-        previousPointerPressedIdentity, pointerPressedIdentity,
-      ].compactMap { $0 })
-    guard !invalidatedIdentities.isEmpty else {
-      return
-    }
+    let invalidatedIdentities = Set([previousPressedIdentity, identity].compactMap { $0 })
     // Press moves are the focus moves' twin (same reader family, same
     // suppression-scope legs): under focus-move narrowing their endpoints are
     // deferred to frame-time re-validation too, so a press on a control whose
