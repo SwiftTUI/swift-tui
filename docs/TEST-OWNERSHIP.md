@@ -55,7 +55,7 @@ edited** file is conservatively an addition/deletion; inspect the accompanying
 The pure comparison accepts any two saved censuses; it does not require a
 particular Git branch or network access.
 
-Linux core and macOS CI append these observations to their job summaries and
+The Linux unsharded lane and macOS CI append these observations to their job summaries and
 upload the JSON/Markdown artifacts. Findings are advisory; malformed manifests
 or a broken reporting command remain ordinary infrastructure errors.
 `python3 Scripts/test_source_inventory.py` verifies an independent manifest
@@ -66,5 +66,5 @@ runs these checks without needing Swift.
 For execution ownership, `swiftly run swift test list` is authoritative.
 `Scripts/check_root_test_target_coverage.sh` checks every manifest test target
 and the runtime shard partition. The runtime lane uses first-match filters and
-explicit skips, so isolated suites execute in core and every other runtime
+explicit skips, so isolated suites execute in the unsharded lane and every other runtime
 suite executes in exactly one shard.

@@ -807,3 +807,7 @@ test:all	test	token	tooling	all	T1
 Scripts/check_perf_smoke.sh	Scripts/check_perf_smoke_selftest.sh	file	tooling	all	T14
 check_perf_smoke.sh	check_perf_smoke_selftest.sh	file	tooling	all	T14
 --flaky-only	--soak	option	tooling	all	T7
+core lane	unsharded lane	prose	tooling	all	T3
+--lane core	--lane unsharded	token	tooling	all	T3
+--part core	--part unsharded	token	tooling	all	T3
+Release soundness (core)	Release soundness (unsharded)	token	tooling	all	T3

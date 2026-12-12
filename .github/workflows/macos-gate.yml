@@ -148,7 +148,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [core, 'runtime:A', 'runtime:B', 'runtime:C']
+        lane: [unsharded, 'runtime:A', 'runtime:B', 'runtime:C']
     env:
       SWIFTTUI_TEST_STEP_TIMEOUT_SECONDS: "600"
       SWIFTTUI_TEST_STEP_BUSY_GRACE_SECONDS: "300"
@@ -232,19 +232,19 @@ jobs:
       - name: Restore native test bundle
         run: tar -xzf ci-test-bundle.tar.gz && rm ci-test-bundle.tar.gz
       - name: Run policy lane
-        if: matrix.lane == 'core'
+        if: matrix.lane == 'unsharded'
         run: sh Scripts/test_gate.sh --lane policy --skip-bun-install
       - name: Run native lane
         env:
           LANE: ${{ matrix.lane }}
         run: sh Scripts/test_gate.sh --prebuilt --lane "$LANE" --skip-bun-install
       - name: Source structure observations
-        if: always() && matrix.lane == 'core'
+        if: always() && matrix.lane == 'unsharded'
         run: |
           python3 Scripts/source_inventory.py --compare docs/source-structure.json --output .build/source-observations/census.json
           cat .build/source-observations/census.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload source observations
-        if: always() && matrix.lane == 'core'
+        if: always() && matrix.lane == 'unsharded'
         uses: actions/upload-artifact@v7
         with:
           name: source-observations-macos

@@ -34,13 +34,13 @@
 # swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md entry 20 has the record.
 #
 # Modes:
-#   (default)          every part below in order: build once, then core, and
-#                      each shard in the manifest's order.
-#   --part core        SwiftTUICoreTests in one parallel launch (the gate's
-#                      core lane runs its non-runtime targets the same way),
-#                      then each of the manifest's isolated SwiftTUITests
-#                      suites in its own serialized launch, minus the ones the
-#                      --soak step owns.
+#   (default)          every part below in order: build once, then unsharded,
+#                      and each shard in the manifest's order.
+#   --part unsharded   what no shard runs: SwiftTUICoreTests in one parallel
+#                      launch (the gate's unsharded lane runs its non-runtime
+#                      targets the same way), then each of the manifest's
+#                      isolated SwiftTUITests suites in its own serialized
+#                      launch, minus the ones the --soak step owns.
 #   --part <shard>     one serialized SwiftTUITests shard (A, B, C, ...),
 #                      minus the isolated suites and the load-flaky run-loop
 #                      suites documented in
@@ -133,7 +133,7 @@ ISOLATED_ASYNC_SUITES="AsyncLifecycleGenerationTests AsyncFrameTailRenderingTest
 
 usage_error() {
   >&2 echo "$1"
-  >&2 echo "usage: Scripts/release_soundness_lane.sh [--dry-run] [--prebuilt] [--part core|<shard> | --soak | --race-checks | --build-only]"
+  >&2 echo "usage: Scripts/release_soundness_lane.sh [--dry-run] [--prebuilt] [--part unsharded|<shard> | --soak | --race-checks | --build-only]"
   exit 2
 }
 
@@ -150,7 +150,7 @@ while [ "$#" -gt 0 ]; do
     prebuilt=1
     ;;
   --part)
-    [ "$#" -ge 2 ] || usage_error "--part requires a value (core or a shard id)"
+    [ "$#" -ge 2 ] || usage_error "--part requires a value (unsharded or a shard id)"
     [ -z "$mode" ] || usage_error "only one mode may be given"
     mode=--part
     part=$2
@@ -189,8 +189,8 @@ case "$mode" in
 --race-checks) mode_slug=race-checks ;;
 --build-only) mode_slug=build-only ;;
 --part)
-  if [ "$part" != core ] && [ -z "$(manifest_shard_regex "$part")" ]; then
-    usage_error "unknown part: $part (expected core or one of: $(manifest_shard_ids | tr '\n' ' '))"
+  if [ "$part" != unsharded ] && [ -z "$(manifest_shard_regex "$part")" ]; then
+    usage_error "unknown part: $part (expected unsharded or one of: $(manifest_shard_ids | tr '\n' ' '))"
   fi
   mode_slug=part-$part
   ;;
@@ -295,10 +295,10 @@ is_soak_suite() {
   return 1
 }
 
-run_part_core() {
+run_part_unsharded() {
   release_test --filter SwiftTUICoreTests
   # The manifest's isolated suites, each in its own serialized launch, as the
-  # gate's core lane runs them. PerTickPresentCadenceTests deliberately
+  # gate's unsharded lane runs them. PerTickPresentCadenceTests deliberately
   # suppresses trace emission across awaits while it proves the
   # completed-frame disposal arm: that process-global window must stay out of
   # any broad process so unrelated violations cannot be hidden. The
@@ -308,7 +308,7 @@ run_part_core() {
       continue
     fi
     # The loader and its integration suite are compiled only with DEBUG.
-    # The debug core lane owns this coverage; an optimized launch is empty.
+    # The debug unsharded lane owns this coverage; an optimized launch is empty.
     if [ "$suite" = HotReloadLoaderTests ]; then
       continue
     fi
@@ -362,15 +362,15 @@ case "$mode" in
   ;;
 --part)
   release_build
-  if [ "$part" = core ]; then
-    run_part_core
+  if [ "$part" = unsharded ]; then
+    run_part_unsharded
   else
     run_part_shard "$part"
   fi
   ;;
 "")
   release_build
-  run_part_core
+  run_part_unsharded
   for shard in $(manifest_shard_ids); do
     run_part_shard "$shard"
   done

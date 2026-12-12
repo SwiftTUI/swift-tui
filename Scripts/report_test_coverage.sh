@@ -198,9 +198,9 @@ fi
 bin_path=$(run_swift build --show-bin-path)
 codecov_dir=$bin_path/codecov
 
-# The gate's core lane: one parallel launch, then the targets it keeps out of
-# that launch, each in its own process.
-run_launch core-parallel \
+# The gate's unsharded lane: one parallel launch, then the targets it keeps
+# out of that launch, each in its own process.
+run_launch unsharded-parallel \
   --skip '^SwiftTUITests\.' \
   --skip '^EntryPointLaunchTests\.' \
   --skip '^SwiftTUICLITests\.' \

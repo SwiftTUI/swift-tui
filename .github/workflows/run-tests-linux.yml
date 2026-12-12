@@ -1,7 +1,7 @@
 name: Repo Gate
 
-# One instrumented native build per architecture feeds the core and three
-# serialized runtime shards. The artifact belongs to this exact workflow run;
+# One instrumented native build per architecture feeds the unsharded lane and
+# three serialized runtime shards. The artifact belongs to this exact workflow run;
 # consumers verify revision, toolchain, platform, architecture and checkout path.
 # The required Linux repo gate checks every job and the merged soundness ledger.
 # Shard membership lives only in Scripts/data/runtime-shards.txt; policy checks
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       run_arm64:
-        description: Also run the core and runtime lanes on Linux arm64
+        description: Also run the unsharded lane and the runtime shards on Linux arm64
         required: false
         default: false
         type: boolean
@@ -224,9 +224,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  core:
+  unsharded:
     needs: native-build
-    name: Core lane (${{ matrix.arch }})
+    name: Unsharded lane (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     container:
       image: ghcr.io/swifttui/swift-tui-linux:swift-6.4.3
@@ -248,9 +248,9 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          lane_id=core
+          lane_id=unsharded
           if [ "$ARCH" != "amd64" ]; then
-            lane_id="core-$ARCH"
+            lane_id="unsharded-$ARCH"
           fi
           printf 'LANE_ID=%s\nLANE_STARTED_EPOCH=%s\n' "$lane_id" "$(date +%s)" >> "$GITHUB_ENV"
 
@@ -278,11 +278,11 @@ jobs:
             Scripts/apt_get_retry.sh install -y --no-install-recommends gdb
           fi
 
-      - name: Run core lane
+      - name: Run unsharded lane
         shell: bash
         run: |
           set -euo pipefail
-          sh ./Scripts/test_gate.sh --prebuilt --lane core
+          sh ./Scripts/test_gate.sh --prebuilt --lane unsharded
 
       - name: Record unsupported Apple semantic oracle on Linux
         shell: bash
@@ -617,7 +617,7 @@ jobs:
     needs:
       - policy
       - native-build
-      - core
+      - unsharded
       - runtime
       - wasi-cross-compile
       - android-cross-compile
@@ -651,12 +651,13 @@ jobs:
 
       # The quarantine ledger (Scripts/soundness_quarantine.txt) holds exact
       # whole-surface counts, keyed by kind only. Every SwiftTUITests suite
-      # runs in exactly one of {core (isolated), runtime A, B, C} — the
+      # runs in exactly one of {unsharded (isolated), runtime A, B, C} — the
       # coverage check in the policy lane enforces that partition — and every
-      # other target runs once in core, so the merged trace set counts each
-      # probe exactly as often as the single-job gate did. One scan over the
-      # merged set therefore keeps the ledger's exact-count ratchet intact;
-      # a per-lane scan could only ever see a fraction and would mask growth.
+      # other target runs once in the unsharded lane, so the merged trace set
+      # counts each probe exactly as often as the single-job gate did. One scan
+      # over the merged set therefore keeps the ledger's exact-count ratchet
+      # intact; a per-lane scan could only ever see a fraction and would mask
+      # growth.
       - name: Scan merged soundness traces
         shell: bash
         run: |
@@ -665,7 +666,7 @@ jobs:
           count="$(printf '%s\n' "$lanes" | sed '/^$/d' | wc -l | tr -d ' ')"
           printf 'merged trace lanes (%s):\n%s\n' "$count" "$lanes"
           if [ "$count" -ne 4 ]; then
-            echo "::error::expected traces from exactly 4 lanes (core, runtime-A, runtime-B, runtime-C); found $count — a lane's upload is missing, so the ledger counts would be understated"
+            echo "::error::expected traces from exactly 4 lanes (unsharded, runtime-A, runtime-B, runtime-C); found $count — a lane's upload is missing, so the ledger counts would be understated"
             exit 1
           fi
           Scripts/scan_soundness_traces.sh .build/soundness-trace-merged Scripts/soundness_quarantine.txt
@@ -676,7 +677,7 @@ jobs:
     needs:
       - policy
       - native-build
-      - core
+      - unsharded
       - runtime
       - linux-gate-required
     if: always()
@@ -708,7 +709,7 @@ jobs:
           cat > "$expected_file" <<'EOT'
           policy|Policy lane|Linux|amd64|ubuntu-24.04|SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 sh ./Scripts/test_gate.sh --lane policy --skip-bun-install
           native-build-amd64|Native test build|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|Scripts/build_ci_test_bundle.sh
-          core|Core lane|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 SWIFTTUI_SKIP_TERMUIPERF=1 sh ./Scripts/test_gate.sh --lane core
+          unsharded|Unsharded lane|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 SWIFTTUI_SKIP_TERMUIPERF=1 sh ./Scripts/test_gate.sh --lane unsharded
           runtime-A|Runtime shard A|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|sh ./Scripts/test_gate.sh --lane runtime:A
           runtime-B|Runtime shard B|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|sh ./Scripts/test_gate.sh --lane runtime:B
           runtime-C|Runtime shard C|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|sh ./Scripts/test_gate.sh --lane runtime:C
@@ -716,7 +717,7 @@ jobs:
           if [ "$RUN_ARM64" = "true" ]; then
             cat >> "$expected_file" <<'EOT'
           native-build-arm64|Native test build|Linux|arm64|ubuntu-24.04-arm (swift-tui-linux image)|Scripts/build_ci_test_bundle.sh
-          core-arm64|Core lane|Linux|arm64|ubuntu-24.04-arm (swift-tui-linux image)|SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 SWIFTTUI_SKIP_TERMUIPERF=1 sh ./Scripts/test_gate.sh --lane core
+          unsharded-arm64|Unsharded lane|Linux|arm64|ubuntu-24.04-arm (swift-tui-linux image)|SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 SWIFTTUI_SKIP_TERMUIPERF=1 sh ./Scripts/test_gate.sh --lane unsharded
           runtime-A-arm64|Runtime shard A|Linux|arm64|ubuntu-24.04-arm (swift-tui-linux image)|sh ./Scripts/test_gate.sh --lane runtime:A
           runtime-B-arm64|Runtime shard B|Linux|arm64|ubuntu-24.04-arm (swift-tui-linux image)|sh ./Scripts/test_gate.sh --lane runtime:B
           runtime-C-arm64|Runtime shard C|Linux|arm64|ubuntu-24.04-arm (swift-tui-linux image)|sh ./Scripts/test_gate.sh --lane runtime:C

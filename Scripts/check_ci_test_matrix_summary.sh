@@ -21,7 +21,7 @@ mkdir -p "$results_dir"
 
 cat >"$expected_file" <<'EOF'
 policy|Policy lane|Linux|amd64|ubuntu-24.04|SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 sh ./Scripts/test_gate.sh --lane policy --skip-bun-install
-core|Core lane|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 SWIFTTUI_SKIP_TERMUIPERF=1 sh ./Scripts/test_gate.sh --lane core
+unsharded|Unsharded lane|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 SWIFTTUI_SKIP_TERMUIPERF=1 sh ./Scripts/test_gate.sh --lane unsharded
 runtime-A|Runtime shard A|Linux|amd64|ubuntu-24.04 (swift-tui-linux image)|sh ./Scripts/test_gate.sh --lane runtime:A
 runtime-A-arm64|Runtime shard A|Linux|arm64|ubuntu-24.04-arm (swift-tui-linux image)|sh ./Scripts/test_gate.sh --lane runtime:A
 EOF
@@ -30,8 +30,8 @@ cat >"$results_dir/policy.result" <<'EOF'
 policy|success|95
 EOF
 
-cat >"$results_dir/core.result" <<'EOF'
-core|success|840
+cat >"$results_dir/unsharded.result" <<'EOF'
+unsharded|success|840
 EOF
 
 cat >"$results_dir/runtime-A.result" <<'EOF'
@@ -48,7 +48,7 @@ cat >"$golden_file" <<'EOF'
 | Lane | Platform | Arch | Runner | Result | Duration | Command |
 | --- | --- | --- | --- | --- | --- | --- |
 | Policy lane | Linux | amd64 | ubuntu-24.04 | success | 1m 35s | `SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 sh ./Scripts/test_gate.sh --lane policy --skip-bun-install` |
-| Core lane | Linux | amd64 | ubuntu-24.04 (swift-tui-linux image) | success | 14m 0s | `SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 SWIFTTUI_SKIP_TERMUIPERF=1 sh ./Scripts/test_gate.sh --lane core` |
+| Unsharded lane | Linux | amd64 | ubuntu-24.04 (swift-tui-linux image) | success | 14m 0s | `SWIFTTUI_SKIP_PUBLIC_API_BASELINE=1 SWIFTTUI_SKIP_TERMUIPERF=1 sh ./Scripts/test_gate.sh --lane unsharded` |
 | Runtime shard A | Linux | amd64 | ubuntu-24.04 (swift-tui-linux image) | failure | 1m 5s | `sh ./Scripts/test_gate.sh --lane runtime:A` |
 | Runtime shard A | Linux | arm64 | ubuntu-24.04-arm (swift-tui-linux image) | success | - | `sh ./Scripts/test_gate.sh --lane runtime:A` |
 

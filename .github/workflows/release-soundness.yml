@@ -11,8 +11,8 @@ name: Release Soundness Lane
 # this lane has not yet passed, never re-fail one it already cleared.
 #
 # Shape (since 2026-08-31): the Repo Gate's shape, in release. One job per
-# part — `core` (SwiftTUICoreTests, the isolated SwiftTUITests launches, then
-# the runtime soak step) and one serialized SwiftTUITests shard each for
+# part — `unsharded` (SwiftTUICoreTests, the isolated SwiftTUITests launches,
+# then the runtime soak step) and one serialized SwiftTUITests shard each for
 # the rows of Scripts/data/runtime-shards.txt — plus the actor data-race
 # variant, every one in the swift-tui-linux image with gdb and SYS_PTRACE so
 # the per-launch silence watchdog can dump a wedge instead of burning the
@@ -181,9 +181,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `core` plus the shard ids of Scripts/data/runtime-shards.txt, in
+        # `unsharded` plus the shard ids of Scripts/data/runtime-shards.txt, in
         # the manifest's order. Adding a shard row means adding it here.
-        part: [core, A, B, C]
+        part: [unsharded, A, B, C]
 
     steps:
       - name: Checkout
@@ -226,12 +226,12 @@ jobs:
       # The same restored bundle: the soak verifies it again and every launch
       # is `--skip-build`.
       - name: Release runtime soak
-        if: matrix.part == 'core'
+        if: matrix.part == 'unsharded'
         shell: bash
         run: bash Scripts/run_release_soak.sh sh ./Scripts/release_soundness_lane.sh --prebuilt --soak
 
       - name: Upload release soak diagnostics
-        if: always() && matrix.part == 'core'
+        if: always() && matrix.part == 'unsharded'
         uses: actions/upload-artifact@v7
         with:
           name: release-soak
@@ -344,7 +344,7 @@ jobs:
           count="$(printf '%s\n' "$parts" | sed '/^$/d' | wc -l | tr -d ' ')"
           printf 'merged trace parts (%s):\n%s\n' "$count" "$parts"
           if [ "$count" -ne 4 ]; then
-            echo "::error::expected traces from exactly 4 parts (core, A, B, C); found $count — a part's upload is missing, so the ledger counts would be understated"
+            echo "::error::expected traces from exactly 4 parts (unsharded, A, B, C); found $count — a part's upload is missing, so the ledger counts would be understated"
             exit 1
           fi
           Scripts/scan_soundness_traces.sh .build/soundness-trace-merged Scripts/soundness_quarantine.txt

@@ -15,7 +15,7 @@ swiftly run swift test --build-system native --filter CanonicalDrawSnapshotTests
 It rasterizes two different fills, verifies their surfaces differ, and emits
 the expected/actual canonical artifacts and their line diff. The full
 `CanonicalDrawSnapshotTests` filter also covers equivalence and adversarial
-composition changes. Tests run in the normal Core lane.
+composition changes. Tests run in the unsharded lane.
 
 ## Normalization contract
 

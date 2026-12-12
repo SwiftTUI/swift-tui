@@ -53,8 +53,8 @@ soundness_trace_root=$repo_root/.build/soundness-trace
 soundness_quarantine_file=$repo_root/Scripts/soundness_quarantine.txt
 soundness_trace_invocation_index=0
 # Lane selection (plan 2026-08-25-001 Stage 1a). `all` is the local gate and
-# the historical single-job shape; `policy`, `core`, and `runtime:<shard>` are
-# the CI jobs that together cover exactly the same surface. The runtime
+# the historical single-job shape; `policy`, `unsharded`, and `runtime:<shard>`
+# are the CI jobs that together cover exactly the same surface. The runtime
 # shards are defined in ONE file so the shard launches, the isolated-suite
 # skip list, and the coverage check cannot drift apart.
 runtime_shard_manifest=$repo_root/Scripts/data/runtime-shards.txt
@@ -63,7 +63,7 @@ runtime_shard=""
 root_test_bundle_built=0
 prebuilt=0
 # Every Swift lane builds with `-emit-loaded-module-trace` so the Foundation
-# audit reads the core lane's own build (Stage 1c) instead of compiling
+# audit reads the unsharded lane's own build (Stage 1c) instead of compiling
 # Core+Views a second time. The flag rides on EVERY swift build/test
 # invocation of every lane, including the runtime shards that never read the
 # traces: SwiftPM treats compiler flags as part of the build signature, so a
@@ -217,7 +217,8 @@ Pass --skip-bun-install to reuse the existing Bun install state.
 Pass --lane to run one CI lane of the surface instead of all of it:
   all              every step below, in one process (the default; `bun run test`)
   policy           the toolchain-free policy phase, guardrails, and self-tests
-  core             build once; every non-runtime test target in one parallel
+  unsharded        everything that needs Swift and that no runtime shard runs:
+                   build once; every non-runtime test target in one parallel
                    launch; the isolated SwiftTUITests suites; entry-point
                    launch fixtures and tests
   runtime:<shard>  one serialized SwiftTUITests shard from
@@ -353,7 +354,7 @@ while [ "$#" -gt 0 ]; do
   --lane)
     shift
     if [ "$#" -eq 0 ]; then
-      >&2 echo "--lane requires a value (all, policy, core, runtime:<shard>)."
+      >&2 echo "--lane requires a value (all, policy, unsharded, runtime:<shard>)."
       exit 1
     fi
     lane=$1
@@ -381,13 +382,13 @@ if [ "$prebuilt" = 1 ] && [ "$clean_builds" = 1 ]; then
 fi
 
 case "$lane" in
-all | policy | core) ;;
+all | policy | unsharded) ;;
 runtime:?*)
   runtime_shard=${lane#runtime:}
   lane=runtime
   ;;
 *)
-  >&2 echo "Unknown lane: $lane (expected all, policy, core, or runtime:<shard>)."
+  >&2 echo "Unknown lane: $lane (expected all, policy, unsharded, or runtime:<shard>)."
   exit 1
   ;;
 esac
@@ -397,7 +398,7 @@ if [ "$lane" != policy ]; then
 fi
 
 lane_runs_policy() { [ "$lane" = all ] || [ "$lane" = policy ]; }
-lane_runs_core() { [ "$lane" = all ] || [ "$lane" = core ]; }
+lane_runs_unsharded() { [ "$lane" = all ] || [ "$lane" = unsharded ]; }
 lane_runs_runtime() { [ "$lane" = all ] || [ "$lane" = runtime ]; }
 lane_needs_swift() { [ "$lane" != policy ]; }
 
@@ -532,7 +533,7 @@ runtime_shard_command_text() {
   printf '%s' "$text"
 }
 
-# The core lane's single parallel launch of every test target except the
+# The unsharded lane's single parallel launch of every test target except the
 # serialized SwiftTUITests lane (its shards run in the runtime jobs) and
 # EntryPointLaunchTests (which needs the fixture executables built first and
 # keeps its own launch below). swift-testing matches the regexes against the
@@ -903,7 +904,7 @@ if lane_runs_policy; then
     Scripts/check_tree_walker_recursion.sh --self-test
 fi
 
-# --- Core lane: compile once, then every non-runtime suite -----------------
+# --- Unsharded lane: compile once, then every suite outside the shards ------
 # The whole package and every test bundle are built in ONE step, with
 # `-emit-loaded-module-trace` (see `emit_module_trace`), so the Foundation
 # audit reads the traces of this build instead of compiling Core+Views a second
@@ -924,7 +925,7 @@ if lane_needs_swift && [ "$root_test_bundle_built" = 0 ]; then
   root_test_bundle_built=1
 fi
 
-if lane_runs_core; then
+if lane_runs_unsharded; then
   # An incremental build can leave a module's trace older than its sources, so
   # a violation in the existing traces is confirmed with a clean build of the
   # audited layers before the step fails (see the script's header).
@@ -991,7 +992,7 @@ if [ "$lane" = all ]; then
     "Run SwiftTUIProfiling tests" \
     "$(swift_command_text test --filter SwiftTUIProfilingTests)" \
     run_swift test --filter SwiftTUIProfilingTests
-elif [ "$lane" = core ]; then
+elif [ "$lane" = unsharded ]; then
   run_function_step \
     "Run non-runtime test targets" \
     "$(swift_command_text test --skip '^SwiftTUITests\.' --skip '^EntryPointLaunchTests\.' --skip '^SwiftTUICLITests\.' --skip '^SwiftTUIPTYPrimitivesTests\.' --skip '^SwiftTUIWebHostTests\.' --skip '^SwiftTUIVendorUnixSignalsTests\.')" \
@@ -1021,7 +1022,7 @@ elif [ "$lane" = core ]; then
     run_swift test --filter SwiftTUIWebHostTests
 fi
 
-if lane_runs_core; then
+if lane_runs_unsharded; then
   run_function_step \
     "Run SwiftTUI async lifecycle tests" \
     "$(swift_command_text test --filter SwiftTUITests.AsyncLifecycleGenerationTests)" \
@@ -1071,7 +1072,7 @@ if lane_runs_core; then
   # lab-mirror journeys are linear harness journeys with no iteration count
   # to ratchet, and the longest sits at the 20 s hard bound on the amd64
   # runner class (19.99-20.22 s across the 0.11.1 and 0.11.2 gate runs;
-  # T174). The core lane has no per-test duration bound.
+  # T174). The unsharded lane has no per-test duration bound.
   run_function_step \
     "Run SwiftTUI presentation overlay coexistence tests" \
     "$(swift_command_text test --filter SwiftTUITests.PresentationOverlayCoexistenceTests)" \
@@ -1085,7 +1086,7 @@ if lane_runs_core; then
 
   # Each case traverses all collection styles and eager/indexed interactions
   # in one retained scene. These are distinct coverage states, so keep the
-  # complete journey in the core lane instead of reducing a churn count.
+  # complete journey in the unsharded lane instead of reducing a churn count.
   run_function_step \
     "Run SwiftTUI collection accessibility transport journeys" \
     "$(swift_command_text test --filter SwiftTUITests.CollectionAccessibilityTransportRegressionTests)" \
@@ -1241,7 +1242,7 @@ build_entry_point_launch_fixtures() {
   done
 }
 
-if lane_runs_core; then
+if lane_runs_unsharded; then
   run_function_step \
     "Build entry-point launch fixtures" \
     "$(swift_command_text build --target 'EntryPointFixture{AtMain,Bare,VerbDispatch}')" \
@@ -1260,16 +1261,16 @@ fi
 # Absorbed Vendor test targets (sources under Vendor/<pkg>/, targets first-class
 # inside swift-tui's Package.swift since the Vendor sub-packages were absorbed).
 # Signal handlers are process-global, and their registration callbacks must not
-# compete with the core aggregate's synchronous work. Both shapes run this
+# compete with the unsharded aggregate's synchronous work. Both shapes run this
 # target exactly once in its own process (STUI-1493).
-if lane_runs_core; then
+if lane_runs_unsharded; then
   run_function_step \
     "Run vendored UnixSignals tests" \
     "$(swift_command_text test --filter SwiftTUIVendorUnixSignalsTests)" \
     run_swift test --filter SwiftTUIVendorUnixSignalsTests
 fi
 
-# Other Vendor targets remain in the core aggregate.
+# Other Vendor targets remain in the unsharded aggregate.
 if [ "$lane" = all ]; then
   run_function_step \
     "Run vendored SwiftFiglet tests" \
@@ -1292,7 +1293,7 @@ if [ "$lane" = all ]; then
     run_swift test --filter SwiftTUIVendorPNGTests
 fi
 
-if lane_runs_core; then
+if lane_runs_unsharded; then
   if [ "${SWIFTTUI_SKIP_TERMUIPERF:-0}" = "1" ]; then
     skip_step \
       "Run Tools/TermUIPerf tests" \

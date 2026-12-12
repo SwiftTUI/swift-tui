@@ -81,10 +81,10 @@ echo "All root Package.swift test targets are covered by Scripts/test_all.sh."
 # `SwiftTUITests.<Type>` prefix swift-testing puts on the fully qualified test
 # name (`SwiftTUITests.<Type>/<test>()`), which is what the regexes match.
 manifest=Scripts/data/runtime-shards.txt
-# Exercise the release selector without building. Its core and soak together
-# must retain every isolated suite that exists in the optimized configuration.
+# Exercise the release selector without building. Its unsharded part
+# and its soak together must retain every isolated suite that exists in the optimized configuration.
 release_launches=$(
-  sh Scripts/release_soundness_lane.sh --dry-run --part core
+  sh Scripts/release_soundness_lane.sh --dry-run --part unsharded
   sh Scripts/release_soundness_lane.sh --dry-run --soak
 )
 suite_names=$(mktemp "/tmp/swift-tui-runtime-suites.XXXXXX")
@@ -144,7 +144,7 @@ while IFS= read -r row; do
       census_failed=1
     fi
     if ! grep -Fq -- "--filter SwiftTUITests.$value" Scripts/test_all.sh; then
-      >&2 echo "Isolated suite '$value' has no explicit core-lane launch in Scripts/test_all.sh."
+      >&2 echo "Isolated suite '$value' has no explicit unsharded-lane launch in Scripts/test_all.sh."
       census_failed=1
     fi
     if [ "$value" = HotReloadLoaderTests ]; then
@@ -157,7 +157,7 @@ while IFS= read -r row; do
         census_failed=1
       fi
     elif ! printf '%s\n' "$release_launches" | grep -Fq -- "--filter SwiftTUITests.$value "; then
-      >&2 echo "Isolated suite '$value' has no optimized core or soak launch."
+      >&2 echo "Isolated suite '$value' has no optimized launch: neither the unsharded part nor the soak selects it."
       census_failed=1
     fi
     continue
@@ -212,7 +212,7 @@ for shard in $shard_ids; do
     >&2 echo "Runtime shard '$shard' claims no suite: its regex matches nothing, so its lane would pass vacuously."
     census_failed=1
   fi
-  echo "Runtime shard $shard: $claimed_count suite(s) (+ $isolated_count isolated, run in the core lane)"
+  echo "Runtime shard $shard: $claimed_count suite(s) (+ $isolated_count isolated, run in the unsharded lane)"
 done
 
 if [ "$census_failed" -ne 0 ]; then

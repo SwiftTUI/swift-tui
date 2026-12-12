@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 
-// The Linux core lane delegates TermUIPerf to this workflow. Its trigger must
-// follow the framework dependency closure, not only the benchmark tool files.
+// The Linux unsharded lane delegates TermUIPerf to this workflow. Its trigger
+// must follow the framework dependency closure, not only the benchmark tool files.
 export const requiredPerfPaths = [
   ".github/workflows/termui-perf-tests.yml",
   ".swift-version",

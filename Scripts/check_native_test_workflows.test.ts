@@ -61,7 +61,7 @@ for (const name of ["run-tests-linux", "macos-gate"]) {
     const workflow = parse(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8"));
     const jobs = workflow.jobs;
     const build = jobs["native-build"];
-    const consumers = name === "run-tests-linux" ? [jobs.core, jobs.runtime] : [jobs["native-tests"]];
+    const consumers = name === "run-tests-linux" ? [jobs.unsharded, jobs.runtime] : [jobs["native-tests"]];
     const archiveName = name === "run-tests-linux" ? "native-tests-linux-${{ matrix.arch }}" : "native-tests-macos";
     test("builds once, then restores the same architecture in every test job", () => {
       expect(build.steps.filter((s: any) => s.run === "Scripts/build_ci_test_bundle.sh")).toHaveLength(1);
@@ -80,7 +80,7 @@ for (const name of ["run-tests-linux", "macos-gate"]) {
         }
       }
     });
-    test("retains the complete core and runtime test surface", () => {
+    test("retains the complete unsharded and runtime test surface", () => {
       if (name === "macos-gate") {
         for (const job of [build, jobs["native-tests"], jobs["public-semantics"]]) {
           const setup = job.steps.find((s: any) => s.name === "Install swiftly and Swift toolchain");
@@ -88,7 +88,7 @@ for (const name of ["run-tests-linux", "macos-gate"]) {
           expect(setup.run).toContain('swiftly install --assume-yes "$swift_version"');
           expect(setup.run).not.toContain("swiftly install --use");
         }
-        expect(jobs["native-tests"].strategy.matrix.lane).toEqual(["core", "runtime:A", "runtime:B", "runtime:C"]);
+        expect(jobs["native-tests"].strategy.matrix.lane).toEqual(["unsharded", "runtime:A", "runtime:B", "runtime:C"]);
         expect(jobs["macos-gate"].name).toBe("macOS repo gate");
         expect(jobs["macos-gate"].needs).toEqual(["changes", "native-build", "native-tests"]);
         expect(jobs["macos-gate"].steps.some((s: any) => s.run?.includes('test "$count" -eq 4'))).toBe(true);
@@ -96,7 +96,7 @@ for (const name of ["run-tests-linux", "macos-gate"]) {
         expect(jobs.runtime.strategy.matrix).toContain('"shard":["A","B","C"]');
         const aggregate = Object.values(jobs).find((j: any) => j.name === "Linux repo gate") as any;
         expect(aggregate.needs).toContain("native-build");
-        expect(aggregate.needs).toContain("core");
+        expect(aggregate.needs).toContain("unsharded");
         expect(aggregate.needs).toContain("runtime");
       }
     });
@@ -152,12 +152,12 @@ describe("release-soundness", () => {
       `.build/soundness-trace/release-${slug}`,
     ]);
   });
-  test("the parts are core plus every manifest shard, and the record counts them", () => {
+  test("the parts are unsharded plus every manifest shard, and the record counts them", () => {
     const shards = readFileSync(new URL("data/runtime-shards.txt", import.meta.url), "utf8")
       .split("\n").filter((row) => /^[A-Za-z0-9_-]+\|/.test(row) && !row.startsWith("isolated|"))
       .map((row) => row.split("|")[0]);
     expect(shards.length).toBeGreaterThan(0);
-    expect(parts.strategy.matrix.part).toEqual(["core", ...shards]);
+    expect(parts.strategy.matrix.part).toEqual(["unsharded", ...shards]);
     expect(parts.strategy["fail-fast"]).toBe(false);
     expect(runs(jobs.record, `"$count" -ne ${shards.length + 1}`)).toHaveLength(1);
     expect(jobs.record.needs).toEqual(["changes", "release-soundness", "race-checks"]);
@@ -173,7 +173,7 @@ describe("release-soundness", () => {
     expect(refused.stderr).toContain("--prebuilt cannot be combined with --race-checks");
   });
   test("a prebuilt part verifies the release bundle before its first launch", () => {
-    const dryRun = spawnSync("sh", ["Scripts/release_soundness_lane.sh", "--dry-run", "--prebuilt", "--part", "core"], {
+    const dryRun = spawnSync("sh", ["Scripts/release_soundness_lane.sh", "--dry-run", "--prebuilt", "--part", "unsharded"], {
       cwd: new URL("..", import.meta.url), encoding: "utf8",
     });
     expect(dryRun.status).toBe(0);

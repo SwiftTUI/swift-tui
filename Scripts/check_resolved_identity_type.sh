@@ -23,7 +23,7 @@
 #
 # <dir> defaults to the HOST build's module directory, asked of SwiftPM
 # (`swift build --show-bin-path`), as Scripts/check_value_type_invariant.sh
-# does. Run `swift build` first (the repo gate's core lane already has).
+# does. Run `swift build` first (the repo gate's unsharded lane already has).
 
 set -eu
 

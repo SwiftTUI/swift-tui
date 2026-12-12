@@ -7579,8 +7579,8 @@ extension InteractiveRuntimeTests {
 // The two momentum journeys drive a fling to rest one 33 ms tick at a time
 // with no iteration count to read from stressIterations(full:hotPath:). They
 // sit at the 20 s hard bound on the amd64 runner class (13.3-20.7 s across
-// the 0.19.x gate runs), so they run isolated in the core lane, which has no
-// per-test duration bound (Scripts/data/runtime-shards.txt).
+// the 0.19.x gate runs), so they run isolated in the unsharded lane, which has
+// no per-test duration bound (Scripts/data/runtime-shards.txt).
 @MainActor
 @Suite
 struct ScrollMomentumJourneyTests {

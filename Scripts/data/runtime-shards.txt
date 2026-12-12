@@ -11,8 +11,8 @@
 #                        the shards partition the suite set exactly and need
 #                        no lookahead. The last shard is the catch-all.
 #   isolated|<TypeName>  a SwiftTUITests suite that runs in its own launch in
-#                        the core lane (contention isolation) and is skipped by
-#                        every shard.
+#                        the unsharded lane (contention isolation) and is
+#                        skipped by every shard.
 #
 # Regexes are matched by swift-testing against the fully qualified test name
 # (`SwiftTUITests.<SuiteType>/<test>()`) and by the coverage check with
@@ -38,11 +38,11 @@ isolated|ObservationDraftWindowRuntimeTests
 # lab-mirror journeys are linear harness journeys with no iteration count to
 # read from stressIterations(full:hotPath:), and the longest sits at the 20 s
 # hard bound on the amd64 runner class (19.99-20.22 s across the 0.11.1 and
-# 0.11.2 gate runs; T174). The core lane has no per-test duration bound.
+# 0.11.2 gate runs; T174). The unsharded lane has no per-test duration bound.
 isolated|PresentationOverlayCoexistenceTests
 # This wide-viewport journey covers distinct collection styles and interaction
-# states with both render drivers. Preserve the complete sequence in the core
-# lane: amd64 release CI passed every assertion but averaged 22.8 s per case.
+# states with both render drivers. Preserve the complete sequence in the
+# unsharded lane: amd64 release CI passed every assertion but averaged 22.8 s per case.
 isolated|CollectionAccessibilityTransportRegressionTests
 # Isolated for the duration ratchet: the two scroll-momentum journeys step a
 # fling to rest tick by tick with no iteration count to read from
@@ -51,10 +51,10 @@ isolated|CollectionAccessibilityTransportRegressionTests
 isolated|ScrollMomentumJourneyTests
 # These integration tests launch swiftly/swiftc to build real dynamic images.
 # External compilation is not a runtime hot path (STUI-1496); retain the full
-# serialized suite in the core lane under its existing step watchdog.
+# serialized suite in the unsharded lane under its existing step watchdog.
 isolated|HotReloadLoaderTests
 # The STUI-809 ordinary-Text regression must render more than the real 4 MiB
 # wire budget. This fixed boundary workload has no reducible churn count and
 # took 20.229 s on amd64 (run 42570083064, STUI-1521). Keep that one case in
-# the core lane; the smaller AccessibilityWireBudgetTests remain in shard A.
+# the unsharded lane; the smaller AccessibilityWireBudgetTests remain in shard A.
 isolated|AccessibilityLargeTextWireBudgetTests

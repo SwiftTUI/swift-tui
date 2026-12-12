@@ -5,7 +5,7 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-// Keep the real wire-limit workload in the isolated core lane (STUI-1521).
+// Keep the real wire-limit workload in the unsharded lane (STUI-1521).
 // Reducing the source to fit the runtime latency ratchet would stop testing
 // the oversized ordinary-Text regression from STUI-809.
 @MainActor

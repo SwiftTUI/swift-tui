@@ -33,7 +33,7 @@
 # That symlink points at whichever triple was built last, so a preceding
 # wasm32-wasi cross-compile leaves it aimed at wasm modules and the typecheck
 # fails with "module 'SwiftTUIRuntime' was created for incompatible target".
-# Run `swift build` first (the repo gate's core lane already has, so this
+# Run `swift build` first (the repo gate's unsharded lane already has, so this
 # costs one typecheck per fixture).
 
 set -eu

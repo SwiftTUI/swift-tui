@@ -6,7 +6,7 @@ repo_root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 
 usage() {
   cat <<'EOF'
-Usage: Scripts/test_gate.sh [--clean | --prebuilt] [--skip-bun-install] [--lane all|policy|core|runtime:<shard>]
+Usage: Scripts/test_gate.sh [--clean | --prebuilt] [--skip-bun-install] [--lane all|policy|unsharded|runtime:<shard>]
 
 Runs the repo gate (`bun run test`): every policy, root-package,
 platform-package, and tooling check in Scripts/test_all.sh, which holds the
