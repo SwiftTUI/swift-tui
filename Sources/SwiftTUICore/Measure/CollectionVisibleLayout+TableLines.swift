@@ -1,62 +1,11 @@
-package struct TableDisplaySegment: Equatable, Sendable {
-  var content: String
-  var style: TextStyle
-}
-
-package struct TableDisplayLine: Equatable, Sendable {
-  enum Role: Equatable, Sendable {
-    case topBorder
-    case header
-    case headerSeparator
-    case row
-    case rowSeparator
-    case overflow
-    case bottomBorder
-  }
-  var segments: [TableDisplaySegment]
-  var backgroundStyle: AnyShapeStyle?
-  var role: Role
-  var isSelectedRow: Bool
-  var rowIndex: Int?
-  /// Cells this line occupies. Greater than 1 when the hosted row measured
-  /// taller than one cell; 1 for every chrome line and for the payload-only
-  /// line model, whose rows are single-line text.
-  package var height: Int
-  /// This line's first cell, relative to the layout's content bounds.
-  ///
-  /// Tables carried the same D19 convention split lists did: draw painted
-  /// every line at `bounds.y + lineIndex` with height 1 while placement
-  /// separately accumulated an `additionalYOffset` for tall rows, so the two
-  /// disagreed for every line after a multi-cell row.
-  package var yOffset: Int
-
-  init(
-    segments: [TableDisplaySegment],
-    backgroundStyle: AnyShapeStyle?,
-    role: Role,
-    isSelectedRow: Bool,
-    rowIndex: Int?,
-    height: Int = 1,
-    yOffset: Int = 0
-  ) {
-    self.segments = segments
-    self.backgroundStyle = backgroundStyle
-    self.role = role
-    self.isSelectedRow = isSelectedRow
-    self.rowIndex = rowIndex
-    self.height = height
-    self.yOffset = yOffset
-  }
-}
-
 enum TableBorderPosition {
   case top
   case middle
   case bottom
 }
 
-extension DrawExtractor {
-  func overflowIndicatorLine(
+extension CollectionVisibleLayout {
+  static func overflowIndicatorLine(
     widths: [Int],
     payload: TablePayload,
     symbol: String
@@ -93,7 +42,7 @@ extension DrawExtractor {
     )
   }
 
-  func resolvedTableRowTextStyle(
+  static func resolvedTableRowTextStyle(
     row: TableRowPayload,
     payload: TablePayload,
     isSelected: Bool
@@ -111,7 +60,7 @@ extension DrawExtractor {
     return style
   }
 
-  func resolvedTableCellTextStyle(
+  static func resolvedTableCellTextStyle(
     cell: TableCellPayload,
     rowStyle: TextStyle,
     payload: TablePayload,
@@ -125,7 +74,7 @@ extension DrawExtractor {
     return style
   }
 
-  func rowSegments(
+  static func rowSegments(
     cells: [TableDisplaySegment],
     borderStyle: TextStyle,
     glyphs: TableBorderGlyphs
@@ -153,7 +102,7 @@ extension DrawExtractor {
     return segments
   }
 
-  func borderSegments(
+  static func borderSegments(
     widths: [Int],
     glyphs: TableBorderGlyphs,
     position: TableBorderPosition,

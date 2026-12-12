@@ -68,7 +68,7 @@ struct TableScrollViewportRectTests {
     let payload = viewportBackedTablePayload(showsHeaders: false)
     let bounds = CellRect(origin: .init(x: 2, y: 3), size: .init(width: 20, height: 12))
     let content = try #require(
-      DrawExtractor().viewportBackedTableContentBounds(for: payload, in: bounds)
+      CollectionVisibleLayout.viewportBackedTableContentBounds(for: payload, in: bounds)
     )
 
     #expect(content.origin.y == bounds.origin.y + 1)
@@ -85,7 +85,8 @@ struct TableScrollViewportRectTests {
     payload.isViewportBacked = false
     let bounds = CellRect(origin: .zero, size: .init(width: 20, height: 12))
 
-    #expect(DrawExtractor().viewportBackedTableContentBounds(for: payload, in: bounds) == nil)
+    #expect(
+      CollectionVisibleLayout.viewportBackedTableContentBounds(for: payload, in: bounds) == nil)
   }
 
   @Test("T-50: a table shorter than its own chrome reports an empty body")
@@ -93,7 +94,7 @@ struct TableScrollViewportRectTests {
     let payload = viewportBackedTablePayload(showsHeaders: true)
     let bounds = CellRect(origin: .zero, size: .init(width: 20, height: 2))
     let content = try #require(
-      DrawExtractor().viewportBackedTableContentBounds(for: payload, in: bounds)
+      CollectionVisibleLayout.viewportBackedTableContentBounds(for: payload, in: bounds)
     )
 
     #expect(content.size.height == 0, "no body cells rather than a negative height")
