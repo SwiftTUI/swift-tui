@@ -8,9 +8,13 @@ usage() {
   cat <<'EOF'
 Usage: Scripts/check_doc_cited_paths.sh [--self-test|--print-current]
 
-Checks stable documentation for cited repository paths that do not exist and
-for retired architecture claims. The checked-in exception ledger is exact:
-new violations and stale exception rows both fail.
+Checks stable documentation for cited repository paths, symbols and links that do
+not exist, for citations of a line number, and for retired claims. The checked-in
+exception ledger is exact: new violations and stale exception rows both fail.
+
+Scripts/doc_cited_symbols.py finds the symbols, links, line numbers and claims:
+  Scripts/data/doc_external_symbols.txt  names that another project declares
+  Scripts/data/retired_claims.tsv        sentences that were corrected once
 
 Retired names have their own ledger and check: Scripts/renamed_terms.py.
 EOF
@@ -23,9 +27,11 @@ collect_scan_files() {
 
   (
     cd "$csf_scan_root"
-    if [ -f README.md ]; then
-      printf '%s\n' README.md
-    fi
+    for csf_root_document in README.md AGENTS.md CONTRIBUTING.md; do
+      if [ -f "$csf_root_document" ]; then
+        printf '%s\n' "$csf_root_document"
+      fi
+    done
     if [ -d docs ]; then
       find docs -maxdepth 1 -type f -name '*.md' ! -name CHANGELOG.md -print
     fi
@@ -247,6 +253,8 @@ collect_violations() {
 
   record_cited_path_violations "$cv_scan_root" "$cv_files_file" "$cv_unsorted_file"
   record_forbidden_violations "$cv_scan_root" "$cv_files_file" "$cv_unsorted_file"
+  python3 "$repo_root/Scripts/doc_cited_symbols.py" "$cv_scan_root" "$cv_files_file" \
+    >>"$cv_unsorted_file"
   LC_ALL=C sort -u "$cv_unsorted_file" >"$cv_output_file"
 }
 
@@ -272,14 +280,31 @@ run_self_test() {
   trap 'rm -rf "$scratch_root"' EXIT HUP INT TERM
 
   mkdir -p "$scratch_root/Sources/SwiftTUI" "$scratch_root/docs" \
-    "$scratch_root/Vendor/UnixSignals/Sources/UnixSignals"
-  : >"$scratch_root/Sources/Present.swift"
+    "$scratch_root/Scripts/data" "$scratch_root/Vendor/UnixSignals/Sources/UnixSignals"
+  cat >"$scratch_root/Sources/Present.swift" <<'EOF'
+// A comment is not a declaration: struct OnlyInAComment {}
+struct Present {
+  var value: Int
+  func render(_ tree: Int) {}
+}
+let key = "wireKey"
+EOF
+  printf '%s\n' 'enum Kind { case plain, rich(Int) }' >"$scratch_root/Sources/Kind.swift"
+  cat >"$scratch_root/Scripts/data/doc_external_symbols.txt" <<'EOF'
+OtherProject.run|docs/clean.md|another project
+Elsewhere|docs/clean.md|another project
+EOF
+  printf '%s\t%s\t%s\n' 'that a retired claim describes' 'something else' 'self-test' \
+    >"$scratch_root/Scripts/data/retired_claims.tsv"
   : >"$scratch_root/Sources/SwiftTUI/SwiftTUI.swift"
   : >"$scratch_root/Vendor/UnixSignals/Sources/UnixSignals/UnixSignal.swift"
   cat >"$scratch_root/docs/clean.md" <<'EOF'
 # Clean fixture
 
-The implementation is at `Sources/Present.swift:12`.
+The implementation is at `Sources/Present.swift`, or `Present.swift`.
+It declares `Present`, `Present.value`, `render(_:)`, `.rich` and `wireKey`.
+`OtherProject.run` is not ours, and neither is `Elsewhere`.
+`swift build` is a command. See [this heading](#clean-fixture).
 The current umbrella is [source](../Sources/SwiftTUI/SwiftTUI.swift).
 The vendor source is [source](../Vendor/UnixSignals/Sources/UnixSignals/UnixSignal.swift).
 The execution-mode matrix lives in
@@ -301,6 +326,23 @@ Also retired: `Sources/SwiftTUI/Terminal/Moved.swift`.
 The execution-mode matrix uses SwiftTUICLI and SwiftTUIWASI.
 All five hosts are sibling products of one
 package.
+EOF
+  cat >"$scratch_root/docs/bad-symbols.md" <<'EOF'
+# Symbols bad fixture
+
+`Present.swift:2` and Sources/Present.swift:3 cite a line.
+`Absent` is no type, `OnlyInAComment` is in a comment, `Present.absent` is no
+member, `Kind.value` is a member of another type, `absent(_:)` is no function,
+and `absentKey` is no word. `Elsewhere` is excused in another document only.
+`Sources/Present/Absent.swift` and `Absent.swift` are no files.
+See [a missing file](MISSING.md), [a missing heading](clean.md#missing) and
+[one here](#missing).
+This is the frame **that a
+retired claim** describes.
+
+```swift
+let sample = AbsentInASample()
+```
 EOF
   cat >"$scratch_root/docs/bad-wrapped.md" <<'EOF'
 # Wrapped bad fixture
@@ -347,6 +389,7 @@ EOF
     docs/bad-colon.md \
     docs/bad-headline.md \
     docs/bad-indented.md \
+    docs/bad-symbols.md \
     docs/bad-wrapped.md \
     docs/bad.md >"$bad_files"
 
@@ -356,6 +399,14 @@ EOF
     >&2 cat "$clean_actual"
     exit 1
   fi
+
+  # A comment that repeats a retired claim, and a name that no document cites.
+  cat >"$scratch_root/Sources/Claims.swift" <<'EOF'
+/// This type is the frame that a retired
+/// claim describes.
+struct Claims {}
+EOF
+  printf '%s\n' 'Unused|*|another project' >>"$scratch_root/Scripts/data/doc_external_symbols.txt"
 
   collect_violations "$scratch_root" "$bad_files" "$bad_actual" "$scratch_unsorted"
   expected_bad="$scratch_root/expected-bad"
@@ -372,9 +423,28 @@ forbidden|host-matrix-owner-link|docs/bad.md
 forbidden|host-overview-incomplete|docs/bad-wrapped.md
 forbidden|host-overview-incomplete|docs/bad.md
 forbidden|moved-swifttui-runtime-path|docs/bad.md
+line-citation|docs/bad-symbols.md|Present.swift:2
+line-citation|docs/bad-symbols.md|Sources/Present.swift:3
+missing-link|docs/bad-symbols.md|#missing
+missing-link|docs/bad-symbols.md|MISSING.md
+missing-link|docs/bad-symbols.md|clean.md#missing
+missing-path|docs/bad-symbols.md|Absent.swift
+missing-path|docs/bad-symbols.md|Sources/Present/Absent.swift
 missing-path|docs/bad.md|Sources/Missing.swift
 missing-path|docs/bad.md|Sources/SwiftTUI/Terminal/Moved.swift
 missing-path|docs/bad.md|Sources/SwiftTUICore/Resolve/
+missing-symbol|docs/bad-symbols.md|Absent
+missing-symbol|docs/bad-symbols.md|Elsewhere
+missing-symbol|docs/bad-symbols.md|Kind.value
+missing-symbol|docs/bad-symbols.md|OnlyInAComment
+missing-symbol|docs/bad-symbols.md|Present.absent
+missing-symbol|docs/bad-symbols.md|absent(_:)
+missing-symbol|docs/bad-symbols.md|absentKey
+retired-claim|Sources/Claims.swift|that a retired claim describes
+retired-claim|docs/bad-symbols.md|that a retired claim describes
+unused-external-symbol|Scripts/data/doc_external_symbols.txt|Elsewhere
+unused-external-symbol|Scripts/data/doc_external_symbols.txt|OtherProject.run
+unused-external-symbol|Scripts/data/doc_external_symbols.txt|Unused
 EOF
   if ! diff -u "$expected_bad" "$bad_actual"; then
     >&2 echo "doc cited-path self-test: bad fixture did not produce the expected violations"

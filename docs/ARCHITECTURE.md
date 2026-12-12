@@ -788,7 +788,7 @@ view had at an earlier evaluation. A body takes one view. When the content
 of a transition with a body is several views by its type (a `TupleView`, a
 `ForEach`, a `Group` or a conditional around one, a view whose body is one
 of those), the modifier does not evaluate the body: the transition travels
-down in the resolve context (`ResolveContext.elementTransition`) and the
+down in the resolve context (`ResolveContext.elementModifier`) and the
 first view on each path that is one view resolves as if the modifier were
 written on it (`Animation/TransitionDistribution.swift`, hooked where a view
 resolves in `Resolution/ViewResolutionWork.swift`). Each view then has its

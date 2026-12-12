@@ -11,7 +11,7 @@
 ## Development Setup
 
 - Use the repository-pinned Swift toolchain through `swiftly run swift ...`, not bare `swift` or `xcrun swift`.
-- Use the pre-commit hooks with [https://github.com/j178/prek](prek).
+- Use the pre-commit hooks with [prek](https://github.com/j178/prek).
 - Enforced code-styles are set in `.swift-format.json`.
 - Please open issues to report tooling friction. Some tooling is not yet public and reports will help us prioritize this work.
 

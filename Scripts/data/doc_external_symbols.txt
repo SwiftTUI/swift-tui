@@ -1,0 +1,59 @@
+# Names that stable documents cite and that no source of this repository holds.
+#
+# Scripts/doc_cited_symbols.py reads this file. Format:
+#   name|document, or * for every document|who declares it
+#
+# `*` in a name stands for any text. Say `retired` only for a name that the
+# document itself calls removed or absent. A row that no document needs fails
+# the check.
+
+# The Swift language and its libraries
+Character.isNewline|docs/ARCHITECTURE.md|Swift standard library
+Mirror|docs/SOUNDNESS-ORACLES.md|Swift standard library
+Mutex|docs/GLOSSARY.md|Synchronization
+NSHostingView|docs/PUBLIC-SEMANTIC-FIXTURES.md|SwiftUI
+Sendable|*|Swift standard library
+UInt32|docs/HOST-WIRE-CONTRACT.md|Swift standard library
+UInt64|docs/HOST-WIRE-CONTRACT.md|Swift standard library
+nonisolated(unsafe)|*|the Swift language
+.upToNextMajor|README.md|SwiftPM
+
+# Other projects
+ByteArray|docs/HOST-WIRE-CONTRACT.md|Kotlin standard library
+LruCache|docs/HOST-WIRE-CONTRACT.md|Android SDK
+compnerd/gha-setup-swift|docs/HOSTS-AND-PLATFORMS.md|a GitHub action
+libghostty|README.md|Ghostty
+UnixSignals|docs/ARCHITECTURE.md|the upstream module that Vendor/UnixSignals comes from
+
+# The other repositories of the organization
+SwiftTUI/swift-tui*|*|the name of a repository on GitHub
+AccessibilityTree.ts|docs/ARCHITECTURE.md|swift-tui-web
+swift-tui-web/packages/web/src/HostWireTransport.ts|docs/HOST-WIRE-CONTRACT.md|swift-tui-web
+swift-tui-android/swift-tui-host/src/main/kotlin/sh/swifttui/android/host/|docs/HOST-WIRE-CONTRACT.md|swift-tui-android
+SwiftTUIInput.verticalScroll|docs/HOST-WIRE-CONTRACT.md|swift-tui-android
+maxNotches|docs/HOST-WIRE-CONTRACT.md|swift-tui-android
+SwiftUIHost|*|swift-tui-swiftui
+NativeScrollWheelAccumulator|docs/HOST-WIRE-CONTRACT.md|swift-tui-swiftui
+SwiftTUICharts|docs/ARCHITECTURE.md|swift-tui-charts
+CalendarHeatmap|docs/ARCHITECTURE.md|swift-tui-charts
+LineChart|docs/ARCHITECTURE.md|swift-tui-charts
+Sparkline|docs/ARCHITECTURE.md|swift-tui-charts
+SwiftTUITerminalView|*|swift-tui-terminal-view
+TerminalView|*|swift-tui-terminal-view
+AndroidGallery|docs/HOSTS-AND-PLATFORMS.md|swift-tui-examples
+docs/plans/*|*|swift-tui-org
+docs/reports/*|*|swift-tui-org
+docs/swift-tui/|*|swift-tui-org
+
+# Names that a document calls removed or absent
+NavigationLink|*|retired: left out on principle
+NavigationSplitView|*|retired: left out on principle
+View.tabItem(_:)|docs/VISION.md|retired: never existed here
+Shape.kindName|docs/MIGRATION-0.21.md|retired
+AnyViewNode|docs/PUBLIC-API.md|retired
+HotkeyBinding|docs/PUBLIC-API.md|retired
+HotkeyRegistry|docs/PUBLIC-API.md|retired
+NoOpRoot|docs/PUBLIC-API.md|retired
+Renderer<Root>|docs/PUBLIC-API.md|retired
+StateViewBuilder|docs/PUBLIC-API.md|retired
+SwiftTUITerminalWorkspace|docs/PUBLIC-API.md|retired: moved to swift-tui-examples

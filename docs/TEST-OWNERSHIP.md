@@ -47,10 +47,10 @@ algorithms. The renderer's type and API were not changed by this file rename.
 
 Run `python3 Scripts/source_inventory.py` for a census of the sources of this
 checkout: each file with its target, its lines and its category, and the largest
-production files. The command writes `census.json` and a readable `census.md` to
-`.build/source-observations/`. No copy is committed, because a census is out of
-date after the next change of a source. There is no size ceiling and no
-requirement to split a file.
+production files. The command writes `.build/source-observations/census.json` and
+a readable `.build/source-observations/census.md`. No copy is committed, because
+a census is out of date after the next change of a source. There is no size
+ceiling and no requirement to split a file.
 
 The census calls `swiftly run swift package describe --type json`, so custom
 target paths and production support targets under `Tests/` are attributed by
@@ -65,15 +65,16 @@ The source revision is the `HEAD` of the checkout; per-file SHA-256 values
 identify the actual census, including edits that are not committed. No timestamps
 or absolute checkout paths enter the output.
 
-To compare two revisions, run the census in a checkout of the base and keep its
-`census.json`. Then run it at the head:
+To compare two revisions, run the census in a checkout of the base and keep the
+JSON file. Then run it at the head:
 
 ```sh
 python3 Scripts/source_inventory.py --compare /path/to/base/census.json
 ```
 
-The readable file and `census.diff.json` then show additions, deletions, content changes,
-same-path target moves and unique identical-content renames. A renamed **and
+The readable file and `.build/source-observations/census.diff.json` then show
+additions, deletions, content changes, same-path target moves and unique
+identical-content renames. A renamed **and
 edited** file is conservatively an addition/deletion; inspect the accompanying
 `git diff --find-renames`. Ambiguous identical files are not guessed as renames.
 The pure comparison accepts any two saved censuses; it does not require a

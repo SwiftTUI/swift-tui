@@ -34,6 +34,8 @@ release story.
 SwiftTUIPrimitives -> SwiftTUIGraph -> SwiftTUICore -> SwiftTUIViews -> SwiftTUIRuntime
 ```
 
+Each module depends on the modules to its left.
+
 - **SwiftTUIPrimitives** — leaf vocabulary: the value types that the other
   layers share (geometry, identity, style/color values, draw/layout metadata,
   the `Animatable` math) and the arithmetic on them. No engine, and no phase of
@@ -55,6 +57,8 @@ SwiftTUIPrimitives -> SwiftTUIGraph -> SwiftTUICore -> SwiftTUIViews -> SwiftTUI
   `SwiftTUIViews` product is a self-sufficient authoring surface for external
   view libraries (SwiftTUICharts consumes exactly this).
 - **SwiftTUIRuntime** — the run loop, renderer, scenes, and host integration.
+  [docs/HOSTS-AND-PLATFORMS.md](docs/HOSTS-AND-PLATFORMS.md) lists the hosts. The
+  SwiftUI host, `SwiftUIHost`, is in the repository `swift-tui-swiftui`.
 - **SwiftTUI** — the batteries-included convenience product. It re-exports the
   combined terminal/WebHost runner and `SwiftTUIAnimatedImage`.
 - **SwiftTUICharts** — chart and graph views. It ships from the peer repository
