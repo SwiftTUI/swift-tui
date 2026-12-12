@@ -215,6 +215,7 @@ import SwiftTUICore
         }
       }
 
+      noteUnansweredQuery(query, reply: buffer)
       return buffer
     }
   }

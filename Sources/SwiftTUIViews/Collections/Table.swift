@@ -699,20 +699,18 @@ extension Table {
         if tag == nil {
           issue = RuntimeIssue(
             severity: .warning,
-            code: .Collection.missingSelectionTag,
+            code: .Collection.missingSelectionTag, origin: .app,
             message:
               "Selectable Table row has no selection tag; the row remains visible but is not selectable.",
-            identity: node.identity,
-            source: "Table"
+            identity: node.identity
           )
         } else if compatibleTag == nil {
           issue = RuntimeIssue(
             severity: .warning,
-            code: .Collection.incompatibleSelectionTag,
+            code: .Collection.incompatibleSelectionTag, origin: .app,
             message:
               "Selectable Table row has a tag incompatible with the selection value type; the row remains visible but is not selectable.",
-            identity: node.identity,
-            source: "Table"
+            identity: node.identity
           )
         } else {
           issue = nil

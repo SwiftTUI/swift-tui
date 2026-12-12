@@ -39,8 +39,9 @@ import Testing
       DiagnosticScreenOwnership.acquire(owner[1])
       defer { DiagnosticScreenOwnership.release(owner[1]) }
       let allowed = DiagnosticScreenOwnership.allowsDiagnosticWrite(to: redirected[1])
-      let issue = RuntimeIssue(severity: .warning, code: "setC172.pipeOwner", message: "redirected")
-      RuntimeIssueSink.standardError(to: redirected[1]).report(issue)
+      let issue = RuntimeIssue(
+        severity: .warning, code: "setC172.pipeOwner", origin: .app, message: "redirected")
+      RunLog(files: nil, standardError: redirected[1]).report(issue)
       let received = readAvailable(redirected[0])
       // STUI-1210: a pipe owner is not a terminal to protect (STUI-1089 contract).
       #expect(allowed)
@@ -148,8 +149,7 @@ import Testing
       let clock = ContinuousClock()
       let start = clock.now
       let delivered = DebugLogRouter.emit(
-        "setC176 fifo fallback\n", toFileAt: path, fallback: .safeStandardError,
-        standardErrorDescriptor: fallback[1])
+        "setC176 fifo fallback\n", toFileAt: path, standardErrorDescriptor: fallback[1])
       let elapsed = clock.now - start
       #expect(delivered)
       #expect(elapsed < .seconds(1), "\(elapsed)")

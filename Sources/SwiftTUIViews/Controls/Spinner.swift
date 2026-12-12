@@ -117,7 +117,7 @@ public struct Spinner: View {
           return
         }
         Self.setReportedInvalidResolution(issue.message, on: owner)
-        ImperativeRuntimeIssueQueue.record(issue)
+        RuntimeIssueMailbox.record(issue)
       },
       fallback: {
         AnySpinnerStyle.automatic.resolveStyle(

@@ -10,7 +10,7 @@ import Testing
 ///
 /// These counters exist to make a millisecond readable. A scrolling collection
 /// whose `resolve_ms` doubled either realized twice the rows or paid twice per
-/// row, and nothing else in `frames.tsv` separates those two stories.
+/// row, and nothing else in `frame-diagnostics.tsv` separates those two stories.
 ///
 /// The suite is `@MainActor` + `.serialized`, matching every other probe suite:
 /// the probes are process-global, and a synchronous main-actor body cannot

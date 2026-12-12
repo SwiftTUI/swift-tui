@@ -16,7 +16,7 @@
 /// transition-frame `raster_ms`, `present_cells`, and `damage_rows` scale with
 /// the background/surface size.
 ///
-/// Diagnostic columns to read in `frames.tsv` for the open/close frames:
+/// Diagnostic columns to read in `frame-diagnostics.tsv` for the open/close frames:
 ///   - `damage_rows`   — prints `full` on a full-surface repaint, a small
 ///     integer once damage is bounded.
 ///   - `raster_ms`     — raster-phase CPU time (fresh full raster vs incremental).

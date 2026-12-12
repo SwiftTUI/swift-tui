@@ -12,6 +12,7 @@ struct FeatureGateRegistryTests {
     #expect(
       FeatureGate.allCases.map(\.environmentVariableName) == [
         "SWIFTTUI_SOUNDNESS_PROBE",
+        "SWIFTTUI_MEMO_ORACLE",
         "SWIFTTUI_OVERLAY_INCREMENTAL_DAMAGE",
         "SWIFTTUI_RASTER_VERIFY_INCREMENTAL",
         "SWIFTTUI_RASTER_TRUST_SOUND_DAMAGE",
@@ -90,6 +91,12 @@ struct FeatureGateRegistryTests {
     // F34: release builds run the oracles on sampled frames by default so the
     // reconciliation-seam bug class stays observable outside DEBUG.
     #expect(FeatureGate.soundnessProbe.defaultIsEnabled)
+  }
+
+  @Test("the memo oracle defaults on, apart from the switch for its output")
+  func memoOracleDefaultsOn() {
+    #expect(FeatureGate.memoOracle.defaultIsEnabled)
+    #expect(FeatureGate.memoOracle.environmentVariable != .memoTrace)
   }
 
   @Test("scroll-region emission defaults on as a kill switch")

@@ -7,15 +7,15 @@ enum PerfFrameDiagnosticsTSVError: Error, Equatable, CustomStringConvertible {
   var description: String {
     switch self {
     case .missingFrameColumn:
-      return "frames.tsv is missing the frame column."
+      return "frame-diagnostics.tsv is missing the frame column."
     case .malformedFrameNumber(let value):
-      return "frames.tsv has an invalid frame number '\(value)'."
+      return "frame-diagnostics.tsv has an invalid frame number '\(value)'."
     }
   }
 }
 
 enum PerfFrameDiagnosticsTSVReader {
-  /// Reads `frames.tsv`, joining the optional `presents.tsv` sibling that sits
+  /// Reads `frame-diagnostics.tsv`, joining the optional `presents.tsv` sibling that sits
   /// beside it.
   ///
   /// The presents file is looked for in the frames file's own directory under

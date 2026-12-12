@@ -530,11 +530,10 @@ private func resolveValuePath(
           runtimeIssues.append(
             RuntimeIssue(
               severity: .warning,
-              code: .Navigation.missingValueDestination,
+              code: .Navigation.missingValueDestination, origin: .app,
               message:
                 "No navigation destination is registered for path value type \(pathBinding.valueTypeName); the path stopped at index \(index).",
-              identity: context.identity,
-              source: ".navigationDestination(for:destination:)"
+              identity: context.identity
             )
           )
           return .value(
@@ -664,11 +663,10 @@ private func resolveActiveDestinationChain(
           runtimeIssues.append(
             RuntimeIssue(
               severity: .warning,
-              code: .Navigation.multipleActiveDestinations,
+              code: .Navigation.multipleActiveDestinations, origin: .app,
               message:
                 "\(activeInstances.count) binding-driven navigation destinations were active in the same surface; the last declaration won and every earlier binding was reset.",
-              identity: context.identity,
-              source: ".navigationDestination(...)"
+              identity: context.identity
             )
           )
         }
@@ -729,11 +727,10 @@ private func resolveActiveDestinationChain(
 private func navigationDepthLimitIssue(identity: Identity) -> RuntimeIssue {
   RuntimeIssue(
     severity: .warning,
-    code: .Navigation.depthLimitExceeded,
+    code: .Navigation.depthLimitExceeded, origin: .app,
     message:
       "Navigation exceeded the \(navigationDestinationDepthLimit)-destination safety limit; deeper destinations were not resolved.",
-    identity: identity,
-    source: "NavigationStack"
+    identity: identity
   )
 }
 

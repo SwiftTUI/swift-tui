@@ -55,7 +55,7 @@ struct TerminalOutputWriteTSVSinkTests {
   @Test("The presents file is a fixed-name sibling of the frames file")
   func derivesSiblingPath() {
     #expect(
-      ProfileActivation.presentsPath(besideFramesPath: "/tmp/run-17/frames.tsv")
+      ProfileActivation.presentsPath(besideFramesPath: "/tmp/run-17/frame-diagnostics.tsv")
         == "/tmp/run-17/presents.tsv"
     )
     // The name is fixed rather than derived from the frames file, so a reducer
@@ -64,7 +64,8 @@ struct TerminalOutputWriteTSVSinkTests {
       ProfileActivation.presentsPath(besideFramesPath: "/tmp/run-17/whatever.tsv")
         == "/tmp/run-17/presents.tsv"
     )
-    #expect(ProfileActivation.presentsPath(besideFramesPath: "frames.tsv") == "presents.tsv")
+    #expect(
+      ProfileActivation.presentsPath(besideFramesPath: "frame-diagnostics.tsv") == "presents.tsv")
   }
 
   private static func temporaryPath() -> String {

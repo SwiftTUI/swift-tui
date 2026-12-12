@@ -124,9 +124,9 @@ struct DefaultRendererFrameHeadCoordinator {
       frameProducts.frameTailInput.layoutPassContext.recordRuntimeIssue(issue)
     }
     // Dispatch-time issues recorded since the previous frame surface on this
-    // frame (see `ImperativeRuntimeIssueQueue`); an abandoned frame returns
+    // frame (see `RuntimeIssueMailbox`); an abandoned frame returns
     // them.
-    frameProducts.frameTailInput.imperativeRuntimeIssues.drainQueue(
+    frameProducts.frameTailInput.mailboxIssues.drainMailbox(
       into: frameProducts.frameTailInput.layoutPassContext)
     let checkpoints = preparedCheckpoints(
       for: mode,

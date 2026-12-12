@@ -64,6 +64,7 @@ extension ViewNode {
     package var evaluationDepth: Int
     package var hasCommittedPresence: Bool
     package var suppressesStructuralLifecycle: Bool
+    package var authoredBodyType: AuthoredBodyType?
     package var focusIndicatorInertSlotIdentities: Set<Identity>
     package var focusIndicatorValueVerifiedSlotIdentities: Set<Identity>
     package var nextNavigationDestinationModifierOrdinal: Int

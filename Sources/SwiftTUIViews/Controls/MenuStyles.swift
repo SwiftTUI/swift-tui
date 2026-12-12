@@ -649,7 +649,7 @@ private struct MenuStylePortalView<Anchor: View>: PrimitiveView, ResolvableView 
     let portalIdentity = controlIdentity.child(.named("MenuPortal"))
     let ledger = StyleRouteInstallationLedgerStorage.current
     if let ledger, !ledger.claim(portalIdentity) {
-      ImperativeRuntimeIssueQueue.record(
+      RuntimeIssueMailbox.record(
         StyleMisuse.duplicateRouteIssue(
           family: "MenuStyle", role: "portal", styleLabel: ledger.styleLabel,
           identity: portalIdentity))
@@ -658,7 +658,7 @@ private struct MenuStylePortalView<Anchor: View>: PrimitiveView, ResolvableView 
     let resolvedStyle = StyleMisuse.validatedResolvedStyle(
       resolvedStyle, problems: resolvedStyle.validationProblems, family: "MenuStyle",
       styleLabel: ledger?.styleLabel ?? "MenuStyle", identity: controlIdentity,
-      report: ImperativeRuntimeIssueQueue.record, fallback: { .init() })
+      report: RuntimeIssueMailbox.record, fallback: { .init() })
     return anchor.modifier(
       MenuStylePresentationModifier(
         isPresented: isPresented, menuContent: menuContent,

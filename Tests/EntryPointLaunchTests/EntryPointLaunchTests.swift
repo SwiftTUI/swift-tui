@@ -352,6 +352,229 @@
       #expect(code == 0)
     }
 
+    // MARK: - An app with a `main` of its own
+
+    private static let runnerFixture = "EntryPointFixtureRunner"
+
+    @Test("a main that calls the runner reads the environment")
+    func runnerLaunchReadsTheEnvironment() async throws {
+      let plain = try await runFixture(
+        Self.runnerFixture, stoppingAt: "motion=full", watchdog: .seconds(20))
+      #expect(plain.output.contains("\(Self.frameMarker) motion=full"), "\(plain.output)")
+      let reduced = try await runFixture(
+        Self.runnerFixture, environment: ["SWIFTTUI_REDUCE_MOTION": "1"],
+        stoppingAt: "motion=", watchdog: .seconds(20))
+      #expect(reduced.output.contains("\(Self.frameMarker) motion=reduced"), "\(reduced.output)")
+    }
+
+    @Test("a main that calls the runner honors FORCE_COLOR")
+    func runnerLaunchHonorsForceColor() async throws {
+      // A terminal without color gets none unless the variable asks for it.
+      let red = "\u{1b}[91m" + Self.frameMarker
+      let plain = try await runFixture(
+        Self.runnerFixture, environment: ["TERM": "dumb"], stoppingAt: "motion=",
+        watchdog: .seconds(20))
+      #expect(plain.output.contains(Self.frameMarker), "\(plain.output)")
+      #expect(!plain.output.contains(red), "\(plain.output)")
+      let forced = try await runFixture(
+        Self.runnerFixture, environment: ["TERM": "dumb", "FORCE_COLOR": "1"],
+        stoppingAt: "motion=", watchdog: .seconds(20))
+      #expect(forced.output.contains(red), "\(forced.output)")
+    }
+
+    @Test("an error that the runner's launch throws is printed, and the exit code is 1")
+    func runnerLaunchErrorEndsTheProcess() async throws {
+      let result = try await runFixture(
+        Self.runnerFixture, environment: ["SWIFTTUI_FIXTURE_COLLIDING_SCENES": "1"],
+        watchdog: .seconds(20))
+      #expect(result.exit == .exited(code: 1), "\(result.output)")
+      #expect(result.output.contains("Error: "), "\(result.output)")
+      #expect(result.output.contains("first"), "\(result.output)")
+      #expect(!result.output.contains(Self.frameMarker))
+    }
+
+    // MARK: - Where runtime issues go
+    //
+    // The app raises one issue on its first frame. Each test types the exit key
+    // once the frame is there, so the teardown and what follows it are in the
+    // output too.
+
+    private static let reportsFixture = "EntryPointFixtureReports"
+    private static let reportsDirectory = "/tmp/swifttui/\(reportsFixture)"
+    private static let issueText = "SwiftTUI runtime warning"
+
+    private static func closingLine(forLogAt path: String) -> String? {
+      #if DEBUG
+        "SwiftTUI: application code raised 1 runtime issue. See \(path)"
+      #else
+        nil
+      #endif
+    }
+
+    @Test(
+      "no report reaches the terminal that the app draws on",
+      arguments: [[], ["--reader"], ["--debug"]])
+    func reportStaysOffTheTerminal(arguments: [String]) async throws {
+      try? FileManager.default.removeItem(atPath: Self.reportsDirectory)
+      defer { try? FileManager.default.removeItem(atPath: Self.reportsDirectory) }
+      let result = try await runFixture(
+        Self.reportsFixture, arguments: arguments, typing: "\u{3}", after: Self.frameMarker,
+        watchdog: .seconds(20))
+      #expect(result.exit == .exited(code: 0))
+      #expect(!result.output.contains(Self.issueText), "\(result.output)")
+
+      let log = try Self.onlyLog()
+      #expect(log.text.contains(Self.issueText), "\(log.text)")
+      #expect(log.text.contains(" from app "), "\(log.text)")
+      let info = try FileManager.default.attributesOfItem(atPath: log.path)
+      #expect(info[.posixPermissions] as? Int == 0o600)
+      if let closingLine = Self.closingLine(forLogAt: log.path) {
+        #expect(result.output.components(separatedBy: closingLine).count == 2, "\(result.output)")
+      } else {
+        #expect(!result.output.contains("runtime issue"), "\(result.output)")
+      }
+    }
+
+    @Test("a redirected standard error gets the report, and the terminal gets nothing")
+    func redirectedStandardErrorGetsTheReport() async throws {
+      try? FileManager.default.removeItem(atPath: Self.reportsDirectory)
+      let errors = NSTemporaryDirectory() + "entry-point-reports-" + UUID().uuidString
+      defer {
+        try? FileManager.default.removeItem(atPath: Self.reportsDirectory)
+        try? FileManager.default.removeItem(atPath: errors)
+      }
+      let result = try await runFixture(
+        Self.reportsFixture, redirectingStandardErrorTo: errors, typing: "\u{3}",
+        after: Self.frameMarker, watchdog: .seconds(20))
+      #expect(result.exit == .exited(code: 0))
+      #expect(!result.output.contains(Self.issueText), "\(result.output)")
+      #expect(!result.output.contains("runtime issue"), "\(result.output)")
+
+      let log = try Self.onlyLog()
+      let written = try String(contentsOfFile: errors, encoding: .utf8)
+      let closing = Self.closingLine(forLogAt: log.path).map { $0 + "\n" } ?? ""
+      #expect(written == log.text + closing)
+    }
+
+    @Test("a debug run writes its log at launch, with a header")
+    func debugRunBeginsItsLogWithAHeader() async throws {
+      let directory = "/tmp/swifttui/EntryPointFixtureAtMain"
+      try? FileManager.default.removeItem(atPath: directory)
+      defer { try? FileManager.default.removeItem(atPath: directory) }
+      let result = try await runFixture(
+        "EntryPointFixtureAtMain", arguments: ["--debug"], typing: "\u{3}",
+        after: Self.frameMarker, watchdog: .seconds(20))
+      #expect(result.exit == .exited(code: 0))
+      #expect(!result.output.contains("SwiftTUI"), "\(result.output)")
+      let log = try Self.onlyLog(in: directory)
+      for part in [
+        "binary: EntryPointFixtureAtMain", "process: ", "configuration: ", "terminal: ",
+      ] {
+        #expect(log.text.contains(part), "no \(part) in:\n\(log.text)")
+      }
+      let bundle = String(log.path.dropLast(".log".count))
+      let manifest = try String(contentsOfFile: bundle + "/manifest.txt", encoding: .utf8)
+      #expect(manifest.contains("run-log: \(log.path)"))
+    }
+
+    @Test("the issue-trap switch stops the process where the application raises an issue")
+    func issueTrapStopsTheProcess() async throws {
+      try? FileManager.default.removeItem(atPath: Self.reportsDirectory)
+      defer { try? FileManager.default.removeItem(atPath: Self.reportsDirectory) }
+      let result = try await runFixture(
+        Self.reportsFixture, environment: ["SWIFTTUI_TRACE": "issue-trap"],
+        watchdog: .seconds(20))
+      guard case .signalled(let signal) = result.exit, signal != SIGKILL else {
+        Issue.record("expected a trap, got \(result.exit): \(result.output)")
+        return
+      }
+      let log = try Self.onlyLog()
+      #expect(log.text.split(separator: "\n").count == 1, "\(log.text)")
+      #expect(log.text.contains(Self.issueText), "\(log.text)")
+    }
+
+    @Test("a run without an issue leaves no file")
+    func cleanRunLeavesNoFile() async throws {
+      let directory = "/tmp/swifttui/EntryPointFixtureAtMain"
+      try? FileManager.default.removeItem(atPath: directory)
+      let result = try await runFixture(
+        "EntryPointFixtureAtMain", typing: "\u{3}", after: Self.frameMarker,
+        watchdog: .seconds(20))
+      #expect(result.exit == .exited(code: 0))
+      // Scene discovery made the directory, and removed its socket.
+      #expect(try FileManager.default.contentsOfDirectory(atPath: directory).isEmpty)
+      #expect(!result.output.contains("runtime issue"), "\(result.output)")
+    }
+
+    @Test("under --web, the address and the reports reach a pipe while the server runs")
+    func webHostWritesToPipesAtOnce() async throws {
+      try? FileManager.default.removeItem(atPath: Self.reportsDirectory)
+      defer { try? FileManager.default.removeItem(atPath: Self.reportsDirectory) }
+      let process = Process()
+      process.executableURL = try Self.fixtureExecutableURL(named: Self.reportsFixture)
+      process.arguments = ["--web", "--port", "0", "--no-open"]
+      process.environment = Self.fixtureEnvironment()
+      let (output, errors) = (Pipe(), Pipe())
+      process.standardOutput = output
+      process.standardError = errors
+      let chunks = Self.chunks(of: [output, errors])
+      try process.run()
+      let child = process.processIdentifier
+      let watchdogTask = Self.watchdog(after: .seconds(20)) { kill(child, SIGKILL) }
+      defer { watchdogTask.cancel() }
+
+      var texts = [Data(), Data()]
+      for await (index, chunk) in chunks {
+        texts[index].append(chunk)
+        let (banner, report) = (String(decoding: texts[0], as: UTF8.self), texts[1])
+        if banner.contains("listening at http://127.0.0.1:"),
+          String(decoding: report, as: UTF8.self).contains(Self.issueText)
+        {
+          break
+        }
+      }
+      kill(child, SIGKILL)
+      process.waitUntilExit()
+      let (banner, report) = (
+        String(decoding: texts[0], as: UTF8.self), String(decoding: texts[1], as: UTF8.self)
+      )
+      #expect(banner.contains("SwiftTUI WebHost listening at http://127.0.0.1:"), "\(banner)")
+      #expect(!banner.contains(Self.issueText), "\(banner)")
+      #expect(report == (try Self.onlyLog().text))
+    }
+
+    /// What arrives on `pipes`, each chunk with the index of its pipe. The
+    /// stream ends when one of them does.
+    private static func chunks(of pipes: [Pipe]) -> AsyncStream<(Int, Data)> {
+      AsyncStream { continuation in
+        for (index, pipe) in pipes.enumerated() {
+          pipe.fileHandleForReading.readabilityHandler = { handle in
+            let chunk = handle.availableData
+            if chunk.isEmpty {
+              handle.readabilityHandler = nil
+              continuation.finish()
+            } else {
+              continuation.yield((index, chunk))
+            }
+          }
+        }
+      }
+    }
+
+    /// The log of the one run that wrote to `directory`, through its link.
+    private static func onlyLog(
+      in directory: String = reportsDirectory
+    ) throws -> (path: String, text: String) {
+      let names = try FileManager.default.contentsOfDirectory(atPath: directory)
+      let logs = names.filter { $0.hasSuffix(".log") && $0 != "latest.log" }
+      try #require(logs.count == 1, "\(names)")
+      let latest = try FileManager.default.destinationOfSymbolicLink(
+        atPath: directory + "/latest.log")
+      try #require(latest == logs[0])
+      let path = directory + "/" + latest
+      return (path, try String(contentsOfFile: path, encoding: .utf8))
+    }
+
     @Test("the diagnostic message is accurate and framework-specific")
     func diagnosticMessageIsAccurate() {
       let message = synchronousLaunchDiagnosticMessage(commandTypeName: "MyApp")
@@ -371,24 +594,48 @@
       var exit: ChildProcessPty.ExitStatus
     }
 
+    /// Ends a child that outlived its test. Cancel the task once the child is
+    /// gone.
+    private static func watchdog(
+      after limit: Duration, end: @escaping @Sendable () async -> Void
+    ) -> Task<Void, Never> {
+      Task {
+        try? await Task.sleep(for: limit)
+        if !Task.isCancelled { await end() }
+      }
+    }
+
     /// Launches a fixture executable under a PTY and collects its combined
     /// stdout/stderr.
     ///
     /// When `marker` is set, reading stops as soon as it appears (and the child
-    /// is terminated). A watchdog sends `SIGTERM` after `watchdog` elapses so a
+    /// is terminated). With `keys`, the child gets them instead when `keysMarker`
+    /// appears, and reading goes on until it exits. `errorPath` redirects the
+    /// child's standard error to a file. A watchdog sends `SIGKILL` after
+    /// `watchdog` elapses so a
     /// hung or never-rendering fixture cannot wedge the suite — the forced EOF
     /// ends the read loop deterministically.
     private func runFixture(
       _ name: String,
       arguments: [String] = [],
-      stoppingAt marker: String?,
+      environment: [String: String] = [:],
+      redirectingStandardErrorTo errorPath: String? = nil,
+      stoppingAt marker: String? = nil,
+      typing keys: String? = nil,
+      after keysMarker: String = "",
       watchdog: Duration
     ) async throws -> FixtureRun {
       let binary = try Self.fixtureExecutableURL(named: name)
+      var command = [binary.path] + arguments
+      if let errorPath {
+        command =
+          ["/bin/sh", "-c", #"errors=$1; shift; exec "$@" 2>"$errors""#, "sh", errorPath]
+          + command
+      }
       let pty = ChildProcessPty(
-        executable: binary.path,
-        arguments: arguments,
-        environment: Self.fixtureEnvironment(),
+        executable: command[0],
+        arguments: Array(command.dropFirst()),
+        environment: Self.fixtureEnvironment().merging(environment) { $1 },
         workingDirectory: nil,
         initialSize: CellSize(width: 100, height: 30)
       )
@@ -398,15 +645,17 @@
       // not reliably exit on SIGTERM, so the bare backstop must be uncatchable.
       // The bare fixtures exit on their own (the diagnostic calls `exit`), so the
       // watchdog only ever fires for the long-lived `@main` fixture.
-      let watchdogTask = Task {
-        try? await Task.sleep(for: watchdog)
-        try? await pty.sendSignal(SIGKILL)
-      }
+      let watchdogTask = Self.watchdog(after: watchdog) { try? await pty.sendSignal(SIGKILL) }
       defer { watchdogTask.cancel() }
 
       var bytes: [UInt8] = []
+      var unsentKeys = keys
       for await chunk in await pty.pair.read() {
         bytes.append(contentsOf: chunk)
+        if let keys = unsentKeys, String(decoding: bytes, as: UTF8.self).contains(keysMarker) {
+          unsentKeys = nil
+          try await pty.pair.write(Array(keys.utf8))
+        }
         if let marker, String(decoding: bytes, as: UTF8.self).contains(marker) {
           // The frame rendered; stop the running runtime deterministically.
           try? await pty.sendSignal(SIGKILL)

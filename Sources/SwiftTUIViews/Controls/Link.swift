@@ -288,7 +288,7 @@ private func linkTextStyle(
   // The only field the run merge would pass through unchecked: an opacity
   // outside the unit range bakes an unbounded factor into the cell color.
   if let opacity = resolvedStyle.opacity, !opacity.isFinite || !(0...1).contains(opacity) {
-    ImperativeRuntimeIssueQueue.record(
+    RuntimeIssueMailbox.record(
       StyleMisuse.partiallyInvalidResolutionIssue(
         family: "LinkStyle", styleLabel: linkStyle.description,
         problems: ["opacity must be finite and between zero and one"], identity: identity))

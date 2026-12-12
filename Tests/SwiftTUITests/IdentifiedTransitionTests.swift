@@ -36,7 +36,7 @@ import Testing
         _, _, _ in root()
       }
       defer { probe.shutdown() }
-      #expect(probe.harness.runLoop.reportedRuntimeIssues.isEmpty)
+      #expect(probe.harness.runLoop.reportedRuntimeIssues.issues.isEmpty)
       return [probe.line(0), probe.line(1)]
     }
 

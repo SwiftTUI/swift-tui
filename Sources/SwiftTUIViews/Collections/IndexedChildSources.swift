@@ -173,7 +173,7 @@ package protocol RowSelectionCachingIndexedChildSource {
 /// static `Bool` read and a branch — this fires once per realized row, which is
 /// why the check is a plain main-actor-isolated load rather than anything
 /// synchronized. The run loop resets it at each frame head and samples it at
-/// commit into the `realized_rows` column of `frames.tsv`.
+/// commit into the `realized_rows` column of `frame-diagnostics.tsv`.
 @MainActor
 package enum IndexedChildRealizationProbe {
   /// Whether the probe counts. Latched from the environment on first access;
@@ -272,11 +272,11 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
       if entity.occurrence > 0 {
         duplicates.append(
           RuntimeIssue(
-            severity: .warning, code: .Identity.duplicateEntity,
+            severity: .warning, code: .Identity.duplicateEntity, origin: .app,
             message:
               "Duplicate entity id \(entity.debugDescription) at occurrence \(entity.occurrence)"
               + " in ForEach. Each element needs a unique id.",
-            identity: identity, source: "EntityIdentity"))
+            identity: identity))
       }
       return identity
     }

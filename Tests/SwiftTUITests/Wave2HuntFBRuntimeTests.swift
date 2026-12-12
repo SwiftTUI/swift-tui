@@ -701,7 +701,7 @@ struct Wave2HuntFBRuntimeTests {
 
   @Test("w2fb034: a dismiss refused during a view update stays refused")
   func w2fb034RefusedDismissDuringUpdateStaysRefused() throws {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let renderer = DefaultRenderer()
     let log = W2FBPresentationLog()
     let probe = W2FBPresentationProbe(log: log, titles: [("Kept prompt", false)])
@@ -727,7 +727,7 @@ struct Wave2HuntFBRuntimeTests {
 
   @Test("w2fb035: two refusals in one view update record two warnings and neither applies")
   func w2fb035TwoRefusalsInOneUpdateWarnTwice() throws {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let renderer = DefaultRenderer()
     let log = W2FBPresentationLog()
     let probe = W2FBPresentationProbe(
@@ -754,7 +754,7 @@ struct Wave2HuntFBRuntimeTests {
 
   @Test("w2fb036: an in-flight draft replays the allowed operation and not the refused one")
   func w2fb036InFlightDraftReplaysOnlyTheAllowedOperation() throws {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let state = PresentationPortalState()
     var environment = EnvironmentValues()
     state.injectHandles(
@@ -774,14 +774,14 @@ struct Wave2HuntFBRuntimeTests {
     #expect(entries.count == 1)
     #expect(entries.first?.portalEntryID == allowedItem.portalEntryID)
     #expect(
-      ImperativeRuntimeIssueQueue.drain().map(\.code) == [
+      RuntimeIssueMailbox.drain().map(\.code) == [
         PresentationMutationGuard.mutationDuringViewUpdateCode
       ])
   }
 
   @Test("w2fb037: an item refused during an update presents later from outside it")
   func w2fb037ItemRefusedDuringUpdatePresentsLaterOutsideIt() throws {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let renderer = DefaultRenderer()
     let log = W2FBPresentationLog()
     let probe = W2FBPresentationProbe(log: log, titles: [("Second try", false)])

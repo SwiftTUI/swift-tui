@@ -53,7 +53,7 @@ struct PickerOptionDiagnosticsTests {
     }
     #expect(issues.count == 2)
     #expect(Set(issues.compactMap(\.identity)).count == 2)
-    #expect(issues.allSatisfy { $0.source == "Picker" })
+    #expect(issues.allSatisfy { $0.origin == .app })
     #expect(issues.allSatisfy { $0.message.contains("tag remain active") })
 
     let frame = artifacts.rasterSurface.lines.joined(separator: "\n")

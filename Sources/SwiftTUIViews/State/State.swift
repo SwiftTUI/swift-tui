@@ -768,12 +768,12 @@ public struct State<Value> {
           if let slot = liveViewNode.stateSlotStorage(slotIdentifier),
             slot.isInitialized, !slot.stores(Value.self)
           {
-            ImperativeRuntimeIssueQueue.record(
+            RuntimeIssueMailbox.record(
               RuntimeIssue(
-                severity: .warning, code: .State.duplicateSlotClaim,
+                severity: .warning, code: .State.duplicateSlotClaim, origin: .app,
                 message:
                   "A write from @State<\(Value.self)> cannot replace the incompatible slot \(slotIdentifier) storing \(slot.storedTypeDescription). Conform the enclosing helper to DynamicProperty.",
-                source: "@State"))
+                identity: liveViewNode.identity))
             return
           }
           withDormantStateSlotPolicy(dormantPolicy) {
@@ -832,12 +832,13 @@ private func withDormantStateSlotPolicy<Result>(
 @MainActor
 private func reportStateMutationDuringViewUpdate(slotOrdinal: Int, declarationFileID: String) {
   let site = stateDeclarationSite(slotOrdinal: slotOrdinal, declarationFileID: declarationFileID)
-  ImperativeRuntimeIssueQueue.record(
+  RuntimeIssueMailbox.record(
     RuntimeIssue(
-      severity: .warning, code: .State.mutationDuringViewUpdate,
+      severity: .warning, code: .State.mutationDuringViewUpdate, origin: .app,
       message: "The @State declared at \(site) was written while evaluating a view."
         + " Move the write to an action or task to schedule a view update.",
-      identity: ViewNodeContext.current?.identity, source: "@State"))
+      // One view can hold several states, and each one is its own mistake.
+      reason: .init(rawValue: site), identity: ViewNodeContext.current?.identity))
 }
 
 /// Records the silent-corruption signature as a diagnosable warning: an
@@ -846,7 +847,7 @@ private func reportStateMutationDuringViewUpdate(slotOrdinal: Int, declarationFi
 /// owner (identity churn between registration and fire, a cleared ambient
 /// context) ends here, and the read silently returns the *initial* value —
 /// the warning is what makes that observable. Dispatch-time issues buffer in
-/// `ImperativeRuntimeIssueQueue` and surface at the next frame head.
+/// `RuntimeIssueMailbox` and surface at the next frame head.
 @MainActor
 private func reportImperativeSeedFallback(
   slotOrdinal: Int,
@@ -869,12 +870,12 @@ private func reportImperativeSeedFallback(
     "An imperative @State access fell back to the authored initial value: "
     + reason + ". The closure observed the seed, not the last written value."
     + " The state is declared at \(declarationSite)."
-  ImperativeRuntimeIssueQueue.record(
+  RuntimeIssueMailbox.record(
     RuntimeIssue(
       severity: .warning,
-      code: .State.imperativeSeedFallback,
+      code: .State.imperativeSeedFallback, origin: .app,
       message: message,
-      source: "@State"
+      reason: .init(rawValue: declarationSite)
     )
   )
 }

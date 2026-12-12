@@ -24,7 +24,7 @@ import Synchronization
     var output: String
     /// Run-loop frame ordinal this submission carries, published by the frame
     /// driver through ``PresentingFrameOrdinal``. The join key between
-    /// `frames.tsv` and `presents.tsv`; `nil` when nothing published one
+    /// `frame-diagnostics.tsv` and `presents.tsv`; `nil` when nothing published one
     /// (supplemental output, a host driven outside a frame).
     var frameOrdinal: Int?
     /// Instant the frame was handed to the writer.

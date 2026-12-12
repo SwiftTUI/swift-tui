@@ -1,7 +1,9 @@
+import Foundation
 import SwiftTUI
 import SwiftTUIArguments
 import Testing
 
+@testable import SwiftTUIRuntime
 @testable import SwiftTUITerminalCLI
 
 @MainActor
@@ -29,6 +31,26 @@ struct RenderOnceTests {
     #expect(output.contains("hello gitviz"))
     // Non-interactive emission must not contain \r\n.
     #expect(!output.contains("\r\n"))
+  }
+
+  @Test("a runtime issue goes to the run log, and not into the output")
+  func issuesStayOutOfTheOutput() throws {
+    let standardError = Pipe()
+    let log = RunLog(
+      files: nil, standardError: standardError.fileHandleForWriting.fileDescriptor)
+    let options = try plainOptions()
+    let output = RunLog.$substitute.withValue(log) {
+      RenderOnce.render(
+        VStack { ForEach(["same", "same"], id: \.self) { Text($0) } },
+        width: 20, options: options, environment: ["SWIFTTUI_COMPANION": "sometimes"],
+        isStdoutTTY: false)
+    }
+    try standardError.fileHandleForWriting.close()
+    let reports = String(
+      decoding: try standardError.fileHandleForReading.readToEnd() ?? Data(), as: UTF8.self)
+    #expect(reports.contains("[identity.duplicateEntity]"), "\(reports)")
+    #expect(reports.contains("[configuration.unrecognizedValue]"), "\(reports)")
+    #expect(output.split(separator: "\n").allSatisfy { $0.hasPrefix("same") }, "\(output)")
   }
 
   @Test("RenderOnce.resolveTerminalWidth returns a positive value")

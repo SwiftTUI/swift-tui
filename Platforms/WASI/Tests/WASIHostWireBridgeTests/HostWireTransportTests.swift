@@ -751,10 +751,10 @@
     func encoderEmitsRuntimeIssueRecords() throws {
       let issue = RuntimeIssue(
         severity: .warning,
-        code: .Toolbar.unhostedItems,
+        code: .Toolbar.unhostedItems, origin: .app,
         message: "Toolbar item was not rendered",
         identity: Identity(components: ["root", "body"]),
-        source: ".toolbarItem(...)"
+        viewType: "App.ToolbarPage"
       )
       let output = HostWireFrameEncoder.encodeRuntimeIssue(issue)
       let prefix = "\u{001E}runtimeIssue:"
@@ -768,7 +768,8 @@
       #expect(record["code"] as? String == "toolbar.unhostedItems")
       #expect(record["message"] as? String == "Toolbar item was not rendered")
       #expect(record["identity"] as? String == "root/body")
-      #expect(record["source"] as? String == ".toolbarItem(...)")
+      #expect(record["origin"] as? String == "app")
+      #expect(record["viewType"] as? String == "App.ToolbarPage")
     }
 
     @Test("encoder emits an accessibility tree with focus and live-region fields")

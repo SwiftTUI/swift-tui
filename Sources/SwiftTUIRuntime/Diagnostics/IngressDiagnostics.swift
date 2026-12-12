@@ -1,7 +1,7 @@
 import SwiftTUICore
 import Synchronization
 
-/// Ingress counters for the `frames.tsv` `ingress_*` columns (plan
+/// Ingress counters for the `frame-diagnostics.tsv` `ingress_*` columns (plan
 /// 2026-09-24-001 §4A/§4D, STUI-618): how much input crossed each hop between
 /// the source and the run loop since the previous committed frame, so a
 /// backlog can be located at the source, in the reader, or in the pump rather

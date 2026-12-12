@@ -15,6 +15,7 @@
 /// The known process-level performance/soundness feature gates.
 package enum FeatureGate: CaseIterable, Sendable {
   case soundnessProbe
+  case memoOracle
   case overlayIncrementalDamage
   case rasterVerifyIncremental
   case rasterTrustSoundDamage
@@ -38,6 +39,8 @@ package enum FeatureGate: CaseIterable, Sendable {
     switch self {
     case .soundnessProbe:
       .soundnessProbe
+    case .memoOracle:
+      .memoOracle
     case .overlayIncrementalDamage:
       .overlayIncrementalDamage
     case .rasterVerifyIncremental:
@@ -82,6 +85,12 @@ package enum FeatureGate: CaseIterable, Sendable {
       // frames; in exchange the reconciliation-seam bug class stays
       // observable in the builds users actually run. `SWIFTTUI_SOUNDNESS_PROBE=0`
       // opts out.
+      true
+    case .memoOracle:
+      // On in every configuration (F90), for the reason above: the alarm that
+      // the memo shadow oracle feeds must run in the builds users run.
+      // `SWIFTTUI_MEMO_ORACLE=0` opts out. Its output has a switch of its own,
+      // `SWIFTTUI_MEMO_TRACE`.
       true
     case .overlayIncrementalDamage, .rasterVerifyIncremental, .rasterTrustSoundDamage,
       .presentedProgressGuard, .retainedValidationCounters, .mergePressurePacing:

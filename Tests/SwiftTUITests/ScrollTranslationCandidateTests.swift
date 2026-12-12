@@ -7,7 +7,7 @@ import Testing
 
 /// R2.2: the scroll-translation candidate — a per-presented-frame claim that
 /// exactly one scroll route's content moved vertically, produced from the run
-/// loop's presented-frame scroll ledger and recorded in `frames.tsv`.
+/// loop's presented-frame scroll ledger and recorded in `frame-diagnostics.tsv`.
 ///
 /// Nothing consumes the candidate yet; these tests pin its *production*
 /// semantics (the ledger diff), its trust-latch discard (the drop-recovery

@@ -98,11 +98,10 @@ extension ResolvedNode {
           issues.append(
             RuntimeIssue(
               severity: .warning,
-              code: .Identity.duplicateEntity,
+              code: .Identity.duplicateEntity, origin: .app,
               message:
                 "Duplicate entity id \(entityIdentity.debugDescription) resolved at occurrence \(entityIdentity.occurrence) for \(node.kind) in structural slot \(sourcePath.description); lifetime matching is deterministic but duplicate ids are undefined user input.",
-              identity: node.identity,
-              source: "EntityIdentity"
+              identity: node.identity
             )
           )
         }

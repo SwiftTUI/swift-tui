@@ -17,7 +17,7 @@ import Testing
 
 /// WP-1: the output writer reports every submission's fate.
 ///
-/// The frame row in `frames.tsv` is emitted at commit; the `write(2)` that puts
+/// The frame row in `frame-diagnostics.tsv` is emitted at commit; the `write(2)` that puts
 /// its bytes on the wire completes later, on the writer queue. These cases pin
 /// the contract the `presents.tsv` join depends on — **every** submission that
 /// carries a frame ordinal produces exactly one record, whether it reached the

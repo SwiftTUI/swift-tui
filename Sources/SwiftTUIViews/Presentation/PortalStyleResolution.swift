@@ -86,7 +86,7 @@ package struct PortalStyleResolveInputs: Sendable {
     return StyleMisuse.validatedResolvedStyle(
       resolved, problems: resolved.validationProblems, family: family,
       styleLabel: style.description, identity: identity,
-      report: ImperativeRuntimeIssueQueue.record, fallback: { baseline })
+      report: RuntimeIssueMailbox.record, fallback: { baseline })
   }
 }
 

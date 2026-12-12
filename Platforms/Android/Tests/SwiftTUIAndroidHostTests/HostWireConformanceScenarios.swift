@@ -828,7 +828,7 @@
       let issue = HostWireFrameEncoder.encodeRuntimeIssue(
         RuntimeIssue(
           severity: .warning,
-          code: "conformance.detached",
+          code: "conformance.detached", origin: .app,
           message: "buffered while detached"
         )
       )

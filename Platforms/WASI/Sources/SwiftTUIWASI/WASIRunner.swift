@@ -69,17 +69,13 @@ package func wasiHostWireCapabilities(
   )
 }
 
+/// Whether `SWIFTTUI_TRACE` arms the `frame-diagnostics` trace. The page gets
+/// its rows over the wire.
 package func wasiFrameDiagnosticsEnabled(
   environmentValue: (String) -> String?
 ) -> Bool {
-  parseDiagnosticsFlag(environmentValue(SwiftTUIEnvironmentVariable.frameDiagnostics.rawValue))
-    ?? parseDiagnosticsFlag(environmentValue(SwiftTUIEnvironmentVariable.diagnostics.rawValue))
-    ?? false
-}
-
-/// A non-boolean diagnostics destination requests recording on the browser host too.
-private func parseDiagnosticsFlag(_ value: String?) -> Bool? {
-  value.map { FeatureFlags.booleanValue($0) ?? true }
+  DebugTraceSelection.parse(environmentValue(SwiftTUIEnvironmentVariable.trace.rawValue))
+    .isArmed(.frameDiagnostics)
 }
 
 /// Orchestrates scene manifest output and WASI-hosted scene launch.
@@ -188,7 +184,8 @@ public enum WASIRunner {
           ?? .init(appearance: .fallback),
         wireCapabilities: wasiHostWireCapabilities { name in
           environmentValue(named: name)
-        }
+        },
+        announcesDebugBuild: RunLog.isDebugBuild
       )
       let inputReader = HostWireInputReader(wireCapabilities: host.wireCapabilities) { message in
         switch message {
@@ -239,7 +236,10 @@ public enum WASIRunner {
           }) : nil
       )
       resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        try? host.notifyRuntimeIssue(issue)
+        do { try host.notifyRuntimeIssue(issue) } catch {
+          // The page gets nothing from a wire that failed, but the console does.
+          RunLog.current.report(issue)
+        }
       }
       return resources
     }

@@ -4,7 +4,7 @@ import Testing
 @testable import TermUIPerf
 
 /// Plan 2026-08-11-005 Stage 0: deterministic work counters surfaced from
-/// `frames.tsv` into the summary/aggregate/compare vocabulary.
+/// `frame-diagnostics.tsv` into the summary/aggregate/compare vocabulary.
 struct DeterministicCounterTests {
   @Test("Unknown damage on unpresented frames does not inflate full repaint totals")
   func unpresentedFramesDoNotCountAsFullRepaints() throws {

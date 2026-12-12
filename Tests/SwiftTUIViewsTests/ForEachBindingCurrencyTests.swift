@@ -127,11 +127,11 @@ struct ForEachBindingCurrencyTests {
     second.name.wrappedValue = "Edited"
     #expect(binding.wrappedValue.map(\.name) == ["Other", "Ada", "Edited"])
 
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     third.wrappedValue = Record(id: 1, name: "Ghost")
     #expect(binding.wrappedValue.map(\.name) == ["Other", "Ada", "Edited"])
     #expect(
-      ImperativeRuntimeIssueQueue.drain().contains {
+      RuntimeIssueMailbox.drain().contains {
         $0.typedCode == .ForEach.staleElementBindingWrite
       }
     )

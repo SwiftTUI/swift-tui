@@ -64,41 +64,17 @@
       _ = try await task.value
     }
 
-    @Test("RuntimeConfiguration.debug enables frame diagnostics")
-    func debugConfigurationEnablesFrameDiagnostics() {
-      #expect(
-        TerminalSceneSupervisor.diagnosticsFilePath(
-          configuration: .init(debug: true),
-          environment: [:]
-        ) == "/tmp/termui-diagnostics.tsv")
-      #expect(
-        TerminalSceneSupervisor.diagnosticsFilePath(
-          configuration: .default,
-          environment: [:]
-        ) == nil)
-    }
-
-    @Test("SWIFTTUI_DIAGNOSTICS custom path still controls diagnostics output")
-    func termuiDiagnosticsCustomPathControlsDiagnosticsOutput() {
-      #expect(
-        TerminalSceneSupervisor.diagnosticsFilePath(
-          configuration: .default,
-          environment: ["SWIFTTUI_DIAGNOSTICS": " OFF "]) == nil)
-      #expect(
-        TerminalSceneSupervisor.diagnosticsFilePath(
-          configuration: .init(debug: true),
-          environment: ["SWIFTTUI_DIAGNOSTICS": "/tmp/custom-swifttui.tsv"]
-        ) == "/tmp/custom-swifttui.tsv")
-      #expect(
-        TerminalSceneSupervisor.diagnosticsFilePath(
-          configuration: .default,
-          environment: ["SWIFTTUI_DIAGNOSTICS": "yes"]
-        ) == "/tmp/termui-diagnostics.tsv")
-      #expect(
-        TerminalSceneSupervisor.diagnosticsFilePath(
-          configuration: .default,
-          environment: ["SWIFTTUI_DIAGNOSTICS": "0"]
-        ) == nil)
+    @Test("--debug and SWIFTTUI_TRACE=frame-diagnostics arm the frame diagnostics table")
+    func frameDiagnosticsPath() throws {
+      func fileName(debug: Bool, trace: String?) -> String? {
+        TerminalSceneSupervisor.frameDiagnosticsPath(
+          configuration: .init(debug: debug), selection: .parse(trace)
+        )?.split(separator: "/").last.map(String.init)
+      }
+      #expect(fileName(debug: true, trace: nil) == "frame-diagnostics.tsv")
+      #expect(fileName(debug: false, trace: "frame-diagnostics") == "frame-diagnostics.tsv")
+      #expect(fileName(debug: false, trace: "frames") == nil)
+      #expect(fileName(debug: false, trace: nil) == nil)
     }
 
     @Test("Secondary scene input end suspends and reattaches")

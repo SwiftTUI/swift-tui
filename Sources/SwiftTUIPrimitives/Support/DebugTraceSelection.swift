@@ -1,5 +1,13 @@
 package enum DebugTraceName: String, CaseIterable, Sendable {
-  case frames, memo, reuse, inval, soundness, publication, cutoff
+  /// The frame trace, ten columns for each frame (`frames.tsv`).
+  case frames
+  /// The frame diagnostics table, about 180 columns for each frame
+  /// (`frame-diagnostics.tsv`).
+  case frameDiagnostics = "frame-diagnostics"
+  case memo, reuse, inval, soundness, publication, cutoff
+  /// Not a trace: stops the process where application code raises a runtime
+  /// issue, so that a debugger shows the call.
+  case issueTrap = "issue-trap"
 }
 
 /// The `SWIFTTUI_TRACE` selector: one variable that arms diagnostic-trace
@@ -10,8 +18,9 @@ package enum DebugTraceName: String, CaseIterable, Sendable {
 /// ```
 /// SWIFTTUI_TRACE = trace *( "," trace )
 /// trace          = name [ "@" sampleN ]
-/// name           = "frames" | "memo" | "reuse" | "inval"
-///                | "soundness" | "publication" | "cutoff"
+/// name           = "frames" | "frame-diagnostics" | "memo" | "reuse"
+///                | "inval" | "soundness" | "publication" | "cutoff"
+///                | "issue-trap"
 /// ```
 ///
 /// Example: `SWIFTTUI_TRACE=memo@256,reuse,frames`.
@@ -20,8 +29,10 @@ package enum DebugTraceName: String, CaseIterable, Sendable {
 /// (`memo`, `soundness`). Malformed input fails closed to an empty selection
 /// — mirroring `SWIFTTUI_PROFILE` — rather than partially arming. Unknown
 /// names are ignored so a newer environment keeps working against an older
-/// binary. Destinations come from ``DebugLogRouter`` (`SWIFTTUI_DEBUG_DIR`
-/// or per-trace `*_FILE` overrides), stderr otherwise.
+/// binary. ``unrecognized`` keeps both, and the run reports them.
+/// Destinations come from ``DebugLogRouter``: a per-trace `*_FILE` variable,
+/// which also arms its trace, else `SWIFTTUI_DEBUG_DIR`, else the run's
+/// directory beside the run log.
 package struct DebugTraceSelection: Sendable, Equatable {
   package struct Entry: Sendable, Equatable {
     package var name: DebugTraceName
@@ -41,9 +52,12 @@ package struct DebugTraceSelection: Sendable, Equatable {
   )
 
   package var entries: [Entry]
+  /// The names that no trace has, or the whole input when it is malformed.
+  package var unrecognized: [String]
 
-  package init(entries: [Entry] = []) {
+  package init(entries: [Entry] = [], unrecognized: [String] = []) {
     self.entries = entries
+    self.unrecognized = unrecognized
   }
 
   package static func parse(_ raw: String?) -> DebugTraceSelection {
@@ -54,34 +68,36 @@ package struct DebugTraceSelection: Sendable, Equatable {
     guard !normalized.isEmpty else {
       return DebugTraceSelection()
     }
-    var entries: [Entry] = []
+    let malformed = DebugTraceSelection(unrecognized: [normalized])
+    var selection = DebugTraceSelection()
     for rawEntry in normalized.split(separator: ",", omittingEmptySubsequences: false) {
       let entry = rawEntry.trimmingWhitespace()
       guard !entry.isEmpty else {
-        return DebugTraceSelection()
+        return malformed
       }
       let parts = entry.split(separator: "@", omittingEmptySubsequences: false)
       let name = String(parts[0]).lowercased()
       guard !name.isEmpty else {
-        return DebugTraceSelection()
+        return malformed
       }
       var sample: Int? = nil
       if parts.count == 2 {
         guard let parsed = Int(parts[1]), parsed > 0 else {
-          return DebugTraceSelection()
+          return malformed
         }
         sample = parsed
       } else if parts.count > 2 {
-        return DebugTraceSelection()
+        return malformed
       }
       guard let traceName = DebugTraceName(rawValue: name) else {
         // Unknown names are skipped, not fatal: forward compatibility with
         // selections written for a newer framework.
+        selection.unrecognized.append(name)
         continue
       }
-      entries.append(Entry(name: traceName, sampleEveryNFrames: sample))
+      selection.entries.append(Entry(name: traceName, sampleEveryNFrames: sample))
     }
-    return DebugTraceSelection(entries: entries)
+    return selection
   }
 
   package func entry(named name: DebugTraceName) -> Entry? {
@@ -90,6 +106,23 @@ package struct DebugTraceSelection: Sendable, Equatable {
 
   package func isArmed(_ name: DebugTraceName) -> Bool {
     entry(named: name) != nil
+  }
+
+  /// Whether the environment arms a trace that has variables of its own. The
+  /// switch decides when it holds a Boolean value. Otherwise naming the file
+  /// arms the trace, and so does this selection.
+  package func isArmed(
+    _ name: DebugTraceName,
+    switch switchVariable: SwiftTUIEnvironmentVariable? = nil,
+    file: SwiftTUIEnvironmentVariable,
+    environmentValue: (String) -> String? = { FeatureFlags.environmentValue(named: $0) }
+  ) -> Bool {
+    if let value = switchVariable.flatMap({ environmentValue($0.rawValue) }),
+      let isOn = FeatureFlags.booleanValue(value)
+    {
+      return isOn
+    }
+    return environmentValue(file.rawValue)?.isEmpty == false || isArmed(name)
   }
 }
 

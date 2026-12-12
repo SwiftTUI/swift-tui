@@ -37,7 +37,7 @@ public final class HostedSceneSession {
   private let runScene: HostedSceneRunner
   private let renderMode: RuntimeRenderMode?
   private let onFocusIndicatorChange: (@MainActor @Sendable (FocusIndicator) -> Void)?
-  private let runtimeIssueSink: RuntimeIssueSink?
+  private let runtimeIssueSink: RuntimeIssueSink
   private var acceptsFocusIndicator = false
   private var runGeneration: UInt64 = 0
   private var runTask: Task<RunLoopExitReason, any Error>?
@@ -47,7 +47,7 @@ public final class HostedSceneSession {
     for app: A,
     sceneID: WindowIdentifier,
     host: NativeRasterHost,
-    runtimeIssueSink: RuntimeIssueSink? = nil,
+    runtimeIssueSink: RuntimeIssueSink = .runLog,
     onFocusIndicatorChange:
       (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) throws {
@@ -88,7 +88,7 @@ public final class HostedSceneSession {
     sceneID: WindowIdentifier,
     host: NativeRasterHost,
     renderMode: RuntimeRenderMode?,
-    runtimeIssueSink: RuntimeIssueSink? = nil,
+    runtimeIssueSink: RuntimeIssueSink = .runLog,
     onFocusIndicatorChange:
       (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) throws {
@@ -130,7 +130,7 @@ public final class HostedSceneSession {
     host: NativeRasterHost,
     runScene: @escaping HostedSceneRunner,
     renderMode: RuntimeRenderMode? = nil,
-    runtimeIssueSink: RuntimeIssueSink? = nil,
+    runtimeIssueSink: RuntimeIssueSink = .runLog,
     onFocusIndicatorChange:
       (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
   ) {

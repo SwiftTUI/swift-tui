@@ -4,23 +4,23 @@
   "profile": "swifttui.host-wire/2",
   "minimumReader": "v4",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "contentSHA256": "5e6182c2f33c0ce90a6e9b63d807021b6f3a03e3597b8c2ff10f9c41090dae3c",
+  "contentSHA256": "2fd37bf9cf04363a719ec33e644958fe29c1d51dae17116126cef34c2b3a8c8a",
   "files": {
     "README.md": {
       "sha256": "527e937544249b70924b52d9f28a35e7de09ef7dd7639b9d94ed2efa09af687b",
       "bytes": 5171
     },
     "bindings/HostContract.kt": {
-      "sha256": "1043a8d13e8dc4da890f9157f6f9e3a8f875774a3835e77f6f46154becf8d398",
+      "sha256": "4da724c8aebf46bf2ebafd861ab9650bf48a996c047fbed104abbdeacfbd440a",
       "bytes": 1642
     },
     "bindings/HostContract.swift": {
-      "sha256": "e7126f8ce7d46920c7fa8140a0777674f6a50432debbc7eff4d8dacedcc179b0",
-      "bytes": 5768
+      "sha256": "0f3a4b9e5d0150d2941b509866ee5b9542f932f56c627193a0e57daa1afcfbdf",
+      "bytes": 5794
     },
     "bindings/HostContract.ts": {
-      "sha256": "a8595809529edd4cbd2a448ac100dd4bedb099797655924c9b39aec52b148335",
-      "bytes": 5728
+      "sha256": "715f7f8a1b55379e00e4af35e4c6398458825cf106f3d1bbf8b41d8bd09d7e86",
+      "bytes": 5754
     },
     "conformance/requirements-schema.txt": {
       "sha256": "756cc9e506ae4ee1a6f6c0507088b5cfc0dc8ba350fb2d2d46f1ffa72033adb6",
@@ -107,8 +107,8 @@
       "bytes": 4044
     },
     "schemas/host.schema.json": {
-      "sha256": "c99cce6d9e253728517315fe83553df1469a0f80d5bab661bc55a5b08a011fa2",
-      "bytes": 30888
+      "sha256": "f8a7ce3d9bd202a5bcb4f1805eea0724412fe336044f6a3cc4875193d32222d1",
+      "bytes": 31153
     },
     "schemas/records.schema.json": {
       "sha256": "0dfaa528499a02a820c3769533d8aced3f1cd888cc10cc1ee14d42a494dd2cf9",
@@ -119,8 +119,8 @@
       "bytes": 180
     },
     "swift/inventory.jsonl": {
-      "sha256": "c1a490609456a8091824df777640602706e4a9de38ed6082d7548102860affe4",
-      "bytes": 3425009
+      "sha256": "ffd3a9d950ec73bbc89e5fd5bcb8a069ae1c8d8b2d33d4c3f64c9b53c92885cc",
+      "bytes": 3437094
     }
   },
   "runner": "conformance/run.py",

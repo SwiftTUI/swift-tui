@@ -99,7 +99,7 @@ extension ViewNode {
     ownerGraph?.recordFrameRuntimeIssue(
       RuntimeIssue(
         severity: .warning,
-        code: .State.duplicateSlotClaim,
+        code: .State.duplicateSlotClaim, origin: .app,
         message:
           "Two wrapper instances (\(existing.wrapperDescription) and "
           + "\(wrapperDescription)) claimed one state slot \(identifier) on "

@@ -214,7 +214,7 @@ struct InputLatencyStampingTests {
   @Test("The commit coordinate makes an input's arrival exactly recoverable")
   func committedAtRecoversTheArrivalInstant() throws {
     // `presents.tsv` records write submission and completion as offsets on the
-    // process monotonic origin, while every other column of `frames.tsv` is a
+    // process monotonic origin, while every other column of `frame-diagnostics.tsv` is a
     // duration. Publishing the commit instant's offset is what lets a reducer
     // cross between the two: arrival = committedAt − inputToCommitFirst. If
     // this identity ever stopped holding, arrival→write would silently become

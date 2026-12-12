@@ -107,7 +107,7 @@ extension View {
   /// `.panel(id:)`.
   public func panel() -> Panel<AnyID, Self> {
     guard let scope = currentStateOwnerScope() else {
-      preconditionFailure(
+      fatalError(
         ".panel() requires an authoring context — call it inside a View's body, or use .panel(id:) with an explicit identity."
       )
     }

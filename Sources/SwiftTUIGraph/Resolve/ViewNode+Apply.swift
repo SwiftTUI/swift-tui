@@ -352,7 +352,8 @@ extension ViewNode {
   private func recordParentCycle(_ message: String) {
     ownerGraph?.recordFrameRuntimeIssue(
       RuntimeIssue(
-        severity: .error, code: .Structure.parentCycle, message: message, identity: identity)
+        severity: .error, code: .Structure.parentCycle, origin: .framework, message: message,
+        identity: identity)
     )
   }
 }

@@ -121,7 +121,7 @@ public final class ProfileActivation {
   /// The grammar is deliberately untouched: write completion is part of what
   /// `frames` means, it just cannot ride the frame row (it happens after
   /// commit, on another queue). The file is a sibling rather than extra
-  /// columns so every existing `frames.tsv` consumer keeps its per-row
+  /// columns so every existing `frame-diagnostics.tsv` consumer keeps its per-row
   /// independence.
   ///
   /// Only the real terminal host runs an asynchronous output writer, so

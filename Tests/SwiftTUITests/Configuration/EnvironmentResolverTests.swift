@@ -43,6 +43,57 @@ struct EnvironmentResolverTests {
     #expect(configuration.web?.port == 0)
   }
 
+  @Test(
+    "A variable with an unknown value keeps its default and adds an issue that names it",
+    arguments: [
+      ("SWIFTTUI_REDUCE_MOTION", "maybe"), ("SWIFTTUI_WEB", "on please"),
+      ("SWIFTTUI_COMPANION", "sometimes"), ("SWIFTTUI_COMPANION_PORT", "70000"),
+      ("SWIFTTUI_ACCESSIBILITY_PALETTE", "sepia"), ("SWIFTTUI_RENDER_MODE", "fast"),
+      ("SWIFTTUI_SOUNDNESS_PROBE", "2x"), ("SWIFTTUI_KITTY_KEYBOARD", "legacy"),
+      ("SWIFTTUI_REUSE_TRACE", "file"), ("SWIFTTUI_TRACE", "hologram"),
+      ("SWIFTTUI_TRACE", "memo@none"),
+    ])
+  func unknownValueAddsAnIssue(name: String, value: String) throws {
+    var configuration = RuntimeConfiguration.detect(environment: [name: value], isStdoutTTY: true)
+    #expect(configuration.issues.count == 1)
+    let issue = try #require(configuration.issues.first)
+    #expect(issue.typedCode == .Configuration.unrecognizedValue)
+    #expect(issue.origin == .system)
+    #expect(issue.reason?.rawValue == name)
+    #expect(issue.detail == value)
+    #expect(issue.message.contains(name))
+    configuration.issues = []
+    #expect(configuration == RuntimeConfiguration.detect(environment: [:], isStdoutTTY: true))
+  }
+
+  @Test("Each variable with an unknown value has an issue of its own")
+  func unknownValuesAddOneIssueEach() {
+    let configuration = RuntimeConfiguration.detect(
+      environment: [
+        "SWIFTTUI_ASCII": "x", "SWIFTTUI_JSON": "x", "SWIFTTUI_WEB": "1", "SWIFTTUI_PORT": "x",
+      ], isStdoutTTY: true)
+    #expect(
+      configuration.issues.compactMap(\.reason?.rawValue)
+        == ["SWIFTTUI_ASCII", "SWIFTTUI_JSON", "SWIFTTUI_PORT"])
+    #expect(configuration.withoutIssues.issues.isEmpty)
+  }
+
+  @Test("Blank values and known values add no issue")
+  func acceptedValuesAddNoIssue() {
+    for environment in [
+      [:], ["SWIFTTUI_REDUCE_MOTION": " ", "SWIFTTUI_COMPANION": "", "SWIFTTUI_PORT": ""],
+      [
+        "SWIFTTUI_REDUCE_MOTION": "Yes", "SWIFTTUI_COMPANION": "off",
+        "SWIFTTUI_COMPANION_PORT": "8080", "SWIFTTUI_RENDER_MODE": "async-no-drop",
+        "SWIFTTUI_SCROLL_BLIT": "0", "SWIFTTUI_UNKNOWN_NAME": "anything",
+        "SWIFTTUI_TRACE": "memo@256, reuse,frame-diagnostics",
+      ],
+    ] {
+      let configuration = RuntimeConfiguration.detect(environment: environment, isStdoutTTY: true)
+      #expect(configuration.issues.isEmpty, "\(configuration.issues)")
+    }
+  }
+
   @Test("Valid environment ports retain their value", arguments: [0, 1, 9321, 65535])
   func validEnvironmentPorts(port: Int) {
     let configuration = RuntimeConfiguration.detect(

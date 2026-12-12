@@ -37,7 +37,7 @@ extension DefaultRenderer {
     _ draft: FrameHeadDraft
   ) {
     draft.transaction.discard()
-    draft.frameTailInput.imperativeRuntimeIssues.requeue()
+    draft.frameTailInput.mailboxIssues.requeue()
   }
 
   package func renderPreparedFrameTailForCancellationTesting(

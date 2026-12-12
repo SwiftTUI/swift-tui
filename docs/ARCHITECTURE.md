@@ -1173,10 +1173,11 @@ remount can establish a new default.
 `BodyChangeOutput` in Primitives selects an injected task-local sink or the
 portable router. `DiagnosticScreenOwnership` holds balanced terminal-session
 registrations, capturing device identities rather than assuming stderr reaches
-stdout. `DebugLogRouter` keeps legacy fallback behavior by default; body records
-and runtime issues opt into destination checks and bounded nonblocking writes.
-Body records retain only a suppressed count, while runtime issues retain their
-bounded deferral buffer. Teardown reports losses after all screens are restored.
+stdout. `DebugLogRouter` writes to fd 2 only when that is no terminal that the
+process draws on or drew on, with bounded nonblocking writes. Body records
+retain only a suppressed count. Teardown reports losses after all screens are
+restored. Runtime issues go to the run log
+([Where reports go](DIAGNOSTICS.md)).
 `DefaultRenderer` installs its native adapter for each invocation, preserving
 injected sinks and routing Apple structured records through unified logging.
 Graph/authoring products acquire no Apple logging dependency. WASI uses fd 2,

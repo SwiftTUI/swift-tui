@@ -14,6 +14,9 @@ extension RuntimeConfiguration {
   ///    plus `SWIFTTUI_CURSOR_FOLLOWS_FOCUS=1`, and wins over explicit `0`
   ///    values on those two variables
   /// 4. CLI flags (in `SwiftTUIArguments`) layer on top of this result
+  ///
+  /// A `SWIFTTUI_*` variable whose value has no meaning keeps its default and
+  /// adds an issue to ``issues``. A blank value counts as no value.
   public static func detect(
     environment: [String: String],
     isStdoutTTY: Bool
@@ -45,12 +48,31 @@ extension RuntimeConfiguration {
     var output: OutputMode = .tui
     var glyphsResolved = glyphs
 
-    func preference(_ key: SwiftTUIEnvironmentVariable) -> Bool? {
+    var rejected = RuntimeIssueTally()
+    func reject(_ key: SwiftTUIEnvironmentVariable, _ text: String, expecting expected: String) {
+      rejected.record(
+        RuntimeIssue(
+          severity: .warning, code: .Configuration.unrecognizedValue, origin: .system,
+          message:
+            "\(key.rawValue) has a value that SwiftTUI does not recognize. It expects \(expected).",
+          reason: .init(key), detail: text))
+    }
+
+    func value<Value>(
+      _ key: SwiftTUIEnvironmentVariable, expecting expected: String,
+      _ parse: (String) -> Value?
+    ) -> Value? {
       // A blank optional preference leaves the choice with the host.
-      guard let value = environment[key], !value.trimmedUnicodeWhitespace().isEmpty else {
+      guard let text = environment[key], !text.trimmedUnicodeWhitespace().isEmpty else {
         return nil
       }
-      return FeatureFlags.booleanValue(value)
+      if let value = parse(text) { return value }
+      reject(key, text, expecting: expected)
+      return nil
+    }
+
+    func preference(_ key: SwiftTUIEnvironmentVariable) -> Bool? {
+      value(key, expecting: "1 or 0", FeatureFlags.booleanValue)
     }
 
     // SWIFTTUI_* family — overlay on top of the above.
@@ -71,10 +93,9 @@ extension RuntimeConfiguration {
 
     // Web config.
     func port(_ key: SwiftTUIEnvironmentVariable) -> Int {
-      guard let value = environment[key].flatMap(Int.init), (0...65535).contains(value) else {
-        return 0
-      }
-      return value
+      value(key, expecting: "a number from 0 to 65535") { text in
+        Int(text).flatMap { (0...65535).contains($0) ? $0 : nil }
+      } ?? 0
     }
     let web: WebConfig? = {
       guard preference(.web) == true else { return nil }
@@ -111,12 +132,32 @@ extension RuntimeConfiguration {
       contrast: preference(.increaseContrast).map { $0 ? .increased : .standard },
       differentiateWithoutColor: preference(.differentiateWithoutColor),
       reduceTransparency: preference(.reduceTransparency),
-      accessibilityPalette: environment[.accessibilityPalette].flatMap(
+      accessibilityPalette: value(
+        .accessibilityPalette,
+        expecting: AccessibilityPalette.allCases.map(\.rawValue).joined(separator: ", "),
         AccessibilityPalette.init(rawValue:)))
     configuration.companion =
-      environment[.companion].flatMap(CompanionMode.init(rawValue:)) ?? .auto
+      value(.companion, expecting: "auto, on or off", CompanionMode.init(rawValue:)) ?? .auto
     configuration.companionPort = port(.companionPort)
     configuration.terminalReader = preference(.reader) == true
+
+    // Each of these takes effect where it is read, once for the process. The
+    // check is here, so that the issues of one environment arrive together.
+    _ = value(
+      .renderMode, expecting: RuntimeRenderMode.allCases.map(\.rawValue).joined(separator: ", "),
+      RuntimeRenderMode.init(rawValue:))
+    let switches: [SwiftTUIEnvironmentVariable] = [
+      .kittyKeyboard, .invalTrace, .memoTrace, .publicationDiagnostics, .reuseTrace,
+      .soundnessProbeTrace,
+    ]
+    for key in FeatureGate.allCases.map(\.environmentVariable) + switches { _ = preference(key) }
+    let unknownTraces = DebugTraceSelection.parse(environment[.trace]).unrecognized
+    if !unknownTraces.isEmpty {
+      reject(
+        .trace, unknownTraces.joined(separator: ","),
+        expecting: "trace names, such as frames,memo@256")
+    }
+    configuration.issues = rejected.issues
     return configuration
   }
 }

@@ -412,8 +412,8 @@ struct AdversarialSetASceneBoundaryTests {
     #expect(endpoint.resources.runtimeConfiguration.debug)
     #expect(endpoint.resources.renderMode == .sync)
     endpoint.resources.focusIndicatorHandler?(.none)
-    endpoint.resources.runtimeIssueSink?.report(
-      .init(severity: .warning, code: "probe", message: "probe"))
+    endpoint.resources.runtimeIssueSink.report(
+      .init(severity: .warning, code: "probe", origin: .app, message: "probe"))
     #expect(probe.first == 1)
     #expect(probe.issueCodes == ["probe"])
   }

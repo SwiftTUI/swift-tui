@@ -101,8 +101,10 @@ struct RunLoopSoundnessReportingTests {
     loop.reportNewSoundnessProbeViolations()
     SoundnessProbeConfiguration.recordDeltaCheckpointViolation("after reset")
     loop.reportNewSoundnessProbeViolations()
-    #expect(issues.count == 2)
-    #expect(issues.last?.message.contains("after reset") == true)
+    // A second violation of one kind adds to its count. A stale high-water
+    // mark would have hidden it.
+    #expect(issues.count == 1)
+    #expect(loop.reportedRuntimeIssues.entries.map(\.repeatCount) == [1])
   }
 
   @Test func shutdownDeliversViolationAfterLastFrame() async throws {

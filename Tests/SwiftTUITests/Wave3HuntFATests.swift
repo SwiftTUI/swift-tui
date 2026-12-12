@@ -180,9 +180,9 @@ func w3faKnown(_ comment: Comment, _ body: () throws -> Void) {
     }
 
     // w3fa008: under a pipe owner, a runtime issue streams to the redirected
-    // pipe once and is not also deferred (RuntimeIssueSink+Standard.swift:6-41).
+    // pipe once.
     @MainActor
-    @Test func w3fa008PipeOwnerStreamsRuntimeIssueOnceWithoutDeferral() throws {
+    @Test func w3fa008PipeOwnerStreamsRuntimeIssueOnce() throws {
       var owner: [Int32] = [-1, -1]
       var redirected: [Int32] = [-1, -1]
       try #require(unsafe pipe(&owner) == 0)
@@ -190,18 +190,12 @@ func w3faKnown(_ comment: Comment, _ body: () throws -> Void) {
       defer { for descriptor in owner + redirected { _ = close(descriptor) } }
       let code = "w3fa008.pipeOwner"
       DiagnosticScreenOwnership.acquire(owner[1])
-      RuntimeIssueSink.standardError(to: redirected[1]).report(
-        RuntimeIssue(severity: .warning, code: code, message: "redirected"))
+      RunLog(files: nil, standardError: redirected[1]).report(
+        RuntimeIssue(severity: .warning, code: code, origin: .app, message: "redirected"))
       DiagnosticScreenOwnership.release(owner[1])
-      // Inspect the deferral buffer without consuming other tests' lines.
-      let deferred = DeferredRuntimeIssueBuffer.drain()
-      for line in deferred where !line.hasPrefix("SwiftTUI runtime issues:") {
-        DeferredRuntimeIssueBuffer.append(line)
-      }
       let received = w3faReadAvailable(redirected[0])
       #expect(received.components(separatedBy: code).count - 1 == 1, "\(received)")
       #expect(w3faReadAvailable(owner[0]).isEmpty)
-      #expect(!deferred.contains { $0.contains(code) }, "\(deferred)")
     }
 
     // w3fa009: a stream owner refuses only its own file. Two different AF_INET
@@ -1152,8 +1146,9 @@ struct Wave3HuntFACrossGroupTests {
       var received = ""
       if blocked {
         DiagnosticScreenOwnership.acquire(owner[1])
-        RuntimeIssueSink.standardError(to: redirected[1]).report(
-          RuntimeIssue(severity: .warning, code: "w3fa040.hop", message: "during the hop"))
+        RunLog(files: nil, standardError: redirected[1]).report(
+          RuntimeIssue(
+            severity: .warning, code: "w3fa040.hop", origin: .app, message: "during the hop"))
         DiagnosticScreenOwnership.release(owner[1])
         received = w3faReadAvailable(redirected[0])
       }

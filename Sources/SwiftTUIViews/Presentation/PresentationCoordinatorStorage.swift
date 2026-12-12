@@ -353,9 +353,9 @@ package class StoredPresentationCoordinator<Item: PortalPresentationItem> {
 
   package func present(
     _ item: Item,
-    message: String
+    call: String
   ) {
-    guard PresentationMutationGuard.allowMutation(message) else {
+    guard PresentationMutationGuard.allowMutation(call) else {
       return
     }
     itemStore.presentImperatively(item)
@@ -364,9 +364,9 @@ package class StoredPresentationCoordinator<Item: PortalPresentationItem> {
 
   package func dismiss(
     id: Item.ID,
-    message: String
+    call: String
   ) {
-    guard PresentationMutationGuard.allowMutation(message) else {
+    guard PresentationMutationGuard.allowMutation(call) else {
       return
     }
     itemStore.dismissImperatively(id: id)

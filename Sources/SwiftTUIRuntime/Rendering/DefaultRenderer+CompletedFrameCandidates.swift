@@ -269,7 +269,7 @@ extension DefaultRenderer {
       recordElidedFrame()
     }
     // No artifacts report this frame's issues: the next frame does.
-    draft.frameTailInput.imperativeRuntimeIssues.requeue()
+    draft.frameTailInput.mailboxIssues.requeue()
   }
 
   func previewCompletedFrameCommit(

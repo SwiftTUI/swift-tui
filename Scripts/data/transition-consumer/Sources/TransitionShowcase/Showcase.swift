@@ -7,8 +7,8 @@ import TransitionConsumer
 // text through the transition named on the command line, and `q` quits. The
 // recordings of the demonstrations are made with this program, and the
 // frame-cost measurements read the per-frame diagnostics the framework
-// writes for it when `SWIFTTUI_DIAGNOSTICS=1` and `SWIFTTUI_DEBUG_DIR` are
-// set.
+// writes for it when `SWIFTTUI_TRACE=frame-diagnostics` and
+// `SWIFTTUI_DEBUG_DIR` are set.
 //
 //   transition-showcase iris
 //   transition-showcase dissolve --spring

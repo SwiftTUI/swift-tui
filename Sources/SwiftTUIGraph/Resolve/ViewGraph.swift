@@ -636,6 +636,8 @@ package final class ViewGraph {
   package private(set) var frameRuntimeIssues: [RuntimeIssue] = []
 
   package func recordFrameRuntimeIssue(_ issue: RuntimeIssue) {
+    let issue = namingAuthor(of: issue)
+    RuntimeIssueTrap.check(issue)
     guard !frameRuntimeIssues.contains(issue) else {
       return
     }
@@ -657,7 +659,7 @@ package final class ViewGraph {
       // SWIFTTUI_ENV_TOLERATION_CENSUS is set). Counters do not reset, so the
       // last line of a run is the run total.
       if let census = EnvironmentTolerationCensus.summary {
-        print(census)
+        DebugLogRouter.emitTrace(census + "\n", fileName: "environment-toleration.log")
       }
     #endif
     // 64-bit wraparound is deliberately unguarded (F122): unreachable in practice, and the generation-equality oracles assume no value reuse — do not narrow the width.

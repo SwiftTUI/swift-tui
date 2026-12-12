@@ -106,6 +106,7 @@ extension SwiftTUIOptions {
     configuration.printCompanionURL = companionURL
     configuration.terminalReader = reader ?? baseline.terminalReader
     configuration.accessibilityPreferences = preferences
+    configuration.issues = baseline.issues
     return configuration
   }
 }

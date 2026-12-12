@@ -1575,7 +1575,7 @@ private enum W3FB {
       SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
     }
     body()
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
   }
 
   static func raster<V: View>(_ view: V, _ name: String, width: Int = 10, height: Int = 5)

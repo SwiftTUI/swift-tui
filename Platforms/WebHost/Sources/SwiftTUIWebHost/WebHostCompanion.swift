@@ -21,17 +21,17 @@ package enum WebHostCompanion {
     for endpoint in endpoints {
       let channel = session.channels[endpoint.descriptor.id]!
       let transport = WebSocketHostWireTransport(
-        surfaceSize: endpoint.host.surfaceSize, sink: channel)
+        surfaceSize: endpoint.host.surfaceSize, sink: channel,
+        announcesDebugBuild: RunLog.isDebugBuild)
       endpoint.host.attachBrowser(transport, isConnected: { transport.isConnected })
       endpoint.input.attachBrowser(
         WebSocketInputReader(
           channel: channel, transport: transport, signalReader: endpoint.browserSignals,
           sharedViewportRequired: true))
-      let terminalIssues = endpoint.resources.runtimeIssueSink
-      endpoint.resources.runtimeIssueSink = RuntimeIssueSink { issue in
-        terminalIssues?.report(issue)
-        if transport.isConnected { try? transport.notifyRuntimeIssue(issue) }
-      }
+      endpoint.resources.runtimeIssueSink = endpoint.resources.runtimeIssueSink.combined(
+        with: RuntimeIssueSink { issue in
+          if transport.isConnected { try? transport.notifyRuntimeIssue(issue) }
+        })
     }
     return SharedSceneCompanionSession(
       url: session.url(path: "/").absoluteString, stop: { await session.stop() })

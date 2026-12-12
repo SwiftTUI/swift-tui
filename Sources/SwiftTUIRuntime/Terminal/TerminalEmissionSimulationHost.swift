@@ -7,7 +7,7 @@ import SwiftTUICore
   ///
   /// TermUIPerf's emission-visible lane (`SWIFTTUI_PERF_EMISSION=1`) installs
   /// it in place of the semantic-host perf surface, so `present_bytes`,
-  /// `present_strategy`, and `present_sync` in `frames.tsv` (and the
+  /// `present_strategy`, and `present_sync` in `frame-diagnostics.tsv` (and the
   /// `summary.json` emission aggregates) carry the true emitted escape stream
   /// for perf scenarios instead of the structural zeros the semantic-host
   /// path reports. The planner + emission cost lands inside `present_ms` and

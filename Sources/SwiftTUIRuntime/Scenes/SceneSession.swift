@@ -30,7 +30,9 @@ import SwiftTUIViews
   @_spi(Launch) public let environmentValues: [String: String]
   @_spi(Launch) public let frameSink: (any FrameDiagnosticSink)?
   @_spi(Launch) public let progressProbe: RunLoopProgressProbe?
-  @_spi(Launch) public var runtimeIssueSink: RuntimeIssueSink?
+  /// Where the runtime issues of the session go. A host with a channel of its
+  /// own sets it before the session runs.
+  @_spi(Launch) public var runtimeIssueSink: RuntimeIssueSink = .runLog
   @_spi(Launch) public let runtimeConfiguration: RuntimeConfiguration
   @_spi(Launch) public let renderMode: RuntimeRenderMode?
   @_spi(Launch) public let focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)?
@@ -56,7 +58,6 @@ import SwiftTUIViews
     self.environmentValues = environmentValues
     self.frameSink = frameSink
     self.progressProbe = progressProbe
-    self.runtimeIssueSink = nil
     self.runtimeConfiguration = runtimeConfiguration
     self.renderMode = renderMode
     self.focusIndicatorHandler = focusIndicatorHandler

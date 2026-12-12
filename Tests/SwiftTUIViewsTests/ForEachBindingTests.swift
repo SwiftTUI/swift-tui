@@ -205,7 +205,7 @@ struct ForEachBindingTests {
 
   @Test("a write after the element left the collection is dropped and reported")
   func removedElementWriteIsDroppedAndReported() {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let store = PeopleStore([
       Person(id: "a", name: "Ada"),
       Person(id: "b", name: "Brian"),
@@ -219,11 +219,11 @@ struct ForEachBindingTests {
     #expect(store.people == [Person(id: "b", name: "Brian")])
     #expect(store.collectionWrites == 0)
     #expect(
-      ImperativeRuntimeIssueQueue.pending.contains {
+      RuntimeIssueMailbox.pending.contains {
         $0.typedCode == .ForEach.staleElementBindingWrite
       }
     )
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
   }
 
   @Test("duplicate-ID rows write back to their own occurrence after relocation")

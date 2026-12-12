@@ -11,8 +11,8 @@ import SwiftTUIPrimitives
 /// large reused subtree (e.g. the content root) on a presentation open/close.
 ///
 /// One `[INVAL-TRACE]` line per resolved frame, written through
-/// ``DebugLogRouter`` (the `SWIFTTUI_INVAL_TRACE_FILE` append-file sink when
-/// set, else the debug bundle, otherwise stderr).
+/// ``DebugLogRouter``: to the file that `SWIFTTUI_INVAL_TRACE_FILE` names, else
+/// to `inval.log` in the debug bundle or in the run's directory.
 /// Process-global by design (F119): this subsystem's state is `@MainActor`
 /// statics keyed by per-`ViewGraph` frame IDs, so two live graphs in one
 /// process would interleave counters and misattribute trace lines. Note-only
@@ -20,17 +20,12 @@ import SwiftTUIPrimitives
 /// `ViewGraph` instance (or task-locals, the animation-sink storages' shape).
 @MainActor
 package enum InvalidationSourceTrace {
-  package static let environmentVariableName = SwiftTUIEnvironmentVariable.invalTrace.rawValue
-  package static let fileEnvironmentVariableName = SwiftTUIEnvironmentVariable.invalTraceFile
-    .rawValue
+  package static var isEnabled: Bool = DebugTraceSelection.current.isArmed(
+    .inval, switch: .invalTrace, file: .invalTraceFile)
 
-  package static var isEnabled: Bool = environmentDefault()
-
-  /// File sink path; `nil` ⇒ debug bundle or stderr. Resolved once on first
+  /// File sink path; `nil` ⇒ debug bundle or run directory. Resolved once on first
   /// use; settable for tests. See ``ReuseDenialTrace/outputFilePath``.
-  package static var outputFilePath: String? = FeatureFlags.environmentValue(
-    named: fileEnvironmentVariableName
-  )
+  package static var outputFilePath: String? = FeatureFlags.environmentValue(.invalTraceFile)
 
   private static var sequence: UInt64 = 0
 
@@ -70,12 +65,7 @@ package enum InvalidationSourceTrace {
   }
 
   private static func emit(_ line: String) {
-    DebugLogRouter.emit(
-      line,
-      toFileAt: DebugLogRouter.resolvedFilePath(
-        override: outputFilePath, bundleFileName: "inval.log"
-      )
-    )
+    DebugLogRouter.emitTrace(line, override: outputFilePath, fileName: "inval.log")
   }
 
   /// Resets the sequence counter (test seam).
@@ -85,13 +75,5 @@ package enum InvalidationSourceTrace {
 
   private static func joined(_ identities: Set<Identity>) -> String {
     identities.map(\.path).sorted().joined(separator: ",")
-  }
-
-  private static func environmentDefault() -> Bool {
-    guard let rawValue = FeatureFlags.environmentValue(named: environmentVariableName)
-    else {
-      return DebugTraceSelection.current.isArmed(.inval)
-    }
-    return FeatureFlags.booleanValue(rawValue) ?? false
   }
 }

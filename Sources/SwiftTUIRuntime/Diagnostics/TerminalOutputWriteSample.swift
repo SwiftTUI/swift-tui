@@ -2,7 +2,7 @@ import SwiftTUICore
 
 /// One submission of terminal output and its fate.
 ///
-/// The frame row in `frames.tsv` is emitted at commit, but the `write(2)` that
+/// The frame row in `frame-diagnostics.tsv` is emitted at commit, but the `write(2)` that
 /// puts those bytes on the wire completes later on the output writer's
 /// queue. The sink does not delay the frame row because a delay can reorder the sink contract.
 /// A delay can also lose rows during teardown.
@@ -23,7 +23,7 @@ import SwiftTUICore
   }
 
   /// Run-loop frame ordinal this submission carries, the same value as the
-  /// `frame` column in `frames.tsv`.
+  /// `frame` column in `frame-diagnostics.tsv`.
   @_spi(Launch) public var frame: Int
   /// When the frame was handed to the output writer, on the main actor.
   @_spi(Launch) public var submittedAt: MonotonicInstant
@@ -63,7 +63,7 @@ import SwiftTUICore
 /// the terminal host can stamp the submission it hands to the output
 /// writer. The writer's own sequence counter cannot serve as the join key: it
 /// only advances when a frame actually emits bytes, so a cell-identical frame
-/// desynchronises it from the run-loop frame ordinal that `frames.tsv` reports.
+/// desynchronises it from the run-loop frame ordinal that `frame-diagnostics.tsv` reports.
 package enum PresentingFrameOrdinal {
   @TaskLocal package static var current: Int?
 }

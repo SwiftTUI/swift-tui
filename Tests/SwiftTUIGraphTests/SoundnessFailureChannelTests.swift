@@ -56,7 +56,7 @@ struct SoundnessFailureChannelTests {
     defer { previousState.restore() }
 
     withEnvironmentVariable(
-      SoundnessProbeConfiguration.traceFileEnvironmentVariableName,
+      SwiftTUIEnvironmentVariable.soundnessProbeTraceFile.rawValue,
       value: traceFile.path
     ) {
       SoundnessProbeConfiguration.isEnabled = false

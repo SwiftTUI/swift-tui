@@ -296,7 +296,7 @@ private final class AndroidHostSceneHostStateBox: Sendable {
         state.webEncodingState = candidate
         state.candidateEncodingState = nil
         if let issue = state.candidateRuntimeIssue {
-          RuntimeIssueSink.reportToStandardError(issue)
+          AndroidIssueLog.write(issue)
           state.candidateRuntimeIssue = nil
         }
         state.candidateDamage = nil
@@ -549,14 +549,7 @@ public final class AndroidHostSceneHost {
       sceneID: selectedSceneID,
       host: rasterHost,
       renderMode: .sync,
-      runtimeIssueSink: RuntimeIssueSink { issue in
-        #if os(Android)
-          let priority = issue.severity == .error ? ANDROID_LOG_ERROR : ANDROID_LOG_WARN
-          _ = unsafe __android_log_write(Int32(priority.rawValue), "SwiftTUI", issue.description)
-        #else
-          RuntimeIssueSink.standardError.report(issue)
-        #endif
-      },
+      runtimeIssueSink: .logcat,
       onFocusIndicatorChange: { indicator in
         state.updateFocusIndicator(indicator)
       }

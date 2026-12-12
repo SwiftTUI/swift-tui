@@ -40,7 +40,70 @@ package enum DiagnosticScreenOwnership {
   }
   private static let entries = Mutex<[Int32: Entry]>([:])
 
+  /// The terminals that an application of this process draws on or drew on.
+  /// Unlike an entry, a terminal stays here after its session ends.
+  private struct PresentedTerminals: Sendable {
+    var devices: Set<UInt64> = []
+    /// Whether a presentation went to something other than a known terminal,
+    /// such as a pipe. It may feed any terminal, so all of them are protected.
+    var mayIncludeAny = false
+
+    func contains(_ owner: Owner) -> Bool {
+      guard !mayIncludeAny else { return true }
+      guard case .terminal(let device) = owner else { return !devices.isEmpty }
+      return devices.contains(device)
+    }
+  }
+
+  private static let presentedTerminals = Mutex(PresentedTerminals())
+
+  /// Keeps reports away from the terminal of `descriptor` from now on. A host
+  /// calls this before it draws, because an issue can arrive before the first
+  /// frame does.
+  package static func protectTerminal(of descriptor: Int32) {
+    let owner = classify(descriptor)
+    presentedTerminals.withLock { terminals in
+      if case .terminal(let device) = owner {
+        terminals.devices.insert(device)
+      } else {
+        terminals.mayIncludeAny = true
+      }
+    }
+  }
+
+  /// Test seam: forgets the terminals that earlier sessions presented on.
+  package static func forgetPresentedTerminalsForTesting() {
+    presentedTerminals.withLock { $0 = PresentedTerminals() }
+  }
+
+  /// Whether a runtime issue may be written to `descriptor`. A terminal that
+  /// an application of this process draws on never gets one, and neither does
+  /// a terminal that one drew on: what the user sees there after the session
+  /// is their shell. A redirected standard error gets each report.
+  package static func allowsReport(to descriptor: Int32 = 2) -> Bool {
+    #if canImport(WASILibc)
+      // Standard error is the host's console there, and never shows a frame.
+      return true
+    #else
+      guard allowsDiagnosticWrite(to: descriptor) else { return false }
+      guard isTerminal(descriptor) else { return true }
+      let owner = classify(descriptor)
+      return presentedTerminals.withLock { !$0.contains(owner) }
+    #endif
+  }
+
+  #if !canImport(WASILibc)
+    private static func isTerminal(_ descriptor: Int32) -> Bool {
+      #if canImport(ucrt)
+        _isatty(descriptor) != 0
+      #else
+        isatty(descriptor) == 1
+      #endif
+    }
+  #endif
+
   package static func acquire(_ descriptor: Int32 = -1) {
+    protectTerminal(of: descriptor)
     let owner = classify(descriptor)
     entries.withLock { entries in
       if entries[descriptor] != nil {

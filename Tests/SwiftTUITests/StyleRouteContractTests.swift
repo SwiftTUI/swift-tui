@@ -49,7 +49,7 @@ struct StyleRouteContractTests {
     #expect(issue.message.contains("TabViewStyle"))
     #expect(issue.message.contains("DoubleRouteConsumerTabViewStyle"))
     #expect(issue.message.contains("item route"))
-    #expect(issue.source == "TabViewStyle")
+    #expect(issue.reason?.rawValue == "TabViewStyle")
     #expect(
       Set(issues.compactMap(\.identity))
         == Set((0..<3).map { tabItemIdentity(for: tabsIdentity, index: $0) })

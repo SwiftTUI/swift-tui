@@ -45,7 +45,7 @@ fi
 #
 # Pre-0.9.0 there is no CI-blocking perf gate, and a shared GitHub runner is
 # nowhere near quiet enough to gate scroll latency on anyway. This lane exists
-# so artifacts accumulate: a per-scenario run directory with frames.tsv,
+# so artifacts accumulate: a per-scenario run directory with frame-diagnostics.tsv,
 # presents.tsv and summary.json, uploaded and kept. Nothing here fails the job.
 #
 # Failures are still REPORTED, loudly and into an uploaded file. Suppressing a

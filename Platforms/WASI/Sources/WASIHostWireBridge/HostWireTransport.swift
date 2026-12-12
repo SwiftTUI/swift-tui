@@ -38,11 +38,14 @@ package final class HostWireTransport: LayoutConfigurationHost,
   /// for; the two answers are now one.
   package let wireCapabilities: HostWireCapabilities
 
+  /// - Parameter announcesDebugBuild: Whether the page learns that the
+  ///   application is a debug build, and so shows its runtime issues.
   package init(
     surfaceSize: CellSize,
     outputFileDescriptor: Int32 = hostWireStandardOutputFileDescriptor,
     renderStyle: TerminalRenderStyle,
-    wireCapabilities: HostWireCapabilities = HostWireCapabilities()
+    wireCapabilities: HostWireCapabilities = HostWireCapabilities(),
+    announcesDebugBuild: Bool = false
   ) {
     self.outputFileDescriptor = outputFileDescriptor
     self.wireCapabilities = wireCapabilities
@@ -55,7 +58,8 @@ package final class HostWireTransport: LayoutConfigurationHost,
           for: nil,
           supportsScrollPanning: false
         ),
-        encodingState: wireCapabilities.negotiatedEncodingState(),
+        encodingState: wireCapabilities.negotiatedEncodingState(
+          announcesDebugBuild: announcesDebugBuild),
         supportsScrollPanning: false
       )
     )

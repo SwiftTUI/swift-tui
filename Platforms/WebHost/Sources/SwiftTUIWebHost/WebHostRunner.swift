@@ -52,6 +52,8 @@ public enum WebHostRunner {
     _ app: A,
     configuration: RuntimeConfiguration
   ) async throws {
+    DebugBundle.prepareIfNeeded(configuration: configuration)
+    defer { RunLog.current.finishRun() }
     try await run(
       app,
       configuration: configuration,
@@ -105,16 +107,18 @@ public enum WebHostRunner {
       Task { @MainActor in
         let channel = session.channels[selection.identifier]!
         let transport = WebSocketHostWireTransport(
-          surfaceSize: CellSize(width: 80, height: 24), sink: channel)
+          surfaceSize: CellSize(width: 80, height: 24), sink: channel,
+          announcesDebugBuild: RunLog.isDebugBuild)
         let signalReader = InProcessSignalReader()
         let inputReader = WebSocketInputReader(
           channel: channel, transport: transport, signalReader: signalReader)
         let resources = SceneSessionResources(
           host: transport, terminalInputReader: inputReader,
-          signalReader: signalReader, sceneHostKind: .web, runtimeConfiguration: configuration)
-        resources.runtimeIssueSink = RuntimeIssueSink { issue in
-          try? transport.notifyRuntimeIssue(issue)
-        }
+          signalReader: signalReader, sceneHostKind: .web,
+          runtimeConfiguration: selection.identifier == selections[0].identifier
+            ? configuration : configuration.withoutIssues)
+        resources.runtimeIssueSink = .runLog.combined(
+          with: RuntimeIssueSink { issue in try? transport.notifyRuntimeIssue(issue) })
         _ = try await runSelectedScene(
           selection: selection, sessionName: String(reflecting: A.self), resources: resources)
       }

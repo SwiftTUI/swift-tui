@@ -461,6 +461,9 @@ package struct HostWireEncodingState: Sendable {
   /// keyed by `stylesBase`. Negotiated, because the shape mis-indexes on a
   /// decoder that replaces its table wholesale.
   package var styleAppendEnabled: Bool
+  /// Whether a full frame tells the client that the application is a debug
+  /// build. A browser shows the application's runtime issues on the page then.
+  package var announcesDebugBuild: Bool
   package var knownImageIDs: Set<ImageWireID>
   package var persistentStyles: HostWireStyleTable
   package var hasBaseline: Bool
@@ -473,6 +476,7 @@ package struct HostWireEncodingState: Sendable {
     geometryRevisionsEnabled: Bool = false,
     sharedViewportEnabled: Bool = false,
     styleAppendEnabled: Bool = false,
+    announcesDebugBuild: Bool = false,
     knownImageIDs: Set<ImageWireID> = [],
     hasBaseline: Bool = false,
     baselineSize: CellSize? = nil,
@@ -484,6 +488,7 @@ package struct HostWireEncodingState: Sendable {
     self.geometryRevisionsEnabled = geometryRevisionsEnabled
     self.sharedViewportEnabled = sharedViewportEnabled
     self.styleAppendEnabled = styleAppendEnabled
+    self.announcesDebugBuild = announcesDebugBuild
     self.knownImageIDs = knownImageIDs
     persistentStyles = HostWireStyleTable(gridSize: baselineSize)
     self.hasBaseline = hasBaseline
