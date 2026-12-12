@@ -352,6 +352,33 @@
       #expect(code == 0)
     }
 
+    // MARK: - An app with a `main` of its own
+
+    private static let runnerFixture = "EntryPointFixtureRunner"
+
+    @Test("a main that calls the runner reads no variable of the environment")
+    func runnerLaunchReadsTheEnvironment() async throws {
+      let plain = try await runFixture(
+        Self.runnerFixture, stoppingAt: "motion=full", watchdog: .seconds(20))
+      #expect(plain.output.contains("\(Self.frameMarker) motion=full"), "\(plain.output)")
+      let reduced = try await runFixture(
+        Self.runnerFixture, environment: ["SWIFTTUI_REDUCE_MOTION": "1"],
+        stoppingAt: "motion=", watchdog: .seconds(20))
+      #expect(reduced.output.contains("\(Self.frameMarker) motion=full"), "\(reduced.output)")
+    }
+
+    @Test("an error that the runner's launch throws stops the process with a signal")
+    func runnerLaunchErrorEndsTheProcess() async throws {
+      let result = try await runFixture(
+        Self.runnerFixture, environment: ["SWIFTTUI_FIXTURE_COLLIDING_SCENES": "1"],
+        watchdog: .seconds(20))
+      guard case .signalled = result.exit else {
+        Issue.record("expected a trap, got \(result.exit): \(result.output)")
+        return
+      }
+      #expect(!result.output.contains(Self.frameMarker))
+    }
+
     // MARK: - Where runtime issues go
     //
     // The app raises one issue on its first frame. Each test types the exit key
@@ -561,6 +588,7 @@
     private func runFixture(
       _ name: String,
       arguments: [String] = [],
+      environment: [String: String] = [:],
       redirectingStandardErrorTo errorPath: String? = nil,
       stoppingAt marker: String? = nil,
       typing keys: String? = nil,
@@ -577,7 +605,7 @@
       let pty = ChildProcessPty(
         executable: command[0],
         arguments: Array(command.dropFirst()),
-        environment: Self.fixtureEnvironment(),
+        environment: Self.fixtureEnvironment().merging(environment) { $1 },
         workingDirectory: nil,
         initialSize: CellSize(width: 100, height: 30)
       )

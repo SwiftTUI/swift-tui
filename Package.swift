@@ -548,6 +548,14 @@ let package = Package(
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureReports",
       swiftSettings: swiftSettings()
     ),
+    // An app on the terminal product alone, which calls the runner from a
+    // `main` of its own.
+    .executableTarget(
+      name: "EntryPointFixtureRunner",
+      dependencies: ["SwiftTUICLI"],
+      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureRunner",
+      swiftSettings: swiftSettings()
+    ),
 
     .testTarget(
       // The reconciliation-engine unit suites (F108): depends on
