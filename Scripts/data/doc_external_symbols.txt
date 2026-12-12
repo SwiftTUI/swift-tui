@@ -34,6 +34,7 @@ SwiftTUIInput.verticalScroll|docs/HOST-WIRE-CONTRACT.md|swift-tui-android
 maxNotches|docs/HOST-WIRE-CONTRACT.md|swift-tui-android
 SwiftUIHost|*|swift-tui-swiftui
 NativeScrollWheelAccumulator|docs/HOST-WIRE-CONTRACT.md|swift-tui-swiftui
+.unifiedLog|docs/DIAGNOSTICS.md|swift-tui-swiftui
 SwiftTUICharts|docs/ARCHITECTURE.md|swift-tui-charts
 CalendarHeatmap|docs/ARCHITECTURE.md|swift-tui-charts
 LineChart|docs/ARCHITECTURE.md|swift-tui-charts
@@ -44,6 +45,10 @@ AndroidGallery|docs/HOSTS-AND-PLATFORMS.md|swift-tui-examples
 docs/plans/*|*|swift-tui-org
 docs/reports/*|*|swift-tui-org
 docs/swift-tui/|*|swift-tui-org
+
+# Files that a running application writes
+frames.tsv|docs/DIAGNOSTICS.md|the trace `frames`
+frame-diagnostics.tsv|docs/DIAGNOSTICS.md|the trace `frame-diagnostics`
 
 # Names that a document calls removed or absent
 NavigationLink|*|retired: left out on principle
