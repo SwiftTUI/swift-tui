@@ -38,18 +38,10 @@ extension LayoutEngine {
           for: payload,
           proposal: proposal
         )
-      case .list(let payload):
-        return measuredHostedListSize(
-          for: payload,
-          childMeasurements: childMeasurements,
-          proposal: proposal
-        )
+      case .list:
+        return measuredCollectionSize(for: proposal)
       case .table(let payload):
-        return measuredHostedTableSize(
-          for: payload,
-          childMeasurements: childMeasurements,
-          proposal: proposal
-        )
+        return measuredTableSize(for: payload, proposal: proposal)
       case .shape:
         return measuredShapeSize(for: proposal)
       case .canvas, .foreignSurface:

@@ -76,13 +76,34 @@ runs on its work stack and records exact fragment allocations separately from
 dense logical-element estimates. The scroll placement applies anchor corrections;
 `ScrollPositionRegistry` synchronizes bindings only for committed geometry.
 
+A `List` and a `Table` resolve their content with
+`ResolveContext.collectsRowSources` on. A `ForEach` or an outline in it then
+resolves to one `rowSource` node that holds the source of its rows, and the
+other views resolve as static rows. `SwiftTUIViews/Collections/CollectionRows.swift`
+joins both kinds in content order, so the spelling of the content does not
+decide whether rows are realized on demand.
+
+The `@State` of a lazy container's row survives while the row is out of the
+window. `SwiftTUIGraph/Resolve/DormantRowStates.swift` holds the state slots of
+such rows on the container's node, by the `ForEach` and the element that made
+the row. A row gets its slots back when the container realizes it again, and
+loses them when its element leaves the data. Tasks, handlers and focus are not
+kept: they follow the window.
+
+In a windowed `List`, the headers, the footers and the breaks of sections are
+items of the layout as rows are. `SwiftTUIPrimitives/Draw/ListSectionItems.swift`
+maps between the two numberings: measurement and placement count items, and
+selection, navigation and scroll anchors count rows.
+
 `SwiftTUIGraph/Semantics/CollectionScrollGeometry.swift` describes collection row
 extents in display lines. Core publishes measured rows and the usable viewport
 together in `CollectionScrollLayout`; collection input handlers consume that
 geometry through `ScrollPositionRegistry`. Indexed collections retain
 sparse measurements and estimate unrealized rows without evaluating the dataset.
-Hosted collection measurement hints and list/table layout use the same sparse
-row extents as input handlers; separator fitting remains a layout policy.
+A `List` and a `Table` take the size that their parent proposes and have no ideal
+size, so a measurement without a height realizes no row. Hosted collection
+measurement hints and list/table layout use the same sparse row extents as input
+handlers; separator fitting remains a layout policy.
 Focus reconciliation matches a collection region's authored item and owner
 before its positional route, preserving the entity across row membership changes.
 Selection navigation keeps logical order separate from interaction admission;
@@ -1129,9 +1150,14 @@ logical entries without invoking row producers, and keeps disclosure state above
 the lazy recycling boundary. A direct `OutlineGroup` in a List supplies an indexed
 source; standalone outlines use a lazy stack. IDs include the ancestor path, so
 repeated IDs under different branches retain separate disclosure state.
-Direct outline List initializers supply their own row tag. OutlineGroup omits
-its automatic tag only for that adapter, preserving the public initializer types.
-Authored rows with multiple selection tags still report ambiguity.
+The source names each row by the ID of its element. The rows of a standalone
+outline carry that ID as a tag, because there is no source to ask.
+
+`Collections/HostedCollectionRows.swift` tells which value a row of a List or a
+Table selects: the innermost tag of the row that has the selection's type, or
+else the ID of the element. It asks for one row at a time. `RowTagDeclaration`
+reads from the type of a row view whether the view can carry a tag, so a
+collection whose rows have none finds a selected ID without asking a row.
 
 `Collections/CollectionAccessibilityNavigation.swift` stores two logical review
 bookmarks and exposes a position control plus first/last/page/read/return actions.

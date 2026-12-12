@@ -20,6 +20,19 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   }
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
+    if context.collectsRowSources {
+      if case .fixed(let rowsPerElement) = SwiftTUIViews.declaredViewCount(of: Content.self),
+        let rows = rowSourceNode(
+          in: context, makeSource: { rowSource(rowsPerElement: rowsPerElement, in: $0) })
+      {
+        return .value([rows])
+      }
+      // An element can make more rows than the next one, so the collection has
+      // to resolve each of them to know where a row is.
+      if let issue = varyingRowCountIssue(elementCount: data.count, identity: context.identity) {
+        RuntimeIssueMailbox.record(issue)
+      }
+    }
     let result = DeclaredChildrenWorkState()
     let dynamicPropertyScope = currentStateOwnerScope() ?? authoringScope
     // Adopt the retained identity artifacts the lazy containers already

@@ -128,6 +128,7 @@ public struct SemanticMetadata: Equatable, Sendable {
   package var accessibilityVisualContent: AccessibilityVisualContent?
   package var accessibilityCursorAnchor: CellPoint?
   package var textInputAccessibilityCursorAnchor: TextInputAccessibilityCursorAnchor?
+  /// The outermost tag of the node's view.
   public var selectionTag: SelectionTag?
   public var tabItemLabel: TabItemLabel?
   public var explicitInteractionRect: CellRect?
@@ -148,11 +149,37 @@ public struct SemanticMetadata: Equatable, Sendable {
   private var hostedCollection: HostedCollectionMetadata?
   package var hostedCollectionContainer: HostedCollectionContainerMetadata? {
     get { hostedCollection?.container }
-    set { hostedCollection = .init(container: newValue, item: hostedCollectionItem) }
+    set {
+      hostedCollection = .init(
+        container: newValue, item: hostedCollectionItem, innerSelectionTags: innerSelectionTags)
+    }
   }
   package var hostedCollectionItem: HostedCollectionItemMetadata? {
     get { hostedCollection?.item }
-    set { hostedCollection = .init(container: hostedCollectionContainer, item: newValue) }
+    set {
+      hostedCollection = .init(
+        container: hostedCollectionContainer, item: newValue,
+        innerSelectionTags: innerSelectionTags)
+    }
+  }
+  /// The tags under ``selectionTag``, outermost first. A view with several tags
+  /// is rare, so they share the allocation of the collection metadata.
+  private var innerSelectionTags: [SelectionTag] {
+    get { hostedCollection?.innerSelectionTags ?? [] }
+    set {
+      hostedCollection = .init(
+        container: hostedCollectionContainer, item: hostedCollectionItem,
+        innerSelectionTags: newValue)
+    }
+  }
+  /// Each tag of the node's view, innermost first.
+  package var selectionTags: [SelectionTag] {
+    guard let selectionTag else { return [] }
+    return innerSelectionTags.reversed() + [selectionTag]
+  }
+  package mutating func removeSelectionTags() {
+    selectionTag = nil
+    if !innerSelectionTags.isEmpty { innerSelectionTags = [] }
   }
   package var isHostedCollectionRowBoundary: Bool
 
@@ -361,7 +388,8 @@ public struct SemanticMetadata: Equatable, Sendable {
     self.namedCoordinateSpace = namedCoordinateSpace
     self.interactionAvailability = interactionAvailability
     self.pointerGesturePriority = pointerGesturePriority
-    self.hostedCollection = .init(container: hostedCollectionContainer, item: hostedCollectionItem)
+    self.hostedCollection = .init(
+      container: hostedCollectionContainer, item: hostedCollectionItem, innerSelectionTags: [])
     self.isHostedCollectionRowBoundary = isHostedCollectionRowBoundary
   }
 
@@ -408,6 +436,12 @@ public struct SemanticMetadata: Equatable, Sendable {
       isHostedCollectionRowBoundary: isHostedCollectionRowBoundary
         || other.isHostedCollectionRowBoundary
     )
+    if let selectionTag, other.selectionTag != nil {
+      merged.innerSelectionTags = other.innerSelectionTags + [selectionTag] + innerSelectionTags
+    } else if selectionTag != nil || other.selectionTag != nil {
+      let inner = selectionTag == nil ? other.innerSelectionTags : innerSelectionTags
+      if !inner.isEmpty { merged.innerSelectionTags = inner }
+    }
     merged.explicitRouteIdentity = other.explicitRouteIdentity ?? explicitRouteIdentity
     merged.accessibilityLabelSource = other.accessibilityLabelSource ?? accessibilityLabelSource
     merged.usesAuthoredAccessibilityLabel =
@@ -748,13 +782,20 @@ package struct AccessibilityCollectionNavigation: Equatable, Sendable {
 private final class HostedCollectionMetadata: Equatable, Sendable {
   let container: HostedCollectionContainerMetadata?
   let item: HostedCollectionItemMetadata?
-  init?(container: HostedCollectionContainerMetadata?, item: HostedCollectionItemMetadata?) {
-    guard container != nil || item != nil else { return nil }
+  let innerSelectionTags: [SelectionTag]
+  init?(
+    container: HostedCollectionContainerMetadata?, item: HostedCollectionItemMetadata?,
+    innerSelectionTags: [SelectionTag]
+  ) {
+    guard container != nil || item != nil || !innerSelectionTags.isEmpty else { return nil }
     self.container = container
     self.item = item
+    self.innerSelectionTags = innerSelectionTags
   }
   static func == (lhs: HostedCollectionMetadata, rhs: HostedCollectionMetadata) -> Bool {
-    lhs === rhs || (lhs.container == rhs.container && lhs.item == rhs.item)
+    lhs === rhs
+      || (lhs.container == rhs.container && lhs.item == rhs.item
+        && lhs.innerSelectionTags == rhs.innerSelectionTags)
   }
 }
 

@@ -321,6 +321,11 @@ package struct AnyStateSlot {
       // particular, nested tab registries may own already-detached models.
       return true
     }
+    if value is DormantRowStates {
+      // Its projection holds only such envelopes. The walk below would count
+      // each row against the node limit of one value.
+      return true
+    }
 
     let valueType = type(of: value)
     if value is Any.Type {

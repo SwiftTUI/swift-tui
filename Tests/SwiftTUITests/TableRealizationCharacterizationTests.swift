@@ -4,23 +4,16 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Stage 0 of "Lists and lazy stacks: what matching SwiftUI entails" (org plan
-/// 2026-12-08-001, item V13), for `Table`. The `List` suite is
+/// Which rows a `Table` realizes for each shape of its content (org plan
+/// 2026-12-08-001, item V13). The `List` suite is
 /// `ListRealizationCharacterizationTests`.
 ///
-/// Each test pins what `Table` does TODAY with one content shape. Every shape
-/// runs in a 30 x 10 terminal, where the rounded table style draws three rows
-/// below its header. The stage numbers are listed in
-/// `ListRealizationCharacterizationSupport.swift`.
+/// Every shape runs in a 30 x 10 terminal, where the rounded table style draws
+/// three rows below its header.
 ///
 /// A row of the data spelling is `Table(data, columns:) { cells }`: its
 /// closure yields the cells of one row, so an element cannot yield two rows
 /// there. The rows-per-element shapes below exist in the builder spelling only.
-///
-/// Tests that exist already and pin a part of this: the direct-data tests in
-/// `NodeHostedCollectionRowsTests` (windowed realization bounds) and T-23 in
-/// `HostedCollectionHintWindowingTests`. No test pins `eagerLargeCollection`
-/// for `Table`.
 @MainActor
 @Suite(.serialized)
 struct TableRealizationCharacterizationTests {
@@ -28,11 +21,8 @@ struct TableRealizationCharacterizationTests {
 
   // MARK: - The data initializer
 
-  // (a) `Table(data, columns:) { cells }` is windowed: one pass evaluates four
-  //     row closures for three drawn rows, three rows appear, and the count of
-  //     the data set changes neither number. No issue is reported at 300 rows.
-  // (b) No stage changes this. It is the behaviour that stages 2 and 3 move
-  //     the builder shapes to.
+  // One pass evaluates four row closures for three drawn rows and three rows
+  // appear, whatever the count of the data set.
   @Test("Table(data) { cells } is windowed", arguments: [40, 300])
   func dataInitializerIsWindowed(count: Int) throws {
     let items = realizationItems(count)
@@ -45,75 +35,39 @@ struct TableRealizationCharacterizationTests {
           realization: .indexed, rows: count, evaluated: 4, appears: 3, issues: []))
   }
 
-  // MARK: - One ForEach (stage 2)
+  // MARK: - One ForEach
 
-  // (a) `Table { ForEach(data) { TableRow } }` is eager: every row closure
-  //     runs and every row appears on the first frame. The table reports
-  //     `collection.eagerLargeCollection` from 256 rows, and not at 255.
-  // (b) Stage 2 makes this shape windowed. Stage 6 retires the issue code.
-  @Test("Table { ForEach(data) { TableRow } } is eager and warns from 256 rows")
-  func forEachOverDataIsEager() throws {
-    for (count, issues) in [
-      (40, []), (255, []), (256, ["collection.eagerLargeCollection"]),
-    ] as [(Int, [String])] {
-      let items = realizationItems(count)
-      let shape = try observeRealization("table-foreach-\(count)") { log in
-        Table(columns: columns) {
-          ForEach(items) { item in TableRow { log.row(item.label) } }
-        }
+  // A table whose content is one `ForEach` is windowed, like the data
+  // spelling, over identified data, over a range and in a `Group`.
+  @Test("Table { ForEach(data) { TableRow } } is windowed", arguments: [40, 300])
+  func forEachOverDataIsWindowed(count: Int) throws {
+    let items = realizationItems(count)
+    let overData = try observeRealization("table-foreach-\(count)") { log in
+      Table(columns: columns) {
+        ForEach(items) { item in TableRow { log.row(item.label) } }
       }
-      #expect(
-        shape
-          == RealizationShape(
-            realization: .eager, rows: count, evaluated: count, appears: count, issues: issues))
     }
+    #expect(overData == windowed(rows: count))
+    let overRange = try observeRealization("table-range-\(count)") { log in
+      Table(columns: columns) {
+        ForEach(0..<count) { index in TableRow { log.row(setDPadded(index, "r")) } }
+      }
+    }
+    #expect(overRange == windowed(rows: count))
+    let group = try observeRealization("table-group-\(count)") { log in
+      Table(columns: columns) {
+        Group { ForEach(items) { item in TableRow { log.row(item.label) } } }
+      }
+    }
+    #expect(group == windowed(rows: count))
   }
 
-  // (a) `Table { ForEach(0..<n) { TableRow } }` is eager.
-  // (b) Stage 2 makes this shape windowed. Stage 6 retires the issue code.
-  @Test("Table { ForEach(0..<n) { TableRow } } is eager")
-  func forEachOverRangeIsEager() throws {
-    for (count, issues) in [(40, []), (300, ["collection.eagerLargeCollection"])]
-      as [(Int, [String])]
-    {
-      let shape = try observeRealization("table-range-\(count)") { log in
-        Table(columns: columns) {
-          ForEach(0..<count) { index in TableRow { log.row(setDPadded(index, "r")) } }
-        }
-      }
-      #expect(
-        shape
-          == RealizationShape(
-            realization: .eager, rows: count, evaluated: count, appears: count, issues: issues))
-    }
-  }
+  // MARK: - Rows beside a ForEach
 
-  // (a) `Table { Group { ForEach(data) { TableRow } } }` is eager.
-  // (b) Stage 2 makes this shape windowed. Stage 6 retires the issue code.
-  @Test("Table { Group { ForEach(data) { TableRow } } } is eager")
-  func groupAroundForEachIsEager() throws {
-    for (count, issues) in [(40, []), (300, ["collection.eagerLargeCollection"])]
-      as [(Int, [String])]
-    {
-      let items = realizationItems(count)
-      let shape = try observeRealization("table-group-\(count)") { log in
-        Table(columns: columns) {
-          Group { ForEach(items) { item in TableRow { log.row(item.label) } } }
-        }
-      }
-      #expect(
-        shape
-          == RealizationShape(
-            realization: .eager, rows: count, evaluated: count, appears: count, issues: issues))
-    }
-  }
-
-  // MARK: - Several sources (stage 3)
-
-  // (a) A `ForEach` between two static rows is eager: 42 rows.
-  // (b) Stage 3 makes this shape windowed through the compositional source.
-  @Test("Table { TableRow; ForEach(data) { TableRow }; TableRow } is eager")
-  func forEachBesideStaticRowsIsEager() throws {
+  // A row beside the `ForEach` resolves with the content of the table, so its
+  // closure runs for each pass, and appears when the window reaches it.
+  @Test("Table { TableRow; ForEach(data) { TableRow }; TableRow } is windowed")
+  func forEachBesideStaticRowsIsWindowed() throws {
     let items = realizationItems(40)
     let shape = try observeRealization("table-static-beside") { log in
       Table(columns: columns) {
@@ -122,15 +76,11 @@ struct TableRealizationCharacterizationTests {
         TableRow { log.row("tail") }
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .eager, rows: 42, evaluated: 42, appears: 42, issues: []))
+    #expect(shape == windowed(rows: 42, evaluated: 5))
   }
 
-  // (a) Two `ForEach` in one table are eager: 80 rows.
-  // (b) Stage 3 makes this shape windowed through the compositional source.
-  @Test("Table { ForEach(a) { TableRow }; ForEach(b) { TableRow } } is eager")
-  func twoForEachAreEager() throws {
+  @Test("Table { ForEach(a) { TableRow }; ForEach(b) { TableRow } } is windowed")
+  func twoForEachAreWindowed() throws {
     let first = realizationItems(40)
     let second = realizationItems(40, startingAt: 500)
     let shape = try observeRealization("table-two-foreach") { log in
@@ -139,17 +89,14 @@ struct TableRealizationCharacterizationTests {
         ForEach(second) { item in TableRow { log.row(item.label) } }
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .eager, rows: 80, evaluated: 80, appears: 80, issues: []))
+    #expect(shape == windowed(rows: 80))
   }
 
-  // (a) A `ForEach` after a sibling `if` is eager. A true `if` adds one row
-  //     and a false `if` adds none.
-  // (b) Stage 3 makes this shape windowed through the compositional source.
+  // A true `if` adds one row and a false `if` adds none.
   @Test(
-    "Table { if c { TableRow }; ForEach(data) { TableRow } } is eager", arguments: [true, false])
-  func forEachBesideAnIfIsEager(condition: Bool) throws {
+    "Table { if c { TableRow }; ForEach(data) { TableRow } } is windowed",
+    arguments: [true, false])
+  func forEachBesideAnIfIsWindowed(condition: Bool) throws {
     let items = realizationItems(40)
     let shape = try observeRealization("table-if-\(condition)") { log in
       Table(columns: columns) {
@@ -157,22 +104,16 @@ struct TableRealizationCharacterizationTests {
         ForEach(items) { item in TableRow { log.row(item.label) } }
       }
     }
-    let rows = condition ? 41 : 40
-    #expect(
-      shape
-        == RealizationShape(
-          realization: .eager, rows: rows, evaluated: rows, appears: rows, issues: []))
+    #expect(shape == windowed(rows: condition ? 41 : 40))
   }
 
-  // MARK: - Sections (stage 4)
+  // MARK: - Sections
 
-  // (a) `Table { Section { ForEach } header: {} footer: {} }` is eager and
-  //     reports the 40 rows only. The header and the footer are resolved, so
-  //     their content is evaluated and appears, but the table draws neither.
-  //     `List` draws both (see the `List` suite).
-  // (b) Stage 4 (section chrome in the windowed line model).
-  @Test("Table { Section { ForEach(data) { TableRow } } header: {} footer: {} } is eager")
-  func sectionAroundForEachIsEager() throws {
+  // The table takes the rows of the section and draws neither the header nor
+  // the footer. Both are evaluated with the content, and neither appears.
+  // `List` draws both (see the `List` suite).
+  @Test("Table { Section { ForEach(data) { TableRow } } header: {} footer: {} } is windowed")
+  func sectionAroundForEachIsWindowed() throws {
     let items = realizationItems(40)
     let shape = try observeRealization("table-section") { log in
       Table(columns: columns) {
@@ -187,7 +128,7 @@ struct TableRealizationCharacterizationTests {
     }
     #expect(
       shape
-        == RealizationShape(realization: .eager, rows: 40, evaluated: 42, appears: 42, issues: []))
+        == RealizationShape(realization: .indexed, rows: 40, evaluated: 6, appears: 3, issues: []))
 
     let harness = try SetDLiveHarness(
       "RealizationTableSectionFrame", size: .init(width: 30, height: 10)
@@ -211,13 +152,12 @@ struct TableRealizationCharacterizationTests {
     #expect(!harness.frame.contains("footer"))
   }
 
-  // MARK: - Rows for each element (stage 5)
+  // MARK: - Rows for each element
 
-  // (a) A nested `ForEach` is eager: 8 groups of 5 elements make 40 rows.
-  // (b) Stage 3 gives the table a source for this shape. Stage 5 sets how
-  //     many rows an element of the outer `ForEach` makes.
-  @Test("Table { ForEach(groups) { ForEach(group.items) { TableRow } } } is eager")
-  func nestedForEachIsEager() throws {
+  // The elements of the outer `ForEach` resolve, and each gives the table one
+  // source of rows: 8 groups of 5 elements make 40 rows.
+  @Test("Table { ForEach(groups) { ForEach(group.items) { TableRow } } } is windowed")
+  func nestedForEachIsWindowed() throws {
     let groups = (0..<8).map { group in
       RealizationGroup(id: group, items: realizationItems(5, startingAt: group * 10))
     }
@@ -228,19 +168,14 @@ struct TableRealizationCharacterizationTests {
         }
       }
     }
-    #expect(
-      shape
-        == RealizationShape(realization: .eager, rows: 40, evaluated: 40, appears: 40, issues: []))
+    #expect(shape == windowed(rows: 40))
   }
 
-  // (a) An element that yields two `TableRow` makes two rows: 40 elements make
-  //     80 rows. The 256-row threshold counts rows, not elements.
-  // (b) Stage 5 (the rows-per-element rule). Stage 6 retires the issue code.
-  @Test("Table { ForEach(data) { TableRow; TableRow } } makes two rows for each element")
+  // An element whose content always declares two `TableRow` makes two rows, and
+  // the table stays windowed. The three drawn rows are those of two elements.
+  @Test("Table { ForEach(data) { TableRow; TableRow } } makes two rows and is windowed")
   func elementWithTwoRowsMakesTwoRows() throws {
-    for (count, issues) in [
-      (40, []), (127, []), (128, ["collection.eagerLargeCollection"]),
-    ] as [(Int, [String])] {
+    for count in [40, 300] {
       let items = realizationItems(count)
       let shape = try observeRealization("table-two-rows-\(count)") { log in
         Table(columns: columns) {
@@ -253,15 +188,13 @@ struct TableRealizationCharacterizationTests {
       #expect(
         shape
           == RealizationShape(
-            realization: .eager, rows: count * 2, evaluated: count, appears: count,
-            issues: issues))
+            realization: .indexed, rows: count * 2, evaluated: 2, appears: 2, issues: []))
     }
   }
 
-  // (a) An element makes as many rows as it yields: even elements yield two
-  //     `TableRow` and odd elements one, which makes 60 rows.
-  // (b) Stage 5: a varying number of views takes the eager fallback with a
-  //     diagnostic. No diagnostic is reported today.
+  // An element makes as many rows as it yields: even elements yield two
+  // `TableRow` and odd elements one, which makes 60 rows. The table resolves
+  // each element to count its rows.
   @Test("Table { ForEach(data) { TableRow; if c { TableRow } } } makes one row for each TableRow")
   func elementWithVaryingRowsMakesOneRowForEachTableRow() throws {
     let items = realizationItems(40)
@@ -275,30 +208,28 @@ struct TableRealizationCharacterizationTests {
     }
     #expect(
       shape
-        == RealizationShape(realization: .eager, rows: 60, evaluated: 40, appears: 40, issues: []))
+        == RealizationShape(realization: .indexed, rows: 60, evaluated: 40, appears: 2, issues: []))
   }
 
-  // MARK: - Shapes that no stage moves
+  // MARK: - Modifiers
 
-  // (a) A `ForEach` that carries a modifier is eager, and warns from 256 rows.
-  // (b) No stage makes this shape windowed: `ModifiedContent` is not a source.
-  //     Stage 6 retires the issue code.
-  @Test("Table { ForEach(data) { TableRow }.modifier } is eager")
-  func forEachWithAModifierIsEager() throws {
-    for (count, issues) in [(40, []), (300, ["collection.eagerLargeCollection"])]
-      as [(Int, [String])]
-    {
-      let items = realizationItems(count)
-      let shape = try observeRealization("table-modified-\(count)") { log in
-        Table(columns: columns) {
-          ForEach(items) { item in TableRow { log.row(item.label) } }
-            .foregroundStyle(Color.red)
-        }
+  // A modifier on the `ForEach` goes to each row, so the table stays windowed.
+  @Test("Table { ForEach(data) { TableRow }.modifier } is windowed", arguments: [40, 300])
+  func forEachWithAModifierIsWindowed(count: Int) throws {
+    let items = realizationItems(count)
+    let shape = try observeRealization("table-modified-\(count)") { log in
+      Table(columns: columns) {
+        ForEach(items) { item in TableRow { log.row(item.label) } }
+          .foregroundStyle(Color.red)
       }
-      #expect(
-        shape
-          == RealizationShape(
-            realization: .eager, rows: count, evaluated: count, appears: count, issues: issues))
     }
+    #expect(shape == windowed(rows: count))
+  }
+
+  /// The windowed shape of a table of one-line rows: one pass evaluates four
+  /// row closures for the three drawn rows, and those three appear.
+  private func windowed(rows: Int, evaluated: Int = 4) -> RealizationShape {
+    RealizationShape(
+      realization: .indexed, rows: rows, evaluated: evaluated, appears: 3, issues: [])
   }
 }

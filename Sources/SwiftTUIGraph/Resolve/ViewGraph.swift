@@ -446,7 +446,7 @@ package final class ViewGraph {
     _modify { yield &dependencyIndex.environmentKeyWriters }
   }
 
-  var currentFrameID: UInt64 {
+  package internal(set) var currentFrameID: UInt64 {
     get { frameCommit.currentFrameID }
     set { frameCommit.currentFrameID = newValue }
     _modify { yield &frameCommit.currentFrameID }

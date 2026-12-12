@@ -1461,14 +1461,16 @@ struct ReaderScopedEnvironmentReuseTests {
 
     _ = renderer.render(
       Root(style: .plain),
-      context: .init(identity: rootIdentity)
+      context: .init(identity: rootIdentity),
+      proposal: .init(width: 12, height: 5)
     )
     let frame = renderer.render(
       Root(style: .insetGrouped),
       context: .init(
         identity: rootIdentity,
         invalidatedIdentities: [rootIdentity]
-      )
+      ),
+      proposal: .init(width: 12, height: 5)
     )
 
     // `.insetGrouped` paints the rounded container `.plain` does not.

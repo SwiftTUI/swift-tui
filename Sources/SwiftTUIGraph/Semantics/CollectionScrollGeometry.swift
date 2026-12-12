@@ -1,6 +1,9 @@
 /// Row extents in the collection body's display-line coordinates. Materialized
 /// lists include interleaved section chrome; indexed collections estimate only
 /// rows that have not been measured yet.
+///
+/// A windowed list with sections has items that are no rows. Its geometry
+/// still answers in rows, and ``items`` answers for all of its items.
 package struct CollectionScrollGeometry: Equatable, Sendable {
   private enum Rows: Equatable, Sendable {
     case indexed(count: Int, span: Int, measured: [MeasuredRow])
@@ -17,6 +20,9 @@ package struct CollectionScrollGeometry: Equatable, Sendable {
   }
 
   private let rows: Rows
+  /// Which items are rows, when some are not. The indexed extents then are
+  /// those of the items.
+  private var places: CollectionItemPlaces?
   /// Estimates every row this geometry has not measured as hiding its
   /// following separator, instead of at the drawn stride. Only movement
   /// arithmetic builds such a geometry (see
@@ -27,13 +33,19 @@ package struct CollectionScrollGeometry: Equatable, Sendable {
   /// drawn (a table row with `listRowSeparator(.hidden)`); it applies only to
   /// strides that interleave a separator (`rowSpan > 1`) and never to the
   /// last row, which has no following separator.
+  ///
+  /// With `places`, heights and hidden separators go by item.
+  /// `hiddenSeparators` has to name the items beside a header, a footer or a
+  /// break (``ListSectionItems/itemsWithoutSeparator``).
   package init(
     rowCount: Int,
     rowSpan: Int,
     rowHeights: [Int: Int] = [:],
-    hiddenSeparators: Set<Int> = []
+    hiddenSeparators: Set<Int> = [],
+    places: CollectionItemPlaces? = nil
   ) {
-    let count = max(0, rowCount)
+    self.places = places
+    let count = SaturatingConversion.adding(max(0, rowCount), places?.others.count ?? 0)
     let span = max(1, rowSpan)
     let hidden = span > 1 ? hiddenSeparators.filter { $0 >= 0 && $0 < count - 1 } : []
     var extraLines = 0
@@ -58,9 +70,16 @@ package struct CollectionScrollGeometry: Equatable, Sendable {
 
   package var rowCount: Int {
     switch rows {
-    case .indexed(let count, _, _): count
+    case .indexed(let count, _, _): count - (places?.others.count ?? 0)
     case .materialized(let ranges, _): ranges.count
     }
+  }
+
+  /// The same lines with each item of the collection as a row.
+  package var items: CollectionScrollGeometry {
+    var geometry = self
+    geometry.places = nil
+    return geometry
   }
 
   /// The estimated stride of a row this geometry has not measured: two for a
@@ -97,10 +116,11 @@ package struct CollectionScrollGeometry: Equatable, Sendable {
 
   /// The row's content cells, excluding its following separator.
   package func lineRange(forRow rowIndex: Int) -> Range<Int> {
-    let index = min(max(0, rowIndex), lastRowIndex)
+    let row = min(max(0, rowIndex), lastRowIndex)
     switch rows {
-    case .indexed(let count, let span, let measured):
-      guard count > 0 else { return 0..<0 }
+    case .indexed(_, let span, let measured):
+      guard rowCount > 0 else { return 0..<0 }
+      let index = places?.itemIndex(ofRow: row) ?? row
       let insertion = firstMeasuredRow(atOrAfter: index, in: measured)
       let previous = insertion > 0 ? measured[insertion - 1] : nil
       let extraLines =
@@ -113,7 +133,7 @@ package struct CollectionScrollGeometry: Equatable, Sendable {
         ? measured[insertion].height : 1
       return start..<SaturatingConversion.adding(start, height)
     case .materialized(let ranges, _):
-      return ranges.isEmpty ? 0..<0 : ranges[index]
+      return ranges.isEmpty ? 0..<0 : ranges[row]
     }
   }
 

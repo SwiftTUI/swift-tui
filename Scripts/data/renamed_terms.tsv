@@ -912,3 +912,8 @@ drainQueue	drainMailbox	member	internal	all	W4
 SWIFTTUI_DIAGNOSTICS	SWIFTTUI_TRACE=frame-diagnostics	token	public	manual	X1
 SWIFTTUI_FRAME_DIAGNOSTICS	SWIFTTUI_TRACE=frame-diagnostics	token	public	manual	X1
 SWIFTTUI_FRAME_TRACE	SWIFTTUI_TRACE=frames	token	public	manual	X1
+HostedCollectionRowSelections	HostedCollectionRows	type	internal	all	V13
+usesEagerBuilder	usesBuilderContent	member	internal	all	V13
+measuredListIdealSize	listContentSize	member	internal	all	V14
+measuredTableIdealSize	tableContentSize	member	internal	all	V14
+eagerCollectionRowThreshold	varyingRowCountThreshold	member	internal	all	V14

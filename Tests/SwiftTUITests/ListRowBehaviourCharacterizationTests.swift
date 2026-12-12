@@ -4,43 +4,38 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-/// Stage 0 of "Lists and lazy stacks: what matching SwiftUI entails" (org plan
-/// 2026-12-08-001, item V13):
-/// what an author observes TODAY in the two spellings of a collection.
+/// What an author observes in a collection that shows rows of data: selection
+/// with and without tags, row state after a row scrolls out and back,
+/// `onAppear`, `onDisappear` and task cancellation while scrolling,
+/// focusability, and ideal width.
 ///
-/// - The windowed spelling is `List(data) { row }` and `Table(data) { cells }`.
-/// - The eager spelling is `List { ForEach(data) { row } }` and
-///   `Table { ForEach(data) { TableRow } }`.
-///
-/// The tests cover selection with a tag that is not the element ID, row state
-/// after a row scrolls out and back, `onAppear`, `onDisappear` and task
-/// cancellation while scrolling, focusability, and ideal width. Stage 2 moves
-/// the eager spelling of a single `ForEach` to the windowed behaviour, so each
-/// pair of tests shows what an author would see change. The stage numbers are
-/// listed in `ListRealizationCharacterizationSupport.swift`.
-///
-/// Some tests use `forcingIndexedDataSource()`. It sets the package flag that
-/// stage 2 removes, and shows what the windowed path does with builder content
-/// that no public spelling can give it today.
+/// Each test runs for the two spellings of the same content, which behave the
+/// same: `List(data) { row }` and `List { ForEach(data) { row } }`, and the
+/// matching pair for `Table`.
 @MainActor
 @Suite(.serialized)
 struct ListRowBehaviourCharacterizationTests {
   private let items = realizationItems(40)
   private let tableColumns = [TableColumn("Name", width: 12)]
 
-  // MARK: - Selection with a tag that is not the element ID
+  // MARK: - Selection
 
-  // (a) In the eager spelling the authored tag is the selected value: a click
-  //     on row 3 writes 103, and each Down arrow writes the next tag.
-  // (b) Stage 1 keeps this and makes it true for the windowed path. Stage 2
-  //     moves this spelling to the windowed path.
-  @Test("List { ForEach { row.tag(id + 100) } } selects the authored tag")
-  func eagerListSelectsTheAuthoredTag() throws {
+  // The authored tag is the selected value (SwiftUI reference experiment 4):
+  // a click on row 3 writes 103, and each Down arrow writes the next tag.
+  @Test("a row's tag is its selection value, not the ID", arguments: CollectionSpelling.allCases)
+  func listSelectsTheAuthoredTag(_ spelling: CollectionSpelling) throws {
     let items = items
     let selection = SetDSelection<Int?>(nil)
-    let harness = try SetDLiveHarness("RowTagEagerList", size: .init(width: 30, height: 10)) {
-      List(selection: selection.binding) {
-        ForEach(items) { item in Text(item.label).tag(item.id + 100) }
+    let harness = try SetDLiveHarness("RowTagList\(spelling)", size: .init(width: 30, height: 10)) {
+      switch spelling {
+      case .data:
+        List(items, selection: selection.binding) { item in
+          Text(item.label).tag(item.id + 100)
+        }
+      case .builder:
+        List(selection: selection.binding) {
+          ForEach(items) { item in Text(item.label).tag(item.id + 100) }
+        }
       }
     }
     defer { harness.shutdown() }
@@ -49,76 +44,31 @@ struct ListRowBehaviourCharacterizationTests {
     #expect(issueCodes(harness).isEmpty)
   }
 
-  // (a) In the data spelling the selected value is the element ID. An authored
-  //     tag on the row is ignored: a click on row 3 writes 3, not 103. No
-  //     issue is reported, although the row has the authored tag and the ID
-  //     tag that the initializer adds.
-  // (b) Stage 1 (tags behave as in SwiftUI, by reference experiment 4).
-  @Test("List(data, selection:) { row.tag(id + 100) } selects the element ID")
-  func dataListSelectsTheElementIDAndIgnoresTheAuthoredTag() throws {
+  // A row with two tags of the selection's type selects the inner one
+  // (reference experiment 9). No issue is reported.
+  @Test("List { ForEach { row.tag(id + 100).tag(id) } } selects the inner tag")
+  func listRowWithTwoTagsSelectsTheInnerTag() throws {
     let items = items
     let selection = SetDSelection<Int?>(nil)
-    let harness = try SetDLiveHarness("RowTagDataList", size: .init(width: 30, height: 10)) {
-      List(items, selection: selection.binding) { item in
-        Text(item.label).tag(item.id + 100)
-      }
-    }
-    defer { harness.shutdown() }
-    #expect(try selectionJourney(selection, harness) == [3, 4, 5])
-    #expect(selection.writes == 3)
-    #expect(issueCodes(harness).isEmpty)
-  }
-
-  // (a) Builder content on the windowed path selects the element ID, like the
-  //     data spelling: the authored tag is ignored and no issue is reported.
-  //     The plan expected such a row to stop selecting. It keeps selecting,
-  //     with a different value.
-  // (b) Stage 1 must change this before stage 2 removes the flag.
-  @Test("List { ForEach { row.tag(id + 100) } } on the windowed path selects the element ID")
-  func windowedBuilderListSelectsTheElementID() throws {
-    let items = items
-    let selection = SetDSelection<Int?>(nil)
-    let harness = try SetDLiveHarness("RowTagForcedList", size: .init(width: 30, height: 10)) {
-      List(selection: selection.binding) {
-        ForEach(items) { item in Text(item.label).tag(item.id + 100) }
-      }
-      .forcingIndexedDataSource()
-    }
-    defer { harness.shutdown() }
-    #expect(try selectionJourney(selection, harness) == [3, 4, 5])
-    #expect(selection.writes == 3)
-    #expect(issueCodes(harness).isEmpty)
-  }
-
-  // (a) A row with two tags in the eager spelling selects the outer tag, and
-  //     no issue is reported: the row counts as having one tag. The data
-  //     initializer adds its ID tag outside the row, which is why the data
-  //     spelling above selects the ID.
-  // (b) Stage 1.
-  @Test("List { ForEach { row.tag(id + 100).tag(id) } } selects the outer tag")
-  func eagerListWithTwoTagsSelectsTheOuterTag() throws {
-    let items = items
-    let selection = SetDSelection<Int?>(nil)
-    let harness = try SetDLiveHarness("RowTagEagerTwoTags", size: .init(width: 30, height: 10)) {
+    let harness = try SetDLiveHarness("RowTagTwoTags", size: .init(width: 30, height: 10)) {
       List(selection: selection.binding) {
         ForEach(items) { item in Text(item.label).tag(item.id + 100).tag(item.id) }
       }
     }
     defer { harness.shutdown() }
-    #expect(try selectionJourney(selection, harness) == [3, 4, 5])
+    #expect(try selectionJourney(selection, harness) == [103, 104, 105])
     #expect(selection.writes == 3)
     #expect(issueCodes(harness).isEmpty)
   }
 
-  // (a) A tag of another type than the element ID (a `String` tag on elements
-  //     with an `Int` ID, the shape of `ListInShortFrame.swift` in the
-  //     examples) selects in the eager spelling.
-  // (b) Stage 1 keeps this. Stage 2 moves this spelling to the windowed path.
-  @Test("List { ForEach { row.tag(String) } } over Int IDs selects the authored tag")
-  func eagerListSelectsATagOfAnotherType() throws {
+  // The tag has the type of the selection, and the type of the element ID does
+  // not matter: a `String` tag on elements with an `Int` ID is the shape of
+  // `ListInShortFrame.swift` in the examples.
+  @Test("List { ForEach { row.tag(String) } } over Int IDs selects the tag")
+  func listSelectsATagOfAnotherTypeThanTheID() throws {
     let items = items
     let selection = SetDSelection<String?>(nil)
-    let harness = try SetDLiveHarness("RowTagEagerString", size: .init(width: 30, height: 10)) {
+    let harness = try SetDLiveHarness("RowTagString", size: .init(width: 30, height: 10)) {
       List(selection: selection.binding) {
         ForEach(items) { item in Text(item.label).tag("tag-\(item.id)") }
       }
@@ -129,132 +79,69 @@ struct ListRowBehaviourCharacterizationTests {
     #expect(issueCodes(harness).isEmpty)
   }
 
-  // (a) The same list on the windowed path does not select at all: a click and
-  //     the arrow keys write nothing, and no issue is reported.
-  // (b) Stage 1 must change this before stage 2 removes the flag.
-  @Test("List { ForEach { row.tag(String) } } over Int IDs on the windowed path selects nothing")
-  func windowedBuilderListWithATagOfAnotherTypeSelectsNothing() throws {
+  // A row without a tag has the ID of its element as its value. Nothing is
+  // reported. `NodeHostedCollectionRowsTests` pins the issue for a static row,
+  // which has no element.
+  @Test("a row without a tag selects the ID", arguments: CollectionSpelling.allCases)
+  func untaggedRowSelectsTheElementID(_ spelling: CollectionSpelling) throws {
     let items = items
-    let selection = SetDSelection<String?>(nil)
-    let harness = try SetDLiveHarness("RowTagForcedString", size: .init(width: 30, height: 10)) {
-      List(selection: selection.binding) {
-        ForEach(items) { item in Text(item.label).tag("tag-\(item.id)") }
+    let selection = SetDSelection<Int?>(nil)
+    let harness = try SetDLiveHarness("RowTagNone\(spelling)", size: .init(width: 30, height: 10)) {
+      switch spelling {
+      case .data:
+        List(items, selection: selection.binding) { item in Text(item.label) }
+      case .builder:
+        List(selection: selection.binding) { ForEach(items) { item in Text(item.label) } }
       }
-      .forcingIndexedDataSource()
     }
     defer { harness.shutdown() }
-    #expect(try selectionJourney(selection, harness) == [nil, nil, nil])
-    #expect(selection.writes == 0)
+    #expect(try selectionJourney(selection, harness) == [3, 4, 5])
+    #expect(selection.writes == 3)
     #expect(issueCodes(harness).isEmpty)
   }
 
-  // (a) A selectable list whose rows have no tag: the eager spelling reports
-  //     `collection.missingSelectionTag` and selects nothing. On the windowed
-  //     path the same rows select nothing and report nothing, because only
-  //     the eager path checks tags. `NodeHostedCollectionRowsTests` pins the
-  //     eager issue codes for static rows.
-  // (b) Stage 1 moves tag diagnostics to realization.
-  @Test("List(selection:) { ForEach { row } } without tags reports only in the eager spelling")
-  func untaggedRowsReportOnlyInTheEagerSpelling() throws {
-    let items = items
-    let eagerSelection = SetDSelection<Int?>(nil)
-    let eager = try SetDLiveHarness("RowTagNoneEager", size: .init(width: 30, height: 10)) {
-      List(selection: eagerSelection.binding) {
-        ForEach(items) { item in Text(item.label) }
-      }
-    }
-    defer { eager.shutdown() }
-    #expect(issueCodes(eager) == ["collection.missingSelectionTag"])
-    #expect(try selectionJourney(eagerSelection, eager) == [nil, nil, nil])
-    #expect(eagerSelection.writes == 0)
-
-    let windowedSelection = SetDSelection<Int?>(nil)
-    let windowed = try SetDLiveHarness("RowTagNoneForced", size: .init(width: 30, height: 10)) {
-      List(selection: windowedSelection.binding) {
-        ForEach(items) { item in Text(item.label) }
-      }
-      .forcingIndexedDataSource()
-    }
-    defer { windowed.shutdown() }
-    #expect(try selectionJourney(windowedSelection, windowed) == [nil, nil, nil])
-    #expect(windowedSelection.writes == 0)
-    #expect(issueCodes(windowed).isEmpty)
-  }
-
-  // (a) `Table` follows `List`: the eager spelling selects the authored tag,
-  //     and the data spelling selects the element ID and ignores an authored
-  //     tag on the row's cell.
-  // (b) Stage 1.
-  @Test("Table: the eager spelling selects the authored tag, the data spelling the element ID")
-  func tableSelectsTheAuthoredTagOnlyInTheEagerSpelling() throws {
+  // The builder spelling selects the tag of the row. The data spelling
+  // selects the element ID: its closure makes the cells of a row, and a tag on
+  // a cell is not the tag of the row. A `Table` in SwiftUI selects the ID too.
+  @Test("Table: a tag on the row is the selected value, a tag on a cell is not")
+  func tableSelectsTheTagOfTheRowAndNotOfACell() throws {
     let items = items
     let columns = tableColumns
-    let eagerSelection = SetDSelection<Int?>(nil)
-    let eager = try SetDLiveHarness("RowTagEagerTable", size: .init(width: 30, height: 12)) {
-      Table(selection: eagerSelection.binding, columns: columns) {
+    let rowSelection = SetDSelection<Int?>(nil)
+    let rows = try SetDLiveHarness("RowTagTable", size: .init(width: 30, height: 12)) {
+      Table(selection: rowSelection.binding, columns: columns) {
         ForEach(items) { item in TableRow { Text(item.label) }.tag(item.id + 100) }
       }
     }
-    defer { eager.shutdown() }
-    #expect(try selectionJourney(eagerSelection, eager) == [103, 104, 105])
-    #expect(issueCodes(eager).isEmpty)
+    defer { rows.shutdown() }
+    #expect(try selectionJourney(rowSelection, rows) == [103, 104, 105])
+    #expect(issueCodes(rows).isEmpty)
 
-    let dataSelection = SetDSelection<Int?>(nil)
-    let data = try SetDLiveHarness("RowTagDataTable", size: .init(width: 30, height: 12)) {
-      Table(items, selection: dataSelection.binding, columns: columns) { item in
+    let cellSelection = SetDSelection<Int?>(nil)
+    let cells = try SetDLiveHarness("RowTagTableCell", size: .init(width: 30, height: 12)) {
+      Table(items, selection: cellSelection.binding, columns: columns) { item in
         Text(item.label).tag(item.id + 100)
       }
     }
-    defer { data.shutdown() }
-    #expect(try selectionJourney(dataSelection, data) == [3, 4, 5])
-    #expect(issueCodes(data).isEmpty)
+    defer { cells.shutdown() }
+    #expect(try selectionJourney(cellSelection, cells) == [3, 4, 5])
+    #expect(issueCodes(cells).isEmpty)
   }
 
-  // (a) Builder rows of a `Table` on the windowed path: a tag of the ID's type
-  //     is ignored and the element ID is selected. A tag of another type
-  //     selects nothing, where the eager spelling selects the tag. No issue
-  //     is reported.
-  // (b) Stage 1 must change this before stage 2 removes the flag.
-  @Test("Table { ForEach { TableRow.tag } } on the windowed path does not select the authored tag")
-  func windowedBuilderTableDoesNotSelectTheAuthoredTag() throws {
+  @Test("Table { ForEach { TableRow.tag(String) } } over Int IDs selects the tag")
+  func tableSelectsATagOfAnotherTypeThanTheID() throws {
     let items = items
     let columns = tableColumns
-    let sameType = SetDSelection<Int?>(nil)
-    let forced = try SetDLiveHarness("RowTagForcedTable", size: .init(width: 30, height: 12)) {
-      Table(selection: sameType.binding, columns: columns) {
-        ForEach(items) { item in TableRow { Text(item.label) }.tag(item.id + 100) }
-      }
-      .forcingIndexedDataSource()
-    }
-    defer { forced.shutdown() }
-    #expect(try selectionJourney(sameType, forced) == [3, 4, 5])
-    #expect(issueCodes(forced).isEmpty)
-
-    let otherType = SetDSelection<String?>(nil)
-    let forcedString = try SetDLiveHarness(
-      "RowTagForcedTableString", size: .init(width: 30, height: 12)
-    ) {
-      Table(selection: otherType.binding, columns: columns) {
-        ForEach(items) { item in TableRow { Text(item.label) }.tag("tag-\(item.id)") }
-      }
-      .forcingIndexedDataSource()
-    }
-    defer { forcedString.shutdown() }
-    #expect(try selectionJourney(otherType, forcedString) == [nil, nil, nil])
-    #expect(otherType.writes == 0)
-    #expect(issueCodes(forcedString).isEmpty)
-
-    let eagerOtherType = SetDSelection<String?>(nil)
-    let eagerString = try SetDLiveHarness(
-      "RowTagEagerTableString", size: .init(width: 30, height: 12)
-    ) {
-      Table(selection: eagerOtherType.binding, columns: columns) {
+    let selection = SetDSelection<String?>(nil)
+    let harness = try SetDLiveHarness("RowTagTableString", size: .init(width: 30, height: 12)) {
+      Table(selection: selection.binding, columns: columns) {
         ForEach(items) { item in TableRow { Text(item.label) }.tag("tag-\(item.id)") }
       }
     }
-    defer { eagerString.shutdown() }
-    #expect(try selectionJourney(eagerOtherType, eagerString) == ["tag-3", "tag-4", "tag-5"])
-    #expect(issueCodes(eagerString).isEmpty)
+    defer { harness.shutdown() }
+    #expect(try selectionJourney(selection, harness) == ["tag-3", "tag-4", "tag-5"])
+    #expect(selection.writes == 3)
+    #expect(issueCodes(harness).isEmpty)
   }
 
   // MARK: - Row state after a row scrolls out and back
@@ -265,150 +152,102 @@ struct ListRowBehaviourCharacterizationTests {
   // button outside the collection takes the keyboard focus out of the pressed
   // row before the collection scrolls. In the other journeys the pressed
   // button keeps the focus.
+  //
+  // A row keeps its `@State` at every distance (SwiftUI reference experiment
+  // 5), in a list, a table and a lazy stack. The distance decides only when the
+  // row leaves the window. With the focus in the row, a delta of 3 leaves a
+  // list or a table one row short, so row 2 is still drawn.
+  // `DormantRowStateTests` has the cases beside scrolling.
 
-  // (a) In `List(data)` a row loses its `@State` when it scrolls out. With the
-  //     focus elsewhere, row 2 is drawn at a delta of 2, keeps its count one
-  //     delta further, and has a count of 0 again from a delta of 4. With the
-  //     focus in the row, a delta of 3 leaves the list one row short, so row
-  //     2 is still drawn. The count is lost at a delta of 4 all the same.
-  // (b) Stage 2 gives the builder spelling this behaviour. Reference
-  //     experiment 5 sets the rule that both spellings must then follow.
-  @Test("List(data): row @State is lost when the row scrolls out")
-  func windowedListLosesRowStateWhenTheRowScrollsOut() throws {
-    let parked = try rowStateOutcome(
-      "RowStateDataList", size: .init(width: 30, height: 8), deltas: [2, 3, 4, 40], parkFocus: true
-    ) {
-      List(0..<60, id: \.self) { RealizationCounterRow(index: $0) }
-    }
-    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnn", kept: "yynn"))
-
-    let focused = try rowStateOutcome(
-      "RowStateDataList", size: .init(width: 30, height: 8), deltas: [3, 4], parkFocus: false
-    ) {
-      List(0..<60, id: \.self) { RealizationCounterRow(index: $0) }
-    }
-    #expect(focused == RowStateOutcome(drawnWhileAway: "yn", kept: "yn"))
-  }
-
-  // (a) In `List { ForEach }` every row keeps its `@State`, however far the
-  //     list scrolls and wherever the focus is.
-  // (b) Stage 2 (this spelling takes the windowed behaviour above).
-  @Test("List { ForEach }: row @State survives when the row scrolls out")
-  func eagerListKeepsRowStateWhenTheRowScrollsOut() throws {
-    let parked = try rowStateOutcome(
-      "RowStateEagerList", size: .init(width: 30, height: 8), deltas: [3, 40], parkFocus: true
-    ) {
-      List { ForEach(0..<48, id: \.self) { RealizationCounterRow(index: $0) } }
-    }
-    #expect(parked == RowStateOutcome(drawnWhileAway: "nn", kept: "yy"))
-
-    let focused = try rowStateOutcome(
-      "RowStateEagerList", size: .init(width: 30, height: 8), deltas: [40], parkFocus: false
-    ) {
-      List { ForEach(0..<48, id: \.self) { RealizationCounterRow(index: $0) } }
-    }
-    #expect(focused == RowStateOutcome(drawnWhileAway: "n", kept: "y"))
-  }
-
-  // (a) `ScrollView { LazyVStack { ForEach } }` keeps the `@State` of a row
-  //     for a short distance past the viewport and loses it beyond that. Row
-  //     2 is out of view from a delta of 3, keeps its count at deltas 3 and 4,
-  //     and has lost it from a delta of 5. The focus makes no difference.
-  // (b) No numbered stage. Reference experiment 5 sets the rule for lazy
-  //     stacks too.
-  @Test("ScrollView { LazyVStack { ForEach } }: row @State is lost a few rows past the viewport")
-  func lazyStackLosesRowStateAFewRowsPastTheViewport() throws {
-    let parked = try rowStateOutcome(
-      "RowStateLazyStack", size: .init(width: 30, height: 8), deltas: [2, 3, 4, 5, 40],
-      parkFocus: true
-    ) {
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 0) {
-          ForEach(0..<60, id: \.self) { RealizationCounterRow(index: $0) }
+  @Test("a list row keeps its @State when it scrolls out", arguments: CollectionSpelling.allCases)
+  func listKeepsRowStateWhenTheRowScrollsOut(_ spelling: CollectionSpelling) throws {
+    func outcome(_ deltas: [Int], parkFocus: Bool) throws -> RowStateOutcome {
+      try rowStateOutcome(
+        "RowStateList\(spelling)", size: .init(width: 30, height: 8), deltas: deltas,
+        parkFocus: parkFocus
+      ) {
+        switch spelling {
+        case .data: List(0..<60, id: \.self) { RealizationCounterRow(index: $0) }
+        case .builder:
+          List { ForEach(0..<60, id: \.self) { RealizationCounterRow(index: $0) } }
         }
       }
     }
-    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnnn", kept: "yyynn"))
+    #expect(
+      try outcome([2, 3, 4, 40], parkFocus: true)
+        == RowStateOutcome(drawnWhileAway: "ynnn", kept: "yyyy"))
+    #expect(
+      try outcome([3, 4], parkFocus: false) == RowStateOutcome(drawnWhileAway: "yn", kept: "yy"))
+  }
 
-    let focused = try rowStateOutcome(
-      "RowStateLazyStack", size: .init(width: 30, height: 8), deltas: [4, 5], parkFocus: false
-    ) {
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 0) {
-          ForEach(0..<60, id: \.self) { RealizationCounterRow(index: $0) }
+  @Test("ScrollView { LazyVStack { ForEach } }: a row keeps its @State when it scrolls out")
+  func lazyStackKeepsRowStateWhenTheRowScrollsOut() throws {
+    func outcome(_ deltas: [Int], parkFocus: Bool) throws -> RowStateOutcome {
+      try rowStateOutcome(
+        "RowStateLazyStack", size: .init(width: 30, height: 8), deltas: deltas,
+        parkFocus: parkFocus
+      ) {
+        ScrollView {
+          LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<60, id: \.self) { RealizationCounterRow(index: $0) }
+          }
         }
       }
     }
-    #expect(focused == RowStateOutcome(drawnWhileAway: "nn", kept: "yn"))
+    #expect(
+      try outcome([2, 3, 4, 5, 40], parkFocus: true)
+        == RowStateOutcome(drawnWhileAway: "ynnnn", kept: "yyyyy"))
+    #expect(
+      try outcome([4, 5], parkFocus: false) == RowStateOutcome(drawnWhileAway: "nn", kept: "yy"))
   }
 
-  // (a) `Table(data)` loses the `@State` of a row that scrolls out, at the
-  //     same deltas as `List(data)`.
-  // (b) Stage 2 gives the builder spelling this behaviour.
-  @Test("Table(data): row @State is lost when the row scrolls out")
-  func windowedTableLosesRowStateWhenTheRowScrollsOut() throws {
+  @Test("a table row keeps its @State when it scrolls out", arguments: CollectionSpelling.allCases)
+  func tableKeepsRowStateWhenTheRowScrollsOut(_ spelling: CollectionSpelling) throws {
     let columns = tableColumns
-    let parked = try rowStateOutcome(
-      "RowStateDataTable", size: .init(width: 30, height: 12), deltas: [2, 3, 4, 40],
-      parkFocus: true
-    ) {
-      Table(0..<60, id: \.self, columns: columns) { RealizationCounterRow(index: $0) }
-    }
-    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnn", kept: "yynn"))
-
-    let focused = try rowStateOutcome(
-      "RowStateDataTable", size: .init(width: 30, height: 12), deltas: [3, 4], parkFocus: false
-    ) {
-      Table(0..<60, id: \.self, columns: columns) { RealizationCounterRow(index: $0) }
-    }
-    #expect(focused == RowStateOutcome(drawnWhileAway: "yn", kept: "yn"))
-  }
-
-  // (a) In `Table { ForEach }` every row keeps its `@State`, however far the
-  //     table scrolls and wherever the focus is.
-  // (b) Stage 2 (this spelling takes the windowed behaviour above).
-  @Test("Table { ForEach }: row @State survives when the row scrolls out")
-  func eagerTableKeepsRowStateWhenTheRowScrollsOut() throws {
-    let columns = tableColumns
-    let parked = try rowStateOutcome(
-      "RowStateEagerTable", size: .init(width: 30, height: 12), deltas: [3, 40], parkFocus: true
-    ) {
-      Table(columns: columns) {
-        ForEach(0..<48, id: \.self) { index in
-          TableRow { RealizationCounterRow(index: index) }
+    func outcome(_ deltas: [Int], parkFocus: Bool) throws -> RowStateOutcome {
+      try rowStateOutcome(
+        "RowStateTable\(spelling)", size: .init(width: 30, height: 12), deltas: deltas,
+        parkFocus: parkFocus
+      ) {
+        switch spelling {
+        case .data:
+          Table(0..<60, id: \.self, columns: columns) { RealizationCounterRow(index: $0) }
+        case .builder:
+          Table(columns: columns) {
+            ForEach(0..<60, id: \.self) { index in
+              TableRow { RealizationCounterRow(index: index) }
+            }
+          }
         }
       }
     }
-    #expect(parked == RowStateOutcome(drawnWhileAway: "nn", kept: "yy"))
-
-    let focused = try rowStateOutcome(
-      "RowStateEagerTable", size: .init(width: 30, height: 12), deltas: [40], parkFocus: false
-    ) {
-      Table(columns: columns) {
-        ForEach(0..<48, id: \.self) { index in
-          TableRow { RealizationCounterRow(index: index) }
-        }
-      }
-    }
-    #expect(focused == RowStateOutcome(drawnWhileAway: "n", kept: "y"))
+    #expect(
+      try outcome([2, 3, 4, 40], parkFocus: true)
+        == RowStateOutcome(drawnWhileAway: "ynnn", kept: "yyyy"))
+    #expect(
+      try outcome([3, 4], parkFocus: false) == RowStateOutcome(drawnWhileAway: "yn", kept: "yy"))
   }
 
   // MARK: - onAppear, onDisappear and tasks while scrolling
 
-  // (a) In `List(data)` only the four drawn rows are mounted. A row that
-  //     scrolls out reports `onDisappear` and its task is cancelled. A row
-  //     that scrolls in reports `onAppear` and starts a task, again each time
-  //     it returns. `NodeHostedCollectionRowsTests` pins that the pairs
-  //     balance, and these counts add the task cancellation.
-  // (b) No stage changes this. Stage 2 gives it to the builder spelling.
+  // Only the four drawn rows are mounted. A row that scrolls out reports
+  // `onDisappear` and its task is cancelled. A row that scrolls in reports
+  // `onAppear` and starts a task, again each time it returns.
+  // `NodeHostedCollectionRowsTests` pins that the pairs balance, and these
+  // counts add the task cancellation.
   @Test(
-    "List(data): rows appear and disappear with the window, and their tasks are cancelled",
-    .timeLimit(.minutes(1)))
-  func windowedListRowsAppearAndDisappearWithTheWindow() async throws {
+    "list rows appear and disappear with the window, and their tasks are cancelled",
+    .timeLimit(.minutes(1)), arguments: CollectionSpelling.allCases)
+  func listRowsAppearAndDisappearWithTheWindow(_ spelling: CollectionSpelling) async throws {
     let items = realizationItems(60)
     let log = RealizationLog()
-    let harness = try SetDLiveHarness("RowLifeDataList", size: .init(width: 30, height: 8)) {
-      List(items) { item in log.taskRow(item.label) }
+    let harness = try SetDLiveHarness(
+      "RowLifeList\(spelling)", size: .init(width: 30, height: 8)
+    ) {
+      switch spelling {
+      case .data: List(items) { item in log.taskRow(item.label) }
+      case .builder: List { ForEach(items) { item in log.taskRow(item.label) } }
+      }
     }
     defer { harness.shutdown() }
     let wheelCell = try #require(harness.cell(of: "r001"))
@@ -441,39 +280,10 @@ struct ListRowBehaviourCharacterizationTests {
           taskCancels: 9, activeTasks: 4))
   }
 
-  // (a) In `List { ForEach }` all 60 rows appear on the first frame and start
-  //     60 tasks. Scrolling reports no `onAppear` and no `onDisappear`, and no
-  //     task is cancelled.
-  // (b) Stage 2 (this spelling takes the windowed behaviour above).
-  @Test(
-    "List { ForEach }: every row appears once, and scrolling cancels no task",
-    .timeLimit(.minutes(1)))
-  func eagerListRowsAppearOnceAndStayMounted() async throws {
-    let items = realizationItems(60)
-    let log = RealizationLog()
-    let harness = try SetDLiveHarness("RowLifeEagerList", size: .init(width: 30, height: 8)) {
-      List { ForEach(items) { item in log.taskRow(item.label) } }
-    }
-    defer { harness.shutdown() }
-    let wheelCell = try #require(harness.cell(of: "r001"))
-    let everyRow = RowLifecycle(
-      mounted: items.map(\.label), appears: 60, disappears: 0, taskStarts: 60, taskCancels: 0,
-      activeTasks: 60)
-
-    #expect(await lifecycle(log, harness, starts: 60, cancels: 0) == everyRow)
-    for delta in [1, 30, -31] {
-      try harness.wheel(at: wheelCell, deltaY: delta)
-      #expect(await lifecycle(log, harness, starts: 60, cancels: 0) == everyRow)
-    }
-    #expect(harness.tokens(prefix: "r") == ["r000", "r001", "r002", "r003"])
-  }
-
-  // (a) `ScrollView { LazyVStack { ForEach } }` mounts the eight rows in view.
-  //     Rows report `onDisappear` and lose their task when they leave the
-  //     view, and report `onAppear` again when they return.
-  //     `SwiftUISurfaceTests` pins the transitions of a lazy stack, and these
-  //     counts add the task cancellation.
-  // (b) No stage changes this. It is the model for stages 2 and 3.
+  // `ScrollView { LazyVStack { ForEach } }` mounts the eight rows in view.
+  // Rows report `onDisappear` and lose their task when they leave the view, and
+  // report `onAppear` again when they return. `SwiftUISurfaceTests` pins the
+  // transitions of a lazy stack, and these counts add the task cancellation.
   @Test(
     "ScrollView { LazyVStack { ForEach } }: rows appear and disappear with the viewport",
     .timeLimit(.minutes(1)))
@@ -519,19 +329,26 @@ struct ListRowBehaviourCharacterizationTests {
           activeTasks: 8))
   }
 
-  // (a) `Table(data)` mounts the drawn rows only: four at the top of the data,
-  //     and three after a scroll, because the scroll indicator takes a line.
-  //     A row that leaves reports `onDisappear` and its task is cancelled.
-  // (b) No stage changes this. Stage 2 gives it to the builder spelling.
+  // A table mounts the drawn rows only: four at the top of the data, and three
+  // after a scroll, because the scroll indicator takes a line. A row that
+  // leaves reports `onDisappear` and its task is cancelled.
   @Test(
-    "Table(data): rows appear and disappear with the window, and their tasks are cancelled",
-    .timeLimit(.minutes(1)))
-  func windowedTableRowsAppearAndDisappearWithTheWindow() async throws {
+    "table rows appear and disappear with the window, and their tasks are cancelled",
+    .timeLimit(.minutes(1)), arguments: CollectionSpelling.allCases)
+  func tableRowsAppearAndDisappearWithTheWindow(_ spelling: CollectionSpelling) async throws {
     let items = realizationItems(60)
     let columns = tableColumns
     let log = RealizationLog()
-    let harness = try SetDLiveHarness("RowLifeDataTable", size: .init(width: 30, height: 12)) {
-      Table(items, columns: columns) { item in log.taskRow(item.label) }
+    let harness = try SetDLiveHarness(
+      "RowLifeTable\(spelling)", size: .init(width: 30, height: 12)
+    ) {
+      switch spelling {
+      case .data: Table(items, columns: columns) { item in log.taskRow(item.label) }
+      case .builder:
+        Table(columns: columns) {
+          ForEach(items) { item in TableRow { log.taskRow(item.label) } }
+        }
+      }
     }
     defer { harness.shutdown() }
     let wheelCell = try #require(harness.cell(of: "r001"))
@@ -564,233 +381,159 @@ struct ListRowBehaviourCharacterizationTests {
           taskCancels: 7, activeTasks: 4))
   }
 
-  // (a) In `Table { ForEach }` all 60 rows appear on the first frame and start
-  //     60 tasks. Scrolling reports no `onAppear` and no `onDisappear`, and no
-  //     task is cancelled.
-  // (b) Stage 2.
-  @Test(
-    "Table { ForEach }: every row appears once, and scrolling cancels no task",
-    .timeLimit(.minutes(1)))
-  func eagerTableRowsAppearOnceAndStayMounted() async throws {
-    let items = realizationItems(60)
-    let columns = tableColumns
-    let log = RealizationLog()
-    let harness = try SetDLiveHarness("RowLifeEagerTable", size: .init(width: 30, height: 12)) {
-      Table(columns: columns) {
-        ForEach(items) { item in TableRow { log.taskRow(item.label) } }
-      }
-    }
-    defer { harness.shutdown() }
-    let wheelCell = try #require(harness.cell(of: "r001"))
-    let everyRow = RowLifecycle(
-      mounted: items.map(\.label), appears: 60, disappears: 0, taskStarts: 60, taskCancels: 0,
-      activeTasks: 60)
-
-    #expect(await lifecycle(log, harness, starts: 60, cancels: 0) == everyRow)
-    for delta in [1, 30, -31] {
-      try harness.wheel(at: wheelCell, deltaY: delta)
-      #expect(await lifecycle(log, harness, starts: 60, cancels: 0) == everyRow)
-    }
-    #expect(harness.tokens(prefix: "r") == ["r000", "r001", "r002", "r003"])
-  }
-
   // MARK: - Focusability
 
-  // (a) A `List` with no selection binding is a tab stop in the data spelling
-  //     and is not one in the builder spelling. Only the focused list takes
-  //     Page Down: the data list scrolls and the builder list has no way to
-  //     receive the key. T-09 in `CollectionScrollCurrencyTests` pins the
-  //     focus region of the data spelling. This test adds the builder
-  //     spelling and the Tab order.
-  // (b) Stage 2 (the builder list becomes a tab stop).
-  @Test("List without selection is a tab stop only in the data spelling")
-  func listWithoutSelectionIsATabStopOnlyInTheDataSpelling() throws {
+  // A list with no selection binding has no row to focus, so the list itself
+  // is the tab stop that takes Page Down. T-09 in
+  // `CollectionScrollCurrencyTests` pins the focus region. This test adds the
+  // Tab order.
+  @Test("a list without selection is a tab stop", arguments: CollectionSpelling.allCases)
+  func listWithoutSelectionIsATabStop(_ spelling: CollectionSpelling) throws {
     let items = items
-    let data = try SetDLiveHarness("RowFocusDataList", size: .init(width: 30, height: 14)) {
-      VStack(spacing: 0) {
-        Button("before") {}
-        List(items) { item in Text(item.label) }.frame(height: 6)
-        Button("after") {}
-      }
-    }
-    defer { data.shutdown() }
-    #expect(try collectionIsAFocusRegion(data))
-    #expect(data.runLoop.focusTracker.focusRegions.count == 3)
-    #expect(try tabStops(data) == ["collection", "after", "before", "collection"])
-    #expect(data.tokens(prefix: "r") == ["r000", "r001"])
-    try data.key(.pageDown)
-    #expect(data.tokens(prefix: "r") == ["r001", "r002"])
-
-    let builder = try SetDLiveHarness("RowFocusBuilderList", size: .init(width: 30, height: 14)) {
-      VStack(spacing: 0) {
-        Button("before") {}
-        List { ForEach(items) { item in Text(item.label) } }.frame(height: 6)
-        Button("after") {}
-      }
-    }
-    defer { builder.shutdown() }
-    #expect(try !collectionIsAFocusRegion(builder))
-    #expect(builder.runLoop.focusTracker.focusRegions.count == 2)
-    #expect(try tabStops(builder) == ["after", "before", "after", "before"])
-    try builder.key(.pageDown)
-    #expect(builder.tokens(prefix: "r") == ["r000", "r001"])
-  }
-
-  // (a) A `List` with a selection binding is not a tab stop in either
-  //     spelling. Its drawn rows are the focus regions, and Tab enters the
-  //     list at row 0.
-  // (b) No stage changes this.
-  @Test("List with selection focuses its rows in both spellings")
-  func listWithSelectionFocusesItsRowsInBothSpellings() throws {
-    let items = items
-    let dataSelection = SetDSelection<Int?>(nil)
-    let data = try SetDLiveHarness("RowFocusDataListSelection", size: .init(width: 30, height: 14))
-    {
-      VStack(spacing: 0) {
-        Button("before") {}
-        List(items, selection: dataSelection.binding) { item in Text(item.label) }
-          .frame(height: 6)
-        Button("after") {}
-      }
-    }
-    defer { data.shutdown() }
-    #expect(try !collectionIsAFocusRegion(data))
-    #expect(try rowFocusRegions(data) == ["ListRow[0]", "ListRow[1]"])
-    #expect(try tabStops(data) == ["ListRow[0]", "after", "before", "ListRow[0]"])
-
-    let builderSelection = SetDSelection<Int?>(nil)
-    let builder = try SetDLiveHarness(
-      "RowFocusBuilderListSelection", size: .init(width: 30, height: 14)
+    let harness = try SetDLiveHarness(
+      "RowFocusList\(spelling)", size: .init(width: 30, height: 14)
     ) {
       VStack(spacing: 0) {
         Button("before") {}
-        List(selection: builderSelection.binding) {
-          ForEach(items) { item in Text(item.label).tag(item.id) }
+        Group {
+          switch spelling {
+          case .data: List(items) { item in Text(item.label) }
+          case .builder: List { ForEach(items) { item in Text(item.label) } }
+          }
         }
         .frame(height: 6)
         Button("after") {}
       }
     }
-    defer { builder.shutdown() }
-    #expect(try !collectionIsAFocusRegion(builder))
-    #expect(try rowFocusRegions(builder) == ["ListRow[0]", "ListRow[1]"])
-    #expect(try tabStops(builder) == ["ListRow[0]", "after", "before", "ListRow[0]"])
+    defer { harness.shutdown() }
+    #expect(try collectionIsAFocusRegion(harness))
+    #expect(harness.runLoop.focusTracker.focusRegions.count == 3)
+    #expect(try tabStops(harness) == ["collection", "after", "before", "collection"])
+    #expect(harness.tokens(prefix: "r") == ["r000", "r001"])
+    try harness.key(.pageDown)
+    #expect(harness.tokens(prefix: "r") == ["r001", "r002"])
   }
 
-  // (a) A `Table` with no selection binding is a tab stop in the data spelling
-  //     and is not one in the builder spelling, like `List`.
-  // (b) Stage 2 (the builder table becomes a tab stop).
-  @Test("Table without selection is a tab stop only in the data spelling")
-  func tableWithoutSelectionIsATabStopOnlyInTheDataSpelling() throws {
+  // A list with a selection binding is not a tab stop. Its drawn rows are the
+  // focus regions, and Tab enters the list at row 0.
+  @Test("a list with selection focuses its rows", arguments: CollectionSpelling.allCases)
+  func listWithSelectionFocusesItsRows(_ spelling: CollectionSpelling) throws {
     let items = items
-    let columns = [TableColumn("Name")]
-    let data = try SetDLiveHarness("RowFocusDataTable", size: .init(width: 30, height: 14)) {
-      VStack(spacing: 0) {
-        Button("before") {}
-        Table(items, columns: columns) { item in Text(item.label) }.frame(height: 8)
-        Button("after") {}
-      }
-    }
-    defer { data.shutdown() }
-    #expect(try collectionIsAFocusRegion(data))
-    #expect(try tabStops(data) == ["collection", "after", "before", "collection"])
-
-    let builder = try SetDLiveHarness("RowFocusBuilderTable", size: .init(width: 30, height: 14)) {
-      VStack(spacing: 0) {
-        Button("before") {}
-        Table(columns: columns) {
-          ForEach(items) { item in TableRow { Text(item.label) } }
-        }
-        .frame(height: 8)
-        Button("after") {}
-      }
-    }
-    defer { builder.shutdown() }
-    #expect(try !collectionIsAFocusRegion(builder))
-    #expect(builder.runLoop.focusTracker.focusRegions.count == 2)
-    #expect(try tabStops(builder) == ["after", "before", "after", "before"])
-  }
-
-  // (a) A `Table` with a selection binding is a tab stop in both spellings:
-  //     the table itself takes focus, not its rows.
-  // (b) No stage changes this.
-  @Test("Table with selection is a tab stop in both spellings")
-  func tableWithSelectionIsATabStopInBothSpellings() throws {
-    let items = items
-    let columns = [TableColumn("Name")]
-    let dataSelection = SetDSelection<Int?>(nil)
-    let data = try SetDLiveHarness("RowFocusDataTableSelection", size: .init(width: 30, height: 14))
-    {
-      VStack(spacing: 0) {
-        Button("before") {}
-        Table(items, selection: dataSelection.binding, columns: columns) { item in
-          Text(item.label)
-        }
-        .frame(height: 8)
-        Button("after") {}
-      }
-    }
-    defer { data.shutdown() }
-    #expect(try collectionIsAFocusRegion(data))
-    #expect(try tabStops(data) == ["collection", "after", "before", "collection"])
-
-    let builderSelection = SetDSelection<Int?>(nil)
-    let builder = try SetDLiveHarness(
-      "RowFocusBuilderTableSelection", size: .init(width: 30, height: 14)
+    let selection = SetDSelection<Int?>(nil)
+    let harness = try SetDLiveHarness(
+      "RowFocusListSelection\(spelling)", size: .init(width: 30, height: 14)
     ) {
       VStack(spacing: 0) {
         Button("before") {}
-        Table(selection: builderSelection.binding, columns: columns) {
-          ForEach(items) { item in TableRow { Text(item.label) }.tag(item.id) }
+        Group {
+          switch spelling {
+          case .data: List(items, selection: selection.binding) { item in Text(item.label) }
+          case .builder:
+            List(selection: selection.binding) {
+              ForEach(items) { item in Text(item.label).tag(item.id) }
+            }
+          }
+        }
+        .frame(height: 6)
+        Button("after") {}
+      }
+    }
+    defer { harness.shutdown() }
+    #expect(try !collectionIsAFocusRegion(harness))
+    #expect(try rowFocusRegions(harness) == ["ListRow[0]", "ListRow[1]"])
+    #expect(try tabStops(harness) == ["ListRow[0]", "after", "before", "ListRow[0]"])
+  }
+
+  // A table is a tab stop with and without a selection binding: the table
+  // itself takes focus, not its rows.
+  @Test("a table is a tab stop", arguments: CollectionSpelling.allCases, [false, true])
+  func tableIsATabStop(_ spelling: CollectionSpelling, isSelectable: Bool) throws {
+    let items = items
+    let columns = [TableColumn("Name")]
+    let selection = SetDSelection<Int?>(nil)
+    let harness = try SetDLiveHarness(
+      "RowFocusTable\(spelling)\(isSelectable)", size: .init(width: 30, height: 14)
+    ) {
+      VStack(spacing: 0) {
+        Button("before") {}
+        Group {
+          switch (spelling, isSelectable) {
+          case (.data, false): Table(items, columns: columns) { item in Text(item.label) }
+          case (.data, true):
+            Table(items, selection: selection.binding, columns: columns) { item in
+              Text(item.label)
+            }
+          case (.builder, false):
+            Table(columns: columns) { ForEach(items) { item in TableRow { Text(item.label) } } }
+          case (.builder, true):
+            Table(selection: selection.binding, columns: columns) {
+              ForEach(items) { item in TableRow { Text(item.label) }.tag(item.id) }
+            }
+          }
         }
         .frame(height: 8)
         Button("after") {}
       }
     }
-    defer { builder.shutdown() }
-    #expect(try collectionIsAFocusRegion(builder))
-    #expect(try tabStops(builder) == ["collection", "after", "before", "collection"])
+    defer { harness.shutdown() }
+    #expect(try collectionIsAFocusRegion(harness))
+    #expect(try tabStops(harness) == ["collection", "after", "before", "collection"])
   }
 
   // MARK: - Ideal width
 
-  // (a) A content-sized `List(data)` takes its width from the rows of the
-  //     window. The column of a marker after the list is 8 at the top, 23
-  //     while the wide row 30 is in the window, and 8 again after the list
-  //     scrolls back: the list grows and shrinks as it scrolls.
-  // (b) Stage 2 gives the builder spelling this behaviour.
-  @Test("List(data).fixedSize(horizontal:): the width follows the rows in the window")
-  func windowedListWidthFollowsTheRowsInTheWindow() throws {
-    let harness = try SetDLiveHarness("RowWidthDataList", size: .init(width: 40, height: 8)) {
+  // A list and a table have no ideal width, so one that asks for it takes no
+  // column and the marker after it is in column 0. SwiftUI does the same
+  // (experiment 11).
+  @Test(
+    "List.fixedSize(horizontal:) and Table.fixedSize(horizontal:) take no width",
+    arguments: CollectionSpelling.allCases)
+  func collectionsHaveNoIdealWidth(_ spelling: CollectionSpelling) throws {
+    let columns = [TableColumn("Name")]
+    let list = try SetDLiveHarness(
+      "RowWidthList\(spelling)", size: .init(width: 40, height: 8)
+    ) {
       HStack(spacing: 0) {
-        List(0..<60, id: \.self) { Text(widthLabel($0)) }
-          .fixedSize(horizontal: true, vertical: false)
+        Group {
+          switch spelling {
+          case .data: List(0..<60, id: \.self) { Text(widthLabel($0)) }
+          case .builder: List { ForEach(0..<60, id: \.self) { Text(widthLabel($0)) } }
+          }
+        }
+        .fixedSize(horizontal: true, vertical: false)
         Text("#")
       }
     }
-    defer { harness.shutdown() }
-    #expect(try markerColumns(harness) == [8, 23, 8])
-  }
+    defer { list.shutdown() }
+    #expect(list.cell(of: "#")?.x == 0, "\(list.frame)")
+    #expect(list.tokens(prefix: "w").isEmpty, "\(list.frame)")
 
-  // (a) A content-sized `List { ForEach }` measures every row, so the marker
-  //     is at column 23 from the first frame and does not move.
-  // (b) Stage 2 (this spelling takes the windowed behaviour above).
-  @Test("List { ForEach }.fixedSize(horizontal:): the width is that of the widest row")
-  func eagerListWidthIsThatOfTheWidestRow() throws {
-    let harness = try SetDLiveHarness("RowWidthEagerList", size: .init(width: 40, height: 8)) {
+    let table = try SetDLiveHarness(
+      "RowWidthTable\(spelling)", size: .init(width: 40, height: 12)
+    ) {
       HStack(spacing: 0) {
-        List { ForEach(0..<60, id: \.self) { Text(widthLabel($0)) } }
-          .fixedSize(horizontal: true, vertical: false)
+        Group {
+          switch spelling {
+          case .data: Table(0..<60, id: \.self, columns: columns) { Text(widthLabel($0)) }
+          case .builder:
+            Table(columns: columns) {
+              ForEach(0..<60, id: \.self) { index in TableRow { Text(widthLabel(index)) } }
+            }
+          }
+        }
+        .fixedSize(horizontal: true, vertical: false)
         Text("#")
       }
     }
-    defer { harness.shutdown() }
-    #expect(try markerColumns(harness) == [23, 23, 23])
+    defer { table.shutdown() }
+    #expect(table.cell(of: "#")?.x == 0, "\(table.frame)")
+    #expect(table.tokens(prefix: "w").isEmpty, "\(table.frame)")
   }
 
-  // (a) A content-sized `ScrollView { LazyVStack }` behaves like the windowed
-  //     list: the marker is at column 5, then 20, then 5 again.
-  // (b) No stage changes this.
+  // A content-sized `ScrollView { LazyVStack }` takes its width from the rows in
+  // view. The column of a marker after it is 5 at the top, 20 while the wide
+  // row 30 is in view, and 5 again after the stack scrolls back: the stack
+  // grows and shrinks as it scrolls.
   @Test("ScrollView { LazyVStack }.fixedSize(horizontal:): the width follows the rows in view")
   func lazyStackWidthFollowsTheRowsInView() throws {
     let harness = try SetDLiveHarness("RowWidthLazyStack", size: .init(width: 40, height: 8)) {
@@ -806,37 +549,6 @@ struct ListRowBehaviourCharacterizationTests {
     }
     defer { harness.shutdown() }
     #expect(try markerColumns(harness) == [5, 20, 5])
-  }
-
-  // (a) A content-sized `Table(data)` grows when a wide row enters the window
-  //     and does NOT shrink back: the marker is at column 8, then 23, and
-  //     stays at 23. C-08 in `CollectionScrollCharacterizationTests` pins the
-  //     column-width ratchet. The eager spelling is at column 23 throughout.
-  // (b) Stage 2 gives the builder spelling the data spelling's behaviour.
-  @Test("Table.fixedSize(horizontal:): the data spelling grows and stays, the eager one is fixed")
-  func tableWidthGrowsOnlyInTheDataSpelling() throws {
-    let columns = [TableColumn("Name")]
-    let data = try SetDLiveHarness("RowWidthDataTable", size: .init(width: 40, height: 12)) {
-      HStack(spacing: 0) {
-        Table(0..<60, id: \.self, columns: columns) { Text(widthLabel($0)) }
-          .fixedSize(horizontal: true, vertical: false)
-        Text("#")
-      }
-    }
-    defer { data.shutdown() }
-    #expect(try markerColumns(data) == [8, 23, 23])
-
-    let eager = try SetDLiveHarness("RowWidthEagerTable", size: .init(width: 40, height: 12)) {
-      HStack(spacing: 0) {
-        Table(columns: columns) {
-          ForEach(0..<60, id: \.self) { index in TableRow { Text(widthLabel(index)) } }
-        }
-        .fixedSize(horizontal: true, vertical: false)
-        Text("#")
-      }
-    }
-    defer { eager.shutdown() }
-    #expect(try markerColumns(eager) == [23, 23, 23])
   }
 }
 

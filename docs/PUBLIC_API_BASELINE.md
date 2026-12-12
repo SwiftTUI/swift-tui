@@ -34,7 +34,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUIAndroidHost` | 21 | 51 |
 | `SwiftTUICore` | 43 | 296 |
 | `SwiftTUIPrimitives` | 198 | 1692 |
-| `SwiftTUIGraph` | 78 | 650 |
+| `SwiftTUIGraph` | 78 | 649 |
 | `SwiftTUIPTYCPrimitives` | 0 | 0 |
 | `SwiftTUIPlatformIO` | 1 | 19 |
 | `SwiftTUITestSupport` | 0 | 0 |
@@ -985,7 +985,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `PreferenceKey` — protocol — 3 members
 - `RouteID` — struct — 4 members
 - `RouteKind` — enum — 2 members
-- `RuntimeIssue` — struct — 130 members
+- `RuntimeIssue` — struct — 129 members
 - `RuntimeIssueSeverity` — enum — 3 members
 - `RuntimeIssueSink` — struct — 2 members
 - `RuntimeRegistrationDiagnostics` — struct — 5 members

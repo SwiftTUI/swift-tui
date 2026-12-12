@@ -5,26 +5,14 @@ import Testing
 @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
-// Shared fixtures for the list-realization characterization suites: stage 0 of
-// "Lists and lazy stacks: what matching SwiftUI entails (decision 8)" in org
-// plan 2026-12-08-001 (items V13 and V14).
-//
-// The suites pin what the code does today, before any behaviour changes:
+// Shared fixtures for the suites that pin which rows a `List` and a `Table`
+// realize (org plan 2026-12-08-001, items V13 and V14):
 //
 // - `ListRealizationCharacterizationTests`: `List` content shapes.
 // - `TableRealizationCharacterizationTests`: `Table` content shapes.
 // - `UnboundedRealizationCharacterizationTests`: no viewport on the axis.
 // - `ListRowBehaviourCharacterizationTests`: selection tags, row state,
 //   lifecycle, focus and ideal width.
-//
-// The stages the comments in those suites refer to are the plan's:
-//
-// 1. Tags behave as in SwiftUI; tag diagnostics move to realization.
-// 2. The `usesIndexedDataSource` flag goes for single-`ForEach` content.
-// 3. `List` and `Table` use the compositional source.
-// 4. Section chrome joins the windowed line model.
-// 5. The rows-per-element rule.
-// 6. The unbounded-axis rule; `eagerLargeCollection` retires.
 
 /// Records what a collection did with its rows: which row closures ran, and
 /// which rows reported `onAppear`, `onDisappear`, a started task and a
@@ -90,7 +78,7 @@ enum RowRealization: Equatable, Sendable {
   case indexed
 }
 
-/// What one content shape does today.
+/// What one content shape does.
 struct RealizationShape: Equatable, CustomStringConvertible {
   var realization: RowRealization
   /// The rows the collection reports.
@@ -131,7 +119,7 @@ func observeRealization<Content: View>(
   switch collection.drawPayload {
   case .list(let payload):
     rows = payload.virtualRowCount ?? payload.items.count { $0.kind == .row }
-    chrome = payload.items.count { $0.kind != .row }
+    chrome = payload.sectionItems?.count ?? payload.items.count { $0.kind != .row }
   case .table(let payload):
     rows = payload.rowCount
   default:
@@ -162,25 +150,12 @@ private func firstCollectionNode(in root: ResolvedNode) -> ResolvedNode? {
   return nil
 }
 
-extension List {
-  /// The same list on the windowed path.
-  ///
-  /// Only the data initializers set this package flag today. Stage 2 drops the
-  /// flag, so this is how a builder-authored list will resolve after it.
-  func forcingIndexedDataSource() -> Self {
-    var copy = self
-    copy.usesIndexedDataSource = true
-    return copy
-  }
-}
-
-extension Table {
-  /// The same table on the windowed path. See `List.forcingIndexedDataSource()`.
-  func forcingIndexedDataSource() -> Self {
-    var copy = self
-    copy.usesIndexedDataSource = true
-    return copy
-  }
+/// The two ways to write a collection over data. They behave the same.
+enum CollectionSpelling: CaseIterable, Sendable {
+  /// `List(data) { row }` or `Table(data, columns:) { cells }`.
+  case data
+  /// `List { ForEach(data) { row } }` or `Table { ForEach(data) { TableRow } }`.
+  case builder
 }
 
 /// A row that owns state: a button whose label counts its presses (`c002=1`).

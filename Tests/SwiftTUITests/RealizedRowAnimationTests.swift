@@ -29,7 +29,7 @@ import Testing
           return .handled
         }
         if list {
-          ScrollView { List(0..<1_000, id: \.self) { row($0) } }.frame(height: 6)
+          List(0..<1_000, id: \.self) { row($0) }.frame(height: 6)
         } else {
           ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {

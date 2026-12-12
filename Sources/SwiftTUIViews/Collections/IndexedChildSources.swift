@@ -22,10 +22,6 @@ package enum IndexedChildSourceArtifactsProbe {
   /// (R4-A) — the O(1) fast path that skips both the per-element ids
   /// materialization and the element-wise `==` verify.
   package private(set) static var rangeWitnessAdoptionCount = 0
-  /// Hosted-collection row-selection snapshots served from the retained
-  /// artifacts instead of the O(dataset) per-resolve rebuild (R4-A).
-  package private(set) static var rowSelectionReuseCount = 0
-
   package static func recordAdoption() {
     #if DEBUG
       adoptionCount += 1
@@ -35,12 +31,6 @@ package enum IndexedChildSourceArtifactsProbe {
   package static func recordRangeWitnessAdoption() {
     #if DEBUG
       rangeWitnessAdoptionCount += 1
-    #endif
-  }
-
-  package static func recordRowSelectionReuse() {
-    #if DEBUG
-      rowSelectionReuseCount += 1
     #endif
   }
 
@@ -55,7 +45,6 @@ package enum IndexedChildSourceArtifactsProbe {
       adoptionCount = 0
       freshMintCount = 0
       rangeWitnessAdoptionCount = 0
-      rowSelectionReuseCount = 0
     #endif
   }
 }
@@ -104,60 +93,60 @@ package func integerRangeIDWitness<Data: RandomAccessCollection, ID: Hashable & 
   return nil
 }
 
-/// One row of the hosted collection's realization-free selection snapshot:
-/// the policy-compatible selection tag (nil for non-selectable rows) plus the
-/// element's derived identity. `List` materializes one per element on every
-/// resolve; the R4-A cache retains the snapshot on the source's identity
-/// artifacts instead (see ``RowSelectionCachingIndexedChildSource``).
-package struct HostedCollectionRowSelection: Sendable {
-  package var tag: SelectionTag?
-  package var identity: Identity
-  package var isEnabled: Bool
-
-  package init(tag: SelectionTag?, identity: Identity, isEnabled: Bool = true) {
-    self.tag = tag
-    self.identity = identity
-    self.isEnabled = isEnabled
-  }
-}
-
-/// Selection metadata retained with the dataset's identity artifacts. Cache the
-/// selectable indices too: deriving them on each Table resolve scans the dataset.
-package struct HostedCollectionRowSelections: Sendable {
-  package var rows: [HostedCollectionRowSelection]
-  package var selectableIndices: [Int]
-
-  package init(rows: [HostedCollectionRowSelection] = []) {
-    self.rows = rows
-    selectableIndices = rows.indices.filter { rows[$0].tag != nil }
-  }
-}
-
-/// The inputs, besides the retained artifacts themselves, that determine a
-/// hosted collection's row-selection snapshot: whether the container's policy
-/// selects at all, and the selection value type the tags must cast to. Equal
-/// ids already imply equal retained tags and identities (the premise the F145
-/// adoption verify stands on), so (artifacts, key) fully determine the rows.
-package struct HostedRowSelectionCacheKey: Equatable, Sendable {
-  package let isSelectable: Bool
-  package let selectionValueType: ObjectIdentifier
-
-  package init(isSelectable: Bool, selectionValueType: ObjectIdentifier) {
-    self.isSelectable = isSelectable
-    self.selectionValueType = selectionValueType
-  }
-}
-
-/// Sources that retain the hosted collection's row-selection snapshot across
-/// container resolves (R4-A). The snapshot is rebuilt through `build` whenever
-/// the compat key changes; artifacts re-mint on any ids change, so a retained
-/// snapshot can never outlive the id set it was derived from.
+/// Where the rows that carry a tag of their own were last seen, by the
+/// selection value the tag names. An entry is only a place to look first: the
+/// row closure can give a row another tag without a change of the element IDs,
+/// so a reader asks the row again.
 @MainActor
-package protocol RowSelectionCachingIndexedChildSource {
-  func retainedRowSelections(
-    key: HostedRowSelectionCacheKey,
-    build: () -> HostedCollectionRowSelections
-  ) -> HostedCollectionRowSelections
+package final class RowValueIndex<Value: Hashable & Sendable> {
+  package private(set) var rows: [Value: Int] = [:]
+  private var valuesByRow: [Int: Value] = [:]
+  /// The values that no row had when a collection read the tag of each row. A
+  /// selection that names no row costs that pass once, and not on each frame.
+  package var absentValues: Set<Value> = []
+
+  package init() {}
+
+  /// Records that the row at `index` has a tag with `value`. A row with another
+  /// value than before says that the tags changed, so each absent value can
+  /// name a row now.
+  package func record(_ value: Value, at index: Int) {
+    if let previous = valuesByRow.updateValue(value, forKey: index), previous != value {
+      absentValues = []
+    }
+    rows[value] = index
+  }
+}
+
+/// An indexed source whose elements are the rows of a collection.
+///
+/// A row's selection value is the tag its view carries, or the ID of its
+/// element when the view has no tag that the selection can use. The element ID
+/// is known for each row; a tag is not, so this protocol answers for a tag one
+/// row at a time.
+@MainActor
+package protocol CollectionRowSource: IndexedChildSource {
+  /// What the type of the row view says about the tags of the rows.
+  var rowTagDeclaration: RowTagDeclaration { get }
+
+  /// The tags that the row at `index` carries, innermost first. Reads them
+  /// from the row's view value when the row's type allows it, and realizes the
+  /// row when it does not.
+  func rowTags(at index: Int) -> [SelectionTag]
+
+  /// The rows that the element of the row at `index` makes. The ones with no
+  /// tag of their own all have the ID of that element as their value.
+  func rowsOfElement(at index: Int) -> Range<Int>
+
+  /// The rows last seen with a tag of their own. It lasts as long as the
+  /// element IDs do. `nil` for a source that has each row in memory.
+  func rowValueIndex<Value: Hashable & Sendable>(
+    of valueType: Value.Type
+  ) -> RowValueIndex<Value>?
+}
+
+extension CollectionRowSource {
+  package func rowsOfElement(at index: Int) -> Range<Int> { index..<(index + 1) }
 }
 
 /// Instrumentation (the F118 probe pattern): counts how many distinct
@@ -247,12 +236,10 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
   /// proved one (R4-A). Non-nil means `ids == Array(range)` for the witness's
   /// range, so a resolve holding an equal witness adopts in O(1).
   var integerRangeIDWitness: IntegerRangeIDWitness?
-  /// The retained hosted-collection row-selection snapshot and the compat key
-  /// it was built under (R4-A). Pure derived memoization: rebuilt through the
-  /// container's builder on any key change, and it dies with the artifacts on
-  /// any ids change.
-  var rowSelectionsKey: HostedRowSelectionCacheKey?
-  var rowSelections = HostedCollectionRowSelections()
+  /// The ``RowValueIndex`` of the collection's selection value type.
+  var rowValueIndex: AnyObject?
+  var declaredFrameID: UInt64 = 0
+  private lazy var elements = Set(entityIdentities)
 
   init(
     identityRoot: Identity,
@@ -290,6 +277,8 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
     // Selection resolves to the first row carrying a given ID.
     indexByID = Dictionary(zip(ids, ids.indices), uniquingKeysWith: { first, _ in first })
   }
+
+  func contains(_ element: EntityIdentity) -> Bool { elements.contains(element) }
 
   func matches(
     ids: [ID],
@@ -391,6 +380,14 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   private weak var mintHost: SwiftTUIGraph.ViewNode?
   private var cache: [Int: ResolvedNode] = [:]
   private var elementsCache: [Int: [ResolvedNode]] = [:]
+  /// The tags of each row that an element makes, by element.
+  private var rowTagsCache: [Int: [[SelectionTag]]] = [:]
+  /// How many rows each element makes in a `List` or a `Table`. A stack asks
+  /// for ``childElements(at:)``, whose number can differ for each element.
+  private lazy var rowsPerElement: Int =
+    if case .fixed(let count) = declaredViewCount(of: Content.self) { count } else { 1 }
+  package private(set) lazy var rowTagDeclaration = SwiftTUIViews.rowTagDeclaration(
+    of: Content.self)
 
   package init(
     data: Data,
@@ -433,6 +430,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
       entityIdentities = retained.entityIdentities
       measurementSignatureStorage = retained.signature
       identityArtifacts = retained
+      Self.noteDeclared(retained, in: childContext)
       return
     }
 
@@ -453,6 +451,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
       entityIdentities = retained.entityIdentities
       measurementSignatureStorage = retained.signature
       identityArtifacts = retained
+      Self.noteDeclared(retained, in: childContext)
     } else {
       IndexedChildSourceArtifactsProbe.recordFreshMint()
       let artifacts = ForEachSourceIdentityArtifacts(
@@ -465,11 +464,20 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
       entityIdentities = artifacts.entityIdentities
       measurementSignatureStorage = artifacts.signature
       identityArtifacts = artifacts
+      Self.noteDeclared(artifacts, in: childContext)
       host?.retainIndexedChildSourceArtifacts(
         artifacts,
         forIdentityRoot: childContext.identity
       )
+      host?.forgetRowStates(under: childContext.identity, unless: artifacts.contains)
     }
+  }
+
+  private static func noteDeclared(
+    _ artifacts: ForEachSourceIdentityArtifacts<ID>, in context: ResolveContext
+  ) {
+    guard let frameID = context.viewGraph?.currentFrameID else { return }
+    artifacts.declaredFrameID = frameID
   }
 
   // The frame-constant accessors read `private let` storage of Sendable
@@ -507,6 +515,21 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
     measurementSignatureStorage
   }
 
+  private func iteration(at index: Int) -> ForEachIteration<Data.Element> {
+    let element = data[data.index(data.startIndex, offsetBy: index)]
+    return makeForEachIteration(
+      element: element,
+      id: element[keyPath: id],
+      offset: index,
+      occurrence: entityIdentities[index].occurrence,
+      entityIdentity: entityIdentities[index],
+      elementIdentity: identityArtifacts.elementIdentities[index],
+      in: childContext,
+      authoringScope: authoringScope,
+      suppressStructuralLifecycle: true
+    )
+  }
+
   nonisolated package func child(at index: Int) -> ResolvedNode {
     withCheckedMainActorAccess("IndexedChildSource.child(at:)") {
       if let cached = cache[index] {
@@ -515,20 +538,18 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
 
       let realize = { [self] () -> ResolvedNode in
         IndexedChildRealizationProbe.recordRealization()
-        let dataIndex = data.index(data.startIndex, offsetBy: index)
-        let element = data[dataIndex]
-        let iteration = makeForEachIteration(
-          element: element,
-          id: element[keyPath: id],
-          offset: index,
-          occurrence: entityIdentities[index].occurrence,
-          entityIdentity: entityIdentities[index],
-          elementIdentity: identityArtifacts.elementIdentities[index],
-          in: childContext,
-          authoringScope: authoringScope,
-          suppressStructuralLifecycle: true
-        )
-        let normalized = iteration.resolve(content: content)
+        let row = HostedRow(identityRoot: identityRoot, element: entityIdentities[index])
+        if let mintHost {
+          childContext.viewGraph?.restoreRowState(of: row, hostedBy: mintHost)
+        }
+        let iteration = iteration(at: index)
+        let view = iteration.makeView(content)
+        // Keep the tags now, so that a collection that reads them does not
+        // call the row closure again.
+        if !rowTagDeclaration.valueTypes.isEmpty, rowTagDeclaration.isReadableFromValue {
+          rowTagsCache[index] = SwiftTUIViews.rowTags(of: view, rowCount: rowsPerElement)
+        }
+        let normalized = iteration.resolve(view, rebuilding: content)
         // The realized element joins no children array — the container's
         // resolved node keeps its lazy source instead of child nodes — so the
         // mint would strand alive in the store when the container departs (the
@@ -536,6 +557,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
         // warning). The captured resolve-lifetime scope supplies the live
         // declaration host and owns this detached result there.
         childContext.viewGraph?.reportDetachedResolvedLifetimeResult(normalized)
+        childContext.viewGraph?.noteRealizedRow(row, resolvedAs: normalized)
         cache[index] = normalized
         return normalized
       }
@@ -590,20 +612,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
       // contributes (mirroring `ForEach.resolveElements`' EmptyView-drop and
       // group-splice arms, which the eager path applies at the same seam).
       let realized = child(at: index)
-      let dataIndex = data.index(data.startIndex, offsetBy: index)
-      let element = data[dataIndex]
-      let iteration = makeForEachIteration(
-        element: element,
-        id: element[keyPath: id],
-        offset: index,
-        occurrence: entityIdentities[index].occurrence,
-        entityIdentity: entityIdentities[index],
-        elementIdentity: identityArtifacts.elementIdentities[index],
-        in: childContext,
-        authoringScope: authoringScope,
-        suppressStructuralLifecycle: true
-      )
-      let flattened = iteration.consume(
+      let flattened = iteration(at: index).consume(
         realized,
         as: .declaredChildren,
         reportDetachedGroup: false
@@ -614,22 +623,34 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
   }
 }
 
-extension ForEachIndexedChildSource: RowSelectionCachingIndexedChildSource {
-  package func retainedRowSelections(
-    key: HostedRowSelectionCacheKey,
-    build: () -> HostedCollectionRowSelections
-  ) -> HostedCollectionRowSelections {
-    guard HostedCollectionResolveReuse.isEnabled else {
-      return build()
+extension ForEachIndexedChildSource: CollectionRowSource {
+  package func rowTags(at index: Int) -> [SelectionTag] { rowTags(at: index, row: 0) }
+
+  /// The tags of one of the rows that the element at `index` makes.
+  func rowTags(at index: Int, row: Int) -> [SelectionTag] {
+    guard rowTagDeclaration.canCarryTags else { return [] }
+    let rows: [[SelectionTag]]
+    if let cached = rowTagsCache[index] {
+      rows = cached
+    } else if rowTagDeclaration.isReadableFromValue {
+      rows = SwiftTUIViews.rowTags(
+        of: iteration(at: index).makeView(content), rowCount: rowsPerElement)
+    } else {
+      rows =
+        rowsPerElement == 1
+        ? [tagsOfRealizedRow(child(at: index))] : childElements(at: index).map(tagsOfRealizedRow)
     }
-    if identityArtifacts.rowSelectionsKey == key {
-      IndexedChildSourceArtifactsProbe.recordRowSelectionReuse()
-      return identityArtifacts.rowSelections
-    }
-    let rows = build()
-    identityArtifacts.rowSelectionsKey = key
-    identityArtifacts.rowSelections = rows
-    return rows
+    rowTagsCache[index] = rows
+    return rows.indices.contains(row) ? rows[row] : []
+  }
+
+  package func rowValueIndex<Value: Hashable & Sendable>(
+    of _: Value.Type
+  ) -> RowValueIndex<Value>? {
+    if let index = identityArtifacts.rowValueIndex as? RowValueIndex<Value> { return index }
+    let index = RowValueIndex<Value>()
+    identityArtifacts.rowValueIndex = index
+    return index
   }
 }
 
@@ -716,6 +737,17 @@ package final class HostedCollectionIndexedChildSource: IndexedChildSource {
   }
 }
 
+extension ForEach {
+  /// The rows of a collection that this `ForEach` makes, when the content of
+  /// each element declares `rowsPerElement` views.
+  func rowSource(rowsPerElement: Int, in context: ResolveContext) -> any CollectionRowSource {
+    let elements = ForEachIndexedChildSource(
+      data: data, id: id, content: content, childContext: context)
+    return rowsPerElement == 1
+      ? elements : ElementRowSource(elements: elements, rowsPerElement: rowsPerElement)
+  }
+}
+
 extension ForEach: IndexedChildSourceView {
   package func indexedChildSource(
     in childContext: ResolveContext
@@ -727,75 +759,4 @@ extension ForEach: IndexedChildSourceView {
       childContext: childContext
     )
   }
-}
-
-extension Group: IndexedChildSourceView {
-  package func indexedChildSource(
-    in childContext: ResolveContext
-  ) -> (any IndexedChildSource)? {
-    makeIndexedChildSource(
-      from: content,
-      in: childContext
-    )
-  }
-}
-
-extension TupleView: IndexedChildSourceView {
-  package func indexedChildSource(
-    in childContext: ResolveContext
-  ) -> (any IndexedChildSource)? {
-    var sources: [any IndexedChildSource] = []
-
-    for child in repeat each value {
-      guard let source = makeIndexedChildSource(from: child, in: childContext) else {
-        return nil
-      }
-      sources.append(source)
-    }
-
-    guard sources.count == 1 else {
-      return nil
-    }
-    return sources[0]
-  }
-}
-
-extension ConditionalContent: IndexedChildSourceView {
-  package func indexedChildSource(
-    in childContext: ResolveContext
-  ) -> (any IndexedChildSource)? {
-    switch storage {
-    case .trueContent(let content):
-      let branchContext = childContext.child(component: .init(rawValue: "true"))
-      return makeIndexedChildSource(from: content, in: branchContext)
-    case .falseContent(let content):
-      let branchContext = childContext.child(component: .init(rawValue: "false"))
-      return makeIndexedChildSource(from: content, in: branchContext)
-    }
-  }
-}
-
-extension VariadicView: IndexedChildSourceView {
-  package func indexedChildSource(
-    in childContext: ResolveContext
-  ) -> (any IndexedChildSource)? {
-    guard content.count == 1, let element = content.first else {
-      return nil
-    }
-
-    return makeIndexedChildSource(from: element, in: childContext)
-  }
-}
-
-@MainActor
-package func makeIndexedChildSource<V: View>(
-  from view: V,
-  in childContext: ResolveContext
-) -> (any IndexedChildSource)? {
-  let erased: Any = view
-  guard let provider = erased as? any IndexedChildSourceView else {
-    return nil
-  }
-
-  return provider.indexedChildSource(in: childContext)
 }

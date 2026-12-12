@@ -87,6 +87,7 @@ invariant	Sources/SwiftTUIGraph/Resolve/ViewNode.swift	precondition	checkpoint.v
 invariant	Sources/SwiftTUIGraph/Semantics/FocusedValues.swift	preconditionFailure	"Focused value type mismatch for \(String(reflecting: key)). Expected \(K.Value.self), found \(boxed.valueTypeDescription)."
 invariant	Sources/SwiftTUIPlatformIO/POSIXReadinessSource.swift	precondition	state.suspensionDepth > 0
 invariant	Sources/SwiftTUIPlatformIO/POSIXReadinessSource.swift	preconditionFailure	"could not create descriptor readiness thread: \(result)"
+invariant	Sources/SwiftTUIPrimitives/Draw/ListSectionItems.swift	precondition	item > (others.last ?? -1), "Items are added in order."
 invariant	Sources/SwiftTUIPrimitives/Identity/Identity.swift	assert	trustedPathHash == Self.precomputedHash(for: components), "trustedPathHash does not match the components' fold"
 literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#1E222A"),
 literal	Sources/SwiftTUIPrimitives/Styling/Appearance.swift	try!	.init(hex: "#20242C"),
@@ -204,6 +205,7 @@ invariant	Sources/SwiftTUIViews/Collections/CompositionalIndexedChildSource.swif
 invariant	Sources/SwiftTUIViews/Collections/ForEachIteration.swift	precondition	entityIdentity.occurrence == occurrence, "ForEach iteration occurrence must match its entity identity."
 invariant	Sources/SwiftTUIViews/Collections/ForEachIteration.swift	precondition	suppliedElementIdentities.count == ids.count, "ForEach element identities must be total over the source collection."
 invariant	Sources/SwiftTUIViews/Collections/ForEachIteration.swift	precondition	suppliedEntityIdentities.count == ids.count, "ForEach iteration identities must be total over the source collection."
+invariant	Sources/SwiftTUIViews/Collections/List.swift	assertionFailure	"A list that resolves its rows has no source of them."
 invariant	Sources/SwiftTUIViews/Environment/Environment.swift	preconditionFailure	"Environment type mismatch for \(String(reflecting: key)). Expected \(K.Value.self), found \(boxed.valueTypeDescription)."
 invariant	Sources/SwiftTUIViews/Environment/Environment.swift	preconditionFailure	"Environment type mismatch for \(String(reflecting: key)). Expected \(K.Value.self), found \(boxed.valueTypeDescription)."
 no-value-exists	Sources/SwiftTUIViews/Environment/ObservableObjectEnvironment.swift	fatalError	""" No Observable object of type \(Value.self) found. \ A View.environment(_:) for \(Value.self) may be missing as an \ ancestor of this view. """

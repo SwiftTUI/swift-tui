@@ -90,6 +90,7 @@ package struct ViewKind: Hashable, Sendable, CustomStringConvertible, CustomDebu
   package static let presentationMessage = Self("PresentationMessage")
   package static let presentationPortalRoot = Self("PresentationPortalRoot")
   package static let progressView = Self("ProgressView")
+  package static let rowSource = Self("RowSource")
   package static let safeAreaInset = Self("SafeAreaInset")
   package static let safeAreaPadding = Self("SafeAreaPadding")
   package static let scopedTransaction = Self("ScopedTransaction")

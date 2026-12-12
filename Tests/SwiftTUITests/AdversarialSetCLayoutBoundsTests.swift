@@ -610,6 +610,7 @@ struct AdversarialSetCLayoutBoundsTests {
             Text("a").padding(Int.max)
             Text("b")
           }
+          .frame(height: Int.max)
         } else {
           VStack {
             Text("x")
@@ -885,8 +886,8 @@ enum SetCExtremeCollection: CaseIterable, Sendable, CustomTestStringConvertible 
 
   var testDescription: String { "\(self)" }
 
-  /// A table hosted in a scroll view is laid out at its saturated content
-  /// height, so each frame paints, damages and translates its tall row up to
+  /// A table in a scroll view has a frame as high as its saturated content, so
+  /// each frame paints, damages and translates its tall row up to
   /// the raster's 65,536-row cap (a debug frame takes about a second); two
   /// keys keep the case inside the test budget.
   var keys: [KeyPress] {
@@ -919,7 +920,8 @@ enum SetCExtremeCollection: CaseIterable, Sendable, CustomTestStringConvertible 
     case .listRowTopPaddingMax:
       return AnyView(List(selection: selection) { rows { AnyView($0.padding(.top, Int.max)) } })
     case .scrolledList:
-      return AnyView(ScrollView { List { rows { AnyView($0.padding(Int.max)) } } })
+      return AnyView(
+        ScrollView { List { rows { AnyView($0.padding(Int.max)) } }.frame(height: Int.max) })
     case .eagerList:
       return AnyView(
         List {
@@ -933,7 +935,7 @@ enum SetCExtremeCollection: CaseIterable, Sendable, CustomTestStringConvertible 
           List {
             Text("a").padding(Int.max)
             Text("b")
-          }
+          }.frame(height: Int.max)
         })
     case .sectionHeaderPaddingMax:
       return AnyView(
@@ -954,7 +956,8 @@ enum SetCExtremeCollection: CaseIterable, Sendable, CustomTestStringConvertible 
     case .tableRowFrameHeightMax:
       return AnyView(table { AnyView($0.frame(height: Int.max)) })
     case .scrolledTable:
-      return AnyView(ScrollView { table { AnyView($0.padding(Int.max)) } })
+      return AnyView(
+        ScrollView { table { AnyView($0.padding(Int.max)) }.frame(height: Int.max) })
     case .eagerTable:
       return AnyView(
         Table(columns: [TableColumn("A", width: 6), TableColumn("B", width: 6)]) {
@@ -973,7 +976,7 @@ enum SetCExtremeCollection: CaseIterable, Sendable, CustomTestStringConvertible 
           Table(columns: [TableColumn("A", width: 6)]) {
             TableRow { Text("a").padding(Int.max) }
             TableRow { Text("b") }
-          }
+          }.frame(height: Int.max)
         })
     // Each row is in range; their heights sum past `Int.max`.
     case .listRowsSumOverflow:

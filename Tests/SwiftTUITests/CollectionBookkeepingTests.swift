@@ -8,7 +8,7 @@ import Testing
 /// `docs/plans/2026-07-28-007-collection-scroll-currency-plan.md`): retire the
 /// O(dataset) resolve-side bookkeeping (register item D18), size the
 /// interaction band from live viewport geometry (D20), and make the eager
-/// builder fork observable (D22).
+/// path observable (D22).
 @MainActor
 @Suite(.serialized)
 struct CollectionBookkeepingTests {
@@ -96,14 +96,12 @@ struct CollectionBookkeepingTests {
       let windowed = CollectionSelectionProbe.membershipTests
     #endif
 
-    // The eager spelling of the same collection has no id index to consult,
-    // so it still asks about every row — the contrast is the measurement.
+    // Rows that the list holds itself have no index to consult, so the list
+    // still asks about each one — the contrast is the measurement.
     CollectionSelectionProbe.reset()
     _ = DefaultRenderer().render(
       List(selection: .constant(1_900 as Int?)) {
-        ForEach(0..<2_000, id: \.self) { row in
-          Text("row \(row)").tag(row)
-        }
+        for row in 0..<2_000 { TaggedRow(row: row) }
       },
       context: .init(identity: testIdentity("EagerSelection"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(10))
@@ -123,40 +121,25 @@ struct CollectionBookkeepingTests {
     #endif
   }
 
-  @Test("T-45: an eagerly-resolved large collection reports the fork")
-  func eagerLargeCollectionIsReported() {
-    let large = DefaultRenderer().render(
+  @Test("T-45: a large list reports no issue, with static rows and with a ForEach")
+  func largeListsReportNothing() {
+    let resolved = DefaultRenderer().render(
       List {
-        ForEach(0..<300, id: \.self) { row in
-          Text("row \(row)").tag(row)
-        }
+        for row in 0..<300 { TaggedRow(row: row) }
       },
       context: .init(identity: testIdentity("EagerLarge"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(10))
     )
-    let small = DefaultRenderer().render(
-      List {
-        ForEach(0..<100, id: \.self) { row in
-          Text("row \(row)").tag(row)
-        }
-      },
-      context: .init(identity: testIdentity("EagerSmall"), applyEnvironmentValues: false),
-      proposal: .init(width: .finite(20), height: .finite(10))
-    )
     let windowed = DefaultRenderer().render(
-      List(0..<300, id: \.self) { row in
-        Text("row \(row)")
+      List {
+        ForEach(0..<300, id: \.self) { row in Text("row \(row)").tag(row) }
       },
       context: .init(identity: testIdentity("WindowedLarge"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(10))
     )
 
-    func reportsFork(_ artifacts: RenderResult) -> Bool {
-      artifacts.diagnostics.runtime.issues.map(\.code).contains("collection.eagerLargeCollection")
-    }
-    #expect(reportsFork(large))
-    #expect(!reportsFork(small), "below the threshold the fork is not worth reporting")
-    #expect(!reportsFork(windowed), "the data-source spelling is already windowed")
+    #expect(resolved.diagnostics.runtime.issues.isEmpty)
+    #expect(windowed.diagnostics.runtime.issues.isEmpty)
   }
 
   @Test("a virtual collection retains diagnostics authored by the list")
@@ -238,4 +221,9 @@ private func bookkeepingRows(_ surface: String) -> Set<Int> {
     }
   }
   return rows
+}
+
+private struct TaggedRow: View {
+  let row: Int
+  var body: some View { Text("row \(row)").tag(row) }
 }

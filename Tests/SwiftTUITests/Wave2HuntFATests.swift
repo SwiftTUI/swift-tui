@@ -970,6 +970,7 @@ struct Wave2HuntFACrossTests {
             Table(rows, columns: [TableColumn("Name")]) { row in
               Text(row.id).listRowSeparator(.hidden)
             }
+            .frame(height: 44)
           }.scrollIndicators(.hidden).frame(height: 9)
         }
       }

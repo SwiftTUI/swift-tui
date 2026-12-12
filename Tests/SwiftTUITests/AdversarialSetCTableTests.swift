@@ -210,6 +210,7 @@ struct AdversarialSetCTableTests {
         Table(rows, selection: box.selection, columns: [TableColumn("Name")]) { row in
           Text(row.id).listRowSeparator(.hidden)
         }
+        .frame(height: 34)
       }.scrollIndicators(.hidden)
     }
     defer { h.shutdown() }
@@ -445,15 +446,21 @@ private struct SetCTableHost: View {
     case .unhosted:
       table.scrollIndicators(.hidden)
     case .scrollView:
-      ScrollView { table }.scrollIndicators(.hidden)
+      ScrollView { tallTable }.scrollIndicators(.hidden)
     case .scrollViewStack:
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           Text("Header")
-          table
+          tallTable
         }
       }.scrollIndicators(.hidden)
     }
+  }
+
+  /// The table in a frame that holds all its rows, so that the scroll view
+  /// scrolls them.
+  private var tallTable: some View {
+    table.frame(height: hidesSeparators ? rows.count + 4 : 2 * rows.count + 3)
   }
 
   private var table: some View {

@@ -607,7 +607,7 @@ extension LayoutEngine {
         rowHeights: allocation?.hostedCollection?.tallRowHeights,
         hiddenSeparators: hiddenRowSeparators(
           from: allocation?.hostedCollection?.hiddenRowSeparatorEdges ?? [:],
-          rowCount: payload.rowCount),
+          rowCount: payload.itemCount),
         itemSizes: resolved.indexedChildSource == nil ? allocation?.childSizes ?? [] : [],
         rowWindow: allocation?.hostedCollection?.measuredWindow
       )

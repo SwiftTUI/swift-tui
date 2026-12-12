@@ -32,12 +32,12 @@ public struct LazyList1KScenario: PerfScenario {
   @MainActor
   public func run(options: PerfScenarioRunOptions) async throws -> PerfScenarioRunResult {
     let rowCount = Self.resolvedRowCount()
-    let usesEagerBuilder = Self.usesEagerBuilder()
+    let usesBuilderContent = Self.usesBuilderContent()
     return try await PerfScenarioRunner.runWindow(
       scenario: self,
       options: options
     ) {
-      PerfLazyListView(rowCount: rowCount, usesEagerBuilder: usesEagerBuilder)
+      PerfLazyListView(rowCount: rowCount, usesBuilderContent: usesBuilderContent)
     } drive: { driver in
       // Initial render: direct-data source setup plus the first viewport.
       _ = try await driver.waitForFrame(containing: "lrow 0", timeout: .seconds(120))
@@ -162,14 +162,14 @@ public struct LazyList1KScenario: PerfScenario {
     return parsed
   }
 
-  private static func usesEagerBuilder() -> Bool {
-    environmentValue("SWIFTTUI_PERF_COLLECTION_SOURCE_MODE") == "eager"
+  private static func usesBuilderContent() -> Bool {
+    environmentValue("SWIFTTUI_PERF_COLLECTION_SOURCE_MODE") == "builder"
   }
 }
 
 private struct PerfLazyListView: View {
   let rowCount: Int
-  let usesEagerBuilder: Bool
+  let usesBuilderContent: Bool
 
   @State private var selection: Int? = 0
 
@@ -180,7 +180,7 @@ private struct PerfLazyListView: View {
       // Deterministic mirror of the selection — independent of row focus
       // chrome — so the driver can settle each selection move.
       Text("sel:\(selection ?? -1)|")
-      if usesEagerBuilder {
+      if usesBuilderContent {
         List(selection: $selection) {
           ForEach(0..<rowCount, id: \.self) { index in
             row(index).tag(index)

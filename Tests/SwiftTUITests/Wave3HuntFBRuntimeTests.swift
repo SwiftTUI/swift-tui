@@ -143,6 +143,7 @@ struct Wave3HuntFBCollectionTests {
                 Text(row.id)
               }
             }.tableHeaders(.hidden)
+              .frame(height: hidden ? 202 : 401)
           }.scrollIndicators(.hidden).frame(height: 40)
         }
       }

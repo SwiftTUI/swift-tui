@@ -484,6 +484,11 @@ The graph's frame ID is a different number again; see **Frame ID**.
   runtime registration. A `DormantStateArchive` is a different thing: detached
   copies of the persistent slots of a dormant lazy payload, such as an
   unselected tab.
+- **Dormant row states** — `DormantRowStates` holds the state slots of the rows
+  that a lazy container, a `List` or a `Table` realized before and that are out
+  of its window now. The container's node owns it. Each row is one hostless
+  content state. It is not the viewport row transfer, which moves lifecycle
+  records between rows that are visible.
 - **Background identity, trigger identity** — A presentation modifier resolves
   two siblings: the background, which is the view that the modifier is
   attached to, and a zero-size trigger leaf that reads the activation state.
@@ -701,5 +706,5 @@ that a lazy container scrolls over.
 | `CollectionScrollPosition` | The position that a frame measured for a `List` or a `Table`. | An offset in cells, and whether the window is at the start or at the end. The frame publishes it on `ScrollRoute`. |
 | `MeasureViewportHint` | The viewport during measurement, before any rectangle is placed. | The axes, the viewport size and the requested offset, which is not clamped because the content has no size yet. |
 | `ScrollViewportContext` | The viewport during placement. | The axes, the placed viewport rectangle and the content offset. The lazy stack helpers name it `LazyStackViewportContext`. |
-| `makeIndexedChildSource` | The factory for the rows of a `List` or a `Table`. It takes one view that can give its children by index, such as one `ForEach`. | An `IndexedChildSource`, or `nil` when the view cannot do this. |
+| `collectedRowSource` | The factory for the rows of a `List` or a `Table`. It takes the resolved content: each `ForEach` and each outline in it stands for its rows and realizes none. | A `CollectedRowSource`, which joins the sources and the static rows of the content into one sequence of indices. |
 | `makeCompositionalIndexedChildSource` | The factory for the children of a lazy stack. It takes any content. | A `CompositionalIndexedChildSource`, which joins the sources and the single views of the content into one sequence of indices. |

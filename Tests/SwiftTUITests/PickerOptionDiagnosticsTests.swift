@@ -72,6 +72,7 @@ struct PickerOptionDiagnosticsTests {
       Picker("Mode", selection: .constant(1)) {
         Text("One").tag(1).disabled(false)
         Text("Two").tag(2).accessibilityLabel("Second")
+        Text("Three").tag("three").tag(3)
       },
       context: .init(identity: testIdentity("PickerPlainText")),
       proposal: .init(width: 30, height: 6)

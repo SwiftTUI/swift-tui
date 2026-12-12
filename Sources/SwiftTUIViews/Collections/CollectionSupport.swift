@@ -55,8 +55,31 @@ package enum CollectionSelectionPolicy<Value: Hashable & Sendable> {
     return false
   }
 
+  /// The selection value that `tag` names, or `nil` when a row with this tag
+  /// cannot be selected. The tag's type must be the selection value's type: an
+  /// `Int?` tag does not name a value of an `Int` selection. A selection whose
+  /// value type is an optional also takes a tag of the type it wraps.
   package func value(from tag: SelectionTag) -> Value? {
-    pickerSelectionValue(from: tag, as: Value.self)
+    if tag.valueType == Value.self { return tag.value(as: Value.self) }
+    guard takesTag(of: tag.valueType), tag.includeOptional else { return nil }
+    return pickerSelectionValue(from: tag, as: Value.self)
+  }
+
+  /// Whether a tag whose value has type `valueType` can name a selection value.
+  func takesTag(of valueType: Any.Type) -> Bool {
+    guard isSelectable else { return false }
+    return valueType == Value.self
+      || (Value.self as? any OptionalSelectionValue.Type)?.wrappedValueType == valueType
+  }
+
+  /// The values the selection holds. Single selection holds at most one.
+  var selectedValues: [Value] {
+    switch self {
+    case .none: []
+    case .requiredSingle(let binding): [binding.wrappedValue]
+    case .optionalSingle(let binding): binding.wrappedValue.map { [$0] } ?? []
+    case .multiple(let binding): Array(binding.wrappedValue)
+    }
   }
 
   package func contains(_ tag: SelectionTag) -> Bool {
@@ -119,83 +142,6 @@ package enum CollectionSelectionPolicy<Value: Hashable & Sendable> {
       return true
     }
   }
-
-  /// Reuse the dataset's slim selection metadata without rebuilding payload rows.
-  package func rowSelections(in source: any IndexedChildSource) -> HostedCollectionRowSelections {
-    let build = {
-      HostedCollectionRowSelections(
-        rows: (0..<source.count).map { index in
-          let tag = source.elementSelectionTag(at: index).flatMap { tag in
-            isSelectable && value(from: tag) != nil ? tag : nil
-          }
-          return HostedCollectionRowSelection(tag: tag, identity: source.elementIdentity(at: index))
-        })
-    }
-    if let caching = source as? any RowSelectionCachingIndexedChildSource {
-      return caching.retainedRowSelections(
-        key: .init(isSelectable: isSelectable, selectionValueType: ObjectIdentifier(Value.self)),
-        build: build)
-    }
-    return build()
-  }
-
-  /// Multi-selection paints membership separately from the active keyboard row.
-  package func selectedIndices(in source: any IndexedChildSource) -> Set<Int> {
-    guard case .multiple(let binding) = self else { return [] }
-    return Set(
-      binding.wrappedValue.compactMap {
-        source.elementIndex(forSelectionTag: SelectionTag(value: $0, includeOptional: true))
-      })
-  }
-
-  /// Locate the first selected row in dataset order without scanning unselected rows.
-  package func selectedIndex(in source: any IndexedChildSource) -> Int? {
-    switch self {
-    case .none:
-      return nil
-    case .requiredSingle(let binding):
-      return source.elementIndex(
-        forSelectionTag: SelectionTag(value: binding.wrappedValue, includeOptional: true))
-    case .optionalSingle(let binding):
-      return binding.wrappedValue.flatMap {
-        source.elementIndex(forSelectionTag: SelectionTag(value: $0, includeOptional: true))
-      }
-    case .multiple(let binding):
-      return binding.wrappedValue.compactMap {
-        source.elementIndex(forSelectionTag: SelectionTag(value: $0, includeOptional: true))
-      }.min()
-    }
-  }
-
-  /// Moves single selection one eligible row in `delta`'s direction.
-  /// `isEnabled` receives an index into `orderedTags`; ineligible rows are
-  /// skipped, and a disabled selected row still anchors the walk.
-  package func step(
-    orderedTags: [SelectionTag],
-    delta: Int,
-    isEnabled: (Int) -> Bool = { _ in true }
-  ) -> Bool {
-    guard let direction = delta == 0 ? nil : delta.signum(), !orderedTags.isEmpty else {
-      return false
-    }
-    guard !isMultiple else {
-      // Multi-selection keeps the set independent from keyboard focus. The
-      // focus system consumes the unhandled arrow and moves the row cursor.
-      return false
-    }
-
-    let currentIndex =
-      orderedTags.firstIndex(where: contains)
-      ?? (direction > 0 ? -1 : orderedTags.count)
-    var nextIndex = currentIndex + direction
-    while orderedTags.indices.contains(nextIndex), !isEnabled(nextIndex) {
-      nextIndex += direction
-    }
-    guard orderedTags.indices.contains(nextIndex) else {
-      return false
-    }
-    return select(orderedTags[nextIndex])
-  }
 }
 
 /// Resolve-time interaction descriptors stay bounded for an indexed
@@ -252,27 +198,42 @@ func collectionInteractionBand(
   )
 }
 
-/// Past this many top-level rows, an eagerly-resolved collection is worth
-/// reporting: every row is realized and measured on every frame, and the
-/// direct-data spelling of the same collection would have been windowed.
-private let eagerCollectionRowThreshold = 256
+/// The number of elements from which a collection reports that it resolved
+/// every element of a `ForEach` to count its rows.
+private let varyingRowCountThreshold = 256
 
-/// The advisory issue for a collection that resolved eagerly at a scale where
-/// the windowed path would have mattered, or `nil` below the threshold.
-func eagerCollectionRuntimeIssue(
-  rowCount: Int,
-  identity: Identity,
-  source: String
-) -> RuntimeIssue? {
-  guard rowCount >= eagerCollectionRowThreshold else {
-    return nil
-  }
+/// The advisory issue for a `ForEach` of at least
+/// ``varyingRowCountThreshold`` elements that a collection resolved one by
+/// one to count their rows, or `nil` below that number.
+func varyingRowCountIssue(elementCount: Int, identity: Identity) -> RuntimeIssue? {
+  guard elementCount >= varyingRowCountThreshold else { return nil }
   return RuntimeIssue(
     severity: .warning,
-    code: .Collection.eagerLargeCollection, origin: .app,
+    code: .Collection.varyingRowCount, origin: .app,
     message:
-      "\(source) resolved \(rowCount) rows eagerly. Builder-authored content takes the "
-      + "unwindowed path; the data-source initializer realizes only the visible band.",
+      "ForEach resolved all \(elementCount) elements to count their rows, because the number of "
+      + "views in its content depends on the element. When each element has one view, such as an "
+      + "HStack or a VStack, the List or Table resolves only the rows near the viewport.",
+    identity: identity)
+}
+
+/// The issue for a row of a selectable collection that cannot be selected:
+/// neither a tag of the row nor the ID of its element is a value of the
+/// selection.
+func unselectableRowIssue(
+  hasTag: Bool,
+  identity: Identity,
+  source: String
+) -> RuntimeIssue {
+  RuntimeIssue(
+    severity: .warning,
+    code: hasTag ? .Collection.incompatibleSelectionTag : .Collection.missingSelectionTag,
+    origin: .app,
+    message: hasTag
+      ? "Selectable \(source) row has a tag incompatible with the selection value type; the row "
+        + "remains visible but is not selectable."
+      : "Selectable \(source) row has no selection tag; the row remains visible but is not "
+        + "selectable.",
     identity: identity
   )
 }
@@ -331,7 +292,7 @@ func collectedNodeTextParts(
 }
 
 package struct ResolvedListRow {
-  var tag: SelectionTag?
+  /// The views in the row that have a tag.
   var tagCount: Int
   var isEnabled: Bool
   var labelNode: ResolvedNode
@@ -343,11 +304,12 @@ func resolvedHostedListRow(
 ) -> ResolvedListRow {
   let taggedNodes = taggedListRowNodes(in: node)
   let taggedNode = taggedNodes.count == 1 ? taggedNodes.first : nil
+  let content = authoredOutlineRowContent(of: node) ?? node
 
   return .init(
-    tag: taggedNode?.semanticMetadata.selectionTag,
     tagCount: taggedNodes.count,
     isEnabled: node.environmentSnapshot.style.isEnabled
+      && content.environmentSnapshot.style.isEnabled
       && (taggedNode?.environmentSnapshot.style.isEnabled ?? true),
     labelNode: node,
     drawMetadata: taggedNode.map { node.drawMetadata.merging($0.drawMetadata) }
@@ -429,6 +391,47 @@ private func taggedListRowNodes(
     tagged.append(contentsOf: taggedListRowNodes(in: child))
   }
   return tagged
+}
+
+/// The tags that a realized row carries, innermost first: those of the row's
+/// node and of the views it only wraps. A tag on a view inside a container
+/// belongs to that view, not to the row. The row of an outline has the tags of
+/// its authored content.
+func tagsOfRealizedRow(_ row: ResolvedNode) -> [SelectionTag] {
+  // Outermost first, as the walk meets them.
+  var tags: [SelectionTag] = []
+  var node = row
+  walk: while true {
+    tags += node.semanticMetadata.selectionTags.reversed()
+    if node.kind == .view(.tableRow) { break }
+    if let content = authoredOutlineRowContent(of: node) {
+      node = content
+      continue
+    }
+    switch node.layoutBehavior {
+    case .decoration(let primaryIndex, _) where node.children.indices.contains(primaryIndex):
+      node = node.children[primaryIndex]
+    case .stack, .lazyStack, .overlay, .viewThatFits, .custom, .decoration, .safeAreaInset:
+      break walk
+    case .intrinsic, .padding, .safeAreaIgnoring, .border, .frame, .offset, .position,
+      .flexibleFrame:
+      guard node.children.count == 1 else { break walk }
+      node = node.children[0]
+    }
+  }
+  return tags.reversed()
+}
+
+extension ResolvedNode {
+  /// The ID of the `ForEach` element that made this row, as a selection value.
+  var elementTag: SelectionTag? { entityIdentity?.forEachElementTag }
+}
+
+/// The content that the author wrote for an outline row, which the row shows
+/// beside its branch lines. `nil` for any other node.
+private func authoredOutlineRowContent(of node: ResolvedNode) -> ResolvedNode? {
+  guard node.kind == .view(.outlineRow) else { return nil }
+  return node.children.first?.children.last
 }
 
 /// Postorder transformation of resolved collection content without native recursion.

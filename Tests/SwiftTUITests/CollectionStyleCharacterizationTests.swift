@@ -148,8 +148,8 @@ struct CollectionStyleCharacterizationTests {
   @Test("a nearer tableStyle overrides an ancestor and does not leak to siblings")
   func nearestTableStyleWinsAndStaysScoped() {
     let pair = VStack(spacing: 0) {
-      table.tableStyle(.bordered)
-      table
+      table.tableStyle(.bordered).frame(height: 7)
+      table.frame(height: 7)
     }
     .tableStyle(.inset)
     let rendered = normalizedSurface(

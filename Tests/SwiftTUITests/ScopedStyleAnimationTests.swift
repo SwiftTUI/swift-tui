@@ -50,7 +50,7 @@ struct ScopedStyleAnimationTests {
   }
 
   @Test(
-    "STUI-513: scoped tint interpolates in both eager and viewport-backed rows",
+    "STUI-513: scoped tint interpolates in the rows of a data List and of a builder List",
     arguments: [false, true])
   func realizedTintRows(indexed: Bool) {
     let renderer = DefaultRenderer()

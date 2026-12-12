@@ -22,9 +22,17 @@ package struct IndexedChildMeasurementSignature: Equatable, Sendable,
 
   private final class Storage: Sendable {
     let joinedElementPaths: String
+    /// The fingerprints this one joins. Empty for the fingerprint of one source.
+    let parts: [IndexedChildMeasurementSignature]
 
     init(joinedElementPaths: String) {
       self.joinedElementPaths = joinedElementPaths
+      parts = []
+    }
+
+    init(parts: [IndexedChildMeasurementSignature]) {
+      joinedElementPaths = ""
+      self.parts = parts
     }
   }
 
@@ -45,6 +53,17 @@ package struct IndexedChildMeasurementSignature: Equatable, Sendable,
     storage = Storage(joinedElementPaths: joined)
   }
 
+  /// The fingerprint of the elements of several sources, one after another.
+  /// It shares the storage of each part, so that a container whose sources
+  /// retain their fingerprints does not read the path of each element again.
+  package init(joining parts: [Self]) {
+    elementCount = parts.reduce(0) { $0 + $1.elementCount }
+    var hasher = Hasher()
+    for part in parts { hasher.combine(part.contentHash) }
+    contentHash = hasher.finalize()
+    storage = Storage(parts: parts)
+  }
+
   package static func == (lhs: Self, rhs: Self) -> Bool {
     if lhs.storage === rhs.storage {
       return true
@@ -53,6 +72,7 @@ package struct IndexedChildMeasurementSignature: Equatable, Sendable,
       return false
     }
     return lhs.storage.joinedElementPaths == rhs.storage.joinedElementPaths
+      && lhs.storage.parts == rhs.storage.parts
   }
 
   /// The storage box's identity — lets tests pin that adoption shares the box
@@ -62,7 +82,8 @@ package struct IndexedChildMeasurementSignature: Equatable, Sendable,
   }
 
   package var debugDescription: String {
-    storage.joinedElementPaths
+    storage.parts.isEmpty
+      ? storage.joinedElementPaths : storage.parts.map(\.debugDescription).joined(separator: "|")
   }
 }
 
@@ -73,7 +94,14 @@ package struct IndexedChildMeasurementSignature: Equatable, Sendable,
 /// Entries are pure derived memoization — the adopting source content-verifies
 /// them (element ids + identity root + entity scope) before use, so a stale
 /// entry can only miss, never corrupt.
-package protocol RetainedIndexedChildSourceArtifacts: AnyObject {}
+@MainActor
+package protocol RetainedIndexedChildSourceArtifacts: AnyObject {
+  /// The last frame in which the container declared a source over these
+  /// elements.
+  var declaredFrameID: UInt64 { get }
+  /// Whether `element` is one of the source's elements.
+  func contains(_ element: EntityIdentity) -> Bool
+}
 
 /// Indexed child access for data-backed lazy containers.
 package protocol IndexedChildSource: Sendable {

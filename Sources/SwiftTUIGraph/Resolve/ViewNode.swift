@@ -474,6 +474,12 @@ package final class ViewNode {
     retainedIndexedChildSourceArtifactsByRoot[identityRoot] = artifacts
   }
 
+  /// The element this node is the root of, when it is the realized row of a
+  /// lazy collection. It names the row for ``DormantRowStates``.
+  package var hostedRow: HostedRow? {
+    didSet { recordCheckpointMutation() }
+  }
+
   package func claimExactIdentityOccurrence(
     for identity: Identity,
     at structuralPath: StructuralPath
@@ -758,6 +764,7 @@ extension ViewNode {
     /// a mismatched entry misses and re-mints.
     package var retainedIndexedChildSourceArtifactsByRoot:
       [Identity: any RetainedIndexedChildSourceArtifacts]
+    package var hostedRow: HostedRow?
     /// Capture metadata, not restored state: the node's checkpoint-mutation
     /// generation at the moment this image was taken. ``restoreCheckpoint(_:)``
     /// never writes it back — live generations are monotonic (every restore
@@ -820,6 +827,7 @@ extension ViewNode {
       stateSlotClaimantsThisEvaluation: stateSlotClaimantsThisEvaluation,
       stateSlotClaimWindow: stateSlotClaimWindow,
       retainedIndexedChildSourceArtifactsByRoot: retainedIndexedChildSourceArtifactsByRoot,
+      hostedRow: hostedRow,
       checkpointMutationGeneration: checkpointMutationGeneration
     )
   }
@@ -848,6 +856,7 @@ extension ViewNode {
     stateSlotClaimantsThisEvaluation = checkpoint.stateSlotClaimantsThisEvaluation
     retainedIndexedChildSourceArtifactsByRoot =
       checkpoint.retainedIndexedChildSourceArtifactsByRoot
+    if hostedRow != checkpoint.hostedRow { hostedRow = checkpoint.hostedRow }
   }
 }
 

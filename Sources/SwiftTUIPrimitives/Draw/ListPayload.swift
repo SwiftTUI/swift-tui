@@ -104,6 +104,10 @@ public struct ListPayload: Equatable, Sendable {
   /// every frame (register item D18). `nil` for payload-only callers, whose
   /// items are the real content.
   package var virtualRowCount: Int?
+  /// The headers, the footers and the breaks between the rows of a
+  /// viewport-backed payload. `nil` for a list without sections, and for a
+  /// payload whose ``items`` have them.
+  package var sectionItems: ListSectionItems?
 
   /// Rows this payload describes, however they are stored.
   ///
@@ -112,6 +116,12 @@ public struct ListPayload: Equatable, Sendable {
   /// one.
   package var rowCount: Int {
     virtualRowCount ?? items.count
+  }
+
+  /// The items that layout realizes, measures and places: the rows, and the
+  /// headers, the footers and the breaks between them.
+  package var itemCount: Int {
+    SaturatingConversion.adding(rowCount, sectionItems?.count ?? 0)
   }
 
   public init(

@@ -6,10 +6,10 @@ import Testing
 
 /// The interim cost stage S2 named and left behind (root plan
 /// `docs/plans/2026-07-28-007-collection-scroll-currency-plan.md`): inside a
-/// `ScrollView` a hosted collection is laid out against its own full content
-/// height, so the line model built one display line per row of the whole
-/// dataset even after child realization became O(viewport). S3 reduced that
-/// from four builds per frame to one; this reduces the one to O(window).
+/// `ScrollView`, in a frame that holds all its rows, the line model of a hosted
+/// collection built one display line per row of the whole dataset even after
+/// child realization became O(viewport). S3 reduced that from four builds per
+/// frame to one; this reduces the one to O(window).
 @MainActor
 @Suite(.serialized)
 struct WindowedLineGenerationTests {
@@ -20,6 +20,7 @@ struct WindowedLineGenerationTests {
         List(0..<2_000, id: \.self) { row in
           Text("«\(row)»")
         }
+        .frame(height: 2_002)
       },
       context: .init(identity: testIdentity("WindowedLines"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(12))
@@ -49,6 +50,7 @@ struct WindowedLineGenerationTests {
         List(0..<2_000, id: \.self) { row in
           Text("«\(row)»")
         }
+        .frame(height: 2_002)
       },
       context: .init(identity: testIdentity("WindowedLineRows"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(20), height: .finite(12))
@@ -90,9 +92,9 @@ struct WindowedLineGenerationTests {
     )
     payload.isViewportBacked = true
     // Bounds that cover the whole content, which is the situation windowing
-    // applies to: a hosted collection inside a `ScrollView` is laid out against
-    // its own content height, not against the viewport.
-    let contentHeight = payload.style.measuredListIdealSize(for: payload).height
+    // applies to: a collection in a frame as tall as its rows, inside a
+    // `ScrollView`.
+    let contentHeight = payload.style.listContentSize(for: payload).height
     let bounds = CellRect(
       origin: .init(x: 3, y: 4),
       size: .init(width: 20, height: contentHeight)
@@ -139,6 +141,7 @@ struct WindowedLineGenerationTests {
         Table(0..<2_000, id: \.self, columns: [.init("Value", width: 8)]) { row in
           Text("«\(row)»")
         }
+        .frame(height: 4_003)
       },
       context: .init(identity: testIdentity("WindowedTableLines"), applyEnvironmentValues: false),
       proposal: .init(width: .finite(24), height: .finite(14))
