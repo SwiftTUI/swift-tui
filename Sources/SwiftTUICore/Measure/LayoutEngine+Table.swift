@@ -21,7 +21,7 @@ extension LayoutEngine {
     return HostedCollectionAllocationSnapshot(
       sourceIndices: Array(childSizes.indices),
       tableColumnWidths: columnWidths,
-      tableLayout: DrawExtractor().visibleTableLayout(
+      tableLayout: CollectionVisibleLayout.visibleTableLayout(
         for: payload,
         in: CellRect(origin: .zero, size: measuredSize),
         columnWidths: columnWidths,

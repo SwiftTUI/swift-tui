@@ -109,7 +109,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
         axes: axes,
         currentOffset: {
           let current = binding.wrappedValue
-          return ScrollOffset(x: current.x, y: current.y)
+          return RegisteredScrollOffset(x: current.x, y: current.y)
         },
         applyOffset: { offset in
           binding.wrappedValue = ScrollCellOffset(x: offset.x, y: offset.y)
@@ -168,7 +168,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
             // same way via its pointer scroll context.
             if let liveScrollPositionRegistry {
               let clamped = liveScrollPositionRegistry.clampedOffset(
-                ScrollOffset(x: next.x, y: next.y),
+                RegisteredScrollOffset(x: next.x, y: next.y),
                 scopeIdentity: context.identity
               )
               next = ScrollCellOffset(x: clamped.x, y: clamped.y)

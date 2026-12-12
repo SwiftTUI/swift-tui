@@ -31,7 +31,7 @@ struct HostWireNegotiationTotalityTests {
   /// The one file allowed to build an encoding state: it owns the derivation
   /// and documents the epoch rule.
   private static let encodingStateConstructionExemptions: Set<String> = [
-    "Sources/SwiftTUIRuntime/Terminal/HostWireCapabilities.swift"
+    "Sources/SwiftTUIRuntime/HostWire/HostWireCapabilities.swift"
   ]
 
   @Test("only the capability type constructs an encoding state in production")

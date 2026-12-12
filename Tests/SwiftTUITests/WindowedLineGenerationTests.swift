@@ -167,15 +167,14 @@ struct WindowedLineGenerationTests {
       style: .bordered
     )
     payload.isViewportBacked = true
-    let extractor = DrawExtractor()
     let contentHeight =
-      extractor.tableChromeLineCounts(for: payload).top
+      CollectionVisibleLayout.tableChromeLineCounts(for: payload).top
       + (payload.rows.count * 2 - 1)
-      + extractor.tableChromeLineCounts(for: payload).bottom
+      + CollectionVisibleLayout.tableChromeLineCounts(for: payload).bottom
     let bounds = CellRect(origin: .zero, size: .init(width: 24, height: contentHeight))
 
-    let full = extractor.visibleTableLayout(for: payload, in: bounds)
-    let windowed = extractor.visibleTableLayout(
+    let full = CollectionVisibleLayout.visibleTableLayout(for: payload, in: bounds)
+    let windowed = CollectionVisibleLayout.visibleTableLayout(
       for: payload,
       in: bounds,
       rowWindow: 400..<440

@@ -97,7 +97,7 @@ package struct RegistrationFingerprintKey: Hashable, Sendable, CustomStringConve
     case focus(FocusBindingDomain, Identity, FocusBindingKey)
     case preference(Identity, PreferenceObservationKey)
     case axes(AxisSet)
-    case offset(ScrollOffset?)
+    case offset(RegisteredScrollOffset?)
   }
   package let family: Family
   package let subject: Subject

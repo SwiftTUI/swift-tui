@@ -248,7 +248,7 @@ extension SemanticExtractor {
     // same cells draw painted and placement positioned.
     let layout =
       node.hostedTableVisibleLayout
-      ?? DrawExtractor().visibleTableLayout(
+      ?? CollectionVisibleLayout.visibleTableLayout(
         for: payload,
         in: node.bounds,
         columnWidths: node.hostedCollectionTableColumnWidths

@@ -5,13 +5,13 @@ on:
     branches: [main]
     paths:
       - "Contracts/**"
-      - "Sources/SwiftTUIRuntime/Terminal/HostContract.generated.swift"
+      - "Sources/SwiftTUIRuntime/HostWire/HostContract.generated.swift"
       - "Scripts/check_client_contracts.py"
       - ".github/workflows/client-contracts.yml"
   pull_request:
     paths:
       - "Contracts/**"
-      - "Sources/SwiftTUIRuntime/Terminal/HostContract.generated.swift"
+      - "Sources/SwiftTUIRuntime/HostWire/HostContract.generated.swift"
       - "Scripts/check_client_contracts.py"
       - ".github/workflows/client-contracts.yml"
   workflow_dispatch:
