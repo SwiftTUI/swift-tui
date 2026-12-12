@@ -19,7 +19,7 @@ package enum HostWireBudget {
   package enum Exceeded: Error { case limit }
 
   package static let accessibilityOmissionIssue = RuntimeIssue(
-    severity: .warning, code: "accessibility.budgetExceeded",
+    severity: .warning, code: "accessibility.budgetExceeded", origin: .app,
     message: "The accessibility tree exceeds the host wire budget and was omitted. "
       + "The visual frame is still presented; accessibility resumes when the tree fits.")
 

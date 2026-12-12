@@ -1,4 +1,4 @@
-{"formatVersion":1,"manifestSHA256":"2f2afca7a81e8a21e7fa3a5997023f3c09e893051a501213252c568bd6bfa8ab","bodySHA256":"a61faeb2a050abe3034d29d8538295ef005472a06312434514ea2b2104602edc"}
+{"formatVersion":1,"manifestSHA256":"3de42c3f1d66d24e41a2726dde982833de7c16817d001096fc23aa00143f99a3","bodySHA256":"a61faeb2a050abe3034d29d8538295ef005472a06312434514ea2b2104602edc"}
 {"emit":"\u001esurface:{\"version\":4,\"epoch\":102,\"gen\":1,\"sequence\":1,\"width\":1,\"height\":1,\"styles\":[null],\"rows\":[[[0,\"A\",1,0]]],\"images\":[]}\n"}
 {"emit":"\u001esurface:{\"version\":4,\"encoding\":\"delta\",\"epoch\":102,\"gen\":2,\"baselineGen\":1,\"sequence\":2,\"width\":1,\"height\":1,\"styles\":[null],\"deltaRows\":[[0,[[0,\"B\",1,0]]]],\"images\":[],\"damage\":{\"textRows\":[[0,[[0,1]]]],\"requiresFullTextRepaint\":false,\"requiresFullGraphicsReplay\":false}}\n"}
 {"drop":1}

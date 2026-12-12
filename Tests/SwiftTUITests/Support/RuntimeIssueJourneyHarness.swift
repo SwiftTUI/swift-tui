@@ -23,6 +23,9 @@ final class RuntimeIssueJourneyHarness {
   /// Every runtime issue the loop reported, in order.
   var issues: [RuntimeIssue] { log.reported }
 
+  /// The repeat counts the loop handed over when it ended.
+  var repeats: [RuntimeIssueTally.Entry] { log.repeats }
+
   var duplicateSlotClaims: [RuntimeIssue] {
     issues.filter { $0.typedCode == .State.duplicateSlotClaim }
   }
@@ -76,7 +79,11 @@ final class RuntimeIssueJourneyHarness {
     )
     focusTracker.invalidator = scheduler
     runLoop.renderMode = mode
-    runLoop.runtimeIssueSink = RuntimeIssueSink { log.reported.append($0) }
+    runLoop.runtimeIssueSink = RuntimeIssueSink {
+      log.reported.append($0)
+    } repeats: {
+      log.repeats += $0
+    }
 
     let harness = RuntimeIssueJourneyHarness(
       host: host, inputReader: inputReader, log: log, updates: updates)
@@ -152,6 +159,7 @@ struct RuntimeIssueJourneyWaitFailure: Error, CustomStringConvertible {
 @MainActor
 private final class RuntimeIssueJourneyLog {
   var reported: [RuntimeIssue] = []
+  var repeats: [RuntimeIssueTally.Entry] = []
 }
 
 private final class RuntimeIssueJourneyRecordingHost: TerminalHost {

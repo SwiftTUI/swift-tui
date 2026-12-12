@@ -1,3 +1,3 @@
-{"formatVersion":1,"manifestSHA256":"2f2afca7a81e8a21e7fa3a5997023f3c09e893051a501213252c568bd6bfa8ab","bodySHA256":"77886ef259e73059f69adf15a2c0fb83c27daac20357f2883184ed73a065c5c7"}
+{"formatVersion":1,"manifestSHA256":"3de42c3f1d66d24e41a2726dde982833de7c16817d001096fc23aa00143f99a3","bodySHA256":"77886ef259e73059f69adf15a2c0fb83c27daac20357f2883184ed73a065c5c7"}
 {"emit":"\u001esurface:{\"version\":4,\"epoch\":106,\"gen\":1,\"sequence\":1,\"width\":1,\"height\":1,\"styles\":[null],\"rows\":[[[0,\"U\",1,0]]],\"images\":[],\"accessibilityAnnouncements\":[{\"message\":\"future token\",\"politeness\":\"future-priority\"}]}\n"}
 {"expect":{"imagesVisible":[],"resyncRequests":[],"rows":[{"cells":[{"column":0,"span":1,"text":"U"}],"row":0}]}}

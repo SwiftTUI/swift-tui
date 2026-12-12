@@ -27,7 +27,8 @@ import Testing
       defer { DiagnosticScreenOwnership.release(app) }
       #expect(!DiagnosticScreenOwnership.allowsDiagnosticWrite(to: alias))
       #expect(DiagnosticScreenOwnership.allowsDiagnosticWrite(to: viewer))
-      let issue = RuntimeIssue(severity: .warning, code: "test.twoTTY", message: "live")
+      let issue = RuntimeIssue(
+        severity: .warning, code: "test.twoTTY", origin: .app, message: "live")
       RuntimeIssueSink.standardError(to: viewer).report(issue)
       #expect(readAvailable(b).contains("test.twoTTY"), "visible before app teardown")
       #expect(readAvailable(a).isEmpty, "presentation terminal is uncorrupted")

@@ -543,12 +543,11 @@ package final class LayoutPassContext: Sendable {
       guard state.customLayoutCompatibilityDepth < state.customLayoutCompatibilityDepthLimit else {
         let issue = RuntimeIssue(
           severity: .error,
-          code: .Layout.customLayoutDepthLimitExceeded,
+          code: .Layout.customLayoutDepthLimitExceeded, origin: .app,
           message:
-            "Layout engine re-entry (\(phase.rawValue)) exceeded the compatibility depth "
+            "Layout engine re-entry (\(phase.rawValue)) of \(debugName) exceeded the compatibility depth "
             + "limit of \(state.customLayoutCompatibilityDepthLimit).",
-          identity: identity,
-          source: debugName
+          identity: identity
         )
         if !state.runtimeIssues.contains(issue) {
           state.runtimeIssues.append(issue)
@@ -576,12 +575,11 @@ package final class LayoutPassContext: Sendable {
     state.withLock { state in
       let issue = RuntimeIssue(
         severity: .warning,
-        code: .Layout.placementChildMismatch,
+        code: .Layout.placementChildMismatch, origin: .framework,
         message:
           "placement for \(behavior) saw \(childCount) resolved children but "
           + "\(measurementCount) measurements; the surplus is not placed",
-        identity: identity,
-        source: "LayoutEngine"
+        identity: identity
       )
       if !state.runtimeIssues.contains(issue) {
         state.runtimeIssues.append(issue)
@@ -606,12 +604,11 @@ package final class LayoutPassContext: Sendable {
     state.withLock { state in
       let issue = RuntimeIssue(
         severity: .warning,
-        code: .Collection.unboundedRealization,
+        code: .Collection.unboundedRealization, origin: .app,
         message:
           "\(source) realized all \(count) rows: the height proposal is unbounded and no "
           + "enclosing scroll view declared a measure viewport to window against.",
-        identity: identity,
-        source: source
+        identity: identity
       )
       if !state.runtimeIssues.contains(issue) {
         state.runtimeIssues.append(issue)

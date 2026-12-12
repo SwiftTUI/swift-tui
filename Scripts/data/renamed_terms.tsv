@@ -900,3 +900,4 @@ Sources/SwiftTUIRuntime/Terminal/TerminalControlMessages.swift	Sources/SwiftTUIR
 Sources/SwiftTUIRuntime/Terminal/TerminalRenderStyleCodec.swift	Sources/SwiftTUIRuntime/HostWire/TerminalRenderStyleCodec.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportBase64.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportBase64.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportJSON.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportJSON.swift	file	internal	all	H10
+RuntimeIssue.source	RuntimeIssue.origin	member	public	manual	W4

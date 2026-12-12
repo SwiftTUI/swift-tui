@@ -238,7 +238,7 @@ package final class ViewNode {
 
   let dependencyTracker: DependencyTracker
   /// Cross-frame internal bookkeeping, grouped so checkpoint/restore move it as
-  /// a unit (see ``EvaluationState`` in ViewNode+FieldGroups.swift). The five
+  /// a unit (see ``EvaluationState`` in ViewNode+FieldGroups.swift). The six
   /// fields below are computed forwarders preserving their original names.
   private var evaluationState = EvaluationState() {
     didSet { recordCheckpointMutation() }
@@ -263,6 +263,12 @@ package final class ViewNode {
   private(set) var suppressesStructuralLifecycle: Bool {
     get { evaluationState.suppressesStructuralLifecycle }
     set { evaluationState.suppressesStructuralLifecycle = newValue }
+  }
+  /// The innermost application body of this node's current or last evaluation,
+  /// or `nil` when only the framework's bodies ran here. Runtime issues read it.
+  package var authoredBodyType: AuthoredBodyType? {
+    get { evaluationState.authoredBodyType }
+    set { evaluationState.authoredBodyType = newValue }
   }
   package var focusIndicatorInertSlotIdentities: Set<Identity> {
     evaluationState.focusIndicatorInertSlotIdentities
@@ -424,6 +430,7 @@ package final class ViewNode {
       nextValueAnimationModifierOrdinal = 0
       stateSlotClaimantsThisEvaluation.removeAll(keepingCapacity: true)
       stateSlotClaimWindow &+= 1
+      authoredBodyType = nil
     }
     evaluationDepth += 1
   }
@@ -889,6 +896,7 @@ extension ViewNode {
       evaluationDepth: evaluationDepth,
       hasCommittedPresence: hasCommittedPresence,
       suppressesStructuralLifecycle: suppressesStructuralLifecycle,
+      authoredBodyType: authoredBodyType,
       focusIndicatorInertSlotIdentities: focusIndicatorInertSlotIdentities,
       focusIndicatorValueVerifiedSlotIdentities: focusIndicatorValueVerifiedSlotIdentities,
       nextNavigationDestinationModifierOrdinal: nextNavigationDestinationModifierOrdinal,

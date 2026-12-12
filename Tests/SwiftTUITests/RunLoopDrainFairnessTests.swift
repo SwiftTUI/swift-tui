@@ -780,7 +780,7 @@ struct RunLoopDrainFairnessTests {
     #expect(reportedIssues.first?.typedCode == .Lifecycle.appearHandlerSkipped)
     #expect(reportedIssues.first?.identity == faultIdentity)
     #expect(reportedIssues.first?.severity == .warning)
-    #expect(reportedIssues.first?.source == "LifecycleCoordinator")
+    #expect(reportedIssues.first?.origin == .framework)
     #expect(result.finalState.inputValue == 1)
     // The issue sink and independent producer both wrote after presentation.
     // Those writes remain pending rather than extending required exit work.

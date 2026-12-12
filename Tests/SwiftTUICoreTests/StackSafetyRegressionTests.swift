@@ -408,7 +408,7 @@ struct StackSafetyRegressionTests {
       passContext.runtimeIssues.contains {
         $0.typedCode == .Layout.customLayoutDepthLimitExceeded
           && $0.message.contains("measurement")
-          && $0.source == "List"
+          && $0.message.contains("of List")
       }
     )
   }

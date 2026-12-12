@@ -29,7 +29,7 @@ package enum HostWireFrameEncoder {
   ) -> String {
     let strings = [
       issue.severity.rawValue, issue.code, issue.message, issue.description,
-      issue.identity?.path ?? "", issue.source ?? "",
+      issue.origin.rawValue, issue.identity?.path ?? "", issue.viewType ?? "",
     ]
     var bytes = 128
     for string in strings {
@@ -43,12 +43,13 @@ package enum HostWireFrameEncoder {
       "\"code\":\(jsonString(issue.code))",
       "\"message\":\(jsonString(issue.message))",
       "\"description\":\(jsonString(issue.description))",
+      "\"origin\":\(jsonString(issue.origin.rawValue))",
     ]
     if let identity = issue.identity {
       fields.append("\"identity\":\(jsonString(identity.path))")
     }
-    if let source = issue.source {
-      fields.append("\"source\":\(jsonString(source))")
+    if let viewType = issue.viewType {
+      fields.append("\"viewType\":\(jsonString(viewType))")
     }
     return "\u{001E}runtimeIssue:{\(fields.joined(separator: ","))}\n"
   }

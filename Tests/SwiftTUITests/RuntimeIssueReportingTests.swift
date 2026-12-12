@@ -12,7 +12,7 @@ import Testing
 struct RuntimeIssueReportingTests {
   private static func issue(_ code: String, at name: String = "owner") -> RuntimeIssue {
     RuntimeIssue(
-      severity: .warning, code: code, message: "reporting test issue",
+      severity: .warning, code: code, origin: .app, message: "reporting test issue",
       identity: testIdentity(name))
   }
 
@@ -73,5 +73,109 @@ struct RuntimeIssueReportingTests {
     let reported = try await Self.reported(pressing: 3, raising: issues)
     #expect(reported.map(\.code) == issues.map(\.code))
     #expect(reported.map(\.identity) == issues.map(\.identity))
+  }
+
+  // W4: the key of an issue is its code, its reason and its view. Garbage from
+  // a terminal differs in its message and its detail only.
+  @Test("issues that differ only in message or detail are one issue, and are counted")
+  func floodIsCountedNotReported() async throws {
+    var tally = RuntimeIssueTally()
+    for byte in UInt8.min...UInt8.max {
+      let first = tally.record(
+        RuntimeIssue(
+          severity: .warning, code: "test.reporting.flood", origin: .terminal,
+          message: "byte \(byte)", detail: RuntimeIssue.detail(ofBytes: [byte])))
+      #expect(first == (byte == 0))
+    }
+    #expect(tally.entries.map(\.repeatCount) == [255])
+    #expect(tally.issues.map(\.detail) == ["\\x00"])
+  }
+
+  @Test("the end of a session hands the repeat counts to the sink")
+  func repeatCountsReachTheSink() async throws {
+    let issue = Self.issue("test.reporting.repeated")
+    let harness = try await RuntimeIssueJourneyHarness.start(
+      named: "IssueRepeats", mode: .sync, showing: "presses 0"
+    ) {
+      Raiser(issues: [issue])
+    }
+    defer { harness.stop() }
+    for press in 1...3 {
+      try harness.click("Raise")
+      try await harness.waitForScreen("press \(press)") { $0.contains("presses \(press)") }
+    }
+    #expect(harness.repeats.isEmpty, "counts arrive at the end, not with each frame")
+    try await harness.finish()
+    #expect(
+      harness.repeats.filter { $0.issue.code == issue.code }.map(\.repeatCount) == [2])
+  }
+
+  // MARK: The view type that a report names
+
+  private struct Badge: View {
+    let code: String
+
+    var body: some View {
+      ImperativeRuntimeIssueQueue.record(
+        RuntimeIssue(
+          severity: .warning, code: code, origin: .app, message: "raised in a body"))
+      return Text("badge")
+    }
+  }
+
+  private struct Page: View {
+    var body: some View {
+      VStack {
+        HStack { Badge(code: "test.author.badge") }
+        Text("decorated").modifier(Decoration())
+      }
+    }
+  }
+
+  private struct Decoration: ViewModifier {
+    func body(content: Content) -> some View {
+      ImperativeRuntimeIssueQueue.record(
+        RuntimeIssue(
+          severity: .warning, code: "test.author.decoration", origin: .app,
+          message: "raised in a modifier"))
+      return content
+    }
+  }
+
+  private struct Duplicates: View {
+    var body: some View {
+      VStack {
+        ForEach(["a", "a"], id: \.self) { Text($0) }
+      }
+    }
+  }
+
+  private static func viewTypes<Root: View>(
+    of codes: [String], showing text: String, @ViewBuilder root: @escaping @MainActor () -> Root
+  ) async throws -> [String: String] {
+    let harness = try await RuntimeIssueJourneyHarness.start(
+      named: "IssueAuthors", mode: .sync, showing: text, root: root)
+    defer { harness.stop() }
+    try await harness.finish()
+    return harness.issues.reduce(into: [:]) { result, issue in
+      if codes.contains(issue.code) { result[issue.code] = issue.viewType }
+    }
+  }
+
+  @Test("an issue names the view or the modifier whose body raised it")
+  func issueNamesTheBodyThatRaisedIt() async throws {
+    let types = try await Self.viewTypes(
+      of: ["test.author.badge", "test.author.decoration"], showing: "badge"
+    ) { Page() }
+    #expect(types["test.author.badge"]?.hasSuffix(".Badge") == true, "\(types)")
+    #expect(types["test.author.decoration"]?.hasSuffix(".Decoration") == true, "\(types)")
+    #expect(types.values.allSatisfy { $0.hasPrefix("SwiftTUITests.") }, "\(types)")
+  }
+
+  @Test("an issue found after the body ran names the application's view around it")
+  func lateIssueNamesTheViewAround() async throws {
+    let code = RuntimeIssue.Code.Identity.duplicateEntity.rawValue
+    let types = try await Self.viewTypes(of: [code], showing: "a") { Duplicates() }
+    #expect(types[code]?.hasSuffix(".Duplicates") == true, "\(types)")
   }
 }

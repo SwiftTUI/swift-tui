@@ -269,12 +269,11 @@ func eagerCollectionRuntimeIssue(
   }
   return RuntimeIssue(
     severity: .warning,
-    code: .Collection.eagerLargeCollection,
+    code: .Collection.eagerLargeCollection, origin: .app,
     message:
       "\(source) resolved \(rowCount) rows eagerly. Builder-authored content takes the "
       + "unwindowed path; the data-source initializer realizes only the visible band.",
-    identity: identity,
-    source: source
+    identity: identity
   )
 }
 

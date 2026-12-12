@@ -19,6 +19,12 @@ import SwiftTUICore
 /// Constructs and routes the runtime issues shared by every style family's
 /// validation of a resolved style.
 enum StyleMisuse {
+  /// The reason of every style issue: the family of the style. Two families
+  /// can misbehave at one identity, and each is an issue of its own.
+  static func familyReason(_ family: String) -> RuntimeIssue.Reason {
+    RuntimeIssue.Reason(rawValue: family)
+  }
+
   /// The one issue code every invalid-resolution emission uses. The family
   /// and the offending style are named in the message, not the code, so
   /// issue-code filtering stays stable as families are added.
@@ -32,12 +38,12 @@ enum StyleMisuse {
     family: String, styleLabel: String, identity: Identity
   ) -> RuntimeIssue {
     RuntimeIssue(
-      severity: .warning, code: .Style.duplicateContent,
+      severity: .warning, code: .Style.duplicateContent, origin: .app,
       message:
         "\(family) \(styleLabel) placed retained content more than once in one body resolve. "
         + "The first placement owns the content; later placements are omitted. "
         + "Place each retained content slot once per configuration.",
-      identity: identity, source: family)
+      reason: familyReason(family), identity: identity)
   }
 
   /// The issue code for a style body that omitted a wrapper the primitive
@@ -81,14 +87,14 @@ enum StyleMisuse {
   ) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: invalidResolutionCode,
+      code: invalidResolutionCode, origin: .app,
       message:
         "\(family) \(styleLabel) resolved an invalid style: "
         + problems.joined(separator: "; ")
         + ". The automatic style was rendered for this resolve. "
         + "Supply valid values from the style.",
-      identity: identity,
-      source: family
+      reason: familyReason(family),
+      identity: identity
     )
   }
 
@@ -104,14 +110,14 @@ enum StyleMisuse {
   ) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: invalidResolutionCode,
+      code: invalidResolutionCode, origin: .app,
       message:
         "\(family) \(styleLabel) resolved an invalid style: "
         + problems.joined(separator: "; ")
         + ". Invalid fields use their automatic values for this resolve. "
         + "Supply valid values from the style.",
-      identity: identity,
-      source: family
+      reason: familyReason(family),
+      identity: identity
     )
   }
 
@@ -125,12 +131,12 @@ enum StyleMisuse {
   ) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: missingRequiredRouteCode,
+      code: missingRequiredRouteCode, origin: .app,
       message:
         "\(family) \(styleLabel) omitted its \(role) while presented. "
         + "The automatic style body was rendered for this resolve.",
-      identity: identity,
-      source: family
+      reason: familyReason(family),
+      identity: identity
     )
   }
 
@@ -145,13 +151,13 @@ enum StyleMisuse {
   ) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: duplicateRouteCode,
+      code: duplicateRouteCode, origin: .app,
       message:
         "\(family) \(styleLabel) installed its \(role) route more than once in one body "
         + "resolve. The first installation is the pointer target; the later one rendered "
         + "its content without a route. Install each route wrapper once per configuration.",
-      identity: identity,
-      source: family
+      reason: familyReason(family),
+      identity: identity
     )
   }
 }

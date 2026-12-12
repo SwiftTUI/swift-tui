@@ -770,10 +770,10 @@ public struct State<Value> {
           {
             ImperativeRuntimeIssueQueue.record(
               RuntimeIssue(
-                severity: .warning, code: .State.duplicateSlotClaim,
+                severity: .warning, code: .State.duplicateSlotClaim, origin: .app,
                 message:
                   "A write from @State<\(Value.self)> cannot replace the incompatible slot \(slotIdentifier) storing \(slot.storedTypeDescription). Conform the enclosing helper to DynamicProperty.",
-                source: "@State"))
+                identity: liveViewNode.identity))
             return
           }
           withDormantStateSlotPolicy(dormantPolicy) {
@@ -834,10 +834,11 @@ private func reportStateMutationDuringViewUpdate(slotOrdinal: Int, declarationFi
   let site = stateDeclarationSite(slotOrdinal: slotOrdinal, declarationFileID: declarationFileID)
   ImperativeRuntimeIssueQueue.record(
     RuntimeIssue(
-      severity: .warning, code: .State.mutationDuringViewUpdate,
+      severity: .warning, code: .State.mutationDuringViewUpdate, origin: .app,
       message: "The @State declared at \(site) was written while evaluating a view."
         + " Move the write to an action or task to schedule a view update.",
-      identity: ViewNodeContext.current?.identity, source: "@State"))
+      // One view can hold several states, and each one is its own mistake.
+      reason: .init(rawValue: site), identity: ViewNodeContext.current?.identity))
 }
 
 /// Records the silent-corruption signature as a diagnosable warning: an
@@ -872,9 +873,9 @@ private func reportImperativeSeedFallback(
   ImperativeRuntimeIssueQueue.record(
     RuntimeIssue(
       severity: .warning,
-      code: .State.imperativeSeedFallback,
+      code: .State.imperativeSeedFallback, origin: .app,
       message: message,
-      source: "@State"
+      reason: .init(rawValue: declarationSite)
     )
   )
 }

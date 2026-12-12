@@ -191,7 +191,7 @@ func w3faKnown(_ comment: Comment, _ body: () throws -> Void) {
       let code = "w3fa008.pipeOwner"
       DiagnosticScreenOwnership.acquire(owner[1])
       RuntimeIssueSink.standardError(to: redirected[1]).report(
-        RuntimeIssue(severity: .warning, code: code, message: "redirected"))
+        RuntimeIssue(severity: .warning, code: code, origin: .app, message: "redirected"))
       DiagnosticScreenOwnership.release(owner[1])
       // Inspect the deferral buffer without consuming other tests' lines.
       let deferred = DeferredRuntimeIssueBuffer.drain()
@@ -1153,7 +1153,8 @@ struct Wave3HuntFACrossGroupTests {
       if blocked {
         DiagnosticScreenOwnership.acquire(owner[1])
         RuntimeIssueSink.standardError(to: redirected[1]).report(
-          RuntimeIssue(severity: .warning, code: "w3fa040.hop", message: "during the hop"))
+          RuntimeIssue(
+            severity: .warning, code: "w3fa040.hop", origin: .app, message: "during the hop"))
         DiagnosticScreenOwnership.release(owner[1])
         received = w3faReadAvailable(redirected[0])
       }

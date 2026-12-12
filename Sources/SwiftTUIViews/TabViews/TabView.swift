@@ -451,13 +451,12 @@ extension TabView {
       }
       return RuntimeIssue(
         severity: .warning,
-        code: .Tab.duplicateTag,
+        code: .Tab.duplicateTag, origin: .app,
         message:
           "TabView declared duplicate selection tag \(option.tag.identityComponent) "
           + "at occurrence \(option.tagOccurrence); dormant state is isolated by occurrence, "
           + "but unique stable tags are required for supported selection semantics.",
-        identity: identity,
-        source: "TabView"
+        identity: identity
       )
     }
   }
@@ -490,11 +489,11 @@ extension TabView {
       guard let tag = entry.tag else {
         excludedIssues.append(
           RuntimeIssue(
-            severity: .warning, code: .Tab.missingStructuralTag,
+            severity: .warning, code: .Tab.missingStructuralTag, origin: .app,
             message:
               "TabView excluded child \(index): its selection tag is not structurally visible. "
               + "Declare Tab directly in the builder, or attach .tag to the child wrapper.",
-            identity: context.identity, source: "TabView"))
+            identity: context.identity))
         continue
       }
 

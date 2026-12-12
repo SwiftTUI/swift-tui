@@ -332,6 +332,7 @@ private func resolveBodyElements<V: View>(
   // `StateOwnerScope.rebasedFromOwnerNodeID` (see
   // `ModifierResolveInputs.applyStateOwnerScope`).
   let authoring = currentStateOwnerScope() ?? makeStateOwnerScope(for: context)
+  noteAuthoredBody(of: V.self)
   return withStateOwnerScope(authoring) {
     #if DEBUG
       let body = withBodyChangeScope(bound, kind: .view) {
@@ -341,6 +342,18 @@ private func resolveBodyElements<V: View>(
       let body = context.trackingObservableAccess { bound.body }
     #endif
     return resolveElementsWork(body, in: context)
+  }
+}
+
+/// Records on the evaluating node that the body of an application's `type` is
+/// about to run there, so that an issue the body raises can name the type.
+@MainActor
+private func noteAuthoredBody<V: View>(of type: V.Type) {
+  let author = AuthoredBodyType.author(ofBodyOf: type) {
+    (type as? any AnimatableModifierForwarding.Type)?.forwardedModifierType ?? type
+  }
+  if let author {
+    ViewNodeContext.current?.authoredBodyType = author
   }
 }
 

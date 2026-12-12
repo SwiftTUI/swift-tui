@@ -452,11 +452,10 @@ private func rootRuntimeIssues(
     unhostedToolbarItems.compactMap(\.sourceIdentity).first ?? resolved.identity
   let unhostedIssue = RuntimeIssue(
     severity: .warning,
-    code: .Toolbar.unhostedItems,
+    code: .Toolbar.unhostedItems, origin: .app,
     message:
       "\(unhostedToolbarItems.count) toolbar item(s) reached the scene root without an enclosing `.toolbar()` on an `ActionScope`; the item(s) were not rendered.\(titleSummary)",
-    identity: sourceIdentity,
-    source: ".toolbarItem(...)"
+    identity: sourceIdentity
   )
   if !issues.contains(unhostedIssue) {
     issues.append(unhostedIssue)
@@ -470,10 +469,9 @@ private func latePreferenceReconciliationLimitIssue(
 ) -> RuntimeIssue {
   RuntimeIssue(
     severity: .warning,
-    code: .LatePreference.reconciliationLimitExceeded,
+    code: .LatePreference.reconciliationLimitExceeded, origin: .app,
     message:
       "Late preference reconciliation did not converge within the \(relayoutPassBudget)-pass tree-derived budget; the frame was committed after one final relayout of the latest reconciled tree.",
-    identity: rootIdentity,
-    source: "late preference reconciliation"
+    identity: rootIdentity
   )
 }

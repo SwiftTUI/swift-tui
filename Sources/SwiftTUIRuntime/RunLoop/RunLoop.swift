@@ -227,7 +227,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// with scroll routes presents, and cleared again by a route-free frame.
   package var previousPresentedScrollLedger: ScrollTranslationFrameLedger?
   package var deferredLifecycleCarryForward: [LifecycleCommitEntry] = []
-  package var reportedRuntimeIssues: Set<RuntimeIssue> = []
+  /// The issues this run loop has reported, each once, with their repeats.
+  package var reportedRuntimeIssues = RuntimeIssueTally()
   package var lastSeenSoundnessViolationCounts = SoundnessViolationCounts()
 
   /// Test seam for the **frame clock**: the one clock everything inside a
@@ -519,7 +520,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     lastSeenSoundnessViolationCounts = .currentTotals()
     // Runs after all session cleanup, even if the setup or a present throws.
     // Shutdown can record violations without leaving a frame to apply.
-    defer { reportNewSoundnessProbeViolations() }
+    defer { finishRuntimeIssueReporting() }
     sceneStateStore.invalidator = scheduler
     isSessionActive = true
     installFocusTrackerInvalidator()

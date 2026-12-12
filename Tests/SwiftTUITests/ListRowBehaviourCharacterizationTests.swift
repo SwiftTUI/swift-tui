@@ -859,7 +859,7 @@ private func selectionJourney<Value: Hashable, Content: View>(
 /// The distinct codes of the runtime issues that the run loop reported.
 @MainActor
 private func issueCodes<Content: View>(_ harness: SetDLiveHarness<Content>) -> [String] {
-  Set(harness.runLoop.reportedRuntimeIssues.map(\.code)).sorted()
+  Set(harness.runLoop.reportedRuntimeIssues.issues.map(\.code)).sorted()
 }
 
 /// What happened to the count of row 2, with one letter (`y` or `n`) for each

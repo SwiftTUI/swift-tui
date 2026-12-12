@@ -190,15 +190,14 @@ package struct TransitionPhaseEffectModifier: IterativePrimitiveViewModifier, Se
     let name = transitionTypeName.isEmpty ? "A built-in transition" : transitionTypeName
     let issue = RuntimeIssue(
       severity: .warning,
-      code: .Transition.unsupportedBuiltInBody,
+      code: .Transition.unsupportedBuiltInBody, origin: .app,
       message:
         "\(name) was applied inside a transition body in a phase where it has \(effect). "
         + "A transition body cannot render \(effect), so the content is shown without it. "
         + "Combine the transitions instead, for example "
         + "MyTransition().combined(with: .move(edge: .leading)), which plays the built-in "
         + "effect beside the body.",
-      identity: context.identity,
-      source: "Transition.apply(content:phase:)"
+      identity: context.identity
     )
     if let viewGraph = context.viewGraph {
       viewGraph.recordFrameRuntimeIssue(issue)

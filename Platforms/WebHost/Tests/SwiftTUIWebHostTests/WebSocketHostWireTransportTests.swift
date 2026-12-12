@@ -197,7 +197,7 @@ struct WebSocketHostWireTransportTests {
     try transport.present(Self.steadyFrame(sequence: 1))
     #expect(try transport.writeClipboard("keep clipboard"))
     try transport.notifyRuntimeIssue(
-      .init(severity: .warning, code: "keep", message: "keep issue"))
+      .init(severity: .warning, code: "keep", origin: .app, message: "keep issue"))
     var announced = Self.steadyFrame(sequence: 2)
     announced.semantics.accessibilityAnnouncements = [.init(message: "keep announcement")]
     try transport.present(announced)
@@ -652,10 +652,10 @@ struct WebSocketHostWireTransportTests {
     try transport.notifyRuntimeIssue(
       RuntimeIssue(
         severity: .warning,
-        code: .Toolbar.unhostedItems,
+        code: .Toolbar.unhostedItems, origin: .app,
         message: "Toolbar item was not rendered",
         identity: Identity(components: ["root", "body"]),
-        source: ".toolbarItem(...)"
+        viewType: "App.ToolbarPage"
       )
     )
 
@@ -664,6 +664,8 @@ struct WebSocketHostWireTransportTests {
     #expect(record.hasPrefix("\u{001E}runtimeIssue:"))
     #expect(record.contains("\"code\":\"toolbar.unhostedItems\""))
     #expect(record.contains("\"identity\":\"root/body\""))
+    #expect(record.contains("\"origin\":\"app\""))
+    #expect(record.contains("\"viewType\":\"App.ToolbarPage\""))
   }
 
   private static func basicSurface(

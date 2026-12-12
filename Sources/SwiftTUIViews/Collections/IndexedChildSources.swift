@@ -272,11 +272,11 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
       if entity.occurrence > 0 {
         duplicates.append(
           RuntimeIssue(
-            severity: .warning, code: .Identity.duplicateEntity,
+            severity: .warning, code: .Identity.duplicateEntity, origin: .app,
             message:
               "Duplicate entity id \(entity.debugDescription) at occurrence \(entity.occurrence)"
               + " in ForEach. Each element needs a unique id.",
-            identity: identity, source: "EntityIdentity"))
+            identity: identity))
       }
       return identity
     }

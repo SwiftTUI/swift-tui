@@ -1256,7 +1256,17 @@
         "identity": {
           "type": "string"
         },
-        "source": {
+        "origin": {
+          "type": "string",
+          "enum": [
+            "app",
+            "terminal",
+            "host",
+            "system",
+            "framework"
+          ]
+        },
+        "viewType": {
           "type": "string"
         }
       },

@@ -209,7 +209,7 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
             || (capabilities.geometryRevisions && capabilities.sharedViewport)
         else {
           let issue = RuntimeIssue(
-            severity: .error, code: .Companion.clientOutdated,
+            severity: .error, code: .Companion.clientOutdated, origin: .host,
             message:
               "This shared terminal session requires its matching browser assets. Reload the companion URL with the browser cache cleared."
           )

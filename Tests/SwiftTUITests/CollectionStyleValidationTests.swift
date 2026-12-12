@@ -33,7 +33,7 @@ struct CollectionStyleValidationTests {
       $0.typedCode == .Style.invalidResolution
     }
     #expect(issues.count == resolves)
-    #expect(issues.first?.source == family)
+    #expect(issues.first?.reason?.rawValue == family)
     #expect(issues.first?.message.contains("invalid-test") == true)
     #expect(issues.first?.message.contains("automatic style") == true)
   }

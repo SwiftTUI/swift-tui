@@ -628,29 +628,26 @@ extension List {
     } else if row.tagCount == 0 {
       issue = RuntimeIssue(
         severity: .warning,
-        code: .Collection.missingSelectionTag,
+        code: .Collection.missingSelectionTag, origin: .app,
         message:
           "Selectable List row has no selection tag; the row remains visible but is not selectable.",
-        identity: node.identity,
-        source: "List"
+        identity: node.identity
       )
     } else if row.tagCount > 1 {
       issue = RuntimeIssue(
         severity: .error,
-        code: .Collection.ambiguousSelectionTag,
+        code: .Collection.ambiguousSelectionTag, origin: .app,
         message:
           "Selectable List row has \(row.tagCount) selection tags; the row remains visible but is not selectable.",
-        identity: node.identity,
-        source: "List"
+        identity: node.identity
       )
     } else if compatibleTag == nil {
       issue = RuntimeIssue(
         severity: .warning,
-        code: .Collection.incompatibleSelectionTag,
+        code: .Collection.incompatibleSelectionTag, origin: .app,
         message:
           "Selectable List row has a tag incompatible with the selection value type; the row remains visible but is not selectable.",
-        identity: node.identity,
-        source: "List"
+        identity: node.identity
       )
     } else {
       issue = nil

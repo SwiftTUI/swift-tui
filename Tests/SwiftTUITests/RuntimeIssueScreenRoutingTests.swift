@@ -19,7 +19,7 @@ struct RuntimeIssueScreenRoutingTests {
   private func makeIssue(code: String) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: code,
+      code: code, origin: .app,
       message: "screen-routing test issue"
     )
   }

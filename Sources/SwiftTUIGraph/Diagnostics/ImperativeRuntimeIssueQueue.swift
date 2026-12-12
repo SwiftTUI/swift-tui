@@ -17,6 +17,7 @@ package enum ImperativeRuntimeIssueQueue {
   package private(set) static var pending: [RuntimeIssue] = []
 
   package static func record(_ issue: RuntimeIssue) {
+    let issue = ViewNodeContext.current?.ownerGraph?.namingAuthor(of: issue) ?? issue
     guard !pending.contains(issue) else {
       return
     }

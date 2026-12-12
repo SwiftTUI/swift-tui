@@ -52,6 +52,38 @@ struct StateMutationDuringViewUpdateTests {
     #expect(
       issues.filter { $0.code == "state.mutationDuringViewUpdate" }.map(\.severity) == [.warning])
   }
+
+  @Test func eachStateThatABodyWritesIsItsOwnIssue() throws {
+    let root = testIdentity("BodyWritesTwo")
+    let loop = RunLoop(
+      rootIdentity: root,
+      host: FrameRecordingTerminalHost(surfaceSize: .init(width: 20, height: 2)),
+      terminalInputReader: InjectedTerminalInputReader(),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
+      focusTracker: FocusTracker(invalidationIdentities: [root])
+    ) { _, _ in BodyWritesTwoStates() }
+    var issues: [RuntimeIssue] = []
+    loop.runtimeIssueSink = RuntimeIssueSink { issues.append($0) }
+
+    loop.scheduler.requestInvalidation(of: [root])
+    var frames = 0
+    try loop.renderPendingFramesSync(acquiredFrames: &frames)
+    let writes = issues.filter { $0.typedCode == .State.mutationDuringViewUpdate }
+    #expect(writes.count == 2)
+    #expect(Set(writes.map(\.reason)).count == 2)
+    #expect(writes.allSatisfy { $0.viewType?.hasSuffix("BodyWritesTwoStates") == true })
+  }
+}
+
+private struct BodyWritesTwoStates: View {
+  @State private var first = 0
+  @State private var second = 0
+
+  var body: some View {
+    first += 1
+    second += 1
+    return Text("\(first) \(second)")
+  }
 }
 
 private struct BodyWritesCounter: View {

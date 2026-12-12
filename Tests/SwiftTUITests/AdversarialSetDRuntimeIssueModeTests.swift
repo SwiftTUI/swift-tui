@@ -146,7 +146,8 @@ struct AdversarialSetDRuntimeIssueModeTests {
     let context = ResolveContext(identity: testIdentity("setD", "173"))
     _ = renderer.render(view, context: context, proposal: .init(width: 20, height: 2))
     ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.queued", message: "queued before an abort"))
+      RuntimeIssue(
+        severity: .warning, code: "setD.queued", origin: .app, message: "queued before an abort"))
     let draft = renderer.prepareFrameHeadForCancellationTesting(
       view, context: context, proposal: .init(width: 20, height: 2))
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
@@ -171,12 +172,14 @@ struct AdversarialSetDRuntimeIssueModeTests {
     let proposal = ProposedSize(width: 20, height: 2)
     _ = renderer.render(view, context: context, proposal: proposal)
     ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.first", message: "before the abort"))
+      RuntimeIssue(
+        severity: .warning, code: "setD.first", origin: .app, message: "before the abort"))
     let draft = renderer.prepareFrameHeadForCancellationTesting(
       view, context: context, proposal: proposal)
     renderer.abortPreparedFrameHeadForCancellationTesting(draft)
     ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.second", message: "after the abort"))
+      RuntimeIssue(
+        severity: .warning, code: "setD.second", origin: .app, message: "after the abort"))
     let next = renderer.render(view, context: context, proposal: proposal)
     let codes = next.diagnostics.runtime.issues.map(\.code).filter { $0.hasPrefix("setD.") }
     #expect(codes == ["setD.first", "setD.second"], "\(codes)")
@@ -194,7 +197,8 @@ struct AdversarialSetDRuntimeIssueModeTests {
     let proposal = ProposedSize(width: 20, height: 2)
     _ = renderer.render(view, context: context, proposal: proposal)
     ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.dropped", message: "reported by the drop"))
+      RuntimeIssue(
+        severity: .warning, code: "setD.dropped", origin: .app, message: "reported by the drop"))
     let draft = renderer.prepareFrameHeadForCancellationTesting(
       view, context: context, proposal: proposal)
     let dropped = await renderer.discardPreparedFrameTailForReconciliationTesting(
@@ -224,7 +228,9 @@ struct AdversarialSetDRuntimeIssueModeTests {
       .toolbar().toolbarStyle(DefaultBottomToolbarStyle())
       .frame(width: 30, height: 6)
     ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.relayout", message: "queued before a relayout"))
+      RuntimeIssue(
+        severity: .warning, code: "setD.relayout", origin: .app, message: "queued before a relayout"
+      ))
     let artifacts = DefaultRenderer().render(
       panel, context: .init(identity: testIdentity("setD", "173d")),
       proposal: .init(width: 30, height: 6))
@@ -242,7 +248,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
     let context = ResolveContext(identity: testIdentity("setD", "174"))
     _ = renderer.render(view, context: context, proposal: .init(width: 20, height: 2))
     ImperativeRuntimeIssueQueue.record(
-      RuntimeIssue(severity: .warning, code: "setD.queued", message: "queued"))
+      RuntimeIssue(severity: .warning, code: "setD.queued", origin: .app, message: "queued"))
     let next = renderer.render(view, context: context, proposal: .init(width: 20, height: 2))
     #expect(next.diagnostics.runtime.issues.contains { $0.code == "setD.queued" })
     _ = ImperativeRuntimeIssueQueue.drain()
@@ -291,7 +297,7 @@ struct AdversarialSetDRuntimeIssueModeTests {
         h.runLoop.withRuntimeRegistrationScope { h.runLoop.handle(.signal(.windowChange)) } == nil)
       try h.render()
     }
-    let distinct = h.runLoop.reportedRuntimeIssues.filter {
+    let distinct = h.runLoop.reportedRuntimeIssues.issues.filter {
       $0.typedCode == .Collection.unboundedRealization
     }
     #expect(distinct.count == 1, "\(distinct.map(\.message)); sink \(issues.issues.map(\.code))")
@@ -309,8 +315,10 @@ struct AdversarialSetDRuntimeIssueModeTests {
     }
     defer { h.shutdown() }
     #expect(
-      h.runLoop.reportedRuntimeIssues.contains { $0.typedCode == .Collection.missingSelectionTag },
-      "\(h.runLoop.reportedRuntimeIssues.map(\.code))")
+      h.runLoop.reportedRuntimeIssues.issues.contains {
+        $0.typedCode == .Collection.missingSelectionTag
+      },
+      "\(h.runLoop.reportedRuntimeIssues.issues.map(\.code))")
     try h.clickText("bravo")
     #expect(box.value == nil)
     try h.clickText("charlie")

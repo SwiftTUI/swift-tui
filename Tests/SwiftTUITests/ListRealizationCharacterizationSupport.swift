@@ -147,7 +147,7 @@ func observeRealization<Content: View>(
     chrome: chrome,
     evaluated: renderLog.evaluations.count,
     appears: liveLog.appears.count,
-    issues: Set(harness.runLoop.reportedRuntimeIssues.map(\.code)).sorted())
+    issues: Set(harness.runLoop.reportedRuntimeIssues.issues.map(\.code)).sorted())
 }
 
 /// The first `List`, `Table` or `LazyVStack` node of a resolved tree.

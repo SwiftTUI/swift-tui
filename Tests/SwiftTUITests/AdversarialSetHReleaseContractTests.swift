@@ -47,7 +47,7 @@ struct AdversarialSetHReleaseContractTests {
     #expect(!allowed)
     #expect(issues.map(\.code) == ["presentation.mutationDuringViewUpdate"])
     #expect(issues.map(\.severity) == [.warning])
-    #expect(issues.map(\.source) == ["PresentationCoordinator"])
+    #expect(issues.map(\.origin) == [.app])
     #expect(issues.first?.message.hasPrefix("setH070") == true)
     await setH070RefusesWithoutTrapping()
   }

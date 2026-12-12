@@ -49,9 +49,9 @@ package enum PresentationMutationGuard {
       ImperativeRuntimeIssueQueue.record(
         RuntimeIssue(
           severity: .warning,
-          code: mutationDuringViewUpdateCode,
+          code: mutationDuringViewUpdateCode, origin: .app,
           message: message + " The mutation was refused.",
-          source: "PresentationCoordinator"
+          identity: ViewNodeContext.current?.identity
         )
       )
       onInvalidMutation?(message)

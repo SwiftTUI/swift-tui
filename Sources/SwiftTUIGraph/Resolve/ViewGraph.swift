@@ -636,6 +636,7 @@ package final class ViewGraph {
   package private(set) var frameRuntimeIssues: [RuntimeIssue] = []
 
   package func recordFrameRuntimeIssue(_ issue: RuntimeIssue) {
+    let issue = namingAuthor(of: issue)
     guard !frameRuntimeIssues.contains(issue) else {
       return
     }

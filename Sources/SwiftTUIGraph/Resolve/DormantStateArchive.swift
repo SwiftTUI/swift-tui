@@ -155,13 +155,12 @@ extension ViewGraph {
           recordFrameRuntimeIssue(
             RuntimeIssue(
               severity: .warning,
-              code: .Tab.dormantStateUnsupportedValue,
+              code: .Tab.dormantStateUnsupportedValue, origin: .app,
               message:
                 "TabView cannot archive persistent state slot \(identifier.ordinal) containing "
                 + "\(slot.storedTypeDescription); it will restart from its authored value. "
                 + "Use recursively value-only state or hoist this ownership above TabView.",
-              identity: node.identity,
-              source: "DormantStateArchive"
+              identity: node.identity
             )
           )
         }

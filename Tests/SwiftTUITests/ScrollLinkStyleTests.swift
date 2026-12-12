@@ -94,7 +94,7 @@ struct ScrollLinkStyleTests {
     }
     #expect(issues.count == 1)
     // The report rides the shared misuse channel and names the offender.
-    #expect(issues.first?.source == "ScrollViewStyle")
+    #expect(issues.first?.reason?.rawValue == "ScrollViewStyle")
     #expect(issues.first?.message.contains("ConsumerScrollViewStyle") == true)
     #expect(issues.first?.message.contains("automatic values") == true)
     let text = frame.rasterSurface.lines.joined()
@@ -416,7 +416,7 @@ struct ScrollLinkStyleTests {
       $0.typedCode == .Style.invalidResolution
     }
     #expect(issues.count == 1)
-    #expect(issues.first?.source == "LinkStyle")
+    #expect(issues.first?.reason?.rawValue == "LinkStyle")
     #expect(issues.first?.message.contains("opacity") == true)
     let valid = DefaultRenderer().render(
       Text("See \(Link("Docs", destination: "https://example.com"))")

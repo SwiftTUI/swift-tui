@@ -508,12 +508,11 @@ package final class LifecycleCoordinator {
     }
     let issue = RuntimeIssue(
       severity: .warning,
-      code: kind.issueCode,
+      code: kind.issueCode, origin: .framework,
       message:
         "committed \(kind.rawValue) handler '\(handlerID)' never fired: "
         + "no registered handler at commit",
-      identity: entry.identity,
-      source: "LifecycleCoordinator"
+      identity: entry.identity
     )
     skipIssues.append(issue)
     SoundnessProbeConfiguration.recordLifecycleHandlerSkip(
@@ -537,12 +536,11 @@ package final class LifecycleCoordinator {
     }
     let issue = RuntimeIssue(
       severity: .warning,
-      code: .Lifecycle.taskStartSkipped,
+      code: .Lifecycle.taskStartSkipped, origin: .framework,
       message:
         "committed task '\(descriptor.displayLabel)' never started: "
         + "no \(missing.joined(separator: " or ")) at commit",
-      identity: entry.identity,
-      source: "LifecycleCoordinator"
+      identity: entry.identity
     )
     skipIssues.append(issue)
     #if DEBUG

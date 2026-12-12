@@ -1040,7 +1040,7 @@ enum AnimationTransitionBodyRemoval {
   static func contentNotFoundIssue(for registration: TransitionBodyRegistration) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: .Transition.removalContentNotFound,
+      code: .Transition.removalContentNotFound, origin: .app,
       message:
         "The removal of the transition \(registration.transitionTypeDescription) could not "
         + "find where its body placed the content, so the body does not play on removal: the "
@@ -1049,8 +1049,7 @@ enum AnimationTransitionBodyRemoval {
         + "resolves during layout, such as a GeometryReader or a lazy stack. Place content "
         + "outside such a view, for example with the GeometryReader in a background or an "
         + "overlay of content.",
-      identity: registration.identity,
-      source: "Transition.body(content:phase:)"
+      identity: registration.identity
     )
   }
 
@@ -1062,7 +1061,7 @@ enum AnimationTransitionBodyRemoval {
   ) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning,
-      code: .Transition.removalEnvironmentIgnored,
+      code: .Transition.removalEnvironmentIgnored, origin: .app,
       message:
         "The body of the transition \(registration.transitionTypeDescription) gives its "
         + "content other environment values in its didDisappear phase than in its identity "
@@ -1071,8 +1070,7 @@ enum AnimationTransitionBodyRemoval {
         + "foreground style and a tint are the exceptions. Use a modifier that draws around "
         + "content, such as an opacity, a clip shape or an overlay, or keep the value the "
         + "same in both phases.",
-      identity: registration.identity,
-      source: "Transition.body(content:phase:)"
+      identity: registration.identity
     )
   }
 
@@ -1085,15 +1083,14 @@ enum AnimationTransitionBodyRemoval {
     let views = viewCount == 1 ? "a view" : "\(viewCount) views"
     return RuntimeIssue(
       severity: .warning,
-      code: .Transition.removalHandlersIgnored,
+      code: .Transition.removalHandlersIgnored, origin: .app,
       message:
         "The body of the transition \(registration.transitionTypeDescription) has \(views) "
         + "in its didDisappear phase that its identity phase does not have, with lifecycle "
         + "handlers, tasks or interaction handlers. A removal draws the body of the "
         + "didDisappear phase without mounting it, so those handlers never run. Keep such "
         + "a view in the identity phase too, or give it no handlers.",
-      identity: registration.identity,
-      source: "Transition.body(content:phase:)"
+      identity: registration.identity
     )
   }
 }
