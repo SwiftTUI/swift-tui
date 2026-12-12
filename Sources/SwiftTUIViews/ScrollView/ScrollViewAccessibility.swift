@@ -65,7 +65,7 @@ package enum ScrollAccessibilityCommand: String, CaseIterable {
     guard let viewport = registry.viewportRect(scopeIdentity: identity) else { return false }
     let vertical = max(1, viewport.size.height - 1)
     let horizontal = max(1, viewport.size.width - 1)
-    let delta: ScrollOffset
+    let delta: RegisteredScrollOffset
     switch self {
     case .up: delta = .init(y: -vertical)
     case .down: delta = .init(y: vertical)

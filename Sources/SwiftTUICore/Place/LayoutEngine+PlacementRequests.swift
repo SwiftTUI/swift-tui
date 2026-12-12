@@ -634,10 +634,11 @@ extension LayoutEngine {
   ) -> TableVisibleLayout {
     guard
       let stored = measured.containerAllocationSnapshot?.hostedCollection?.tableLayout,
-      stored.contentBounds.size == DrawExtractor().tableInsetBounds(for: payload, in: bounds).size
+      stored.contentBounds.size
+        == CollectionVisibleLayout.tableInsetBounds(for: payload, in: bounds).size
     else {
       let hosted = measured.containerAllocationSnapshot?.hostedCollection
-      return DrawExtractor().visibleTableLayout(
+      return CollectionVisibleLayout.visibleTableLayout(
         for: payload,
         in: bounds,
         columnWidths: hosted?.tableColumnWidths,

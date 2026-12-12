@@ -14,7 +14,7 @@ Physical lines include comments and blank lines. Counts are advisory, not limits
 | `Sources/SwiftTUIRuntime/Lifecycle/AnimationController.swift` | SwiftTUIRuntime | 3129 |
 | `Sources/SwiftTUIGraph/Resolve/ViewNode.swift` | SwiftTUIGraph | 2488 |
 | `Sources/SwiftTUIViews/Modifiers/StyleModifiers.swift` | SwiftTUIViews | 1830 |
-| `Sources/SwiftTUIRuntime/Terminal/ImageBlendCompositor.swift` | SwiftTUIRuntime | 1331 |
+| `Sources/SwiftTUIRuntime/Host/ImageBlendCompositor.swift` | SwiftTUIRuntime | 1331 |
 | `Sources/SwiftTUICore/Raster/Rasterizer+Paint.swift` | SwiftTUICore | 1298 |
 | `Sources/SwiftTUITestSupport/RealTerminalJourneySupport.swift` | SwiftTUITestSupport | 1162 |
 | `Sources/SwiftTUIViews/State/DynamicPropertyUpdatePass.swift` | SwiftTUIViews | 1140 |

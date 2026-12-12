@@ -54,7 +54,7 @@ struct TableLayoutProductTests {
     payload.style.contentInsets = .init(top: 1, leading: 2, bottom: 2, trailing: 3)
     let ideal = LayoutEngine().measuredTableIdealSize(for: payload)
     #expect(ideal == .init(width: baseline.width + 5, height: baseline.height + 3))
-    let layout = DrawExtractor().visibleTableLayout(
+    let layout = CollectionVisibleLayout.visibleTableLayout(
       for: payload,
       in: .init(origin: .init(x: 7, y: 9), size: ideal))
     #expect(layout.contentBounds == .init(origin: .init(x: 9, y: 10), size: baseline))
@@ -177,7 +177,7 @@ struct TableLayoutProductTests {
       selectedRowIndex: 1,
       style: .bordered
     )
-    let layout = DrawExtractor().visibleTableLayout(
+    let layout = CollectionVisibleLayout.visibleTableLayout(
       for: payload,
       in: CellRect(origin: .init(x: 0, y: 0), size: .init(width: 20, height: 14))
     )

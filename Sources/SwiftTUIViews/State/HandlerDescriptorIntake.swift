@@ -345,8 +345,8 @@ package struct HandlerDescriptorIntake {
   package func registerScrollPosition(
     identity: Identity,
     axes: AxisSet = [.horizontal, .vertical],
-    currentOffset: @escaping @MainActor () -> ScrollOffset,
-    applyOffset: @escaping @MainActor (ScrollOffset) -> Void,
+    currentOffset: @escaping @MainActor () -> RegisteredScrollOffset,
+    applyOffset: @escaping @MainActor (RegisteredScrollOffset) -> Void,
     bindingSourceID: AnyID? = nil,
     currentCollectionAnchor: @escaping @MainActor () -> CollectionScrollAnchor? = { nil },
     revealTarget: (@MainActor (ScrollTargetQuery, UnitPoint?) -> Bool?)? = nil,

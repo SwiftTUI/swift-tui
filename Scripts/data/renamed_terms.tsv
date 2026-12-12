@@ -201,18 +201,18 @@ LocalPointerHandlerRegistryTests	PointerHandlerRegistryTests	type	internal	all	I
 LocalScrollPositionRegistryTests	ScrollPositionRegistryTests	type	internal	all	I2
 LocalFocusedValuesRegistryTests	FocusedValuesRegistryTests	type	internal	all	I2
 LocalTerminationRegistryTests	TerminationRegistryTests	type	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalActionRegistry.swift	Sources/SwiftTUIGraph/Runtime/ActionRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalKeyHandlerRegistry.swift	Sources/SwiftTUIGraph/Runtime/KeyHandlerRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalLifecycleRegistry.swift	Sources/SwiftTUIGraph/Runtime/LifecycleRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalTaskRegistry.swift	Sources/SwiftTUIGraph/Runtime/TaskRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalGestureRegistry.swift	Sources/SwiftTUIGraph/Runtime/GestureRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalGestureStateRegistry.swift	Sources/SwiftTUIGraph/Runtime/GestureStateRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalPointerHandlerRegistry.swift	Sources/SwiftTUIGraph/Runtime/PointerHandlerRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalTerminationRegistry.swift	Sources/SwiftTUIGraph/Runtime/TerminationRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalFocusBindingRegistry.swift	Sources/SwiftTUIGraph/Runtime/FocusBindingRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalFocusedValuesRegistry.swift	Sources/SwiftTUIGraph/Runtime/FocusedValuesRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalScrollPositionRegistry.swift	Sources/SwiftTUIGraph/Runtime/ScrollPositionRegistry.swift	file	internal	all	I2
-Sources/SwiftTUIGraph/Runtime/LocalPreferenceObservationRegistry.swift	Sources/SwiftTUIGraph/Runtime/PreferenceObservationRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalActionRegistry.swift	Sources/SwiftTUIGraph/Registries/ActionRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalKeyHandlerRegistry.swift	Sources/SwiftTUIGraph/Registries/KeyHandlerRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalLifecycleRegistry.swift	Sources/SwiftTUIGraph/Registries/LifecycleRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalTaskRegistry.swift	Sources/SwiftTUIGraph/Registries/TaskRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalGestureRegistry.swift	Sources/SwiftTUIGraph/Registries/GestureRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalGestureStateRegistry.swift	Sources/SwiftTUIGraph/Registries/GestureStateRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalPointerHandlerRegistry.swift	Sources/SwiftTUIGraph/Registries/PointerHandlerRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalTerminationRegistry.swift	Sources/SwiftTUIGraph/Registries/TerminationRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalFocusBindingRegistry.swift	Sources/SwiftTUIGraph/Registries/FocusBindingRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalFocusedValuesRegistry.swift	Sources/SwiftTUIGraph/Registries/FocusedValuesRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalScrollPositionRegistry.swift	Sources/SwiftTUIGraph/Registries/ScrollPositionRegistry.swift	file	internal	all	I2
+Sources/SwiftTUIGraph/Runtime/LocalPreferenceObservationRegistry.swift	Sources/SwiftTUIGraph/Registries/PreferenceObservationRegistry.swift	file	internal	all	I2
 Tests/SwiftTUICoreTests/LocalGestureRegistryTests.swift	Tests/SwiftTUICoreTests/GestureRegistryTests.swift	file	internal	all	I2
 Tests/SwiftTUICoreTests/LocalPointerHandlerRegistryTests.swift	Tests/SwiftTUICoreTests/PointerHandlerRegistryTests.swift	file	internal	all	I2
 Tests/SwiftTUICoreTests/LocalScrollPositionRegistryTests.swift	Tests/SwiftTUICoreTests/ScrollPositionRegistryTests.swift	file	internal	all	I2
@@ -320,9 +320,9 @@ SwiftTUIWASISurfaceBridge	SwiftTUIWASIHostWireBridge	target	internal	all	H10
 SwiftTUIWASISurfaceBridgeTests	SwiftTUIWASIHostWireBridgeTests	target	internal	all	H10
 WASISurfaceBridge	WASIHostWireBridge	target	internal	all	H10
 WASISurfaceBridgeTests	WASIHostWireBridgeTests	target	internal	all	H10
-Sources/SwiftTUIRuntime/Terminal/WebSurfaceFrameEncoder.swift	Sources/SwiftTUIRuntime/Terminal/HostWireFrameEncoder.swift	file	internal	all	H10
-Sources/SwiftTUIRuntime/Terminal/WebSurfaceImageEncoder.swift	Sources/SwiftTUIRuntime/Terminal/HostWireImageEncoder.swift	file	internal	all	H10
-Sources/SwiftTUIRuntime/Terminal/WebSurfaceIO.swift	Sources/SwiftTUIRuntime/Terminal/HostWireIO.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/WebSurfaceFrameEncoder.swift	Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/WebSurfaceImageEncoder.swift	Sources/SwiftTUIRuntime/HostWire/HostWireImageEncoder.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/WebSurfaceIO.swift	Sources/SwiftTUIRuntime/HostWire/HostWireIO.swift	file	internal	all	H10
 Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceInput.swift	Platforms/WASI/Sources/WASIHostWireBridge/HostWireInput.swift	file	internal	all	H10
 Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceInputParser.swift	Platforms/WASI/Sources/WASIHostWireBridge/HostWireInputParser.swift	file	internal	all	H10
 Platforms/WASI/Sources/WASISurfaceBridge/WebSurfaceTransport.swift	Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift	file	internal	all	H10
@@ -629,7 +629,7 @@ presentationSurface	host	member	spi	all	H6
 metricsSurface	metricsHost	member	internal	all	H6
 terminalCommandSurface	terminalCommandHost	member	internal	all	H6
 selectedSurface	selectedHost	member	internal	all	H6
-Sources/SwiftTUIRuntime/Terminal/PresentationSurface.swift	Sources/SwiftTUIRuntime/Terminal/HostRoles.swift	file	internal	all	H6
+Sources/SwiftTUIRuntime/Terminal/PresentationSurface.swift	Sources/SwiftTUIRuntime/Host/HostRoles.swift	file	internal	all	H6
 Sources/SwiftTUIRuntime/Terminal/TerminalCursorFocusPresentationSurface.swift	Sources/SwiftTUIRuntime/Terminal/TerminalCursorFocusHost.swift	file	internal	all	H6
 Sources/SwiftTUIRuntime/Terminal/TerminalHostCapabilities.swift	Sources/SwiftTUIRuntime/Terminal/TerminalCapabilities.swift	file	internal	all	H6
 Sources/SwiftTUIRuntime/Terminal/TerminalHostEscapeSequences.swift	Sources/SwiftTUIRuntime/Terminal/TerminalEscapeSequences.swift	file	internal	all	H6
@@ -748,7 +748,7 @@ renderSnapshot	renderResult	member	internal	all	F10
 Sources/SwiftTUIRuntime/Rendering/RenderSnapshot.swift	Sources/SwiftTUIRuntime/Rendering/RenderResult.swift	file	internal	all	F10
 StateContainer	SceneStateStore	type	public	path:swift-tui/**,swift-tui-terminal-view/**,swift-tui-examples/gallery/**,swift-tui-examples/gifcat/**,swift-tui-examples/gifeditor/**,swift-tui-examples/sextant/**,org/**	G15
 stateContainer	sceneStateStore	member	public	all	G15
-Sources/SwiftTUIGraph/Runtime/StateContainer.swift	Sources/SwiftTUIGraph/Runtime/SceneStateStore.swift	file	internal	all	G15
+Sources/SwiftTUIGraph/Runtime/StateContainer.swift	Sources/SwiftTUIGraph/Pipeline/SceneStateStore.swift	file	internal	all	G15
 TaskPriority	ViewTaskPriority	type	public	manual	V18
 # `KeyEvent` is also a name of Windows' INPUT_RECORD, of Android and of Compose.
 # The scope leaves out the Kotlin files and the two Windows console files.
@@ -802,3 +802,101 @@ SWIFTTUI_COLOR_PROFILE	SWIFTTUI_ACCESSIBILITY_PALETTE	environment-variable	publi
 # `Testing`, so `rewrite` gives a wrong import for a client that used those. Choose the group by hand.
 Runners	Launch	spi-group	spi	all	H12
 TerminalScreenOwnership	DiagnosticScreenOwnership	type	internal	all	H16
+# The files of `SwiftTUIGraph/Runtime/` went to six directories, and each file row names the right one. A
+# citation of the directory alone becomes `Registries/`, which took most of them: check each one by hand.
+Sources/SwiftTUIGraph/Runtime	Sources/SwiftTUIGraph/Registries	directory	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/ActionRegistry.swift	Sources/SwiftTUIGraph/Registries/ActionRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/ActionScope.swift	Sources/SwiftTUIGraph/Semantics/ActionScope.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/CommandRegistry.swift	Sources/SwiftTUIGraph/Registries/CommandRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/DropDestinationRegistry.swift	Sources/SwiftTUIGraph/Registries/DropDestinationRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/DroppedPath.swift	Sources/SwiftTUIGraph/Registries/DroppedPath.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/DroppedPathParsing.swift	Sources/SwiftTUIGraph/Registries/DroppedPathParsing.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/FocusBindingRegistry.swift	Sources/SwiftTUIGraph/Registries/FocusBindingRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/FocusBindingSourceRegistration.swift	Sources/SwiftTUIGraph/Registries/FocusBindingSourceRegistration.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/FocusedValuesRegistry.swift	Sources/SwiftTUIGraph/Registries/FocusedValuesRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/FrameHeadRegistrationDraft.swift	Sources/SwiftTUIGraph/Registries/FrameHeadRegistrationDraft.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/GestureRegistry.swift	Sources/SwiftTUIGraph/Registries/GestureRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/GestureStateRegistry.swift	Sources/SwiftTUIGraph/Registries/GestureStateRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/IdentityKeyedRegistryStorage.swift	Sources/SwiftTUIGraph/Registries/IdentityKeyedRegistryStorage.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/ImperativeRuntimeIssueQueue.swift	Sources/SwiftTUIGraph/Diagnostics/ImperativeRuntimeIssueQueue.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/KeyHandlerRegistry.swift	Sources/SwiftTUIGraph/Registries/KeyHandlerRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/LifecycleRegistry.swift	Sources/SwiftTUIGraph/Registries/LifecycleRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/LocalFileURL.swift	Sources/SwiftTUIGraph/Registries/LocalFileURL.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/PointerHandlerRegistry.swift	Sources/SwiftTUIGraph/Registries/PointerHandlerRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/PortalTypes.swift	Sources/SwiftTUIGraph/Presentation/PortalTypes.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/PreferenceObservationRegistry.swift	Sources/SwiftTUIGraph/Registries/PreferenceObservationRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/PreferenceValues.swift	Sources/SwiftTUIGraph/Preferences/PreferenceValues.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/PresentationOverlayEntryIdentityScheme.swift	Sources/SwiftTUIGraph/Presentation/PresentationOverlayEntryIdentityScheme.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeIssue.swift	Sources/SwiftTUIGraph/Diagnostics/RuntimeIssue.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeIssueCode.swift	Sources/SwiftTUIGraph/Diagnostics/RuntimeIssueCode.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationOwnerKey.swift	Sources/SwiftTUIGraph/Registries/RuntimeRegistrationOwnerKey.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationPublicationDiagnostics.swift	Sources/SwiftTUIGraph/Diagnostics/RuntimeRegistrationPublicationDiagnostics.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationSet+Operations.swift	Sources/SwiftTUIGraph/Registries/RuntimeRegistrationSet+Operations.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationSet+PublicationFingerprint.swift	Sources/SwiftTUIGraph/Registries/RuntimeRegistrationSet+PublicationFingerprint.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationSet.swift	Sources/SwiftTUIGraph/Registries/RuntimeRegistrationSet.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationSubtreeMatching.swift	Sources/SwiftTUIGraph/Registries/RuntimeRegistrationSubtreeMatching.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeRegistryConformances.swift	Sources/SwiftTUIGraph/Registries/RuntimeRegistryConformances.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/RuntimeRegistryLifecycle.swift	Sources/SwiftTUIGraph/Registries/RuntimeRegistryLifecycle.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/SceneStateStore.swift	Sources/SwiftTUIGraph/Pipeline/SceneStateStore.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/ScrollPositionRegistry.swift	Sources/SwiftTUIGraph/Registries/ScrollPositionRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/TaskRegistry.swift	Sources/SwiftTUIGraph/Registries/TaskRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/TerminationRegistry.swift	Sources/SwiftTUIGraph/Registries/TerminationRegistry.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Runtime/ViewNodeRuntimeKey.swift	Sources/SwiftTUIGraph/Registries/ViewNodeRuntimeKey.swift	file	internal	all	S2
+Sources/SwiftTUIGraph/Commit	Sources/SwiftTUIGraph/Resolve	directory	internal	all	S5
+Sources/SwiftTUIGraph/Resolve/ViewGraphChainCollapse.swift	Sources/SwiftTUIGraph/Resolve/ViewGraph+ChainCollapse.swift	file	internal	all	G14
+Sources/SwiftTUIGraph/Resolve/ViewGraphEntityRouting.swift	Sources/SwiftTUIGraph/Resolve/ViewGraph+EntityRouting.swift	file	internal	all	G14
+Sources/SwiftTUIGraph/Resolve/ViewGraphFieldGroups.swift	Sources/SwiftTUIGraph/Resolve/ViewGraph+FieldGroups.swift	file	internal	all	G14
+Sources/SwiftTUIGraph/Resolve/ViewGraphLifetimeRelation.swift	Sources/SwiftTUIGraph/Resolve/ViewGraph+LifetimeRelation.swift	file	internal	all	G14
+Sources/SwiftTUIGraph/Resolve/ViewGraphStrandedListingProbe.swift	Sources/SwiftTUIGraph/Resolve/ViewGraph+StrandedListingProbe.swift	file	internal	all	G14
+Sources/SwiftTUIGraph/Resolve/ViewNodeCommittedAccessors.swift	Sources/SwiftTUIGraph/Resolve/ViewNode+CommittedAccessors.swift	file	internal	all	G14
+Sources/SwiftTUIGraph/Resolve/ViewNodeFieldGroups.swift	Sources/SwiftTUIGraph/Resolve/ViewNode+FieldGroups.swift	file	internal	all	G14
+# Stage 6, part views: file and directory moves (S1, V9, S6, S7, S4, H10).
+# `SwiftTUIViews/…` without `Sources/` is how prose cites the two directories of S1.
+Sources/SwiftTUIViews/Foundation	Sources/SwiftTUIViews/Resolution	directory	internal	all	S1
+Sources/SwiftTUIViews/Primitives	Sources/SwiftTUIViews/PrimitiveViews	directory	internal	all	S1
+SwiftTUIViews/Foundation	SwiftTUIViews/Resolution	directory	internal	all	S1
+SwiftTUIViews/Primitives	SwiftTUIViews/PrimitiveViews	directory	internal	all	S1
+# `ValueControls.swift` held three controls. The row gives `TextField`, the one most often cited.
+# `Toggle` is in `Controls/Toggle.swift` and `DisclosureGroup` in `Controls/DisclosureGroup.swift`.
+Sources/SwiftTUIViews/Controls/ValueControls.swift	Sources/SwiftTUIViews/Input/TextField.swift	file	internal	all	V9
+Sources/SwiftTUIViews/Controls/TextFieldStyles.swift	Sources/SwiftTUIViews/Input/TextFieldStyles.swift	file	internal	all	V9
+# The visible layout of tables left `DrawExtractor` for `CollectionVisibleLayout`. The functions kept
+# their names; `DrawExtractor+Tables.swift` keeps only `tableCommands`.
+Sources/SwiftTUICore/Draw/TableDrawSupport.swift	Sources/SwiftTUICore/Measure/CollectionVisibleLayout+TableLines.swift	file	internal	all	S6
+ScrollOffset	RegisteredScrollOffset	type	internal	all	S7
+Sources/SwiftTUICore/Measure/CustomLayout.swift	Sources/SwiftTUICore/Measure/CustomLayoutHandle.swift	file	internal	all	S4
+Sources/SwiftTUICore/Semantics/FocusPolicy.swift	Sources/SwiftTUICore/Semantics/PlacedNode+TopLevelFocus.swift	file	internal	all	S4
+Sources/SwiftTUICore/Styling/ResolvedTextStyle.swift	Sources/SwiftTUICore/Styling/ResolvedTextStyle+Compositing.swift	file	internal	all	S4
+Sources/SwiftTUICore/Commit/SurfaceCompositionMetadata.swift	Sources/SwiftTUICore/Commit/SurfaceTopologySignature.swift	file	internal	all	S4
+Sources/SwiftTUICore/PrimitivesExports.swift	Sources/SwiftTUICore/SwiftTUICoreExports.swift	file	internal	all	S4
+Sources/SwiftTUIGraph/PrimitivesExports.swift	Sources/SwiftTUIGraph/SwiftTUIGraphExports.swift	file	internal	all	S4
+Sources/SwiftTUIGraph/Resolve/Environment.swift	Sources/SwiftTUIGraph/Resolve/EnvironmentSnapshot.swift	file	internal	all	S4
+Sources/SwiftTUIPrimitives/Draw/ForeignSurface.swift	Sources/SwiftTUIPrimitives/Draw/ForeignSurfacePayload.swift	file	internal	all	S4
+Sources/SwiftTUIViews/Exports.swift	Sources/SwiftTUIViews/SwiftTUIViewsExports.swift	file	internal	all	S4
+Sources/SwiftTUIAnimatedImage/Exports.swift	Sources/SwiftTUIAnimatedImage/SwiftTUIAnimatedImageExports.swift	file	internal	all	S4
+Tests/SwiftTUICoreTests/TestIdentitySupport.swift	Tests/SwiftTUICoreTests/CoreTestIdentitySupport.swift	file	internal	all	S4
+Tests/SwiftTUIGraphTests/TestIdentitySupport.swift	Tests/SwiftTUIGraphTests/GraphTestIdentitySupport.swift	file	internal	all	S4
+Tests/SwiftTUIViewsTests/TestIdentitySupport.swift	Tests/SwiftTUIViewsTests/ViewsTestIdentitySupport.swift	file	internal	all	S4
+Tests/SwiftTUITests/TestIdentitySupport.swift	Tests/SwiftTUITests/RuntimeTestIdentitySupport.swift	file	internal	all	S4
+Sources/SwiftTUIRuntime/Terminal/BoundedLRUCache.swift	Sources/SwiftTUIRuntime/Host/BoundedLRUCache.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostGeometry.swift	Sources/SwiftTUIRuntime/Host/HostGeometry.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostRoles.swift	Sources/SwiftTUIRuntime/Host/HostRoles.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/ImageAssetModels.swift	Sources/SwiftTUIRuntime/Host/ImageAssetModels.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/ImageAssetRepository.swift	Sources/SwiftTUIRuntime/Host/ImageAssetRepository.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/ImageBlendCompositor.swift	Sources/SwiftTUIRuntime/Host/ImageBlendCompositor.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/ImageBlendFastPixels.swift	Sources/SwiftTUIRuntime/Host/ImageBlendFastPixels.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/ImageContentRepository.swift	Sources/SwiftTUIRuntime/Host/ImageContentRepository.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostContract.generated.swift	Sources/SwiftTUIRuntime/HostWire/HostContract.generated.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostFrameProjection.swift	Sources/SwiftTUIRuntime/HostWire/HostFrameProjection.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostWireBudget.swift	Sources/SwiftTUIRuntime/HostWire/HostWireBudget.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostWireCapabilities.swift	Sources/SwiftTUIRuntime/HostWire/HostWireCapabilities.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostWireFrameEncoder.swift	Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostWireFrameModel.swift	Sources/SwiftTUIRuntime/HostWire/HostWireFrameModel.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostWireImageEncoder.swift	Sources/SwiftTUIRuntime/HostWire/HostWireImageEncoder.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostWireIO.swift	Sources/SwiftTUIRuntime/HostWire/HostWireIO.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostWireSchema.swift	Sources/SwiftTUIRuntime/HostWire/HostWireSchema.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/HostWireStyleTable.swift	Sources/SwiftTUIRuntime/HostWire/HostWireStyleTable.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/TerminalControlMessages.swift	Sources/SwiftTUIRuntime/HostWire/TerminalControlMessages.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/TerminalRenderStyleCodec.swift	Sources/SwiftTUIRuntime/HostWire/TerminalRenderStyleCodec.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportBase64.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportBase64.swift	file	internal	all	H10
+Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportJSON.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportJSON.swift	file	internal	all	H10
