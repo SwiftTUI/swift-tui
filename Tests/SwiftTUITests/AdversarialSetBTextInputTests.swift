@@ -8,6 +8,7 @@
 // vertical movement at the document ends, modified editing keys, the prompt of
 // a focused field, overflow of a single-line field, and assistive writes that
 // carry a newline into a single-line field.
+import SwiftTUITestSupport
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore

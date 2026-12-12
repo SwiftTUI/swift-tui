@@ -7,6 +7,7 @@
 import SwiftTUI
 import SwiftTUICore
 import SwiftTUIRuntime
+import SwiftTUITestSupport
 import Testing
 
 /// The example third-party wrapper: composes `@State` for storage, exposes

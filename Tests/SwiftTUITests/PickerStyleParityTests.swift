@@ -1,3 +1,4 @@
+import SwiftTUITestSupport
 @_spi(StyleFixtures) import SwiftTUIViews
 import Testing
 

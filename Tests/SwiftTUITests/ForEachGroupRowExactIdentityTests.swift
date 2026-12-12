@@ -1,4 +1,5 @@
 import SwiftTUICore
+import SwiftTUITestSupport
 import Testing
 
 @testable import SwiftTUIGraph

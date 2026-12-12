@@ -8,6 +8,7 @@
 // chained writes and transforms, change observation on unchanged values,
 // disabled and transparent controls, and the sizing rules of the
 // geometry-reading containers.
+import SwiftTUITestSupport
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
