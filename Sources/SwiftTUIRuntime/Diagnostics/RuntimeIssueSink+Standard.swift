@@ -35,7 +35,7 @@ extension RuntimeIssueSink {
   /// screen is restored and stderr is safe to write again. A no-op when
   /// nothing was deferred.
   package static func flushDeferredStandardErrorIssues() {
-    guard !TerminalScreenOwnership.isScreenOwned else { return }
+    guard !DiagnosticScreenOwnership.isScreenOwned else { return }
     BodyChangeOutput.flushSuppressed()
     let lines = DeferredRuntimeIssueBuffer.drain()
     guard !lines.isEmpty else {

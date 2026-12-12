@@ -210,7 +210,7 @@
       #expect(throws: TerminalHostError.self) { try bad.enterSession() }
       badController.failures.withLock { $0 = (false, false) }
       try bad.exitSession()
-      #expect(TerminalScreenOwnership.isScreenOwned)
+      #expect(DiagnosticScreenOwnership.isScreenOwned)
     }
 
     @Test("write failure restores modes; failed restoration can be retried")

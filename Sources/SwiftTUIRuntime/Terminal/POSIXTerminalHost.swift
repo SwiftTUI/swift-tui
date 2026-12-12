@@ -271,7 +271,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       defer {
         if shouldRestoreOnFailure {
           if sessionState.ownsScreen {
-            TerminalScreenOwnership.release(outputFileDescriptor)
+            DiagnosticScreenOwnership.release(outputFileDescriptor)
             sessionState.ownsScreen = false
           }
           let restorePlan = sessionState.restorePlan
@@ -314,7 +314,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       }
       refreshAppearanceIfNeeded()
       try writeInvalidatingBaseline(TerminalEscapeSequences.enterAlternateScreen)
-      TerminalScreenOwnership.acquire(outputFileDescriptor)
+      DiagnosticScreenOwnership.acquire(outputFileDescriptor)
       sessionState.ownsScreen = true
       try writeInvalidatingBaseline(TerminalEscapeSequences.clearScreen)
       try writeInvalidatingBaseline(TerminalEscapeSequences.cursor(to: .zero))
@@ -379,7 +379,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
           savedSnapshot,
           input: inputFileDescriptor, output: outputFileDescriptor)
       }
-      if sessionState.ownsScreen { TerminalScreenOwnership.release(outputFileDescriptor) }
+      if sessionState.ownsScreen { DiagnosticScreenOwnership.release(outputFileDescriptor) }
       _ = sessionState.deactivate()
       if let outputError { throw outputError }
     }

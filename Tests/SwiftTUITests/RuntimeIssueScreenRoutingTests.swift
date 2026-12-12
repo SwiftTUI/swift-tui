@@ -9,8 +9,8 @@ import Testing
 @Suite("Runtime issue screen-aware routing", .serialized)
 struct RuntimeIssueScreenRoutingTests {
   private func resetProcessState() {
-    while TerminalScreenOwnership.isScreenOwned {
-      TerminalScreenOwnership.release()
+    while DiagnosticScreenOwnership.isScreenOwned {
+      DiagnosticScreenOwnership.release()
     }
     _ = DeferredRuntimeIssueBuffer.drain()
     DebugLogRouter.resetInstalledDefaultDirectoryForTesting()
@@ -29,23 +29,23 @@ struct RuntimeIssueScreenRoutingTests {
     resetProcessState()
     defer { resetProcessState() }
 
-    #expect(!TerminalScreenOwnership.isScreenOwned)
+    #expect(!DiagnosticScreenOwnership.isScreenOwned)
 
-    TerminalScreenOwnership.acquire()
-    TerminalScreenOwnership.acquire()
-    #expect(TerminalScreenOwnership.isScreenOwned)
+    DiagnosticScreenOwnership.acquire()
+    DiagnosticScreenOwnership.acquire()
+    #expect(DiagnosticScreenOwnership.isScreenOwned)
 
-    TerminalScreenOwnership.release()
-    #expect(TerminalScreenOwnership.isScreenOwned)
+    DiagnosticScreenOwnership.release()
+    #expect(DiagnosticScreenOwnership.isScreenOwned)
 
-    TerminalScreenOwnership.release()
-    #expect(!TerminalScreenOwnership.isScreenOwned)
+    DiagnosticScreenOwnership.release()
+    #expect(!DiagnosticScreenOwnership.isScreenOwned)
 
     // An unbalanced release must not push the count negative and swallow the
     // next session's acquire.
-    TerminalScreenOwnership.release()
-    TerminalScreenOwnership.acquire()
-    #expect(TerminalScreenOwnership.isScreenOwned)
+    DiagnosticScreenOwnership.release()
+    DiagnosticScreenOwnership.acquire()
+    #expect(DiagnosticScreenOwnership.isScreenOwned)
   }
 
   @Test("issues defer to the bounded buffer while the screen is owned")
@@ -53,9 +53,9 @@ struct RuntimeIssueScreenRoutingTests {
     resetProcessState()
     defer { resetProcessState() }
 
-    TerminalScreenOwnership.acquire()
+    DiagnosticScreenOwnership.acquire()
     RuntimeIssueSink.standardError.report(makeIssue(code: "test.deferredIssue"))
-    TerminalScreenOwnership.release()
+    DiagnosticScreenOwnership.release()
 
     let deferred = DeferredRuntimeIssueBuffer.drain()
     #expect(deferred.count == 1)
@@ -80,10 +80,10 @@ struct RuntimeIssueScreenRoutingTests {
     }
 
     DebugLogRouter.installDefaultDebugDirectory(directory)
-    TerminalScreenOwnership.acquire()
+    DiagnosticScreenOwnership.acquire()
     RuntimeIssueSink.standardError.report(makeIssue(code: "test.bundledIssue"))
     RuntimeIssueSink.standardError.report(makeIssue(code: "test.bundledIssue.second"))
-    TerminalScreenOwnership.release()
+    DiagnosticScreenOwnership.release()
 
     let log = try String(
       contentsOfFile: directory + "/runtime-issues.log", encoding: .utf8

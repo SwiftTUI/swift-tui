@@ -801,3 +801,4 @@ SWIFTTUI_COLOR_PROFILE	SWIFTTUI_ACCESSIBILITY_PALETTE	environment-variable	publi
 # The launcher's half of `Runners` is `Launch`. Its other declarations moved to the groups `Host` and
 # `Testing`, so `rewrite` gives a wrong import for a client that used those. Choose the group by hand.
 Runners	Launch	spi-group	spi	all	H12
+TerminalScreenOwnership	DiagnosticScreenOwnership	type	internal	all	H16
