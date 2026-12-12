@@ -90,6 +90,11 @@ the row. A row gets its slots back when the container realizes it again, and
 loses them when its element leaves the data. Tasks, handlers and focus are not
 kept: they follow the window.
 
+In a windowed `List`, the headers, the footers and the breaks of sections are
+items of the layout as rows are. `SwiftTUIPrimitives/Draw/ListSectionItems.swift`
+maps between the two numberings: measurement and placement count items, and
+selection, navigation and scroll anchors count rows.
+
 `SwiftTUIGraph/Semantics/CollectionScrollGeometry.swift` describes collection row
 extents in display lines. Core publishes measured rows and the usable viewport
 together in `CollectionScrollLayout`; collection input handlers consume that

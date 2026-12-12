@@ -152,20 +152,14 @@ struct ListRealizationCharacterizationTests {
     #expect(shape == windowed(rows: 41))
   }
 
-  // MARK: - Sections (stage 4)
+  // MARK: - Sections
 
-  // (a) `List { Section { ForEach } header: {} footer: {} }` is eager. The
-  //     header and the footer are two chrome items, not rows. Their content
-  //     is evaluated and appears with all 40 rows on the first frame, where
-  //     the header and five rows are drawn. The footer is drawn after the
-  //     last row. Chrome does not count toward the 256-row threshold.
-  // (b) Stage 4 puts section chrome in the windowed line model. Stage 6
-  //     retires the issue code.
-  @Test("List { Section { ForEach(data) { row } } header: {} footer: {} } is eager")
-  func sectionAroundForEachIsEager() throws {
-    for (count, issues) in [
-      (40, []), (255, []), (256, ["collection.eagerLargeCollection"]),
-    ] as [(Int, [String])] {
+  // The header and the footer are two items that are no rows. Both are
+  // evaluated with the content of the list. The header appears with the five
+  // rows under it on the first frame, and the footer after the last row.
+  @Test("List { Section { ForEach(data) { row } } header: {} footer: {} } is windowed")
+  func sectionAroundForEachIsWindowed() throws {
+    for count in [40, 300] {
       let items = realizationItems(count)
       let shape = try observeRealization("list-section-\(count)") { log in
         List {
@@ -181,8 +175,7 @@ struct ListRealizationCharacterizationTests {
       #expect(
         shape
           == RealizationShape(
-            realization: .eager, rows: count, chrome: 2, evaluated: count + 2,
-            appears: count + 2, issues: issues))
+            realization: .indexed, rows: count, chrome: 2, evaluated: 8, appears: 6, issues: []))
     }
 
     let items = realizationItems(40)

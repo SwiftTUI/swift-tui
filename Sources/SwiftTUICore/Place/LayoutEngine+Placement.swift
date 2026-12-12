@@ -240,7 +240,8 @@ extension LayoutEngine {
       if payload.isViewportBacked, payload.style.showsRowSeparators,
         let edges = measured.containerAllocationSnapshot?.hostedCollection?.hiddenRowSeparatorEdges
       {
-        idealSize.height -= hiddenRowSeparators(from: edges, rowCount: payload.rowCount).count
+        idealSize.height -= payload.separatorCount(
+          hiddenByRows: hiddenRowSeparators(from: edges, rowCount: payload.itemCount))
       }
       return union(
         childContentBounds,

@@ -22,7 +22,7 @@ import Testing
 // 1. Tags behave as in SwiftUI; tag diagnostics move to realization. (Done.)
 // 2. A collection whose content is one `ForEach` is windowed. (Done.)
 // 3. `List` and `Table` use the compositional source. (Done.)
-// 4. Section chrome joins the windowed line model.
+// 4. Section chrome joins the windowed line model. (Done.)
 // 5. The rows-per-element rule.
 // 6. The unbounded-axis rule; `eagerLargeCollection` retires.
 
@@ -131,7 +131,7 @@ func observeRealization<Content: View>(
   switch collection.drawPayload {
   case .list(let payload):
     rows = payload.virtualRowCount ?? payload.items.count { $0.kind == .row }
-    chrome = payload.items.count { $0.kind != .row }
+    chrome = payload.sectionItems?.count ?? payload.items.count { $0.kind != .row }
   case .table(let payload):
     rows = payload.rowCount
   default:

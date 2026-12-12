@@ -90,6 +90,17 @@ extension ResolvedListStyle {
     showsRowSeparators ? 2 : 1
   }
 
+  /// Whether the list paints a box around each section.
+  package var boxesEachSection: Bool {
+    container != nil && chromeScope == .eachSection
+  }
+
+  /// Whether the list draws a line for `sectionBreak` between two sections. A
+  /// list that boxes its sections draws none: the borders part them.
+  package func drawsSectionSeparator(for sectionBreak: ListItemPayload) -> Bool {
+    !boxesEachSection && showsSectionSeparators && listSectionSeparatorIsVisible(sectionBreak)
+  }
+
   /// The display-line window a viewport-backed list shows.
   ///
   /// This is the single place the window offset is derived: the draw-side line
@@ -164,11 +175,14 @@ extension ResolvedListStyle {
     let contentBounds = listContentBounds(in: bounds)
     let geometry = CollectionScrollGeometry(
       rowCount: payload.rowCount, rowSpan: listRowDisplaySpan, rowHeights: rowHeights ?? [:],
-      hiddenSeparators: hiddenSeparators)
+      hiddenSeparators: payload.itemsWithoutSeparator(hiddenByRows: hiddenSeparators),
+      places: payload.sectionItems?.places)
     let usesPosition =
       payload.scrollAnchor?.requiresCellWindow == true
       && (!payload.isViewportBacked || geometry.displayLineCount > contentBounds.size.height)
-    if contentBounds.size.height > 0, usesPosition || !hiddenSeparators.isEmpty {
+    if contentBounds.size.height > 0,
+      usesPosition || !hiddenSeparators.isEmpty || payload.sectionItems != nil
+    {
       return positionedListLayout(
         for: payload, in: contentBounds, geometry: geometry,
         rowHeights: rowHeights, itemSizes: itemSizes, rowWindow: rowWindow)
@@ -215,6 +229,7 @@ extension ResolvedListStyle {
         for: payload,
         lines: lines,
         in: contentBounds,
+        geometry: geometry,
         totalContentHeight: totalContentHeight,
         isWindowed: generated.isWindowed
       ),
@@ -292,41 +307,31 @@ extension ResolvedListStyle {
       payload.showsIndicators && geometry.displayLineCount > bounds.size.height
       && bounds.size.height >= 3
     let capacity = bounds.size.height - (indicators ? 2 : 0)
-    let anchor = payload.scrollAnchor?.rowIndex(rowCount: geometry.rowCount)
-    let target =
-      anchor.map { geometry.line(forRow: $0) }
-      ?? max(0, geometry.line(forRow: payload.selectedRowIndex ?? 0) - capacity / 2)
+    // A window between two edges shows whole lines of a list with sections, as
+    // it does when the list resolved all of its rows.
+    let wholeLines =
+      payload.sectionItems == nil || payload.scrollAnchor?.requiresCellWindow == true
+      ? nil
+      : sectionedListWindow(
+        in: geometry, anchor: payload.scrollAnchor, selectedRowIndex: payload.selectedRowIndex,
+        showsIndicators: payload.showsIndicators, viewportLineCount: bounds.size.height)
     let offset =
-      geometry.positionedOffset(for: payload.scrollAnchor, capacity: capacity)
-      ?? min(target, max(0, geometry.displayLineCount - capacity))
+      wholeLines?.offset
+      ?? positionedListOffset(for: payload, in: geometry, capacity: capacity)
     let band = geometry.displayLineCount <= bounds.size.height ? rowWindow : nil
     let end = SaturatingConversion.adding(offset, capacity)
-    if payload.isViewportBacked, geometry.rowCount > 0 {
-      var row = max(geometry.row(atOrBeforeLine: offset), band?.lowerBound ?? 0)
-      while row < (band?.upperBound ?? geometry.rowCount), geometry.line(forRow: row) < end {
-        let range = geometry.lineRange(forRow: row)
-        var line = viewportBackedListLine(
-          at: row * geometry.rowSpan, payload: payload,
-          usesSectionChrome: container != nil && chromeScope == .eachSection,
-          rowSpan: geometry.rowSpan)
-        line.height = range.count
-        line.yOffset = range.lowerBound
-        body.append(line)
-        if geometry.rowSpan > 1, row + 1 < geometry.rowCount,
-          geometry.line(forRow: row + 1) > range.upperBound
-        {
-          var separator = viewportBackedListLine(
-            at: row * geometry.rowSpan + 1, payload: payload,
-            usesSectionChrome: container != nil && chromeScope == .eachSection,
-            rowSpan: geometry.rowSpan)
-          separator.yOffset = range.upperBound
-          body.append(separator)
-        }
-        row += 1
-      }
+    if payload.isViewportBacked {
+      body = windowedListLines(for: payload, in: geometry, lines: offset..<end, band: band)
     }
     var lines = body.filter {
       $0.yOffset < end && SaturatingConversion.adding($0.yOffset, $0.height) > offset
+    }
+    var showsLastLine = end >= geometry.displayLineCount
+    if wholeLines != nil {
+      dropPartialLastLine(of: &lines, endingAt: end, capacity: capacity)
+      showsLastLine =
+        lines.last.map { SaturatingConversion.adding($0.yOffset, $0.height) }
+        ?? 0 >= geometry.displayLineCount
     }
     for index in lines.indices {
       lines[index].yOffset = SaturatingConversion.adding(
@@ -340,26 +345,136 @@ extension ResolvedListStyle {
           rowIndex: nil, yOffset: 0), at: 0)
       lines.append(
         .init(
-          kind: .text(end >= geometry.displayLineCount ? "" : "↓", style),
+          kind: .text(showsLastLine ? "" : "↓", style),
           isHeader: true, rowIndex: nil, yOffset: bounds.size.height - 1))
     }
     var layout = ListVisibleLayout(
       contentBounds: bounds, lines: lines,
       sectionChromeBounds: sectionChromeBounds(
-        for: payload, lines: lines, in: bounds,
+        for: payload, lines: lines, in: bounds, geometry: geometry,
         totalContentHeight: min(bounds.size.height, geometry.displayLineCount),
         isWindowed: band != nil),
       totalContentHeight: min(bounds.size.height, geometry.displayLineCount))
     layout.scrollMetadata = .init(
-      maximumAnchorRow: geometry.maxAnchorRow(viewportLineCount: capacity),
+      maximumAnchorRow: wholeLines.map { geometry.row(atOrAfterLine: $0.lastOffset) }
+        ?? geometry.maxAnchorRow(viewportLineCount: capacity),
       position: .init(
         cellOffset: offset, isAtStart: offset == 0,
-        isAtEnd: end >= geometry.displayLineCount),
+        isAtEnd: wholeLines.map { offset == $0.lastOffset } ?? showsLastLine),
       navigation: .init(
         geometry: geometry, visibleLines: offset..<end, anchor: payload.scrollAnchor,
-        realizedRows: band),
+        realizedRows: band.map { payload.sectionItems?.places.rows(inItems: $0) ?? $0 }),
       bodyStart: indicators ? 1 : 0)
     return layout
+  }
+
+  private func positionedListOffset(
+    for payload: ListPayload, in geometry: CollectionScrollGeometry, capacity: Int
+  ) -> Int {
+    if let offset = geometry.positionedOffset(for: payload.scrollAnchor, capacity: capacity) {
+      return offset
+    }
+    let target =
+      payload.scrollAnchor.map {
+        geometry.line(forRow: $0.rowIndex(rowCount: geometry.rowCount))
+      } ?? max(0, geometry.line(forRow: payload.selectedRowIndex ?? 0) - capacity / 2)
+    return min(target, max(0, geometry.displayLineCount - capacity))
+  }
+
+  /// The lines of a viewport-backed list from the first line of `lines` on,
+  /// and in `band` when there is one, with the lines that `geometry` gives
+  /// each item.
+  private func windowedListLines(
+    for payload: ListPayload, in geometry: CollectionScrollGeometry, lines: Range<Int>,
+    band: Range<Int>?
+  ) -> [ListDisplayLine] {
+    let items = geometry.items
+    guard items.rowCount > 0 else { return [] }
+    var body: [ListDisplayLine] = []
+    func append(at position: Int, lines range: Range<Int>) {
+      var line = viewportBackedListLine(
+        at: position, payload: payload, usesSectionChrome: boxesEachSection,
+        rowSpan: items.rowSpan)
+      line.height = range.count
+      line.yOffset = range.lowerBound
+      body.append(line)
+    }
+    let itemsEnd = band?.upperBound ?? items.rowCount
+    var item = max(items.row(atOrBeforeLine: lines.lowerBound), band?.lowerBound ?? 0)
+    while item < itemsEnd, items.line(forRow: item) < lines.upperBound {
+      let range = items.lineRange(forRow: item)
+      append(at: item * items.rowSpan, lines: range)
+      if items.rowSpan > 1, item + 1 < items.rowCount,
+        items.line(forRow: item + 1) > range.upperBound
+      {
+        append(
+          at: item * items.rowSpan + 1,
+          lines: range.upperBound..<SaturatingConversion.adding(range.upperBound, 1))
+      }
+      item += 1
+    }
+    return body
+  }
+
+  /// Leaves a last line that does not fit for the next scroll step. The only
+  /// line shows its first cells, and so does section chrome that no viewport
+  /// of this height can show whole.
+  private func dropPartialLastLine(
+    of lines: inout [ListDisplayLine], endingAt end: Int, capacity: Int
+  ) {
+    guard lines.count > 1, let last = lines.last,
+      SaturatingConversion.adding(last.yOffset, last.height) > end,
+      last.rowIndex != nil || last.height <= capacity
+    else { return }
+    lines.removeLast()
+  }
+
+  /// The window of whole lines that a list with sections shows: its first
+  /// line, the first line of the last such window, and its height without the
+  /// overflow indicators.
+  ///
+  /// Without an anchor the window is around the selected row, or else around
+  /// the first one.
+  package func sectionedListWindow(
+    in geometry: CollectionScrollGeometry, anchor: CollectionScrollAnchor?,
+    selectedRowIndex: Int?, showsIndicators: Bool, viewportLineCount: Int
+  ) -> (offset: Int, lastOffset: Int, visibleLineCount: Int) {
+    guard geometry.displayLineCount > viewportLineCount else { return (0, 0, viewportLineCount) }
+    let capacity =
+      showsIndicators && viewportLineCount >= 3 ? viewportLineCount - 2 : viewportLineCount
+    let items = geometry.items
+    /// The first line at or after `line` that starts an item or a separator.
+    func lineStart(atOrAfter line: Int) -> Int {
+      let range = items.lineRange(forRow: items.row(atOrBeforeLine: line))
+      if line <= range.lowerBound || line >= range.upperBound { return line }
+      return range.upperBound < items.displayLineCount ? range.upperBound : range.lowerBound
+    }
+    func lineStart(atOrBefore line: Int) -> Int {
+      let range = items.lineRange(forRow: items.row(atOrBeforeLine: line))
+      return line >= range.upperBound ? line : range.lowerBound
+    }
+    let lastOffset = lineStart(atOrAfter: geometry.displayLineCount - capacity)
+    func window(from offset: Int) -> (offset: Int, lastOffset: Int, visibleLineCount: Int) {
+      (min(offset, lastOffset), lastOffset, capacity)
+    }
+    switch anchor {
+    case .start: return window(from: 0)
+    case .end: return window(from: lastOffset)
+    case .row(let row), .position(let row, _): return window(from: geometry.line(forRow: row))
+    case nil: break
+    }
+    guard geometry.rowCount > 0 else { return window(from: 0) }
+    let selectedRow = selectedRowIndex.flatMap { (0..<geometry.rowCount).contains($0) ? $0 : nil }
+    let selected = geometry.lineRange(forRow: selectedRow ?? 0)
+    let centred = lineStart(atOrBefore: max(0, selected.lowerBound - capacity / 2))
+    let selectedEnd = SaturatingConversion.adding(
+      selected.lowerBound, min(capacity, selected.count))
+    if selectedEnd <= SaturatingConversion.adding(centred, capacity) {
+      return window(from: centred)
+    }
+    // A tall header that the centred window would start with can push the
+    // selected row out of it.
+    return window(from: lineStart(atOrAfter: max(0, selectedEnd - capacity)))
   }
 
   package func listChromeBounds(
@@ -385,11 +500,15 @@ extension ResolvedListStyle {
       let horizontalInset = contentInsets.horizontal
       let verticalInset = contentInsets.vertical
       let rowCount = payload.rowCount
-      let separatorCount = showsRowSeparators ? max(0, rowCount - 1) : 0
       let markerWidth = payload.showsSelectionMarker && rowCount > 0 ? 2 : 0
+      let lineCount = CollectionScrollGeometry(
+        rowCount: rowCount, rowSpan: listRowDisplaySpan,
+        hiddenSeparators: payload.itemsWithoutSeparator(hiddenByRows: []),
+        places: payload.sectionItems?.places
+      ).displayLineCount
       return CellSize(
         width: SaturatingConversion.adding(markerWidth, horizontalInset),
-        height: SaturatingConversion.sum([rowCount, separatorCount, verticalInset])
+        height: SaturatingConversion.adding(lineCount, verticalInset)
       )
     }
     let horizontalInset = contentInsets.horizontal
@@ -918,16 +1037,25 @@ extension ResolvedListStyle {
     usesSectionChrome: Bool,
     rowSpan: Int
   ) -> ListDisplayLine {
+    let itemIndex = position / rowSpan
+    let sectionIndex: Int? =
+      usesSectionChrome
+      ? payload.sectionItems.map { $0.sectionIndex(ofItem: itemIndex) } ?? 0 : nil
     if rowSpan == 2, position % 2 == 1 {
       return .init(
         kind: .separator(payload.borderStyle ?? .semantic(.separator)),
         isHeader: false,
         rowIndex: nil,
-        sectionIndex: usesSectionChrome ? 0 : nil
+        sectionIndex: sectionIndex
       )
     }
+    if let sectionItem = payload.sectionItems?[itemIndex] {
+      var line = sectionItemLine(for: sectionItem, at: itemIndex, in: payload)
+      line.sectionIndex = sectionIndex
+      return line
+    }
 
-    let rowIndex = position / rowSpan
+    let rowIndex = payload.sectionItems?.places.rowIndex(ofItem: itemIndex) ?? itemIndex
     // A viewport-backed payload stores no items: the row is a committed child
     // node and the payload's copy was an empty stub carrying only defaults, so
     // the default is exactly what the stub would have supplied.
@@ -966,10 +1094,34 @@ extension ResolvedListStyle {
       ),
       isHeader: false,
       rowIndex: rowIndex,
-      sectionIndex: usesSectionChrome ? 0 : nil,
-      itemIndex: rowIndex,
+      sectionIndex: sectionIndex,
+      itemIndex: itemIndex,
       truncationMode: item.truncationMode ?? .tail
     )
+  }
+
+  /// The line of a header, a footer or a break. A break between two boxed
+  /// sections is blank: the borders of the boxes take its line.
+  private func sectionItemLine(
+    for item: ListItemPayload, at itemIndex: Int, in payload: ListPayload
+  ) -> ListDisplayLine {
+    if item.kind == .sectionBreak {
+      return boxesEachSection
+        ? .init(
+          kind: .text("", TextStyle(opacity: payload.opacity)), isHeader: true, rowIndex: nil)
+        : .init(
+          kind: .separator(payload.borderStyle ?? .semantic(.separator)), isHeader: true,
+          rowIndex: nil, itemIndex: itemIndex)
+    }
+    var style = item.style
+    if style.foregroundStyle == nil {
+      style.foregroundStyle =
+        item.kind == .header ? AnyShapeStyle(.terminalBorder(.accent)) : .semantic(.muted)
+    }
+    style.opacity *= payload.opacity
+    return .init(
+      kind: .text(item.text, style), isHeader: true, rowIndex: nil, itemIndex: itemIndex,
+      truncationMode: item.truncationMode ?? .tail)
   }
 
   private func materializedListLines(
@@ -1024,36 +1176,8 @@ extension ResolvedListStyle {
 
     for (index, item) in payload.items.enumerated() {
       switch item.kind {
-      case .header:
-        var styleOverride = item.style
-        if styleOverride.foregroundStyle == nil {
-          styleOverride.foregroundStyle = AnyShapeStyle(.terminalBorder(.accent))
-        }
-        styleOverride.opacity *= payload.opacity
-        appendLine(
-          .init(
-            kind: .text(item.text, styleOverride),
-            isHeader: true,
-            rowIndex: nil,
-            itemIndex: index,
-            truncationMode: item.truncationMode ?? .tail
-          )
-        )
-      case .footer:
-        var styleOverride = item.style
-        if styleOverride.foregroundStyle == nil {
-          styleOverride.foregroundStyle = .semantic(.muted)
-        }
-        styleOverride.opacity *= payload.opacity
-        appendLine(
-          .init(
-            kind: .text(item.text, styleOverride),
-            isHeader: true,
-            rowIndex: nil,
-            itemIndex: index,
-            truncationMode: item.truncationMode ?? .tail
-          )
-        )
+      case .header, .footer:
+        appendLine(sectionItemLine(for: item, at: index, in: payload))
       case .row:
         var styleOverride = item.style
         if let rowForegroundStyle = item.rowForegroundStyle {
@@ -1111,21 +1235,9 @@ extension ResolvedListStyle {
       case .sectionBreak:
         if usesSectionChrome {
           flushSection()
-          continue
+        } else if drawsSectionSeparator(for: item) {
+          lines.append(sectionItemLine(for: item, at: index, in: payload))
         }
-        guard showsSectionSeparators,
-          listSectionSeparatorIsVisible(item)
-        else {
-          continue
-        }
-        lines.append(
-          .init(
-            kind: .separator(payload.borderStyle ?? .semantic(.separator)),
-            isHeader: true,
-            rowIndex: nil,
-            itemIndex: index
-          )
-        )
       }
     }
 
@@ -1144,16 +1256,18 @@ extension ResolvedListStyle {
   /// inter-section boundaries, in the spacer lines between the sections) —
   /// never on cells a row occupies.
   ///
-  /// A viewport-backed payload has exactly one section, so its box hugs the
-  /// visible content directly (clamped to the band, wrapping the overflow
-  /// indicators when they show) instead of being derived from line ranges —
-  /// which would misplace the border onto the indicator rows. `isWindowed`
-  /// (the `ScrollView` case, where the bounds cover the whole content)
-  /// strokes the full content extent for the same single section.
+  /// A viewport-backed payload without section items has exactly one section,
+  /// so its box hugs the visible content directly (clamped to the band,
+  /// wrapping the overflow indicators when they show) instead of being derived
+  /// from line ranges — which would misplace the border onto the indicator
+  /// rows. `isWindowed` (the `ScrollView` case, where the bounds cover the
+  /// whole content) strokes the full extent of each section near the generated
+  /// lines.
   private func sectionChromeBounds(
     for payload: ListPayload,
     lines: [ListDisplayLine],
     in contentBounds: CellRect,
+    geometry: CollectionScrollGeometry,
     totalContentHeight: Int,
     isWindowed: Bool
   ) -> [CellRect] {
@@ -1181,10 +1295,25 @@ extension ResolvedListStyle {
     }
 
     if isWindowed {
-      return [chromeRect(fromLine: 0, toLine: totalContentHeight)]
+      guard let sectionItems = payload.sectionItems else {
+        return [chromeRect(fromLine: 0, toLine: totalContentHeight)]
+      }
+      guard let first = lines.first, let last = lines.last else { return [] }
+      // The border of a box is a line beyond the section's own lines.
+      let firstShownLine = first.yOffset - contentInsets.top
+      let lastShownLine = SaturatingConversion.sum([
+        last.yOffset, last.height, contentInsets.bottom,
+      ])
+      let items = geometry.items
+      return sectionItems.sectionRanges(itemCount: payload.itemCount).compactMap { section in
+        let start = items.line(forRow: section.lowerBound)
+        let end = items.lineRange(forRow: section.upperBound - 1).upperBound
+        return start <= lastShownLine && end >= firstShownLine
+          ? chromeRect(fromLine: start, toLine: end) : nil
+      }
     }
 
-    if payload.isViewportBacked {
+    if payload.isViewportBacked, payload.sectionItems == nil {
       guard payload.rowCount > 0 else {
         return []
       }
@@ -1194,7 +1323,7 @@ extension ResolvedListStyle {
 
     if lines.isEmpty {
       // An empty grouped payload keeps its empty box: the bare border rows.
-      return payload.items.isEmpty ? [chromeRect(fromLine: 0, toLine: 0)] : []
+      return payload.itemCount == 0 ? [chromeRect(fromLine: 0, toLine: 0)] : []
     }
 
     var bounds: [CellRect] = []
@@ -1300,5 +1429,29 @@ extension ResolvedListStyle {
       return false
     }
     return true
+  }
+}
+
+extension ListPayload {
+  /// The items that no separator line follows: `hidden`, whose rows hide it,
+  /// and the ones beside a header, a footer or a break.
+  package func itemsWithoutSeparator(hiddenByRows hidden: Set<Int>) -> Set<Int> {
+    guard style.showsRowSeparators, let sectionItems else { return hidden }
+    return hidden.union(sectionItems.itemsWithoutSeparator)
+  }
+
+  /// How many separator lines between two rows are gone when their rows hide
+  /// the ones after `hidden`.
+  package func separatorCount(hiddenByRows hidden: Set<Int>) -> Int {
+    hidden.subtracting(itemsWithoutSeparator(hiddenByRows: [])).count
+  }
+
+  /// The item of the row at `row`, and the section items between it and the
+  /// next row.
+  package func items(fromRow row: Int) -> Range<Int> {
+    guard let places = sectionItems?.places else { return row..<(row + 1) }
+    let next = row + 1 < rowCount ? places.itemIndex(ofRow: row + 1) : itemCount
+    let item = min(places.itemIndex(ofRow: row), max(0, next - 1))
+    return item..<next
   }
 }

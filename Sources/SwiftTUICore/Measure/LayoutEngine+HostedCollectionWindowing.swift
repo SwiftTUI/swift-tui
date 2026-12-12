@@ -21,8 +21,8 @@ extension LayoutEngine {
     hint.indexedContainerContentOrigin = .zero
     let expected = hostedCollectionHintWindow(
       hint: hint, count: count, rowStride: stride, tallRowHeights: snapshot.tallRowHeights,
-      hiddenSeparators: hiddenRowSeparators(
-        from: snapshot.hiddenRowSeparatorEdges, rowCount: count))
+      hiddenSeparators: itemsWithoutSeparator(
+        in: node, hiddenEdges: snapshot.hiddenRowSeparatorEdges))
     guard let expected, !band.contains(expected) else { return measured }
     return passContext.withMeasureViewportHint(hint) {
       measure(node, proposal: measured.proposal, passContext: passContext)
@@ -140,14 +140,12 @@ extension LayoutEngine {
       let child = source.child(at: index)
       children.append(child)
       measurements.append(
-        measure(child, proposal: plan.childProposal, passContext: passContext)
+        measure(child, proposal: plan.proposal(forItem: index), passContext: passContext)
       )
     }
     if plan.rowStride > 1 {
       widenWindowForHiddenSeparators(
-        node: node, source: source, bounds: plan.bounds, hint: plan.hint,
-        rowStride: plan.rowStride, tallRowHeights: plan.retainedTallRowHeights,
-        childProposal: plan.childProposal, passContext: passContext,
+        node: node, source: source, plan: plan, passContext: passContext,
         sourceIndices: &sourceIndices, measuredWindow: &measuredWindow,
         children: &children, measurements: &measurements, hiddenEdges: &hiddenEdges)
     }
@@ -242,11 +240,14 @@ extension LayoutEngine {
       let visibleIndices: [Int]
       switch (collection.kind, node.drawPayload) {
       case (.list, .list(let payload)) where isCellPosition(payload.scrollAnchor):
+        let row = payload.scrollAnchor?.rowIndex(rowCount: payload.rowCount) ?? 0
         visibleIndices = positionedHostedCollectionWindow(
-          anchor: payload.scrollAnchor, count: source.count, capacity: concreteSize.height)
+          around: payload.items(fromRow: row), count: source.count,
+          capacity: concreteSize.height)
       case (.table, .table(let payload)) where isCellPosition(payload.scrollAnchor):
+        let row = payload.scrollAnchor?.rowIndex(rowCount: source.count) ?? 0
         visibleIndices = positionedHostedCollectionWindow(
-          anchor: payload.scrollAnchor, count: source.count, capacity: concreteSize.height)
+          around: row..<(row + 1), count: source.count, capacity: concreteSize.height)
       case (.list, .list(let payload)):
         visibleIndices = payload.style.visibleListLayout(for: payload, in: bounds).lines.compactMap(
           \.itemIndex
@@ -270,7 +271,8 @@ extension LayoutEngine {
       count: source.count,
       rowStride: rowStride,
       tallRowHeights: retainedTallRows,
-      hiddenSeparators: hiddenRowSeparators(from: retainedHiddenEdges, rowCount: source.count)
+      hiddenSeparators: rowStride > 1
+        ? itemsWithoutSeparator(in: node, hiddenEdges: retainedHiddenEdges) : []
     ),
       passContext?.claimCurrentMeasureViewportHint(for: node.identity, allowsHostedSibling: true)
         != nil
@@ -296,22 +298,25 @@ extension LayoutEngine {
       sourceIndices = Array(0..<source.count)
     }
 
-    let childWidth: Int
+    var contentWidth = concreteSize.width
+    var markerWidth = 0
+    var sectionItems: ListSectionItems?
     if case .table(let payload) = node.drawPayload {
-      childWidth = max(0, concreteSize.width - payload.style.contentInsets.horizontal)
+      contentWidth -= payload.style.contentInsets.horizontal
     } else if case .list(let payload) = node.drawPayload {
-      let markerWidth = payload.showsSelectionMarker ? 2 : 0
-      childWidth = max(0, concreteSize.width - payload.style.contentInsets.horizontal - markerWidth)
-    } else {
-      childWidth = max(0, concreteSize.width)
+      contentWidth -= payload.style.contentInsets.horizontal
+      markerWidth = payload.showsSelectionMarker ? 2 : 0
+      sectionItems = payload.sectionItems
     }
     // An intrinsic-width request must discover the realized rows' widths.
     // Constraining them to the empty payload's fallback width erases their
     // text before it can contribute to the collection's ideal size.
-    let proposedChildWidth: ProposedDimension
-    switch effectiveProposal.width {
-    case .finite: proposedChildWidth = .finite(childWidth)
-    case .unspecified, .infinity: proposedChildWidth = effectiveProposal.width
+    func proposal(forWidth width: Int) -> ProposedSize {
+      switch effectiveProposal.width {
+      case .finite: ProposedSize(width: .finite(max(0, width)), height: .unspecified)
+      case .unspecified, .infinity:
+        ProposedSize(width: effectiveProposal.width, height: .unspecified)
+      }
     }
     return HostedCollectionWindowPlan(
       bounds: bounds,
@@ -321,7 +326,9 @@ extension LayoutEngine {
       hint: hint,
       sourceIndices: sourceIndices,
       measuredWindow: measuredWindow,
-      childProposal: ProposedSize(width: proposedChildWidth, height: .unspecified)
+      rowProposal: proposal(forWidth: contentWidth - markerWidth),
+      sectionItemProposal: proposal(forWidth: contentWidth),
+      sectionItems: sectionItems
     )
   }
 
@@ -351,13 +358,14 @@ extension LayoutEngine {
       at: sourceIndices,
       into: &tallRowHeights
     )
-    let hidden = hiddenRowSeparators(from: hiddenEdges, rowCount: payload.rowCount)
+    let hidden = hiddenRowSeparators(from: hiddenEdges, rowCount: payload.itemCount)
     let measuredSize = measuredHostedListSize(
       for: payload,
       childMeasurements: measurements,
       sourceIndices: sourceIndices,
       retainedTallRowHeights: plan.retainedTallRowHeights,
-      hiddenSeparatorCount: hidden.count, proposal: effectiveProposal
+      hiddenSeparatorCount: payload.separatorCount(hiddenByRows: hidden),
+      proposal: effectiveProposal
     )
     let listLayout = payload.style.visibleListLayout(
       for: payload,
@@ -449,7 +457,7 @@ extension LayoutEngine {
         let child = source.child(at: index)
         children.append(child)
         measurements.append(
-          measure(child, proposal: plan.childProposal, passContext: passContext)
+          measure(child, proposal: plan.rowProposal, passContext: passContext)
         )
       }
     }
@@ -599,11 +607,7 @@ extension LayoutEngine {
   private func widenWindowForHiddenSeparators(
     node: ResolvedNode,
     source: any IndexedChildSource,
-    bounds: CellRect,
-    hint: MeasureViewportHint?,
-    rowStride: Int,
-    tallRowHeights: [Int: Int],
-    childProposal: ProposedSize,
+    plan: HostedCollectionWindowPlan,
     passContext: LayoutPassContext?,
     sourceIndices: inout [Int],
     measuredWindow: inout Range<Int>?,
@@ -616,9 +620,8 @@ extension LayoutEngine {
     }
     while let lower = sourceIndices.first, let upper = sourceIndices.last,
       let covered = hiddenSeparatorWindow(
-        node: node, bounds: bounds, count: source.count, hint: hint,
-        measuredWindow: measuredWindow, rowStride: rowStride,
-        tallRowHeights: tallRowHeights, hiddenEdges: hiddenEdges),
+        node: node, plan: plan, count: source.count, measuredWindow: measuredWindow,
+        hiddenEdges: hiddenEdges),
       covered.lowerBound < lower || covered.upperBound > upper + 1
     {
       let widened = min(lower, covered.lowerBound)..<max(upper + 1, covered.upperBound)
@@ -627,7 +630,10 @@ extension LayoutEngine {
       for index in widened where realized[index] == nil {
         let child = source.child(at: index)
         recordHiddenRowSeparatorEdges(of: child, at: index, into: &hiddenEdges)
-        realized[index] = (child, measure(child, proposal: childProposal, passContext: passContext))
+        realized[index] = (
+          child,
+          measure(child, proposal: plan.proposal(forItem: index), passContext: passContext)
+        )
       }
       sourceIndices = Array(widened)
       children = sourceIndices.compactMap { realized[$0]?.0 }
@@ -665,6 +671,18 @@ extension LayoutEngine {
     return snapshot.hiddenRowSeparatorEdges
   }
 
+  /// The items of a hosted collection that no separator line follows: the
+  /// ones whose rows hide it, by `hiddenEdges`, and the ones beside a header,
+  /// a footer or a break.
+  func itemsWithoutSeparator(
+    in node: ResolvedNode, hiddenEdges: [Int: HiddenRowSeparatorEdges]
+  ) -> Set<Int> {
+    let hidden = hiddenRowSeparators(
+      from: hiddenEdges, rowCount: node.indexedChildSource?.count ?? 0)
+    guard case .list(let payload) = node.drawPayload else { return hidden }
+    return payload.itemsWithoutSeparator(hiddenByRows: hidden)
+  }
+
   /// Records a realized row's hidden separator edges over the retained ones.
   private func recordHiddenRowSeparatorEdges(
     of row: ResolvedNode,
@@ -682,30 +700,30 @@ extension LayoutEngine {
   /// visible rows of the finite line model, or the hint window.
   private func hiddenSeparatorWindow(
     node: ResolvedNode,
-    bounds: CellRect,
+    plan: HostedCollectionWindowPlan,
     count: Int,
-    hint: MeasureViewportHint?,
     measuredWindow: Range<Int>?,
-    rowStride: Int,
-    tallRowHeights: [Int: Int],
     hiddenEdges: [Int: HiddenRowSeparatorEdges]
   ) -> Range<Int>? {
     let hidden = hiddenRowSeparators(from: hiddenEdges, rowCount: count)
     guard !hidden.isEmpty else { return nil }
     if measuredWindow != nil {
       return hostedCollectionHintWindow(
-        hint: hint, count: count, rowStride: rowStride, tallRowHeights: tallRowHeights,
-        hiddenSeparators: hidden)
+        hint: plan.hint, count: count, rowStride: plan.rowStride,
+        tallRowHeights: plan.retainedTallRowHeights,
+        hiddenSeparators: itemsWithoutSeparator(in: node, hiddenEdges: hiddenEdges))
     }
     let visible: [Int]
     switch node.drawPayload {
     case .list(let payload):
       visible = payload.style.visibleListLayout(
-        for: payload, in: bounds, rowHeights: tallRowHeights, hiddenSeparators: hidden
-      ).lines.compactMap(\.rowIndex)
+        for: payload, in: plan.bounds, rowHeights: plan.retainedTallRowHeights,
+        hiddenSeparators: hidden
+      ).lines.compactMap(\.itemIndex)
     case .table(let payload):
       visible = CollectionVisibleLayout.visibleTableLayout(
-        for: payload, in: bounds, rowHeights: tallRowHeights, hiddenSeparators: hidden
+        for: payload, in: plan.bounds, rowHeights: plan.retainedTallRowHeights,
+        hiddenSeparators: hidden
       ).lines.compactMap(\.rowIndex)
     case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:
       return nil
@@ -748,12 +766,16 @@ extension LayoutEngine {
   /// would skip a tall anchor, while using retained heights would change the
   /// realization window after an otherwise reusable frame. One row per cell
   /// bounds both the visible suffix and any backfill at the content's end.
+  /// `anchor` has the items the position can be in: the anchor row, and the
+  /// section items between it and the next row.
   private func positionedHostedCollectionWindow(
-    anchor: CollectionScrollAnchor?, count: Int, capacity: Int
+    around anchor: Range<Int>, count: Int, capacity: Int
   ) -> [Int] {
-    let row = anchor?.rowIndex(rowCount: count) ?? 0
     let span = max(1, capacity)
-    return Array(max(0, row - span)..<min(count, row + span + 1))
+    return Array(
+      max(
+        0, anchor.lowerBound - span)..<min(
+          count, SaturatingConversion.adding(anchor.upperBound, span)))
   }
 
   private func isCellPosition(_ anchor: CollectionScrollAnchor?) -> Bool {
@@ -836,5 +858,13 @@ private struct HostedCollectionWindowPlan {
   var hint: MeasureViewportHint?
   var sourceIndices: [Int]
   var measuredWindow: Range<Int>?
-  var childProposal: ProposedSize
+  var rowProposal: ProposedSize
+  /// A header or a footer stands at the edge of the list's content, where the
+  /// rows have the selection marker.
+  var sectionItemProposal: ProposedSize
+  var sectionItems: ListSectionItems?
+
+  func proposal(forItem item: Int) -> ProposedSize {
+    sectionItems?[item] == nil ? rowProposal : sectionItemProposal
+  }
 }

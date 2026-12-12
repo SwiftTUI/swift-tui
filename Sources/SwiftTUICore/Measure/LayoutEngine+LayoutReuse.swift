@@ -101,9 +101,8 @@ extension LayoutEngine {
           count: resolved.indexedChildSource?.count ?? 0,
           rowStride: rowStride,
           tallRowHeights: hostedSnapshot.tallRowHeights,
-          hiddenSeparators: hiddenRowSeparators(
-            from: hostedSnapshot.hiddenRowSeparatorEdges,
-            rowCount: resolved.indexedChildSource?.count ?? 0)
+          hiddenSeparators: itemsWithoutSeparator(
+            in: resolved, hiddenEdges: hostedSnapshot.hiddenRowSeparatorEdges)
         ) == storedWindow,
         passContext.claimCurrentMeasureViewportHint(
           for: resolved.identity, allowsHostedSibling: true) != nil

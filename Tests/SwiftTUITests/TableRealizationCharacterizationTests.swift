@@ -116,15 +116,13 @@ struct TableRealizationCharacterizationTests {
     #expect(shape == windowed(rows: condition ? 41 : 40))
   }
 
-  // MARK: - Sections (stage 4)
+  // MARK: - Sections
 
-  // (a) `Table { Section { ForEach } header: {} footer: {} }` is eager and
-  //     reports the 40 rows only. The header and the footer are resolved, so
-  //     their content is evaluated and appears, but the table draws neither.
-  //     `List` draws both (see the `List` suite).
-  // (b) Stage 4 (section chrome in the windowed line model).
-  @Test("Table { Section { ForEach(data) { TableRow } } header: {} footer: {} } is eager")
-  func sectionAroundForEachIsEager() throws {
+  // The table takes the rows of the section and draws neither the header nor
+  // the footer. Both are evaluated with the content, and neither appears.
+  // `List` draws both (see the `List` suite).
+  @Test("Table { Section { ForEach(data) { TableRow } } header: {} footer: {} } is windowed")
+  func sectionAroundForEachIsWindowed() throws {
     let items = realizationItems(40)
     let shape = try observeRealization("table-section") { log in
       Table(columns: columns) {
@@ -139,7 +137,7 @@ struct TableRealizationCharacterizationTests {
     }
     #expect(
       shape
-        == RealizationShape(realization: .eager, rows: 40, evaluated: 42, appears: 42, issues: []))
+        == RealizationShape(realization: .indexed, rows: 40, evaluated: 6, appears: 3, issues: []))
 
     let harness = try SetDLiveHarness(
       "RealizationTableSectionFrame", size: .init(width: 30, height: 10)

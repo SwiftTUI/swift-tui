@@ -168,7 +168,7 @@ extension Table {
       // With no column schema there are no hosted cells or row lifetimes.
       return .value(ResolvedRows())
     }
-    let realizesRowsOnDemand = collectionContentRole(of: Rows.self).realizesRowsOnDemand
+    let realizesRowsOnDemand = collectionContentRole(of: Rows.self).hasRowSource
     var rowContext = context.child(component: .named("TableRows"))
     rowContext.collectsRowSources = realizesRowsOnDemand
     return resolveDeclaredChildrenWork(rows, in: rowContext, kindName: .tableContent)

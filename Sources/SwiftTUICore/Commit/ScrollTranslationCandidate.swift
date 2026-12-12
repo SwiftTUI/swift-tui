@@ -322,7 +322,7 @@ package struct CommittedScrollRouteTable: Equatable, Sendable {
           ),
           at: CellPoint(
             x: layout.contentBounds.origin.x,
-            y: layout.contentBounds.origin.y + line.yOffset
+            y: SaturatingConversion.adding(layout.contentBounds.origin.y, line.yOffset)
           )
         )
       }
@@ -346,7 +346,7 @@ package struct CommittedScrollRouteTable: Equatable, Sendable {
           .tableLine(role: role, row: rowIndex),
           at: CellPoint(
             x: layout.contentBounds.origin.x,
-            y: layout.contentBounds.origin.y + line.yOffset
+            y: SaturatingConversion.adding(layout.contentBounds.origin.y, line.yOffset)
           )
         )
       }

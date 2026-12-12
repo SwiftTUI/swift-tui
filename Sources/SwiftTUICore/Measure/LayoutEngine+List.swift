@@ -49,13 +49,14 @@ extension LayoutEngine {
       return measuredListSize(for: payload, proposal: proposal)
     }
 
-    // A viewport-backed payload stores no items — its rows are committed child
+    // A viewport-backed payload stores no rows — they are committed child
     // nodes and its copies were identical empty stubs — so the stub is
     // synthesized here rather than looked up. Its only load-bearing field is
     // `kind`, and a hosted row is always `.row`.
     let stub = ListItemPayload(kind: .row, text: "")
     func item(at index: Int) -> ListItemPayload {
-      payload.items.indices.contains(index) ? payload.items[index] : stub
+      payload.sectionItems?[index]
+        ?? (payload.items.indices.contains(index) ? payload.items[index] : stub)
     }
 
     let pairs: [(item: ListItemPayload, measurement: MeasuredNode)]

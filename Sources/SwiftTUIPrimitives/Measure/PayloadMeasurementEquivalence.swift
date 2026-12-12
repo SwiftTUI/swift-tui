@@ -76,6 +76,16 @@ extension ListPayload {
       // would call two differently-sized collections equivalent.
       && rowCount == other.rowCount
       && items.isEquivalentForMeasurement(to: other.items)
+      && sectionItemsAreEquivalentForMeasurement(to: other)
+  }
+}
+
+extension ListPayload {
+  private func sectionItemsAreEquivalentForMeasurement(to other: Self) -> Bool {
+    guard let sectionItems, let others = other.sectionItems else {
+      return sectionItems == nil && other.sectionItems == nil
+    }
+    return sectionItems.isEquivalentForMeasurement(to: others)
   }
 }
 

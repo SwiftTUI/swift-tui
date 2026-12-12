@@ -9,10 +9,10 @@ import SwiftTUICore
 // the one node it resolves to, and realizes no element.
 //
 // The mark follows the views that only arrange other views: a `Group`, a
-// condition, a view whose body is one of those, and the modifiers that leave
-// the number of views as it is. Every other view is a row. It resolves at
-// once, without the mark, and its lifecycle follows the window and not the
-// resolve.
+// condition, the content of a `Section`, a view whose body is one of those, and
+// the modifiers that leave the number of views as it is. Every other view is a
+// row. It resolves at once, without the mark, and its lifecycle follows the
+// window and not the resolve.
 
 /// What a view is in the content of a collection, as its type tells.
 package struct CollectionContentRole: Equatable, Sendable {
@@ -20,14 +20,11 @@ package struct CollectionContentRole: Equatable, Sendable {
   package var isStructure: Bool
   /// Whether a `ForEach` or an outline is among the views it arranges.
   package var hasRowSource: Bool
-  /// Whether the view can stand for a `Section`, or hides its type.
-  package var mayBeSection: Bool
+  /// Whether the view is one `Section`, whose node keeps the metadata of the
+  /// modifiers on it.
+  package var isSection = false
 
-  package static let row = Self(isStructure: false, hasRowSource: false, mayBeSection: false)
-
-  /// Whether a collection with this content realizes its rows on demand. One
-  /// with sections resolves all of them.
-  package var realizesRowsOnDemand: Bool { hasRowSource && !mayBeSection }
+  package static let row = Self(isStructure: false, hasRowSource: false)
 
   /// The role of a view that arranges others, from the roles of those.
   package static func arranging(_ roles: Self...) -> Self {
@@ -35,9 +32,7 @@ package struct CollectionContentRole: Equatable, Sendable {
   }
 
   package static func arranging(_ roles: [Self]) -> Self {
-    Self(
-      isStructure: true, hasRowSource: roles.contains(where: \.hasRowSource),
-      mayBeSection: roles.contains(where: \.mayBeSection))
+    Self(isStructure: true, hasRowSource: roles.contains(where: \.hasRowSource))
   }
 }
 
@@ -115,15 +110,13 @@ extension ResolveContext {
 
 extension ForEach: CollectionContentView {
   static var collectionContentRole: CollectionContentRole {
-    .init(
-      isStructure: true, hasRowSource: true,
-      mayBeSection: SwiftTUIViews.collectionContentRole(of: Content.self).mayBeSection)
+    .init(isStructure: true, hasRowSource: true)
   }
 }
 
 extension OutlineGroup: CollectionContentView {
   static var collectionContentRole: CollectionContentRole {
-    .init(isStructure: true, hasRowSource: true, mayBeSection: false)
+    .init(isStructure: true, hasRowSource: true)
   }
 }
 
@@ -165,13 +158,10 @@ extension ConditionalContent: CollectionContentView {
 
 extension Section: CollectionContentView {
   static var collectionContentRole: CollectionContentRole {
-    .init(isStructure: false, hasRowSource: false, mayBeSection: true)
-  }
-}
-
-extension AnyView: CollectionContentView {
-  static var collectionContentRole: CollectionContentRole {
-    .init(isStructure: false, hasRowSource: false, mayBeSection: true)
+    var role = SwiftTUIViews.collectionContentRole(of: Content.self)
+    role.isStructure = true
+    role.isSection = true
+    return role
   }
 }
 
@@ -203,8 +193,8 @@ extension TransactionModifier: StructurePreservingModifier {}
 
 extension ModifiedContent: CollectionContentView where Content: View, Modifier: ViewModifier {
   static var collectionContentRole: CollectionContentRole {
-    var role = SwiftTUIViews.collectionContentRole(of: Content.self)
-    guard role != .row else { return role }
+    let role = SwiftTUIViews.collectionContentRole(of: Content.self)
+    guard role.isStructure else { return role }
     if Modifier.Body.self != Never.self {
       CollectionContentWalk.modifierContents.append(role)
       defer { CollectionContentWalk.modifierContents.removeLast() }
@@ -212,6 +202,7 @@ extension ModifiedContent: CollectionContentView where Content: View, Modifier: 
     }
     if Modifier.self is any ContextEditingPrimitiveViewModifier.Type
       || Modifier.self is any StructurePreservingModifier.Type
+      || (role.isSection && Modifier.self is DrawMetadataModifier.Type)
     {
       return role
     }
@@ -223,9 +214,7 @@ extension ModifiedContent: CollectionContentView where Content: View, Modifier: 
     {
       return role
     }
-    role.isStructure = false
-    role.hasRowSource = false
-    return role
+    return .row
   }
 }
 
@@ -234,6 +223,6 @@ extension ViewModifierContent: CollectionContentView {
   /// collection knows that the content is structure.
   static var collectionContentRole: CollectionContentRole {
     CollectionContentWalk.modifierContents.last
-      ?? .init(isStructure: true, hasRowSource: true, mayBeSection: false)
+      ?? .init(isStructure: true, hasRowSource: true)
   }
 }

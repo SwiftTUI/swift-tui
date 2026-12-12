@@ -67,7 +67,11 @@ extension List {
     var resolvedRowCount = 0
     var children: [ResolvedNode] = []
     var runtimeIssues: [RuntimeIssue] = []
+    /// The rows of a windowed list as one source.
     var indexedSource: (any IndexedChildSource)?
+    /// The headers, the footers and the breaks of a windowed list, which has
+    /// none of them in `items` and `children`.
+    var sectionItems: ListSectionItemNodes?
     var indexedRows: HostedCollectionRows<SelectionValue>?
   }
 
@@ -85,7 +89,7 @@ extension List {
     in context: ResolveContext
   ) -> ResolveWork<ResolvedNode> {
     let inputs = environmentInputs(in: context)
-    return resolvedContent(in: context).map { completed in
+    return resolvedContent(style: inputs.listStyle, in: context).map { completed in
       node(hosting: completed, inputs: inputs, in: context)
     }
   }
@@ -118,9 +122,9 @@ extension List {
   /// Resolves the content, and the rows in it unless a `ForEach` or an outline
   /// stands for them: such a list realizes its rows on demand.
   private func resolvedContent(
-    in context: ResolveContext
+    style: ResolvedListStyle, in context: ResolveContext
   ) -> ResolveWork<ResolvedItems> {
-    let realizesRowsOnDemand = collectionContentRole(of: Content.self).realizesRowsOnDemand
+    let realizesRowsOnDemand = collectionContentRole(of: Content.self).hasRowSource
     var itemContext = context.child(component: .named("ListItems"))
       .settingEnvironment(\.isResolvingHostedCollectionContent, to: true)
     itemContext.collectsRowSources = realizesRowsOnDemand
@@ -129,7 +133,8 @@ extension List {
         let content = ListContent(of: nodes)
         var resolvedContent =
           realizesRowsOnDemand
-          ? windowedItems(from: content, resolvedAs: nodes, in: itemContext, for: context)
+          ? windowedItems(
+            from: content, resolvedAs: nodes, style: style, in: itemContext, for: context)
           : eagerItems(from: content)
         if let issue = eagerCollectionRuntimeIssue(
           rowCount: resolvedContent.resolvedRowCount, identity: context.identity, source: "List")
@@ -168,8 +173,8 @@ extension List {
     markRowSelection(
       on: &resolvedContent.children, rows: rows, ownerNode: ownerNode, in: context)
     let scrollCurrency = makeScrollCurrency(
-      rowCount: rows.count, activeRowIndex: activeRowIndex, inputs: inputs,
-      ownerNode: ownerNode, in: context)
+      rowCount: rows.count, sectionItems: resolvedContent.sectionItems?.payloads,
+      activeRowIndex: activeRowIndex, inputs: inputs, ownerNode: ownerNode, in: context)
     let review = makeAccessibilityReview(
       decorating: &resolvedContent, scrollCurrency: scrollCurrency, ownerNode: ownerNode,
       in: context)
@@ -206,11 +211,24 @@ extension List {
       transactionSnapshot: context.transaction,
       semanticMetadata: metadata,
       drawPayload: .list(payload),
-      indexedChildSource: resolvedContent.indexedSource
+      indexedChildSource: itemSource(of: resolvedContent, in: context)
     )
     node.drawMetadata.clipsToBounds = true
     node.mergeRuntimeIssues(resolvedContent.runtimeIssues)
     return node.retainingHostedRowDecoration()
+  }
+
+  /// What layout realizes of a windowed list: its rows, and the section items
+  /// between them.
+  private func itemSource(
+    of resolvedContent: ResolvedItems, in context: ResolveContext
+  ) -> (any IndexedChildSource)? {
+    guard let rows = resolvedContent.indexedSource,
+      let sectionItems = resolvedContent.sectionItems
+    else { return resolvedContent.indexedSource }
+    return ListItemSource(
+      rows: rows, sectionItems: sectionItems,
+      identityRoot: context.identity.child(.named("ListItems")))
   }
 
   /// Stamps each eagerly resolved, tagged row with whether it is selected and
@@ -239,6 +257,7 @@ extension List {
   /// scroll.
   private func makeScrollCurrency(
     rowCount: Int,
+    sectionItems: ListSectionItems?,
     activeRowIndex: Int?,
     inputs: EnvironmentInputs,
     ownerNode: SwiftTUICore.ViewNode?,
@@ -251,11 +270,21 @@ extension List {
       identity: context.identity,
       geometry: CollectionScrollGeometry(
         rowCount: rowCount,
-        rowSpan: listStyle.listRowDisplaySpan
+        rowSpan: listStyle.listRowDisplaySpan,
+        hiddenSeparators: sectionItems?.itemsWithoutSeparator ?? [],
+        places: sectionItems?.places
       ),
       ownerNode: ownerNode,
       registry: context.liveScrollPositionRegistry,
-      windowMetrics: { viewportLineCount, _ in
+      // No separator follows the last row of a section.
+      minimumRowLineSpan: sectionItems == nil ? nil : 1,
+      windowMetrics: { viewportLineCount, geometry in
+        if sectionItems != nil {
+          let window = listStyle.sectionedListWindow(
+            in: geometry, anchor: nil, selectedRowIndex: activeRowIndex,
+            showsIndicators: showsIndicatorLines, viewportLineCount: viewportLineCount)
+          return (window.offset, window.visibleLineCount)
+        }
         let window = listStyle.viewportBackedListWindow(
           itemCount: rowCount,
           selectedRowIndex: activeRowIndex,
@@ -337,6 +366,7 @@ extension List {
       // identical empty stubs carrying only their count (register item D18).
       // Carry the count instead of the array.
       payload.virtualRowCount = rows.count
+      payload.sectionItems = resolvedContent.sectionItems?.payloads
     }
     return payload
   }
@@ -351,8 +381,8 @@ extension List {
       // stays neutral. A non-selectable *viewport-backed* list has no row
       // focus at all, so the container itself must be focusable or its
       // PageUp/PageDown/Home/End handlers are unreachable — the same bargain
-      // `ScrollView` makes. Builder-spelled (eager) lists keep today's
-      // behaviour; they take the unwindowed path anyway.
+      // `ScrollView` makes. A list that resolved all of its rows has a static
+      // content, and is no focus target.
       isFocusable: rowCount == 0
         ? nil
         : (selectionPolicy.isSelectable || resolvedContent.indexedSource == nil ? false : true),
@@ -370,10 +400,13 @@ extension List {
   private func windowedItems(
     from content: ListContent,
     resolvedAs nodes: [ResolvedNode],
+    style: ResolvedListStyle,
     in itemContext: ResolveContext,
     for context: ResolveContext
   ) -> ResolvedItems {
     var result = ResolvedItems()
+    result.sectionItems = content.sectionItems(for: style)
+    let sections = content.rowSections
     let collected = collectedRowSource(of: content.rows, resolvedAs: nodes, in: itemContext)
     let rows = HostedCollectionRows(
       sources: collected.sources, joined: collected.joined, policy: selectionPolicy)
@@ -406,6 +439,7 @@ extension List {
         role: .listRow(rowIndex: index),
         isSelectable: tag != nil && row.isEnabled
       )
+      node.semanticMetadata.hostedCollectionItem?.section = sections[index]
       if !row.isEnabled {
         node.semanticMetadata.interactionAvailability = .disabled(reason: .authorRequested)
       }

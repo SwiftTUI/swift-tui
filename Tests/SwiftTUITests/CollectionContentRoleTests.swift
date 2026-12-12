@@ -8,10 +8,8 @@ import Testing
 @MainActor
 struct CollectionContentRoleTests {
   private let rows = ForEach(0..<3) { Text("\($0)") }
-  private let source = CollectionContentRole(
-    isStructure: true, hasRowSource: true, mayBeSection: false)
-  private let structure = CollectionContentRole(
-    isStructure: true, hasRowSource: false, mayBeSection: false)
+  private let source = CollectionContentRole(isStructure: true, hasRowSource: true)
+  private let structure = CollectionContentRole(isStructure: true, hasRowSource: false)
 
   private func role<V: View>(of _: V) -> CollectionContentRole {
     collectionContentRole(of: V.self)
@@ -45,14 +43,22 @@ struct CollectionContentRoleTests {
     )
   }
 
-  @Test("a section, and a view that hides its type, can be a section")
-  func sectionsAreNamed() {
-    #expect(role(of: Section("s") { rows }).mayBeSection)
-    #expect(!role(of: Section("s") { rows }).hasRowSource)
-    #expect(role(of: ForEach(0..<2) { _ in Section("s") { Text("a") } }).mayBeSection)
-    // A hidden type is the case under test.
-    #expect(role(of: AnyView(rows)).mayBeSection)
-    #expect(!role(of: TupleView((rows, AnyView(rows)))).realizesRowsOnDemand)
+  @Test("a section is structure around its content")
+  func sectionsAreStructure() {
+    let section = CollectionContentRole(isStructure: true, hasRowSource: true, isSection: true)
+    #expect(role(of: Section("s") { rows }) == section)
+    #expect(role(of: Section("s") { rows }.listSectionSeparator(.hidden)) == section)
+    #expect(role(of: Section("s") { rows }.foregroundStyle(Color.red)) == section)
+    #expect(!role(of: Section("s") { Text("a") }).hasRowSource)
+    #expect(role(of: TupleView((Section("s") { rows }, Text("a")))) == source)
+    #expect(role(of: Section("s") { rows }.padding()) == .row)
+  }
+
+  // The type under test is the hidden one.
+  @Test("a view that hides its type is a row")
+  func erasedViewsAreRows() {
+    #expect(role(of: AnyView(rows)) == .row)
+    #expect(role(of: TupleView((rows, AnyView(rows)))) == source)
   }
 
   @Test("a modifier that leaves its content in place keeps the content's role")
@@ -72,9 +78,9 @@ struct CollectionContentRoleTests {
   func wrappingModifiersEndTheStructure() {
     #expect(role(of: rows.modifier(StackingRows())) == .row)
     // In the body of a modifier, the content is one view.
-    #expect(!role(of: rows.modifier(PaddingRows())).hasRowSource)
-    #expect(!role(of: rows.id("rows")).hasRowSource)
-    #expect(!role(of: rows.transition(.opacity)).hasRowSource)
+    #expect(role(of: rows.modifier(PaddingRows())) == .row)
+    #expect(role(of: rows.id("rows")) == .row)
+    #expect(role(of: rows.transition(.opacity)) == .row)
     #expect(role(of: HStack { rows }.padding()) == .row)
   }
 
@@ -83,9 +89,7 @@ struct CollectionContentRoleTests {
   func modifierRolesDoNotLeak() {
     #expect(role(of: Text("a").modifier(AppearingRows())) == .row)
     #expect(role(of: rows.modifier(AppearingRows())) == source)
-    #expect(role(of: AnyView(Text("a")).modifier(AppearingRows())).mayBeSection)
     #expect(collectionContentRole(of: AppearingRows.Body.self) == source)
-    #expect(role(of: AnyView(Text("b")).modifier(AppearingRows())).mayBeSection)
     #expect(role(of: Text("a").modifier(AppearingRows())) == .row)
   }
 
