@@ -24,6 +24,10 @@ public import SwiftTUICore
 /// declared, so a modifier applied to the sheet's own content is not read.
 /// Conform with a `Sendable` struct or enum; a class cannot conform.
 ///
+/// Each control has its own copy of the `State` that a style declares, in the
+/// style or in a view that `makeBody` returns, because the body of a style has
+/// its own node. Two controls with the same style do not share that state.
+///
 /// ```swift
 /// struct TwoColumnPaletteStyle: PaletteStyle {
 ///   func makeBody(configuration: PaletteStyleConfiguration) -> some View {

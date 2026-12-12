@@ -22,6 +22,10 @@ public import SwiftTUICore
 ///
 /// A conformance is a `Sendable` value type; a class cannot conform.
 ///
+/// Each control has its own copy of the `State` that a style declares, in the
+/// style or in a view that `makeBody` returns, because the body of a style has
+/// its own node. Two controls with the same style do not share that state.
+///
 /// ```swift
 /// struct GutterTextEditorStyle: TextEditorStyle {
 ///   func makeBody(configuration: TextEditorStyleConfiguration) -> some View {

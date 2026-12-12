@@ -18,8 +18,10 @@ public import SwiftTUICore
 /// `.insetGrouped`.
 ///
 /// A conforming type must be a value type and `Sendable`, because the
-/// environment carries it across resolves. The resolved style is not
-/// validated and has no per-field fallback: every field is used as returned.
+/// environment carries it across resolves. The resolved style is validated.
+/// A negative or too large inset, or a container with an invalid inset, stroke
+/// width or corner radius, reports `style.invalidResolution`, and the whole
+/// result of ``AnyListStyle/automatic`` renders instead.
 ///
 /// ```swift
 /// struct BareListStyle: ListStyle {
@@ -43,8 +45,8 @@ public protocol ListStyle: Sendable {
 
   /// Resolves the style that a list renders with for the given render state.
   ///
-  /// Called on the main actor once per list resolve. The returned value is used
-  /// as returned; nothing about it is clamped or replaced.
+  /// Called on the main actor once per list resolve. A valid value is used as
+  /// returned, and no field is clamped. An invalid value is replaced as a whole.
   ///
   /// - Parameter configuration: The list's selectability, enablement, focus, and
   ///   style environment for this resolve.

@@ -9,10 +9,11 @@ public import SwiftTUICore
 /// family.
 ///
 /// The configuration carries two captured slots and read-only render state. The
-/// protected slot is ``TextFieldStyleConfiguration/fieldContent``: editing, the
-/// caret, the selection runs, and paste all ride on that view, so a body that
-/// omits it renders a field that cannot be edited. The focus stop, the text
-/// binding, key handling, and the accessibility semantics stay with the
+/// protected slot is ``TextFieldStyleConfiguration/fieldContent``: it draws the
+/// text, the selection and the caret, and it gives assistive technology the text
+/// of the field. A body that omits it makes a field that still takes keys and
+/// paste but shows no text. The focus stop, the text
+/// binding, key and paste handling, and the accessibility role stay with the
 /// primitive whatever the style returns.
 ///
 /// Apply a style with `textFieldStyle(_:)`. The value is stored in the
@@ -23,6 +24,10 @@ public import SwiftTUICore
 ///
 /// A conforming type must be a value type (a struct or an enum) and `Sendable`;
 /// a class conformance does not compile.
+///
+/// Each control has its own copy of the `State` that a style declares, in the
+/// style or in a view that `makeBody` returns, because the body of a style has
+/// its own node. Two controls with the same style do not share that state.
 ///
 /// ```swift
 /// struct UnderlineTextFieldStyle: TextFieldStyle {
@@ -101,8 +106,8 @@ extension TextFieldStyle {
 /// Two members are captured authored slots. ``label`` keeps the scope its
 /// content was authored in, and ``fieldContent`` is the protected editing slot:
 /// it carries the display runs, the selection, the owning field's identity, and
-/// the caret anchor. Placing `fieldContent` in the body is what keeps editing,
-/// the caret, and paste working; decorating it with padding, a frame, or a
+/// the caret anchor. Place `fieldContent` in the body, or the user edits text
+/// that the field does not show; decorating it with padding, a frame, or a
 /// foreground style is fine.
 ///
 /// The remaining members are read-only render state the primitive resolved for
@@ -146,10 +151,10 @@ public struct TextFieldStyleConfiguration: Sendable {
   /// The protected editing slot: the field's visible text, its selection runs,
   /// the owning field's identity, and the caret anchor.
   ///
-  /// A style must place it in the body. Text editing, the caret, selection
-  /// highlighting, and paste all ride on this view, so a body that leaves it out
-  /// renders a field the user cannot edit. Padding, framing, and coloring it are
-  /// all safe.
+  /// A style must place it in the body. A body that leaves it out makes a field
+  /// that still takes keys and paste, but shows neither the text, the selection
+  /// nor the caret, and gives assistive technology no text. Padding, framing, and
+  /// coloring it are all safe.
   public struct FieldContent: View, Sendable {
     package var displayText: String
     package var displayRuns: [TextInputDisplayRun]

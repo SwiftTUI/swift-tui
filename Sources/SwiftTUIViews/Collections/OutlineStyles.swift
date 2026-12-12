@@ -19,10 +19,12 @@ public import SwiftTUICore
 /// ``AnyOutlineStyle/plain``; `.automatic` is a fixed alias of `.rounded`.
 ///
 /// A conforming type must be a value type and `Sendable`, because the
-/// environment carries it across resolves. The resolved style is not
-/// validated and has no per-field fallback: the four strings are used as
-/// returned, so keep each one a single terminal line of the same display width
-/// as its siblings if the columns are to align.
+/// environment carries it across resolves. The resolved style is validated:
+/// each of the four strings must contain only printable characters of one line.
+/// If one does not, `style.invalidResolution` is reported, and the whole result
+/// of ``AnyOutlineStyle/automatic`` renders instead. The widths are not
+/// checked, so give the four strings the same display width if the columns are
+/// to align.
 ///
 /// ```swift
 /// struct HeavyOutlineStyle: OutlineStyle {
@@ -50,8 +52,8 @@ public protocol OutlineStyle: Sendable {
 
   /// Resolves the connector and indent strings for one outline level.
   ///
-  /// Called on the main actor while each outline level resolves. The returned
-  /// value is used as returned; nothing about it is clamped or replaced.
+  /// Called on the main actor while each outline level resolves. A valid value
+  /// is used as returned. An invalid value is replaced as a whole.
   ///
   /// - Parameter configuration: The style environment for this resolve.
   /// - Returns: The indenters and connectors the outline rows are prefixed with.

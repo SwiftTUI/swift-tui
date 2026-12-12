@@ -189,6 +189,10 @@ public struct PowerlineTabViewStyle: Sendable {
 /// A conforming type must be a value type, a struct or an enum, and `Sendable`;
 /// a class conformance fails to compile.
 ///
+/// Each control has its own copy of the `State` that a style declares, in the
+/// style or in a view that `makeBody` returns, because the body of a style has
+/// its own node. Two controls with the same style do not share that state.
+///
 /// ```swift
 /// struct PillTabViewStyle: TabViewStyle {
 ///   var snapshotLabel: String { "PillTabViewStyle" }

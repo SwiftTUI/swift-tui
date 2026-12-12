@@ -16,8 +16,10 @@ public import SwiftTUICore
 /// ``AnyTableStyle/bordered``; `.automatic` is a fixed alias of `.inset`.
 ///
 /// A conforming type must be a value type and `Sendable`, because the
-/// environment carries it across resolves. The resolved style is not
-/// validated and has no per-field fallback: every field is used as returned.
+/// environment carries it across resolves. The resolved style is validated.
+/// A negative or too large inset, or a border glyph that is not one printable
+/// terminal cell, reports `style.invalidResolution`, and the whole result of
+/// ``AnyTableStyle/automatic`` renders instead.
 ///
 /// ```swift
 /// struct AlertTableStyle: TableStyle {
@@ -44,8 +46,8 @@ public protocol TableStyle: Sendable {
 
   /// Resolves the style that a table renders with for the given render state.
   ///
-  /// Called on the main actor once per table resolve. The returned value is used
-  /// as returned; nothing about it is clamped or replaced.
+  /// Called on the main actor once per table resolve. A valid value is used as
+  /// returned, and no field is clamped. An invalid value is replaced as a whole.
   ///
   /// - Parameter configuration: The table's column count, header visibility,
   ///   selectability, enablement, focus, and style environment for this resolve.

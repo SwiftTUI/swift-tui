@@ -26,6 +26,10 @@ public import SwiftTUICore
 /// A conforming type must be a value type (a struct or an enum) and `Sendable`;
 /// a class conformance does not compile.
 ///
+/// Each control has its own copy of the `State` that a style declares, in the
+/// style or in a view that `makeBody` returns, because the body of a style has
+/// its own node. Two controls with the same style do not share that state.
+///
 /// ```swift
 /// struct BracketButtonStyle: ButtonStyle {
 ///   func makeBody(configuration: ButtonStyleConfiguration) -> some View {
