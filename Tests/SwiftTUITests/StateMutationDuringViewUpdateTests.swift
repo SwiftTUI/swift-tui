@@ -9,8 +9,8 @@ import Testing
 struct StateMutationDuringViewUpdateTests {
   @Test(arguments: [false, true])
   func graphlessSeedWarnsOnlyDuringViewUpdates(throughBinding: Bool) {
-    let pending = ImperativeRuntimeIssueQueue.drain()
-    defer { ImperativeRuntimeIssueQueue.requeue(pending) }
+    let pending = RuntimeIssueMailbox.drain()
+    defer { RuntimeIssueMailbox.requeue(pending) }
 
     let state = State(initialValue: 0)
     let binding = state.projectedValue
@@ -24,10 +24,10 @@ struct StateMutationDuringViewUpdateTests {
     ViewUpdateGuard.withViewUpdate { write(1) }
     #expect(state.wrappedValue == 1)
     #expect(
-      ImperativeRuntimeIssueQueue.drain().map(\.typedCode) == [.State.mutationDuringViewUpdate])
+      RuntimeIssueMailbox.drain().map(\.typedCode) == [.State.mutationDuringViewUpdate])
     write(2)
     #expect(state.wrappedValue == 2)
-    #expect(ImperativeRuntimeIssueQueue.pending.isEmpty)
+    #expect(RuntimeIssueMailbox.pending.isEmpty)
   }
 
   @Test(arguments: [false, true])

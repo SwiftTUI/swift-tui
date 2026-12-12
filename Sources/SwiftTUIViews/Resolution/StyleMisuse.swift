@@ -12,7 +12,7 @@ import SwiftTUICore
 //
 // This is the channel only. Each family owns its validation predicate and its
 // automatic fallback. Every family records through
-// `ImperativeRuntimeIssueQueue`, which the frame head and late-layout stage
+// `RuntimeIssueMailbox`, which the frame head and late-layout stage
 // drain into that frame's issue channel, so eagerly resolved and lazy-row
 // reports both surface on the same frame.
 

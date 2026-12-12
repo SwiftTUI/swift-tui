@@ -129,7 +129,7 @@ struct ScrollLinkStyleTests {
         verticalIndicatorGlyph: "|", horizontalIndicatorGlyph: "=",
         indicatorStyle: .color(.red), opacity: .nan, reservesIndicatorSpace: false),
       configuration: configuration, styleLabel: "invalid", identity: testIdentity("InvalidFields"))
-    let issues = ImperativeRuntimeIssueQueue.drain()
+    let issues = RuntimeIssueMailbox.drain()
     #expect(issues.filter { $0.typedCode == .Style.invalidResolution }.count == 1)
     #expect(issues.first?.message.contains("resolved style: invalid") == true)
     #expect(resolvedStyle.contentInsets == .zero)

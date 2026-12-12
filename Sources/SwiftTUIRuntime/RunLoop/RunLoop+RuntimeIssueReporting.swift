@@ -35,7 +35,9 @@ extension RunLoop {
   /// repeat counts.
   @MainActor
   func finishRuntimeIssueReporting() {
+    reportRuntimeIssues(RuntimeIssueMailbox.drain())
     reportNewSoundnessProbeViolations()
+    for entry in RuntimeIssueMailbox.takeRepeats() { reportedRuntimeIssues.merge(entry) }
     runtimeIssueSink.reportRepeats(reportedRuntimeIssues.repeated)
   }
 }

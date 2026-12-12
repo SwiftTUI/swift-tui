@@ -1,0 +1,69 @@
+import Synchronization
+
+/// The runtime issues that were raised outside the frame that reports them.
+///
+/// An event handler has no resolving frame to buffer an issue into:
+/// `ViewGraph.frameRuntimeIssues` resets at `beginFrame`, before the frame
+/// head reads it. Code off the main actor, such as an input parser or a writer
+/// thread, reaches no run loop at all. Both record here, from any thread. The
+/// next frame head drains the mailbox into that frame's issue channel, and the
+/// end of a session reports what no frame drained.
+///
+/// A frame that is abandoned without reporting its issues (cancelled before
+/// its tail, skipped on a stale baseline, elided, aborted) returns what it
+/// drained with ``requeue(_:)``, so the next reported frame surfaces them.
+///
+/// An issue that repeats before a frame drains it only adds to a count, so a
+/// flood of bad input cannot fill the mailbox.
+///
+/// The mailbox belongs to the process: in a process with several graphs the
+/// next frame to render surfaces the pending issues.
+package enum RuntimeIssueMailbox {
+  private struct State {
+    var pending = RuntimeIssueTally()
+    /// The counts of issues that a frame has drained since.
+    var repeats = RuntimeIssueTally()
+  }
+
+  private static let state = Mutex(State())
+
+  package static var pending: [RuntimeIssue] { state.withLock { $0.pending.issues } }
+
+  package static func record(_ issue: RuntimeIssue) {
+    let named = ViewNodeContext.withEvaluatingNode { node in
+      node.ownerGraph?.namingAuthor(of: issue) ?? issue
+    }
+    state.withLock { _ = $0.pending.record(named ?? issue) }
+  }
+
+  package static func drain() -> [RuntimeIssue] {
+    state.withLock { state in
+      let drained = state.pending
+      state.pending = RuntimeIssueTally()
+      for entry in drained.repeated { state.repeats.merge(entry) }
+      return drained.issues
+    }
+  }
+
+  /// Returns issues a frame drained but never reported to the front of the
+  /// mailbox, ahead of the ones recorded since, each once.
+  package static func requeue(_ issues: [RuntimeIssue]) {
+    guard !issues.isEmpty else {
+      return
+    }
+    state.withLock { state in
+      var restored = RuntimeIssueTally()
+      for issue in issues { restored.record(issue) }
+      for entry in state.pending.entries {
+        restored.record(entry.issue)
+        restored.merge(entry)
+      }
+      state.pending = restored
+    }
+  }
+
+  /// Takes the repeats that were counted here, for the session that ends.
+  package static func takeRepeats() -> [RuntimeIssueTally.Entry] {
+    state.withLock { $0.repeats.takeRepeated() }
+  }
+}

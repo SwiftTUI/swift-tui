@@ -25,7 +25,7 @@ package final class AlertPresentationCoordinator:
   ) {
     super.present(
       item,
-      message: "AlertPresentationCoordinator.present(_:) must not be called during view update."
+      call: "AlertPresentationCoordinator.present(_:)"
     )
   }
 
@@ -34,7 +34,7 @@ package final class AlertPresentationCoordinator:
   ) {
     super.dismiss(
       id: id,
-      message: "AlertPresentationCoordinator.dismiss(id:) must not be called during view update."
+      call: "AlertPresentationCoordinator.dismiss(id:)"
     )
   }
 
@@ -68,8 +68,7 @@ package final class ConfirmationDialogPresentationCoordinator:
   ) {
     super.present(
       item,
-      message:
-        "ConfirmationDialogPresentationCoordinator.present(_:) must not be called during view update."
+      call: "ConfirmationDialogPresentationCoordinator.present(_:)"
     )
   }
 
@@ -78,8 +77,7 @@ package final class ConfirmationDialogPresentationCoordinator:
   ) {
     super.dismiss(
       id: id,
-      message:
-        "ConfirmationDialogPresentationCoordinator.dismiss(id:) must not be called during view update."
+      call: "ConfirmationDialogPresentationCoordinator.dismiss(id:)"
     )
   }
 
@@ -111,7 +109,7 @@ package final class SheetPresentationCoordinator:
   ) {
     super.present(
       item,
-      message: "SheetPresentationCoordinator.present(_:) must not be called during view update."
+      call: "SheetPresentationCoordinator.present(_:)"
     )
   }
 
@@ -120,7 +118,7 @@ package final class SheetPresentationCoordinator:
   ) {
     super.dismiss(
       id: id,
-      message: "SheetPresentationCoordinator.dismiss(id:) must not be called during view update."
+      call: "SheetPresentationCoordinator.dismiss(id:)"
     )
   }
 
@@ -152,7 +150,7 @@ package final class PopoverPresentationCoordinator:
   ) {
     super.present(
       item,
-      message: "PopoverPresentationCoordinator.present(_:) must not be called during view update."
+      call: "PopoverPresentationCoordinator.present(_:)"
     )
   }
 
@@ -161,7 +159,7 @@ package final class PopoverPresentationCoordinator:
   ) {
     super.dismiss(
       id: id,
-      message: "PopoverPresentationCoordinator.dismiss(id:) must not be called during view update."
+      call: "PopoverPresentationCoordinator.dismiss(id:)"
     )
   }
 
@@ -199,7 +197,7 @@ package final class MenuPresentationCoordinator:
   ) {
     super.present(
       item,
-      message: "MenuPresentationCoordinator.present(_:) must not be called during view update."
+      call: "MenuPresentationCoordinator.present(_:)"
     )
   }
 
@@ -208,7 +206,7 @@ package final class MenuPresentationCoordinator:
   ) {
     super.dismiss(
       id: id,
-      message: "MenuPresentationCoordinator.dismiss(id:) must not be called during view update."
+      call: "MenuPresentationCoordinator.dismiss(id:)"
     )
   }
 
@@ -244,7 +242,7 @@ package final class ToastPresentationCoordinator:
   ) {
     super.present(
       item,
-      message: "ToastPresentationCoordinator.present(_:) must not be called during view update."
+      call: "ToastPresentationCoordinator.present(_:)"
     )
   }
 
@@ -253,7 +251,7 @@ package final class ToastPresentationCoordinator:
   ) {
     super.dismiss(
       id: id,
-      message: "ToastPresentationCoordinator.dismiss(id:) must not be called during view update."
+      call: "ToastPresentationCoordinator.dismiss(id:)"
     )
   }
 

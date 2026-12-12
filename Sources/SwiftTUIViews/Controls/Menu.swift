@@ -205,7 +205,7 @@ extension Menu {
       guard isExpanded,
         !child.preferenceValues[MenuStyleUsagePreferenceKey.self].contains(context.identity)
       else { return .value(child) }
-      ImperativeRuntimeIssueQueue.record(
+      RuntimeIssueMailbox.record(
         StyleMisuse.missingRequiredRouteIssue(
           family: "MenuStyle", role: "portal wrapper and inline content",
           styleLabel: style.snapshotLabel, identity: context.identity))

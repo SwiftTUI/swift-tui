@@ -38,11 +38,11 @@ struct AdversarialSetHReleaseContractTests {
   // warning; nothing traps (STUI-1226).
   @Test func setH070PresentationMutationGuardWarnsWithoutTrapping() async {
     let (allowed, issues) = await MainActor.run {
-      _ = ImperativeRuntimeIssueQueue.drain()
+      _ = RuntimeIssueMailbox.drain()
       let allowed = ViewUpdateGuard.withViewUpdate {
         PresentationMutationGuard.allowMutation("setH070")
       }
-      return (allowed, ImperativeRuntimeIssueQueue.drain())
+      return (allowed, RuntimeIssueMailbox.drain())
     }
     #expect(!allowed)
     #expect(issues.map(\.code) == ["presentation.mutationDuringViewUpdate"])
@@ -199,7 +199,7 @@ private func setH070RefusesWithoutTrapping() async {
       ViewUpdateGuard.withViewUpdate { PresentationMutationGuard.allowMutation("setH070") }
     }
     #expect(!allowed)
-    let pending = await MainActor.run { ImperativeRuntimeIssueQueue.drain() }
+    let pending = await MainActor.run { RuntimeIssueMailbox.drain() }
     #expect(pending.map(\.code) == ["presentation.mutationDuringViewUpdate"])
   }
 }

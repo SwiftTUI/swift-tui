@@ -430,7 +430,7 @@ private func withSnapshotDispatchDiagnostics(_ body: () -> Void) {
     SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
   }
   body()
-  _ = ImperativeRuntimeIssueQueue.drain()
+  _ = RuntimeIssueMailbox.drain()
 }
 
 private struct BodyBasedStatefulField: View {

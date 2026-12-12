@@ -248,7 +248,7 @@ struct TransitionBodyRegistrationTests {
         focusRegions: harness.focusRegionCount,
         focusBindings: harness.focusBindingRegistrationCount,
         preferenceObservers: harness.preferenceObservationRegistrationCount,
-        pendingIssues: ImperativeRuntimeIssueQueue.pending,
+        pendingIssues: RuntimeIssueMailbox.pending,
         appears: log.appears,
         disappears: log.disappears)
     }

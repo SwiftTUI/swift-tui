@@ -13,7 +13,7 @@ package struct StandardWebHostBannerWriter: WebHostBannerWriting {
     print(message)
     // Standard output keeps a line in its buffer when it is a pipe or a file.
     // The server runs until it is stopped, so the address would come too late.
-    _ = unsafe fflush(nil)
+    _ = fflush(nil)
   }
 }
 

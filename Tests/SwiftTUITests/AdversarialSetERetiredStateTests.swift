@@ -95,9 +95,9 @@ private func withRetiredWriteAccounting(_ body: () throws -> Void) throws {
     SoundnessProbeConfiguration.stateSeedFallbackViolationCount = savedSeed
     SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
   }
-  _ = ImperativeRuntimeIssueQueue.drain()
+  _ = RuntimeIssueMailbox.drain()
   try body()
-  let issues = ImperativeRuntimeIssueQueue.drain().filter {
+  let issues = RuntimeIssueMailbox.drain().filter {
     $0.typedCode == .State.imperativeSeedFallback
   }
   #expect(issues.allSatisfy { $0.message.contains("discarded") }, "\(issues.map(\.message))")
@@ -114,9 +114,9 @@ private func withRetiredWriteAccountingAsync(_ body: () async throws -> Void) as
     SoundnessProbeConfiguration.stateSeedFallbackViolationCount = savedSeed
     SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
   }
-  _ = ImperativeRuntimeIssueQueue.drain()
+  _ = RuntimeIssueMailbox.drain()
   try await body()
-  let issues = ImperativeRuntimeIssueQueue.drain().filter {
+  let issues = RuntimeIssueMailbox.drain().filter {
     $0.typedCode == .State.imperativeSeedFallback
   }
   #expect(issues.allSatisfy { $0.message.contains("discarded") }, "\(issues.map(\.message))")

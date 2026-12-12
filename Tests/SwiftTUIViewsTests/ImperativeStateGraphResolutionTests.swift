@@ -137,7 +137,7 @@ struct ImperativeStateGraphResolutionTests {
     defer {
       SoundnessProbeConfiguration.isTraceEnabled = savedTrace
       SoundnessProbeConfiguration.stateSeedFallbackViolationCount = savedCount
-      _ = ImperativeRuntimeIssueQueue.drain()
+      _ = RuntimeIssueMailbox.drain()
     }
     return try body()
   }

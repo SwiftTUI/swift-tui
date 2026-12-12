@@ -17,12 +17,12 @@ struct AdversarialSetEPresentationRefusalTests {
 
   @Test(arguments: Array(145...148))
   func presentationRefusal(id: Int) throws {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     var observed: [String] = []
     PresentationMutationGuard.onInvalidMutation = { observed.append($0) }
     defer {
       PresentationMutationGuard.onInvalidMutation = nil
-      _ = ImperativeRuntimeIssueQueue.drain()
+      _ = RuntimeIssueMailbox.drain()
     }
     let capture = SetERefusalCapture()
     if id == 148 {
@@ -68,7 +68,7 @@ struct AdversarialSetEPresentationRefusalTests {
       #expect(frames.map(\.warnings) == [0, 1, 1])
       #expect(observed.count == 2)
       #expect(!(frames + [after]).contains { $0.surface.contains(SetERefusalCapture.title) })
-      #expect(ImperativeRuntimeIssueQueue.pending.isEmpty)
+      #expect(RuntimeIssueMailbox.pending.isEmpty)
     default:
       capture.mode = .present
       let refused = render()

@@ -106,6 +106,20 @@ import Testing
       #expect(try fixture.lines.count == 3, "the counts are written once")
     }
 
+    @Test("the end of a run reports what arrived after the last session")
+    func finishRunEmptiesTheMailbox() throws {
+      let fixture = try Fixture()
+      let pending = RuntimeIssueMailbox.drain()
+      defer {
+        fixture.remove()
+        RuntimeIssueMailbox.requeue(pending)
+      }
+      RuntimeIssueMailbox.record(Self.issue("test.log.mailbox", origin: .system))
+      fixture.log.finishRun()
+      #expect(try fixture.lines.map { $0.contains("[test.log.mailbox]") } == [true])
+      #expect(RuntimeIssueMailbox.drain().isEmpty)
+    }
+
     @Test("many threads can report at once, and each line arrives whole")
     func concurrentReports() async throws {
       let fixture = try Fixture()

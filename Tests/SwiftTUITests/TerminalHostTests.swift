@@ -509,7 +509,7 @@ struct TerminalHostTests {
     var messages: [String] = []
     PresentationMutationGuard.onInvalidMutation = { messages.append($0) }
     defer { PresentationMutationGuard.onInvalidMutation = nil }
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
 
     let renderer = DefaultRenderer()
     let trigger = RenderTimePresentationTrigger()
@@ -540,12 +540,12 @@ struct TerminalHostTests {
     #expect(secondSurface.contains("Workspace"))
     #expect(
       !secondSurface.contains("Refused prompt"), "refused mutation surfaced:\n\(secondSurface)")
-    #expect(ImperativeRuntimeIssueQueue.drain().isEmpty)
+    #expect(RuntimeIssueMailbox.drain().isEmpty)
   }
 
   @Test("an imperative presentation outside a view update applies without a warning")
   func imperativePresentationOutsideViewUpdateApplies() throws {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let renderer = DefaultRenderer()
     let capture = PresentationHandleCapture()
     let first = renderer.render(
@@ -556,7 +556,7 @@ struct TerminalHostTests {
     let handle = try #require(capture.handle)
     let item = try #require(capture.item)
     handle.present(item)
-    #expect(ImperativeRuntimeIssueQueue.pending.isEmpty)
+    #expect(RuntimeIssueMailbox.pending.isEmpty)
     let second = renderer.render(
       PresentationHandleCapturingProbe(capture: capture),
       context: .init(identity: testIdentity("Root")),
@@ -573,7 +573,7 @@ struct TerminalHostTests {
 
   @Test("declarative presentation reports no mutation warning")
   func declarativePresentationReportsNoMutationWarning() {
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     let artifacts = DefaultRenderer().render(
       ConditionalAlertPresentationView(showAlertSource: true),
       context: .init(identity: testIdentity("Root")),
@@ -872,7 +872,7 @@ private func expectRenderTimeMutationWarnsWithoutTrapping() async {
   await #expect(processExitsWith: .success) {
     await MainActor.run {
       PresentationMutationGuard.onInvalidMutation = nil
-      _ = ImperativeRuntimeIssueQueue.drain()
+      _ = RuntimeIssueMailbox.drain()
       let artifacts = DefaultRenderer().render(
         RenderTimePresentationMutationProbe(),
         context: .init(identity: testIdentity("Root")),

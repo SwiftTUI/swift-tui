@@ -57,10 +57,10 @@ struct AdversarialSetBDataFlowTests {
     try #require(!h.frame.contains("Count"), "\(h.frame)")
     let read = try #require(probe.read)
     withSeedFallbackTraceSuppressed {
-      _ = ImperativeRuntimeIssueQueue.drain()
+      _ = RuntimeIssueMailbox.drain()
       let seedBefore = SoundnessProbeConfiguration.stateSeedFallbackViolationCount
       let value = read()
-      let issues = ImperativeRuntimeIssueQueue.drain()
+      let issues = RuntimeIssueMailbox.drain()
       #expect(
         probe.binding?.wrappedValue == 2, "a separately retained Binding keeps its own last value")
       probe.binding?.wrappedValue = 9

@@ -185,7 +185,7 @@ public struct AnyListStyle: Sendable, CustomStringConvertible, CustomDebugString
     return StyleMisuse.validatedResolvedStyle(
       resolved, problems: resolved.validationProblems, family: "ListStyle",
       styleLabel: description, identity: ViewNodeContext.current?.identity,
-      report: { ImperativeRuntimeIssueQueue.record($0) },
+      report: { RuntimeIssueMailbox.record($0) },
       fallback: { Self.automatic.box.resolveStyle(for: configuration) }
     )
   }

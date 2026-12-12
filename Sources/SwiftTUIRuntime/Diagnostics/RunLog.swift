@@ -108,9 +108,11 @@ package final class RunLog: Sendable {
   // MARK: The end of a run
 
   /// Ends a run in a terminal, once the terminal shows the shell again. Writes
-  /// the repeat counts that no session wrote. A debug build then writes
+  /// the issues that arrived after the last session, and the repeat counts that
+  /// no session wrote. A debug build then writes
   /// ``closingLine`` to standard error. A release build writes nothing.
   package func finishRun() {
+    for issue in RuntimeIssueMailbox.drain() { reportWithoutScene(issue) }
     reportRepeats(state.withLock { $0.tally.takeRepeated() })
     #if DEBUG
       if let closingLine {

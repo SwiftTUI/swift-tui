@@ -1230,6 +1230,6 @@ private enum W2FA {
       SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
     }
     body()
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
   }
 }

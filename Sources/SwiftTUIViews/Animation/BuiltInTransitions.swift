@@ -202,7 +202,7 @@ package struct TransitionPhaseEffectModifier: IterativePrimitiveViewModifier, Se
     if let viewGraph = context.viewGraph {
       viewGraph.recordFrameRuntimeIssue(issue)
     } else {
-      ImperativeRuntimeIssueQueue.record(issue)
+      RuntimeIssueMailbox.record(issue)
     }
   }
 }

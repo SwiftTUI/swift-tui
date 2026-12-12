@@ -134,9 +134,9 @@ struct AdversarialSetCCaptureTests {
         SoundnessProbeConfiguration.stateSeedFallbackViolationCount = savedSeed
         SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
       }
-      #expect(ImperativeRuntimeIssueQueue.drain().isEmpty)
+      #expect(RuntimeIssueMailbox.drain().isEmpty)
       retired.write(99)
-      let issues = ImperativeRuntimeIssueQueue.drain()
+      let issues = RuntimeIssueMailbox.drain()
       #expect(issues.map(\.code) == ["state.imperativeSeedFallback"])
       #expect(SoundnessProbeConfiguration.stateSeedFallbackViolationCount == savedSeed + 1)
       #expect(SoundnessProbeConfiguration.stateCaptureMissViolationCount == savedMiss + 1)
@@ -173,7 +173,7 @@ struct AdversarialSetCCaptureTests {
     retired.binding.wrappedValue = 77
     #expect(retired.binding.wrappedValue == 77)
     #expect(
-      !ImperativeRuntimeIssueQueue.drain().contains {
+      !RuntimeIssueMailbox.drain().contains {
         $0.typedCode == .State.imperativeSeedFallback
       })
     log.visible = true
@@ -218,9 +218,9 @@ struct AdversarialSetCCaptureTests {
         SoundnessProbeConfiguration.stateSeedFallbackViolationCount = savedSeed
         SoundnessProbeConfiguration.stateCaptureMissViolationCount = savedMiss
       }
-      _ = ImperativeRuntimeIssueQueue.drain()
+      _ = RuntimeIssueMailbox.drain()
       retired.write(7)
-      let issues = ImperativeRuntimeIssueQueue.drain()
+      let issues = RuntimeIssueMailbox.drain()
       #expect(issues.map(\.code) == ["state.imperativeSeedFallback"])
       #expect(issues.first?.message.contains("discarded") == true)
     }
@@ -241,10 +241,10 @@ struct AdversarialSetCCaptureTests {
     let log = SetCCaptureLog()
     defer { log.entries.removeAll() }
     let leaf = SetCCaptureLeaf(log: log)
-    _ = ImperativeRuntimeIssueQueue.drain()
+    _ = RuntimeIssueMailbox.drain()
     leaf.preset(7)
     #expect(
-      !ImperativeRuntimeIssueQueue.drain().contains {
+      !RuntimeIssueMailbox.drain().contains {
         $0.typedCode == .State.imperativeSeedFallback
       })
     let h = try StressRuntimeHarness(

@@ -14,7 +14,7 @@ package struct CapturedSubviewRetention: Sendable {
     if let ledger = StyleRouteInstallationLedgerStorage.current,
       !ledger.claimRetainedContent(identity)
     {
-      ImperativeRuntimeIssueQueue.record(
+      RuntimeIssueMailbox.record(
         StyleMisuse.duplicateContentIssue(
           family: family, styleLabel: ledger.styleLabel, identity: identity))
       return .value([])

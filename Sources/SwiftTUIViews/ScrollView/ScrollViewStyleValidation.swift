@@ -45,7 +45,7 @@ func validatedResolvedScrollViewStyle(
     result.opacity = automatic.opacity
   }
   if !problems.isEmpty {
-    ImperativeRuntimeIssueQueue.record(
+    RuntimeIssueMailbox.record(
       StyleMisuse.partiallyInvalidResolutionIssue(
         family: "ScrollViewStyle",
         styleLabel: "\(styleLabel) (resolved style: \(proposed.snapshotLabel))", problems: problems,

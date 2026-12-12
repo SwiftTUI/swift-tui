@@ -301,7 +301,7 @@ struct AdversarialSetAIdentityCurrencyTests {
     removed.wrappedValue = .init(id: 1, name: "ghost")
     #expect(collection.wrappedValue.map(\.name) == ["A", "C"])
     #expect(
-      ImperativeRuntimeIssueQueue.pending.contains {
+      RuntimeIssueMailbox.pending.contains {
         $0.typedCode == .ForEach.staleElementBindingWrite
       })
     // Drain the dispatch warning through a real frame; never read the retired row binding.

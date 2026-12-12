@@ -27,7 +27,7 @@ struct RuntimeIssueReportingTests {
         Text("presses \(presses)")
         Button("Raise") {
           let issue = issues[min(presses, issues.count - 1)]
-          ImperativeRuntimeIssueQueue.record(issue)
+          RuntimeIssueMailbox.record(issue)
           presses += 1
         }
       }
@@ -110,13 +110,73 @@ struct RuntimeIssueReportingTests {
       harness.repeats.filter { $0.issue.code == issue.code }.map(\.repeatCount) == [2])
   }
 
+  // MARK: Issues from outside the main actor
+
+  private static func mail(_ issue: RuntimeIssue, count: Int = 1) async {
+    await withTaskGroup(of: Void.self) { group in
+      for _ in 0..<count {
+        group.addTask { @concurrent in RuntimeIssueMailbox.record(issue) }
+      }
+    }
+  }
+
+  @Test("an issue from another thread is reported with the next frame, and its repeats count")
+  func offMainIssueIsReportedWithTheNextFrame() async throws {
+    let issue = Self.issue("test.reporting.thread")
+    let harness = try await RuntimeIssueJourneyHarness.start(
+      named: "IssueMailbox", mode: .sync, showing: "presses 0"
+    ) {
+      Raiser(issues: [Self.issue("test.reporting.other")])
+    }
+    defer { harness.stop() }
+    await Self.mail(issue, count: 200)
+    try harness.click("Raise")
+    try await harness.waitForScreen("the press") { $0.contains("presses 1") }
+    #expect(harness.issues.filter { $0.code == issue.code }.count == 1)
+    await Self.mail(issue, count: 5)
+    try await harness.finish()
+    #expect(harness.issues.filter { $0.code == issue.code }.count == 1)
+    #expect(harness.repeats.filter { $0.issue.code == issue.code }.map(\.repeatCount) == [204])
+  }
+
+  @Test("an issue that no frame follows is reported when the session ends")
+  func offMainIssueIsReportedAtTheEnd() async throws {
+    let issue = Self.issue("test.reporting.late")
+    let harness = try await RuntimeIssueJourneyHarness.start(
+      named: "IssueMailboxEnd", mode: .sync, showing: "presses 0"
+    ) {
+      Raiser(issues: [issue])
+    }
+    defer { harness.stop() }
+    await Self.mail(issue)
+    #expect(!harness.issues.contains { $0.code == issue.code })
+    try await harness.finish()
+    #expect(harness.issues.filter { $0.code == issue.code }.count == 1)
+  }
+
+  @Test("an abandoned frame's issues go back ahead of later ones, and keep their counts")
+  func requeueKeepsOrderAndCounts() {
+    let pending = RuntimeIssueMailbox.drain()
+    _ = RuntimeIssueMailbox.takeRepeats()
+    defer { RuntimeIssueMailbox.requeue(pending) }
+    let (first, second) = (Self.issue("test.mailbox.first"), Self.issue("test.mailbox.second"))
+    for _ in 0..<3 { RuntimeIssueMailbox.record(first) }
+    let drained = RuntimeIssueMailbox.drain()
+    RuntimeIssueMailbox.record(second)
+    RuntimeIssueMailbox.record(first)
+    RuntimeIssueMailbox.requeue(drained)
+    #expect(RuntimeIssueMailbox.drain() == [first, second])
+    #expect(RuntimeIssueMailbox.takeRepeats().map(\.repeatCount) == [3])
+    #expect(RuntimeIssueMailbox.takeRepeats().isEmpty)
+  }
+
   // MARK: The view type that a report names
 
   private struct Badge: View {
     let code: String
 
     var body: some View {
-      ImperativeRuntimeIssueQueue.record(
+      RuntimeIssueMailbox.record(
         RuntimeIssue(
           severity: .warning, code: code, origin: .app, message: "raised in a body"))
       return Text("badge")
@@ -134,7 +194,7 @@ struct RuntimeIssueReportingTests {
 
   private struct Decoration: ViewModifier {
     func body(content: Content) -> some View {
-      ImperativeRuntimeIssueQueue.record(
+      RuntimeIssueMailbox.record(
         RuntimeIssue(
           severity: .warning, code: "test.author.decoration", origin: .app,
           message: "raised in a modifier"))

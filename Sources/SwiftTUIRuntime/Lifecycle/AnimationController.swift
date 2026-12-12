@@ -2056,7 +2056,7 @@ package final class AnimationController: Sendable {
         willAppearRoots: bodyInsertions.willAppearRoots[registration.identity])
       if let issue = origin.phaseOnlyIssue {
         // The tail of this frame drains the queue into its issue channel.
-        ImperativeRuntimeIssueQueue.record(issue)
+        RuntimeIssueMailbox.record(issue)
       }
       pass.origins[registration.identity] = origin
     }
@@ -3295,10 +3295,10 @@ package final class AnimationController: Sendable {
         plannedSites.merge(plan.liveSites) { first, _ in first }
         for issue in plan.issues {
           // The tail of this frame drains the queue into its issue channel.
-          ImperativeRuntimeIssueQueue.record(issue)
+          RuntimeIssueMailbox.record(issue)
         }
       case .unavailable(let issue):
-        ImperativeRuntimeIssueQueue.record(issue)
+        RuntimeIssueMailbox.record(issue)
       }
     }
     if effects == .identity, bodyPlan == nil {

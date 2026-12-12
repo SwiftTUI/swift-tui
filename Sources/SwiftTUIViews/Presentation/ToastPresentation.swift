@@ -91,7 +91,7 @@ extension AnyToastStyle {
       family: "ToastStyle",
       styleLabel: description,
       identity: nil,
-      report: ImperativeRuntimeIssueQueue.record,
+      report: RuntimeIssueMailbox.record,
       fallback: { Self.info.resolveStyle(for: configuration) }
     )
   }

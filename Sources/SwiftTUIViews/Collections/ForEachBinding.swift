@@ -124,7 +124,7 @@ where C: MutableCollection & RandomAccessCollection {
           occurrence: occurrence
         )
       else {
-        ImperativeRuntimeIssueQueue.record(
+        RuntimeIssueMailbox.record(
           RuntimeIssue(
             severity: .warning,
             code: .ForEach.staleElementBindingWrite, origin: .app,

@@ -83,7 +83,7 @@ public struct AnyTabViewStyle: Sendable, CustomStringConvertible, CustomDebugStr
       family: "TabViewStyle",
       styleLabel: description,
       identity: identity,
-      report: ImperativeRuntimeIssueQueue.record,
+      report: RuntimeIssueMailbox.record,
       fallback: { Self.automatic.resolveStyle(for: configuration) }
     )
   }
