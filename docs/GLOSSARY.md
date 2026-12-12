@@ -668,7 +668,9 @@ The graph's frame ID is a different number again; see **Frame ID**.
   destination of every report. [Where reports go](DIAGNOSTICS.md) lists the
   destination of each host.
 - **Issue mailbox** — `RuntimeIssueMailbox` takes a runtime issue from any
-  thread, outside the frame that reports it. The next frame head drains it.
+  thread, outside the frame that reports it. Each frame drains it twice: in its
+  head, and after it has drawn, so that an issue of the rasterizer belongs to the
+  frame that shows it.
 - **PlatformLock** — This package class is a lock around one state value. It
   wraps the standard library `Mutex`, so the same code builds on Apple
   platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's

@@ -67,7 +67,35 @@ Each line begins with the time, in UTC:
 | `detail` | What the first occurrence held, such as an `errno`. It is escaped, and cut to 256 bytes. |
 
 An issue is reported once for each code, reason and view. Later occurrences are
-counted, and the log gets the counts at the end of the session.
+counted, and the log gets the counts at the end of the session. The code
+`style.reuseDenied` is reported once for each type of style, and not counted.
+
+## Values that SwiftTUI replaces
+
+A wrong argument of an application does not stop the process. SwiftTUI uses
+another value and reports `argument.invalidValue`. The reason names the
+argument:
+
+| Reason | What the application passed | What SwiftTUI does |
+| --- | --- | --- |
+| `tapCount` | A tap gesture with a count below 1. | Uses a count of 1. |
+| `phases` | A `PhaseAnimator` with no phases. | Draws nothing. |
+| `timelineInterval` | A timeline schedule with an interval that is not above 0. | Draws once and stands still. |
+| `colorChannel` | A color with a channel that is not a finite number. | Draws the channel as 0. |
+| `gradientStops` | A gradient with no colors. | Draws nothing. |
+| `meshGradient` | A `MeshGradient` whose points or colors do not fill its grid. | Draws nothing. |
+| `tilePattern` | A tile pattern with rows of different widths, or with glyphs that are not one cell wide. | Draws nothing. |
+| `tilePaint` | A tile style as the paint of a tile style. | Draws nothing. |
+| `styleNesting` | A style that refers to itself, such as `.foregroundStyle(.tint).tint(.foreground)`. | Draws without a color. |
+| `animatedImageFrames` | An `AnimatedImage` whose frames make no sequence. | Draws nothing. |
+
+The report comes from the place that uses the value: the view that attaches the
+gesture, or the frame that draws the color. SwiftTUI does not report a value that
+nothing uses.
+
+A type that draws nothing by itself throws instead: the color science types,
+such as `RGBColorProfile`, and the frames and sequences of
+`SwiftTUIAnimatedImage`.
 
 ## Switches for development
 
