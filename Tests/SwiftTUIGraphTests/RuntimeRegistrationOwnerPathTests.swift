@@ -103,7 +103,7 @@ struct RuntimeRegistrationOwnerPathTests {
   @Test("the deleted structural-path leg cannot return through production source")
   func ownerSourceHasNoStructuralPathLeg() throws {
     let source = try SourceParsingTestSupport.sourceText(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationOwnerKey.swift"
+      relativePath: "Sources/SwiftTUIGraph/Registries/RuntimeRegistrationOwnerKey.swift"
     )
     #expect(!source.contains("structuralPath"))
     #expect(!source.contains("identityProjection"))

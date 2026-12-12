@@ -1,0 +1,147 @@
+import SwiftTUICore
+
+/// Reveals or hides nested content behind an expansion control.
+public struct DisclosureGroup<Label: View, Content: View>: PrimitiveView, IterativeResolvableView {
+  public var isExpanded: Binding<Bool>
+  private var label: Label
+  private var content: Content
+  private let authoringScope: StateOwnerScope?
+
+  public init(
+    isExpanded: Binding<Bool>,
+    @ViewBuilder content: @escaping () -> Content,
+    @ViewBuilder label: () -> Label
+  ) {
+    self.isExpanded = isExpanded
+    self.label = label()
+    self.content = content()
+    authoringScope = currentStateOwnerScope()
+  }
+
+  public init<S: StringProtocol>(
+    _ title: S,
+    isExpanded: Binding<Bool>,
+    @ViewBuilder content: @escaping () -> Content
+  ) where Label == Text {
+    self.isExpanded = isExpanded
+    label = Text(String(title))
+    self.content = content()
+    authoringScope = currentStateOwnerScope()
+  }
+
+  package func makeResolveWork(
+    in context: ResolveContext
+  ) -> ResolveWork<[ResolvedNode]> {
+    resolvedNode(in: context).map { [$0] }
+  }
+}
+
+extension DisclosureGroup {
+  private func resolvedNode(
+    in context: ResolveContext
+  ) -> ResolveWork<ResolvedNode> {
+    let styleEnvironment = context.environmentValues.styleEnvironmentSnapshot
+    let isFocused =
+      context.environmentValues.focusedIdentity(comparedAgainst: [context.identity])
+      == context.identity
+    let showsFocusEffect = context.environmentValues.isFocusEffectEnabled
+    let isPressed =
+      context.environmentValues.pressedIdentity(comparedAgainst: [context.identity])
+      == context.identity
+    let isEnabled = context.environmentValues.isEnabled
+    let expanded = withStateOwnerScope(authoringScope ?? currentStateOwnerScope()) {
+      isExpanded.wrappedValue
+    }
+    let binding = isExpanded
+
+    if isEnabled {
+      let binding = isExpanded
+      let intake = HandlerDescriptorIntake(
+        context: context,
+        fallbackAuthoringScope: authoringScope
+      )
+      intake.registerAction(
+        identity: context.identity,
+        accessibilityHandler: { action in
+          switch action {
+          case .activate: binding.wrappedValue.toggle()
+          case .setValue(.boolean(let next)):
+            guard binding.wrappedValue != next else { return .unchanged }
+            binding.wrappedValue = next
+          default: return .unsupported
+          }
+          return .changed
+        }
+      ) {
+        binding.wrappedValue.toggle()
+        return true
+      }
+      // The style's trigger route (the label row) is the only pointer
+      // activation; a press on the expanded content reaches neither it nor
+      // the action above.
+      intake.registerPointerHandler(
+        route: runtimePrimaryRoute(for: disclosureGroupTriggerIdentity(for: context.identity))
+      ) { event in
+        switch event.kind {
+        case .down(.primary):
+          binding.wrappedValue.toggle()
+          return .claimed
+        case .up(.primary):
+          return .claimed
+        default:
+          return .ignored
+        }
+      }
+    }
+
+    var configuration = DisclosureGroupStyleConfiguration(
+      label: .init(
+        stateOwnerScope: authoringScope, accessibilityContext: label is Text ? nil : context
+      ) { label.authoredAccessibilityLabel() },
+      content: .init(stateOwnerScope: authoringScope) {
+        if expanded { content }
+      },
+      isExpanded: enabledStyleBinding(binding, isEnabled: isEnabled),
+      isEnabled: isEnabled,
+      isFocused: isFocused,
+      showsFocusEffect: showsFocusEffect,
+      isPressed: isPressed,
+      styleEnvironment: styleEnvironment
+    )
+    configuration.bindRoutes(to: context.identity, expanded: expanded)
+    return context.environmentValues.disclosureGroupStyle.resolveBody(
+      configuration: configuration, in: context.child(component: .named("DisclosureBody"))
+    ).flatMap { child in
+      retainingAuthoredAccessibilitySlot(
+        in: child, slot: configuration.label, required: !(label is Text), context: context)
+    }.map { child in
+
+      var metadata = focusableControlMetadata(
+        focusInteractions: .activate,
+        accessibilityRole: .disclosureGroup
+      ).namingControl(with: label).accessibilityControl(
+        .init(actions: [.focus, .activate, .setValue], value: .boolean(expanded)))
+      var structure = AccessibilityStructure()
+      structure.expansion = .init(
+        visualIdentity: disclosureGroupTriggerIdentity(for: context.identity),
+        contentIdentity: context.identity.child(.named("AccessibilityDisclosureContent")),
+        expanded: expanded)
+      metadata.accessibilityStructure = structure
+      // Keep geometric evidence that the keyboard action has no pointer area of
+      // its own. Merely omitting the region permits the runtime's
+      // ancestor-action fallback, which collapsed the group from a press on its
+      // expanded content; the style's trigger route owns pointer activation.
+      metadata.explicitInteractionRect = CellRect(origin: .zero, size: .zero)
+      return ResolvedNode(
+        identity: context.identity,
+        kind: .view(.disclosureGroup),
+        children: [child],
+        environmentSnapshot: context.environment,
+        transactionSnapshot: context.transaction,
+        semanticMetadata: metadata
+      )
+
+    }
+  }
+
+}

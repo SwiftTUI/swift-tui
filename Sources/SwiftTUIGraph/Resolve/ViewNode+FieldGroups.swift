@@ -13,7 +13,7 @@
 // ViewGraphCheckpointTotalityTests keeps the group fields and the flat debug
 // snapshot in lockstep.
 //
-// This mirrors the ViewGraph decomposition in ViewGraphFieldGroups.swift and
+// This mirrors the ViewGraph decomposition in ViewGraph+FieldGroups.swift and
 // continues the consolidation begun in Item 6 (which folded ~14 scattered
 // render mirrors into the single `committed: ResolvedNode`). Decomposition is
 // staged one group per change; FrameState is the first.

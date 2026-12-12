@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='swifttui-contract-generator-') as temp:
     checkout = Path(temp)
     copied_kit = checkout / 'Contracts/1'
     shutil.copytree(kit, copied_kit)
-    production = checkout / 'Sources/SwiftTUIRuntime/Terminal/HostContract.generated.swift'
+    production = checkout / 'Sources/SwiftTUIRuntime/HostWire/HostContract.generated.swift'
     production.parent.mkdir(parents=True)
     shutil.copy2(kit / 'bindings/HostContract.swift', production)
     schema_path = copied_kit / 'schemas/host.schema.json'

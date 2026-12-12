@@ -21,14 +21,14 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUI` | 1 | 3 |
 | `SwiftTUIRuntime` | 60 | 538 |
 | `SwiftTUIProfiling` | 9 | 52 |
-| `SwiftTUIViews` | 431 | 2662 |
+| `SwiftTUIViews` | 431 | 2652 |
 | `SwiftTUIAnimatedImage` | 5 | 36 |
 | `SwiftTUIArguments` | 4 | 61 |
 | `SwiftTUIPTYPrimitives` | 7 | 40 |
 | `SwiftTUITerminalCLI` | 5 | 22 |
 | `SwiftTUICLIAttach` | 1 | 6 |
 | `SwiftTUICLI` | 0 | 0 |
-| `SwiftTUIWASI` | 2 | 7 |
+| `SwiftTUIWASI` | 2 | 8 |
 | `SwiftTUIWebHost` | 3 | 17 |
 | `SwiftTUIWebHostCLI` | 1 | 2 |
 | `SwiftTUIAndroidHost` | 20 | 49 |
@@ -214,7 +214,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `Button` — struct — 4 members
 - `ButtonMenuStyle` — struct — 3 members
 - `ButtonStyle` — protocol — 6 members
-- `ButtonStyleConfiguration` — struct — 12 members
+- `ButtonStyleConfiguration` — struct — 11 members
 - `ButtonToggleStyle` — struct — 3 members
 - `Canvas` — struct — 7 members
 - `CanvasClosureDrawing` — struct — 3 members
@@ -245,7 +245,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `DisappearLifecycleModifier` — struct
 - `DisclosureGroup` — struct — 3 members
 - `DisclosureGroupStyle` — protocol — 6 members
-- `DisclosureGroupStyleConfiguration` — struct — 14 members
+- `DisclosureGroupStyleConfiguration` — struct — 13 members
 - `Divider` — struct — 2 members
 - `DragGesture` — struct — 16 members
 - `DrawMetadataModifier` — struct
@@ -343,7 +343,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `Link` — struct — 2 members
 - `LinkButtonStyle` — struct — 3 members
 - `LinkStyle` — protocol — 6 members
-- `LinkStyleConfiguration` — struct — 7 members
+- `LinkStyleConfiguration` — struct — 6 members
 - `LinkUnderlineStyle` — enum — 3 members
 - `List` — struct — 18 members
 - `ListStyle` — protocol — 3 members
@@ -354,7 +354,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `Menu` — struct — 2 members
 - `MenuPickerStyle` — struct — 6 members
 - `MenuStyle` — protocol — 8 members
-- `MenuStyleConfiguration` — struct — 15 members
+- `MenuStyleConfiguration` — struct — 14 members
 - `MinimalScrollViewStyle` — struct — 3 members
 - `ModifiedContent` — struct — 10 members
 - `MoveCommandDirection` — enum — 4 members
@@ -387,7 +387,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `Picker` — struct — 3 members
 - `PickerOption` — struct — 2 members
 - `PickerStyle` — protocol — 10 members
-- `PickerStyleConfiguration` — struct — 22 members
+- `PickerStyleConfiguration` — struct — 21 members
 - `PlaceholderContentView` — struct
 - `PlainButtonStyle` — struct — 3 members
 - `PlainGroupBoxStyle` — struct — 3 members
@@ -463,7 +463,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `SimultaneousGesture` — struct — 9 members
 - `Slider` — struct — 4 members
 - `SliderStyle` — protocol — 6 members
-- `SliderStyleConfiguration` — struct — 17 members
+- `SliderStyleConfiguration` — struct — 16 members
 - `SlideTransition` — struct — 2 members
 - `Spacer` — struct — 2 members
 - `SpatialTapGesture` — struct — 9 members
@@ -477,7 +477,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `State` — struct — 5 members
 - `Stepper` — struct — 4 members
 - `StepperStyle` — protocol — 6 members
-- `StepperStyleConfiguration` — struct — 16 members
+- `StepperStyleConfiguration` — struct — 15 members
 - `SubmitActionModifier` — struct
 - `SubmitScopeModifier` — struct
 - `SuccessToastStyle` — struct — 3 members
@@ -504,10 +504,10 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `Text` — struct — 37 members
 - `TextEditor` — struct — 2 members
 - `TextEditorStyle` — protocol — 7 members
-- `TextEditorStyleConfiguration` — struct — 8 members
+- `TextEditorStyleConfiguration` — struct — 7 members
 - `TextField` — struct — 2 members
 - `TextFieldStyle` — protocol — 4 members
-- `TextFieldStyleConfiguration` — struct — 16 members
+- `TextFieldStyleConfiguration` — struct — 15 members
 - `TextFigure` — struct — 8 members
 - `TimelineSchedule` — protocol — 5 members
 - `TimelineScheduleMode` — enum — 2 members
@@ -519,7 +519,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `ToastStyleConfiguration` — struct — 4 members
 - `Toggle` — struct — 2 members
 - `ToggleStyle` — protocol — 7 members
-- `ToggleStyleConfiguration` — struct — 11 members
+- `ToggleStyleConfiguration` — struct — 10 members
 - `ToolbarItemConfig` — struct — 11 members
 - `ToolbarItemContributionModifier` — struct
 - `ToolbarModifier` — struct
@@ -622,7 +622,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 ### Canonical surface (2)
 
 - `WASIRunner` — enum — 2 members
-- `WASIRunnerError` — enum — 3 members
+- `WASIRunnerError` — enum — 4 members
 
 ## SwiftTUIWebHost
 

@@ -2,7 +2,7 @@
 //
 // Each group clusters a set of stored properties that share a purpose and a
 // checkpoint lifetime. ViewGraph stores one instance of each group and exposes
-// every original field as a private computed accessor that forwards into its
+// every original field as a computed accessor that forwards into its
 // group, so the reconciliation body reads and writes the fields by their
 // original names while makeCheckpoint/restoreCheckpoint move whole groups.
 //

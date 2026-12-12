@@ -14,7 +14,7 @@ struct ScrollPositionRegistryTests {
     let scroll = testIdentity("ValidationForm")
     let field = scroll.child(.named("Field"))
     let input = field.child(.named("Input"))
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
     registry.register(identity: scroll, currentOffset: { offset }, applyOffset: { offset = $0 })
     let route = ScrollRoute(
       identity: scroll,
@@ -31,7 +31,7 @@ struct ScrollPositionRegistryTests {
             rect: CellRect(origin: CellPoint(x: 0, y: 10), size: CellSize(width: 20, height: 4))),
           ScrollTarget(identity: input, scrollIdentity: scroll, rect: inputRect),
         ]))
-    #expect(offset == ScrollOffset(y: 8))
+    #expect(offset == RegisteredScrollOffset(y: 8))
 
     if publication != .placed {
       let registrations = registry.snapshot()
@@ -50,11 +50,11 @@ struct ScrollPositionRegistryTests {
     #expect(
       registry.scrollToTarget(
         ScrollTargetQuery(identity: field), anchor: .top, scopeIdentity: scroll))
-    #expect(offset == ScrollOffset(y: 10))
+    #expect(offset == RegisteredScrollOffset(y: 10))
     #expect(
       !registry.scrollToTarget(
         ScrollTargetQuery(identity: field), anchor: .top, scopeIdentity: scroll))
-    #expect(offset == ScrollOffset(y: 10))
+    #expect(offset == RegisteredScrollOffset(y: 10))
   }
 
   @Test(
@@ -65,8 +65,8 @@ struct ScrollPositionRegistryTests {
     let reader = testIdentity("MissingGeometryReader")
     let outer = reader.child(.named("Outer"))
     let inner = reRooted ? testIdentity("ReRootedInner") : outer.child(.named("Inner"))
-    var outerOffset = ScrollOffset(y: 5)
-    var innerOffset = ScrollOffset(y: 3)
+    var outerOffset = RegisteredScrollOffset(y: 5)
+    var innerOffset = RegisteredScrollOffset(y: 3)
     registry.register(
       identity: outer, currentOffset: { outerOffset }, applyOffset: { outerOffset = $0 })
     registry.register(
@@ -81,8 +81,8 @@ struct ScrollPositionRegistryTests {
     #expect(registry.viewportRect(scopeIdentity: outer) == nil)
     #expect(!registry.scrollTo(y: 0, scopeIdentity: outer))
     #expect(!registry.scrollToEdge(.bottom, scopeIdentity: outer))
-    #expect(outerOffset == ScrollOffset(y: 5))
-    #expect(innerOffset == ScrollOffset(y: 3))
+    #expect(outerOffset == RegisteredScrollOffset(y: 5))
+    #expect(innerOffset == RegisteredScrollOffset(y: 3))
     // An unregistered reader scope still locates its first nested route,
     // including one hosted across an explicit identity boundary.
     #expect(registry.scrollTo(y: 0, scopeIdentity: reader))
@@ -96,7 +96,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let identity = testIdentity("PreservedGeometry")
     let target = identity.child(.named("Target"))
-    var offset = ScrollOffset(y: 4)
+    var offset = RegisteredScrollOffset(y: 4)
     registry.register(
       identity: identity, currentOffset: { offset }, applyOffset: { offset = $0 })
     let route = ScrollRoute(
@@ -115,7 +115,7 @@ struct ScrollPositionRegistryTests {
     var registrations = registry.snapshot()
     // New input is deliberately outside the previous geometry's range.
     // Restoring geometry must not commit the old frame's clamped offset.
-    offset = ScrollOffset(y: 25)
+    offset = RegisteredScrollOffset(y: 25)
     registrations[0].resolvedOffset = offset
     registry.preservingGeometry {
       if fullPublication {
@@ -125,14 +125,14 @@ struct ScrollPositionRegistryTests {
       }
       registry.restore(registrations)
     }
-    #expect(offset == ScrollOffset(y: 25))
+    #expect(offset == RegisteredScrollOffset(y: 25))
     #expect(registry.viewportRect(scopeIdentity: identity) == route.viewportRect)
     // Resolve the retained target from a newer, in-range input offset.
-    offset = ScrollOffset(y: 6)
+    offset = RegisteredScrollOffset(y: 6)
     #expect(
       registry.scrollToTarget(
         ScrollTargetQuery(identity: target), anchor: .top, scopeIdentity: identity))
-    #expect(offset == ScrollOffset(y: 12))
+    #expect(offset == RegisteredScrollOffset(y: 12))
   }
 
   @Test(
@@ -145,7 +145,7 @@ struct ScrollPositionRegistryTests {
     let other = testIdentity("CommandScope", "Other")
     let focus = scroll.child(.named("Button"))
     let owner = ViewNodeID(rawValue: 1)
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
     registry.restore([
       ScrollPositionRegistration(
         identity: scroll, ownerViewNodeID: owner,
@@ -179,7 +179,7 @@ struct ScrollPositionRegistryTests {
         scrollRoutes: [route, otherRoute],
         scrollTargets: [ScrollTarget(identity: focus, scrollIdentity: scroll, rect: moved)],
         focusRegions: [region]))
-    #expect(offset == ScrollOffset(x: 0, y: 8))
+    #expect(offset == RegisteredScrollOffset(x: 0, y: 8))
   }
 
   @Test("new focus retains priority over an equal-offset command")
@@ -188,7 +188,7 @@ struct ScrollPositionRegistryTests {
     let scroll = testIdentity("NewFocusCommand")
     let first = scroll.child(.named("First"))
     let next = scroll.child(.named("Next"))
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
     registry.register(identity: scroll, currentOffset: { offset }, applyOffset: { offset = $0 })
     let route = ScrollRoute(
       identity: scroll,
@@ -202,7 +202,7 @@ struct ScrollPositionRegistryTests {
     _ = registry.sync(focusedIdentity: first, focusRegions: [firstRegion], scrollRoutes: [route])
     #expect(!registry.scrollTo(y: 0, scopeIdentity: scroll))
     #expect(registry.sync(focusedIdentity: next, focusRegions: [nextRegion], scrollRoutes: [route]))
-    #expect(offset == ScrollOffset(x: 0, y: 8))
+    #expect(offset == RegisteredScrollOffset(x: 0, y: 8))
   }
 
   @Test(
@@ -288,7 +288,7 @@ struct ScrollPositionRegistryTests {
     graph.beginFrame()
     let ownerNode = graph.beginEvaluation(identity: scrollIdentity, invalidator: nil)
     var logicalAnchor: CollectionScrollAnchor? = .row(3)
-    var offset = ScrollOffset(x: 0, y: 9)
+    var offset = RegisteredScrollOffset(x: 0, y: 9)
     var revealCalls = 0
     var offsetWrites = 0
 
@@ -306,7 +306,7 @@ struct ScrollPositionRegistryTests {
           #expect(query == ScrollTargetQuery(identity: focusedIdentity))
           #expect(anchor == nil)
           logicalAnchor = .row(7)
-          offset = ScrollOffset(x: 0, y: 21)
+          offset = RegisteredScrollOffset(x: 0, y: 21)
           return true
         }
       )
@@ -393,7 +393,7 @@ struct ScrollPositionRegistryTests {
     // A command arriving after measurement must retain priority over resize recovery.
     if hasNewerAnchor {
       logicalAnchor = .end
-      offset = ScrollOffset(x: 0, y: 28)
+      offset = RegisteredScrollOffset(x: 0, y: 28)
     }
     let changed = registry.revealCollectionFocusAfterResize(
       focusedRegion,
@@ -418,7 +418,7 @@ struct ScrollPositionRegistryTests {
     #expect(changed == shouldRecover)
     #expect(revealCalls == (shouldRecover ? 1 : 0))
     #expect(offsetWrites == 0)
-    #expect(offset == ScrollOffset(x: 0, y: expectedOffset))
+    #expect(offset == RegisteredScrollOffset(x: 0, y: expectedOffset))
     #expect(logicalAnchor == expectedAnchor)
   }
 
@@ -434,7 +434,7 @@ struct ScrollPositionRegistryTests {
     let registration = ScrollPositionRegistration(
       identity: collection,
       ownerViewNodeID: currentOwner,
-      currentOffset: { ScrollOffset(x: 0, y: 3) },
+      currentOffset: { RegisteredScrollOffset(x: 0, y: 3) },
       applyOffset: { _ in offsetWrites += 1 },
       currentCollectionAnchor: { .row(3) },
       revealTarget: { _, _ in
@@ -445,7 +445,7 @@ struct ScrollPositionRegistryTests {
     let siblingRegistration = ScrollPositionRegistration(
       identity: sibling,
       ownerViewNodeID: departedOwner,
-      currentOffset: { ScrollOffset(x: 0, y: 5) },
+      currentOffset: { RegisteredScrollOffset(x: 0, y: 5) },
       applyOffset: { _ in offsetWrites += 1 },
       currentCollectionAnchor: { .row(5) },
       revealTarget: { _, _ in
@@ -487,7 +487,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
 
     registry.register(
       identity: scrollIdentity,
@@ -521,7 +521,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
-    var offset = ScrollOffset(x: 0, y: 5)
+    var offset = RegisteredScrollOffset(x: 0, y: 5)
 
     registry.register(
       identity: scrollIdentity,
@@ -555,7 +555,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
-    var offset = ScrollOffset(x: 0, y: 2)
+    var offset = RegisteredScrollOffset(x: 0, y: 2)
 
     registry.register(
       identity: scrollIdentity,
@@ -591,7 +591,7 @@ struct ScrollPositionRegistryTests {
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
     // Two indicator lines leave six usable rows in an eight-line viewport.
     // The collection's final six-row window starts at row six, not row four.
-    var offset = ScrollOffset(x: 0, y: 6)
+    var offset = RegisteredScrollOffset(x: 0, y: 6)
 
     registry.register(
       identity: scrollIdentity,
@@ -620,39 +620,40 @@ struct ScrollPositionRegistryTests {
     )
 
     #expect(!changed)
-    #expect(offset == ScrollOffset(x: 0, y: 6))
+    #expect(offset == RegisteredScrollOffset(x: 0, y: 6))
   }
 
   @Test(
     "focus reveal preserves the producer's offset on the axis that needs no movement",
     arguments: [
       (
-        currentOffset: ScrollOffset(x: 2, y: 6), targetOrigin: CellPoint(x: -1, y: 2),
-        expectedOffset: ScrollOffset(x: 1, y: 6)
+        currentOffset: RegisteredScrollOffset(x: 2, y: 6), targetOrigin: CellPoint(x: -1, y: 2),
+        expectedOffset: RegisteredScrollOffset(x: 1, y: 6)
       ),
       (
-        currentOffset: ScrollOffset(x: 2, y: 6), targetOrigin: CellPoint(x: 8, y: 2),
-        expectedOffset: ScrollOffset(x: 3, y: 6)
+        currentOffset: RegisteredScrollOffset(x: 2, y: 6), targetOrigin: CellPoint(x: 8, y: 2),
+        expectedOffset: RegisteredScrollOffset(x: 3, y: 6)
       ),
       (
-        currentOffset: ScrollOffset(x: 6, y: 2), targetOrigin: CellPoint(x: 2, y: -1),
-        expectedOffset: ScrollOffset(x: 6, y: 1)
+        currentOffset: RegisteredScrollOffset(x: 6, y: 2), targetOrigin: CellPoint(x: 2, y: -1),
+        expectedOffset: RegisteredScrollOffset(x: 6, y: 1)
       ),
       (
-        currentOffset: ScrollOffset(x: 6, y: 2), targetOrigin: CellPoint(x: 2, y: 8),
-        expectedOffset: ScrollOffset(x: 6, y: 3)
+        currentOffset: RegisteredScrollOffset(x: 6, y: 2), targetOrigin: CellPoint(x: 2, y: 8),
+        expectedOffset: RegisteredScrollOffset(x: 6, y: 3)
       ),
       (
-        currentOffset: ScrollOffset(x: 0, y: 6), targetOrigin: CellPoint(x: -1, y: 2),
-        expectedOffset: ScrollOffset(x: 0, y: 6)
+        currentOffset: RegisteredScrollOffset(x: 0, y: 6), targetOrigin: CellPoint(x: -1, y: 2),
+        expectedOffset: RegisteredScrollOffset(x: 0, y: 6)
       ),
       (
-        currentOffset: ScrollOffset(x: 4, y: 6), targetOrigin: CellPoint(x: 8, y: 2),
-        expectedOffset: ScrollOffset(x: 4, y: 6)
+        currentOffset: RegisteredScrollOffset(x: 4, y: 6), targetOrigin: CellPoint(x: 8, y: 2),
+        expectedOffset: RegisteredScrollOffset(x: 4, y: 6)
       ),
     ])
   func focusRevealPreservesOffsetOnUnmovedAxis(
-    currentOffset: ScrollOffset, targetOrigin: CellPoint, expectedOffset: ScrollOffset
+    currentOffset: RegisteredScrollOffset, targetOrigin: CellPoint,
+    expectedOffset: RegisteredScrollOffset
   ) {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
@@ -701,7 +702,7 @@ struct ScrollPositionRegistryTests {
     // A twenty-cell document scrolled to the end of a four-cell viewport
     // stores 16. Growing the viewport to eight cells places it at 12 while
     // the binding still holds 16. Reveal must use that actual placement.
-    var offset = horizontal ? ScrollOffset(x: 16) : ScrollOffset(y: 16)
+    var offset = horizontal ? RegisteredScrollOffset(x: 16) : RegisteredScrollOffset(y: 16)
     registry.register(
       identity: scrollIdentity,
       currentOffset: { offset },
@@ -730,7 +731,9 @@ struct ScrollPositionRegistryTests {
     // Row/column 18 is already visible; 11 is immediately before the viewport.
     let expected = targetCoordinate == 18 ? 12 : 11
     #expect(changed)
-    #expect(offset == (horizontal ? ScrollOffset(x: expected) : ScrollOffset(y: expected)))
+    #expect(
+      offset
+        == (horizontal ? RegisteredScrollOffset(x: expected) : RegisteredScrollOffset(y: expected)))
   }
 
   @Test(
@@ -741,7 +744,7 @@ struct ScrollPositionRegistryTests {
     let scrollIdentity = testIdentity("NormalizedScroll")
     let focusedIdentity = testIdentity("NormalizedScroll", "Target")
     let owner = ViewNodeID(rawValue: 1)
-    var offset = ScrollOffset(y: 16)
+    var offset = RegisteredScrollOffset(y: 16)
     func register(source: String = "original") {
       registry.restore([
         ScrollPositionRegistration(
@@ -769,20 +772,20 @@ struct ScrollPositionRegistryTests {
         focusedIdentity: focusedIdentity, focusRegions: [region], scrollRoutes: [previousRoute],
         scrollTargets: [previousTarget]))
 
-    if input == .beforeResolve { offset = ScrollOffset(y: 50) }
+    if input == .beforeResolve { offset = RegisteredScrollOffset(y: 50) }
     register(source: input == .replacedBinding ? "replacement" : "original")
-    if input == .afterResolve { offset = ScrollOffset(y: 12) }
+    if input == .afterResolve { offset = RegisteredScrollOffset(y: 12) }
     if input == .sameOffsetCommand { _ = registry.scrollTo(y: 16, scopeIdentity: scrollIdentity) }
     let resizedRoute = route(height: 8, offset: 12)
     registry.commitScrollOffsets([resizedRoute])
-    #expect(offset == ScrollOffset(y: 12))
+    #expect(offset == RegisteredScrollOffset(y: 12))
     if input == .republishedRegistration { register() }
 
     let changed = registry.revealFocusAfterGeometryChange(
       region, previousRoutes: [previousRoute], previousTargets: [previousTarget],
       scrollRoutes: [resizedRoute], scrollTargets: [target(row: -1)], focusRegions: [region])
     #expect(changed == (input == .none))
-    #expect(offset == ScrollOffset(y: input == .none ? 11 : 12))
+    #expect(offset == RegisteredScrollOffset(y: input == .none ? 11 : 12))
   }
 
   /// Regression for "wheel scroll stalls partway down, must click to continue":
@@ -794,7 +797,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let focusedIdentity = testIdentity("Scroll", "Content", "Button")
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
     registry.register(
       identity: scrollIdentity,
       currentOffset: { offset },
@@ -832,13 +835,13 @@ struct ScrollPositionRegistryTests {
 
     // The user wheels down past the focused control (offset jumps to 5; the
     // control is now four rows above the viewport top).
-    offset = ScrollOffset(x: 0, y: 5)
+    offset = RegisteredScrollOffset(x: 0, y: 5)
     let changed = syncFocused(contentRow: 1)
 
     // The fix: reveal must leave the user's offset alone instead of yanking the
     // focused control back into view.
     #expect(!changed)
-    #expect(offset == ScrollOffset(x: 0, y: 5))
+    #expect(offset == RegisteredScrollOffset(x: 0, y: 5))
   }
 
   /// The other half of the contract: reveal must still fire when focus moves to
@@ -849,7 +852,7 @@ struct ScrollPositionRegistryTests {
     let scrollIdentity = testIdentity("Scroll")
     let firstButton = testIdentity("Scroll", "Content", "ButtonA")
     let secondButton = testIdentity("Scroll", "Content", "ButtonB")
-    var offset = ScrollOffset(x: 0, y: 5)
+    var offset = RegisteredScrollOffset(x: 0, y: 5)
     registry.register(
       identity: scrollIdentity,
       currentOffset: { offset },
@@ -871,7 +874,7 @@ struct ScrollPositionRegistryTests {
       ],
       scrollRoutes: [route]
     )
-    #expect(offset == ScrollOffset(x: 0, y: 5))
+    #expect(offset == RegisteredScrollOffset(x: 0, y: 5))
 
     // Focus moves to ButtonB, which sits two rows above the viewport top.
     let changed = registry.sync(
@@ -884,7 +887,7 @@ struct ScrollPositionRegistryTests {
       scrollRoutes: [route]
     )
     #expect(changed)
-    #expect(offset == ScrollOffset(x: 0, y: 3))
+    #expect(offset == RegisteredScrollOffset(x: 0, y: 3))
   }
 
   @Test("scrollTo target below viewport uses the minimum reveal delta")
@@ -892,7 +895,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let targetIdentity = testIdentity("Scroll", "Content", "Target")
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
 
     registry.register(
       identity: scrollIdentity,
@@ -931,7 +934,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let targetIdentity = testIdentity("Scroll", "Content", "Target")
-    var offset = ScrollOffset(x: 0, y: 6)
+    var offset = RegisteredScrollOffset(x: 0, y: 6)
 
     registry.register(
       identity: scrollIdentity,
@@ -965,7 +968,7 @@ struct ScrollPositionRegistryTests {
     )
 
     #expect(!changed)
-    #expect(offset == ScrollOffset(x: 0, y: 6))
+    #expect(offset == RegisteredScrollOffset(x: 0, y: 6))
   }
 
   @Test("scrollTo target with bottom anchor aligns to the viewport bottom")
@@ -973,7 +976,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let targetIdentity = testIdentity("Scroll", "Content", "Target")
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
 
     registry.register(
       identity: scrollIdentity,
@@ -1012,7 +1015,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
     let targetIdentity = testIdentity("Scroll", "Content", "Target")
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
 
     registry.register(
       identity: scrollIdentity,
@@ -1050,7 +1053,7 @@ struct ScrollPositionRegistryTests {
   func scrollToMissingTargetIsNoOp() {
     let registry = ScrollPositionRegistry()
     let scrollIdentity = testIdentity("Scroll")
-    var offset = ScrollOffset(x: 1, y: 2)
+    var offset = RegisteredScrollOffset(x: 1, y: 2)
 
     registry.register(
       identity: scrollIdentity,
@@ -1083,7 +1086,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let focusedIdentity = testIdentity("TextEditor")
     let scrollIdentity = testIdentity("TextEditor", "ScrollView")
-    var offset = ScrollOffset.zero
+    var offset = RegisteredScrollOffset.zero
 
     registry.register(
       identity: scrollIdentity,
@@ -1128,7 +1131,7 @@ struct ScrollPositionRegistryTests {
     let registry = ScrollPositionRegistry()
     let registered = testIdentity("Scroll")
     let unregistered = testIdentity("Other")
-    var offset = ScrollOffset(x: 1, y: 4)
+    var offset = RegisteredScrollOffset(x: 1, y: 4)
 
     registry.register(
       identity: registered,

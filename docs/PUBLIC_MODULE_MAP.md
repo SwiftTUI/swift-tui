@@ -44,14 +44,14 @@ implementation/vendor targets are named below; they have no symbol count here.
 | [`SwiftTUI`](PUBLIC_API_BASELINE.md#swifttui) | `SwiftTUI` | 1 | 3 |
 | [`SwiftTUIRuntime`](PUBLIC_API_BASELINE.md#swifttuiruntime) | `SwiftTUIRuntime` | 60 | 538 |
 | [`SwiftTUIProfiling`](PUBLIC_API_BASELINE.md#swifttuiprofiling) | `SwiftTUIProfiling` | 9 | 52 |
-| [`SwiftTUIViews`](PUBLIC_API_BASELINE.md#swifttuiviews) | `SwiftTUIViews` | 431 | 2662 |
+| [`SwiftTUIViews`](PUBLIC_API_BASELINE.md#swifttuiviews) | `SwiftTUIViews` | 431 | 2652 |
 | [`SwiftTUIAnimatedImage`](PUBLIC_API_BASELINE.md#swifttuianimatedimage) | `SwiftTUIAnimatedImage` | 5 | 36 |
 | [`SwiftTUIArguments`](PUBLIC_API_BASELINE.md#swifttuiarguments) | `SwiftTUIArguments` | 4 | 61 |
 | [`SwiftTUIPTYPrimitives`](PUBLIC_API_BASELINE.md#swifttuiptyprimitives) | `SwiftTUIPTYPrimitives` | 7 | 40 |
 | [`SwiftTUITerminalCLI`](PUBLIC_API_BASELINE.md#swifttuiterminalcli) | None (non-product support target) | 5 | 22 |
 | [`SwiftTUICLIAttach`](PUBLIC_API_BASELINE.md#swifttuicliattach) | None (non-product support target) | 1 | 6 |
 | [`SwiftTUICLI`](PUBLIC_API_BASELINE.md#swifttuicli) | `SwiftTUICLI` | 0 | 0 |
-| [`SwiftTUIWASI`](PUBLIC_API_BASELINE.md#swifttuiwasi) | `SwiftTUIWASI` | 2 | 7 |
+| [`SwiftTUIWASI`](PUBLIC_API_BASELINE.md#swifttuiwasi) | `SwiftTUIWASI` | 2 | 8 |
 | [`SwiftTUIWebHost`](PUBLIC_API_BASELINE.md#swifttuiwebhost) | `SwiftTUIWebHost` | 3 | 17 |
 | [`SwiftTUIWebHostCLI`](PUBLIC_API_BASELINE.md#swifttuiwebhostcli) | `SwiftTUIWebHostCLI` | 1 | 2 |
 | [`SwiftTUIAndroidHost`](PUBLIC_API_BASELINE.md#swifttuiandroidhost) | `SwiftTUIAndroidHost` | 20 | 49 |
@@ -77,15 +77,15 @@ ordinary public API (tracked separately in [.spi-api-baseline.txt](.spi-api-base
 | `SwiftTUI` | `SwiftTUIArguments` | `always` | none | [source](../Sources/SwiftTUI/SwiftTUI.swift) |
 | `SwiftTUI` | `SwiftTUITerminalCLI` | `(!((os(macOS) \|\| os(iOS) \|\| os(Linux) \|\| os(Android) \|\| os(Windows))))` | none | [source](../Sources/SwiftTUI/SwiftTUI.swift) |
 | `SwiftTUI` | `SwiftTUIWebHostCLI` | `(os(macOS) \|\| os(iOS) \|\| os(Linux) \|\| os(Android) \|\| os(Windows))` | none | [source](../Sources/SwiftTUI/SwiftTUI.swift) |
-| `SwiftTUIAnimatedImage` | `SwiftTUICore` | `always` | none | [source](../Sources/SwiftTUIAnimatedImage/Exports.swift) |
-| `SwiftTUIAnimatedImage` | `SwiftTUIViews` | `always` | none | [source](../Sources/SwiftTUIAnimatedImage/Exports.swift) |
+| `SwiftTUIAnimatedImage` | `SwiftTUICore` | `always` | none | [source](../Sources/SwiftTUIAnimatedImage/SwiftTUIAnimatedImageExports.swift) |
+| `SwiftTUIAnimatedImage` | `SwiftTUIViews` | `always` | none | [source](../Sources/SwiftTUIAnimatedImage/SwiftTUIAnimatedImageExports.swift) |
 | `SwiftTUIArguments` | `ArgumentParser` | `always` | none | [source](../Platforms/Arguments/Sources/SwiftTUIArguments/SwiftTUIArguments.swift) |
 | `SwiftTUIArguments` | `SwiftTUIRuntime` | `always` | none | [source](../Platforms/Arguments/Sources/SwiftTUIArguments/SwiftTUIArguments.swift) |
 | `SwiftTUICLI` | `SwiftTUICLIAttach` | `(os(macOS) \|\| os(iOS) \|\| os(Linux) \|\| os(Android))` | none | [source](../Platforms/CLI/Sources/SwiftTUICLI/SwiftTUICLI.swift) |
 | `SwiftTUICLI` | `SwiftTUITerminalCLI` | `always` | none | [source](../Platforms/CLI/Sources/SwiftTUICLI/SwiftTUICLI.swift) |
-| `SwiftTUICore` | `SwiftTUIGraph` | `always` | none | [source](../Sources/SwiftTUICore/PrimitivesExports.swift) |
-| `SwiftTUICore` | `SwiftTUIPrimitives` | `always` | Testing | [source](../Sources/SwiftTUICore/PrimitivesExports.swift) |
-| `SwiftTUIGraph` | `SwiftTUIPrimitives` | `always` | Testing | [source](../Sources/SwiftTUIGraph/PrimitivesExports.swift) |
+| `SwiftTUICore` | `SwiftTUIGraph` | `always` | none | [source](../Sources/SwiftTUICore/SwiftTUICoreExports.swift) |
+| `SwiftTUICore` | `SwiftTUIPrimitives` | `always` | Testing | [source](../Sources/SwiftTUICore/SwiftTUICoreExports.swift) |
+| `SwiftTUIGraph` | `SwiftTUIPrimitives` | `always` | Testing | [source](../Sources/SwiftTUIGraph/SwiftTUIGraphExports.swift) |
 | `SwiftTUIPrimitives` | `SwiftTUIVendorFigletEmbeddedFonts` | `always` | none | [source](../Sources/SwiftTUIPrimitives/Content/TextFigurePayload.swift) |
 | `SwiftTUIRuntime` | `SwiftTUICore` | `always` | none | [source](../Sources/SwiftTUIRuntime/DefaultRenderer.swift) |
 | `SwiftTUIRuntime` | `SwiftTUIVendorFigletEmbeddedFonts` | `always` | none | [source](../Sources/SwiftTUIRuntime/DefaultRenderer.swift) |
@@ -93,8 +93,8 @@ ordinary public API (tracked separately in [.spi-api-baseline.txt](.spi-api-base
 | `SwiftTUITerminalCLI` | `SwiftTUIPlatformIO` | `(os(macOS) \|\| os(iOS) \|\| os(Linux) \|\| os(Android))` | none | [source](../Platforms/CLI/Sources/SwiftTUITerminalCLI/SignalReader.swift) |
 | `SwiftTUITerminalCLI` | `SwiftTUIRuntime` | `always` | none | [source](../Platforms/CLI/Sources/SwiftTUITerminalCLI/SwiftTUITerminalCLI.swift) |
 | `SwiftTUIVendorUnixSignals` | `SwiftTUIPlatformIO` | `always` | none | [source](../Vendor/UnixSignals/Sources/UnixSignals/UnixSignal.swift) |
-| `SwiftTUIViews` | `SwiftTUICore` | `always` | none | [source](../Sources/SwiftTUIViews/Exports.swift) |
-| `SwiftTUIViews` | `SwiftTUIVendorFigletEmbeddedFonts` | `always` | none | [source](../Sources/SwiftTUIViews/Primitives/TextFigure.swift) |
+| `SwiftTUIViews` | `SwiftTUICore` | `always` | none | [source](../Sources/SwiftTUIViews/SwiftTUIViewsExports.swift) |
+| `SwiftTUIViews` | `SwiftTUIVendorFigletEmbeddedFonts` | `always` | none | [source](../Sources/SwiftTUIViews/PrimitiveViews/TextFigure.swift) |
 | `SwiftTUIWASI` | `SwiftTUIRuntime` | `always` | none | [source](../Platforms/WASI/Sources/SwiftTUIWASI/SwiftTUIWASI.swift) |
 | `SwiftTUIWebHost` | `SwiftTUIRuntime` | `always` | none | [source](../Platforms/WebHost/Sources/SwiftTUIWebHost/SwiftTUIWebHost.swift) |
 | `SwiftTUIWebHostCLI` | `SwiftTUIArguments` | `always` | none | [source](../Platforms/WebHost/Sources/SwiftTUIWebHostCLI/SwiftTUIWebHostCLI.swift) |

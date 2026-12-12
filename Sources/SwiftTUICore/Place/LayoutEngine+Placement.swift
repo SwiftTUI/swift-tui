@@ -120,7 +120,7 @@ extension LayoutEngine {
     case .list(let payload):
       return payload.style.viewportBackedListContentBounds(for: payload, in: bounds)
     case .table(let payload):
-      return DrawExtractor().viewportBackedTableContentBounds(for: payload, in: bounds)
+      return CollectionVisibleLayout.viewportBackedTableContentBounds(for: payload, in: bounds)
     case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:
       return nil
     }

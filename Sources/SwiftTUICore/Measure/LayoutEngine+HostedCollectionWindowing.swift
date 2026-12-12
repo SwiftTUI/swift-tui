@@ -252,7 +252,7 @@ extension LayoutEngine {
           \.itemIndex
         )
       case (.table, .table(let payload)):
-        visibleIndices = DrawExtractor().visibleTableLayout(for: payload, in: bounds).lines
+        visibleIndices = CollectionVisibleLayout.visibleTableLayout(for: payload, in: bounds).lines
           .compactMap(
             \.rowIndex
           )
@@ -471,7 +471,7 @@ extension LayoutEngine {
       hiddenSeparatorCount: hiddenSeparators.count,
       proposal: effectiveProposal
     )
-    let tableLayout = DrawExtractor().visibleTableLayout(
+    let tableLayout = CollectionVisibleLayout.visibleTableLayout(
       for: payload,
       in: .init(origin: .zero, size: measuredSize),
       columnWidths: tableColumnWidths,
@@ -704,7 +704,7 @@ extension LayoutEngine {
         for: payload, in: bounds, rowHeights: tallRowHeights, hiddenSeparators: hidden
       ).lines.compactMap(\.rowIndex)
     case .table(let payload):
-      visible = DrawExtractor().visibleTableLayout(
+      visible = CollectionVisibleLayout.visibleTableLayout(
         for: payload, in: bounds, rowHeights: tallRowHeights, hiddenSeparators: hidden
       ).lines.compactMap(\.rowIndex)
     case .none, .text, .textFigure, .richText, .image, .shape, .rule, .canvas, .foreignSurface:

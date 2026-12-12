@@ -241,14 +241,14 @@ package struct CollectionScrollCurrency {
     return setAnchorLine(offset)
   }
 
-  package func currentOffset() -> ScrollOffset {
+  package func currentOffset() -> RegisteredScrollOffset {
     if let layout, layout.anchor == storedAnchor {
-      return ScrollOffset(y: layout.visibleLines.lowerBound)
+      return RegisteredScrollOffset(y: layout.visibleLines.lowerBound)
     }
-    return ScrollOffset(y: windowTop(in: geometry, maxAnchorRow: maxAnchorRow))
+    return RegisteredScrollOffset(y: windowTop(in: geometry, maxAnchorRow: maxAnchorRow))
   }
 
-  package func applyOffset(_ offset: ScrollOffset) {
+  package func applyOffset(_ offset: RegisteredScrollOffset) {
     if offset.y <= 0 {
       _ = setAnchor(.start)
     } else if visibleLineCount > 0,

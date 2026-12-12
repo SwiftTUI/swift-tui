@@ -44,43 +44,43 @@ struct RegistryMatcherFamilyLockTests {
   /// `RuntimeRegistrationSubtreeMatching.swift`.
   static let assignments: [FamilyAssignment] = [
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/IdentityKeyedRegistryStorage.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/IdentityKeyedRegistryStorage.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/KeyHandlerRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/KeyHandlerRegistry.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/GestureRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/GestureRegistry.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/GestureStateRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/GestureStateRegistry.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/PointerHandlerRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/PointerHandlerRegistry.swift",
       family: .ownerKey
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/FocusBindingRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/FocusBindingRegistry.swift",
       family: .focusDetachedOwner
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/FocusedValuesRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/FocusedValuesRegistry.swift",
       family: .focusDetachedOwner
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/ScrollPositionRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/ScrollPositionRegistry.swift",
       family: .identityPrefix
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/LifecycleRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/LifecycleRegistry.swift",
       family: .identityPrefix
     ),
     .init(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/PreferenceObservationRegistry.swift",
+      relativePath: "Sources/SwiftTUIGraph/Registries/PreferenceObservationRegistry.swift",
       family: .identityPrefix
     ),
   ]

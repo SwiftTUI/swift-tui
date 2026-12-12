@@ -89,6 +89,23 @@ enum SourceParsingTestSupport {
     return try String(contentsOf: url, encoding: .utf8)
   }
 
+  /// The text of `<typeName>.swift` and of every `<typeName>+<part>.swift`
+  /// beside it, joined. A lock on a type that is split over those files reads
+  /// all of them, so a member can move from one to another, and a new part is
+  /// covered without a change here.
+  static func splitTypeSourceText(
+    typeName: String,
+    relativeDirectory: String
+  ) throws -> String {
+    let directory = try repositoryRoot().appendingPathComponent(relativeDirectory)
+    let parts = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+      .filter { $0.hasPrefix("\(typeName)+") && $0.hasSuffix(".swift") }
+      .sorted()
+    return try (["\(typeName).swift"] + parts)
+      .map { try String(contentsOf: directory.appendingPathComponent($0), encoding: .utf8) }
+      .joined(separator: "\n")
+  }
+
   static func typeBody(
     kind: String,
     name: String,

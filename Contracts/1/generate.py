@@ -77,7 +77,7 @@ def main():
     args = parser.parse_args()
     changed = []
     generated = outputs()
-    production = ROOT.parents[1] / 'Sources/SwiftTUIRuntime/Terminal/HostContract.generated.swift'
+    production = ROOT.parents[1] / 'Sources/SwiftTUIRuntime/HostWire/HostContract.generated.swift'
     swift_source = generated['bindings/HostContract.swift']
     if not production.exists() or production.read_text() != swift_source:
         changed.append(str(production))
