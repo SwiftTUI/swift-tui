@@ -257,28 +257,25 @@ struct ListRowBehaviourCharacterizationTests {
   // row before the collection scrolls. In the other journeys the pressed
   // button keeps the focus.
 
-  // (a) In `List(data)` a row loses its `@State` when it scrolls out. With the
-  //     focus elsewhere, row 2 is drawn at a delta of 2, keeps its count one
-  //     delta further, and has a count of 0 again from a delta of 4. With the
-  //     focus in the row, a delta of 3 leaves the list one row short, so row
-  //     2 is still drawn. The count is lost at a delta of 4 all the same.
-  // (b) Stage 2 gives the builder spelling this behaviour. Reference
-  //     experiment 5 sets the rule that both spellings must then follow.
-  @Test("List(data): row @State is lost when the row scrolls out")
-  func windowedListLosesRowStateWhenTheRowScrollsOut() throws {
+  // In `List(data)` a row keeps its `@State` at every distance (reference
+  // experiment 5). With the focus elsewhere, row 2 is drawn at a delta of 2.
+  // With the focus in the row, a delta of 3 leaves the list one row short, so
+  // row 2 is still drawn.
+  @Test("List(data): row @State survives when the row scrolls out")
+  func windowedListKeepsRowStateWhenTheRowScrollsOut() throws {
     let parked = try rowStateOutcome(
       "RowStateDataList", size: .init(width: 30, height: 8), deltas: [2, 3, 4, 40], parkFocus: true
     ) {
       List(0..<60, id: \.self) { RealizationCounterRow(index: $0) }
     }
-    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnn", kept: "yynn"))
+    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnn", kept: "yyyy"))
 
     let focused = try rowStateOutcome(
       "RowStateDataList", size: .init(width: 30, height: 8), deltas: [3, 4], parkFocus: false
     ) {
       List(0..<60, id: \.self) { RealizationCounterRow(index: $0) }
     }
-    #expect(focused == RowStateOutcome(drawnWhileAway: "yn", kept: "yn"))
+    #expect(focused == RowStateOutcome(drawnWhileAway: "yn", kept: "yy"))
   }
 
   // (a) In `List { ForEach }` every row keeps its `@State`, however far the
@@ -301,14 +298,11 @@ struct ListRowBehaviourCharacterizationTests {
     #expect(focused == RowStateOutcome(drawnWhileAway: "n", kept: "y"))
   }
 
-  // (a) `ScrollView { LazyVStack { ForEach } }` keeps the `@State` of a row
-  //     for a short distance past the viewport and loses it beyond that. Row
-  //     2 is out of view from a delta of 3, keeps its count at deltas 3 and 4,
-  //     and has lost it from a delta of 5. The focus makes no difference.
-  // (b) No numbered stage. Reference experiment 5 sets the rule for lazy
-  //     stacks too.
-  @Test("ScrollView { LazyVStack { ForEach } }: row @State is lost a few rows past the viewport")
-  func lazyStackLosesRowStateAFewRowsPastTheViewport() throws {
+  // `ScrollView { LazyVStack { ForEach } }` keeps the `@State` of a row at
+  // every distance (reference experiment 5). Row 2 is out of view from a delta
+  // of 3. The focus makes no difference.
+  @Test("ScrollView { LazyVStack { ForEach } }: row @State survives when the row scrolls out")
+  func lazyStackKeepsRowStateWhenTheRowScrollsOut() throws {
     let parked = try rowStateOutcome(
       "RowStateLazyStack", size: .init(width: 30, height: 8), deltas: [2, 3, 4, 5, 40],
       parkFocus: true
@@ -319,7 +313,7 @@ struct ListRowBehaviourCharacterizationTests {
         }
       }
     }
-    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnnn", kept: "yyynn"))
+    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnnn", kept: "yyyyy"))
 
     let focused = try rowStateOutcome(
       "RowStateLazyStack", size: .init(width: 30, height: 8), deltas: [4, 5], parkFocus: false
@@ -330,14 +324,13 @@ struct ListRowBehaviourCharacterizationTests {
         }
       }
     }
-    #expect(focused == RowStateOutcome(drawnWhileAway: "nn", kept: "yn"))
+    #expect(focused == RowStateOutcome(drawnWhileAway: "nn", kept: "yy"))
   }
 
-  // (a) `Table(data)` loses the `@State` of a row that scrolls out, at the
-  //     same deltas as `List(data)`.
-  // (b) Stage 2 gives the builder spelling this behaviour.
-  @Test("Table(data): row @State is lost when the row scrolls out")
-  func windowedTableLosesRowStateWhenTheRowScrollsOut() throws {
+  // `Table(data)` keeps the `@State` of a row that scrolls out, as
+  // `List(data)` does.
+  @Test("Table(data): row @State survives when the row scrolls out")
+  func windowedTableKeepsRowStateWhenTheRowScrollsOut() throws {
     let columns = tableColumns
     let parked = try rowStateOutcome(
       "RowStateDataTable", size: .init(width: 30, height: 12), deltas: [2, 3, 4, 40],
@@ -345,14 +338,14 @@ struct ListRowBehaviourCharacterizationTests {
     ) {
       Table(0..<60, id: \.self, columns: columns) { RealizationCounterRow(index: $0) }
     }
-    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnn", kept: "yynn"))
+    #expect(parked == RowStateOutcome(drawnWhileAway: "ynnn", kept: "yyyy"))
 
     let focused = try rowStateOutcome(
       "RowStateDataTable", size: .init(width: 30, height: 12), deltas: [3, 4], parkFocus: false
     ) {
       Table(0..<60, id: \.self, columns: columns) { RealizationCounterRow(index: $0) }
     }
-    #expect(focused == RowStateOutcome(drawnWhileAway: "yn", kept: "yn"))
+    #expect(focused == RowStateOutcome(drawnWhileAway: "yn", kept: "yy"))
   }
 
   // (a) In `Table { ForEach }` every row keeps its `@State`, however far the

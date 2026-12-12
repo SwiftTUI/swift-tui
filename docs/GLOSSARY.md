@@ -484,6 +484,11 @@ The graph's frame ID is a different number again; see **Frame ID**.
   runtime registration. A `DormantStateArchive` is a different thing: detached
   copies of the persistent slots of a dormant lazy payload, such as an
   unselected tab.
+- **Dormant row states** — `DormantRowStates` holds the state slots of the rows
+  that a lazy container, a `List` or a `Table` realized before and that are out
+  of its window now. The container's node owns it. Each row is one hostless
+  content state. It is not the viewport row transfer, which moves lifecycle
+  records between rows that are visible.
 - **Background identity, trigger identity** — A presentation modifier resolves
   two siblings: the background, which is the view that the modifier is
   attached to, and a zero-size trigger leaf that reads the activation state.

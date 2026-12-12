@@ -230,6 +230,8 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
   var integerRangeIDWitness: IntegerRangeIDWitness?
   /// The ``RowValueIndex`` of the collection's selection value type.
   var rowValueIndex: AnyObject?
+  var declaredFrameID: UInt64 = 0
+  private lazy var elements = Set(entityIdentities)
 
   init(
     identityRoot: Identity,
@@ -267,6 +269,8 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
     // Selection resolves to the first row carrying a given ID.
     indexByID = Dictionary(zip(ids, ids.indices), uniquingKeysWith: { first, _ in first })
   }
+
+  func contains(_ element: EntityIdentity) -> Bool { elements.contains(element) }
 
   func matches(
     ids: [ID],
@@ -413,6 +417,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
       entityIdentities = retained.entityIdentities
       measurementSignatureStorage = retained.signature
       identityArtifacts = retained
+      Self.noteDeclared(retained, in: childContext)
       return
     }
 
@@ -433,6 +438,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
       entityIdentities = retained.entityIdentities
       measurementSignatureStorage = retained.signature
       identityArtifacts = retained
+      Self.noteDeclared(retained, in: childContext)
     } else {
       IndexedChildSourceArtifactsProbe.recordFreshMint()
       let artifacts = ForEachSourceIdentityArtifacts(
@@ -445,11 +451,20 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
       entityIdentities = artifacts.entityIdentities
       measurementSignatureStorage = artifacts.signature
       identityArtifacts = artifacts
+      Self.noteDeclared(artifacts, in: childContext)
       host?.retainIndexedChildSourceArtifacts(
         artifacts,
         forIdentityRoot: childContext.identity
       )
+      host?.forgetRowStates(under: childContext.identity, unless: artifacts.contains)
     }
+  }
+
+  private static func noteDeclared(
+    _ artifacts: ForEachSourceIdentityArtifacts<ID>, in context: ResolveContext
+  ) {
+    guard let frameID = context.viewGraph?.currentFrameID else { return }
+    artifacts.declaredFrameID = frameID
   }
 
   // The frame-constant accessors read `private let` storage of Sendable
@@ -510,6 +525,10 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
 
       let realize = { [self] () -> ResolvedNode in
         IndexedChildRealizationProbe.recordRealization()
+        let row = HostedRow(identityRoot: identityRoot, element: entityIdentities[index])
+        if let mintHost {
+          childContext.viewGraph?.restoreRowState(of: row, hostedBy: mintHost)
+        }
         let iteration = iteration(at: index)
         let view = iteration.makeView(content)
         // Keep the tags now, so that a collection that reads them does not
@@ -525,6 +544,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
         // warning). The captured resolve-lifetime scope supplies the live
         // declaration host and owns this detached result there.
         childContext.viewGraph?.reportDetachedResolvedLifetimeResult(normalized)
+        childContext.viewGraph?.noteRealizedRow(row, resolvedAs: normalized)
         cache[index] = normalized
         return normalized
       }

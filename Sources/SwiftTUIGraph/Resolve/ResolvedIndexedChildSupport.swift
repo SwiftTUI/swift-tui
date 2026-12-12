@@ -73,7 +73,14 @@ package struct IndexedChildMeasurementSignature: Equatable, Sendable,
 /// Entries are pure derived memoization — the adopting source content-verifies
 /// them (element ids + identity root + entity scope) before use, so a stale
 /// entry can only miss, never corrupt.
-package protocol RetainedIndexedChildSourceArtifacts: AnyObject {}
+@MainActor
+package protocol RetainedIndexedChildSourceArtifacts: AnyObject {
+  /// The last frame in which the container declared a source over these
+  /// elements.
+  var declaredFrameID: UInt64 { get }
+  /// Whether `element` is one of the source's elements.
+  func contains(_ element: EntityIdentity) -> Bool
+}
 
 /// Indexed child access for data-backed lazy containers.
 package protocol IndexedChildSource: Sendable {

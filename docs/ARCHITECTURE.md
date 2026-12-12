@@ -76,6 +76,13 @@ runs on its work stack and records exact fragment allocations separately from
 dense logical-element estimates. The scroll placement applies anchor corrections;
 `ScrollPositionRegistry` synchronizes bindings only for committed geometry.
 
+The `@State` of a lazy container's row survives while the row is out of the
+window. `SwiftTUIGraph/Resolve/DormantRowStates.swift` holds the state slots of
+such rows on the container's node, by the `ForEach` and the element that made
+the row. A row gets its slots back when the container realizes it again, and
+loses them when its element leaves the data. Tasks, handlers and focus are not
+kept: they follow the window.
+
 `SwiftTUIGraph/Semantics/CollectionScrollGeometry.swift` describes collection row
 extents in display lines. Core publishes measured rows and the usable viewport
 together in `CollectionScrollLayout`; collection input handlers consume that

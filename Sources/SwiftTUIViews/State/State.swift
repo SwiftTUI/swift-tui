@@ -20,6 +20,7 @@ package enum StateSlotOrdinals {
   package static let tabAccessibilityTokens = -14_000_000
   package static let collectionAccessibilityReview = -15_000_000
   package static let preparedCellEffects = -16_000_000
+  package static let dormantRowStates = StateSlotIdentifier.dormantRowStates.ordinal
 
   package static func authored(
     line: UInt,
