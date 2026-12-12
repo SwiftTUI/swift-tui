@@ -44,6 +44,9 @@ extension RuntimeIssue {
 
     public enum Companion {
       public static let clientOutdated = Code(rawValue: "companion.clientOutdated")
+      /// The browser did not take a frame of a scene that a terminal shows
+      /// too. The terminal got the frame.
+      public static let presentFailed = Code(rawValue: "companion.presentFailed")
     }
 
     public enum Configuration {
@@ -164,6 +167,12 @@ extension RuntimeIssue {
     }
 
     public enum Terminal {
+      /// A terminal did not take what a scene wrote to it, and the scene runs
+      /// without that terminal. The reason says what the scene was doing.
+      public static let outputFailed = Code(rawValue: "terminal.outputFailed")
+      /// The modes of the terminal could not be restored at the end of a
+      /// session.
+      public static let restoreFailed = Code(rawValue: "terminal.restoreFailed")
       /// A capability query could not be sent, or its reply could not be read.
       /// SwiftTUI uses what it knows without the query. A terminal that gives
       /// no reply does not support the capability, which is not an issue.

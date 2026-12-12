@@ -17,29 +17,51 @@ struct SceneOutputFailureTests {
     browser.presentFailure = .failedToWrite(errno: 5)
     let shared = SharedSceneHost(terminal: terminal, terminalIsAttached: true)
     shared.attachBrowser(browser, isConnected: { true })
-    for _ in 0..<3 { _ = try shared.present(frame()) }
+    let mailbox = try present(3, on: shared)
     #expect(terminal.presentCount == 3)
     #expect(browser.presentCount == 3)
+    #expect(mailbox.drain().map(\.typedCode) == [.Companion.presentFailed])
+    #expect(mailbox.takeRepeats().map(\.repeatCount) == [2], "one issue, and a count")
   }
 
-  @Test("a terminal that fails is detached, and the scene goes on")
-  func terminal() throws {
+  @Test("a terminal that fails is detached, and the scene goes on", arguments: [28, 5] as [Int32])
+  func terminal(errno: Int32) throws {
     let terminal = OutputHost()
-    terminal.presentFailure = .failedToWrite(errno: 28)
+    terminal.presentFailure = .failedToWrite(errno: errno)
     let shared = SharedSceneHost(
       terminal: terminal, terminalIsAttached: true, toleratesTerminalDetach: true)
-    for _ in 0..<3 { _ = try shared.present(frame()) }
+    let mailbox = try present(3, on: shared)
     #expect(!shared.terminalIsAttached)
     #expect(terminal.presentCount == 1)
+    // EIO says that the window was closed, which is an ordinary end.
+    let issues = mailbox.drain()
+    #expect(issues.map(\.typedCode) == (errno == 5 ? [] : [.Terminal.outputFailed]))
+    #expect(
+      issues.map(\.reason) == (errno == 5 ? [] : [.init(TerminalOutputFailure.present)]))
   }
 
   @Test("a terminal that cannot be restored does not fail the session")
   func restore() async throws {
     let host = OutputHost()
     host.exitFailure = .failedToSetAttributes(errno: 22)
-    let result = try await makeLoop(host).run()
+    let loop = makeLoop(host)
+    loop.runtimeIssueSink = RuntimeIssueSink { _ in }
+    let result = try await loop.run()
     #expect(result.exitReason == .inputEnded)
     #expect(host.exitCount == 1)
+    let issues = loop.reportedRuntimeIssues.issues
+    #expect(issues.map(\.typedCode) == [.Terminal.restoreFailed])
+    #expect(issues.first?.detail?.contains("errno 22") == true)
+  }
+
+  private func present(
+    _ count: Int, on shared: SharedSceneHost
+  ) throws -> RuntimeIssueMailbox.Contents {
+    let mailbox = RuntimeIssueMailbox.Contents()
+    try RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+      for _ in 0..<count { _ = try shared.present(frame()) }
+    }
+    return mailbox
   }
 
   private func frame() -> SemanticFrame {

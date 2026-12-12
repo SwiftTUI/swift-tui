@@ -541,7 +541,10 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
       lifecycleCoordinator.shutdown()
       deactivateTerminalHandoffSession()
       if enteredRawTerminalMode {
-        try? terminalCommandHost?.exitSession()
+        do { try terminalCommandHost?.exitSession() } catch {
+          // recovery-reported: terminal.restoreFailed
+          if let issue = RuntimeIssue.terminalRestoreFailed(error) { reportRuntimeIssue(issue) }
+        }
       }
     }
     if usesRawTerminalMode {

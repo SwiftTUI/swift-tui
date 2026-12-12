@@ -257,9 +257,11 @@ import Synchronization
           try controller.write(batch.output, to: outputFileDescriptor, budget: budget)
           recordWriteCompletion(of: frame)
         } catch let error as TerminalHostError {
+          // recovery-ok: the next frame throws it.
           recordWriteFailure(error, frame: frame)
           return
         } catch {
+          // recovery-ok: the next frame throws it.
           recordWriteFailure(.failedToWrite(errno: EIO), frame: frame)
           return
         }

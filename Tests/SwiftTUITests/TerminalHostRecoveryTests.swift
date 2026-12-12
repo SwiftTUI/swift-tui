@@ -88,8 +88,12 @@
         $0.restores = true
       }
       let host = makeHost(controller)
-      #expect(throws: FaultyController.Fault.write) { try host.enterSession() }
+      let mailbox = RuntimeIssueMailbox.Contents()
+      RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+        #expect(throws: FaultyController.Fault.write) { try host.enterSession() }
+      }
       #expect(controller.restoreCount.withLock { $0 } == 1)
+      #expect(mailbox.drain().contains { $0.typedCode == .Terminal.restoreFailed })
     }
 
     private func makeHost(_ controller: FaultyController) -> POSIXTerminalHost {

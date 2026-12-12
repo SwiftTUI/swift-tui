@@ -263,6 +263,7 @@ extension RunLoop {
               acquiredFrames: &directPumpState.acquiredFrames
             )
           } catch {
+            // recovery-ok: the run loop throws it.
             directPumpState.error = error
           }
         }

@@ -255,7 +255,12 @@ final class TerminalSceneSupervisor {
             let attached = await ptyPair.hasAttachedClient()
             if attached != endpoint.host.terminalIsAttached {
               do { try endpoint.setTerminalAttached(attached) } catch {
-                try? endpoint.setTerminalAttached(false)
+                // recovery-reported: terminal.outputFailed
+                // The next turn tries again, so the issue can repeat.
+                if let issue = RuntimeIssue.terminalOutputFailed(error, during: .attach) {
+                  RuntimeIssueMailbox.record(issue)
+                }
+                endpoint.detachTerminal()
               }
               onAttachmentChanged(endpoint.host.terminalIsAttached)
             }
@@ -264,7 +269,7 @@ final class TerminalSceneSupervisor {
         #endif
       }
       endpoint.input.terminalEnded = { [weak endpoint] in
-        try? endpoint?.setTerminalAttached(false)
+        endpoint?.detachTerminal()
         onAttachmentChanged(false)
       }
       defer { monitor.cancel() }
