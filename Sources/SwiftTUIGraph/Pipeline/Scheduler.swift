@@ -368,12 +368,14 @@ public final class FrameScheduler: FrameScheduling, ThreadSafeInvalidating, Inte
   public init() {
     mergePressurePacingEnabled = FeatureGate.mergePressurePacing.initialIsEnabled()
     pacingPolicy = .init()
+    // recovery-ok: a wait that is cancelled is over.
     deadlineWait = { try? await Task.sleep(for: $0) }
   }
 
   package init(
     mergePressurePacingEnabled: Bool,
     pacingPolicy: MergePressurePacingPolicy = .init(),
+    // recovery-ok: a wait that is cancelled is over.
     deadlineWait: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
   ) {
     self.mergePressurePacingEnabled = mergePressurePacingEnabled

@@ -687,6 +687,7 @@ public final class AndroidHostSceneHost {
         do {
           _ = try await session.start()
         } catch {
+          // recovery-ok: the Android client reads it, and it ends the scene.
           state.updateLastErrorDescription(String(describing: error))
         }
       }
@@ -702,6 +703,7 @@ public final class AndroidHostSceneHost {
         do {
           _ = try await session.start()
         } catch {
+          // recovery-ok: the Android client reads it, and it ends the scene.
           state.updateLastErrorDescription(String(describing: error))
         }
       }

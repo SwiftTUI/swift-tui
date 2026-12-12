@@ -468,6 +468,7 @@ final class WebHostLoopbackConnection: Sendable {
     do throws(WebHostRejection) {
       routed = routes.route(try WebHostHTTPRequestHead.parse(headBytes: headBytes))
     } catch {
+      // recovery-reported: webHost.clientRejected, where the answer is sent.
       routed = .plain(.badRequest(error))
     }
 

@@ -115,7 +115,10 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
         do {
           try await Task.sleep(
             for: .milliseconds(InputReaderTiming.escapeDisambiguationDelayMilliseconds))
-        } catch { return }
+        } catch {
+          // recovery-ok: cancelled, because more input arrived.
+          return
+        }
         guard let self else { return }
         await self.enqueueInput {
           let records = self.state.withLock { state -> [HostWireInputRecord] in

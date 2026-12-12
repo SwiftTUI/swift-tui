@@ -110,6 +110,7 @@
       await Self.waitUntilProcessGroupExists(pid: forkedPID)
       if let pendingSignal {
         self.pendingSignal = nil
+        // recovery-ok: a child that left needs no signal.
         try? sendSignalToStartedProcess(pendingSignal)
       }
       // The pair retains the slave until consumption drains the child's final bytes.
@@ -154,6 +155,7 @@
         pendingSignal = signal
         return
       }
+      // recovery-ok: a child that left needs no signal.
       try? sendSignalToStartedProcess(signal)
     }
 
@@ -225,6 +227,7 @@
         if kill(-pid, 0) == 0 || errno != ESRCH {
           return
         }
+        // recovery-ok: a cancelled start still waits, for its 50 turns.
         try? await Task.sleep(nanoseconds: 1_000_000)
       }
     }

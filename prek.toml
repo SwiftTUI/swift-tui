@@ -48,6 +48,14 @@ hooks = [
     pass_filenames = false
   },
   {
+    id = "recovery-markers",
+    name = "require a marker at each error that the code goes on after",
+    entry = "python3 Scripts/check_recovery_markers.py",
+    language = "system",
+    files = '^((Sources|Platforms)/.*\.swift|Scripts/(check_recovery_markers|lib/swift_source)\.py)$',
+    pass_filenames = false
+  },
+  {
     id = "main-thread-usage",
     name = "forbid bare Thread.isMainThread without thread-ismain-ok justification",
     entry = "./Scripts/check_main_thread_usage.sh",

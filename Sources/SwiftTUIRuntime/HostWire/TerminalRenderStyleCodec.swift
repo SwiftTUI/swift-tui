@@ -132,6 +132,7 @@
         guard
           let index = Int(key),
           let hex = colorValue.stringValue,
+          // recovery-reported: input.unreadableHostRecord, for the whole style.
           let color = try? Color(hex: hex)
         else {
           return nil
@@ -195,6 +196,7 @@
     named key: String,
     from object: [String: StyleTransportJSONValue]
   ) -> Color? {
+    // recovery-reported: input.unreadableHostRecord, for the whole style.
     guard let hex = object[key]?.stringValue, let color = try? Color(hex: hex),
       let alphas = decodeAlphas(object["alpha"])
     else { return nil }

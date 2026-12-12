@@ -264,6 +264,7 @@ final class TerminalSceneSupervisor {
               }
               onAttachmentChanged(endpoint.host.terminalIsAttached)
             }
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 100_000_000)
           }
         #endif
@@ -386,6 +387,7 @@ final class TerminalSceneSupervisor {
           }
           return true
         }
+        // recovery-ok: cancelled, and the loop asks for that.
         try? await Task.sleep(nanoseconds: 100_000_000)
       }
 

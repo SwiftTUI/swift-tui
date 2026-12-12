@@ -74,6 +74,7 @@ public enum RenderOnce {
     // ArgumentParser-managed properties without explicit defaults aren't
     // initialized by the synthesized `init()`, so the blessed way to get a
     // defaults-only instance is `parse([])`. Fall through if even that fails.
+    // recovery-ok: an empty command line has no error that a person made.
     let resolvedOptions = options ?? (try? SwiftTUIOptions.parse([])) ?? SwiftTUIOptions()
     let configuration = resolvedOptions.runtimeConfiguration(
       environment: environment,
@@ -141,6 +142,7 @@ public enum RenderOnce {
     #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(ucrt)
       // Share the interactive host's platform controller, including Win32's
       // visible srWindow viewport rather than its scrollback buffer.
+      // recovery-ok: output that is not a terminal has no width.
       return try? PlatformTerminalController.make().windowSize(of: STDOUT_FILENO).width
     #else
       return nil

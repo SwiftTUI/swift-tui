@@ -341,6 +341,7 @@ extension Gen where Value == String {
     do {
       return try body(value)
     } catch {
+      // recovery-ok: the property fails with it.
       return "threw \(error)"
     }
   }

@@ -150,6 +150,7 @@ package struct WebHostBrowserBundle: Sendable {
     guard url.path.hasPrefix(basePath + "/") else {
       throw WebHostBrowserBundleError.notFound(path)
     }
+    // recovery-ok: thrown below.
     guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else {
       throw WebHostBrowserBundleError.notFound(path)
     }
@@ -160,6 +161,7 @@ package struct WebHostBrowserBundle: Sendable {
     if let directory {
       let url = URL(fileURLWithPath: directory, isDirectory: true)
         .standardizedFileURL.resolvingSymlinksInPath()
+      // recovery-ok: thrown below.
       guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else {
         throw WebHostBrowserBundleError.missingDirectory(directory)
       }
@@ -174,6 +176,7 @@ package struct WebHostBrowserBundle: Sendable {
       throw WebHostBrowserBundleError.missingBundle
     }
     guard
+      // recovery-ok: thrown below.
       let values = try? browserURL.resourceValues(forKeys: [.isDirectoryKey]),
       values.isDirectory == true
     else {

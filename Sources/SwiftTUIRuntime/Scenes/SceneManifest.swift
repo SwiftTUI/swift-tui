@@ -53,6 +53,7 @@ public struct SceneManifest: Codable, Sendable {
   public init(from decoder: any Decoder) throws {
     let scenes: [SceneDescriptor]
     let explicit: WindowIdentifier?
+    // recovery-ok: the manifest is an object, which is decoded below.
     if let array = try? decoder.singleValueContainer().decode([SceneDescriptor].self) {
       scenes = array
       explicit = nil

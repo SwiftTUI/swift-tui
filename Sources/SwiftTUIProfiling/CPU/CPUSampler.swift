@@ -192,6 +192,7 @@ public enum CPUSampler {
       try await operation()
       return try await collector.stop()
     } catch {
+      // recovery-ok: the error of the operation is thrown.
       _ = try? await collector.stop()
       throw error
     }
@@ -239,8 +240,10 @@ public actor CPUSampleCollector {
         do {
           try await Task.sleep(for: interval)
         } catch {
+          // recovery-ok: cancelled by stop().
           break
         }
+        // recovery-ok: stop() reads once more, and throws.
         guard (try? self.record()) != nil else {
           break
         }

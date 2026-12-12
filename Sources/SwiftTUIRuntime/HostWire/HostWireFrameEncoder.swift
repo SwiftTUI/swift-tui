@@ -18,6 +18,7 @@ package enum HostWireFrameEncoder {
   package static func encodeClipboard(
     _ text: String
   ) -> String {
+    // recovery-ok: the rejection record says it to the host.
     guard let bytes = try? HostWireBudget.jsonStringBytes(text),
       bytes <= HostWireBudget.recordBytes - "\u{001E}clipboard:{\"text\":}".utf8.count
     else { return HostWireBudget.rejectionRecord }
@@ -66,7 +67,7 @@ package enum HostWireFrameEncoder {
     let suffix = "]}"
     var bytes = prefix.utf8.count + suffix.utf8.count + max(0, fields.count - 1)
     for field in fields {
-      // recovery-reported: surface.budgetExceeded
+      // recovery-ok: the rejection record says it to the host.
       guard let count = try? HostWireBudget.jsonStringBytes(field),
         count <= HostWireBudget.recordBytes - bytes
       else { return HostWireBudget.rejectionRecord }
@@ -197,6 +198,7 @@ package enum HostWireFrameEncoder {
       state = candidate
       return EncodingOutcome(record: output)
     } catch {
+      // recovery-ok: the record that takes the place of the frame is an issue.
       if error is HostWireBudget.Exceeded, !model.accessibilityNodes.isEmpty {
         let fallback = model.omittingAccessibilityTree()
         // A failed attempt may have interned styles/images or advanced its
@@ -211,6 +213,7 @@ package enum HostWireFrameEncoder {
           state = retry
           return EncodingOutcome(record: output, runtimeIssue: issue)
         } catch {
+          // recovery-ok: the first error answers below.
           // Non-accessibility overflow keeps the established rejection policy.
         }
       }

@@ -90,6 +90,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
         } else {
           backoff.recordIdlePoll()
         }
+        // recovery-ok: cancelled, and the loop asks for that.
         try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
       }
     }
@@ -229,6 +230,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
           if bytesRead < 0, hostWireErrnoIsWouldBlock(hostWireErrno) {
             for case .input(let event) in parser.flushIdleInput() { continuation.yield(event) }
             parser.reportDrops(to: issues)
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
             backoff.recordIdlePoll()
             continue

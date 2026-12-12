@@ -235,6 +235,7 @@ extension InputReader {
                 ? readTerminalInputChunk(from: fileDescriptor, maxBytes: 512) : .bytes(replay)
             })
           else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 2_000_000)
             continue
           }
@@ -267,6 +268,7 @@ extension InputReader {
             for event in decoder.flushEscapeIfIdle() {
               continuation.yield(event)
             }
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
             backoff.recordIdlePoll()
             continue
@@ -321,6 +323,7 @@ extension InputReader {
                 ? readTerminalInputChunk(from: fileDescriptor, maxBytes: 512) : .bytes(replay)
             })
           else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 2_000_000)
             continue
           }
@@ -344,6 +347,7 @@ extension InputReader {
             for event in decoder.flushEscapeIfIdle() {
               continuation.yield(event)
             }
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
             backoff.recordIdlePoll()
             continue
@@ -411,6 +415,7 @@ extension InputReader {
                 : .bytes(replay)
             })
           else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 2_000_000)
             continue
           }
@@ -451,6 +456,7 @@ extension InputReader {
           for event in decoder.flushEscapeIfIdle() {
             continuation.yield(event)
           }
+          // recovery-ok: cancelled, and the loop asks for that.
           try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
           backoff.recordIdlePoll()
         }
@@ -498,6 +504,7 @@ extension InputReader {
                 : .bytes(replay)
             })
           else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(nanoseconds: 2_000_000)
             continue
           }
@@ -526,6 +533,7 @@ extension InputReader {
           for event in decoder.flushEscapeIfIdle() {
             continuation.yield(event)
           }
+          // recovery-ok: cancelled, and the loop asks for that.
           try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
           backoff.recordIdlePoll()
         }

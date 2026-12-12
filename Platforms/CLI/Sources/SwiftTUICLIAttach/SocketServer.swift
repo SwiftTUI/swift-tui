@@ -327,6 +327,7 @@
           var pfd = pollfd(fd: serverFD, events: Int16(POLLIN), revents: 0)
           let ready = unsafe poll(&pfd, 1, 0)
           guard ready > 0 else {
+            // recovery-ok: cancelled, and the loop asks for that.
             try? await Task.sleep(for: .milliseconds(20))
             continue
           }
@@ -426,6 +427,7 @@
         guard let line = try await SocketLineFraming.readRequest(fd: fd) else { return }
         raw = line
       } catch {
+        // recovery-ok: the client gets the error, and prints it.
         await SocketLineFraming.writeResponse("ERR Invalid or incomplete request\n", fd: fd)
         return
       }
@@ -444,6 +446,7 @@
           response = attachHandler(sceneID)
         }
       } catch {
+        // recovery-ok: the client gets the error, and prints it.
         response = .error(String(describing: error))
       }
 
@@ -451,6 +454,7 @@
       do {
         encoded = try response.encode()
       } catch {
+        // recovery-ok: the client gets the error, and prints it.
         encoded = "ERR \(SocketLineFraming.escapedMessage(String(describing: error)))\n"
       }
 

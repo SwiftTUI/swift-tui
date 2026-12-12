@@ -70,6 +70,7 @@ public struct Image: PrimitiveView, ResolvableView {
         )
       )
     } catch {
+      // recovery-reported: image.unresolvedSource
       resolvedAsset = nil
       failureDescription = String(describing: error)
     }

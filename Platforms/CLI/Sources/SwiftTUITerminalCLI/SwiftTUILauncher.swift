@@ -81,6 +81,7 @@ public enum SwiftTUILauncher {
     do {
       try await launch(app)
     } catch {
+      // recovery-ok: the process prints the error and ends with its code.
       OptionsOnlyCommand.exit(withError: error)
     }
   }

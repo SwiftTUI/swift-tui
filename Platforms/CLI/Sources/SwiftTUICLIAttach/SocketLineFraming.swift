@@ -71,6 +71,7 @@
         if written > 0 {
           offset += written
         } else if written < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) {
+          // recovery-ok: a cancelled server still writes its answer.
           try? await Task.sleep(for: .milliseconds(5))
         } else {
           return

@@ -287,6 +287,7 @@ where KeyframePath.Value == Value {
       let tick: MonotonicInstant
       switch timelineTickPlan(delay: now.duration(to: next)) {
       case .sleep(let delay):
+        // recovery-ok: cancelled, and the code below asks for that.
         try? await Task.sleep(for: delay)
         guard !Task.isCancelled else { return }
         tick = next

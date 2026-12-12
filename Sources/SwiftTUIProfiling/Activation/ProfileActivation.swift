@@ -238,6 +238,7 @@ public final class ProfileActivation {
         do {
           try await Task.sleep(for: interval)
         } catch {
+          // recovery-ok: cancelled, because the profile ends.
           break
         }
         tick()

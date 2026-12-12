@@ -384,6 +384,7 @@ public struct TimelineView<Schedule: TimelineSchedule, Content: View>: View {
       let now = MonotonicInstant.now()
       switch timelineTickPlan(delay: now.duration(to: next)) {
       case .sleep(let interval):
+        // recovery-ok: cancelled, and the code below asks for that.
         try? await Task.sleep(for: interval)
         guard !Task.isCancelled else { return }
         currentInstant = next

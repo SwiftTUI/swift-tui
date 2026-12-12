@@ -63,6 +63,7 @@ import Synchronization
       // Restores inline rather than through a controller: this runs from an
       // atexit handler, where allocation and actor hops are off-limits.
       #if canImport(ucrt)
+        // recovery-ok: the process is at its end, and nobody is left to tell.
         try? WindowsTerminalController.restoreConsole(
           savedSnapshot, input: inputFileDescriptor, output: outputFileDescriptor)
       #else

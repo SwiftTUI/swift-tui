@@ -7,6 +7,7 @@ extension AsyncEvent {
   @_spi(Testing) public static func firing(after duration: Duration) -> AsyncEvent {
     let event = AsyncEvent()
     Task {
+      // recovery-ok: nothing cancels this task.
       try? await Task.sleep(for: duration)
       event.fire()
     }

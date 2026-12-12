@@ -14,7 +14,10 @@ extension RunLoop {
           try replaceHotReloadGeneration(replacement)
           if let session = hotReloadSession { loader.installed(generation: session.generation) }
         }
-      } catch { loader.report(error) }
+      } catch {
+        // recovery-ok: the loader prints it, and the old code goes on.
+        loader.report(error)
+      }
     #endif
   }
 

@@ -24,6 +24,7 @@ package final class DeadlineWakeState: Sendable {
       state.task?.cancel()
       let continuation = state.continuation
       state.task = Task.detached {
+        // recovery-ok: cancelled, and the code below asks for that.
         try? await Task.sleep(for: sleepDuration)
         guard !Task.isCancelled else { return }
         continuation?.yield()

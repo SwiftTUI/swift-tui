@@ -129,6 +129,7 @@ public struct Color: Hashable, Sendable, Codable {
         debugDescription: "Unsupported Color schema version: \(version)")
     }
     let profile: RGBColorProfile
+    // recovery-ok: a profile that has no name is decoded below.
     if let name = try? c.decode(String.self, forKey: .profile) {
       guard let builtIn = RGBColorProfile.builtIn(named: name) else {
         throw DecodingError.dataCorruptedError(

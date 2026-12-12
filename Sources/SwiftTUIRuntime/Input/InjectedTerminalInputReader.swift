@@ -252,6 +252,7 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
   private func scheduleMouseFlush(_ token: UInt64?) {
     guard let token, mouseFlushScheduling == .automatic else { return }
     Task { [weak self] in
+      // recovery-ok: nothing cancels this task.
       try? await Task.sleep(for: .milliseconds(InputReaderTiming.mouseEventFlushDelayMilliseconds))
       _ = self?.flushMouse(matching: token)
     }
@@ -271,6 +272,7 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
   private func scheduleEscapeFlush(_ token: UInt64?) {
     guard let token, mouseFlushScheduling == .automatic else { return }
     Task { [weak self] in
+      // recovery-ok: nothing cancels this task.
       try? await Task.sleep(
         for: .milliseconds(InputReaderTiming.escapeDisambiguationDelayMilliseconds))
       self?.flushEscape(matching: token)

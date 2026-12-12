@@ -48,6 +48,7 @@ extension App where Self: SwiftTUICommand {
       try await runParsedCommand(
         parseSwiftTUIRootCommand(), dispatchedCommandType: &dispatchedCommandType)
     } catch {
+      // recovery-ok: the process prints the error and ends with its code.
       exitAttributingDispatchedSubcommand(
         error,
         dispatchedCommandType: dispatchedCommandType,

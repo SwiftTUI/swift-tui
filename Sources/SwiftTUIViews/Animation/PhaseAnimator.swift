@@ -237,6 +237,7 @@ public struct PhaseAnimator<Phase: Equatable & Sendable, Content: View>: View {
     let fallbackDelay = animation?.totalDuration.map { $0 + .milliseconds(120) }
     let fallbackTask: Task<Void, Never>? = fallbackDelay.map { delay in
       Task { @MainActor in
+        // recovery-ok: cancelled after the gate opened, and it opens once.
         try? await Task.sleep(for: delay)
         completionGate.resume()
       }
