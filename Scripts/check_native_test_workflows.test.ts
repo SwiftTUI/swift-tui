@@ -133,11 +133,24 @@ describe("release-soundness", () => {
     expect(parts.steps.find((s: any) => s.uses?.startsWith("actions/download-artifact"))?.with.name).toBe(archiveName);
     expect(runs(parts, "tar -xzf ci-test-bundle.tar.gz")).toHaveLength(1);
     expect(runs(parts, 'release_soundness_lane.sh --prebuilt --part "$PART"')).toHaveLength(1);
-    expect(runs(parts, "release_soundness_lane.sh --prebuilt --flaky-only")).toHaveLength(1);
+    expect(runs(parts, "release_soundness_lane.sh --prebuilt --soak")).toHaveLength(1);
     for (const step of parts.steps.filter((s: any) => s.run?.includes("release_soundness_lane.sh"))) {
       expect(step.run).toContain("--prebuilt");
     }
     expect(parts.steps.some((s: any) => s.uses?.startsWith("actions/cache"))).toBe(false);
+  });
+  // The upload only warns when it finds no file, so a renamed mode would drop
+  // the soak's evidence without a red step.
+  test("the soak's artifact holds the directories that the soak mode writes", () => {
+    const lane = readFileSync(new URL("release_soundness_lane.sh", import.meta.url), "utf8");
+    const slug = lane.match(/^--soak\) mode_slug=(\S+) ;;$/m)?.[1];
+    expect(slug).toBeDefined();
+    const upload = parts.steps.find((s: any) => s.with?.name === "release-soak");
+    expect(upload.with.path.trim().split("\n")).toEqual([
+      ".build/release-soak",
+      `.build/release-soundness-logs/${slug}`,
+      `.build/soundness-trace/release-${slug}`,
+    ]);
   });
   test("the parts are core plus every manifest shard, and the record counts them", () => {
     const shards = readFileSync(new URL("data/runtime-shards.txt", import.meta.url), "utf8")

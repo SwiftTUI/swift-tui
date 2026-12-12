@@ -40,14 +40,15 @@
 #                      core lane runs its non-runtime targets the same way),
 #                      then each of the manifest's isolated SwiftTUITests
 #                      suites in its own serialized launch, minus the ones the
-#                      --flaky-only step owns.
+#                      --soak step owns.
 #   --part <shard>     one serialized SwiftTUITests shard (A, B, C, ...),
 #                      minus the isolated suites and the load-flaky run-loop
 #                      suites documented in
 #                      swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md.
-#   --flaky-only       ONLY those historically load-flaky suites, serialized.
-#                      The name is retained for command compatibility. Every
-#                      failure is gating; diagnose its actual signature.
+#   --soak             ONLY the suites that the parts leave out: the
+#                      historically load-flaky ones and the isolated async
+#                      ones, each in its own serialized launch. Every failure
+#                      is gating; diagnose its actual signature.
 #   --race-checks      stress + reconciliation subset rebuilt with
 #                      -enable-actor-data-race-checks, serialized.
 #   --build-only       the release build every other mode starts with, and
@@ -59,7 +60,7 @@
 #   --prebuilt         verify the exact-revision release bundle the workflow
 #                      restored (Scripts/ci_test_bundle.py verify --kind
 #                      release) instead of building. Composes with the default
-#                      mode, --part and --flaky-only. --race-checks cannot use
+#                      mode, --part and --soak. --race-checks cannot use
 #                      it: that flag changes the build signature, so its
 #                      binaries are a different build.
 #
@@ -126,13 +127,13 @@ runtime_shard_manifest=$repo_root/Scripts/data/runtime-shards.txt
 
 # The load-flaky run-loop suites (flake #1's usual homes) plus the
 # high-contention async suites the debug gate also isolates. Both sets run
-# only in --flaky-only, the gating runtime soak; the parts skip them.
+# only in --soak, the gating runtime soak; the parts skip them.
 FLAKY_SUITES="InteractiveRuntimeTests PortalPrimitiveTests ActorIsolationSurfaceTests"
 ISOLATED_ASYNC_SUITES="AsyncLifecycleGenerationTests AsyncFrameTailRenderingTests TaskReadsUnbodiedStateTests"
 
 usage_error() {
   >&2 echo "$1"
-  >&2 echo "usage: Scripts/release_soundness_lane.sh [--dry-run] [--prebuilt] [--part core|<shard> | --flaky-only | --race-checks | --build-only]"
+  >&2 echo "usage: Scripts/release_soundness_lane.sh [--dry-run] [--prebuilt] [--part core|<shard> | --soak | --race-checks | --build-only]"
   exit 2
 }
 
@@ -160,7 +161,7 @@ while [ "$#" -gt 0 ]; do
     mode=--part
     part=${1#--part=}
     ;;
-  --flaky-only | --race-checks | --build-only)
+  --soak | --race-checks | --build-only)
     [ -z "$mode" ] || usage_error "only one mode may be given"
     mode=$1
     ;;
@@ -184,7 +185,7 @@ fi
 
 case "$mode" in
 "") mode_slug=default ;;
---flaky-only) mode_slug=flaky-only ;;
+--soak) mode_slug=soak ;;
 --race-checks) mode_slug=race-checks ;;
 --build-only) mode_slug=build-only ;;
 --part)
@@ -285,7 +286,7 @@ release_test_serialized() {
   Scripts/check_serialized_execution.sh "$last_launch_log"
 }
 
-is_flaky_only_suite() {
+is_soak_suite() {
   for candidate in $FLAKY_SUITES $ISOLATED_ASYNC_SUITES; do
     if [ "$candidate" = "$1" ]; then
       return 0
@@ -301,9 +302,9 @@ run_part_core() {
   # suppresses trace emission across awaits while it proves the
   # completed-frame disposal arm: that process-global window must stay out of
   # any broad process so unrelated violations cannot be hidden. The
-  # --flaky-only step owns the rest of the isolated set.
+  # --soak step owns the rest of the isolated set.
   for suite in $(manifest_isolated_suites); do
-    if is_flaky_only_suite "$suite"; then
+    if is_soak_suite "$suite"; then
       continue
     fi
     # The loader and its integration suite are compiled only with DEBUG.
@@ -335,7 +336,7 @@ case "$mode" in
   echo "release soundness lane ($mode_label) built"
   exit 0
   ;;
---flaky-only)
+--soak)
   release_build
   # Flake #1's prescribed dynamic pursuit (swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md): all
   # statically identified corruptor candidates are resolved (release-checked

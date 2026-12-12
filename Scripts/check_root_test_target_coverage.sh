@@ -85,7 +85,7 @@ manifest=Scripts/data/runtime-shards.txt
 # must retain every isolated suite that exists in the optimized configuration.
 release_launches=$(
   sh Scripts/release_soundness_lane.sh --dry-run --part core
-  sh Scripts/release_soundness_lane.sh --dry-run --flaky-only
+  sh Scripts/release_soundness_lane.sh --dry-run --soak
 )
 suite_names=$(mktemp "/tmp/swift-tui-runtime-suites.XXXXXX")
 manifest_rows=$(mktemp "/tmp/swift-tui-runtime-shards.XXXXXX")

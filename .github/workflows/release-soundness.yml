@@ -228,7 +228,7 @@ jobs:
       - name: Release runtime soak
         if: matrix.part == 'core'
         shell: bash
-        run: bash Scripts/run_release_soak.sh sh ./Scripts/release_soundness_lane.sh --prebuilt --flaky-only
+        run: bash Scripts/run_release_soak.sh sh ./Scripts/release_soundness_lane.sh --prebuilt --soak
 
       - name: Upload release soak diagnostics
         if: always() && matrix.part == 'core'
@@ -237,8 +237,8 @@ jobs:
           name: release-soak
           path: |
             .build/release-soak
-            .build/release-soundness-logs/flaky-only
-            .build/soundness-trace/release-flaky-only
+            .build/release-soundness-logs/soak
+            .build/soundness-trace/release-soak
           if-no-files-found: warn
           retention-days: 14
 

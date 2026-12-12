@@ -6,7 +6,7 @@ set -uo pipefail
 log_root=${SWIFTTUI_SOAK_LOG_ROOT:-.build/release-soak}
 mkdir -p "$log_root" || exit 1
 if [[ $# -eq 0 ]]; then
-  set -- sh ./Scripts/release_soundness_lane.sh --flaky-only
+  set -- sh ./Scripts/release_soundness_lane.sh --soak
 fi
 status=0
 "$@" 2>&1 | tee "$log_root/console.log" || status=$?
