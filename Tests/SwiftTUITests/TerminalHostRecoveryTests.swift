@@ -2,6 +2,7 @@
   import Synchronization
   import Testing
 
+  @testable import SwiftTUICore
   @testable import SwiftTUIRuntime
 
   /// What the terminal host does when a query, a read or a restore fails.
@@ -14,11 +15,32 @@
       controller.faults.withLock { $0.reads = true }
       let host = makeHost(controller)
       let heuristic = host.appearance
-      try host.enterSession()
-      #expect(host.appearance == heuristic)
-      #expect(host.probeKittyKeyboardSupportIfNeeded() == false)
-      #expect(host.resolvedGraphicsCapabilities(probingProtocols: true).supportedProtocols.isEmpty)
-      try host.exitSession()
+      let mailbox = RuntimeIssueMailbox.Contents()
+      try RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+        try host.enterSession()
+        #expect(host.appearance == heuristic)
+        #expect(host.probeKittyKeyboardSupportIfNeeded() == false)
+        #expect(
+          host.resolvedGraphicsCapabilities(probingProtocols: true).supportedProtocols.isEmpty)
+        try host.exitSession()
+      }
+      let issue = try #require(mailbox.drain().first)
+      #expect(issue.typedCode == .Terminal.queryFailed)
+      #expect(issue.detail == "read")
+      let repeats = try #require(mailbox.takeRepeats().first)
+      #expect(repeats.repeatCount > 0)
+    }
+
+    @Test("a terminal that gives no reply is not an issue")
+    func silentTerminal() throws {
+      let host = makeHost(FaultyController())
+      let mailbox = RuntimeIssueMailbox.Contents()
+      try RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+        try host.enterSession()
+        _ = host.resolvedGraphicsCapabilities(probingProtocols: true)
+        try host.exitSession()
+      }
+      #expect(mailbox.drain().isEmpty)
     }
 
     @Test("a colour reply that holds no colour leaves the colour of the heuristic")
@@ -27,9 +49,15 @@
       controller.faults.withLock { $0.reply = Array("\u{1B}]10;teal-ish\u{07}".utf8) }
       let host = makeHost(controller)
       let heuristic = host.appearance
-      try host.enterSession()
-      #expect(host.appearance.foregroundColor == heuristic.foregroundColor)
-      try host.exitSession()
+      let mailbox = RuntimeIssueMailbox.Contents()
+      try RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+        try host.enterSession()
+        #expect(host.appearance.foregroundColor == heuristic.foregroundColor)
+        try host.exitSession()
+      }
+      let issues = mailbox.drain()
+      #expect(issues.map(\.typedCode) == [.Terminal.unreadableReply], "\(issues)")
+      #expect(issues.first?.detail?.contains("teal-ish") == true, "\(issues)")
     }
 
     @Test(
@@ -42,7 +70,14 @@
         $0.isTerminal = isTerminal
       }
       let host = makeHost(controller)
-      #expect(host.surfaceSize == CellSize(width: 80, height: 24))
+      let mailbox = RuntimeIssueMailbox.Contents()
+      RuntimeIssueMailbox.$substitute.withValue(mailbox) {
+        for _ in 0..<3 { #expect(host.surfaceSize == CellSize(width: 80, height: 24)) }
+      }
+      // A pipe or a file has no size, which is not an issue.
+      #expect(
+        mailbox.drain().map(\.typedCode) == (isTerminal ? [.Terminal.queryFailed] : []))
+      #expect(mailbox.takeRepeats().map(\.repeatCount) == (isTerminal ? [2] : []))
     }
 
     @Test("an entry that fails throws its own error when the rollback fails too")

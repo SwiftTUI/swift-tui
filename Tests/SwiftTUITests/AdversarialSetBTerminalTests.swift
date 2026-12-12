@@ -20,7 +20,7 @@ struct AdversarialSetBTerminalTests {
     let controller = SetBMockTerminalController(
       isTTY: true, readResponses: [[], Array("\u{1B}[?1016;".utf8), [], Array("2$y".utf8)])
     let host = makeSetBHost(controller: controller, gate: gate, environment: ["TERM": "xterm"])
-    let response = try host.performInputCapabilityQuery(.decPrivateMode(mode: 1016))
+    let response = host.inputCapabilityReply(to: .decPrivateMode(mode: 1016))
     #expect(parseDECPrivateModeReport(from: response, mode: 1016) != nil)
     #expect(gate.replayed == response)
     #expect(gate.engagements == 1)
@@ -179,7 +179,7 @@ struct AdversarialSetBTerminalTests {
       readResponses: [Array("a\u{1B}[?62;".utf8), Array("22c".utf8), Array("b".utf8)])
     let host = makeSetBHost(controller: controller, gate: gate, environment: ["TERM": "xterm"])
 
-    let buffer = try host.performInputCapabilityQuery(.kittyKeyboardFlags)
+    let buffer = host.inputCapabilityReply(to: .kittyKeyboardFlags)
     #expect(buffer == Array("a\u{1B}[?62;22c".utf8))
     #expect(parsePrimaryDeviceAttributes(from: buffer) == [62, 22])
     #expect(parseKittyKeyboardFlagsReport(from: buffer) == nil)
@@ -199,7 +199,7 @@ struct AdversarialSetBTerminalTests {
       readResponses: [Array("a\u{1B}[?62;22cb\u{1B}[?5uc".utf8), []])
     let pairedHost = makeSetBHost(
       controller: pairedController, gate: pairedGate, environment: ["TERM": "xterm"])
-    let paired = try pairedHost.performInputCapabilityQuery(.kittyKeyboardFlags)
+    let paired = pairedHost.inputCapabilityReply(to: .kittyKeyboardFlags)
     #expect(paired == Array("a\u{1B}[?62;22cb\u{1B}[?5uc".utf8))
     #expect(parsePrimaryDeviceAttributes(from: paired) == [62, 22])
     #expect(parseKittyKeyboardFlagsReport(from: paired) == 5)
@@ -219,7 +219,7 @@ struct AdversarialSetBTerminalTests {
     controller.onRead = { reads.withLock { $0 += 1 } }
     let host = makeSetBHost(controller: controller, gate: gate, environment: ["TERM": "xterm"])
 
-    let timedOut = try host.performInputCapabilityQuery(.decPrivateMode(mode: 1016))
+    let timedOut = host.inputCapabilityReply(to: .decPrivateMode(mode: 1016))
     #expect(timedOut.isEmpty)
     #expect(gate.replayed.isEmpty)
     #expect(reads.value == 4)
@@ -309,7 +309,7 @@ struct AdversarialSetBTerminalTests {
       controller: controller, gate: gate, environment: ["TERM": "xterm-256color"],
       capabilityProfile: nil)
     #expect(!host.capabilityProfile.supportsSynchronizedOutput)
-    let buffer = try host.performInputCapabilityQuery(.decPrivateMode(mode: 2026))
+    let buffer = host.inputCapabilityReply(to: .decPrivateMode(mode: 2026))
     #expect(controller.writes == ["\u{1B}[?2026$p"])
     #expect(parseDECPrivateModeReport(from: buffer, mode: 2026) == .reset)
     #expect(gate.replayed == buffer)

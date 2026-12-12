@@ -52,9 +52,16 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     TerminalCursorFocusHost
   {
     public var surfaceSize: CellSize {
-      guard let size = try? controller.windowSize(of: outputFileDescriptor),
-        size.width > 0, size.height > 0
-      else { return fallbackSize }
+      let size: CellSize
+      do {
+        size = try controller.windowSize(of: outputFileDescriptor)
+      } catch {
+        // recovery-reported: terminal.queryFailed
+        // A pipe or a file has no size, and the fallback is meant for it.
+        if controller.isATTY(outputFileDescriptor) { reportFailedTerminalQuery(error) }
+        return fallbackSize
+      }
+      guard size.width > 0, size.height > 0 else { return fallbackSize }
       return size
     }
     public let capabilityProfile: TerminalCapabilityProfile
@@ -693,6 +700,13 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         }
       }
 
+      if let response = query.extractResponse(from: buffer) {
+        RuntimeIssueMailbox.record(
+          RuntimeIssue(
+            severity: .warning, code: .Terminal.unreadableReply, origin: .terminal,
+            message: "The terminal answered a colour query with a value that is not a colour.",
+            detail: response))
+      }
       noteUnansweredQuery(query, reply: buffer)
       return nil
     }

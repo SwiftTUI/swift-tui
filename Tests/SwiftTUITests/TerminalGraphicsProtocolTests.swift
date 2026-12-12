@@ -92,9 +92,9 @@ struct TerminalGraphicsProtocolTests {
     #expect(gate.replayed == Array("a\u{1B}]10;rgb:f/f/f\u{7}bc".utf8))
 
     controller.enqueue([Array("d\u{1B}[?1016;2$ye".utf8)])
-    _ = try host.performInputCapabilityQuery(.decPrivateMode(mode: 1016))
+    _ = host.inputCapabilityReply(to: .decPrivateMode(mode: 1016))
     controller.enqueue([Array("f\u{1B}[?5u\u{1B}[?62;4cg".utf8)])
-    _ = try host.performInputCapabilityQuery(.kittyKeyboardFlags)
+    _ = host.inputCapabilityReply(to: .kittyKeyboardFlags)
     controller.enqueue([Array("h\u{1B}[?62;4ci".utf8), []])
     _ = host.resolvedGraphicsCapabilities(probingProtocols: true)
     var parser = TerminalInputParser()

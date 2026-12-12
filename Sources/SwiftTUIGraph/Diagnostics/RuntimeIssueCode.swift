@@ -148,6 +148,15 @@ extension RuntimeIssue {
       public static let missingStructuralTag = Code(rawValue: "tab.missingStructuralTag")
     }
 
+    public enum Terminal {
+      /// A capability query could not be sent, or its reply could not be read.
+      /// SwiftTUI uses what it knows without the query. A terminal that gives
+      /// no reply does not support the capability, which is not an issue.
+      public static let queryFailed = Code(rawValue: "terminal.queryFailed")
+      /// The terminal answered a query with a value that has no meaning.
+      public static let unreadableReply = Code(rawValue: "terminal.unreadableReply")
+    }
+
     public enum Toolbar {
       public static let unhostedItems = Code(rawValue: "toolbar.unhostedItems")
     }
