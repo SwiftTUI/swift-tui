@@ -50,9 +50,8 @@ package func wasiHostWireDeltaEnabled(
 
 /// Resolves the WASI browser host's ``HostWireCapabilities`` from the
 /// environment — the WASI capability ingress, named so the manifest has a
-/// declaration site to point at. `SWIFTTUI_HOST_WIRE_DELTA` is the delta
-/// opt-in and is the whole declaration; an absent key keeps the
-/// default, which is today's bytes. See `HostWireSchema.capabilityMappings`.
+/// declaration site to point at. Each key turns on one capability, and an absent
+/// key leaves it off. See `HostWireSchema.capabilityMappings`.
 ///
 /// The retired `SWIFTTUI_SURFACE_MAX_VERSION` key used to override a declared
 /// version ceiling. Capabilities are named feature bits now, so there is no

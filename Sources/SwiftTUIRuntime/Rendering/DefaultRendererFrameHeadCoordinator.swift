@@ -306,7 +306,7 @@ struct DefaultRendererFrameHeadCoordinator {
       frameInstant: frameInstant,
       animationController: animationController
     )
-    // Diagnostic (inert unless SWIFTTUI_INVAL_TRACE): decompose how this frame's
+    // Diagnostic (inert unless the `inval` trace is armed): decompose how this frame's
     // invalidation set was assembled — raw scheduler set vs portal-translation
     // rewrite vs the force-root decision — to pin what injects an ancestor of a
     // reused subtree (e.g. the content root) on a presentation open/close.

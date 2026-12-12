@@ -304,7 +304,8 @@ The complete tree returns automatically on the next frame that fits. Other
 metadata retains its normal validation and admission rules.
 
 The first successful omission in an episode reports the fixed warning
-`accessibility.budgetExceeded` to the log of the run (`RuntimeIssueSink.runLog`).
+`accessibility.budgetExceeded` to the log of the run (`RuntimeIssueSink.runLog`),
+or on Android to the system log.
 Diagnostics remain outside the surface record: Android accepts one record per
 copy, and appending a diagnostic could overflow WebHost's outbound byte budget.
 Repeated omitted frames do not repeat the warning; an admitted complete tree or
@@ -316,7 +317,8 @@ content within the published wire budget.
 If the retry also fails, surface encoding emits a fixed
 `surface.budgetExceeded` runtime issue, preserves generation/style/image
 delivery state, and forces the next admitted surface to be full. Over-budget
-clipboard writes return false before queue admission. Image transmit-once
+clipboard writes fail with `ClipboardFailure` (`overWireBudget`) before queue
+admission. Image transmit-once
 history is capped at 1,024 IDs. At the cap the encoder forgets only IDs that
 the record being encoded does not place, so forgetting causes a later payload
 retransmission but never re-sends a payload that record could omit. Android

@@ -654,7 +654,7 @@ package final class ViewGraph {
 
   package func beginFrame() {
     // Diagnostic: flush the just-finished frame's reuse-denial histogram before
-    // starting the next one (inert unless SWIFTTUI_REUSE_TRACE is set).
+    // starting the next one (inert unless the `reuse` trace is armed).
     ReuseDenialTrace.dumpAndReset(frameID: currentFrameID)
     // Diagnostic: flush the just-finished frame's memoization histogram, if
     // that frame was an observed one.

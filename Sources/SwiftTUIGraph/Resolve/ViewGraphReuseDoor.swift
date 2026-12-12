@@ -96,7 +96,7 @@ extension ViewGraph {
   /// policy, and — on a serve — performs the graph-side accept plumbing
   /// (registration restore into the pass intake, structural-path stamp,
   /// lifetime report) before returning. On a decline it records the denial
-  /// trace (inert unless `SWIFTTUI_REUSE_TRACE`) and returns `nil`; the
+  /// trace (inert unless the `reuse` trace is armed) and returns `nil`; the
   /// caller re-evaluates the body.
   ///
   /// `viewValue` feeds memo reuse's value compare; it is an autoclosure
@@ -190,7 +190,7 @@ extension ViewGraph {
       return .memoized(acceptServedSubtree(reused, inputs: inputs))
     }
 
-    // Diagnostic (inert unless SWIFTTUI_REUSE_TRACE): this node is being
+    // Diagnostic (inert unless the `reuse` trace is armed): this node is being
     // recomputed rather than reused — record why.
     if ReuseDenialTrace.isEnabled {
       recordReuseDenialIfTracing(

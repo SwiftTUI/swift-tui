@@ -309,7 +309,7 @@ extension DefaultRenderer {
   ) {
     precondition(reconciliation.isAvailableToRuntimePolicy)
     // A dropped frame reports its issues (the drop outcome carries the
-    // preview's), so it returns nothing to the imperative queue.
+    // preview's), so it returns nothing to the mailbox.
     candidate.draft.transaction.discard()
   }
 

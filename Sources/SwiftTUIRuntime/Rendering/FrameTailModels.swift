@@ -179,11 +179,11 @@ struct FrameTailInput {
 /// The `RuntimeIssueMailbox` issues one frame drained into its issue
 /// channel. A committed or dropped frame reports them. A frame abandoned
 /// without reporting (cancelled before its tail, a stale-baseline skip, an
-/// elided commit) returns them to the queue with ``requeue()``.
+/// elided commit) returns them to the mailbox with ``requeue()``.
 final class FrameMailboxIssues: Sendable {
   private let drained = Mutex<[RuntimeIssue]>([])
 
-  /// Drains the queue into `context`, this frame's issue channel.
+  /// Drains the mailbox into `context`, this frame's issue channel.
   @MainActor
   func drainMailbox(into context: LayoutPassContext) {
     for issue in drainMailbox() {
@@ -191,7 +191,7 @@ final class FrameMailboxIssues: Sendable {
     }
   }
 
-  /// Drains the queue for this frame. The frame does this again when its raster
+  /// Drains the mailbox for this frame. The frame does this again when its raster
   /// stage is done, because a style is checked where it is drawn.
   @MainActor
   func drainMailbox() -> [RuntimeIssue] {
@@ -208,7 +208,7 @@ final class FrameMailboxIssues: Sendable {
     }
   }
 
-  /// Returns the drained issues to the queue; the frame reports nothing.
+  /// Returns the drained issues to the mailbox; the frame reports nothing.
   @MainActor
   func requeue() {
     let issues = drained.withLock { drained in

@@ -274,7 +274,7 @@ extension RunLoop {
 
 #if os(Android)
   // Main-actor-confined: every access is inside the run loop (`@MainActor`) or
-  // the `directWake` closure's `MainActor.assumeIsolated` block. `@MainActor`
+  // the `directWake` closure's `withCheckedMainActorAccess` block. `@MainActor`
   // isolation makes it `Sendable` for capture in the `@Sendable` wake closure
   // without an `@unchecked` escape hatch.
   @MainActor

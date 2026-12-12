@@ -988,7 +988,7 @@ extension RunLoop {
     }
   }
 
-  /// Diagnostic-only (inert unless `SWIFTTUI_REUSE_TRACE`): attributes one
+  /// Diagnostic-only (inert unless the `reuse` trace is armed): attributes one
   /// focus/press leg of the frame's retained-reuse suppression scope, so a
   /// broad `suppressed=` count on a transition frame can be traced to the
   /// member whose ancestor/descendant matching produced it (e.g. a near-root

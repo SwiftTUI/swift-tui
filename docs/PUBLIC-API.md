@@ -359,9 +359,10 @@ compiles. In a debug build its launch stops and names the conformance to add.
 
 On `SwiftTUICLI` or `SwiftTUIWebHostCLI` alone, an app with arguments can
 implement `run()` instead and call the runner there.
-An app with a `main()` of its own calls the same functions with `await`. They
-read the environment as the generated `main()` does. An error that the launch
-throws is printed, and the process ends with exit code 1.
+An app with a `main()` of its own calls the same functions with `await`. The
+runner and the launcher read the environment as the generated `main()` does. They
+print an error that the launch throws, and the process ends with exit code 1, or
+with 64 for a wrong command line. `WASIRunner.run(_:)` throws the error instead.
 `Scripts/check_entry_point_consumers.sh` builds an app for each of these cases
 from outside the package.
 

@@ -51,8 +51,8 @@ package enum ReuseDenialReason: String, CaseIterable, Sendable {
   }
 }
 
-/// Diagnostic-only trace of **why retained reuse was denied** per node, gated by
-/// `SWIFTTUI_REUSE_TRACE` (default off). Inert and zero-cost when disabled.
+/// Diagnostic-only trace of **why retained reuse was denied** per node, armed by
+/// `SWIFTTUI_TRACE=reuse` (default off). Inert and zero-cost when disabled.
 ///
 /// Each resolve pass that recomputes a node instead of reusing it records the
 /// reason (suppressed / env-mismatch / dirty / invalidation-conflict / …); for

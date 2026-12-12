@@ -19,7 +19,8 @@ import SwiftTUICore
 /// A bundle is one directory that collects every armed diagnostic under a
 /// fixed name (`frames.tsv`, `frame-diagnostics.tsv`, `memo.log`, `reuse.log`,
 /// `inval.log`, `soundness.log`, `measure-cutoff.log`, `changes.log`, `changes.jsonl`,
-/// `node-bodies.log`, `cell-effects.log`, `profile.tsv` / `profile.jsonl`) plus
+/// `node-bodies.log`, `cell-effects.log`, `environment-toleration.log`,
+/// `profile.tsv` / `profile.jsonl` and the `presents.tsv` beside them) plus
 /// a `manifest.txt` recording what was armed, so "collect debug output" is one
 /// variable and the whole directory is the support artifact. Runtime issues are
 /// not in it: they go to the ``RunLog``, whose path the manifest records.
@@ -135,6 +136,7 @@ import SwiftTUICore
         + " inval=\(InvalidationSourceTrace.isEnabled)"
         + " soundness-trace=\(SoundnessProbeConfiguration.isTraceEnabled)"
         + " publication=\(RuntimeRegistrationPublicationDiagnosticsConfiguration.isEnabled)"
+        + " cutoff=\(MeasureCutoffTrace.isArmed)"
     )
     lines.append(
       "body-changes: opt-in per body; changes.log (text), changes.jsonl (schema 1); DEBUG builds only"

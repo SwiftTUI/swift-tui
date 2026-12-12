@@ -1,7 +1,7 @@
 import SwiftTUIPrimitives
 
 /// Diagnostic-only trace of **how each frame's invalidation set was assembled**,
-/// gated by `SWIFTTUI_INVAL_TRACE` (default off). Inert/zero-cost when disabled.
+/// armed by `SWIFTTUI_TRACE=inval` (default off). Inert/zero-cost when disabled.
 ///
 /// Companion to ``ReuseDenialTrace``: the reuse trace says *which* invalidated
 /// identity a recomputed node conflicted with; this trace says *where that

@@ -31,7 +31,7 @@ extension DefaultRenderer {
   }
 
   /// Abandons a prepared head whose frame reports nothing (cancelled before
-  /// its tail): the dispatch-time issues it drained return to the queue for
+  /// its tail): the dispatch-time issues it drained return to the mailbox for
   /// the next frame.
   package func abortPreparedFrameHead(
     _ draft: FrameHeadDraft

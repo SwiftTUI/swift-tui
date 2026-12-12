@@ -35,8 +35,8 @@ import Synchronization
 /// ``installDefaultDebugDirectory(_:)`` when the runtime arms a default
 /// bundle for `--debug` / `SWIFTTUI_DEBUG=1`. The explicit variable always
 /// wins over an installed default. The directory is created (best-effort,
-/// recursive) the first time a stream resolves into it. On failure the
-/// stream uses standard error, under the rule above for output with no file.
+/// recursive) the first time a stream resolves into it. On failure an armed
+/// trace uses the run's directory, and every other stream has no file.
 package enum DebugLogRouter {
   package static let debugDirectoryEnvironmentVariableName = SwiftTUIEnvironmentVariable.debugDir
     .rawValue
