@@ -165,6 +165,13 @@ Full policy in [docs/PUBLIC-API.md](docs/PUBLIC-API.md#anyview-policy).
 - **structured-concurrency-escape-hatches** — blocks `@unchecked Sendable` and
   `nonisolated(unsafe)`. Prefer explicit isolation, `Sendable` constraints, or
   `Synchronization` primitives.
+- **recovery-markers** — a `try?`, or a `catch` that goes on, needs a comment
+  that says why: `recovery-reported:` with the issue code, or `recovery-ok:`
+  with the reason that nothing is lost.
+- **trap-sites** — each place that stops the process needs a row with a class
+  in `Scripts/data/trap_site_ledger.txt`. There is no class for an argument of
+  an application: repair the value and report a `RuntimeIssue`.
+  `python3 Scripts/check_trap_sites.py --print` writes the rows.
 - **main-thread-usage** — forbids bare `Thread.isMainThread` without
   justification.
 - **no-ai-coauthors** — uses
