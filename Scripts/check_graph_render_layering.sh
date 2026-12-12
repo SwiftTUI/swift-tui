@@ -10,32 +10,39 @@ fail() {
 }
 
 # Static deny-list scan over the extracted SwiftTUIGraph engine target (Phase
-# 2b).  It asserts the graph layer (Resolve/, Runtime/, Pipeline/Scheduler.swift,
-# Animation/) never names a render-engine / phase-product / engine-context type
-# as code.  The compiler is now the authoritative backstop — SwiftTUIGraph
-# depends on SwiftTUIPrimitives only and cannot name a render-Core type — so this
-# stays as a belt-and-suspenders guard.  See the boundary manifest in the
+# 2b).  It asserts the graph layer (Resolve/, Registries/, Preferences/,
+# Presentation/, Diagnostics/, Animation/ and the files named below) never names
+# a render-engine / phase-product / engine-context type as code.  The compiler is
+# now the authoritative backstop — SwiftTUIGraph depends on SwiftTUIPrimitives
+# only and cannot name a render-Core type — so this stays as a
+# belt-and-suspenders guard.  See the boundary manifest in the
 # coordination root:
 #   docs/plans/2026-07-08-001-graph-render-boundary-manifest.md
 # and Phase 1a (the PlacedNode viewport-lifecycle inversion).
 
 # ---- graph-side file set (relative to repo root) ----------------------------
-# Every .swift under SwiftTUIGraph's Resolve/ and Runtime/, plus
-# Pipeline/Scheduler.swift, plus every .swift under Animation/.
+# Every .swift under SwiftTUIGraph's Resolve/, Registries/, Preferences/,
+# Presentation/, Diagnostics/ and Animation/, plus three files of Pipeline/ and
+# Semantics/.
 graph_files=()
 while IFS= read -r f; do
   graph_files+=("$f")
 done < <(
   {
     find Sources/SwiftTUIGraph/Resolve -name '*.swift' -type f
-    find Sources/SwiftTUIGraph/Runtime -name '*.swift' -type f
+    find Sources/SwiftTUIGraph/Registries -name '*.swift' -type f
+    find Sources/SwiftTUIGraph/Preferences -name '*.swift' -type f
+    find Sources/SwiftTUIGraph/Presentation -name '*.swift' -type f
+    find Sources/SwiftTUIGraph/Diagnostics -name '*.swift' -type f
     printf '%s\n' Sources/SwiftTUIGraph/Pipeline/Scheduler.swift
+    printf '%s\n' Sources/SwiftTUIGraph/Pipeline/SceneStateStore.swift
+    printf '%s\n' Sources/SwiftTUIGraph/Semantics/ActionScope.swift
     find Sources/SwiftTUIGraph/Animation -name '*.swift' -type f
   } | sort -u
 )
 
 if [ "${#graph_files[@]}" -eq 0 ]; then
-  fail 'graph-side file set is empty — expected Resolve/, Runtime/, Pipeline/Scheduler.swift, Animation/.'
+  fail 'graph-side file set is empty — expected the directories of Sources/SwiftTUIGraph.'
 fi
 
 # ---- deny set ---------------------------------------------------------------
@@ -134,9 +141,9 @@ if [ "${#violations[@]}" -gt 0 ]; then
     printf '%s\n' "$v" >&2
   done
   printf '\n' >&2
-  fail "graph-side code (Resolve/, Runtime/, Pipeline/Scheduler.swift, Animation/) must not name render-engine types.
+  fail "graph-side code in Sources/SwiftTUIGraph must not name render-engine types.
 These names belong to the render layer (SwiftTUICore) that graph code (SwiftTUIGraph) must not depend on.
 See docs/plans/2026-07-08-001-graph-render-boundary-manifest.md (in the swift-tui-org coordination root) and Phase 1a (the PlacedNode viewport-lifecycle inversion) for how each coupling is removed."
 fi
 
-printf '[check_graph_render_layering] ok — graph layer (Resolve/, Runtime/, Pipeline/Scheduler.swift, Animation/) names no render-engine types.\n'
+printf '[check_graph_render_layering] ok — the scanned files of Sources/SwiftTUIGraph name no render-engine types.\n'

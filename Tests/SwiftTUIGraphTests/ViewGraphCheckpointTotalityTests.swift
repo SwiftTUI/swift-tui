@@ -380,13 +380,13 @@ struct ViewGraphCheckpointTotalityTests {
     let registries = try SourceParsingTestSupport.parsedStoredVarNames(
       typeKind: "struct",
       typeName: "RuntimeRegistrationSet",
-      relativePath: "Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationSet.swift"
+      relativePath: "Sources/SwiftTUIGraph/Registries/RuntimeRegistrationSet.swift"
     )
     .filter { $0.hasSuffix("Registry") }
     #expect(registries.count >= 15)
 
     let source = try SourceParsingTestSupport.sourceText(
-      relativePath: "Sources/SwiftTUIGraph/Runtime/RuntimeRegistrationSet.swift"
+      relativePath: "Sources/SwiftTUIGraph/Registries/RuntimeRegistrationSet.swift"
     )
     guard
       let membersStart = source.range(of: "let members: [(any RuntimeRegistry)?] = ["),

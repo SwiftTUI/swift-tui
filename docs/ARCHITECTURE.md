@@ -628,8 +628,10 @@ Sources/
                        (LayoutBehavior/LayoutMetadata), Animation (math)
   SwiftTUITestSupport/ Published test helpers, the run-loop test harness
                        (RunLoopTestHarness), and autonomous-workload pacing
-  SwiftTUIGraph/       Resolve, Runtime, Pipeline/Scheduler, Animation (intent),
-                       Semantics (regions/roles/AccessibilityAction), Geometry/AnchorTypes
+  SwiftTUIGraph/       Resolve, Registries, Preferences, Presentation (portal
+                       entries), Diagnostics (runtime issues), Pipeline (scheduler,
+                       scene state store), Animation (intent), Semantics
+                       (regions/roles/AccessibilityAction), Geometry/AnchorTypes
   SwiftTUICore/        Measure, Place, Semantics (extractor/FocusTracker), Draw
                        (extractor), Raster, Commit, Content (text engine),
                        Styling (resolution), Pipeline (drop/elision/snapshots),
