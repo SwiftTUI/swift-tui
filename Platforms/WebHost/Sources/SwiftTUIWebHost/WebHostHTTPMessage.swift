@@ -46,49 +46,49 @@ struct WebHostHTTPRequestHead: Equatable, Sendable {
   }
 
   /// Parses one request head from the bytes up to (and including) the blank
-  /// line. Returns `nil` for anything malformed; the caller answers with 400.
+  /// line. The caller answers anything malformed with 400.
   static func parse(
     headBytes: [UInt8]
-  ) -> WebHostHTTPRequestHead? {
+  ) throws(WebHostRejection) -> WebHostHTTPRequestHead {
     // Delimiters are wire octets. Unicode grapheme segmentation must never
     // hide an ASCII colon, space or line boundary beside a combining scalar.
-    guard headBytes.suffix(4).elementsEqual([13, 10, 13, 10]) else { return nil }
+    guard headBytes.suffix(4).elementsEqual([13, 10, 13, 10]) else { throw .malformedRequest }
     let rawLines = headBytes.split(separator: 10, omittingEmptySubsequences: false)
     guard rawLines.last?.isEmpty == true,
       rawLines.dropLast().allSatisfy({ $0.last == 13 })
-    else { return nil }
+    else { throw .malformedRequest }
     let lines = rawLines.dropLast().map { $0.dropLast() }
-    guard let requestLine = lines.first else { return nil }
+    guard let requestLine = lines.first else { throw .malformedRequest }
     let parts = requestLine.split(separator: 32, omittingEmptySubsequences: false)
     guard parts.count == 3, !parts[0].isEmpty, parts[0].allSatisfy(isTokenByte),
       parts[1].first == 47, parts[1].allSatisfy({ $0 > 32 && $0 != 127 && $0 != 35 }),
       parts[2].elementsEqual("HTTP/1.1".utf8) || parts[2].elementsEqual("HTTP/1.0".utf8)
-    else { return nil }
+    else { throw .malformedRequest }
 
     func decoded(_ bytes: ArraySlice<UInt8>) -> String? {
       String(bytes: bytes, encoding: .utf8)?.removingPercentEncoding
     }
     let target = parts[1].split(separator: 63, maxSplits: 1, omittingEmptySubsequences: false)
-    guard let path = decoded(target[0]) else { return nil }
+    guard let path = decoded(target[0]) else { throw .malformedRequest }
     var query: [String: String] = [:]
     if target.count == 2 {
       for pair in target[1].split(separator: 38) {
         let fields = pair.split(separator: 61, maxSplits: 1, omittingEmptySubsequences: false)
         guard let key = decoded(fields[0]),
           let value = fields.count == 2 ? decoded(fields[1]) : ""
-        else { return nil }
+        else { throw .malformedRequest }
         query[key] = value
       }
     }
 
     var headers: [(name: String, value: String)] = []
     for line in lines.dropFirst().dropLast() {
-      guard let colon = line.firstIndex(of: 58) else { return nil }
+      guard let colon = line.firstIndex(of: 58) else { throw .malformedHeader }
       let name = line[..<colon]
       var value = line[line.index(after: colon)...]
       guard !name.isEmpty, name.allSatisfy(isTokenByte),
         value.allSatisfy({ $0 == 9 || ($0 >= 32 && $0 != 127) })
-      else { return nil }
+      else { throw .malformedHeader }
       while value.first == 32 || value.first == 9 { value = value.dropFirst() }
       while value.last == 32 || value.last == 9 { value = value.dropLast() }
       // Field values may contain opaque obs-text octets; protocol-specific
@@ -96,15 +96,17 @@ struct WebHostHTTPRequestHead: Equatable, Sendable {
       guard
         let field = String(bytes: value, encoding: .utf8)
           ?? String(bytes: value, encoding: .isoLatin1)
-      else { return nil }
+      else { throw .malformedHeader }
       headers.append((String(decoding: name, as: UTF8.self), field))
     }
     let result = WebHostHTTPRequestHead(
       method: String(decoding: parts[0], as: UTF8.self),
       version: String(decoding: parts[2], as: UTF8.self), path: path, query: query, headers: headers
     )
-    guard !result.hasDuplicateSingletonHeaders else { return nil }
-    if result.version == "HTTP/1.1", result.headerValue("Host")?.isEmpty != false { return nil }
+    guard !result.hasDuplicateSingletonHeaders else { throw .duplicateHeader }
+    if result.version == "HTTP/1.1", result.headerValue("Host")?.isEmpty != false {
+      throw .missingHost
+    }
     return result
   }
 
@@ -117,6 +119,8 @@ struct WebHostHTTPResponse: Equatable, Sendable {
   var reason: String
   var headers: [(name: String, value: String)]
   var body: [UInt8]
+  /// Why the request was refused, for the report. The client does not get it.
+  var rejection: WebHostRejection?
 
   static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.status == rhs.status && lhs.reason == rhs.reason && lhs.body == rhs.body
@@ -147,13 +151,15 @@ struct WebHostHTTPResponse: Equatable, Sendable {
     )
   }
 
-  static func forbidden() -> WebHostHTTPResponse {
-    WebHostHTTPResponse(
+  static func forbidden(_ rejection: WebHostRejection) -> WebHostHTTPResponse {
+    var response = WebHostHTTPResponse(
       status: 403,
       reason: "Forbidden",
       headers: [("Content-Type", "text/plain; charset=utf-8")],
       body: Array("Forbidden\n".utf8)
     )
+    response.rejection = rejection
+    return response
   }
 
   static func notFound() -> WebHostHTTPResponse {
@@ -165,13 +171,15 @@ struct WebHostHTTPResponse: Equatable, Sendable {
     )
   }
 
-  static func badRequest() -> WebHostHTTPResponse {
-    WebHostHTTPResponse(
+  static func badRequest(_ rejection: WebHostRejection) -> WebHostHTTPResponse {
+    var response = WebHostHTTPResponse(
       status: 400,
       reason: "Bad Request",
       headers: [("Content-Type", "text/plain; charset=utf-8")],
       body: Array("Bad Request\n".utf8)
     )
+    response.rejection = rejection
+    return response
   }
 
   /// Serialized wire form. Plain responses always carry `Connection: close` —

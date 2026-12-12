@@ -274,7 +274,7 @@ struct AdversarialSetAWebProtocolBoundaryTests {
   }
 
   private func parse(_ text: String) -> WebHostHTTPRequestHead? {
-    WebHostHTTPRequestHead.parse(headBytes: Array(text.utf8))
+    try? WebHostHTTPRequestHead.parse(headBytes: Array(text.utf8))
   }
   private func routes() -> WebHostRouteTable {
     .init(

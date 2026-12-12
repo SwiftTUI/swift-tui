@@ -158,6 +158,10 @@
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostIssueTests.swift": {
+      "category": "target-contract",
+      "reason": "Tests the named SwiftPM target and its declared dependencies."
+    },
     "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostLoopbackWireTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."

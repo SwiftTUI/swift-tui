@@ -40,6 +40,7 @@ package struct WebHostLoopbackServer: WebHostServer {
           scenes: scenes
         )
       } catch {
+        // recovery-ok: the next port may be free. The last failure is thrown.
         lastError = error
         if configuration.candidatePorts.count == 1 {
           throw error
@@ -158,6 +159,7 @@ final class WebHostConnectionCoordinator: Sendable {
   private let listenerFD: WebHostSocketDescriptor
   private let routes: WebHostRouteTable
   private let channels: [WindowIdentifier: WebHostSceneChannel]
+  private let issues = WebHostIssues()
   private let state = Mutex(State())
 
   init(
@@ -211,11 +213,14 @@ final class WebHostConnectionCoordinator: Sendable {
       {
       case .timedOut:
         continue
-      case .failed, .invalidDescriptor:
-        break
+      case .failed(let code):
+        reportStoppedListener("errno \(code)")
+      case .invalidDescriptor:
+        reportStoppedListener("The descriptor is not valid.")
       case .ready:
         let connectionFD = WebHostSocket.accept(listenerFD)
         guard WebHostSocket.isValid(connectionFD) else {
+          issues.reportFailedAccept(errno: WebHostSocket.lastError)
           // Resource exhaustion can leave the listener readable while accept fails.
           // Yield this dedicated thread before retrying or observing a concurrent stop.
           Thread.sleep(forTimeInterval: 0.1)
@@ -238,6 +243,11 @@ final class WebHostConnectionCoordinator: Sendable {
     for waiter in waiters { waiter.resume() }
   }
 
+  /// A listener that fails after ``stop()`` is not an issue.
+  private func reportStoppedListener(_ cause: String) {
+    if state.withLock(\.running) { issues.reportStoppedListener(cause) }
+  }
+
   private func register(
     connectionFD: WebHostSocketDescriptor
   ) {
@@ -245,6 +255,7 @@ final class WebHostConnectionCoordinator: Sendable {
       fd: connectionFD,
       routes: routes,
       channels: channels,
+      issues: issues,
       onUpgrade: { [weak self] connection in
         self?.state.withLock { $0.handshakes.release(ObjectIdentifier(connection)) }
       },
@@ -256,13 +267,16 @@ final class WebHostConnectionCoordinator: Sendable {
         }
       }
     )
-    let accepted = state.withLock { state in
+    enum Admission { case admitted, stopping, refused }
+    let admission = state.withLock { state -> Admission in
       let id = ObjectIdentifier(connection)
-      guard state.running, state.handshakes.admit(id) else { return false }
+      guard state.running else { return .stopping }
+      guard state.handshakes.admit(id) else { return .refused }
       state.connections[id] = connection
-      return true
+      return .admitted
     }
-    guard accepted else {
+    guard admission == .admitted else {
+      if admission == .refused { issues.reportRejection(.tooManyHandshakes) }
       // Retire an unadmitted descriptor before either worker starts.
       WebHostSocket.close(connectionFD)
       return
@@ -294,6 +308,7 @@ final class WebHostLoopbackConnection: Sendable {
   private let fd: WebHostSocketDescriptor
   private let routes: WebHostRouteTable
   private let channels: [WindowIdentifier: WebHostSceneChannel]
+  private let issues: WebHostIssues
   private let headDeadline = WebHostSocketDeadline(milliseconds: 10_000)
   private let onUpgrade: @Sendable (WebHostLoopbackConnection) -> Void
   private let onClose: @Sendable (WebHostLoopbackConnection) -> Void
@@ -308,12 +323,14 @@ final class WebHostLoopbackConnection: Sendable {
     fd: WebHostSocketDescriptor,
     routes: WebHostRouteTable,
     channels: [WindowIdentifier: WebHostSceneChannel],
+    issues: WebHostIssues = WebHostIssues(),
     onUpgrade: @escaping @Sendable (WebHostLoopbackConnection) -> Void,
     onClose: @escaping @Sendable (WebHostLoopbackConnection) -> Void
   ) {
     self.fd = fd
     self.routes = routes
     self.channels = channels
+    self.issues = issues
     self.onUpgrade = onUpgrade
     self.onClose = onClose
   }
@@ -355,17 +372,18 @@ final class WebHostLoopbackConnection: Sendable {
     _ bytes: [UInt8],
     completion: (@Sendable (Bool) -> Void)? = nil
   ) {
-    let accepted = state.withLock { state in
+    let (accepted, overflowed) = state.withLock { state in
       guard !state.outboxFinished, !state.terminated else {
-        return false
+        return (false, false)
       }
-      guard state.budget.admit(bytes.count) else { return false }
+      guard state.budget.admit(bytes.count) else { return (false, true) }
       state.outbox.append(OutboundRecord(bytes: bytes, completion: completion))
-      return true
+      return (true, false)
     }
     if accepted {
       outboxSignal.signal()
     } else {
+      if overflowed { issues.reportRejection(.outputBacklog) }
       completion?(false)
       terminate()
     }
@@ -435,19 +453,27 @@ final class WebHostLoopbackConnection: Sendable {
   private func readLoop() {
     defer { readerExit() }
 
-    guard let headBytes = readRequestHead() else {
+    let headBytes: [UInt8]
+    switch readRequestHead() {
+    case .complete(let bytes): headBytes = bytes
+    case .closed:
+      finishWrites()
+      return
+    case .rejected(let rejection):
+      issues.reportRejection(rejection)
       finishWrites()
       return
     }
-    guard let head = WebHostHTTPRequestHead.parse(headBytes: headBytes) else {
-      enqueue(WebHostHTTPResponse.badRequest().serialized())
-      finishWrites()
-      drainIncoming()
-      return
+    let routed: WebHostRouteTable.RoutedRequest
+    do throws(WebHostRejection) {
+      routed = routes.route(try WebHostHTTPRequestHead.parse(headBytes: headBytes))
+    } catch {
+      routed = .plain(.badRequest(error))
     }
 
-    switch routes.route(head) {
+    switch routed {
     case .plain(let response):
+      if let rejection = response.rejection { issues.reportRejection(rejection) }
       enqueue(response.serialized())
       finishWrites()
       drainIncoming()
@@ -489,33 +515,37 @@ final class WebHostLoopbackConnection: Sendable {
     onClose(self)
   }
 
+  private enum RequestHead {
+    case complete([UInt8])
+    /// The client sent nothing. A browser opens connections that it does not
+    /// use, so this is not an issue.
+    case closed
+    case rejected(WebHostRejection)
+  }
+
   /// Reads through the head's terminating blank line, bounded in both bytes
   /// and time so a stalled or hostile client cannot hold the thread.
-  private func readRequestHead() -> [UInt8]? {
+  private func readRequestHead() -> RequestHead {
     var bytes: [UInt8] = []
+    var incomplete: RequestHead { bytes.isEmpty ? .closed : .rejected(.incompleteRequest) }
     var buffer = [UInt8](repeating: 0, count: 4096)
     while !bytes.suffix(4).elementsEqual([13, 10, 13, 10]) {
-      guard bytes.count < Self.headByteLimit, let remaining = headDeadline.remainingMilliseconds()
-      else {
-        return nil
-      }
+      guard bytes.count < Self.headByteLimit else { return .rejected(.oversizedRequest) }
+      guard let remaining = headDeadline.remainingMilliseconds() else { return incomplete }
       switch WebHostSocket.poll(
         fd, events: WebHostSocket.readEvents, timeoutMilliseconds: remaining)
       {
       case .ready:
         break
       case .timedOut, .failed, .invalidDescriptor:
-        return nil
+        return incomplete
       }
       let count = WebHostSocket.receive(fd, into: &buffer)
-      guard count > 0, count <= Self.headByteLimit - bytes.count,
-        ContinuousClock.now < headDeadline.end
-      else {
-        return nil
-      }
+      guard count > 0, ContinuousClock.now < headDeadline.end else { return incomplete }
+      guard count <= Self.headByteLimit - bytes.count else { return .rejected(.oversizedRequest) }
       bytes.append(contentsOf: buffer.prefix(count))
     }
-    return bytes
+    return .complete(bytes)
   }
 
   /// After the write side has finished, give the client a bounded window to
@@ -597,6 +627,7 @@ final class WebHostLoopbackConnection: Sendable {
         do {
           frame = try decoder.nextFrame()
         } catch {
+          // recovery-reported: webHost.clientRejected
           handleWireFailure(decodeError: error, clientQueue: clientQueue)
           return
         }
@@ -608,6 +639,7 @@ final class WebHostLoopbackConnection: Sendable {
         do {
           event = try assembler.assemble(frame)
         } catch {
+          // recovery-reported: webHost.clientRejected
           handleWireFailure(assemblyError: error, clientQueue: clientQueue)
           return
         }
@@ -634,6 +666,7 @@ final class WebHostLoopbackConnection: Sendable {
           guard clientQueue.offer(message, bytes: byteCount) else {
             // Abort explicitly; never drop a release/control and keep accepting
             // later events on the same connection.
+            issues.reportRejection(.inputFlood)
             clientQueue.discardBuffered()
             terminate()
             return
@@ -660,6 +693,10 @@ final class WebHostLoopbackConnection: Sendable {
       isTooLarge = false
     }
 
+    let cause =
+      decodeError.map { String(describing: $0) }
+      ?? assemblyError.map { String(describing: $0) }
+    issues.reportRejection(isTooLarge ? .oversizedMessage : .protocolViolation, detail: cause)
     if isTooLarge {
       clientQueue.offer(
         .close(
@@ -705,7 +742,7 @@ struct WebHostRouteTable: Sendable {
     var response: WebHostHTTPResponse
     switch head.path {
     case "/":
-      guard isAuthorized(head) else { return .plain(.forbidden()) }
+      guard isAuthorized(head) else { return .plain(.forbidden(.wrongToken)) }
       response = resourceResponse(for: "/")
       if let customAssetToken, response.status == 200 {
         // Cookies cross ports. Only custom static resources accept this independent
@@ -717,13 +754,13 @@ struct WebHostRouteTable: Sendable {
           ))
       }
     case "/scene-manifest.json":
-      guard isAuthorized(head) else { return .plain(.forbidden()) }
+      guard isAuthorized(head) else { return .plain(.forbidden(.wrongToken)) }
       response = .ok(
         body: Array(Self.sceneManifest(scenes).utf8), contentType: "application/json; charset=utf-8"
       )
     default:
       if let customAssetToken, !isAuthorized(head), !hasAssetCookie(head, token: customAssetToken) {
-        return .plain(.forbidden())
+        return .plain(.forbidden(.wrongToken))
       }
       response = resourceResponse(for: head.path)
     }
@@ -737,6 +774,8 @@ struct WebHostRouteTable: Sendable {
       let resource = try browserBundle.resource(for: path)
       return .ok(body: Array(resource.data), contentType: resource.contentType)
     } catch {
+      // recovery-ok: a browser asks for files that a page does not have, such
+      // as its icon, and gets the answer 404.
       return .notFound()
     }
   }
@@ -746,9 +785,9 @@ struct WebHostRouteTable: Sendable {
   ) -> RoutedRequest {
     guard head.version == "HTTP/1.1", !head.hasDuplicateSingletonHeaders,
       head.headerValue("Host")?.isEmpty == false
-    else { return .plain(.badRequest()) }
+    else { return .plain(.badRequest(.malformedUpgrade)) }
     guard isAuthorized(head) else {
-      return .plain(.forbidden())
+      return .plain(.forbidden(.wrongToken))
     }
     let originPolicy = WebHostOriginPolicy(bind: bind)
     guard
@@ -756,7 +795,7 @@ struct WebHostRouteTable: Sendable {
         origin: head.headerValue("Origin"), port: port,
         requestAuthority: head.headerValue("Host"))
     else {
-      return .plain(.forbidden())
+      return .plain(.forbidden(.foreignOrigin))
     }
 
     guard
@@ -767,7 +806,7 @@ struct WebHostRouteTable: Sendable {
       let nonce = Data(base64Encoded: clientKey), nonce.count == 16,
       nonce.base64EncodedString() == clientKey
     else {
-      return .plain(.badRequest())
+      return .plain(.badRequest(.malformedUpgrade))
     }
 
     return .webSocketUpgrade(

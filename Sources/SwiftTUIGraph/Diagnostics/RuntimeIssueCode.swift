@@ -212,6 +212,17 @@ extension RuntimeIssue {
         rawValue: "transition.unsupportedBuiltInBody")
     }
 
+    /// The connection between the web host and a browser.
+    public enum WebHost {
+      /// A connection could not be accepted. The listener tries again.
+      public static let acceptFailed = Code(rawValue: "webHost.acceptFailed")
+      /// A request was refused, or the connection of a client was ended. The
+      /// reason says why.
+      public static let clientRejected = Code(rawValue: "webHost.clientRejected")
+      /// The listener ended while the application still runs.
+      public static let listenerStopped = Code(rawValue: "webHost.listenerStopped")
+    }
+
     public enum Windows {
       public static let stackFloorLeanProfile = Code(rawValue: "windows.stackFloorLeanProfile")
     }
