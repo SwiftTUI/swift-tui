@@ -815,3 +815,17 @@ Sources/SwiftTUIViews/Controls/TextFieldStyles.swift	Sources/SwiftTUIViews/Input
 # their names; `DrawExtractor+Tables.swift` keeps only `tableCommands`.
 Sources/SwiftTUICore/Draw/TableDrawSupport.swift	Sources/SwiftTUICore/Measure/CollectionVisibleLayout+TableLines.swift	file	internal	all	S6
 ScrollOffset	RegisteredScrollOffset	type	internal	all	S7
+Sources/SwiftTUICore/Measure/CustomLayout.swift	Sources/SwiftTUICore/Measure/CustomLayoutHandle.swift	file	internal	all	S4
+Sources/SwiftTUICore/Semantics/FocusPolicy.swift	Sources/SwiftTUICore/Semantics/PlacedNode+TopLevelFocus.swift	file	internal	all	S4
+Sources/SwiftTUICore/Styling/ResolvedTextStyle.swift	Sources/SwiftTUICore/Styling/ResolvedTextStyle+Compositing.swift	file	internal	all	S4
+Sources/SwiftTUICore/Commit/SurfaceCompositionMetadata.swift	Sources/SwiftTUICore/Commit/SurfaceTopologySignature.swift	file	internal	all	S4
+Sources/SwiftTUICore/PrimitivesExports.swift	Sources/SwiftTUICore/SwiftTUICoreExports.swift	file	internal	all	S4
+Sources/SwiftTUIGraph/PrimitivesExports.swift	Sources/SwiftTUIGraph/SwiftTUIGraphExports.swift	file	internal	all	S4
+Sources/SwiftTUIGraph/Resolve/Environment.swift	Sources/SwiftTUIGraph/Resolve/EnvironmentSnapshot.swift	file	internal	all	S4
+Sources/SwiftTUIPrimitives/Draw/ForeignSurface.swift	Sources/SwiftTUIPrimitives/Draw/ForeignSurfacePayload.swift	file	internal	all	S4
+Sources/SwiftTUIViews/Exports.swift	Sources/SwiftTUIViews/SwiftTUIViewsExports.swift	file	internal	all	S4
+Sources/SwiftTUIAnimatedImage/Exports.swift	Sources/SwiftTUIAnimatedImage/SwiftTUIAnimatedImageExports.swift	file	internal	all	S4
+Tests/SwiftTUICoreTests/TestIdentitySupport.swift	Tests/SwiftTUICoreTests/CoreTestIdentitySupport.swift	file	internal	all	S4
+Tests/SwiftTUIGraphTests/TestIdentitySupport.swift	Tests/SwiftTUIGraphTests/GraphTestIdentitySupport.swift	file	internal	all	S4
+Tests/SwiftTUIViewsTests/TestIdentitySupport.swift	Tests/SwiftTUIViewsTests/ViewsTestIdentitySupport.swift	file	internal	all	S4
+Tests/SwiftTUITests/TestIdentitySupport.swift	Tests/SwiftTUITests/RuntimeTestIdentitySupport.swift	file	internal	all	S4

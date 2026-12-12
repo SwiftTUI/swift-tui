@@ -154,6 +154,21 @@ run_repo_policy_phase() {
     "python3 Scripts/renamed_terms.py --self-test" \
     python3 Scripts/renamed_terms.py --self-test
 
+  # Documents cite a file by its name alone, so a name belongs to one file.
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
+    "Check unique file names" \
+    "python3 Scripts/check_unique_basenames.py" \
+    python3 Scripts/check_unique_basenames.py
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
+    "Test the unique file names check" \
+    "python3 Scripts/check_unique_basenames.py --self-test" \
+    python3 Scripts/check_unique_basenames.py --self-test
+
   run_repo_policy_check \
     "$mode" \
     "$repo_root" \
