@@ -203,7 +203,7 @@ struct AnimationVelocityChannelTests {
     let controller = harness.runLoop.renderer.internalAnimationController
     // Each drag frame needs its own instant for the velocity ring: drive the
     // run loop's frame clock instead of waiting on the wall clock.
-    let clock = VirtualFrameClock()
+    let clock = VirtualFrameClock(.now())
     harness.runLoop.frameClock = { clock.now }
 
     try withAnimationSinks(controller) {
@@ -232,15 +232,6 @@ struct AnimationVelocityChannelTests {
 }
 
 // MARK: - Fixtures
-
-@MainActor
-private final class VirtualFrameClock {
-  private(set) var now = MonotonicInstant.now()
-
-  func advance(by duration: Duration) {
-    now = now.advanced(by: duration)
-  }
-}
 
 @MainActor
 private struct VelocityDragFixture: View {
