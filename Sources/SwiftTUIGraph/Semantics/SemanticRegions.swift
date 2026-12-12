@@ -27,6 +27,17 @@ package struct CompositeFocusOwner: Equatable, Sendable {
 /// Thus, externally identical values can compare `!=` if internal routing or bookkeeping differs.
 /// Public consumers must not treat `==` as
 /// visible-field equality.
+///
+/// Four fields put a region in a group. Each group has its own purpose:
+///
+/// | Field | What it groups | Who reads it |
+/// | --- | --- | --- |
+/// | `scopePath` | The focus scopes around the region, outermost first. | Key commands and drops walk it. A directional move prefers the longest common path, and focus that lost its region stays in the deepest scope that is left. Default focus looks for its scope in it. |
+/// | `sectionIdentity` | The innermost `focusSection()` around the region. A collection row outside a section has its collection here. | A directional move takes a region of the same section first. Focus that lost its region goes to the same section first. |
+/// | `compositeTraversalOwner` | The rows of one control that are one stop for Tab. | Tab and Shift-Tab leave the control instead of visiting its other rows. |
+/// | `modalFocusScopePath` | The innermost modal presentation around the region, as its scope path. | A key press stops there on its way outward. Focus is saved when the path changes, and an accessibility focus request must be inside it. |
+///
+/// `FocusTracker` makes the moves, and `RunLoop` dispatches the keys.
 public struct FocusRegion: Equatable, Sendable {
   public var identity: Identity
   public var rect: CellRect
@@ -185,8 +196,7 @@ public struct ScrollRoute: Equatable, Sendable {
   /// The web-host presentation boundary gets this value from the live scroll-position registry.
   /// It publishes the value as scroll-extent metadata.
   /// The browser host uses this metadata for scroll chaining.
-  /// It captures the wheel only while the region can scroll in that direction. See
-  /// `swift-tui-org/docs/proposals/2026-06-03-001-embedded-web-scroll-chaining.md`.
+  /// It captures the wheel only while the region can scroll in that direction.
   public var contentOffset: CellPoint
   /// Walk-parent identities recorded at each identity re-root boundary above
   /// this route in the placed tree, outermost first (empty when the route

@@ -13,6 +13,13 @@ extension View {
     )
   }
 
+  /// Groups the focusable views in this view into one focus scope, and makes it
+  /// the default-focus scope of `namespace`.
+  ///
+  /// The grouping is that of ``View/focusScope()``. This modifier also
+  /// registers the view as a scope of `namespace`. A view in the scope that has
+  /// ``View/prefersDefaultFocus(_:in:)`` with the same namespace then takes
+  /// focus first. If there is none, the first focusable view of the scope does.
   public func focusScope(
     _ namespace: Namespace.ID
   ) -> some View {

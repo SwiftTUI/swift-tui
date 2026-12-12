@@ -119,6 +119,14 @@ extension View {
     environment(\.isFocusEffectEnabled, !disabled)
   }
 
+  /// Groups the focusable views in this view into one focus scope.
+  ///
+  /// A directional focus move prefers a view of the same scope. When the
+  /// focused view goes away, focus stays in the scope if a view is left there.
+  ///
+  /// The modifier only marks the view. It registers no scope for default
+  /// focus, so it has no effect on ``View/prefersDefaultFocus(_:in:)``. Use
+  /// ``View/focusScope(_:)`` with a namespace for that.
   public func focusScope() -> some View {
     semanticMetadata(
       focusStructureMetadata(scopeBoundary: true)

@@ -7,6 +7,15 @@ public import SwiftTUICore
 @propertyWrapper
 @MainActor
 public struct AccessibilityFocusState<Value: Hashable>: DynamicProperty {
+  // The wrapper has no storage of its own. It holds a `FocusState` whose
+  // `focusDomain` is `.accessibility`, so the state slot, the pending requests
+  // and the hot-reload behavior are those of `FocusState`. The domain keeps the
+  // two kinds of focus apart. Each registration in `FocusBindingRegistry`
+  // carries its domain, and `desiredFocusRequest` and `sync` read the
+  // registrations of one domain. The run loop's focus synchronization reads
+  // `.keyboard`, and `AccessibilityFocusCoordinator` reads `.accessibility`. So
+  // a write here never moves keyboard focus, and the two wrappers can name the
+  // same view.
   private var storage: FocusState<Value>
 
   public init(line: UInt = #line, column: UInt = #column) where Value == Bool {
