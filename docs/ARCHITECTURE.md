@@ -945,6 +945,32 @@ serves no subtree that was committed under the old size. The raster surface has
 a new size too. `Rasterizer` reuses no row of a surface of another size, and
 `TerminalOutputPlan` repaints the terminal in full.
 
+### How an input reaches a handler
+
+The run loop dispatches an input against the last frame that it applied. The
+semantic snapshot of that frame (`RunLoop.routingSemanticSnapshot`) says which
+control the input is for. The handler comes from a live registry, such as
+`liveActionRegistry` or `liveKeyHandlerRegistry`. The commit of a frame fills
+the live registries. An accessibility action finds its control in the snapshot
+of the last frame that a host was given, and its handler in the same
+registries. Dispatch does not ask the view graph, with three exceptions:
+
+- **The path of a key.** A key goes to the focused view and to the views around
+  it. The identity of the focused view does not name all of them, because an
+  explicit `.id(_:)` and captured content start a new identity path. So
+  `RunLoop` asks `ViewGraph.keyEventHostingPath` for the path. The handlers on
+  the path still come from `liveKeyHandlerRegistry`. Two other places use the
+  same path: pasted text that goes on as key presses, and a directional focus
+  move, which leaves out the views around the focused one.
+- **A click on one of several views with the same explicit ID.** The action
+  registry keeps one action for each identity, and the last registration wins.
+  So `RunLoop` first asks `ViewGraph.occurrenceActionRegistration` for the
+  action of the node that was hit. It asks the registry when that node has
+  none.
+- **Escape in a navigation stack.** When no presentation takes Escape,
+  `DefaultRenderer.topmostNavigationDestinationPopAction(along:)` looks for the
+  pop action of the active destination in `ViewGraph.resolvedTree()`.
+
 ## The four ways that a modifier acts
 
 A primitive modifier does one of four things with its content. The choice
@@ -979,8 +1005,15 @@ Layout is SwiftUI-shaped: a recursive size negotiation, not a constraint
 solver. The recursion is in the model and not in the code. The engine walks the
 tree with two work stacks on the heap (`LayoutEngine.measureIterative` and
 `LayoutEngine.placeIterative`), so the depth of a tree does not use the thread's
-stack. The exceptions are a custom layout and a hosted collection: each one
-calls the engine again from inside its own step.
+stack. Some steps call the engine again from inside, in two ways:
+
+- A custom layout measures and places its subviews, and a hosted collection
+  measures its rows. Such a call can meet another custom layout or another
+  hosted collection, so each nested level of them uses more of the stack.
+- A placement step measures content that measurement could not finish:
+  content that is made during layout, the visible rows of a lazy stack, and a
+  lazy stack or a hosted collection whose window moved. The call returns before
+  the engine places the content, so these levels do not add up.
 
 1. A parent proposes a size to each child.
 2. Each child reports the size it wants for that proposal.
@@ -1028,6 +1061,27 @@ evaluates from the root. Retained reuse is off too, unless
 frame. `async` is the default, and `SWIFTTUI_RENDER_MODE` selects another one.
 The Android host always passes `sync` to its session: the frame is finished
 before the host's call returns.
+
+### The hosts around the terminal's host
+
+The run loop of the command-line runner does not hold the terminal's host
+itself. With the `tui` output, `TerminalSceneSupervisor` builds a chain of three
+hosts for each scene. From the outside to the inside:
+
+1. `SharedSceneHost` is the host that the run loop knows. It gives each frame to
+   the terminal and to a connected browser, and it makes a grid that fits both.
+   It is there when no browser is connected too, because the terminal reader
+   uses it to reach every scene.
+2. `TerminalReaderHost` writes the sequential text of the terminal reader when
+   the reader is on. When the reader is off, it passes the surface on.
+3. `POSIXTerminalHost` is the terminal's own host. It writes to the terminal,
+   or to the PTY of a scene that another process attaches to. On Windows a
+   second scene has no terminal, and a host that shows nothing has this place.
+
+Only `POSIXTerminalHost` is a `TerminalHost`. The other two take a
+`SemanticFrame` and pass terminal commands on. So code that needs the capability
+profile or the colours of the terminal must go to the innermost host. With the
+`json` output the run loop holds the terminal's host itself.
 
 ### Where the frame tail runs
 

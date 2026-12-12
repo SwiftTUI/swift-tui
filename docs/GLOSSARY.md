@@ -176,6 +176,16 @@ behind a `Binding`. Each of the five has its own scope.
   `ReaderAttributedEnvironmentKey` marker. A key from outside the framework
   qualifies without a marker, because its only reads are public and recorded.
   A framework key carries exactly one of the two markers.
+- **EnvironmentValues and EnvironmentSnapshot** — Two forms of one environment.
+  `EnvironmentValues` is the authoring form: views read it and modifiers write
+  it. A read while a body runs records a dependency on the key.
+  `EnvironmentSnapshot` is the form that reuse compares and that drawing reads
+  its style from. `EnvironmentValues.applying(to:)` copies the values into a
+  snapshot, and each `ResolvedNode` keeps the snapshot that it was resolved
+  under. Five values stay out of the snapshot: the focused identity, the two
+  pressed identities, `isFocused` and the focused values. So a focus move does
+  not change a snapshot. The run loop finds the readers of those values by
+  their recorded dependencies.
 - **Context-editing modifier** — A primitive modifier that resolves its
   content at its own node, under a context that it derives from the given
   one, and that states this context through
@@ -227,6 +237,17 @@ behind a `Binding`. Each of the five has its own scope.
   the committed frame, with the frame's transaction and semantic snapshot.
   `CommitEffectsBuilder` builds it. It is not a diff, and it does not reach a
   host.
+- **Commit and present** — Two steps of a frame, in this order. *Commit* is the
+  last stage of the renderer. It finalizes the graph and plans the lifecycle
+  entries, publishes the runtime registrations to the live registries, builds
+  the commit effects, and stores the products that the next frame reuses. It
+  writes nothing to a host. *Present* is a step of the run loop:
+  `RunLoop.presentCommittedFrame` gives the committed frame to the host. Only
+  then does the run loop run the lifecycle handlers, fire the animation
+  completions that it held back, and update the focus indicator. A frame can be
+  committed and not presented. An elided frame is one example. The pass that
+  finds a focus change is another: the run loop renders again and presents the
+  second pass only.
 - **Root evaluation reason** — A `RootEvaluationReason` says why a frame must
   evaluate the view graph from its root instead of from its dirty nodes. A
   reason reaches a frame on one of two carriers. A `ScheduledFrame` carries the
@@ -310,6 +331,21 @@ one to another.
 
 The graph's frame ID is a different number again; see **Frame ID**.
 
+### Transaction types
+
+Three types hold the animation intent of a change. Their fields are nearly the
+same. They differ in when they exist and in what they describe.
+
+| Type | When it exists | What it describes |
+| --- | --- | --- |
+| `Transaction` (public) | While the author's code runs: the scope of a write, or the transform of `transaction(_:)`. A `Binding` can store one. | The intent that the author states. It also holds the completions that the author adds. |
+| `AnimationInvalidationSegment` | From the write until the frame that answers it. | One write and the identities that it invalidated. The scheduler keeps the segments in order. A newer segment takes its identities out of the older ones. A write with no animation intent makes no segment. |
+| `TransactionSnapshot` (public) | From resolve on, as a value of each `ResolvedNode`. | The intent for one node in one frame. Reuse compares it, and the animation controller reads it. |
+
+`FrameAnimationTransactionPlan` turns segments into snapshots. For an identity
+it takes the segment with the deepest identity that contains it, or the frame's
+base transaction when there is none.
+
 ### Clocks and ordinals
 
 - **Frame clock and stage clock** — `RunLoop.frameClock` gives the time that a
@@ -343,6 +379,21 @@ The graph's frame ID is a different number again; see **Frame ID**.
   press: a view's `onKeyPress` handler returns a `KeyPressResult`, and the
   app's `StateKeyHandler` returns an `AppKeyHandlerResult`, which can also end
   the run loop.
+- **Control-C** — A key press, and not a signal. A terminal in raw mode sends
+  the key to the app and raises no `SIGINT`. The run loop compares the key press
+  with the `ExitKeyBindings` of the scene, whose default is Control-C, and ends
+  with `RunLoopExitReason.userExit(_:)`. A key command or a handler of the
+  focused view can take the key first, and a text control with a selection takes
+  it as a copy. A `SIGINT` that another process sends is a signal. It ends the
+  run loop with `RunLoopExitReason.signal(_:)`.
+- **Render mode, drain policy, output mode** — Three settings with no relation
+  to each other. `RuntimeRenderMode` says how the run loop waits for one frame:
+  `sync`, `async`, and two forms of `async` that do not cancel or do not drop a
+  frame.
+  `FrameDrainPolicy` says when one drain pass stops. The run loop picks it from
+  the moment: the first present, normal work, a cooperative exit or a signal.
+  `RuntimeConfiguration.output` says what the host gets for a committed frame:
+  the surface (`tui`) or JSON text (`json`).
 - **Drain pass and run-loop idle** — A drain pass is one call of a frame driver.
   The progress probe records `drain_pass_ended` at the end of every pass,
   including a pass that stops at its acquisition limit, for pending input or at
@@ -424,7 +475,9 @@ The graph's frame ID is a different number again; see **Frame ID**.
 - **Draft and live registries** — Each family of runtime registrations
   (actions, key handlers, gestures, scroll positions and so on) has a live
   registry that the run loop owns, such as `RunLoop.liveActionRegistry`. Input
-  dispatch reads the live registries. A frame resolves into draft registries,
+  dispatch reads the live registries, and in three cases the graph too (see
+  [How an input reaches a handler](ARCHITECTURE.md#how-an-input-reaches-a-handler)).
+  A frame resolves into draft registries,
   which the commit publishes into the live ones or discards with the frame. A
   resolve context gives the draft as `draftActionRegistry`, and registration
   writes go there. Three families also have a `live…` accessor on the context
@@ -615,7 +668,7 @@ The graph's frame ID is a different number again; see **Frame ID**.
   name says what the entry returns. `resolveNode` (work form
   `resolveNodeWork`) resolves a view to one `ResolvedNode` at the identity of
   its context. This deep module does the graph bookkeeping for that node. A
-  two-argument call contains frame-input refresh, reuse layers, entity
+  two-argument call contains frame-input refresh, the reuse door, entity
   routing, and lifetime scope. `resolveElements` (work form
   `resolveElementsWork`) resolves a view to a list of elements. It does no
   graph bookkeeping. The elements belong to the node that is in evaluation,

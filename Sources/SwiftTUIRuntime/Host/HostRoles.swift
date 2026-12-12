@@ -192,6 +192,15 @@ public protocol TerminalHost:
   HostMetricsProvider, TerminalCommandHost,
   RasterHost
 {
+  // The run loop of the command-line runner does not hold a `TerminalHost`
+  // with the `tui` output. It holds a `SharedSceneHost`, which has a
+  // `TerminalReaderHost` inside, which has the `POSIXTerminalHost` inside
+  // (`TerminalSceneSupervisor`). The two outer hosts are no `TerminalHost`: they
+  // take a `SemanticFrame`. Each keeps the next host in `terminal`. Code that
+  // needs a requirement of this protocol must look there.
+  // docs/ARCHITECTURE.md, "The hosts around the terminal's host", says what
+  // each host is for.
+
   /// The glyphs, the colours and the escape sequences that the terminal takes.
   var capabilityProfile: TerminalCapabilityProfile { get }
   /// The colours that the terminal has before the app writes to it.
@@ -282,8 +291,11 @@ extension SemanticFrameSequence: CustomStringConvertible {
 /// can use it to detect stale asynchronous work without inferring freshness
 /// from callback ordering.
 ///
-/// ``rasterDamage`` describes changed raster rows/ranges relative to the
-/// previous committed raster frame. It is not a semantic-tree diff.
+/// ``rasterDamage`` names the cells that changed since the frame that the host
+/// was last given. It says nothing about the semantics. The runtime can commit
+/// a frame and not present it, so the host's last frame is not always the one
+/// that was committed before this one. `nil` means that any cell can have
+/// changed.
 ///
 /// ``preferredLayoutSize`` is the measured window content size before the
 /// host's raster surface minimum is applied. Native hosts can use it as an
