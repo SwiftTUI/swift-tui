@@ -57,4 +57,11 @@ package struct RuntimeIssueTally: Sendable {
 
   /// The entries that occurred more than once.
   package var repeated: [Entry] { entries.filter { $0.repeatCount > 0 } }
+
+  /// Returns ``repeated`` and sets the counts back to zero. The issues stay
+  /// known, so a later occurrence counts and is not a first one again.
+  package mutating func takeRepeated() -> [Entry] {
+    defer { for index in entries.indices { entries[index].repeatCount = 0 } }
+    return repeated
+  }
 }

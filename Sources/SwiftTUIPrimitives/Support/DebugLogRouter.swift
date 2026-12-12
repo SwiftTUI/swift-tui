@@ -182,7 +182,7 @@ package enum DebugLogRouter {
     #else
       let descriptor = path.withCString { pathPointer in
         unsafe open(
-          pathPointer, O_WRONLY | O_CREAT | O_APPEND | (nonblocking ? O_NONBLOCK : 0), 0o644)
+          pathPointer, O_WRONLY | O_CREAT | O_APPEND | (nonblocking ? O_NONBLOCK : 0), 0o600)
       }
       guard descriptor >= 0 else {
         return false
@@ -196,6 +196,35 @@ package enum DebugLogRouter {
         }
         return writeDiagnostic(message, to: descriptor)
       }
+      return appendAll(of: message, to: descriptor)
+    #endif
+  }
+
+  /// Appends `message` to a file in a directory that the users of the machine
+  /// share, creating it private to this user. Refuses a link and a file of
+  /// another user: someone else may have put either there.
+  package static func appendToPrivateFile(_ message: String, at path: String) -> Bool {
+    #if canImport(WASILibc)
+      return false
+    #elseif canImport(ucrt)
+      return appendToFile(message, at: path)
+    #else
+      let descriptor = path.withCString { pathPointer in
+        unsafe open(
+          pathPointer, O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
+      }
+      guard descriptor >= 0 else { return false }
+      defer { _ = close(descriptor) }
+      var info = stat()
+      guard unsafe fstat(descriptor, &info) == 0,
+        (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG), info.st_uid == geteuid()
+      else { return false }
+      return appendAll(of: message, to: descriptor)
+    #endif
+  }
+
+  #if !canImport(WASILibc) && !canImport(ucrt)
+    private static func appendAll(of message: String, to descriptor: Int32) -> Bool {
       var message = message
       return message.withUTF8 { buffer in
         guard let base = buffer.baseAddress, buffer.count > 0 else {
@@ -218,20 +247,26 @@ package enum DebugLogRouter {
         }
         return true
       }
-    #endif
-  }
+    }
+  #endif
 
   private static let diagnosticWriteLock = Mutex<Void>(())
 
   /// Best-effort delivery without waiting for a slow/disconnected viewer.
   /// Temporarily uses O_NONBLOCK, restoring the descriptor's flags; no change
   /// to process-wide signal dispositions. Callers retain/count failed output.
-  package static func writeDiagnostic(_ message: String, to descriptor: Int32) -> Bool {
+  ///
+  /// A pipe takes a short message whole or not at all, and refuses a longer
+  /// one. A caller that keeps the text elsewhere passes `false` for
+  /// `isWholeOrNothing`: a reader that stalls can then see a cut line.
+  package static func writeDiagnostic(
+    _ message: String, to descriptor: Int32, isWholeOrNothing: Bool = true
+  ) -> Bool {
     diagnosticWriteLock.withLock { _ in
       #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
         var info = stat()
         guard unsafe fstat(descriptor, &info) == 0 else { return false }
-        if (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFIFO) {
+        if isWholeOrNothing, (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFIFO) {
           // A nonblocking pipe write at most PIPE_BUF bytes is all-or-none.
           // Drop oversized diagnostics instead of leaving a JSONL fragment.
           let atomicBytes = fpathconf(descriptor, Int32(_PC_PIPE_BUF))
