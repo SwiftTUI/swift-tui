@@ -350,7 +350,9 @@ import Synchronization
     var requestedDamageTrustsBaseline = true
     /// Kitty image ids with a *placement* we can re-place by id. Cleared on
     /// invalidation / repaint so the recovery frame re-transmits (the
-    /// on-screen placement can no longer be trusted).
+    /// on-screen placement can no longer be trusted). It answers "can the next
+    /// frame place this image without its pixels?", while
+    /// ``residentKittyImageData`` answers "must a later frame free it?".
     var transmittedKittyImages: Set<UInt32> = []
     /// Kitty image ids whose *pixel data* is resident in the terminal's store.
     /// Unlike placements, stored image data survives a screen clear — kitty

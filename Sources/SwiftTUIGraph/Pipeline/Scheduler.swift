@@ -114,6 +114,10 @@ public struct ScheduledFrame: Equatable, Sendable {
 }
 
 /// Minimal invalidation interface used by state and lifecycle systems.
+///
+/// A request names the identities and gives no reason. `InvalidationSourceTrace`
+/// finds the source of an invalidation. When it is on, it writes which part of
+/// the framework made a request, and the set that each frame used.
 public protocol Invalidating: AnyObject {
   func requestInvalidation(of identities: Set<Identity>)
 }

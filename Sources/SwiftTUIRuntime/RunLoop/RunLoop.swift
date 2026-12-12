@@ -125,7 +125,15 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var pointerInteraction = PointerInteractionState()
   package var currentInputOrigin: InputOrigin? { InputDispatchContext.origin }
   package var pointerInputOrigin: InputOrigin?
+  /// The newest geometry that the run loop has read from the host. The run loop
+  /// reads it before it dispatches a pointer event and before it renders, so it
+  /// can change before any frame uses it. A change cancels a pointer interaction
+  /// that is in progress. See ``reconcileHostGeometry(_:)``.
   package var observedHostGeometry: HostGeometryStamp?
+  /// The geometry of the last committed frame, which is the geometry of the
+  /// regions that a pointer event is tested against. Between a report and the
+  /// frame that answers it, this is older than ``observedHostGeometry``, and
+  /// ``acceptsHostPointer(_:)`` then rejects the events that need both to agree.
   package var appliedHostGeometry: HostGeometryStamp?
   package var rejectedHostGeometryPointerCount: UInt64 = 0
   package var cancelledHostGeometryGestureCount: UInt64 = 0

@@ -12,7 +12,13 @@
   import CRT
 #endif
 
-/// The known process-level performance/soundness feature gates.
+/// The switches that turn one part of the engine on or off for a whole process:
+/// the optimizations that a person can disable, and the soundness checks.
+///
+/// This is not the list of the environment variables. Each gate names one
+/// ``SwiftTUIEnvironmentVariable``, and that type lists the variables of the
+/// framework. Most of them are not gates: they select a file, a mode or a
+/// trace.
 package enum FeatureGate: CaseIterable, Sendable {
   case soundnessProbe
   case overlayIncrementalDamage
