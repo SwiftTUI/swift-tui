@@ -10,11 +10,34 @@ Graph-only ownership is unchanged.
 `Scripts/data/test-ownership.json` records the category and reason for each
 test source containing `@Test`. This is a source-file census, not a replacement
 for Swift Testing discovery: one file may contain multiple suites or parameterized
-tests. New files without reviewed entries appear as **unclassified**. Review
-their behavior and helper dependencies before assigning ownership; an import
-alone is insufficient. The three consumer style-reuse files share the same
-public-import fixtures as runtime interaction tests and intentionally remain
-with those fixtures. Support synchronization tests remain with their consumers.
+tests. The policy lane refuses a test source without an entry, an entry without
+a test source, and an unknown category:
+
+```sh
+python3 Scripts/source_inventory.py --check-ownership
+```
+
+The check covers the test sources of this package. It leaves out `Vendor/`, as
+the census does, and each directory that is a package of its own. To assign an
+entry, read what the test drives: the run loop, a renderer, a host, or one type
+directly. An import or a file name alone is insufficient.
+
+| Category | What the test covers |
+| --- | --- |
+| `graph` | Graph state, identity and reconciliation, and the state snapshot codec |
+| `core-rendering` | Core phase products, and the colour, path and text values that they use |
+| `view-authoring` | Authored views, modifiers, recognizers and animation values, without a run loop |
+| `runtime-integration` | Views through the composed renderer, the run loop or a host |
+| `target-contract` | One component of the target that the test belongs to, driven directly |
+| `consumer-import` | The imports of a convenience product |
+| `consumer-fixture-integration` | Consumer style fixtures that runtime suites share |
+| `source-policy` | Repository sources or manifests, as text |
+| `test-support` | The support code that tests share |
+
+A category can name a lower layer than the target that holds the file. The
+three consumer style-reuse files share the same public-import fixtures as
+runtime interaction tests and intentionally remain with those fixtures. Support
+synchronization tests remain with their consumers.
 
 `DefaultRenderer` lives in `Sources/SwiftTUIRuntime/DefaultRenderer.swift`.
 It composes runtime stages; the Core target owns their rendering products and
@@ -24,9 +47,8 @@ algorithms. The renderer's type and API were not changed by this file rename.
 
 Run `python3 Scripts/source_inventory.py` to refresh
 [`source-structure.json`](source-structure.json) and its readable
-[`source-structure.md`](source-structure.md). Review the diff, including newly
-unclassified test sources, before committing it. There is no size ceiling or
-automatic splitting requirement.
+[`source-structure.md`](source-structure.md). Review the diff before committing
+it. There is no size ceiling or automatic splitting requirement.
 
 The census calls `swiftly run swift package describe --type json`, so custom
 target paths and production support targets under `Tests/` are attributed by

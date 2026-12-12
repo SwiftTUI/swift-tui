@@ -1,14 +1,38 @@
 {
   "format": 1,
-  "scope": "SwiftPM test source files containing @Test; source policy, integration and shared-fixture ownership are explicit. New unmatched files are unclassified.",
+  "scope": "SwiftPM test source files containing @Test; source policy, integration and shared-fixture ownership are explicit. The policy lane refuses a file without an entry.",
   "files": {
+    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AdversarialSetAAndroidABIBoundaryTests.swift": {
+      "category": "target-contract",
+      "reason": "C ABI of the Android host: handle lifetimes, surface sizes and rejected resizes."
+    },
+    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AdversarialSetBAndroidHostTests.swift": {
+      "category": "target-contract",
+      "reason": "Android host clipboard, accessibility ingress and stop, through its C ABI."
+    },
+    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidAccessibilityActionTests.swift": {
+      "category": "target-contract",
+      "reason": "Android accessibility ABI: routed actions and returned rejections."
+    },
     "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidDamageCheckerboardConformanceTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
     },
+    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidHostABIInfoTests.swift": {
+      "category": "target-contract",
+      "reason": "Android ABI information query and its short copies."
+    },
+    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidHostLinkOpeningTests.swift": {
+      "category": "target-contract",
+      "reason": "Links that a tap or a key opens on the Android host."
+    },
     "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidHostSceneHostTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
+    },
+    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidTextInputTests.swift": {
+      "category": "target-contract",
+      "reason": "Android text-input ABI: composition, selection, commit and malformed records."
     },
     "Platforms/Android/Tests/SwiftTUIAndroidHostTests/HostWireConformanceStreamRecorder.swift": {
       "category": "target-contract",
@@ -49,6 +73,10 @@
     "Platforms/Arguments/Tests/SwiftTUIArgumentsTests/UnparsedArgumentsCheckTests.swift": {
       "category": "target-contract",
       "reason": "Tests the named SwiftPM target and its declared dependencies."
+    },
+    "Platforms/CLI/Tests/SwiftTUICLITests/AdversarialSetBCLITests.swift": {
+      "category": "target-contract",
+      "reason": "CLI options, scene selection and the attach client."
     },
     "Platforms/CLI/Tests/SwiftTUICLITests/RunnerVerbTests.swift": {
       "category": "target-contract",
@@ -722,6 +750,10 @@
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
+    "Tests/SwiftTUIGraphTests/FocusArrivalLifetimeTests.swift": {
+      "category": "graph",
+      "reason": "Lifetime of a focus arrival across graph publication."
+    },
     "Tests/SwiftTUIGraphTests/FocusParticipationPolicyTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
@@ -942,6 +974,10 @@
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
+    "Tests/SwiftTUIGraphTests/TypedReuseValueTests.swift": {
+      "category": "graph",
+      "reason": "Equality proofs of environment values for reuse."
+    },
     "Tests/SwiftTUIGraphTests/ViewGraphCheckpointRestoreTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
@@ -950,9 +986,21 @@
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
     },
+    "Tests/SwiftTUIGraphTests/ViewGraphDirtyLedgerTests.swift": {
+      "category": "graph",
+      "reason": "Dirty work records of ViewGraph and their checkpoints."
+    },
     "Tests/SwiftTUIGraphTests/ViewGraphTests.swift": {
       "category": "graph",
       "reason": "Graph state, identity and reconciliation; existing ownership retained."
+    },
+    "Tests/SwiftTUIGraphTests/ViewNodeIDAllocationTests.swift": {
+      "category": "graph",
+      "reason": "ViewNodeID allocation across checkpoint restores."
+    },
+    "Tests/SwiftTUIGraphTests/ViewNodeParentCycleTests.swift": {
+      "category": "graph",
+      "reason": "Refusal and report of parent cycles in the graph."
     },
     "Tests/SwiftTUIGraphTests/ViewNodeSnapshotRebuildTests.swift": {
       "category": "graph",
@@ -1267,15 +1315,15 @@
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
     "Tests/SwiftTUITests/BodyChangeCostTests.swift": {
-      "category": "integration",
+      "category": "runtime-integration",
       "reason": "Opt-in diagnostic cost measurement and runtime neutrality."
     },
     "Tests/SwiftTUITests/BodyChangeDebuggingTests.swift": {
-      "category": "integration",
+      "category": "runtime-integration",
       "reason": "Composed runtime behavior of authored view and modifier diagnostics."
     },
     "Tests/SwiftTUITests/BodyChangeIntegrationTests.swift": {
-      "category": "integration",
+      "category": "runtime-integration",
       "reason": "Cross-layer attribution and neutrality for state, bindings, inputs, environment and observation."
     },
     "Tests/SwiftTUITests/BorderGradientTests.swift": {
@@ -1491,7 +1539,7 @@
       "reason": "Reads repository sources or manifests to check a structural contract."
     },
     "Tests/SwiftTUITests/DebugDestinationTests.swift": {
-      "category": "integration",
+      "category": "runtime-integration",
       "reason": "Real PTYs and pipes qualify terminal-session diagnostic routing."
     },
     "Tests/SwiftTUITests/DefaultPaletteViewportTests.swift": {
@@ -3146,6 +3194,22 @@
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
+    "Tests/SwiftTUIViewsTests/AdversarialSetAAnimationValueTests.swift": {
+      "category": "view-authoring",
+      "reason": "Animation curves and transactions as values, without a frame clock."
+    },
+    "Tests/SwiftTUIViewsTests/AdversarialSetAEditingTests.swift": {
+      "category": "view-authoring",
+      "reason": "Grapheme edits of the text editing reducer."
+    },
+    "Tests/SwiftTUIViewsTests/AdversarialSetBAnimationTests.swift": {
+      "category": "view-authoring",
+      "reason": "Keyframe timelines and tracks as values."
+    },
+    "Tests/SwiftTUIViewsTests/AdversarialSetBNumericTests.swift": {
+      "category": "view-authoring",
+      "reason": "Saturation and adjustment of numeric controls as values."
+    },
     "Tests/SwiftTUIViewsTests/AmbientTextAttributeResolveTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
@@ -3165,6 +3229,10 @@
     "Tests/SwiftTUIViewsTests/BindingDependencyModelTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
+    },
+    "Tests/SwiftTUIViewsTests/BindingOwnershipContractTests.swift": {
+      "category": "view-authoring",
+      "reason": "Routes of member and observable bindings to their owners."
     },
     "Tests/SwiftTUIViewsTests/BindingProjectionTests.swift": {
       "category": "view-authoring",
@@ -3338,6 +3406,10 @@
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
+    "Tests/SwiftTUIViewsTests/GeometryReaderOwnerTests.swift": {
+      "category": "view-authoring",
+      "reason": "Owner lookup of GeometryReader content in a ViewGraph."
+    },
     "Tests/SwiftTUIViewsTests/GestureCompositionTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
@@ -3345,6 +3417,10 @@
     "Tests/SwiftTUIViewsTests/GestureModifiersTests.swift": {
       "category": "view-authoring",
       "reason": "Gesture modifier recognizers, callbacks and state-reset behavior without a runtime host."
+    },
+    "Tests/SwiftTUIViewsTests/GestureOwnershipAndHandoffTests.swift": {
+      "category": "view-authoring",
+      "reason": "Gesture recognizer handoff, without a run loop."
     },
     "Tests/SwiftTUIViewsTests/GesturePointerCapturePolicyTests.swift": {
       "category": "view-authoring",
@@ -3538,6 +3614,10 @@
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
+    "Tests/SwiftTUIViewsTests/TextInputCompositionTests.swift": {
+      "category": "view-authoring",
+      "reason": "UTF-16 offsets and composition rules of the text editing reducer."
+    },
     "Tests/SwiftTUIViewsTests/TextInputLayoutMapTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
@@ -3646,17 +3726,569 @@
       "category": "target-contract",
       "reason": "Campaign two F3 pass 2: attach discovery server pre-bind cleanup, start/cancel lifecycle and descriptor counts (STUI-1227 neighbors)."
     },
+    "Platforms/CLI/Tests/SwiftTUICLITests/NativeAccessibilityPreferencesTests.swift": {
+      "category": "target-contract",
+      "reason": "Desktop accessibility preferences that a local terminal session inherits."
+    },
+    "Platforms/CLI/Tests/SwiftTUICLITests/POSIXReadinessSourceTests.swift": {
+      "category": "target-contract",
+      "reason": "Descriptor readiness source of the platform I/O layer."
+    },
+    "Platforms/CLI/Tests/SwiftTUICLITests/TerminalRunnerRoutingTests.swift": {
+      "category": "target-contract",
+      "reason": "Routing of launch and instance verbs in the terminal runner."
+    },
+    "Platforms/CLI/Tests/SwiftTUICLITests/WindowsCompanionDiscoveryTests.swift": {
+      "category": "target-contract",
+      "reason": "Discovery of a Windows companion process."
+    },
+    "Platforms/Embedding/Tests/SwiftTUIPTYPrimitivesTests/AdversarialSetATerminalProcessBoundaryTests.swift": {
+      "category": "target-contract",
+      "reason": "PTY allocation and child process limits."
+    },
+    "Platforms/Embedding/Tests/SwiftTUIPTYPrimitivesTests/PTYAllocationTests.swift": {
+      "category": "target-contract",
+      "reason": "Retry of a transient PTY allocation failure."
+    },
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/AccessibilityActionWireTests.swift": {
+      "category": "target-contract",
+      "reason": "Accessibility action requests through the host wire input parser."
+    },
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/AdversarialSetAWASIRecordBoundaryTests.swift": {
+      "category": "target-contract",
+      "reason": "Control record limits of the host wire input parser."
+    },
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/AdversarialSetBWASIBridgeTests.swift": {
+      "category": "target-contract",
+      "reason": "WASI bridge output deltas, styles and resize records."
+    },
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireIncrementalInputTests.swift": {
+      "category": "target-contract",
+      "reason": "Host wire input split at every chunk limit."
+    },
+    "Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireTransportEnvironmentTests.swift": {
+      "category": "target-contract",
+      "reason": "Environment values that a WASI browser host gives."
+    },
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/AdversarialSetAWebProtocolBoundaryTests.swift": {
+      "category": "target-contract",
+      "reason": "WebSocket and HTTP framing limits of the web host."
+    },
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/AdversarialSetBWebHostTests.swift": {
+      "category": "target-contract",
+      "reason": "Asset service and sessions of the web host."
+    },
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostCompanionTests.swift": {
+      "category": "target-contract",
+      "reason": "A browser companion that attaches to a live terminal session."
+    },
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostIngressTests.swift": {
+      "category": "target-contract",
+      "reason": "Ingress queue limits, order and cancellation of the web host."
+    },
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebHostProtocolValidationTests.swift": {
+      "category": "target-contract",
+      "reason": "Request head and close body validation of the web host."
+    },
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/WebSocketHostEnvironmentTests.swift": {
+      "category": "target-contract",
+      "reason": "Environment values that a WebSocket browser host gives."
+    },
+    "Tests/SwiftTUIAnimatedImageTests/AdversarialSetAAnimatedCodecTests.swift": {
+      "category": "target-contract",
+      "reason": "GIF animation decoding of SwiftTUIAnimatedImage."
+    },
+    "Tests/SwiftTUICoreTests/AccessibilityExtractionScalingTests.swift": {
+      "category": "core-rendering",
+      "reason": "Accessibility extraction cost against siblings, action titles and inline links."
+    },
+    "Tests/SwiftTUICoreTests/AccessibilityTextInputLayoutTests.swift": {
+      "category": "core-rendering",
+      "reason": "Caret and selection geometry of text-input semantics."
+    },
+    "Tests/SwiftTUICoreTests/AdversarialSetAContentTests.swift": {
+      "category": "core-rendering",
+      "reason": "Rich text, links, caret offsets and sample grids in Core."
+    },
+    "Tests/SwiftTUICoreTests/AdversarialSetALayoutCompositionTests.swift": {
+      "category": "core-rendering",
+      "reason": "Composed frames, padding and alignment guides through LayoutEngine."
+    },
+    "Tests/SwiftTUICoreTests/AdversarialSetAMeasurementTests.swift": {
+      "category": "core-rendering",
+      "reason": "Reuse of measurements when children change, move or return."
+    },
+    "Tests/SwiftTUICoreTests/AdversarialSetAPathTests.swift": {
+      "category": "core-rendering",
+      "reason": "Path geometry, elements and transforms."
+    },
+    "Tests/SwiftTUICoreTests/AdversarialSetARenderTests.swift": {
+      "category": "core-rendering",
+      "reason": "Interactions between draw commands in the rasterizer."
+    },
+    "Tests/SwiftTUICoreTests/CellEffectRasterTests.swift": {
+      "category": "core-rendering",
+      "reason": "Cell effect sampling and composition in the rasterizer."
+    },
+    "Tests/SwiftTUICoreTests/LayoutMetadataValueEqualityTests.swift": {
+      "category": "core-rendering",
+      "reason": "Typed equality of layout metadata values for reuse."
+    },
+    "Tests/SwiftTUICoreTests/MeasurementReentryStackHeadroomTests.swift": {
+      "category": "core-rendering",
+      "reason": "Stack use of layout re-entry on a thread of the worker's size."
+    },
+    "Tests/SwiftTUICoreTests/ModalFocusLifetimeTests.swift": {
+      "category": "core-rendering",
+      "reason": "Invoker records of modal focus scopes across replacement."
+    },
+    "Tests/SwiftTUICoreTests/RasterCellStorageTests.swift": {
+      "category": "core-rendering",
+      "reason": "Storage and size of raster cells, colours and colour profiles."
+    },
+    "Tests/SwiftTUICoreTests/RasterHalfCellCompositionTests.swift": {
+      "category": "core-rendering",
+      "reason": "Alpha composition of the two halves of a cell."
+    },
+    "Tests/SwiftTUICoreTests/TextRasterClippingTests.swift": {
+      "category": "core-rendering",
+      "reason": "Clipped text in full and incremental rasterization."
+    },
+    "Tests/SwiftTUICoreTests/Pointer/PointerCallbackDepartureTests.swift": {
+      "category": "core-rendering",
+      "reason": "Paired pointer callbacks when their owner leaves."
+    },
+    "Tests/SwiftTUITests/AccessibilityColorPolicyTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Contrast and monochrome colour policies in rendered frames."
+    },
+    "Tests/SwiftTUITests/AccessibilityCompositionContractTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Folding of traits, roles and values in rendered semantics."
+    },
+    "Tests/SwiftTUITests/AccessibilityFocusStateTests.swift": {
+      "category": "runtime-integration",
+      "reason": "AccessibilityFocusState through the run loop."
+    },
+    "Tests/SwiftTUITests/AccessibilityLargeTextWireBudgetTests.swift": {
+      "category": "runtime-integration",
+      "reason": "A rendered large text against the host wire budget."
+    },
+    "Tests/SwiftTUITests/AccessibilityRepresentationAnimationReuseTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Reuse of an accessibility representation while a sibling animates."
+    },
+    "Tests/SwiftTUITests/AccessibilityTransparencyTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Reduce Transparency in rendered frames."
+    },
+    "Tests/SwiftTUITests/AccessibilityWireBudgetTests.swift": {
+      "category": "target-contract",
+      "reason": "Host wire encoder of the runtime target, driven directly: omission and recovery of semantics."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAAnimationRuntimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Animation scopes, completions and transactions through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetACanvasCompositionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Canvas, pixel and cell composition through the run loop and the rasterizer."
+    },
+    "Tests/SwiftTUITests/AdversarialSetACollectionBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Selection, focus and activation of collections through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAColorPaintBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Colour coding, gradients, meshes and tiles, up to rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetACommandCompositionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Key commands, scopes and rebinding through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAControlBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Numeric and live controls at their limits through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetACustomLayoutTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Custom layouts, layout values and caches through the renderer."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAEditorRuntimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Directed edits of text controls through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAFocusOwnershipTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Focused values, focus state and their owners through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAFrameBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Deadlines, input admission and frame commits through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAGestureCompositionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Composed gestures through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAHostPolicyTests.swift": {
+      "category": "target-contract",
+      "reason": "Terminal capability, locale and configuration rules of the runtime target, driven directly."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAHotReloadBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "State snapshots, matching and replay of hot reload."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAIdentityCurrencyTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Identity components, bindings and owners, with live mounts through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAImageBoundaryTests.swift": {
+      "category": "target-contract",
+      "reason": "Image repositories, decoding and blending of the runtime target, driven directly."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAInputTests.swift": {
+      "category": "target-contract",
+      "reason": "Terminal input parser of the runtime target, driven directly: control strings and chunks."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAInteractionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Press, release and cancellation of controls through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAPathStrokeBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Trims, dashes and fills of paths, up to rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAPreferenceLifecycleTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Preferences, observers and lifecycle events in composed trees."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAPresentationCompositionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Sheets, alerts and dismissal through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAProfilingBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Profiling sinks, providers and counters, with live sessions."
+    },
+    "Tests/SwiftTUITests/AdversarialSetARasterTranslationTests.swift": {
+      "category": "core-rendering",
+      "reason": "Draw commands through the rasterizer: line joins, layers and translation."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAReaderReviewTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Review cursor and announcements of the terminal reader in a live run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAReaderTests.swift": {
+      "category": "target-contract",
+      "reason": "Terminal reader commands of the runtime target, driven directly."
+    },
+    "Tests/SwiftTUITests/AdversarialSetARuntimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Disclosure, bindings and structure changes through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetASceneBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Scene selection, hosted sessions and host attachment."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAScrollLayoutBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Scroll offsets, axes and overshoot through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetASemanticsTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Authored accessibility semantics and actions in composed trees."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAStateTests.swift": {
+      "category": "runtime-integration",
+      "reason": "State ownership across keyed, conditional and reordered content."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAStyleBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Control styles, their state and their nesting through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetATerminalInputLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Terminal readers, suspension and end of input in a live session."
+    },
+    "Tests/SwiftTUITests/AdversarialSetATerminalInteractionDepthTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Editors, selection and resize in terminal sessions."
+    },
+    "Tests/SwiftTUITests/AdversarialSetATerminalOutputLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Terminal host writes under failure and backpressure."
+    },
+    "Tests/SwiftTUITests/AdversarialSetATerminalOutputTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Terminal encoding of styles, links and damage through the terminal host."
+    },
+    "Tests/SwiftTUITests/AdversarialSetATerminalPOSIXLifecycleTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Raw mode and restoration of POSIXTerminalHost on a PTY."
+    },
+    "Tests/SwiftTUITests/AdversarialSetATextFigureBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Styled text, interpolation and text figures in rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetAWireTests.swift": {
+      "category": "target-contract",
+      "reason": "Host wire encoder and decoder of the runtime target, driven directly: budgets, deltas and semantics."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBAccessibilityStructureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Combined groups, traits and headings through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBAccessibilityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Accessibility values and adjustable actions through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBCanvasTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Canvas paths, fills and clips in rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBCollectionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Sections, selection and tables through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBColorTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Colour grammar, clamps and gradients, up to rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBCommandTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Commands, toolbars and action scopes through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBConfigurationTests.swift": {
+      "category": "target-contract",
+      "reason": "Runtime configuration and wire budget parsing of the runtime target, driven directly."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBContainerTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Frames, guides and containers in rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Sliders, steppers and their styles through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBDataFlowTests.swift": {
+      "category": "runtime-integration",
+      "reason": "State reads, writes and lifecycle through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBDiagnosticsTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Frame diagnostics and profiling sinks of terminal sessions."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBEncodingTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Terminal and wire encoding of rendered surfaces."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBEnvironmentTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Environment writes and preferences in composed trees."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBExitTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exit keys, veto and termination through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBFocusTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Focus restoration and focus state through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBGestureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Gesture sequences and fallbacks through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBHotReloadTests.swift": {
+      "category": "runtime-integration",
+      "reason": "State capture, matching and spool validation of hot reload."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBIdentityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Identity changes, dormant tabs and destinations through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBImageTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Sixel, half-block and ASCII output of rendered images."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBInputParserTests.swift": {
+      "category": "target-contract",
+      "reason": "Terminal input parser of the runtime target, driven directly: keys, mouse and paste."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBJPEGTests.swift": {
+      "category": "runtime-integration",
+      "reason": "JPEG decoding limits, up to a rendered image."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBLayoutTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Flexible frames, spacers and minimum sizes in rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBNavigationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Navigation paths, titles and Escape through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBPresentationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Alerts, sheets and their order through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBRasterTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Wide glyphs, clips and foreign surfaces in rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBSceneTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Scene builders and app lifecycle in hosted sessions."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBScrollTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Page, wheel and edge scrolling of collections through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBScrollViewTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Scroll bindings, clamps and Home through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBShapeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Trims, strokes and insets of shapes, up to rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBTerminalOutputTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Retained output baseline of the terminal host."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBTerminalTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Capability probes of the terminal host with a scripted TTY."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBTextFigureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "FIGlet fonts and text figures in rendered frames."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBTextInputTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Caret movement and selection of text controls through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBTextLayoutTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Line breaks and truncation in rendered text."
+    },
+    "Tests/SwiftTUITests/AdversarialSetBTransitionTests.swift": {
+      "category": "view-authoring",
+      "reason": "Transition composition, springs and curves as values, without a run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCCaptureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "State captures of copied views with separate owners."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCControlLayoutTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Pointer and keyboard actions of controls through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCDiagnosticTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Body change diagnostics and their encoding through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCFocusGestureTests.swift": {
+      "category": "view-authoring",
+      "reason": "Dynamic property paths and focus captures against a ViewGraph, without a run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCGradientTests.swift": {
+      "category": "core-rendering",
+      "reason": "Gradient values, stops and interpolation of SwiftTUIPrimitives."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCIngressTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Input arrival, batches and end of input through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCObserverTests.swift": {
+      "category": "runtime-integration",
+      "reason": "onChange and preference observers through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCRemovalTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Completion and retirement of removal transitions through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCScopedServicesTests.swift": {
+      "category": "view-authoring",
+      "reason": "Focused values and scoped services against a ViewGraph, without a run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCScrollCollectionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Scrolling, eligibility and rekeying of collections through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetCScrollGeometryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Nested scroll geometry and wheel routes through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDBatchedControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Each control under one input batch through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDContainerTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Disabled containers and wide pointer targets through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDDisabledControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Each disabled control under input through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDElisionControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Control routes after an elided frame."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDMemoControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Control registrations that memo reuse keeps."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDModalControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Controls below a modal, and focus restoration."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDResizeControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Controls during a resize through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDVirtualControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Controls in a lazy viewport, and line-edge keys of text controls."
+    },
+    "Tests/SwiftTUITests/AdversarialSetDWideControlTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Controls with wide content through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetEActiveRouteLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Departure of an active pointer route through the run loop."
+    },
     "Tests/SwiftTUITests/AdversarialSetECarriedHandlerTests.swift": {
       "category": "runtime-integration",
       "reason": "Campaign two F3 pass 2: lifecycle handlers carried past committed and superseded focus re-renders (STUI-1234 neighbors) through the stress run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetEControlLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Departure of controls during interaction through the run loop."
     },
     "Tests/SwiftTUITests/AdversarialSetEDepartureCarryTests.swift": {
       "category": "runtime-integration",
       "reason": "Campaign two F3 pass 2: departing tasks and timers cancelled at the retiring commit under a held focus re-render (STUI-1233 neighbors)."
     },
+    "Tests/SwiftTUITests/AdversarialSetEFocusLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Departure of focus and action scopes through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetEItemLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Identity of presentation items across activation."
+    },
     "Tests/SwiftTUITests/AdversarialSetELayoutHopTests.swift": {
       "category": "runtime-integration",
       "reason": "Campaign two F3 pass 2: main-actor writes during an offloaded relayout of a tab switch reach live owners and archives (STUI-1233 neighbors)."
+    },
+    "Tests/SwiftTUITests/AdversarialSetEModifierLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Departure of registered modifiers through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetEPresentationLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Departure of presentation sources through the run loop."
     },
     "Tests/SwiftTUITests/AdversarialSetEPresentationRefusalTests.swift": {
       "category": "runtime-integration",
@@ -3666,9 +4298,29 @@
       "category": "runtime-integration",
       "reason": "Campaign two F3 pass 2: raw-mode entry failure through RunLoop and POSIXTerminalHost, and real-PTY termios round trips in exit-test children (STUI-1182 neighbors)."
     },
+    "Tests/SwiftTUITests/AdversarialSetEReaderLifetimeTests.swift": {
+      "category": "target-contract",
+      "reason": "Injected input and signal readers of the runtime target, driven directly."
+    },
     "Tests/SwiftTUITests/AdversarialSetERetiredStateTests.swift": {
       "category": "runtime-integration",
       "reason": "Campaign two F3 pass 2: writes from retired State owners across tasks, disappear handlers, sheets, modifiers and nested dynamic properties (STUI-1173/1241 neighbors)."
+    },
+    "Tests/SwiftTUITests/AdversarialSetESessionLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Cleanup of a run-loop session, failed raw entry included."
+    },
+    "Tests/SwiftTUITests/AdversarialSetETaskLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Task bodies across departure through the run loop."
+    },
+    "Tests/SwiftTUITests/AdversarialSetETerminalLifetimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Cleanup of a POSIXTerminalHost session."
+    },
+    "Tests/SwiftTUITests/AdversarialSetGAnimationTests.swift": {
+      "category": "view-authoring",
+      "reason": "Generated properties of animation curves and springs as values."
     },
     "Tests/SwiftTUITests/AdversarialSetGClippingTests.swift": {
       "category": "core-rendering",
@@ -3690,13 +4342,281 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUITests/AdversarialSetGCodecTests.swift": {
+      "category": "graph",
+      "reason": "Generated properties of the state snapshot codec."
+    },
+    "Tests/SwiftTUITests/AdversarialSetGColorTests.swift": {
+      "category": "core-rendering",
+      "reason": "Generated properties of colour conversion and coding."
+    },
+    "Tests/SwiftTUITests/AdversarialSetGGeometryTests.swift": {
+      "category": "core-rendering",
+      "reason": "Generated properties of path geometry."
+    },
+    "Tests/SwiftTUITests/AdversarialSetGParserTests.swift": {
+      "category": "target-contract",
+      "reason": "Generated properties of the runtime target's terminal input parser."
+    },
     "Tests/SwiftTUITests/AdversarialSetGSaturationTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUITests/AdversarialSetGTextTests.swift": {
+      "category": "core-rendering",
+      "reason": "Generated properties of text layout and truncation."
+    },
     "Tests/SwiftTUITests/AdversarialSetGWireCodecTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUITests/AnimatableArraySiteTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Retargeted animatable arrays of views, modifiers and shapes through the run loop."
+    },
+    "Tests/SwiftTUITests/BodyRootConditionalTransitionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Transitions of a conditional at a body root through the run loop."
+    },
+    "Tests/SwiftTUITests/BrowserEditingAccessibilityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Edits that a browser host sends to text controls in a live run loop."
+    },
+    "Tests/SwiftTUITests/CellLayerOccupantJourneyTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Cell layer occupants across damage limits in rendered frames."
+    },
+    "Tests/SwiftTUITests/CellStatePlacementTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Mounted cell kernels, their preparation and their placement in rendered frames."
+    },
+    "Tests/SwiftTUITests/CollectionAccessibilityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Semantics of lists, tables and outlines through the run loop."
+    },
+    "Tests/SwiftTUITests/CollectionAccessibilityTransportRegressionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Published collection targets across focus and style changes."
+    },
+    "Tests/SwiftTUITests/CollectionMeasurementBenchmarkTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Opt-in cost probe of collection layout through the renderer."
+    },
+    "Tests/SwiftTUITests/CollectionScrollBoundaryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Scroll limits of collections with headers and footers through the run loop."
+    },
+    "Tests/SwiftTUITests/ColorBoundaryContractsTests.swift": {
+      "category": "core-rendering",
+      "reason": "Palette colours, reference white and opacity in terminal colour conversion."
+    },
+    "Tests/SwiftTUITests/CompositeAccessibilityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Semantics and activation of tabs and other composite controls through the run loop."
+    },
+    "Tests/SwiftTUITests/DeclaredStateOwnershipTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Owners of state that a style or a content closure declares, in rendered frames."
+    },
+    "Tests/SwiftTUITests/DisclosureGroupContentAccessibilityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Accessibility modifiers of disclosure styles in composed trees."
+    },
+    "Tests/SwiftTUITests/DisclosureGroupContentLayoutTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Layout of disclosure content under each style in rendered frames."
+    },
+    "Tests/SwiftTUITests/DuplicateAccessibilityStructureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Semantics of containers with duplicate identifiers."
+    },
+    "Tests/SwiftTUITests/DuplicateDefaultFocusTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Default focus among duplicate identifiers through the run loop."
+    },
+    "Tests/SwiftTUITests/ExitTestChildSpawnTests.swift": {
+      "category": "test-support",
+      "reason": "Start of an exit-test child process in each lane."
+    },
+    "Tests/SwiftTUITests/FirstFrameFocusAdoptionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Render passes and focus of the first frame of a session."
+    },
+    "Tests/SwiftTUITests/FocusRequestConsumptionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Consumption of focus requests through the run loop."
+    },
+    "Tests/SwiftTUITests/HostEnvironmentTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Environment values that a terminal or native host gives to a view."
+    },
+    "Tests/SwiftTUITests/HostGeometryRuntimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Host geometry, paragraph spacing and focus through the run loop."
+    },
+    "Tests/SwiftTUITests/IdentifiedTransitionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Transitions of identified content through the run loop."
+    },
+    "Tests/SwiftTUITests/IndexedDuplicateEntityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Duplicate identifiers outside the viewport in a rendered collection."
+    },
+    "Tests/SwiftTUITests/InjectedInputOwnershipTests.swift": {
+      "category": "target-contract",
+      "reason": "Injected terminal input reader of the runtime target, driven directly."
+    },
+    "Tests/SwiftTUITests/KeyboardActivationCharacterizationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Frames and actions of keyboard activation, from terminal bytes through the run loop."
+    },
+    "Tests/SwiftTUITests/KeyboardFocusParityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Tab traversal and content keys through the run loop."
+    },
+    "Tests/SwiftTUITests/LazyStackViewportCacheTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Placement and estimates of lazy stacks in scrolled frames."
+    },
+    "Tests/SwiftTUITests/LinkOpeningTests.swift": {
+      "category": "target-contract",
+      "reason": "Helper process that opens a link, driven directly in the runtime target."
+    },
+    "Tests/SwiftTUITests/ListRealizationCharacterizationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Rows that each List spelling realizes in a live frame."
+    },
+    "Tests/SwiftTUITests/ListRowBehaviourCharacterizationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Selection, focus and state of rows in both List spellings through the run loop."
+    },
+    "Tests/SwiftTUITests/ModalDefaultFocusTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Default focus of a modal after focus is cleared."
+    },
+    "Tests/SwiftTUITests/NavigationDestinationDeclarationIdentityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "State of pushed destinations across source order changes."
+    },
+    "Tests/SwiftTUITests/ObservableAnimationTransactionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "An animated observable write through the run loop."
+    },
+    "Tests/SwiftTUITests/OffscreenAccessibilityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Semantics and actions of rows outside the viewport through the run loop."
+    },
+    "Tests/SwiftTUITests/OutputEncodingBoundaryTests.swift": {
+      "category": "target-contract",
+      "reason": "JSON and wire encoding of the runtime target, driven directly."
+    },
+    "Tests/SwiftTUITests/PreparedCaptureIsolationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Geometry and lifetime of prepared captures in rendered frames."
+    },
+    "Tests/SwiftTUITests/PreparedImageRepaintTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Placement and retry of prepared images in rendered frames."
+    },
+    "Tests/SwiftTUITests/ProfilingEncodingContractTests.swift": {
+      "category": "target-contract",
+      "reason": "Diagnostic record encoding of the runtime and profiling targets, driven directly."
+    },
+    "Tests/SwiftTUITests/RealizedRowAnimationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Animation of visible lazy rows through the run loop."
+    },
+    "Tests/SwiftTUITests/RendererRootIdentityTests.swift": {
+      "category": "runtime-integration",
+      "reason": "A root identity change of DefaultRenderer."
+    },
+    "Tests/SwiftTUITests/RetainedCellPreparationSiteTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Retained cell preparation during removal in rendered frames."
+    },
+    "Tests/SwiftTUITests/ScrollGeometryElisionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Edge keys after an elided frame through the run loop."
+    },
+    "Tests/SwiftTUITests/ScrollRevealAfterResizeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Scroll commands and focus after a viewport grows."
+    },
+    "Tests/SwiftTUITests/ShapeInsetCompositionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Signed insets of shapes, up to rendered frames."
+    },
+    "Tests/SwiftTUITests/SpacerMinimumAllocationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Spacer minimum sizes in rendered stacks."
+    },
+    "Tests/SwiftTUITests/SpinnerListLifecycleRuntimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Task cancellation of spinner rows through the run loop."
+    },
+    "Tests/SwiftTUITests/StateMutationDuringViewUpdateTests.swift": {
+      "category": "runtime-integration",
+      "reason": "State writes during a body evaluation through the run loop."
+    },
+    "Tests/SwiftTUITests/TableRealizationCharacterizationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Rows that each Table spelling realizes in a live frame."
+    },
+    "Tests/SwiftTUITests/TerminalBorrowedOutputTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Native writes of the terminal host to a borrowed descriptor."
+    },
+    "Tests/SwiftTUITests/TerminalCellEncodingTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Terminal encoding of links and marks in rendered cells."
+    },
+    "Tests/SwiftTUITests/TerminalHostBackpressureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Terminal host writes to a PTY under backpressure."
+    },
+    "Tests/SwiftTUITests/TerminalInputEnvelopeChunkingTests.swift": {
+      "category": "target-contract",
+      "reason": "Terminal input parser of the runtime target, driven directly: envelopes at every split."
+    },
+    "Tests/SwiftTUITests/TerminalOutputContractTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Repaint and damage limits of terminal output."
+    },
+    "Tests/SwiftTUITests/TerminalParserRecoveryTests.swift": {
+      "category": "target-contract",
+      "reason": "Terminal input parser of the runtime target, driven directly: recovery after a broken sequence."
+    },
+    "Tests/SwiftTUITests/TerminalReaderTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Terminal reader output, review and editing in a live session."
+    },
+    "Tests/SwiftTUITests/TextFieldViewportTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Horizontal viewport of a text field through the run loop."
+    },
+    "Tests/SwiftTUITests/TextInputCompositionRuntimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Composition edits of a host input method through the run loop."
+    },
+    "Tests/SwiftTUITests/TextInputContrastTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Contrast of text controls in rendered frames."
+    },
+    "Tests/SwiftTUITests/TextParagraphTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Paragraph spacing in rendered frames."
+    },
+    "Tests/SwiftTUITests/ToolbarStripItemSetChangeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Toolbar items across a tab change through the run loop."
+    },
+    "Tests/SwiftTUITests/UnboundedRealizationCharacterizationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Rows that lazy containers realize without a bound, in a live frame."
+    },
+    "Tests/SwiftTUITests/ValueLabelContrastTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Contrast of value labels in rendered frames."
     }
   }
 }

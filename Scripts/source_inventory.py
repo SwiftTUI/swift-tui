@@ -1,14 +1,73 @@
 #!/usr/bin/env python3
-"""Advisory SwiftPM source census. No source-size failure threshold."""
+"""Advisory SwiftPM source census. No source-size failure threshold.
+
+`--check-ownership` is the one check here that fails: it refuses a test source
+of this package without an entry in Scripts/data/test-ownership.json. It needs
+no Swift toolchain.
+"""
 
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# What a test source covers. docs/TEST-OWNERSHIP.md describes each category.
+CATEGORIES = {"graph", "core-rendering", "view-authoring", "runtime-integration", "target-contract",
+              "consumer-import", "consumer-fixture-integration", "source-policy", "test-support"}
+
+
+def is_test_source(text):
+    return re.search(r"@Test\b", text) is not None
+
+
+def test_sources(root):
+    """The test sources of the root package: those that the census classifies.
+
+    Leaves out the vendored tests, as the census does, and each directory with
+    a manifest of its own, which is another package.
+    """
+    found = []
+    for directory, names, files in os.walk(root):
+        here = Path(directory)
+        if here != root and "Package.swift" in files:
+            names.clear()
+            continue
+        names[:] = sorted(n for n in names if not n.startswith(".") and n != "node_modules"
+                          and not (here == root and n == "Vendor"))
+        found += [(here / f).relative_to(root).as_posix() for f in files
+                  if f.endswith(".swift") and is_test_source((here / f).read_text(encoding="utf-8"))]
+    return sorted(found)
+
+
+def ownership_problems(paths, entries):
+    problems = [f"{path}: no ownership entry" for path in paths if path not in entries]
+    problems += [f"{path}: an entry for a file that is not a test source of this package"
+                 for path in entries if path not in set(paths)]
+    for path, entry in entries.items():
+        if entry.get("category") not in CATEGORIES:
+            problems.append(f"{path}: unknown category {entry.get('category')!r}")
+        if not entry.get("reason", "").strip():
+            problems.append(f"{path}: no reason")
+    return problems
+
+
+def check_ownership(root):
+    paths = test_sources(root)
+    entries = json.loads((root / "Scripts/data/test-ownership.json").read_text())["files"]
+    problems = ownership_problems(paths, entries)
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        print("Read what each file covers, then record its category and a reason in "
+              "Scripts/data/test-ownership.json. docs/TEST-OWNERSHIP.md describes the categories.", file=sys.stderr)
+        return 1
+    print(f"[test_ownership] ok ({len(paths)} test sources)")
+    return 0
 
 
 def census(root, manifest, ownership, revision):
@@ -28,7 +87,7 @@ def census(root, manifest, ownership, revision):
                 continue
             row = {"path": path, "target": target["name"], "kind": target["type"],
                    "lines": len(data.splitlines()), "sha256": hashlib.sha256(data).hexdigest()}
-            if target["type"] == "test" and re.search(r"@Test\b", text):
+            if target["type"] == "test" and is_test_source(text):
                 row["classification"] = ownership.get("files", {}).get(path, {"category": "unclassified", "reason": "No reviewed ownership entry"})
             files.append(row)
     return {"format": 1, "sourceRevision": revision, "manifestTargets": sorted(t["name"] for t in manifest["targets"]),
@@ -91,7 +150,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "docs/source-structure.json")
     parser.add_argument("--compare", type=Path, help="Compare with a saved base census; writes .diff.json")
+    parser.add_argument("--check-ownership", action="store_true",
+                        help="Fail when a test source has no ownership entry; writes nothing")
     args = parser.parse_args()
+    if args.check_ownership:
+        return check_ownership(ROOT)
     manifest = json.loads(subprocess.check_output(["swiftly", "run", "swift", "package", "describe", "--type", "json"], cwd=ROOT))
     ownership = json.loads((ROOT / "Scripts/data/test-ownership.json").read_text())
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -106,4 +169,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

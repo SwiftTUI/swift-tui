@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from source_inventory import census, compare, render
+from source_inventory import CATEGORIES, ROOT, census, compare, ownership_problems, render, test_sources
 
 
 class InventoryTests(unittest.TestCase):
@@ -109,6 +109,42 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual((helper["kind"], helper["lines"]), ("library", 3))
             self.assertIn("1 unclassified", render(result))
             self.assertEqual(result, census(root, manifest, {}, "fixture"))
+
+    def test_ownership_check_refuses_a_new_file_and_a_stale_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            case = "@Test func example() {}\n"
+            sources = {"Package.swift": "", "Tests/OldTests/Old.swift": case,
+                       "Tests/OldTests/Support.swift": "let x = 1\n",
+                       "Platforms/Host/Tests/HostTests/Host.swift": case,
+                       # Not test sources of this package.
+                       "Vendor/Lib/Tests/LibTests/Lib.swift": case,
+                       "Tools/Perf/Package.swift": "", "Tools/Perf/Tests/PerfTests/Perf.swift": case,
+                       ".build/checkouts/Lib/Tests/Copy.swift": case}
+            for name, content in sources.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content)
+            entry = {"category": "graph", "reason": "A reason."}
+            entries = {"Tests/OldTests/Old.swift": entry, "Platforms/Host/Tests/HostTests/Host.swift": entry}
+            self.assertEqual(test_sources(root), sorted(entries))
+            self.assertEqual(ownership_problems(test_sources(root), entries), [])
+
+            (root / "Tests/OldTests/New.swift").write_text(case)
+            self.assertEqual(ownership_problems(test_sources(root), entries),
+                             ["Tests/OldTests/New.swift: no ownership entry"])
+            (root / "Tests/OldTests/New.swift").unlink()
+            (root / "Tests/OldTests/Old.swift").unlink()
+            self.assertEqual(ownership_problems(test_sources(root), entries),
+                             ["Tests/OldTests/Old.swift: an entry for a file that is not a test source of this package"])
+            for broken, message in ((entry | {"category": "grahp"}, "unknown category 'grahp'"),
+                                    (entry | {"reason": " "}, "no reason")):
+                self.assertEqual(ownership_problems(["a"], {"a": broken}), [f"a: {message}"])
+
+    def test_the_document_describes_each_category(self):
+        document = (ROOT / "docs/TEST-OWNERSHIP.md").read_text()
+        for category in CATEGORIES:
+            self.assertIn(f"| `{category}` |", document)
 
     def test_add_delete_rename_target_move_and_edit(self):
         def row(path, target="A", digest="same", lines=1):

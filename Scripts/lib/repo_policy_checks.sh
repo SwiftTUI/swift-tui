@@ -336,6 +336,13 @@ run_repo_policy_phase() {
   run_repo_policy_check \
     "$mode" \
     "$repo_root" \
+    "Check test ownership entries" \
+    "python3 Scripts/source_inventory.py --check-ownership" \
+    python3 Scripts/source_inventory.py --check-ownership
+
+  run_repo_policy_check \
+    "$mode" \
+    "$repo_root" \
     "Test advisory source inventory" \
     "python3 Scripts/test_source_inventory.py" \
     python3 Scripts/test_source_inventory.py
