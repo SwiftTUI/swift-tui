@@ -246,8 +246,8 @@ run_repo_policy_phase() {
     "$mode" \
     "$repo_root" \
     "Test performance smoke failure propagation" \
-    "sh Scripts/check_perf_smoke.sh" \
-    sh Scripts/check_perf_smoke.sh
+    "sh Scripts/check_perf_smoke_selftest.sh" \
+    sh Scripts/check_perf_smoke_selftest.sh
 
   run_repo_policy_check \
     "$mode" \
