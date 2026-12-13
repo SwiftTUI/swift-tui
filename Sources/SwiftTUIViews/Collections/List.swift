@@ -10,6 +10,10 @@
 /// the other views leave. It has no size of its own: in a ``ScrollView``, or
 /// under `fixedSize()`, it has no height until you give it one with
 /// `frame(height:)`.
+///
+/// With single selection, a change of value highlights all rows that share
+/// that value. When the arrow keys move between those rows without changing
+/// the value, only the focused row is highlighted.
 public struct List<SelectionValue: Hashable & Sendable, Content: View>: PrimitiveView,
   IterativeResolvableView
 {
@@ -185,6 +189,7 @@ extension List {
         rows: rows.hosted(by: resolvedContent.indexedSource),
         policy: selectionPolicy,
         onActivate: onActivate,
+        ownerNode: ownerNode,
         indexedSource: resolvedContent.indexedSource,
         scrollCurrency: scrollCurrency,
         activeRowIndex: activeRowIndex
@@ -193,8 +198,21 @@ extension List {
         with: HandlerDescriptorIntake(context: context, fallbackAuthoringScope: nil))
     }
 
+    // A move within one shared value changes the highlight alone. Keep
+    // selection membership intact for bindings and accessibility.
+    var highlighted = selectedIndices
+    if !selectionPolicy.isMultiple, selectedIndices.count > 1,
+      let focusedRowIndex, selectedIndices.contains(focusedRowIndex),
+      let value = withTransientDormantStateSlot({
+        ownerNode?.stateSlot(
+          ordinal: StateSlotOrdinals.listFocusedSelection,
+          seed: nil as SelectionValue?)
+      }), value == selectionPolicy.selectedValues.first
+    {
+      highlighted = [focusedRowIndex]
+    }
     var payload = makePayload(
-      for: resolvedContent, rows: rows, selectedIndices: selectedIndices,
+      for: resolvedContent, rows: rows, selectedIndices: highlighted,
       activeRowIndex: activeRowIndex,
       showsRowFocus: isListOrRowFocused && inputs.showsFocusEffect, inputs: inputs)
     payload.scrollAnchor = scrollCurrency?.storedAnchor

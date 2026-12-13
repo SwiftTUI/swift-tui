@@ -23,6 +23,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
   /// content alive until the next resolve replaced them; this keeps that
   /// lifetime unchanged.
   private let view: Any
+  private weak var ownerNode: SwiftTUICore.ViewNode?
   private let rows: HostedCollectionRows<SelectionValue>
   private let policy: CollectionSelectionPolicy<SelectionValue>
   private let onActivate: (@MainActor (SelectionValue) -> Void)?
@@ -39,6 +40,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
     rows: HostedCollectionRows<SelectionValue>,
     policy: CollectionSelectionPolicy<SelectionValue>,
     onActivate: (@MainActor (SelectionValue) -> Void)?,
+    ownerNode: SwiftTUICore.ViewNode?,
     indexedSource: (any IndexedChildSource)?,
     scrollCurrency: CollectionScrollCurrency?,
     activeRowIndex: Int?
@@ -48,6 +50,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
     self.rows = rows
     self.policy = policy
     self.onActivate = onActivate
+    self.ownerNode = ownerNode
     self.indexedSource = indexedSource
     self.scrollCurrency = scrollCurrency
     self.activeRowIndex = activeRowIndex
@@ -87,6 +90,27 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
 
   // MARK: - Shared row behaviour
 
+  // SwiftUI highlights the focused row alone when an arrow moves within
+  // a shared value. Selecting a different value restores the whole group.
+  // No extra slot is needed on the usual path of distinct values.
+  private func select(_ tag: SelectionTag, movingFocus: Bool = false) {
+    defer { _ = policy.select(tag) }
+    guard let ownerNode else { return }
+    let ordinal = StateSlotOrdinals.listFocusedSelection
+    let focusedValue: SelectionValue?
+    if policy.contains(tag) {
+      guard movingFocus else { return }
+      focusedValue = policy.value(from: tag)
+    } else {
+      guard ownerNode.hasStateSlot(ordinal: ordinal) else { return }
+      focusedValue = nil
+    }
+    withTransientDormantStateSlot {
+      ownerNode.setStateSlot(
+        ordinal: ordinal, value: focusedValue, invalidationIdentity: identity)
+    }
+  }
+
   /// Activates the row tagged `tag`: selects it under single selection, then
   /// runs the list's activation callback. Fails for a tag the selection value
   /// type cannot represent.
@@ -95,7 +119,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
       return false
     }
     if !policy.isMultiple {
-      _ = policy.select(tag)
+      select(tag)
     }
     onActivate?(value)
     return true
@@ -202,7 +226,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
         from: current, by: delta, where: { !policy.contains($0) }),
       let tag = rows.tag(at: next)
     else { return false }
-    _ = policy.select(tag)
+    select(tag)
     if let scrollCurrency {
       scrollCurrency.pinCurrentAnchor()
       if let selectedRow = rows.selectedIndex {
@@ -249,7 +273,7 @@ final class ListInteractions<SelectionValue: Hashable & Sendable> {
     guard rows.isEnabled(at: targetIndex), let targetTag = rows.tag(at: targetIndex) else {
       return .ignored
     }
-    if !policy.isMultiple { _ = policy.select(targetTag) }
+    if !policy.isMultiple { select(targetTag, movingFocus: targetIndex != rowIndex) }
     if let scrollCurrency {
       scrollCurrency.pinCurrentAnchor()
       scrollCurrency.reveal(row: targetIndex)

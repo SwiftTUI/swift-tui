@@ -17,6 +17,7 @@ package enum StateSlotOrdinals {
   package static let capturedSubviewLocator = capturedSubviewArchive - 1
   package static let menuExpansion = -12_000_000
   package static let tableKeyboardSelection = -13_000_000
+  package static let listFocusedSelection = tableKeyboardSelection - 1
   package static let tabAccessibilityTokens = -14_000_000
   package static let collectionAccessibilityReview = -15_000_000
   package static let preparedCellEffects = -16_000_000

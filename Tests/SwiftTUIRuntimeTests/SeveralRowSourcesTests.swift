@@ -51,6 +51,37 @@ struct SeveralRowSourcesTests {
 
   // MARK: - Selection
 
+  @Test("a change of value highlights both rows and a move within it highlights one")
+  func keyboardHighlightOfSharedValue() throws {
+    let selection = SetDSelection<Int?>(nil)
+    let harness = try SetDLiveHarness("SharedValue", size: size) {
+      List(0..<4, id: \.self, selection: selection.binding) { index in
+        Text("a\(index)")
+        Text("b\(index)")
+      }
+    }
+    defer { harness.shutdown() }
+    func highlighted() -> [String] {
+      ["a0", "b0", "a1", "b1"].filter { harness.frame.contains("▌ " + $0) }
+    }
+    try harness.clickText("a0")
+    #expect(selection.value == 0)
+    #expect(highlighted() == ["a0", "b0"], "\(harness.frame)")
+    try harness.key(.arrowDown)
+    #expect(selection.value == 0)
+    #expect(highlighted() == ["b0"], "\(harness.frame)")
+    try harness.key(.arrowDown)
+    #expect(selection.value == 1)
+    #expect(highlighted() == ["a1", "b1"], "\(harness.frame)")
+    try harness.key(.arrowDown)
+    #expect(highlighted() == ["b1"], "\(harness.frame)")
+    try harness.key(.arrowUp)
+    #expect(highlighted() == ["a1"], "\(harness.frame)")
+    try harness.clickText("b0")
+    #expect(selection.value == 0)
+    #expect(highlighted() == ["a0", "b0"], "\(harness.frame)")
+  }
+
   @Test("the arrow keys move from source to source and pass a row with no value")
   func arrowKeysMoveAcrossSources() throws {
     let selection = SetDSelection<Int?>(nil)
