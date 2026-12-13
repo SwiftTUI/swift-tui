@@ -1,6 +1,6 @@
 name: Windows Build
 
-# Windows build + test lane (swift-tui-org Windows plan, Stage 6 item 2).
+# Windows build + test lane (the coordination repo's Windows plan, Stage 6 item 2).
 #
 # Builds every target plus the test bundles on both Windows architectures
 # via the swift.org installer route: arm64 matches the development VM's
@@ -19,7 +19,7 @@ name: Windows Build
 # (PTY/attach/UnixSignals/EntryPointLaunch families) compile empty
 # on Windows and are omitted rather than run vacuously.
 #
-# Deliberately NOT wired into the org-root gates: the operator keeps
+# Deliberately NOT wired into the coordination repo's gates: the operator keeps
 # Windows on the child repo's native `swift build` while per-repo version
 # drift lands.
 #

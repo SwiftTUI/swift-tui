@@ -4,8 +4,8 @@ set -eu
 
 # Builds and runs package tests under a sanitizer in a separate scratch path,
 # so the ordinary debug build cache survives, and fails on any sanitizer
-# report (campaign two, lineage F4; plan docs/plans/2026-10-23-001 in
-# swift-tui-org).
+# report (campaign two, lineage F4; plan docs/plans/2026-10-23-001 in the
+# coordination repo).
 #
 # Usage:
 #   Scripts/run_sanitizer_lane.sh --sanitize thread|address|undefined \

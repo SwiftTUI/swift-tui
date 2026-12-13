@@ -31,7 +31,7 @@
 #     ~1,600 in-flight tests progressed for 65 minutes (flake register entry
 #     14's shape at extreme parallelism) — and cost the 90-minute job cap with
 #     no dump.
-# swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md entry 20 has the record.
+# the coordination repo's docs/swift-tui/KNOWN-TEST-FLAKES.md entry 20 has the record.
 #
 # Modes:
 #   (default)          every part below in order: build once, then unsharded,
@@ -44,7 +44,7 @@
 #   --part <shard>     one serialized SwiftTUIRuntimeTests shard (A, B, C, ...),
 #                      minus the isolated suites and the load-flaky run-loop
 #                      suites documented in
-#                      swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md.
+#                      the coordination repo's docs/swift-tui/KNOWN-TEST-FLAKES.md.
 #   --soak             ONLY the suites that the parts leave out: the
 #                      historically load-flaky ones and the isolated async
 #                      ones, each in its own serialized launch. Every failure
@@ -75,7 +75,7 @@
 # part restores that bundle with --prebuilt. Until 2026-11-15 each of the four
 # parts compiled the identical release bundle for itself: four chances per run
 # for the one build to fail, and four runners spent on one result.
-# swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md entry 26 has the record.
+# the coordination repo's docs/swift-tui/KNOWN-TEST-FLAKES.md entry 26 has the record.
 
 set -eu
 
@@ -341,7 +341,7 @@ case "$mode" in
   ;;
 --soak)
   release_build
-  # Flake #1's prescribed dynamic pursuit (swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md): all
+  # Flake #1's prescribed dynamic pursuit (the coordination repo's docs/swift-tui/KNOWN-TEST-FLAKES.md): all
   # statically identified corruptor candidates are resolved (release-checked
   # or deleted outright), so if the corruption ever recurs the lead is heap
   # misuse, not an isolation race. glibc allocator guards make that trap

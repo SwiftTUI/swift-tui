@@ -10,7 +10,7 @@ set -eu
 # a slow download. On 2026-08-19 that wedged `Linux repo gate (amd64)` for its
 # full 45m cap on the fetch of `archive.ubuntu.com noble-security InRelease`,
 # roughly 50 seconds into the job. The kill then failed the 2-second
-# `Require native Linux matrix` aggregator, which is the check the org root
+# `Require native Linux matrix` aggregator, which is the check the coordination repo
 # reads — so one stalled fetch reported as a broken repo gate.
 #
 # Every call is bounded three ways, so a stalled mirror fails fast and loudly

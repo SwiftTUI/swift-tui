@@ -4,7 +4,7 @@ description: >-
   the next scheduled run whose inputs hash to the same key skips itself. Call
   it from the lane's final job, guarded on every upstream job having
   succeeded; never on failure. Copied verbatim into every SwiftTUI repository
-  with a scheduled workflow (canonical copy: swift-tui-org/tools/ci/actions).
+  with a scheduled workflow (canonical copy: tools/ci/actions in the coordination repo).
 inputs:
   key:
     description: The `key` output of lane-verdict-probe.

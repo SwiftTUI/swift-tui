@@ -11,7 +11,7 @@
 # the largest compiler resident set, the container's peak memory, the
 # runner's lowest available memory and swap, and the count of processes in
 # this container that an out-of-memory killer ended (STUI-1539;
-# swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md entry 26).
+# the coordination repo's docs/swift-tui/KNOWN-TEST-FLAKES.md entry 26).
 #
 # The record never changes the verdict. The build's own exit status is this
 # script's exit status.

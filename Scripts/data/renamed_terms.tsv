@@ -3,7 +3,7 @@
 # One row for each rename. Scripts/renamed_terms.py is the only reader: its
 # `check` command is the repository gate that refuses a retired name, and its
 # `rewrite` command applies the rows to the sibling repositories, the
-# coordination root's documents and tools, and the course. The header of that
+# coordination repo's documents and tools, and the course. The header of that
 # script defines the columns. Columns are separated by tabs.
 #
 # Add the row in the commit that makes the rename. Give a name that is an

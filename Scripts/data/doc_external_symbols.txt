@@ -42,9 +42,9 @@ Sparkline|docs/ARCHITECTURE.md|swift-tui-charts
 SwiftTUITerminalView|*|swift-tui-terminal-view
 TerminalView|*|swift-tui-terminal-view
 AndroidGallery|docs/HOSTS-AND-PLATFORMS.md|swift-tui-examples
-docs/plans/*|*|swift-tui-org
-docs/reports/*|*|swift-tui-org
-docs/swift-tui/|*|swift-tui-org
+docs/plans/*|*|the coordination repo
+docs/reports/*|*|the coordination repo
+docs/swift-tui/|*|the coordination repo
 
 # Files that a running application writes
 frames.tsv|docs/DIAGNOSTICS.md|the trace `frames`

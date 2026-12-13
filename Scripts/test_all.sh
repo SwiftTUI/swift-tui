@@ -422,7 +422,7 @@ run_swift() {
   # Opt-in test-run modifiers, composed onto any `swift test` invocation. Both
   # default off, so the gate's behaviour is unchanged unless an operator sets
   # them deliberately (e.g. to bisect a load-sensitive flake such as the
-  # run-loop SIGSEGV in swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md):
+  # run-loop SIGSEGV in the coordination repo's docs/swift-tui/KNOWN-TEST-FLAKES.md):
   #   SWIFTTUI_SWIFT_TEST_SKIP_REGEX — skip tests matching a regex.
   #   SWIFTTUI_SWIFT_TEST_SERIALIZED — run tests serially (--no-parallel) so a
   #     timing-dependent interleaving is reproducible/bisectable rather than

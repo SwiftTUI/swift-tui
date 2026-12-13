@@ -3,7 +3,7 @@
 set -eu
 
 # Per-test duration ratchet for the serialized runtime shards
-# (swift-tui-org plan 2026-08-25-001, Stage 2b).
+# (the coordination repo's plan 2026-08-25-001, Stage 2b).
 #
 # Every hot-path test is expected to finish in <= 10 s; the churn loops that
 # used to take 12-55 s read their iteration count from

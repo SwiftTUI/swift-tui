@@ -607,7 +607,7 @@ jobs:
   # cancelled and this job is SKIPPED, so the SHA is left with no verdict —
   # not a red one. Before this condition the aggregator converted a
   # pre-empted matrix into a `failure` of its own, which is what the
-  # coordination root's child_ci_status reported as a red pin. A job that
+  # coordination repo's child_ci_status reported as a red pin. A job that
   # hit its timeout-minutes cap also reads as `cancelled` to `needs`; its own
   # check-run annotation ("exceeded the maximum execution time") is what
   # child_ci_status uses to tell that case apart and keep it RED.

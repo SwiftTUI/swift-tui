@@ -13,9 +13,9 @@ description: >-
   intended freshness check.
 
   This file is copied verbatim into every SwiftTUI repository that has a
-  scheduled workflow (canonical copy: swift-tui-org/tools/ci/actions). Public
-  child repositories must not depend on the coordination root, so it is a
-  copy, not a reference. See swift-tui-org plan 2026-08-25-001 §6.
+  scheduled workflow (canonical copy: tools/ci/actions in the coordination repo). Public
+  child repositories must not depend on the coordination repo, so it is a
+  copy, not a reference. See the coordination repo's plan 2026-08-25-001 §6.
 inputs:
   lane:
     description: Lane name; namespaces the cache key ([A-Za-z0-9_.-]+).
