@@ -1722,6 +1722,10 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUIRuntimeTests/ForEachIdentityCollisionTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer with colliding ForEach ID descriptions."
+    },
     "Tests/SwiftTUIRuntimeTests/ForEachInconsistentCollectionTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."

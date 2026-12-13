@@ -83,9 +83,18 @@ public struct IdentityComponent: Hashable, Sendable, Codable, CustomStringConver
   public static func explicitID<ID: Hashable>(_ id: ID, occurrence: Int = 0) -> Self {
     let value = (id as? AnyID)?.reflectedValue ?? String(reflecting: id)
     let escaped = escapedExplicitIDComponent(value)
-    let base = "ID[\(escaped)]"
+    let base = Self("ID[\(escaped)]", shape: .plain)
+    return base.qualifyingExplicitID(spelling: 0, occurrence: occurrence)
+  }
+
+  /// Distinguish unequal IDs with the same escaped text before adding the
+  /// occurrence of an equal ID. Only a trailing numeric #n is stripped when
+  /// matching entities. A literal # in the supplied text is escaped.
+  package func qualifyingExplicitID(spelling: Int, occurrence: Int) -> Self {
+    guard spelling > 0 || occurrence > 0 else { return self }
+    let base = spelling == 0 ? rawValue : "\(rawValue.dropLast())#id\(spelling)]"
     guard occurrence > 0 else { return Self(base, shape: .plain) }
-    return Self("ID[\(escaped)#\(occurrence)]", shape: .qualifiedID(base: base))
+    return Self("\(base.dropLast())#\(occurrence)]", shape: .qualifiedID(base: base))
   }
 
   private static func escapedExplicitIDComponent(_ component: String) -> String {

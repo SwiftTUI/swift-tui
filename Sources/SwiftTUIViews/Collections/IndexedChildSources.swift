@@ -214,6 +214,7 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
   let ids: [ID]
   let entityIdentities: [EntityIdentity]
   let duplicateEntityIssues: [RuntimeIssue]
+  let aliases: [ID: Int]
   let signature: IndexedChildMeasurementSignature
   /// Per-element identities and selection tags, materialized once per id-set
   /// change instead of per call.
@@ -246,6 +247,7 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
     scope: StructuralPath,
     ids: [ID],
     entityIdentities: [EntityIdentity],
+    previousAliases: [ID: Int],
     integerRangeIDWitness: IntegerRangeIDWitness? = nil
   ) {
     self.identityRoot = identityRoot
@@ -253,9 +255,10 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
     self.ids = ids
     self.entityIdentities = entityIdentities
     self.integerRangeIDWitness = integerRangeIDWitness
+    var names = ForEachPathNames(ids: ids, previous: previousAliases)
     var duplicates: [RuntimeIssue] = []
     elementIdentities = zip(ids, entityIdentities).map { id, entity in
-      let identity = identityRoot.explicitID(id, occurrence: entity.occurrence)
+      let identity = identityRoot.child(names.component(for: id, occurrence: entity.occurrence))
       if entity.occurrence > 0 {
         duplicates.append(
           RuntimeIssue(
@@ -267,6 +270,7 @@ private final class ForEachSourceIdentityArtifacts<ID: Hashable & Sendable>:
       }
       return identity
     }
+    aliases = names.aliases
     duplicateEntityIssues = duplicates
     // Derived from the element identities just built, so a fresh mint runs
     // the `explicitID` reflect-and-escape once per element, not twice.
@@ -328,11 +332,11 @@ package func adoptedForEachIdentityArtifacts<ID: Hashable & Sendable>(
 ) -> ForEachAdoptedIdentityArtifacts {
   let scope = forEachEntityScope(identityRoot: identityRoot)
   let host = ViewNodeContext.current
-  if let retained = host?.retainedIndexedChildSourceArtifacts(
-    forIdentityRoot: identityRoot
-  ) as? ForEachSourceIdentityArtifacts<ID>,
-    retained.matches(ids: ids, identityRoot: identityRoot, scope: scope)
-  {
+  let retained =
+    host?.retainedIndexedChildSourceArtifacts(
+      forIdentityRoot: identityRoot
+    ) as? ForEachSourceIdentityArtifacts<ID>
+  if let retained, retained.matches(ids: ids, identityRoot: identityRoot, scope: scope) {
     IndexedChildSourceArtifactsProbe.recordAdoption()
     return .init(
       entityIdentities: retained.entityIdentities,
@@ -344,7 +348,8 @@ package func adoptedForEachIdentityArtifacts<ID: Hashable & Sendable>(
     identityRoot: identityRoot,
     scope: scope,
     ids: ids,
-    entityIdentities: makeEntityIdentities(ids: ids, scope: scope)
+    entityIdentities: makeEntityIdentities(ids: ids, scope: scope),
+    previousAliases: retained?.aliases ?? [:]
   )
   host?.retainIndexedChildSourceArtifacts(
     artifacts,
@@ -458,6 +463,7 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
         scope: scope,
         ids: ids,
         entityIdentities: makeEntityIdentities(ids: ids, scope: scope),
+        previousAliases: retained?.aliases ?? [:],
         integerRangeIDWitness: witness
       )
       entityIdentities = artifacts.entityIdentities

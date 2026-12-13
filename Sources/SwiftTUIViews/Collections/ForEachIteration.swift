@@ -138,6 +138,46 @@ package struct ForEachIteration<Element> {
   }
 }
 
+/// Entity occurrences use ID equality. A rendered path also needs a unique
+/// spelling when unequal IDs have the same debug text. Keep extra spellings
+/// only for IDs that needed one, and reserve those still present on reorder.
+struct ForEachPathNames<ID: Hashable> {
+  private var next: [IdentityComponent: Int] = [:]
+  private var reserved: Set<IdentityComponent> = []
+  private(set) var aliases: [ID: Int] = [:]
+
+  init(ids: [ID], previous: [ID: Int] = [:]) {
+    guard !previous.isEmpty else { return }
+    for id in ids {
+      guard let spelling = previous[id] else { continue }
+      let component = IdentityComponent.explicitID(id)
+        .qualifyingExplicitID(spelling: spelling, occurrence: 0)
+      // Descriptions can change. Two IDs from separate groups can now
+      // claim the same path, so retain a spelling only once.
+      if reserved.insert(component).inserted { aliases[id] = spelling }
+    }
+  }
+
+  mutating func component(for id: ID, occurrence: Int) -> IdentityComponent {
+    let base = IdentityComponent.explicitID(id)
+    if let spelling = aliases[id] {
+      return base.qualifyingExplicitID(spelling: spelling, occurrence: occurrence)
+    }
+    if occurrence > 0 {
+      return base.qualifyingExplicitID(spelling: 0, occurrence: occurrence)
+    }
+    var spelling = next[base, default: 0]
+    var component = base.qualifyingExplicitID(spelling: spelling, occurrence: 0)
+    while !reserved.isEmpty && reserved.contains(component) {
+      spelling += 1
+      component = base.qualifyingExplicitID(spelling: spelling, occurrence: 0)
+    }
+    next[base] = spelling + 1
+    if spelling > 0 { aliases[id] = spelling }
+    return component
+  }
+}
+
 @MainActor
 package func makeForEachIterations<Data, ID>(
   data: Data,
@@ -167,17 +207,20 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable {
   // per-frame occurrence recount runs only for un-adopted sources.
   let occurrences = suppliedEntityIdentities == nil ? makeForEachOccurrences(ids: ids) : nil
 
+  var names = ForEachPathNames(ids: ids)
   var iterations: [ForEachIteration<Data.Element>] = []
   iterations.reserveCapacity(ids.count)
   forEachIdentifiedElement(of: data, ids: ids) { element, id, offset in
+    let occurrence = suppliedEntityIdentities?[offset].occurrence ?? occurrences![offset]
     iterations.append(
       makeForEachIteration(
         element: element,
         id: id,
         offset: offset,
-        occurrence: suppliedEntityIdentities?[offset].occurrence ?? occurrences![offset],
+        occurrence: occurrence,
         entityIdentity: suppliedEntityIdentities?[offset],
-        elementIdentity: suppliedElementIdentities?[offset],
+        elementIdentity: suppliedElementIdentities?[offset]
+          ?? context.identity.child(names.component(for: id, occurrence: occurrence)),
         in: context,
         authoringScope: authoringScope,
         suppressStructuralLifecycle: suppressStructuralLifecycle
@@ -221,7 +264,7 @@ package func makeForEachIteration<Element, ID>(
   offset: Int,
   occurrence: Int,
   entityIdentity suppliedEntityIdentity: EntityIdentity? = nil,
-  elementIdentity suppliedElementIdentity: Identity? = nil,
+  elementIdentity: Identity,
   in context: ResolveContext,
   authoringScope: StateOwnerScope?,
   suppressStructuralLifecycle: Bool = false
@@ -242,16 +285,7 @@ where ID: Hashable & Sendable {
     kind: .init(rawValue: "ForEachElement"),
     index: offset
   )
-  // A supplied element identity comes from the retained artifacts, which
-  // mint through this exact `explicitID` call — adoption skips the
-  // `String(reflecting:)` plus per-character escape it performs per element.
-  var elementContext = structuralElementContext.replacingIdentity(
-    with: suppliedElementIdentity
-      ?? context.identity.explicitID(
-        id,
-        occurrence: entityIdentity.occurrence
-      )
-  )
+  var elementContext = structuralElementContext.replacingIdentity(with: elementIdentity)
   if suppressStructuralLifecycle {
     elementContext = elementContext.suppressingStructuralLifecycle()
   }
