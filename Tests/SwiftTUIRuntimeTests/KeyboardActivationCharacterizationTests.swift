@@ -440,6 +440,71 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     #expect(driver.lines == ["count=1", "pressed=1 Hold", "pressed=0 Go"])
   }
 
+  // The move filter only visits a control and its ancestors. A child
+  // reading on behalf of the control would leave that path empty.
+  @Test func controlsRecordFocusOnThePathOfTheComparisonTarget() throws {
+    func check<Control: View>(
+      _ name: String, @ViewBuilder control: @escaping () -> Control
+    ) throws {
+      let driver = try KeyboardSynchronousDriver(name, installsFocusFilter: true, content: control)
+      defer { driver.harness.shutdown() }
+      let focus = try #require(driver.focus, "\(name) needs a focus target")
+      #expect(driver.runLoop.renderer.hasRuntimeFocusReaderOnPath(to: focus), "\(name)")
+    }
+
+    try check("Button") { Button("Other") {} }
+    try check("Menu") { Menu("Options") { Button("One") {} } }
+    try check("DisclosureGroup") {
+      DisclosureGroup("Group", isExpanded: .constant(false)) { Text("Content") }
+    }
+    try check("Toggle") { Toggle("Toggle", isOn: .constant(false)) }
+    try check("Slider") { Slider("Volume", value: .constant(5), in: 0...10) }
+    try check("Stepper") { Stepper("Count", value: .constant(5), in: 0...10) }
+    try check("Link") { Link("Docs", destination: "https://example.com") }
+    try check("Picker") {
+      Picker("Mode", selection: .constant("one")) { Text("One").tag("one") }
+    }
+    try check("TextField") { TextField("Name", text: .constant("")) }
+    try check("SecureField") { SecureField("Password", text: .constant("")) }
+    try check("TextEditor") { TextEditor(text: .constant("")) }
+  }
+
+  @Test(arguments: [true, false])
+  func menuRepaintsFocusOnEntryAndExitIncludingAfterDismissal(narrowing: Bool) throws {
+    let wasEnabled = FocusMoveInvalidationNarrowing.isEnabled
+    FocusMoveInvalidationNarrowing.isEnabled = narrowing
+    defer { FocusMoveInvalidationNarrowing.isEnabled = wasEnabled }
+    let driver = try KeyboardSynchronousDriver("MenuFocus", installsFocusFilter: true) {
+      VStack(alignment: .leading, spacing: 0) {
+        Button("Other") {}
+        Menu("Options") { Button("One") {} }
+      }
+    }
+    defer { driver.harness.shutdown() }
+    let other = try #require(driver.focus)
+    #expect(!driver.lines.contains(where: { $0.hasPrefix("▌ Options") }))
+    for shouldOpen in [false, true] {
+      driver.sendKey(KeyPress(.tab))
+      #expect(try driver.render() == 1)
+      #expect(driver.focus != other)
+      #expect(driver.lines.contains(where: { $0.hasPrefix("▌ Options") }))
+      if shouldOpen {
+        driver.sendKey(KeyPress(.return))
+        #expect(try driver.render() == 1)
+        #expect(driver.lines.contains { $0.contains("One") })
+        driver.sendKey(KeyPress(.return))
+        #expect(try driver.render() == 1)
+        #expect(!driver.lines.contains { $0.contains("One") })
+        #expect(driver.lines.contains(where: { $0.hasPrefix("▌ Options") }))
+      }
+      driver.sendKey(KeyPress(.tab))
+      #expect(try driver.render() == 1)
+      #expect(driver.focus == other)
+      #expect(!driver.lines.contains(where: { $0.hasPrefix("▌ Options") }))
+    }
+    #expect(driver.committed == 6)
+  }
+
   // With the focus wiring that `run()` installs and focus-move narrowing on
   // (the default), a Menu's trigger is not drawn pressed while the menu opens,
   // after it closes, or after focus moves to another control.
@@ -475,7 +540,7 @@ struct KeyboardActivationSynchronousDriverCharacterizationTests {
     menuLog.mark()
     driver.sendKey(KeyPress(.tab))
     #expect(try driver.render() == 1)
-    #expect(menuLog.events == [])
+    #expect(menuLog.events == [.released(afterFrames: 0)])
     #expect(driver.focus != menu)
     #expect(driver.lines == ["pressed=0 closed Options", "pressed=0 Other"])
   }

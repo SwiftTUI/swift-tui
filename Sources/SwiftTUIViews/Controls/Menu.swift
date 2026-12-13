@@ -50,8 +50,17 @@ public struct Menu<Label: View, Content: View>: PrimitiveView, IterativeResolvab
   package func makeResolveWork(
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
+    // Focus moves visit the control and its ancestors. Record both reads
+    // here, before the child that owns expansion becomes the evaluating node.
+    let isFocused =
+      context.environmentValues.focusedIdentity(comparedAgainst: [context.identity])
+      == context.identity
+    let isPressed =
+      context.environmentValues.pressedIdentity(comparedAgainst: [context.identity])
+      == context.identity
     return resolveNodeWork(
-      MenuStateHost(menu: self, controlIdentity: context.identity),
+      MenuStateHost(
+        menu: self, controlIdentity: context.identity, isFocused: isFocused, isPressed: isPressed),
       in: context.child(component: .named("MenuState"))
     ).map { child in
       var metadata = focusableControlMetadata(
@@ -94,11 +103,14 @@ extension Menu {
   private struct MenuStateHost: PrimitiveView, IterativeResolvableView {
     let menu: Menu<Label, Content>
     let controlIdentity: Identity
+    let isFocused: Bool
+    let isPressed: Bool
 
     func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
       let owner = ViewNodeContext.current?.stateOwnerHandle
       return menu.resolvedBody(
-        in: context.replacingIdentity(with: controlIdentity), ownerNode: ViewNodeContext.current
+        in: context.replacingIdentity(with: controlIdentity), ownerNode: ViewNodeContext.current,
+        isFocused: isFocused, isPressed: isPressed
       ).map { body in
         var node = ResolvedNode(
           identity: context.identity, kind: .view(.menuState), children: [body],
@@ -112,16 +124,11 @@ extension Menu {
   }
 
   private func resolvedBody(
-    in context: ResolveContext, ownerNode: SwiftTUICore.ViewNode?
+    in context: ResolveContext, ownerNode: SwiftTUICore.ViewNode?,
+    isFocused: Bool, isPressed: Bool
   ) -> ResolveWork<ResolvedNode> {
     let styleEnvironment = context.environmentValues.styleEnvironmentSnapshot
-    let isFocused =
-      context.environmentValues.focusedIdentity(comparedAgainst: [context.identity])
-      == context.identity
     let showsFocusEffect = context.environmentValues.isFocusEffectEnabled
-    let isPressed =
-      context.environmentValues.pressedIdentity(comparedAgainst: [context.identity])
-      == context.identity
     let isEnabled = context.environmentValues.isEnabled
     // A disabled menu keeps its expansion: disabling one while it is
     // presented leaves the content visible with its actions disabled (pinned
