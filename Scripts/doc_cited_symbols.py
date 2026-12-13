@@ -50,6 +50,8 @@ import re
 import subprocess
 import sys
 
+from renamed_terms import walked_files
+
 LEDGER = "Scripts/data/doc_external_symbols.txt"
 CLAIMS = "Scripts/data/retired_claims.tsv"
 CODE = re.compile(r"\.(swift|sh|py|ts|js|mjs|kt|kts|json|ya?ml|toml|c|h|html|tsv|txt)$")
@@ -148,7 +150,8 @@ class Source:
 
 def tracked_files(root):
     if not (root / ".git").exists():
-        return sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file())
+        # The walk leaves out build output and the dependencies that a build fetched.
+        return [path for path in walked_files(root) if (root / path).is_file()]
     # A git hook names its own repository in the environment.
     environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=root, env=environment,

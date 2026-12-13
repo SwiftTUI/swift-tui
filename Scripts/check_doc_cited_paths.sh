@@ -415,6 +415,20 @@ EOF
     exit 1
   fi
 
+  # A tree that is no checkout, such as the copy that the Linux container has,
+  # holds the sources of its dependencies under .build/. They are not its own.
+  mkdir -p "$scratch_root/.build/checkouts/other/Sources"
+  cat >"$scratch_root/.build/checkouts/other/Sources/Elsewhere.swift" <<'EOF'
+// See `Theirs.swift`.
+struct OtherProject { func run() {} }
+EOF
+  collect_violations "$scratch_root" "$clean_files" "$clean_actual" "$scratch_unsorted"
+  if [ -s "$clean_actual" ]; then
+    >&2 echo "doc cited-path self-test: the sources under .build/ were read"
+    >&2 cat "$clean_actual"
+    exit 1
+  fi
+
   # A comment that repeats a retired claim, comments that name missing files or a
   # line, and a name that no document cites.
   cat >"$scratch_root/Sources/Claims.swift" <<'EOF'
