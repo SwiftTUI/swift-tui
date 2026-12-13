@@ -4,16 +4,15 @@
 /// (children in lower-priority groups are guaranteed only their
 /// structural minimums), and within a group in increasing estimated
 /// flexibility so rigid children respond first and flexible children
-/// absorb what remains. Every offer is re-measured and the child's
+/// absorb what remains before spacers. Every offer is re-measured and the child's
 /// actual response feeds back into the remaining budget, so max caps,
 /// `.fixedSize` subtrees, and estimate misses never strand space. A
-/// trailing run of unbounded children within a group (Spacers, shapes,
-/// `.infinity` frames — all of which size exactly to finite proposals)
-/// is allocated in one balanced batch so remainder cells spread
-/// symmetrically, matching the historical `Spacer` distribution.
+/// trailing run of unbounded children gets balanced shares in two
+/// batches, first content and then spacers. Each batch spreads its
+/// remainder symmetrically.
 struct StackSequentialAllocationPlan {
   /// Child indices in allocation order: priority descending, then
-  /// estimated flexibility ascending, then source order.
+  /// estimated flexibility ascending, with spacers last at each priority.
   var order: [Int]
   /// Structural minimum main sizes, indexed by child.
   var minimums: [Int]
@@ -39,18 +38,12 @@ struct StackSequentialAllocationPlan {
   /// For each order position, whether it and every later member of its
   /// group are unbounded (eligible for balanced batch allocation).
   var unboundedTailFromPosition: [Bool]
-  /// For each order position, how many members from it to the group end
-  /// claim an equal deficit share. Along-axis Spacers are not claimants:
-  /// in deficit a Spacer keeps exactly its minimum length while content
-  /// children divide the rest — measure-time truncation means every cell
-  /// handed to a Spacer's share is content permanently lost to blank
-  /// space (the batch arm's deficit distribution already collapses
-  /// Spacers before content; this keeps the per-child offers consistent
-  /// with it).
-  var deficitClaimantCounts: [Int]
+  /// The number of children other than along-axis spacers left in the
+  /// group. They divide the budget beyond the spacer minimums in deficit
+  /// and when they can expand without a bound.
+  var contentCounts: [Int]
   /// For each order position, the summed minimums of the along-axis
-  /// Spacers from it to the group end — the only space a deficit must
-  /// still reserve for them.
+  /// spacers from it to the group end.
   var spacerSuffixMinimums: [Int]
 }
 
@@ -128,6 +121,11 @@ extension LayoutEngine {
       maximums[$0] == nil && stackAllocationNeedsMeasuredResponse(children[$0], axis: axis)
     }
 
+    // Cross-axis and fixed spacers stay with the bounded children.
+    let spacers = children.indices.map {
+      maximums[$0] == nil && isStackSpacer(children[$0], axis: axis)
+    }
+
     let order = children.indices.sorted { lhs, rhs in
       let leftPriority = children[lhs].containerLayoutPriority
       let rightPriority = children[rhs].containerLayoutPriority
@@ -141,6 +139,8 @@ extension LayoutEngine {
         return true
       case (.none, .some):
         return false
+      case (.none, .none) where spacers[lhs] != spacers[rhs]:
+        return !spacers[lhs]
       case (.none, .none) where needsResponse[lhs] != needsResponse[rhs]:
         return needsResponse[lhs]
       default:
@@ -195,20 +195,17 @@ extension LayoutEngine {
         next == groupEndPositions[position] || unboundedTailFromPosition[next]
     }
 
-    // An along-axis Spacer (unbounded maximum) claims no deficit share;
-    // a cross-axis Spacer has a bounded maximum and stays a claimant.
-    var deficitClaimantCounts = [Int](repeating: 0, count: order.count)
+    var contentCounts = [Int](repeating: 0, count: order.count)
     var spacerSuffixMinimums = [Int](repeating: 0, count: order.count)
     for position in order.indices.reversed() {
       let childIndex = order[position]
-      let isAxisSpacer =
-        isStackSpacer(children[childIndex], axis: axis) && maximums[childIndex] == nil
+      let isAxisSpacer = spacers[childIndex]
       let next = position + 1
       let (nextClaimants, nextSpacerMinimums) =
         next < groupEndPositions[position]
-        ? (deficitClaimantCounts[next], spacerSuffixMinimums[next])
+        ? (contentCounts[next], spacerSuffixMinimums[next])
         : (0, 0)
-      deficitClaimantCounts[position] = nextClaimants + (isAxisSpacer ? 0 : 1)
+      contentCounts[position] = nextClaimants + (isAxisSpacer ? 0 : 1)
       spacerSuffixMinimums[position] = SaturatingConversion.adding(
         nextSpacerMinimums, isAxisSpacer ? minimums[childIndex] : 0)
     }
@@ -223,7 +220,7 @@ extension LayoutEngine {
       groupIdealSuffixes: groupIdealSuffixes,
       groupMinimumSuffixes: groupMinimumSuffixes,
       unboundedTailFromPosition: unboundedTailFromPosition,
-      deficitClaimantCounts: deficitClaimantCounts,
+      contentCounts: contentCounts,
       spacerSuffixMinimums: spacerSuffixMinimums
     )
   }
@@ -282,30 +279,39 @@ extension LayoutEngine {
 
     let position = state.position
     let cross = crossDimension(of: effectiveProposal, for: axis)
+    let childIndex = plan.order[position]
     let available = max(
       0, SaturatingConversion.subtracting(state.remainingMain, plan.reservedLowerMinimums[position])
     )
+    // SwiftUI gives List, Table, Color, GeometryReader and TextEditor
+    // everything beyond a spacer's minimum, as it does for ScrollView on
+    // its scrolling axis. A fitting SwiftTUI editor can still return less.
+    // Keep unbounded content and spacers in separate batches even when
+    // the content has zero ideal size. Spacers split the remainder.
+    let contentCount = plan.contentCounts[position]
+    let contentBudget = max(
+      0, SaturatingConversion.subtracting(available, plan.spacerSuffixMinimums[position]))
 
     if plan.unboundedTailFromPosition[position] {
-      let run = position..<plan.groupEndPositions[position]
+      let end = contentCount > 0 ? position + contentCount : plan.groupEndPositions[position]
+      let run = position..<end
+      let budget = contentCount > 0 ? contentBudget : available
       let runChildIndices = run.map { plan.order[$0] }
       let runIdealTotal = SaturatingConversion.sum(runChildIndices.lazy.map { plan.ideals[$0] })
       let targets: [Int]
-      if available >= runIdealTotal {
+      if budget >= runIdealTotal {
         // Surplus: equal division from zero (SwiftUI's treatment of
         // unbounded children), floored at each member's ideal so a
-        // content-bearing member is never undercut just to hand cells
-        // to a Spacer.
+        // content-bearing member is never undercut.
         targets = surplusBatchTargets(
-          available: available,
+          available: budget,
           floors: runChildIndices.map { max(plan.minimums[$0], plan.ideals[$0]) }
         )
       } else {
         // Deficit: compress from ideals in proportion to what each
-        // member can give up, so trailing Spacers collapse before
-        // content (a ScrollView panel) loses rows.
+        // member can give up.
         targets = deficitBatchTargets(
-          available: available,
+          available: budget,
           ideals: runChildIndices.map { plan.ideals[$0] },
           minimums: runChildIndices.map { plan.minimums[$0] }
         )
@@ -355,7 +361,6 @@ extension LayoutEngine {
       return
     }
 
-    let childIndex = plan.order[position]
     let groupCountLeft = plan.groupEndPositions[position] - position
     let inSurplus = available >= plan.groupIdealSuffixes[position]
     // Round-half-up division: plain floor division would concentrate a
@@ -363,19 +368,13 @@ extension LayoutEngine {
     // over 5 children offers the first child 0), while rounding keeps
     // per-step offers balanced; the response feedback absorbs any
     // cumulative drift on later children.
-    //
-    // In deficit, along-axis Spacers are not claimants: content children
-    // divide what remains after the Spacers' minimums, so a trailing
-    // Spacer collapses instead of holding blank cells a truncating
-    // sibling permanently loses (the batch arm's deficit distribution).
+    // A flexible child with a measured response, like a ScrollView,
+    // gets the same offer as the unbounded batch above.
     let share: Int
-    if inSurplus {
-      share = roundedHalfUpShare(of: available, among: groupCountLeft)
+    if contentCount > 0 && (!inSurplus || plan.maximums[childIndex] == nil) {
+      share = roundedHalfUpShare(of: contentBudget, among: contentCount)
     } else {
-      let claimants = max(1, plan.deficitClaimantCounts[position])
-      let claimable = max(
-        0, SaturatingConversion.subtracting(available, plan.spacerSuffixMinimums[position]))
-      share = roundedHalfUpShare(of: claimable, among: claimants)
+      share = roundedHalfUpShare(of: available, among: groupCountLeft)
     }
     // In surplus, no group member yields below its ideal: unlike
     // SwiftUI (where text responds larger than a lean offer), measure

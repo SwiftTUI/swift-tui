@@ -18,6 +18,65 @@ import Testing
 /// break — a spacer still has to stretch along its own axis.
 @MainActor
 struct SpacerCrossAxisFlexibilityTests {
+  @Test("flexible content gets the space after the spacer minimum", arguments: [0, 3])
+  func contentBesideSpacer(minimum: Int) {
+    func check<V: View>(@ViewBuilder _ content: () -> V) {
+      let column = DefaultRenderer().render(
+        VStack(spacing: 0) {
+          content()
+          Spacer(minLength: minimum)
+          Text("end")
+        }, proposal: .init(width: 24, height: 20))
+      #expect(
+        column.placedTree.children.map { $0.bounds.size.height } == [19 - minimum, minimum, 1])
+
+      let row = DefaultRenderer().render(
+        HStack(spacing: 0) {
+          Spacer(minLength: minimum)
+          content()
+          Text("end")
+        }, proposal: .init(width: 24, height: 20))
+      #expect(row.placedTree.children.map { $0.bounds.size.width } == [minimum, 21 - minimum, 3])
+    }
+    check { Rectangle().fill(Color.red) }
+    check { GeometryReader { _ in Text("hi") } }
+    check { Text("hi").frame(maxWidth: .infinity, maxHeight: .infinity) }
+    check { List(0..<40, id: \.self) { Text("row \($0)") }.listStyle(.plain) }
+    check { List { ForEach(0..<3, id: \.self) { Text("row \($0)") } } }
+    check { Table(0..<40, id: \.self, columns: [.init("Value", width: 8)]) { Text("row \($0)") } }
+  }
+
+  @Test("a vertical scroll view fills along its scrolling axis beside a spacer")
+  func scrollViewBesideSpacer() {
+    let column = DefaultRenderer().render(
+      VStack(spacing: 0) {
+        ScrollView { Text("hi") }
+        Spacer(minLength: 3)
+      }, proposal: .init(width: 24, height: 20))
+    #expect(column.placedTree.children.map { $0.bounds.size.height } == [17, 3])
+  }
+
+  @Test("two lists share the space that a spacer leaves")
+  func listsShareSpace() {
+    func list(_ count: Int) -> some View {
+      List(0..<count, id: \.self) { Text("row \($0)") }
+    }
+    let column = DefaultRenderer().render(
+      VStack(spacing: 0) {
+        list(3)
+        list(40)
+      }, proposal: .init(width: 24, height: 20))
+    #expect(column.placedTree.children.map { $0.bounds.size.height } == [10, 10])
+
+    let row = DefaultRenderer().render(
+      HStack(spacing: 0) {
+        list(40)
+        Spacer(minLength: 2)
+        list(3)
+      }, proposal: .init(width: 24, height: 20))
+    #expect(row.placedTree.children.map { $0.bounds.size.width } == [11, 2, 11])
+  }
+
   @Test("a nested stack expands when its only Spacer is wrapped")
   func nestedWrappedSpacerReconcilesCrossAxis() {
     let row = DefaultRenderer().render(

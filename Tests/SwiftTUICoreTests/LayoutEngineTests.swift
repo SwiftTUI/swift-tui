@@ -472,8 +472,8 @@ struct LayoutEngineTests {
     #expect(placed.children.map(\.bounds.origin.x) == [0, 2])
   }
 
-  @Test("stack surplus is shared between a Spacer and a flexible sibling")
-  func stackSurplusSharesBetweenSpacerAndFlexibleSibling() {
+  @Test("an unbounded frame takes surplus before a Spacer")
+  func unboundedFrameTakesSurplusBeforeSpacer() {
     let engine = LayoutEngine()
     let resolved = stack(
       "mixed",
@@ -495,7 +495,7 @@ struct LayoutEngineTests {
     )
 
     #expect(measured.measuredSize == .init(width: 10, height: 1))
-    #expect(measured.childMeasurements.map(\.measuredSize.width) == [2, 4, 4])
+    #expect(measured.childMeasurements.map(\.measuredSize.width) == [2, 0, 8])
   }
 
   @Test("stack surplus honors layout priority before lower-priority flexibles")
