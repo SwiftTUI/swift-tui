@@ -28,6 +28,12 @@ struct DebugLogRouterTests {
     #expect(content == "first line\nsecond line\n")
   }
 
+  @Test("an absent diagnostic descriptor is never queried or written")
+  func absentDescriptor() {
+    #expect(!DiagnosticScreenOwnership.allowsReport(to: -1))
+    #expect(!DebugLogRouter.writeDiagnostic("no destination", to: -1))
+  }
+
   @Test("output without a writable file goes to standard error")
   func standardErrorIsTheFallback() throws {
     let path = FileManager.default.temporaryDirectory

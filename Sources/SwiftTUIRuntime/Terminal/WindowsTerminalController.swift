@@ -425,6 +425,8 @@ import SwiftTUICore
 
   @inline(__always)
   func win32Handle(for fileDescriptor: Int32) -> HANDLE? {
+    // A negative descriptor invokes the CRT invalid-parameter handler.
+    guard fileDescriptor >= 0 else { return nil }
     // _get_osfhandle returns INVALID_HANDLE_VALUE (-1) or -2 ("fd not
     // associated with a stream") — the shape swift-testing and
     // swift-corelibs-foundation use.

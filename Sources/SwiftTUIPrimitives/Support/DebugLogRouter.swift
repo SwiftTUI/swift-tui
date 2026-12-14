@@ -268,7 +268,9 @@ package enum DebugLogRouter {
   package static func writeDiagnostic(
     _ message: String, to descriptor: Int32, isWholeOrNothing: Bool = true
   ) -> Bool {
-    diagnosticWriteLock.withLock { _ in
+    // Direct callers such as the closing line can have no standard error.
+    guard descriptor >= 0 else { return false }
+    return diagnosticWriteLock.withLock { _ in
       #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
         var info = stat()
         guard unsafe fstat(descriptor, &info) == 0 else { return false }

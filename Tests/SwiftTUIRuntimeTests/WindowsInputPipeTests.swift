@@ -26,6 +26,16 @@
         keys == [KeyPress(.character("é")), KeyPress(.character("😀")), KeyPress(.character("q"))])
     }
 
+    @Test("a missing console descriptor ends input without calling the CRT")
+    func missingConsole() {
+      let controller = WindowsTerminalController()
+      #expect(!controller.isATTY(-1))
+      #expect(throws: WindowsConsoleReadError(code: 6)) {
+        _ = try controller.read(from: -1, maxBytes: 32, timeoutMilliseconds: 0)
+      }
+      #expect(readWindowsRedirectedInputChunk(from: -1, maxBytes: 32) == .endOfFile)
+    }
+
     @Test("a denied Windows read reports once and finishes", arguments: [false, true])
     func deniedRead(terminalEvents: Bool) async throws {
       let pipe = try WindowsPipeFixture()

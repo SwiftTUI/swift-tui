@@ -132,7 +132,9 @@ package enum DiagnosticScreenOwnership {
   /// while it presents, or while a non-terminal presentation that may feed a
   /// terminal downstream is active. Any owner of unknown kind refuses all.
   package static func allowsDiagnosticWrite(to descriptor: Int32 = 2) -> Bool {
-    entries.withLock { entries in
+    // A missing destination must never reach _isatty on Windows.
+    guard descriptor >= 0 else { return false }
+    return entries.withLock { entries in
       guard !entries.isEmpty else { return true }
       let owners = entries.values.map(\.owner)
       guard !owners.contains(.unknown) else { return false }
