@@ -504,7 +504,7 @@ struct DefaultRendererFrameHeadCoordinator {
         invalidatedIdentityCount: resolveInputs.invalidatedIdentities.count
       )
     )
-    _ = viewGraph.evaluateDirtyNodes(using: nil)
+    viewGraph.evaluateFromRoot()
     return true
   }
 
@@ -534,7 +534,7 @@ struct DefaultRendererFrameHeadCoordinator {
       diagnostics: escalation.diagnostics
     )
     graphDraft.recordPresentationPortalEscalation()
-    _ = viewGraph.evaluateDirtyNodes(using: escalation.plan)
+    _ = viewGraph.evaluateDirtyNodes(usingOrPlanningIfNil: escalation.plan)
   }
 
   /// A declared-child consumer must re-run its own splice/drop operation when
@@ -561,7 +561,7 @@ struct DefaultRendererFrameHeadCoordinator {
         invalidatedIdentities: []
       )
       graphDraft.recordDirtyEvaluationPlan(evaluation.plan, diagnostics: evaluation.diagnostics)
-      _ = viewGraph.evaluateDirtyNodes(using: evaluation.plan)
+      _ = viewGraph.evaluateDirtyNodes(usingOrPlanningIfNil: evaluation.plan)
       if requiresRoot {
         _ = viewGraph.takeDeclaredChildRecompositionRequests()
         return
@@ -619,7 +619,7 @@ struct DefaultRendererFrameHeadCoordinator {
     )
     graphDraft.recordDirtyEvaluationPlan(evaluation.plan, diagnostics: evaluation.diagnostics)
     viewGraph.reevaluatingThisFrame {
-      _ = viewGraph.evaluateDirtyNodes(using: evaluation.plan)
+      _ = viewGraph.evaluateDirtyNodes(usingOrPlanningIfNil: evaluation.plan)
       recomposeDeclaredChildren(graphDraft: graphDraft)
     }
     // The owners ran with other data than the first time. A preference one
@@ -753,7 +753,7 @@ struct DefaultRendererFrameHeadCoordinator {
       (_, resolveDuration) = measurePhase(clock: clock) {
         withAnimationDraftSinks(animationDraft) {
           _ = viewGraph.evaluateDirtyNodes(
-            using: dirtyEvaluation.plan
+            usingOrPlanningIfNil: dirtyEvaluation.plan
           )
           recomposeDeclaredChildren(graphDraft: graphDraft)
           // Portal reconcile escalation: a narrow plan cannot consume the

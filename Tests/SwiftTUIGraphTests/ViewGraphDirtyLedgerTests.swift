@@ -118,7 +118,7 @@ struct ViewGraphDirtyLedgerTests {
     tree.graph.beginFrame()
     tree.graph.scheduleEvaluation(of: [tree.leaf])
 
-    #expect(tree.graph.evaluateDirtyNodes(using: nil))
+    #expect(tree.graph.evaluateDirtyNodes(usingOrPlanningIfNil: nil))
     #expect(log.evaluated == [tree.leaf])
   }
 
@@ -133,7 +133,7 @@ struct ViewGraphDirtyLedgerTests {
     tree.graph.scheduleEvaluation(of: [tree.leaf, tree.sibling])
     tree.graph.scheduleEvaluation(of: [tree.root])
 
-    #expect(tree.graph.evaluateDirtyNodes(using: nil))
+    #expect(tree.graph.evaluateDirtyNodes(usingOrPlanningIfNil: nil))
     #expect(log.evaluated == [tree.root])
   }
 
@@ -144,7 +144,7 @@ struct ViewGraphDirtyLedgerTests {
 
     tree.graph.beginFrame()
 
-    #expect(!tree.graph.evaluateDirtyNodes(using: nil))
+    #expect(!tree.graph.evaluateDirtyNodes(usingOrPlanningIfNil: nil))
     #expect(log.evaluated == [DirtyLedgerTree.rootEvaluatorMark])
   }
 }

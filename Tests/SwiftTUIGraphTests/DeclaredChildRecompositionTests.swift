@@ -22,7 +22,7 @@ struct DeclaredChildRecompositionTests {
     graph.scheduleEvaluation(ofNodes: requests)
     let plan = try #require(graph.selectiveDirtyEvaluationPlan())
     #expect(plan.frontierNodeIDs == [owner.viewNodeID])
-    #expect(graph.evaluateDirtyNodes(using: plan))
+    #expect(graph.evaluateDirtyNodes(usingOrPlanningIfNil: plan))
     #expect(evaluations == 1)
   }
 

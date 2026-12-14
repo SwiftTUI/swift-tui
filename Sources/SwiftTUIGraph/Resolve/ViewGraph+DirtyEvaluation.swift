@@ -102,14 +102,22 @@ extension ViewGraph {
     !dirtyLedger.isEmpty
   }
 
+  /// Run the root evaluator even if another node has scheduled work since
+  /// the last selective pass.
+  package func evaluateFromRoot() {
+    rootEvaluator?()
+    if let evaluationRootIdentity {
+      root = nodeIfExists(for: evaluationRootIdentity)
+    }
+  }
+
+  /// With no plan, try to form one from the current dirty ledger.
+  /// Returns true when a selective plan ran.
   package func evaluateDirtyNodes(
-    using plan: DirtyEvaluationPlan? = nil
+    usingOrPlanningIfNil plan: DirtyEvaluationPlan? = nil
   ) -> Bool {
     guard let plan = plan ?? selectiveDirtyEvaluationPlan() else {
-      rootEvaluator?()
-      if let evaluationRootIdentity {
-        root = nodeIfExists(for: evaluationRootIdentity)
-      }
+      evaluateFromRoot()
       return false
     }
 

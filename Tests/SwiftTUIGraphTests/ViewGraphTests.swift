@@ -742,7 +742,7 @@ struct ViewGraphTests {
       dirtyEvaluation.plan,
       diagnostics: dirtyEvaluation.diagnostics
     )
-    #expect(graph.evaluateDirtyNodes(using: dirtyEvaluation.plan))
+    #expect(graph.evaluateDirtyNodes(usingOrPlanningIfNil: dirtyEvaluation.plan))
     let scopedResolved = graph.resolvedTree(rootIdentity: portalRootIdentity)
     _ = graph.finalizeFrame(
       rootIdentity: portalRootIdentity,

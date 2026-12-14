@@ -45,6 +45,30 @@ struct SelectivePreferenceRippleTests {
     #expect(closed.contains("Open Fresh Destination"), "the root did not return:\n\(closed)")
   }
 
+  @Test("a preference delta reaches the root even when the transform schedules a sibling")
+  func pendingSiblingDuringPreferenceDelta() throws {
+    let pending = PendingSibling()
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("RipplePreferenceRoot"),
+      size: .init(width: 62, height: 7),
+      selectiveEvaluation: true
+    ) {
+      RipplePreferenceFixture(pending: pending)
+    }
+    defer { harness.shutdown() }
+    let renderer = harness.runLoop.renderer
+    let identities = renderer.debugRuntimeSubsystemSnapshot().viewGraph.identityByNodeID
+    let sibling = try #require(
+      identities.first { $0.value.rawValue.path == "RipplePreferenceRoot/VStack[0]" })
+    pending.schedule = { [weak graph = renderer.viewGraph] in
+      graph?.scheduleEvaluation(ofNodes: [sibling.key])
+    }
+    let frame = try harness.clickText("Advance")
+    #expect(pending.schedule == nil)
+    #expect(frame.contains("values [1, 1]"), "stale preference in frame:\n\(frame)")
+    try expectPreferenceDeltaEscalation(harness, changedAt: "RipplePreferenceRoot/VStack[1]")
+  }
+
   @Test("a transformPreference reading changed state reaches the consumer above the frontier")
   func transformPreferenceRipplesToItsConsumer() throws {
     let harness = try StressRuntimeHarness(
@@ -188,10 +212,21 @@ private enum RippleListPreferenceKey: PreferenceKey {
   }
 }
 
+@MainActor
+private final class PendingSibling {
+  var schedule: (@MainActor () -> Void)?
+
+  func scheduleOnce() {
+    schedule?()
+    schedule = nil
+  }
+}
+
 /// The observation-effects 016 shape: the transform closure reads state the
 /// button writes, and the consumer sits two modifier levels above it.
 private struct RipplePreferenceFixture: View {
   @State private var generation = 0
+  var pending: PendingSibling? = nil
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -200,6 +235,7 @@ private struct RipplePreferenceFixture: View {
         .preference(key: RippleListPreferenceKey.self, value: [1])
         .transformPreference(RippleListPreferenceKey.self) { value in
           value.append(generation)
+          if generation > 0 { pending?.scheduleOnce() }
         }
         .frame(width: 58, height: 2, alignment: .topLeading)
         .overlayPreferenceValue(RippleListPreferenceKey.self, alignment: .bottomLeading) { value in
