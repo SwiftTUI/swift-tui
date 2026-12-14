@@ -382,6 +382,17 @@
       #expect(forced.output.contains(red), "\(forced.output)")
     }
 
+    @Test("an app calling TerminalRunner owns --no-color and keeps the environment color policy")
+    func runnerLeavesNoColorToTheApp() async throws {
+      let result = try await runFixture(
+        Self.runnerFixture, arguments: ["--no-color"],
+        environment: ["TERM": "dumb", "FORCE_COLOR": "1"],
+        stoppingAt: "motion=", watchdog: .seconds(20))
+      #expect(result.output.contains("\u{1b}[91m" + Self.frameMarker), "\(result.output)")
+      #expect(result.output.contains("app-read-flag"), "\(result.output)")
+      #expect(!result.output.contains("--no-color"), "\(result.output)")
+    }
+
     @Test("an error that the runner's launch throws is printed, and the exit code is 1")
     func runnerLaunchErrorEndsTheProcess() async throws {
       let result = try await runFixture(

@@ -26,6 +26,7 @@ private struct Marker: View {
   @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
   var body: some View {
-    Text("ENTRYPOINTOK motion=\(reducesMotion ? "reduced" : "full")").foregroundStyle(.red)
+    let flag = CommandLine.arguments.dropFirst().contains("--no-color") ? " app-read-flag" : ""
+    Text("ENTRYPOINTOK\(flag) motion=\(reducesMotion ? "reduced" : "full")").foregroundStyle(.red)
   }
 }
