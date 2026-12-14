@@ -111,6 +111,14 @@ the debug bundle, else to the directory of the run. `frames` writes
 `frames.tsv`, ten columns for each frame. `frame-diagnostics` writes
 `frame-diagnostics.tsv`, the wide table.
 
+On POSIX systems the default bundle directory has mode `0700`. SwiftTUI checks
+that the user owns each existing directory below the temporary directory,
+that nobody else can write there and that the run directory grants no group
+or other access. If the check fails, SwiftTUI leaves the bundle off. Text
+reports can still go to standard error when the screen is free. New logs,
+traces and file profiles use mode `0600`. SwiftTUI refuses a symbolic link at
+the file name, including in an explicit output directory.
+
 The `SWIFTTUI_*` variables are [outside the compatibility
 promise](COMPATIBILITY.md).
 

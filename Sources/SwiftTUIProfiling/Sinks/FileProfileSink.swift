@@ -36,7 +36,8 @@ package final class FileProfileSink: ProfileSink {
           &descriptor, path, _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY, _SH_DENYNO,
           _S_IREAD | _S_IWRITE)
       #else
-        let descriptor = unsafe open(path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        let descriptor = unsafe open(
+          path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0o600)
       #endif
       guard descriptor >= 0 else {
         return nil

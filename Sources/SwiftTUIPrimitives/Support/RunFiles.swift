@@ -123,9 +123,9 @@ package struct RunFiles: Sendable, Equatable {
   }
 
   #if !canImport(WASILibc)
-    /// Creates `path` when nothing is there, and returns whether it is a
-    /// directory. A link in its place is refused: another user of the machine
-    /// could have put it there.
+    /// On POSIX, check every existing component below the temporary directory.
+    /// Another user must not be able to replace a child. The run directory
+    /// also excludes other users from reading or entering it.
     private static func createDirectory(_ path: String, mode: UInt16) -> Bool {
       #if canImport(ucrt)
         return path.withCString { pathPointer in
@@ -138,6 +138,8 @@ package struct RunFiles: Sendable, Equatable {
           var info = stat()
           return unsafe lstat(pathPointer, &info) == 0
             && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFDIR)
+            && info.st_uid == geteuid()
+            && info.st_mode & (mode == 0o700 ? 0o077 : 0o022) == 0
         }
       #endif
     }

@@ -149,6 +149,31 @@ struct WallClockInstantTests {
       }
     }
 
+    @Test("an existing run directory must stay private to the user")
+    func looseRunDirectory() throws {
+      try Self.withBase { base throws in
+        let files = RunFiles(
+          baseDirectory: base, binaryName: "app", start: Self.start, processID: 1)
+        try #require(files.createRunDirectory())
+        #expect(files.createRunDirectory())
+        try FileManager.default.setAttributes(
+          [.posixPermissions: 0o750], ofItemAtPath: files.runDirectory)
+        #expect(!files.createRunDirectory())
+      }
+    }
+
+    @Test("a bundle log refuses a symbolic link")
+    func linkedBundleFile() throws {
+      try Self.withBase { base throws in
+        let path = base + "/manifest.txt"
+        let target = base + "/target"
+        try Data("saved".utf8).write(to: URL(fileURLWithPath: target))
+        try FileManager.default.createSymbolicLink(atPath: path, withDestinationPath: target)
+        #expect(!DebugLogRouter.appendToFile("extra", at: path))
+        #expect(try String(contentsOfFile: target, encoding: .utf8) == "saved")
+      }
+    }
+
     @Test("a link in the place of a directory is refused")
     func plantedDirectory() throws {
       try Self.withBase { base throws in

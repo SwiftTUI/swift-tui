@@ -2,6 +2,7 @@
 // POSIX-only subsystem whose modules build empty (or not at all) on Windows.
 #if !os(Windows)
 
+  import Foundation
   import Dispatch
   @_spi(Launch) import SwiftTUI
   import SwiftTUIPlatformIO
@@ -21,6 +22,24 @@
   @Suite
   @MainActor
   struct TerminalSceneSupervisorTests {
+    @Test("the CLI diagnostics table is private and refuses a symlink")
+    func privateFrameDiagnostics() throws {
+      let fm = FileManager.default
+      let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      try fm.createDirectory(at: directory, withIntermediateDirectories: false)
+      defer { try? fm.removeItem(at: directory) }
+      let file = directory.appendingPathComponent("frame-diagnostics.tsv")
+      let target = directory.appendingPathComponent("target")
+      try Data("saved".utf8).write(to: target)
+      try fm.createSymbolicLink(at: file, withDestinationURL: target)
+      #expect(FrameDiagnosticsFileSink(path: file.path) == nil)
+      #expect(try Data(contentsOf: target) == Data("saved".utf8))
+      try fm.removeItem(at: file)
+      try #require(FrameDiagnosticsFileSink(path: file.path) != nil)
+      let attributes = try fm.attributesOfItem(atPath: file.path)
+      #expect(attributes[.posixPermissions] as? Int == 0o600)
+    }
+
     @Test(
       "companion secondary graph starts dormant and survives PTY reattachment",
       .timeLimit(.minutes(1)))

@@ -188,7 +188,9 @@ package enum DebugLogRouter {
     #else
       let descriptor = path.withCString { pathPointer in
         unsafe open(
-          pathPointer, O_WRONLY | O_CREAT | O_APPEND | (nonblocking ? O_NONBLOCK : 0), 0o600)
+          pathPointer,
+          O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC
+            | (nonblocking ? O_NONBLOCK : 0), 0o600)
       }
       guard descriptor >= 0 else {
         return false

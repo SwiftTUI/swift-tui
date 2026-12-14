@@ -50,7 +50,7 @@ import Synchronization
             return descriptor
           }()
         #else
-          unsafe open(pathPointer, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+          unsafe open(pathPointer, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0o600)
         #endif
       }
       guard fd >= 0 else { return nil }

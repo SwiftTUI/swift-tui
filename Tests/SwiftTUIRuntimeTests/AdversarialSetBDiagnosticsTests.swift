@@ -192,6 +192,36 @@ struct AdversarialSetBDiagnosticsTests {
     }
   }
 
+  #if !os(Windows)
+    @Test("frame traces and profiles are private files and never truncate a symlink target")
+    func privateDiagnosticFiles() throws {
+      let fm = FileManager.default
+      let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      try fm.createDirectory(at: directory, withIntermediateDirectories: false)
+      defer { try? fm.removeItem(at: directory) }
+      let target = directory.appendingPathComponent("target")
+      try Data("saved".utf8).write(to: target)
+      func check(_ name: String, _ openSink: (String) -> Bool) throws {
+        let file = directory.appendingPathComponent(name)
+        try fm.createSymbolicLink(at: file, withDestinationURL: target)
+        #expect(!openSink(file.path))
+        #expect(try Data(contentsOf: target) == Data("saved".utf8))
+        try fm.removeItem(at: file)
+        try #require(openSink(file.path))
+        let attributes = try fm.attributesOfItem(atPath: file.path)
+        #expect(attributes[.posixPermissions] as? Int == 0o600)
+      }
+      try check("profile.jsonl") { FileProfileSink(path: $0, format: .jsonl) != nil }
+      try check("profile.tsv") { TSVFileSink(path: $0) != nil }
+      try check("presents.tsv") { TerminalOutputWriteTSVSink(path: $0) != nil }
+      guard DebugLogRouter.environmentDebugDirectory == nil else { return }
+      DebugLogRouter.resetInstalledDefaultDirectoryForTesting()
+      defer { DebugLogRouter.resetInstalledDefaultDirectoryForTesting() }
+      DebugLogRouter.installDefaultDebugDirectory(directory.path)
+      try check("frames.tsv") { _ in EnvFrameTraceSink.fromEnvironment(debug: true) != nil }
+    }
+  #endif
+
   // A debug-armed bundle's manifest records the frame trace that debug mode
   // arms alongside the graph traces.
   @Test func setB325DebugBundleManifestRecordsTheArmedFrameTrace() throws {
