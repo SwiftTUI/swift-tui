@@ -597,9 +597,6 @@ struct AsyncFrameTailRenderingTests {
           && row["cancelled_render_count"] != nil
           && row["newest_desired_at_tail_start"] != nil
           && row["newest_desired_at_tail_result"] != nil
-          && !(row["drop_blockers"] ?? "").contains("diagnosticsFullRecord")
-          && !(row["drop_blockers"] ?? "").contains("retainedLayoutBaseline")
-          && !(row["drop_blockers"] ?? "").contains("retainedRasterBaseline")
           && row["desired_generation"] != nil
           && row["render_generation"] != nil
           && row["layout_input_generation"] == row["render_generation"]
@@ -1894,6 +1891,18 @@ struct AsyncFrameTailRenderingTests {
 
   @Test("stale completed visual-only frame drops before commit", arguments: [false, true])
   func staleCompletedVisualOnlyFrameDropsBeforeCommit(disjointReaders: Bool) async throws {
+    try await supersedeVisualFrame(disjointReaders: disjointReaders, resize: false)
+  }
+
+  @Test("the presented-progress guard commits a superseded resize before the next frame")
+  func supersededResizeCommitsWithProgressGuard() async throws {
+    let original = PresentedProgressGuardConfiguration.isEnabled
+    PresentedProgressGuardConfiguration.isEnabled = true
+    defer { PresentedProgressGuardConfiguration.isEnabled = original }
+    try await supersedeVisualFrame(disjointReaders: false, resize: true)
+  }
+
+  private func supersedeVisualFrame(disjointReaders: Bool, resize: Bool) async throws {
     let rootIdentity = testIdentity("AsyncCompletedVisualOnlyDropRoot")
     let gate = AsyncFrameTailBlockingGate()
     let renderer = DefaultRenderer()
@@ -1925,7 +1934,7 @@ struct AsyncFrameTailRenderingTests {
       scheduler: scheduler,
       sceneStateStore: sceneStateStore,
       focusTracker: FocusTracker(invalidationIdentities: [rootIdentity]),
-      proposal: terminal.proposal,
+      proposal: resize ? nil : terminal.proposal,
       viewBuilder: { value, _ in
         DropReaderScene(value: value, bindings: disjointReaders ? writes : nil)
       }
@@ -1948,6 +1957,7 @@ struct AsyncFrameTailRenderingTests {
     let intermediate = disjointReaders ? "left 1" : "visual 1"
     #expect(terminal.frames.contains { $0.contains(initial) })
 
+    if resize { terminal.size = .init(width: 40, height: 8) }
     if disjointReaders {
       try #require(writes.left).wrappedValue = 1
     } else {
@@ -1992,9 +2002,22 @@ struct AsyncFrameTailRenderingTests {
       try await renderTask.value
     }
 
-    #expect(acquiredFrames == 2)
+    #expect(acquiredFrames == (resize ? 3 : 2))
     let diagnostics = try String(contentsOf: diagnosticsURL, encoding: .utf8)
     let rows = diagnosticRows(diagnostics)
+    if resize {
+      #expect(terminal.frames.contains { $0.contains("visual 1") })
+      #expect(terminal.frames.last?.contains("visual 2") == true)
+      #expect(terminal.presentedSizes.suffix(2).allSatisfy { $0 == terminal.size })
+      #expect(rows.allSatisfy { $0["tail_job_state"] != "dropped_completed" })
+      let held = try #require(rows.dropFirst().first)
+      #expect(held["drop_decision"] == "blocked")
+      #expect(held["damage_rows"] == "full")
+      #expect(held["damage_full_text"] == "1")
+      #expect(held["drop_blockers"]?.contains("hostFullRepaint") == true)
+      #expect(held["drop_blockers"]?.contains("undeliveredHostDamage") == true)
+      return
+    }
     if disjointReaders {
       #expect(!firstIdentities.isEmpty && !newerIdentities.isEmpty)
       #expect(firstIdentities.isDisjoint(with: newerIdentities))
@@ -5074,7 +5097,8 @@ private final class AsyncFrameTailTerminalHost: TerminalHost {
   var surfaceSize: CellSize {
     size
   }
-  let size: CellSize
+  var size: CellSize
+  private(set) var presentedSizes: [CellSize] = []
   var proposal: ProposedSize {
     ProposedSize(width: size.width, height: size.height)
   }
@@ -5097,6 +5121,7 @@ private final class AsyncFrameTailTerminalHost: TerminalHost {
 
   @discardableResult
   func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
+    presentedSizes.append(surface.size)
     let rendered = TerminalSurfaceRenderer(
       capabilityProfile: capabilityProfile
     )

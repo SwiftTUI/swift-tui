@@ -1,4 +1,27 @@
 package enum RasterSurfaceDamageDiff {
+  /// Include the graphics work the terminal planner has to perform. Both
+  /// incremental rasterization and a fresh cell diff supply the text rows.
+  /// The caller chooses its own baseline, last rendered or last presented.
+  package static func damage(
+    previous: RasterSurface?,
+    current: RasterSurface,
+    incremental: ArtifactDamage? = nil
+  ) -> ArtifactDamage? {
+    guard var damage = incremental ?? diff(previous: previous, current: current) else { return nil }
+    let images = current.imageAttachments
+    guard previous?.imageAttachments == images else {
+      // Placements may have moved, disappeared or changed stacking order.
+      damage.requiresFullGraphicsReplay = true
+      return damage
+    }
+    guard !images.isEmpty, !damage.textRows.isEmpty else { return damage }
+    let rows = damage.dirtyRows
+    for image in images where image.visibleBoundsIntersectsAnyDirtyRow(rows) {
+      damage.graphicsInvalidation.insert(image.identity)
+    }
+    return damage
+  }
+
   package static func diff(
     previous: RasterSurface?,
     current: RasterSurface
@@ -243,5 +266,23 @@ package enum RasterSurfaceDamageDiff {
     let lead = rasterCell.continuationLeadX ?? column
     let span = max(1, cell(in: row, at: lead).spanWidth)
     return max(0, lead)..<min(surfaceWidth, lead + span)
+  }
+}
+
+extension RasterImageAttachment {
+  package func visibleBoundsIntersectsAnyDirtyRow(_ dirtyRows: Set<Int>) -> Bool {
+    guard !dirtyRows.isEmpty else {
+      return false
+    }
+
+    let lowerRow = visibleBounds.origin.y
+    let upperRow = visibleBounds.maxY
+    guard lowerRow < upperRow else {
+      return false
+    }
+
+    return dirtyRows.contains { dirtyRow in
+      dirtyRow >= lowerRow && dirtyRow < upperRow
+    }
   }
 }

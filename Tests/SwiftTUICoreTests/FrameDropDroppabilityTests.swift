@@ -4,8 +4,8 @@ import Testing
 @testable import SwiftTUIGraph
 
 struct FrameDropDroppabilityTests {
-  @Test("Retained-baseline blockers are never inserted only to be subtracted")
-  func noAddThenSubtract() {
+  @Test("A worker cache update is the only frame-tail barrier")
+  func workerUpdateIsTheOnlyTailBarrier() {
     let tailBlockers = FrameDropEligibility.frameTailCommitBlockers(
       hasWorkerCustomLayoutCacheUpdates: true
     )
@@ -16,8 +16,6 @@ struct FrameDropDroppabilityTests {
         hasCompleteBarrierSignals: true
       ))
 
-    #expect(!eligibility.blockers.contains(.retainedLayoutBaseline))
-    #expect(!eligibility.blockers.contains(.retainedRasterBaseline))
     #expect(eligibility.blockers == [.workerCustomLayoutCacheUpdate])
   }
 

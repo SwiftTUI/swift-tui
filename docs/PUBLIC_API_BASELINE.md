@@ -33,7 +33,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUIWebHostCLI` | 1 | 2 |
 | `SwiftTUIAndroidHost` | 21 | 51 |
 | `SwiftTUICore` | 43 | 296 |
-| `SwiftTUIPrimitives` | 198 | 1692 |
+| `SwiftTUIPrimitives` | 198 | 1689 |
 | `SwiftTUIGraph` | 78 | 651 |
 | `SwiftTUIPTYCPrimitives` | 0 | 0 |
 | `SwiftTUIPlatformIO` | 1 | 19 |
@@ -803,7 +803,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `FocusInteractions` — enum — 3 members
 - `ForeignGrid` — struct — 4 members
 - `ForeignSurfacePayload` — protocol — 1 member
-- `FrameDropBlocker` — enum — 25 members
+- `FrameDropBlocker` — enum — 22 members
 - `GamutMappingPolicy` — enum — 8 members
 - `Gradient` — struct — 14 members
 - `GridSample` — struct — 4 members

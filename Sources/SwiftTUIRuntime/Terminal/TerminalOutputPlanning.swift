@@ -602,21 +602,3 @@ struct TerminalOutputPlanner {
     )
   }
 }
-
-extension RasterImageAttachment {
-  fileprivate func visibleBoundsIntersectsAnyDirtyRow(_ dirtyRows: Set<Int>) -> Bool {
-    guard !dirtyRows.isEmpty else {
-      return false
-    }
-
-    let lowerRow = visibleBounds.origin.y
-    let upperRow = visibleBounds.origin.y + visibleBounds.size.height
-    guard lowerRow < upperRow else {
-      return false
-    }
-
-    return dirtyRows.contains { dirtyRow in
-      dirtyRow >= lowerRow && dirtyRow < upperRow
-    }
-  }
-}

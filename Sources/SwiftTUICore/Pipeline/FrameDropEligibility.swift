@@ -194,6 +194,10 @@ package struct FrameDropEligibility: Equatable, Sendable {
         // and stays droppable; anything else is undelivered pixels.
         record(.undeliveredHostDamage)
       }
+    } else if candidate.honorsUndeliveredHostDamage {
+      // Missing comparison data cannot prove that the presented pixels
+      // match. Only a known empty diff is safe under the progress guard.
+      record(.undeliveredHostDamage)
     }
     if impact.isVisualOnly, candidate.hasCompleteBarrierSignals {
       return Self(decision: .canDropVisualOnly, impact: impact)

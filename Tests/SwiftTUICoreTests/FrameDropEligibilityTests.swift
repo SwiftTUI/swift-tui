@@ -131,9 +131,6 @@ struct FrameDropEligibilityTests {
       .animationTransition,
       .animationTransaction,
       .workerCustomLayoutCacheUpdate,
-      .retainedLayoutBaseline,
-      .retainedRasterBaseline,
-      .diagnosticsFullRecord,
     ]
     let artifacts = makeArtifacts(dropEligibilityBlockers: blockers)
     #expect(FrameDropEligibility.classify(artifacts).blockers == blockers)
@@ -218,16 +215,22 @@ struct FrameDropEligibilityTests {
     #expect(eligibility.decision == .canDropVisualOnly)
   }
 
-  @Test("the presented-progress guard without damage diagnostics stays inert")
-  func presentedProgressGuardWithoutDamageDiagnosticsStaysInert() {
+  @Test("missing damage is undelivered when the presented-progress guard is enabled")
+  func presentedProgressGuardRequiresFullRepaint() {
     let artifacts = makeArtifacts()
-    let eligibility = FrameDropEligibility.classify(
-      .init(
-        artifacts: artifacts,
-        hasCompleteBarrierSignals: true,
-        honorsUndeliveredHostDamage: true
-      ))
-    #expect(eligibility.decision == .canDropVisualOnly)
+    for enabled in [false, true] {
+      let eligibility = FrameDropEligibility.classify(
+        .init(
+          artifacts: artifacts,
+          hasCompleteBarrierSignals: true,
+          honorsUndeliveredHostDamage: enabled
+        ))
+      if enabled {
+        #expect(eligibility.decision == .mustCommit(blockers: [.undeliveredHostDamage]))
+      } else {
+        #expect(eligibility.decision == .canDropVisualOnly)
+      }
+    }
   }
 
   @Test("every blocker maps to non-visual completed-frame impact")

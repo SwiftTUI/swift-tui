@@ -47,6 +47,13 @@ extension CommittedFrameArtifactBuilder {
       runtimeIssues: input.runtimeIssues,
       dropEligibilityBlockers: dropEligibilityBlockers
     )
+    // A missing diff on a rendered surface means that no compatible
+    // baseline exists. Keep the actual host delta nil for a full repaint.
+    if input.tail.artifactDamage == nil {
+      diagnostics.raster.damage = .init(
+        requiresFullTextRepaint: true,
+        requiresFullGraphicsReplay: !input.tail.raster.imageAttachments.isEmpty)
+    }
     diagnostics.runtime.registrations = input.runtimeRegistrationDiagnostics
     diagnostics.raster.rasterReuse = .init(
       path: input.tail.diagnostics.rasterPath,

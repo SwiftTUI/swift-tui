@@ -9,6 +9,8 @@ package struct ArtifactDamage: Equatable, Sendable {
   package typealias TextRow = HostDamage.TextRow
 
   package var textRows: [TextRow]
+  package var graphicsInvalidation: Set<Identity> = []
+  package var requiresFullGraphicsReplay = false
 
   package init(textRows: [TextRow] = []) {
     self.textRows = HostDamage.normalizeTextRows(textRows)
@@ -27,7 +29,10 @@ extension HostDamage {
   /// The same rows, for a host that shows the surface that the damage starts
   /// from.
   package init(_ damage: ArtifactDamage) {
-    self.init(textRows: damage.textRows)
+    self.init(
+      textRows: damage.textRows,
+      graphicsInvalidation: damage.graphicsInvalidation,
+      requiresFullGraphicsReplay: damage.requiresFullGraphicsReplay)
   }
 }
 
@@ -88,7 +93,9 @@ extension ArtifactDamageDiagnostics {
       textRowCount: damage.textRows.count,
       rangeAwareTextRowCount: rangeAwareTextRowCount,
       textSpanCount: textSpanCount,
-      textCellCount: textCellCount
+      textCellCount: textCellCount,
+      graphicsInvalidationCount: damage.graphicsInvalidation.count,
+      requiresFullGraphicsReplay: damage.requiresFullGraphicsReplay
     )
   }
 }

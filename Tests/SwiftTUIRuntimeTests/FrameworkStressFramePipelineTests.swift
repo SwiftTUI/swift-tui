@@ -1254,9 +1254,7 @@ extension FrameworkStressFramePipelineTests {
       .preferenceObservationDelta,
       .animationCompletion,
       .workerCustomLayoutCacheUpdate,
-      .retainedRasterBaseline,
       .graphicsReplay,
-      .diagnosticsFullRecord,
     ]
     let eligibility = FrameDropEligibility(blockers: blockers)
     let decision = CompletedFrameDropDecision.dropVisualOnly(eligibility: eligibility)
@@ -1269,9 +1267,7 @@ extension FrameworkStressFramePipelineTests {
     #expect(eligibility.impact.preferences)
     #expect(eligibility.impact.animation)
     #expect(eligibility.impact.workerOrCache)
-    #expect(eligibility.impact.retainedBaselines)
     #expect(eligibility.impact.presentRecovery)
-    #expect(eligibility.impact.diagnostics)
     #expect(!eligibility.impact.isVisualOnly)
     #expect(decision.action == .blocked)
     #expect(decision.eligibility == .mustCommit(blockers: blockers))

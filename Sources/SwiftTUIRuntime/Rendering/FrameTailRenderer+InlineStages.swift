@@ -306,12 +306,11 @@ struct FrameTailInlineStageRenderer: Sendable {
         translation: translation
       )
     }
-    let artifactDamage =
-      rasterized.artifactDamage
-      ?? RasterSurfaceDamageDiff.diff(
-        previous: previousSurface,
-        current: rasterized.surface
-      )
+    let artifactDamage = RasterSurfaceDamageDiff.damage(
+      previous: previousSurface,
+      current: rasterized.surface,
+      incremental: rasterized.artifactDamage
+    )
     return .init(
       path: rasterized.path,
       surface: rasterized.surface,

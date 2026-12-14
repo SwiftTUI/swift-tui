@@ -31,6 +31,9 @@ package enum FrameRecordDerivation {
     let diag = sample.diagnostics
     let publication = diag.runtime.registrations.publication
     let damageDiagnostics = diag.raster.damage
+    // A full repaint has no comparable row counts. Keep "full" in the trace
+    // so consumers can distinguish it from a known empty diff.
+    let rowDamage = damageDiagnostics?.requiresFullTextRepaint == true ? nil : damageDiagnostics
     let geometryDiagnostics = diag.geometryResolutionDiagnostics
     let cacheMetrics = diag.work.measurementCache
     let cacheHitRate: Double? =
@@ -114,10 +117,10 @@ package enum FrameRecordDerivation {
       presentLinesTouched: sample.hostOutputMetrics.linesTouched,
       presentCellsChanged: sample.hostOutputMetrics.cellsChanged,
       presentDuration: sample.presentDuration,
-      damageRowCount: damageDiagnostics?.textRowCount,
-      damageRangeAwareRowCount: damageDiagnostics?.rangeAwareTextRowCount,
-      damageTextSpanCount: damageDiagnostics?.textSpanCount,
-      damageTextCellCount: damageDiagnostics?.textCellCount,
+      damageRowCount: rowDamage?.textRowCount,
+      damageRangeAwareRowCount: rowDamage?.rangeAwareTextRowCount,
+      damageTextSpanCount: rowDamage?.textSpanCount,
+      damageTextCellCount: rowDamage?.textCellCount,
       damageGraphicsInvalidationCount: damageDiagnostics?.graphicsInvalidationCount,
       damageRequiresFullTextRepaint: damageDiagnostics?.requiresFullTextRepaint ?? false,
       damageRequiresFullGraphicsReplay: damageDiagnostics?.requiresFullGraphicsReplay

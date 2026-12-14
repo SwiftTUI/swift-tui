@@ -18,8 +18,6 @@ public enum FrameDropBlocker: String, Sendable, CaseIterable, Hashable {
   case animationTransition
   case animationTransaction
   case workerCustomLayoutCacheUpdate
-  case retainedLayoutBaseline
-  case retainedRasterBaseline
   case hostFullRepaint
   case graphicsReplay
   /// Presented-Progress Guard (opt-in via `SWIFTTUI_PRESENTED_PROGRESS_GUARD`):
@@ -29,6 +27,5 @@ public enum FrameDropBlocker: String, Sendable, CaseIterable, Hashable {
   /// The browser 0.1.9 incident exposed this bounded-starvation coalescing class. With the guard on,
   /// undelivered pixels are never droppable, uniformly for every host.
   case undeliveredHostDamage
-  case diagnosticsFullRecord
   case unobservable
 }

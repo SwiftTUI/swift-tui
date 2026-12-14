@@ -116,6 +116,37 @@ struct TerminalImageOcclusionEmissionTests {
     )
   }
 
+  @Test("the renderer records full repaint, changed images and overlapping text damage")
+  func rendererGraphicsDamage() throws {
+    let png = try makePNGBytes(
+      width: 1, height: 1, pixels: [rgbaPixel(red: 255, green: 0, blue: 0)])
+    let renderer = DefaultRenderer()
+    func render(_ label: String, width: Int) -> FrameArtifacts {
+      renderer.renderArtifacts(
+        HStack(spacing: 0) {
+          Image(data: png).resizable().frame(width: width, height: 1)
+          Text(label)
+        },
+        context: .init(identity: testIdentity("ImageDamage")),
+        proposal: .init(width: 20, height: 2)
+      )
+    }
+    let first = render("a", width: 2)
+    #expect(FrameDropEligibility.classify(first).blockers.contains(.hostFullRepaint))
+    let changed = render("a", width: 3)
+    let image = try #require(changed.rasterSurface.imageAttachments.first)
+    #expect(changed.diagnostics.raster.damage?.requiresFullGraphicsReplay == true)
+    #expect(FrameDropEligibility.classify(changed).blockers.contains(.graphicsReplay))
+    let overlap = render("b", width: 3)
+    let damage = HostDamage(try #require(overlap.artifactDamage))
+    #expect(!damage.requiresFullGraphicsReplay)
+    #expect(damage.graphicsInvalidation == [image.identity])
+    #expect(overlap.diagnostics.raster.damage?.graphicsInvalidationCount == 1)
+    #expect(FrameDropEligibility.classify(overlap).blockers.contains(.graphicsReplay))
+    let unchanged = render("b", width: 3)
+    #expect(!FrameDropEligibility.classify(unchanged).blockers.contains(.graphicsReplay))
+  }
+
   @Test("a sheet presented over an image trims its attachment in the composed pipeline")
   func sheetOverImageTrimsAttachmentInComposedPipeline() throws {
     let pngBytes = try makePNGBytes(
