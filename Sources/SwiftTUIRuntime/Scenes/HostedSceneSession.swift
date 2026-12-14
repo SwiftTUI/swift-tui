@@ -140,7 +140,7 @@ public final class HostedSceneSession {
     self.renderMode = renderMode
     signalReader = InProcessSignalReader()
     self.host = host
-    inputReader = Self.makeInputReader(signalReader: signalReader, host: host)
+    inputReader = InjectedTerminalInputReader()
     scheduler = FrameScheduler()
     sceneStateStore = SceneStateStore(
       initialState: SceneSessionState(),
@@ -213,6 +213,8 @@ public final class HostedSceneSession {
     }
   }
 
+  /// Sends terminal input bytes. To resize or restyle the surface, update
+  /// the native raster host and call ``requestSurfaceRefresh()``.
   public func sendInput(
     _ bytes: [UInt8]
   ) {
@@ -270,18 +272,6 @@ extension HostedSceneSession {
 }
 
 extension HostedSceneSession {
-  private static func makeInputReader(
-    signalReader: InProcessSignalReader, host: NativeRasterHost
-  ) -> InjectedTerminalInputReader {
-    InjectedTerminalInputReader { message in
-      switch message {
-      case .resize(let size): host.updateSurfaceSize(size)
-      case .style(let style): host.updateStyle(style)
-      }
-      signalReader.send(.windowChange)
-    }
-  }
-
   /// Readers belong to one run. Finishing them is irreversible; the next
   /// run gets fresh ingress, which also buffers input sent before start.
   private func finishRun(generation: UInt64?) {
@@ -291,7 +281,7 @@ extension HostedSceneSession {
     inputReader.finish()
     signalReader.finish()
     signalReader = InProcessSignalReader()
-    inputReader = Self.makeInputReader(signalReader: signalReader, host: host)
+    inputReader = InjectedTerminalInputReader()
     runTask = nil
     updateCurrentFocusIndicator(.none)
   }

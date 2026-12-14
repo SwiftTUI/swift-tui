@@ -301,18 +301,13 @@
       }
     }
 
-    @Test func setA1016CompletedFDStreamsReleaseTheirReaderAndReplayClosureOwners() async throws {
+    @Test func setA1016CompletedFDStreamsReleaseTheirReader() async throws {
       // Hypothesis: the canceled dispatch/replay sources retain their reader
       // through captured callbacks after EOF has removed every live source.
       try await withTerminalLifetimePipe { pipe in
         let ownership = TerminalLifetimeWeakReader()
-        let released = AsyncEvent()
-        try await terminalLifetimeCompleteTransientReader(
-          pipe, ownership: ownership, released: released)
+        try await terminalLifetimeCompleteTransientReader(pipe, ownership: ownership)
         try await pipe.cancelReaders()
-        // A deinit signal from the reader's captured callback is the release
-        // witness; the weak reference independently checks the reader itself.
-        try await terminalLifetimeWait(released)
         #expect(ownership.reader == nil)
       }
     }
@@ -694,28 +689,17 @@
     weak var reader: InputReader?
   }
 
-  private final class TerminalLifetimeCallbackOwner: Sendable {
-    let released: AsyncEvent
-    let received = Mutex(0)
-    init(released: AsyncEvent) { self.released = released }
-    func record() { received.withLock { $0 += 1 } }
-    deinit { released.fire() }
-  }
-
   @MainActor
   private func terminalLifetimeCompleteTransientReader(
-    _ pipe: TerminalLifetimePipe, ownership: TerminalLifetimeWeakReader, released: AsyncEvent
+    _ pipe: TerminalLifetimePipe, ownership: TerminalLifetimeWeakReader
   ) async throws {
-    let callbackOwner = TerminalLifetimeCallbackOwner(released: released)
-    let reader = InputReader(
-      fileDescriptor: pipe.readFD, controlHandler: { _ in callbackOwner.record() })
+    let reader = InputReader(fileDescriptor: pipe.readFD)
     ownership.reader = reader
     let received = pipe.observe(reader.inputEvents(), retaining: reader)
-    try pipe.write(Array("\u{1E}resize:80:24\nz".utf8))
+    try pipe.write(Array("z".utf8))
     pipe.closeWriter()
     try await received.waitForEnd()
     #expect(received.snapshot == [.key(.character("z"))])
-    #expect(callbackOwner.received.withLock { $0 } == 1)
     #expect(ownership.reader != nil)
     #expect(reader.liveReadSourceCount == 0)
   }

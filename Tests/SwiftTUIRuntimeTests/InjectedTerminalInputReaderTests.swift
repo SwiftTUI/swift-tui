@@ -22,96 +22,20 @@ struct InjectedTerminalInputReaderTests {
     #expect(events == [.key(KeyPress(.character("a"), modifiers: .alt))])
   }
 
-  @Test("injected input reader routes resize control messages without leaking them as input")
-  func injectedReaderRoutesResizeMessages() async {
-    let receivedMessages = Mutex<[TerminalControlMessage]>([])
-    let inputReader = InjectedTerminalInputReader(
-      controlHandler: { message in
-        receivedMessages.withLock { messages in
-          messages.append(message)
-        }
-      }
-    )
-
-    // Create the stream before spawning the consumer: `inputEvents()`
-    // installs the continuation synchronously, so `send`/`finish` below can
-    // never race the setup drain's yields against `finish()` truncating the
-    // stream (KNOWN-TEST-FLAKES entry 14's serialized runs exposed this).
-    let eventStream = inputReader.inputEvents()
-    let eventsTask = Task {
-      var events: [InputEvent] = []
-      for await event in eventStream {
-        events.append(event)
-      }
-      return events
-    }
-
-    inputReader.send(Array("\u{001E}resize:120:40\nq".utf8))
-    inputReader.finish()
-
-    let events = await eventsTask.value
-
-    #expect(receivedMessages.withLock { $0 } == [.resize(.init(width: 120, height: 40))])
-    #expect(events == [.key(.character("q"))])
-  }
-
-  @Test("injected input reader routes style control messages without leaking them as input")
-  func injectedReaderRoutesStyleMessages() async throws {
-    let receivedMessages = Mutex<[TerminalControlMessage]>([])
-    let inputReader = InjectedTerminalInputReader(
-      controlHandler: { message in
-        receivedMessages.withLock { messages in
-          messages.append(message)
-        }
-      }
-    )
-
-    // Create the stream before spawning the consumer: `inputEvents()`
-    // installs the continuation synchronously, so `send`/`finish` below can
-    // never race the setup drain's yields against `finish()` truncating the
-    // stream (KNOWN-TEST-FLAKES entry 14's serialized runs exposed this).
-    let eventStream = inputReader.inputEvents()
-    let eventsTask = Task {
-      var events: [InputEvent] = []
-      for await event in eventStream {
-        events.append(event)
-      }
-      return events
-    }
-
-    let style = TerminalRenderStyle(
-      appearance: .init(
-        foregroundColor: .white,
-        backgroundColor: .black,
-        tintColor: .cyan,
-        source: .override
-      ),
-      theme: .init(
-        foreground: try! .hex("#ECEFF4"),
-        background: try! .hex("#1E222A"),
-        tint: try! .hex("#56B6C2"),
-        separator: try! .hex("#4C566A"),
-        selection: try! .hex("#2E3440"),
-        placeholder: try! .hex("#7F8794"),
-        link: try! .hex("#5BA3FF"),
-        fill: try! .hex("#2B303B"),
-        windowBackground: try! .hex("#15181E"),
-        success: try! .hex("#61C67B"),
-        warning: try! .hex("#EBB33C"),
-        danger: try! .hex("#E05757"),
-        info: try! .hex("#56B6C2"),
-        muted: try! .hex("#8C92AC")
-      )
-    )
-    let encoded = try #require(TerminalRenderStyleCodec.encodeBase64(style))
-
-    inputReader.send(Array("\u{001E}style:\(encoded)\nq".utf8))
-    inputReader.finish()
-
-    let events = await eventsTask.value
-
-    #expect(receivedMessages.withLock { $0 } == [.style(style)])
-    #expect(events == [.key(.character("q"))])
+  @Test("injected Ctrl+^ preserves input in the following chunk")
+  func recordSeparatorKeepsInput() async {
+    let reader = InjectedTerminalInputReader()
+    let stream = reader.inputEvents()
+    reader.send([0x1E])
+    reader.send(Array("hi".utf8))
+    reader.finish()
+    var events: [InputEvent] = []
+    for await event in stream { events.append(event) }
+    #expect(
+      events == [
+        .key(.init(.character("^"), modifiers: .ctrl)), .key(.character("h")),
+        .key(.character("i")),
+      ])
   }
 
   @Test("injected input reader flushes pointer bursts before later key input")

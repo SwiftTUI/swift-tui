@@ -906,7 +906,6 @@ Sources/SwiftTUIRuntime/Terminal/HostWireImageEncoder.swift	Sources/SwiftTUIRunt
 Sources/SwiftTUIRuntime/Terminal/HostWireIO.swift	Sources/SwiftTUIRuntime/HostWire/HostWireIO.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/HostWireSchema.swift	Sources/SwiftTUIRuntime/HostWire/HostWireSchema.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/HostWireStyleTable.swift	Sources/SwiftTUIRuntime/HostWire/HostWireStyleTable.swift	file	internal	all	H10
-Sources/SwiftTUIRuntime/Terminal/TerminalControlMessages.swift	Sources/SwiftTUIRuntime/HostWire/TerminalControlMessages.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/TerminalRenderStyleCodec.swift	Sources/SwiftTUIRuntime/HostWire/TerminalRenderStyleCodec.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportBase64.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportBase64.swift	file	internal	all	H10
 Sources/SwiftTUIRuntime/Terminal/TerminalStyleTransportJSON.swift	Sources/SwiftTUIRuntime/HostWire/TerminalStyleTransportJSON.swift	file	internal	all	H10
@@ -930,3 +929,4 @@ eagerCollectionRowThreshold	varyingRowCountThreshold	member	internal	all	V14
 SwiftTUITests	SwiftTUIRuntimeTests	target	internal	all	T2
 Tests/SwiftTUITests	Tests/SwiftTUIRuntimeTests	directory	internal	all	T2
 ownerNodeID	authoringNodeID	member	internal	manual	STUI-1716
+Tests/SwiftTUIRuntimeTests/InputReaderControlMessageTests.swift	Tests/SwiftTUIRuntimeTests/InputReaderDescriptorTests.swift	file	internal	all	STUI-1711

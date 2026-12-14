@@ -4,7 +4,6 @@
 // different reader arm with no fd seam.
 #if !os(Windows)
 
-  import Synchronization
   import Testing
 
   @_spi(Launch) @testable import SwiftTUIRuntime
@@ -17,7 +16,7 @@
 
   @MainActor
   @Suite
-  struct InputReaderControlMessageTests {
+  struct InputReaderDescriptorTests {
     @Test(
       "probe replay uses the live decoder before subsequent descriptor bytes",
       arguments: [false, true], [false, true])
@@ -165,137 +164,28 @@
       #expect(end == nil)
     }
 
-    @Test("input reader routes resize control messages without leaking them as key input")
-    func inputReaderRoutesResizeControlMessages() async throws {
-      var descriptors: [Int32] = [0, 0]
-      #expect(unsafe pipe(&descriptors) == 0)
-
-      let readDescriptor = descriptors[0]
-      let writeDescriptor = descriptors[1]
-      var didCloseReadDescriptor = false
-      var didCloseWriteDescriptor = false
-      defer {
-        if !didCloseReadDescriptor {
-          _ = close(readDescriptor)
-        }
-        if !didCloseWriteDescriptor {
-          _ = close(writeDescriptor)
-        }
+    @Test("pipe input preserves Ctrl+^ and the rest of the line", arguments: [true, false])
+    func recordSeparatorKeepsInput(terminalEvents: Bool) async throws {
+      var descriptors: [Int32] = [-1, -1]
+      try #require(unsafe pipe(&descriptors) == 0)
+      defer { _ = close(descriptors[0]) }
+      let flags = fcntl(descriptors[0], F_GETFL)
+      try #require(fcntl(descriptors[0], F_SETFL, flags | O_NONBLOCK) == 0)
+      let reader = InputReader(fileDescriptor: descriptors[0])
+      let events = terminalEvents ? reader.inputEvents() : nil
+      let keys = terminalEvents ? nil : reader.events()
+      try writeAllBytes(Array("\u{1E}resize:80:24\nq".utf8), to: descriptors[1])
+      _ = close(descriptors[1])
+      var received: [InputEvent] = []
+      if let events {
+        for await event in events { received.append(event) }
+      } else if let keys {
+        for await key in keys { received.append(.key(key)) }
       }
-
-      let currentFlags = fcntl(readDescriptor, F_GETFL)
-      #expect(currentFlags >= 0)
-      #expect(fcntl(readDescriptor, F_SETFL, currentFlags | O_NONBLOCK) >= 0)
-
-      let receivedMessages = Mutex<[TerminalControlMessage]>([])
-      let inputReader = InputReader(
-        fileDescriptor: readDescriptor,
-        controlHandler: { message in
-          receivedMessages.withLock { messages in
-            messages.append(message)
-          }
-        }
-      )
-
-      let eventsTask = Task {
-        var events: [KeyPress] = []
-        for await event in inputReader.events() {
-          events.append(event)
-        }
-        return events
-      }
-
-      let controlPayload = Array("\u{001E}resize:120:40\nq".utf8)
-      try writeAllBytes(controlPayload, to: writeDescriptor)
-      _ = close(writeDescriptor)
-      didCloseWriteDescriptor = true
-
-      let events = await eventsTask.value
-
-      _ = close(readDescriptor)
-      didCloseReadDescriptor = true
-
-      #expect(receivedMessages.withLock { $0 } == [.resize(.init(width: 120, height: 40))])
-      #expect(events == [KeyPress(.character("q"))])
-    }
-
-    @Test("input reader routes style control messages without leaking them as key input")
-    func inputReaderRoutesStyleControlMessages() async throws {
-      var descriptors: [Int32] = [0, 0]
-      #expect(unsafe pipe(&descriptors) == 0)
-
-      let readDescriptor = descriptors[0]
-      let writeDescriptor = descriptors[1]
-      var didCloseReadDescriptor = false
-      var didCloseWriteDescriptor = false
-      defer {
-        if !didCloseReadDescriptor {
-          _ = close(readDescriptor)
-        }
-        if !didCloseWriteDescriptor {
-          _ = close(writeDescriptor)
-        }
-      }
-
-      let currentFlags = fcntl(readDescriptor, F_GETFL)
-      #expect(currentFlags >= 0)
-      #expect(fcntl(readDescriptor, F_SETFL, currentFlags | O_NONBLOCK) >= 0)
-
-      let receivedMessages = Mutex<[TerminalControlMessage]>([])
-      let inputReader = InputReader(
-        fileDescriptor: readDescriptor,
-        controlHandler: { message in
-          receivedMessages.withLock { messages in
-            messages.append(message)
-          }
-        }
-      )
-
-      let eventsTask = Task {
-        var events: [KeyPress] = []
-        for await event in inputReader.events() {
-          events.append(event)
-        }
-        return events
-      }
-
-      let style = TerminalRenderStyle(
-        appearance: .init(
-          foregroundColor: .black,
-          backgroundColor: .white,
-          tintColor: .blue,
-          source: .override
-        ),
-        theme: .init(
-          foreground: try! .hex("#101820"),
-          background: try! .hex("#F5F5F5"),
-          tint: try! .hex("#0F4C81"),
-          separator: try! .hex("#C8CDD4"),
-          selection: try! .hex("#DCE7F7"),
-          placeholder: try! .hex("#8A94A6"),
-          link: try! .hex("#0F4C81"),
-          fill: try! .hex("#EEF2F6"),
-          windowBackground: try! .hex("#E6EBF2"),
-          success: try! .hex("#0F9D58"),
-          warning: try! .hex("#F4B400"),
-          danger: try! .hex("#DB4437"),
-          info: try! .hex("#4285F4"),
-          muted: try! .hex("#6B7280")
-        )
-      )
-      let encoded = try #require(TerminalRenderStyleCodec.encodeBase64(style))
-      let controlPayload = Array("\u{001E}style:\(encoded)\nq".utf8)
-      try writeAllBytes(controlPayload, to: writeDescriptor)
-      _ = close(writeDescriptor)
-      didCloseWriteDescriptor = true
-
-      let events = await eventsTask.value
-
-      _ = close(readDescriptor)
-      didCloseReadDescriptor = true
-
-      #expect(receivedMessages.withLock { $0 } == [.style(style)])
-      #expect(events == [KeyPress(.character("q"))])
+      var parser = TerminalInputParser(mouseCoordinateMode: .cells)
+      let expected = parser.feed(Array("\u{1E}resize:80:24\nq".utf8))
+      #expect(expected.first == .key(.init(.character("^"), modifiers: .ctrl)))
+      #expect(received == expected)
     }
 
     @Test("input reader applies resolved terminal-pixel mouse coordinates")

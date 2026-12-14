@@ -13,8 +13,6 @@ public final class InputReader: InputReading, TerminalInputReading,
 {
   private let fileDescriptor: Int32
   private let mouseCoordinateMode: Mutex<MouseCoordinateMode>
-  private let controlHandler: @Sendable (TerminalControlMessage) -> Void
-  private let controlChannelEnabled: Bool
   private let probeInput = Mutex<[UInt8]>([])
 
   private func takeProbeInput() -> [UInt8] {
@@ -123,8 +121,7 @@ public final class InputReader: InputReading, TerminalInputReading,
   public init(
     fileDescriptor: Int32 = 0,
     pointerPrecisionPolicy: PointerPrecisionPolicy = .cellOnly,
-    cellPixelMetrics: CellPixelMetrics? = nil,
-    controlHandler: @escaping @Sendable (TerminalControlMessage) -> Void = { _ in }
+    cellPixelMetrics: CellPixelMetrics? = nil
   ) {
     self.fileDescriptor = fileDescriptor
     self.mouseCoordinateMode = Mutex(
@@ -133,19 +130,6 @@ public final class InputReader: InputReading, TerminalInputReading,
         metrics: cellPixelMetrics
       )
     )
-    self.controlHandler = controlHandler
-    // The in-band 0x1E control channel is written only by embedded-host
-    // transports (the WebHost browser transport feeding a hosted binary's
-    // stdin, WASI stdin records). A real interactive TTY never emits the
-    // introducer — but with the channel armed, a typed Ctrl+^ silently
-    // diverts all input into the control buffer until the next newline
-    // (F138). Gate on the descriptor itself: TTY → off, pipe/WASI → on
-    // (the pre-F138 behavior, which hosted transports rely on for resize).
-    #if canImport(WASILibc)
-      self.controlChannelEnabled = true
-    #else
-      self.controlChannelEnabled = !PlatformTerminalController.make().isATTY(fileDescriptor)
-    #endif
   }
 
   package func updateInputCapabilities(
@@ -189,8 +173,6 @@ extension InputReader {
     private func makeTerminalInputEventStream() -> AsyncStream<InputEvent> {
       let pollGate = self.pollGate
       let fileDescriptor = self.fileDescriptor
-      let controlHandler = self.controlHandler
-      let controlChannelEnabled = self.controlChannelEnabled
       let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
       let issues = RuntimeIssueMailbox.current
 
@@ -206,7 +188,6 @@ extension InputReader {
           currentMouseCoordinateMode: { [weak self] in
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
-          controlChannelEnabled: controlChannelEnabled,
           issues: issues,
           transform: { parser, input in parser.feed(input) },
           flushTransform: { parser in parser.flush() }
@@ -242,14 +223,7 @@ extension InputReader {
           switch result {
           case .bytes(let chunk):
             backoff.recordInput()
-            let decoded = decoder.decode(chunk)
-
-            for message in decoded.controlMessages {
-              flushPendingMouseEvents()
-              controlHandler(message)
-            }
-
-            for event in decoded.events {
+            for event in decoder.decode(chunk) {
               switch event {
               case .mouse(let mouseEvent) where mouseEvent.isCoalescible:
                 pendingMouseEvents.append(.mouse(mouseEvent))
@@ -291,8 +265,6 @@ extension InputReader {
     ) -> AsyncStream<Event> {
       let pollGate = self.pollGate
       let fileDescriptor = self.fileDescriptor
-      let controlHandler = self.controlHandler
-      let controlChannelEnabled = self.controlChannelEnabled
       let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
       let issues = RuntimeIssueMailbox.current
 
@@ -308,7 +280,6 @@ extension InputReader {
           currentMouseCoordinateMode: { [weak self] in
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
-          controlChannelEnabled: controlChannelEnabled,
           issues: issues,
           transform: transform,
           flushTransform: flushTransform
@@ -330,13 +301,7 @@ extension InputReader {
           switch result {
           case .bytes(let chunk):
             backoff.recordInput()
-            let decoded = decoder.decode(chunk)
-
-            for message in decoded.controlMessages {
-              controlHandler(message)
-            }
-
-            for event in decoded.events {
+            for event in decoder.decode(chunk) {
               continuation.yield(event)
             }
             await Task.yield()
@@ -367,8 +332,6 @@ extension InputReader {
       let pollGate = self.pollGate
       let controller = self.windowsController
       let fileDescriptor = self.fileDescriptor
-      let controlHandler = self.controlHandler
-      let controlChannelEnabled = self.controlChannelEnabled
       let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
       let issues = RuntimeIssueMailbox.current
 
@@ -384,7 +347,6 @@ extension InputReader {
           currentMouseCoordinateMode: { [weak self] in
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
-          controlChannelEnabled: controlChannelEnabled,
           issues: issues,
           transform: { parser, input in parser.feed(input) },
           flushTransform: { parser in parser.flush() }
@@ -422,14 +384,7 @@ extension InputReader {
           switch result {
           case .bytes(let chunk):
             backoff.recordInput()
-            let decoded = decoder.decode(chunk)
-
-            for message in decoded.controlMessages {
-              flushPendingMouseEvents()
-              controlHandler(message)
-            }
-
-            for event in decoded.events {
+            for event in decoder.decode(chunk) {
               switch event {
               case .mouse(let mouseEvent) where mouseEvent.isCoalescible:
                 pendingMouseEvents.append(.mouse(mouseEvent))
@@ -470,8 +425,6 @@ extension InputReader {
       let pollGate = self.pollGate
       let controller = self.windowsController
       let fileDescriptor = self.fileDescriptor
-      let controlHandler = self.controlHandler
-      let controlChannelEnabled = self.controlChannelEnabled
       let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
       let issues = RuntimeIssueMailbox.current
 
@@ -487,7 +440,6 @@ extension InputReader {
           currentMouseCoordinateMode: { [weak self] in
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
-          controlChannelEnabled: controlChannelEnabled,
           issues: issues,
           transform: transform,
           flushTransform: flushTransform
@@ -511,13 +463,7 @@ extension InputReader {
           switch result {
           case .bytes(let chunk):
             backoff.recordInput()
-            let decoded = decoder.decode(chunk)
-
-            for message in decoded.controlMessages {
-              controlHandler(message)
-            }
-
-            for event in decoded.events {
+            for event in decoder.decode(chunk) {
               continuation.yield(event)
             }
             await Task.yield()
@@ -567,8 +513,6 @@ extension InputReader {
       makeManagedAsyncStream { [self] continuation in
         let automaticEscapeFlush = self.automaticEscapeFlush.withLock { $0 }
         let fileDescriptor = self.fileDescriptor
-        let controlHandler = self.controlHandler
-        let controlChannelEnabled = self.controlChannelEnabled
         let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
         let issues = RuntimeIssueMailbox.current
         let queue = DispatchQueue(label: "InputReader.\(fileDescriptor)")
@@ -582,7 +526,6 @@ extension InputReader {
           currentMouseCoordinateMode: { [weak self] in
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
-          controlChannelEnabled: controlChannelEnabled,
           issues: issues,
           transform: { parser, input in parser.feed(input) },
           flushTransform: { parser in parser.flush() }
@@ -662,13 +605,7 @@ extension InputReader {
 
         let consumeInput = { (bytes: [UInt8]) in
           if !bytes.isEmpty {
-            let decoded = decoder.decode(bytes)
-            for message in decoded.controlMessages {
-              flushPendingMouseEvents()
-              controlHandler(message)
-            }
-
-            for event in decoded.events {
+            for event in decoder.decode(bytes) {
               switch event {
               case .mouse(let mouseEvent) where mouseEvent.isCoalescible:
                 appendMouseEventAndArmFlushIfNeeded(.mouse(mouseEvent))
@@ -730,8 +667,6 @@ extension InputReader {
       makeManagedAsyncStream { [self] continuation in
         let automaticEscapeFlush = self.automaticEscapeFlush.withLock { $0 }
         let fileDescriptor = self.fileDescriptor
-        let controlHandler = self.controlHandler
-        let controlChannelEnabled = self.controlChannelEnabled
         let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
         let issues = RuntimeIssueMailbox.current
         let queue = DispatchQueue(label: "InputReader.\(fileDescriptor)")
@@ -745,7 +680,6 @@ extension InputReader {
           currentMouseCoordinateMode: { [weak self] in
             self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
           },
-          controlChannelEnabled: controlChannelEnabled,
           issues: issues,
           transform: transform,
           flushTransform: flushTransform
@@ -779,12 +713,7 @@ extension InputReader {
 
         let consumeInput = { (bytes: [UInt8]) in
           if !bytes.isEmpty {
-            let decoded = decoder.decode(bytes)
-            for message in decoded.controlMessages {
-              controlHandler(message)
-            }
-
-            for event in decoded.events {
+            for event in decoder.decode(bytes) {
               continuation.yield(event)
             }
             reconcileEscapeDisambiguation()

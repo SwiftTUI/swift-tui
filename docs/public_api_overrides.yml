@@ -204,7 +204,6 @@ classifications:
     - SwiftTUIRuntime.StateKeyHandler
     - SwiftTUIRuntime.TerminalCapabilityProfile
     - SwiftTUIRuntime.TerminalCommandHost
-    - SwiftTUIRuntime.TerminalControlMessage
     - SwiftTUIRuntime.TerminalGraphicsCapabilities
     - SwiftTUIRuntime.TerminalHost
     - SwiftTUIRuntime.TerminalHostError

@@ -1542,10 +1542,6 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUIRuntimeTests/ControlChannelGateTests.swift": {
-      "category": "runtime-integration",
-      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
-    },
     "Tests/SwiftTUIRuntimeTests/ControlGroupRelocationTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
@@ -2146,7 +2142,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUIRuntimeTests/InputReaderControlMessageTests.swift": {
+    "Tests/SwiftTUIRuntimeTests/InputReaderDescriptorTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },

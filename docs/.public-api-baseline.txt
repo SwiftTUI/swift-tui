@@ -3136,7 +3136,7 @@ SwiftTUIRuntime.InputEvent.mouse(_:)
 SwiftTUIRuntime.InputEvent.paste(_:)
 SwiftTUIRuntime.InputReader
 SwiftTUIRuntime.InputReader.events()
-SwiftTUIRuntime.InputReader.init(fileDescriptor:pointerPrecisionPolicy:cellPixelMetrics:controlHandler:)
+SwiftTUIRuntime.InputReader.init(fileDescriptor:pointerPrecisionPolicy:cellPixelMetrics:)
 SwiftTUIRuntime.InputReader.inputEvents()
 SwiftTUIRuntime.InputReading
 SwiftTUIRuntime.InputReading.events()
@@ -3384,9 +3384,6 @@ SwiftTUIRuntime.TerminalCommandHost.moveCursor(to:)
 SwiftTUIRuntime.TerminalCommandHost.setPointerHoverEnabled(_:)
 SwiftTUIRuntime.TerminalCommandHost.setPointerHoverEnabled(_:)
 SwiftTUIRuntime.TerminalCommandHost.writeInvalidatingBaseline(_:)
-SwiftTUIRuntime.TerminalControlMessage
-SwiftTUIRuntime.TerminalControlMessage.resize(_:)
-SwiftTUIRuntime.TerminalControlMessage.style(_:)
 SwiftTUIRuntime.TerminalGraphicsCapabilities
 SwiftTUIRuntime.TerminalGraphicsCapabilities.GraphicsProtocol
 SwiftTUIRuntime.TerminalGraphicsCapabilities.GraphicsProtocol.init(rawValue:)

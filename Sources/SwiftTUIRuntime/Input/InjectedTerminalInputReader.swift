@@ -6,7 +6,6 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
   private struct State: Sendable {
     var parser: TerminalInputParser
     let issues: RuntimeIssueMailbox.Contents
-    var controlParser = ControlMessageParser()
     var continuation: AsyncStream<InputEvent>.Continuation?
     var continuationGeneration: UInt64 = 0
     var directHandler: (@Sendable (InputEvent) -> Void)?
@@ -22,23 +21,15 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     var draining = false
     var hasConsumer: Bool { directHandler != nil || continuation != nil }
 
-    mutating func parse(_ bytes: [UInt8]) -> (messages: [TerminalControlMessage], [InputEvent]) {
-      let filtered = controlParser.feed(bytes)
-      let events = parser.feed(filtered.payload)
-      reportDrops()
-      return (filtered.messages, events)
+    mutating func parse(_ bytes: [UInt8]) -> [InputEvent] {
+      defer { parser.reportDrops(to: issues) }
+      return parser.feed(bytes)
     }
 
     /// The events of a sequence whose end did not arrive.
     mutating func flush() -> [InputEvent] {
-      controlParser.endPendingPaste()
-      defer { reportDrops() }
+      defer { parser.reportDrops(to: issues) }
       return parser.flush()
-    }
-
-    private mutating func reportDrops() {
-      controlParser.reportDrops(to: issues)
-      parser.reportDrops(to: issues)
     }
   }
 
@@ -48,36 +39,32 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
   }
 
   private let state: Mutex<State>
-  private let controlHandler: @Sendable (TerminalControlMessage) -> Void
   private let mouseFlushScheduling: MouseFlushScheduling
 
   package init(
     mouseCoordinateMode: MouseCoordinateMode = .cells,
-    mouseFlushScheduling: MouseFlushScheduling = .automatic,
-    controlHandler: @escaping @Sendable (TerminalControlMessage) -> Void = { _ in }
+    mouseFlushScheduling: MouseFlushScheduling = .automatic
   ) {
     state = Mutex(
       State(
         parser: TerminalInputParser(mouseCoordinateMode: mouseCoordinateMode),
         issues: RuntimeIssueMailbox.current))
     self.mouseFlushScheduling = mouseFlushScheduling
-    self.controlHandler = controlHandler
   }
 
   package func send(_ bytes: [UInt8]) {
-    let result = state.withLock { state -> ([TerminalControlMessage], UInt64?, UInt64?) in
-      guard !state.finished else { return ([], nil, nil) }
-      let (messages, events) = state.parse(bytes)
+    let (mouseToken, escapeToken) = state.withLock { state -> (UInt64?, UInt64?) in
+      guard !state.finished else { return (nil, nil) }
+      let events = state.parse(bytes)
       let mouseToken = append(events, to: &state)
       // This is an idle deadline: continued input renews it, including a
       // paste arriving in several reads over a slow connection.
       state.activeEscapeFlushToken = nil
       let escapeToken = armEscapeFlush(&state)
-      return (messages, mouseToken, escapeToken)
+      return (mouseToken, escapeToken)
     }
-    for message in result.0 { controlHandler(message) }
-    scheduleMouseFlush(result.1)
-    scheduleEscapeFlush(result.2)
+    scheduleMouseFlush(mouseToken)
+    scheduleEscapeFlush(escapeToken)
     drain()
   }
 

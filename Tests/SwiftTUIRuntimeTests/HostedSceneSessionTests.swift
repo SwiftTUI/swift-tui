@@ -55,6 +55,17 @@ struct HostedSceneSessionTests {
     }
   }
 
+  @Test("terminal input cannot resize a hosted surface")
+  func terminalInputCannotResizeHost() throws {
+    let size = CellSize(width: 32, height: 5)
+    let surface = NativeRasterHost(surfaceSize: size, appearance: .fallback, onFrame: { _ in })
+    let session = try HostedSceneSession(
+      for: ValidationScrollApp(), sceneID: "validation", host: surface)
+    defer { session.stop() }
+    session.sendInput(Array("\u{1E}resize:80:24\n".utf8))
+    #expect(surface.surfaceSize == size)
+  }
+
   @Test("validation scrolls the focused field and its error into a narrow hosted viewport")
   func validationScrollAfterNativeFocusReveal() async throws {
     let recorder = SemanticFrameRecorder()

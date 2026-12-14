@@ -137,6 +137,27 @@ struct TerminalInputDropTests {
     #expect(mailbox.takeRepeats().map(\.repeatCount) == [5])
   }
 
+  @Test("polling escape timeouts require a full quiet interval after the latest bytes")
+  func pollingEscapeTimeoutUsesLatestInput() {
+    var decoder = TerminalInputEventDecoder<InputEvent>(
+      mouseCoordinateMode: .cells,
+      transform: { parser, input in parser.feed(input) },
+      flushTransform: { parser in parser.flush() }
+    )
+    let start = ContinuousClock.now
+    let delay = Duration.milliseconds(InputReaderTiming.escapeDisambiguationDelayMilliseconds)
+    #expect(decoder.decode([0x1B], at: start).isEmpty)
+    #expect(decoder.flushEscapeIfIdle(at: start + delay / 2).isEmpty)
+    #expect(decoder.decode([0x5B], at: start + delay / 2).isEmpty)
+    #expect(decoder.flushEscapeIfIdle(at: start + delay).isEmpty)
+    #expect(decoder.decode([0x41], at: start + delay) == [.key(.arrowUp)])
+    #expect(decoder.flushEscapeIfIdle(at: start + delay * 2).isEmpty)
+    #expect(decoder.decode([0x1B], at: start + delay * 3).isEmpty)
+    #expect(decoder.decode([], at: start + delay * 4).isEmpty)
+    #expect(decoder.flushEscapeIfIdle(at: start + delay * 4) == [.key(.escape)])
+    #expect(decoder.flushEscapeIfIdle(at: start + delay * 5).isEmpty)
+  }
+
   @Test("the decoder of a terminal's input reports what the parser drops")
   func decoder() {
     let mailbox = RuntimeIssueMailbox.Contents()
@@ -145,8 +166,8 @@ struct TerminalInputDropTests {
       issues: mailbox,
       transform: { parser, bytes in parser.feed(bytes) },
       flushTransform: { parser in parser.flush() })
-    #expect(decoder.decode(Array("\u{1B}[<0;xq".utf8)).events == [.key(.character("q"))])
-    #expect(decoder.decode(Array("\u{1B}[<0".utf8)).events.isEmpty)
+    #expect(decoder.decode(Array("\u{1B}[<0;xq".utf8)) == [.key(.character("q"))])
+    #expect(decoder.decode(Array("\u{1B}[<0".utf8)).isEmpty)
     #expect(decoder.flushEscape().isEmpty)
     #expect(
       mailbox.pending.map(\.reason?.rawValue) == ["malformedSequence", "unterminatedSequence"])
