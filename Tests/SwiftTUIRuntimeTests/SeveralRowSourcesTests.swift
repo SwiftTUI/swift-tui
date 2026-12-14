@@ -316,6 +316,67 @@ struct SeveralRowSourcesTests {
     #expect(harness.cell(of: "tail")?.y == openTail)
   }
 
+  private struct PadRows: ViewModifier {
+    func body(content: Content) -> some View { content.padding(.leading, 2) }
+  }
+
+  private struct FrameRows: ViewModifier {
+    func body(content: Content) -> some View { content.frame(height: 2) }
+  }
+
+  @Test("modifying the ForEach keeps its rows windowed")
+  func modifiedRowsStayWindowed() {
+    let count = 300
+    var evaluated: Set<Int> = []
+    @discardableResult
+    func check<V: View>(_ name: String, _ view: V) -> [String] {
+      evaluated.removeAll()
+      let result = DefaultRenderer().render(
+        view, context: .init(identity: testIdentity("ModifiedRows")),
+        proposal: .init(width: 32, height: 10))
+      let lines = result.rasterSurface.lines
+      print("ModifiedRows \(name) evaluated=\(evaluated.count)")
+      #expect(lines.joined().contains("r000"), "\(name) \(lines)")
+      #expect(!evaluated.isEmpty && evaluated.count < 50, "\(name) \(evaluated.count)")
+      #expect(result.diagnostics.runtime.issues.isEmpty, "\(name)")
+      return lines
+    }
+    func checkStacksAndList<V: View>(_ name: String, _ rows: V) -> [[String]] {
+      [
+        check("list \(name)", List { rows }),
+        check("vertical \(name)", ScrollView { LazyVStack { rows } }),
+        check("horizontal \(name)", ScrollView(.horizontal) { LazyHStack { rows } }),
+      ]
+    }
+    let rows = ForEach(0..<count) { index in
+      let _ = evaluated.insert(index)
+      Text(setDPadded(index, "r"))
+    }
+    let plain = checkStacksAndList("plain", rows)
+    let identified = checkStacksAndList("id", rows.id("group"))
+    let transitioned = checkStacksAndList("transition", rows.transition(.opacity))
+    let customPadding = checkStacksAndList("custom padding", rows.modifier(PadRows()))
+    let customFrame = checkStacksAndList("custom frame", rows.modifier(FrameRows()))
+    let padding = checkStacksAndList("padding", rows.padding(.leading, 2))
+    let frame = checkStacksAndList("frame", rows.frame(height: 2))
+    #expect(identified == plain)
+    #expect(transitioned == plain)
+    #expect(customPadding == padding)
+    #expect(customFrame == frame)
+    #expect(padding != plain)
+    #expect(frame != plain)
+    let tableRows = ForEach(0..<count) { index in
+      let _ = evaluated.insert(index)
+      TableRow { Text(setDPadded(index, "r")) }
+    }
+    let columns = [TableColumn("Name")]
+    check("table plain", Table(columns: columns) { tableRows })
+    check("table id", Table(columns: columns) { tableRows.id("group") })
+    check("table transition", Table(columns: columns) { tableRows.transition(.opacity) })
+    check("table custom padding", Table(columns: columns) { tableRows.modifier(PadRows()) })
+    check("table custom frame", Table(columns: columns) { tableRows.modifier(FrameRows()) })
+  }
+
   // MARK: - Diagnostics
 
   @Test("each source reports its duplicate IDs")

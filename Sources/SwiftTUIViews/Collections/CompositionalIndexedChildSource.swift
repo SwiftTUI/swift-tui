@@ -19,6 +19,37 @@ package struct DeclaredChildAccumulator {
   var nodes: [ResolvedNode] = []
   var sources: [any IndexedChildSource] = []
 
+  // A modified ForEach cannot hand out its source until its modifiers
+  // have resolved. Ask it for the same source a List or Table would use.
+  func contextForChild<V: View>(_ type: V.Type, in context: ResolveContext) -> ResolveContext {
+    guard indexed else { return context }
+    guard collectionContentRole(of: type).hasRowSource else {
+      return context.suppressingStructuralLifecycle()
+    }
+    var childContext = context
+    childContext.collectsRowSources = true
+    return childContext
+  }
+
+  mutating func appendResolved(_ nodes: [ResolvedNode], in context: ResolveContext) {
+    guard indexed else {
+      self.nodes.append(contentsOf: nodes)
+      return
+    }
+    for node in nodes {
+      context.viewGraph?.reportDetachedResolvedLifetimeResult(node)
+      if let source = node.collectedRowSource {
+        sources.append(source)
+      } else {
+        sources.append(
+          IndexedChildSourceSnapshot(
+            identityRoot: node.identity,
+            measurementSignature: .init(elementPaths: [node.identity.path]),
+            children: [node]))
+      }
+    }
+  }
+
   mutating func normalizeOccurrences() {
     assignEntityIdentityOccurrences(to: &nodes)
   }
@@ -54,23 +85,11 @@ package func appendDeclaredContent<V: View>(
   var nodes: [ResolvedNode] = []
   // The window delivers lifecycle for indexed children, including static
   // snapshots. Resolving the snapshot must not also register it as visible.
-  let childContext = result.indexed ? context.suppressingStructuralLifecycle() : context
+  let childContext = result.contextForChild(V.self, in: context)
   appendDeclaredChildNodes(
     view, in: childContext, kindName: kindName, nextIndex: &nextIndex, into: &nodes
   )
-  if result.indexed {
-    for node in nodes {
-      context.viewGraph?.reportDetachedResolvedLifetimeResult(node)
-      result.sources.append(
-        IndexedChildSourceSnapshot(
-          identityRoot: node.identity,
-          measurementSignature: .init(elementPaths: [node.identity.path]),
-          children: [node]
-        ))
-    }
-  } else {
-    result.nodes.append(contentsOf: nodes)
-  }
+  result.appendResolved(nodes, in: context)
 }
 
 @MainActor
@@ -184,21 +203,11 @@ package func appendDeclaredContentWork<V: View>(
     }
     let children = DeclaredChildrenWorkState()
     children.nextIndex = state.nextIndex
-    let childContext = state.result.indexed ? context.suppressingStructuralLifecycle() : context
+    let childContext = state.result.contextForChild(V.self, in: context)
     return appendDeclaredChildWork(view, in: childContext, kindName: kindName, into: children).map {
       _ in
       state.nextIndex = children.nextIndex
-      if state.result.indexed {
-        for node in children.nodes {
-          context.viewGraph?.reportDetachedResolvedLifetimeResult(node)
-          state.result.sources.append(
-            IndexedChildSourceSnapshot(
-              identityRoot: node.identity,
-              measurementSignature: .init(elementPaths: [node.identity.path]), children: [node]))
-        }
-      } else {
-        state.result.nodes.append(contentsOf: children.nodes)
-      }
+      state.result.appendResolved(children.nodes, in: context)
     }
   }
 }

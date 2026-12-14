@@ -213,6 +213,8 @@ func takingElementModifier<V: View>(
   _ type: V.Type, in context: ResolveContext
 ) -> (modifier: any PerElementViewModifier, context: ResolveContext)? {
   guard let passage = context.elementModifier else { return nil }
+  // A modifier's opaque content can still forward a collection's source.
+  if context.collectsRowSources, collectionContentRole(of: type).hasRowSource { return nil }
   let forTransition = passage.modifier is TransitionRegistrationModifier
   if let structure = type as? any SeveralViewsStructure.Type {
     if structure.passesElementModifiers(forTransition: forTransition) { return nil }

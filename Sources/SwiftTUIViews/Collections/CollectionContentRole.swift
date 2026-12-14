@@ -183,6 +183,7 @@ extension EnvironmentReader: CollectionContentView {
 /// to that node, so that the content can be the structure of a collection.
 package protocol StructurePreservingModifier: PrimitiveViewModifier {}
 
+extension IDModifier: StructurePreservingModifier {}
 extension AppearLifecycleModifier: StructurePreservingModifier {}
 extension DisappearLifecycleModifier: StructurePreservingModifier {}
 extension ChangeLifecycleModifier: StructurePreservingModifier {}
@@ -206,11 +207,10 @@ extension ModifiedContent: CollectionContentView where Content: View, Modifier: 
     {
       return role
     }
-    // A transition registers each view its content resolves to, and a source
-    // of rows has not resolved one.
+    // The content carrier of a composed modifier hides its base type. The
+    // role still knows whether the base contributes a source of rows.
     if Modifier.self is any PerElementViewModifier.Type,
-      !(Modifier.self is TransitionRegistrationModifier.Type),
-      viewDistributesElements(Content.self, forTransition: false)
+      role.hasRowSource || viewDistributesElements(Content.self, forTransition: false)
     {
       return role
     }

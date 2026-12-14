@@ -502,12 +502,19 @@ where Content: View, Modifier: PrimitiveViewModifier {
       base: content,
       authoringScope: authoringScope
     )
-    if let perElement = modifier as? any PerElementViewModifier,
-      perElement.distributesOverElements,
-      viewDistributesElements(
-        Content.self, forTransition: modifier is TransitionRegistrationModifier)
-    {
-      return perElement.distribute(inputs, in: context)
+    if let perElement = modifier as? any PerElementViewModifier {
+      // A source has no realized identities yet. Carry even built-in
+      // transitions to the rows so registration happens at realization.
+      let rows =
+        context.collectsRowSources
+        && SwiftTUIViews.collectionContentRole(of: Content.self).hasRowSource
+      if rows
+        || (perElement.distributesOverElements
+          && viewDistributesElements(
+            Content.self, forTransition: modifier is TransitionRegistrationModifier))
+      {
+        return perElement.distribute(inputs, in: context)
+      }
     }
     return withDynamicPropertyUpdateScope(modifier, for: context) {
       modifier.makeResolveWork(content: inputs, in: context)

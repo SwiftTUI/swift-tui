@@ -80,8 +80,13 @@ A `List` and a `Table` resolve their content with
 `ResolveContext.collectsRowSources` on. A `ForEach` or an outline in it then
 resolves to one `rowSource` node that holds the source of its rows, and the
 other views resolve as static rows. `SwiftTUIViews/Collections/CollectionRows.swift`
-joins both kinds in content order. A `ForEach` with a varying number of views
-for each element, or with `.id` or `.transition`, resolves every element.
+joins both kinds in content order. Lazy stacks use the same mechanism for
+a modified `ForEach`. An `.id` scopes the source, and each row receives
+its transition, padding or frame when the container realizes it. This also
+works when a custom modifier pads or frames its content. When the number
+of views per element varies, the collection resolves every element to
+count its rows and reports `collection.varyingRowCount` at 256 elements
+or more.
 
 The `@State` of a lazy container's row survives while the row is out of the
 window. `SwiftTUIGraph/Resolve/DormantRowStates.swift` holds the state slots of
