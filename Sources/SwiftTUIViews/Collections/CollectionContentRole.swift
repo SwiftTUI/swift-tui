@@ -183,7 +183,11 @@ extension EnvironmentReader: CollectionContentView {
 /// to that node, so that the content can be the structure of a collection.
 package protocol StructurePreservingModifier: PrimitiveViewModifier {}
 
-extension IDModifier: StructurePreservingModifier {}
+/// An ID around a row source keeps the source lazy. An ID inside the
+/// element closure can instead group views, so it cannot certify a count.
+private protocol RowSourceIdentityModifier {}
+extension IDModifier: RowSourceIdentityModifier {}
+
 extension AppearLifecycleModifier: StructurePreservingModifier {}
 extension DisappearLifecycleModifier: StructurePreservingModifier {}
 extension ChangeLifecycleModifier: StructurePreservingModifier {}
@@ -203,6 +207,7 @@ extension ModifiedContent: CollectionContentView where Content: View, Modifier: 
     }
     if Modifier.self is any ContextEditingPrimitiveViewModifier.Type
       || Modifier.self is any StructurePreservingModifier.Type
+      || (role.hasRowSource && Modifier.self is any RowSourceIdentityModifier.Type)
       || (role.isSection && Modifier.self is DrawMetadataModifier.Type)
     {
       return role
