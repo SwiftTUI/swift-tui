@@ -26,6 +26,20 @@
         keys == [KeyPress(.character("é")), KeyPress(.character("😀")), KeyPress(.character("q"))])
     }
 
+    @Test("a Windows pipe that nobody reads cannot hold the console writer past its deadline")
+    func blockedWrite() throws {
+      let pipe = try WindowsPipeFixture()
+      let controller = WindowsTerminalController()
+      // The fixture requests a 4 KiB pipe. Keep both ends open and never
+      // read from it. A large write must encounter backpressure.
+      let output = String(repeating: "w", count: 1_048_576)
+      let budget = TerminalWriteBudget(deadline: .now + .milliseconds(100))
+      #expect(throws: TerminalHostError.failedToWrite(errno: ETIMEDOUT)) {
+        try controller.write(output, to: pipe.output, budget: budget)
+      }
+      #expect(budget.expired)
+    }
+
     @Test("an idle redirected pipe remains cancellable")
     func idlePipeCancellation() async throws {
       let pipe = try WindowsPipeFixture()
@@ -62,7 +76,7 @@
   @MainActor
   private final class WindowsPipeFixture {
     let input: Int32
-    private var output: Int32
+    private(set) var output: Int32
 
     init() throws {
       var descriptors: [Int32] = [-1, -1]

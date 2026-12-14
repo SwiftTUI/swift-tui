@@ -51,9 +51,8 @@ import Synchronization
     func write(_ output: String, to fileDescriptor: Int32) throws
     /// Writes `output` before the deadline of `budget`, or throws. The POSIX
     /// controller checks the budget before each piece and while it waits for
-    /// the descriptor. The default implementation checks it once, before the
-    /// write. The Windows controller uses the default, so a console that blocks
-    /// can hold its write past the deadline.
+    /// the descriptor. Windows also bounds the caller's wait for a blocking
+    /// WriteFile. The default checks once before calling write.
     func write(_ output: String, to fileDescriptor: Int32, budget: TerminalWriteBudget) throws
     /// Reads at most `maxBytes` once input is ready, or returns `[]` when
     /// `timeoutMilliseconds` passes first (and at once when `maxBytes` is not
@@ -330,6 +329,78 @@ import Synchronization
           continue
         }
         throw TerminalHostError.failedToWrite(errno: errno)
+      }
+    }
+  }
+#endif
+
+#if canImport(Dispatch) && !canImport(WASILibc)
+  @unsafe @preconcurrency import Dispatch
+
+  /// Only one call may own the output at a time, even after its caller has
+  /// timed out. The worker releases the slot when the actual write returns.
+  final class WindowsWriteWorker: Sendable {
+    private let slot = DispatchSemaphore(value: 1)
+    private let queue = DispatchQueue(label: "swift-tui.windows-console-write")
+
+    private final class Completion: Sendable {
+      let finished = DispatchSemaphore(value: 0)
+      let result = Mutex<Result<Void, any Error>>(.success(()))
+    }
+
+    func perform(
+      budget: TerminalWriteBudget,
+      cancel: @Sendable () -> Void,
+      write: @escaping @Sendable () throws -> Void
+    ) throws {
+      try budget.check()
+      while slot.wait(timeout: .now() + .milliseconds(2)) == .timedOut {
+        try budget.check()
+      }
+      let completion = Completion()
+      queue.async { [slot] in
+        defer { slot.signal() }
+        let result = Result {
+          try budget.check()
+          try write()
+        }
+        completion.result.withLock { $0 = result }
+        completion.finished.signal()
+      }
+
+      // A drain may impose a deadline on an initially unlimited write.
+      while completion.finished.wait(timeout: .now() + .milliseconds(2)) == .timedOut {
+        if budget.expired {
+          cancel()
+          try budget.check()
+        }
+      }
+      try budget.check()
+      try completion.result.withLock { $0 }.get()
+    }
+
+    /// Conhost decodes each call separately. Keep the 8 KiB limit and avoid
+    /// splitting a multi-byte UTF-8 sequence across requests.
+    static func writeChunks(
+      _ output: String,
+      budget: TerminalWriteBudget,
+      write: (ArraySlice<UInt8>) throws -> Int?
+    ) throws {
+      let bytes = Array(output.utf8)
+      var offset = 0
+      while offset < bytes.count {
+        try budget.check()
+        var end = offset + min(8192, bytes.count - offset)
+        if end < bytes.count {
+          while end > offset, bytes[end] & 0xC0 == 0x80 {
+            end -= 1
+          }
+        }
+        guard let written = try write(bytes[offset..<end]) else { return }
+        guard written > 0, written <= end - offset else {
+          throw TerminalHostError.failedToWrite(errno: EIO)
+        }
+        offset += written
       }
     }
   }

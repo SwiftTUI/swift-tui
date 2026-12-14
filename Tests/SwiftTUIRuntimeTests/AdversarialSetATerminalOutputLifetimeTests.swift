@@ -14,6 +14,77 @@
   @MainActor
   @Suite(.serialized, .timeLimit(.minutes(1)))
   struct AdversarialSetATerminalOutputLifetimeTests {
+    @Test("a held Windows write times out even if the budget starts during the system call")
+    func blockedConsoleWrite() async throws {
+      let pipe = try SetAPresentationPipe()
+      try pipe.fillForBackpressure()
+      try #require(fcntl(pipe.writeFD, F_SETFL, 0) == 0)
+      let budget = TerminalWriteBudget()
+      let writer = WindowsWriteWorker()
+      let started = AsyncEvent()
+      let released = AsyncEvent()
+      let interrupted = Mutex(false)
+      let returned = Mutex(false)
+      let rescue = Task.detached {
+        await started.wait()
+        guard !Task.isCancelled else { return }
+        budget.finishWithin(.milliseconds(50))
+        // Release the test writer even if the deadline implementation regresses.
+        await AsyncEvent.firing(after: .seconds(2)).wait()
+        guard !Task.isCancelled else { return }
+        _ = try? pipe.readAvailable()
+      }
+      defer { rescue.cancel() }
+      #expect(throws: TerminalHostError.failedToWrite(errno: ETIMEDOUT)) {
+        try writer.perform(budget: budget, cancel: { interrupted.withLock { $0 = true } }) {
+          started.fire()
+          var byte: UInt8 = 65
+          _ = unsafe write(pipe.writeFD, &byte, 1)
+          returned.withLock { $0 = true }
+          released.fire()
+        }
+      }
+      #expect(interrupted.withLock { $0 })
+      #expect(!returned.withLock { $0 })
+      _ = try pipe.readAvailable()
+      await released.wait()
+      try writer.perform(budget: .init(deadline: .now + .seconds(2)), cancel: {}) {}
+    }
+
+    @Test("a Windows write checks the deadline before issuing another chunk")
+    func consoleWriteChunks() throws {
+      let budget = TerminalWriteBudget()
+      var pieces: [Int] = []
+      let text = String(repeating: "x", count: 8191) + "😀!"
+      #expect(throws: TerminalHostError.failedToWrite(errno: ETIMEDOUT)) {
+        try WindowsWriteWorker.writeChunks(text, budget: budget) { chunk in
+          pieces.append(chunk.count)
+          budget.finishWithin(.zero)
+          return chunk.count
+        }
+      }
+      #expect(pieces == [8191])
+      pieces.removeAll()
+      try WindowsWriteWorker.writeChunks(text, budget: .init()) { chunk in
+        pieces.append(chunk.count)
+        return chunk.count
+      }
+      #expect(pieces == [8191, 5])
+    }
+
+    @Test("a Windows write propagates worker errors and rejects zero progress")
+    func consoleWriteFailure() throws {
+      let writer = WindowsWriteWorker()
+      #expect(throws: TerminalHostError.failedToWrite(errno: 87)) {
+        try writer.perform(budget: .init(), cancel: {}) {
+          throw TerminalHostError.failedToWrite(errno: 87)
+        }
+      }
+      #expect(throws: TerminalHostError.failedToWrite(errno: EIO)) {
+        try WindowsWriteWorker.writeChunks("x", budget: .init()) { _ in 0 }
+      }
+    }
+
     @Test func setA1026PartialExplicitWriteFailureMakesTheRetainedScreenUnknown() throws {
       // Hypothesis: invalidation after a successful write misses a prefix that
       // reached the terminal before the controller reported a failure.

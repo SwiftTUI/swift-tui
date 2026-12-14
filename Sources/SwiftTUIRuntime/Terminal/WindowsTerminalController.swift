@@ -146,54 +146,80 @@ import SwiftTUICore
 
     // MARK: - Write path
 
+    private let writer = WindowsWriteWorker()
+
     func write(_ output: String, to fileDescriptor: Int32) throws {
-      guard let handle = unsafe win32Handle(for: fileDescriptor) else {
-        throw TerminalHostError.failedToWrite(errno: lastWin32Errno())
+      try write(output, to: fileDescriptor, budget: .init(deadline: .now + .seconds(1)))
+    }
+
+    func write(_ output: String, to fileDescriptor: Int32, budget: TerminalWriteBudget) throws {
+      try budget.check()
+      guard !output.isEmpty else { return }
+      let operation = try ConsoleWrite(fileDescriptor)
+      try writer.perform(budget: budget, cancel: { operation.cancel() }) {
+        try operation.run(output, budget: budget)
       }
-      let bytes = Array(output.utf8)
-      var offset = 0
-      while offset < bytes.count {
-        // Console writes travel through a shared 64 KB conhost heap; an
-        // oversized call fails whole with ERROR_NOT_ENOUGH_MEMORY, and a
-        // very large write holds the console lock for the whole parse.
-        // Follow Rust std and libuv: <= 8 KiB per call, split only on
-        // UTF-8 code-point boundaries (the console decodes the stream per
-        // the output code page).
-        var chunkEnd = min(offset + 8192, bytes.count)
-        if chunkEnd < bytes.count {
-          while chunkEnd > offset, bytes[chunkEnd] & 0xC0 == 0x80 {
-            chunkEnd -= 1
-          }
-          if chunkEnd == offset {
-            chunkEnd = min(offset + 8192, bytes.count)
-          }
+    }
+
+    /// A timed-out call can outlive its caller. Own the handle and UTF-8
+    /// storage until WriteFile returns, even if cancellation loses the race.
+    private final class ConsoleWrite: Sendable {
+      private let handleBits: UInt
+      private let threadID = Mutex<DWORD?>(nil)
+
+      init(_ descriptor: Int32) throws {
+        guard let source = unsafe win32Handle(for: descriptor) else {
+          throw TerminalHostError.failedToWrite(errno: Int32(ERROR_INVALID_HANDLE))
         }
-        let written: Int = try bytes.withUnsafeBytes { rawBuffer in
-          guard let base = rawBuffer.baseAddress else { return 0 }
-          var chunkWritten: DWORD = 0
-          let ok = unsafe WriteFile(
-            handle,
-            unsafe base.advanced(by: offset),
-            DWORD(chunkEnd - offset),
-            &chunkWritten,
-            nil
-          )
-          if !ok {
-            let code = GetLastError()
-            // The hosting terminal or ConPTY went away: the EIO/EPIPE
-            // analogue. Return cleanly and let input EOF drive the
-            // orderly shutdown, matching the POSIX conformer.
-            if code == DWORD(ERROR_NO_DATA) || code == DWORD(ERROR_BROKEN_PIPE) {
-              return -1
+        var duplicate: HANDLE?
+        guard
+          unsafe DuplicateHandle(
+            GetCurrentProcess(), source, GetCurrentProcess(), &duplicate, 0,
+            WindowsBool(false), DWORD(DUPLICATE_SAME_ACCESS)), let duplicate
+        else {
+          throw TerminalHostError.failedToWrite(errno: lastWin32Errno())
+        }
+        handleBits = UInt(bitPattern: duplicate)
+      }
+
+      deinit {
+        _ = unsafe CloseHandle(HANDLE(bitPattern: handleBits))
+      }
+
+      func cancel() {
+        // The pool may recycle this thread. It cannot leave run() while the
+        // ID is locked. CancelSynchronousIo requests cancellation without
+        // waiting for completion. The caller's timeout also covers a driver
+        // that ignores that request.
+        threadID.withLock { id in
+          guard let id,
+            let thread = unsafe OpenThread(DWORD(THREAD_TERMINATE), WindowsBool(false), id)
+          else { return }
+          defer { _ = unsafe CloseHandle(thread) }
+          _ = unsafe CancelSynchronousIo(thread)
+        }
+      }
+
+      func run(_ output: String, budget: TerminalWriteBudget) throws {
+        threadID.withLock { $0 = GetCurrentThreadId() }
+        defer { threadID.withLock { $0 = nil } }
+        try WindowsWriteWorker.writeChunks(output, budget: budget) { bytes in
+          try bytes.withUnsafeBytes { buffer -> Int? in
+            var written: DWORD = 0
+            guard
+              unsafe WriteFile(
+                HANDLE(bitPattern: handleBits), buffer.baseAddress, DWORD(buffer.count), &written,
+                nil
+              )
+            else {
+              let code = GetLastError()
+              // A disconnected terminal ends through input EOF.
+              if code == DWORD(ERROR_NO_DATA) || code == DWORD(ERROR_BROKEN_PIPE) { return nil }
+              throw TerminalHostError.failedToWrite(errno: Int32(bitPattern: code))
             }
-            throw TerminalHostError.failedToWrite(errno: Int32(bitPattern: code))
+            return Int(written)
           }
-          return Int(chunkWritten)
         }
-        if written < 0 {
-          return
-        }
-        offset += max(written, 1)
       }
     }
 
