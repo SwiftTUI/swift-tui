@@ -17,7 +17,9 @@ extension ResolvedNode {
       case .frame, .flexibleFrame, .padding, .offset, .position, .border, .safeAreaIgnoring:
         wrappers.append(node)
         node = node.children[0]
-      default: return nil
+      case .intrinsic, .stack, .lazyStack, .overlay, .safeAreaInset, .decoration, .viewThatFits,
+        .custom:
+        return nil
       }
     }
     guard node.semanticMetadata.scrollRole == .scrollView else { return nil }

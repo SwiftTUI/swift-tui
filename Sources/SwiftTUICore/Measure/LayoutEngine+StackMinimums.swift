@@ -144,7 +144,7 @@ extension LayoutEngine {
         }
         stack.append(content)
         continue
-      default:
+      case .padding, .safeAreaIgnoring, .safeAreaInset, .border, .offset, .viewThatFits:
         break
       }
 

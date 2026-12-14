@@ -230,7 +230,8 @@ extension FrameTailRenderer {
       return childMaximum + 1
     case .intrinsic where node.indexedChildSource != nil:
       return childMaximum + 1
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .frame, .offset, .position, .flexibleFrame, .decoration, .viewThatFits:
       return childMaximum
     }
   }

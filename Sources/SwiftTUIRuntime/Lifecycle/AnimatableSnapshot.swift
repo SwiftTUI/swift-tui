@@ -182,7 +182,8 @@ package struct AnimatableSnapshot: Sendable {
       if let h = firstFiniteValue(of: [maxHeight, idealHeight, minHeight]) {
         snapshot[.frameHeight] = AnyAnimatable(h)
       }
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .safeAreaIgnoring, .safeAreaInset, .decoration,
+      .viewThatFits, .custom:
       break
     }
 

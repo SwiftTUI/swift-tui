@@ -537,7 +537,8 @@ extension LayoutEngine {
         passContext: passContext,
         results: &results
       )
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .frame, .offset, .position, .flexibleFrame, .decoration, .viewThatFits:
       scheduleBuiltInMeasurement(
         of: node,
         proposal: proposal,
@@ -983,7 +984,8 @@ extension LayoutEngine {
           localMetrics.branching.customChildMeasureRequestsProbe += node.children.count
         }
       }
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .frame, .offset, .position, .flexibleFrame, .decoration, .viewThatFits:
       if !node.children.isEmpty || node.indexedChildSource != nil {
         localMetrics.branching.builtinContainerMeasureComputations += 1
       }

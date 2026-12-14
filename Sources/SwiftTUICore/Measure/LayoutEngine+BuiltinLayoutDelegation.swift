@@ -65,7 +65,8 @@ extension LayoutEngine {
     switch behavior {
     case .stack, .overlay:
       break
-    default:
+    case .intrinsic, .lazyStack, .padding, .safeAreaIgnoring, .safeAreaInset, .border, .frame,
+      .offset, .position, .flexibleFrame, .decoration, .viewThatFits, .custom:
       preconditionFailure("builtin Layout delegation only supports stack and overlay behavior")
     }
 

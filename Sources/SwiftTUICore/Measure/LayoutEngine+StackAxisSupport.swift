@@ -129,7 +129,7 @@ extension LayoutEngine {
           (axis == .horizontal ? insets.horizontal : insets.vertical) == 0
         else { return false }
         childIndex = 0
-      default:
+      case .intrinsic, .stack, .lazyStack, .overlay, .position, .viewThatFits, .custom:
         return false
       }
       guard current.children.indices.contains(childIndex) else { return false }

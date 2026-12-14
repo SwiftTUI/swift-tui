@@ -186,7 +186,8 @@ enum AnimationTransitionOverlay {
         .offset(x: existingX + offsetX, y: existingY + offsetY)
       )
 
-    default:
+    case .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset, .border, .frame,
+      .position, .flexibleFrame, .decoration, .viewThatFits, .custom:
       // The freshly built wrapper is unstamped, and the ancestor install at
       // the top of this function preserves derived state — so an overlay
       // subtree can carry `subtreeRuntimeNodeIDsStamped == true` parents

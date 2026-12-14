@@ -424,7 +424,7 @@ extension LayoutEngine {
       // The boundary of a transition body has the guides of the view behind
       // it.
       index = 0
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .position, .viewThatFits, .custom:
       return nil
     }
     guard node.children.indices.contains(index),
@@ -548,7 +548,7 @@ extension LayoutEngine {
             offsetX: 0,
             offsetY: 0
           )
-        default:
+        case .intrinsic, .stack, .lazyStack, .overlay, .position, .viewThatFits, .custom:
           baseDimensions = ViewDimensions(
             width: levelMeasured.measuredSize.width,
             height: levelMeasured.measuredSize.height

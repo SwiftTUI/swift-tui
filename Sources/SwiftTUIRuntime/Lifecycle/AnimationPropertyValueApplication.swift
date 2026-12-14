@@ -481,7 +481,8 @@ package enum AnimationPropertyValueApplication {
           maxHeight: maxHeight,
           alignment: alignment
         ))
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .offset, .position, .decoration, .viewThatFits, .custom:
       break
     }
   }
@@ -510,7 +511,8 @@ package enum AnimationPropertyValueApplication {
           maxHeight: newMax,
           alignment: alignment
         ))
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .offset, .position, .decoration, .viewThatFits, .custom:
       break
     }
   }

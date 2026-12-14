@@ -80,7 +80,9 @@ extension ResolvedNode {
       if !node.isTransitionContentBoundary {
         switch node.layoutBehavior {
         case .padding, .offset: break
-        default: return 0
+        case .intrinsic, .stack, .lazyStack, .overlay, .safeAreaIgnoring, .safeAreaInset, .border,
+          .frame, .position, .flexibleFrame, .decoration, .viewThatFits, .custom:
+          return 0
         }
       }
       node = node._storedChildren[0]

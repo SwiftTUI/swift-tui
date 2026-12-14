@@ -305,7 +305,8 @@ extension LayoutEngine {
         }
       let contentBounds = CellRect(origin: bounds.origin, size: contentSize)
       return union(childContentBounds, contentBounds)
-    default:
+    case .intrinsic, .stack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset, .border, .frame,
+      .flexibleFrame, .decoration, .viewThatFits, .custom:
       return childContentBounds
     }
   }

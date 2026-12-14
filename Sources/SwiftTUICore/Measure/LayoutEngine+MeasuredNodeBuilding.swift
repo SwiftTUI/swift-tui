@@ -90,7 +90,8 @@ extension LayoutEngine {
     switch resolved.layoutBehavior {
     case .viewThatFits:
       chosenChildIndex = selectedChildIndex
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .frame, .offset, .position, .flexibleFrame, .decoration, .custom:
       chosenChildIndex = nil
     }
 
@@ -117,7 +118,8 @@ extension LayoutEngine {
           claimedBy: resolved.identity)
       }
       lazyStackSnapshot = snapshot
-    default:
+    case .intrinsic, .stack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset, .border, .frame,
+      .offset, .position, .flexibleFrame, .decoration, .viewThatFits, .custom:
       lazyStackSnapshot = nil
     }
 

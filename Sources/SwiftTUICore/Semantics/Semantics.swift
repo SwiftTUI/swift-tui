@@ -871,7 +871,8 @@ extension SemanticExtractor {
         node.bounds,
         by: .init(x: x, y: y)
       )
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .frame, .position, .flexibleFrame, .decoration, .viewThatFits, .custom:
       return node.bounds
     }
   }

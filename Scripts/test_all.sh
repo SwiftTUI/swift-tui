@@ -877,6 +877,12 @@ if lane_runs_policy; then
     Scripts/check_test_durations.sh --self-test
 
   run_step \
+    "Check exhaustive LayoutBehavior switches" \
+    "$repo_root" \
+    "python3 Scripts/check_layout_behavior.py" \
+    python3 Scripts/check_layout_behavior.py
+
+  run_step \
     "Run tree-walker recursion guardrails" \
     "$repo_root" \
     "Scripts/check_tree_walker_recursion.sh" \

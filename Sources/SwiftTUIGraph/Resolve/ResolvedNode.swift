@@ -543,7 +543,8 @@ package struct ResolvedNode: Equatable, Sendable {
       summary.recordEngineReentryNestingLevel()
     case .intrinsic where indexedChildSource != nil:
       summary.recordEngineReentryNestingLevel()
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .frame, .offset, .position, .flexibleFrame, .decoration, .viewThatFits:
       break
     }
     return summary
@@ -586,7 +587,8 @@ package struct ResolvedNode: Equatable, Sendable {
       return handle.measurementReuseSignature != nil
         && handle.placementReuseSignature != nil
         && children.allSatisfy(\.supportsRetainedReuse)
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .frame, .offset, .position, .flexibleFrame, .decoration:
       return children.allSatisfy(\.supportsRetainedReuse)
     }
   }
@@ -621,7 +623,8 @@ package struct ResolvedNode: Equatable, Sendable {
       return handle.measurementReuseSignature != nil
         && handle.placementReuseSignature != nil
         && children.allSatisfy(\.supportsLayoutReuse)
-    default:
+    case .intrinsic, .stack, .lazyStack, .overlay, .padding, .safeAreaIgnoring, .safeAreaInset,
+      .border, .frame, .offset, .position, .flexibleFrame, .decoration:
       return children.allSatisfy(\.supportsLayoutReuse)
     }
   }
