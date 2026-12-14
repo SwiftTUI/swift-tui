@@ -15,6 +15,34 @@ package import SwiftTUICore
 // machinery. The `DefaultFocusOrdinalTracker` that this scope carries is
 // declared beside default focus, in `Focus/DefaultFocus.swift`.
 
+/// A registered node's handle is the only source of its graph scope. A
+/// detached scope can still carry a graph ID for focused value lookup,
+/// without granting access to a state slot.
+private enum StateOwnerRegistration: Sendable {
+  case registered(StateOwnerHandle)
+  case detached(StateGraphScopeID?)
+
+  init(handle: StateOwnerHandle?, graphScope: StateGraphScopeID?) {
+    if let handle {
+      self = .registered(handle)
+    } else {
+      self = .detached(graphScope)
+    }
+  }
+
+  var handle: StateOwnerHandle? {
+    guard case .registered(let handle) = self else { return nil }
+    return handle
+  }
+
+  var graphScope: StateGraphScopeID? {
+    switch self {
+    case .registered(let handle): handle.graphScope
+    case .detached(let graphScope): graphScope
+    }
+  }
+}
+
 @MainActor
 package struct StateOwnerScope {
   /// Owner identity — used for invalidation routing, `@State` ownership,
@@ -35,11 +63,16 @@ package struct StateOwnerScope {
   // Controls stored in a node's evaluator may capture an ancestor's scope.
   // The graph owns live nodes and stateOwnerHandle rejects retired owners.
   weak var viewNode: SwiftTUICore.ViewNode?
-  var ownerNodeID: SwiftTUICore.ViewNodeID?
+  /// The node that authored this scope. A detached author can have an
+  /// ID before it has a handle. Rebasing onto a live host preserves the
+  /// author's ID for capture matching and adopts the host's handle for
+  /// storage. The two IDs can then differ, including after capture.
+  let authoringNodeID: SwiftTUICore.ViewNodeID?
+  private let registration: StateOwnerRegistration
   /// Stable graph + owner-node address for stateful property wrappers. It
   /// never follows authored identity into a new entity lifetime.
-  var stateOwnerHandle: StateOwnerHandle?
-  var stateGraphScope: StateGraphScopeID?
+  var stateOwnerHandle: StateOwnerHandle? { registration.handle }
+  var stateGraphScope: StateGraphScopeID? { registration.graphScope }
   var defaultFocusOrdinalTracker: DefaultFocusOrdinalTracker = .init()
   /// When this context is a per-mount rebase of a captured enclosing scope
   /// (an identity modifier's `resolveOwnedWork`), the owner the capture named
@@ -61,7 +94,7 @@ package struct StateOwnerScope {
     structuralPath: StructuralPath? = nil,
     focusedValues: FocusedValues,
     viewNode: SwiftTUICore.ViewNode? = nil,
-    ownerNodeID: SwiftTUICore.ViewNodeID? = nil,
+    authoringNodeID: SwiftTUICore.ViewNodeID? = nil,
     stateOwnerHandle: StateOwnerHandle? = nil,
     stateGraphScope: StateGraphScopeID? = nil,
     defaultFocusOrdinalTracker: DefaultFocusOrdinalTracker = .init(),
@@ -75,17 +108,17 @@ package struct StateOwnerScope {
     self.structuralIdentity = structuralIdentity ?? resolvedStructuralPath.identityProjection
     self.focusedValues = focusedValues
     self.viewNode = viewNode
-    self.ownerNodeID = ownerNodeID ?? viewNode?.viewNodeID
-    self.stateOwnerHandle = stateOwnerHandle ?? viewNode?.stateOwnerHandle
-    if let stateGraphScope, let resolvedHandle = self.stateOwnerHandle {
+    self.authoringNodeID = authoringNodeID ?? viewNode?.viewNodeID
+    let resolvedHandle = stateOwnerHandle ?? viewNode?.stateOwnerHandle
+    if let stateGraphScope, let resolvedHandle {
       precondition(
         stateGraphScope == resolvedHandle.graphScope,
         "StateOwnerScope state graph scope and owner handle diverged"
       )
     }
-    self.stateGraphScope =
-      self.stateOwnerHandle?.graphScope ?? stateGraphScope
-      ?? viewNode?.ownerGraph.map(StateGraphScopeID.init)
+    registration = .init(
+      handle: resolvedHandle,
+      graphScope: stateGraphScope ?? viewNode?.ownerGraph.map(StateGraphScopeID.init))
     self.defaultFocusOrdinalTracker = defaultFocusOrdinalTracker
     self.rebasedFromOwnerNodeID = rebasedFromOwnerNodeID
   }
@@ -116,7 +149,7 @@ package func currentStateOwnerScope() -> StateOwnerScope? {
 
 @MainActor
 func graphScopeID(for context: StateOwnerScope?) -> StateGraphScopeID? {
-  context?.stateOwnerHandle?.graphScope ?? context?.stateGraphScope
+  context?.stateGraphScope
     ?? context?.viewNode?.ownerGraph.map(StateGraphScopeID.init)
 }
 
@@ -227,9 +260,10 @@ package struct CapturedStateOwnerScopeSnapshot: Sendable {
   package let structuralIdentity: Identity
   package let structuralPath: StructuralPath
   package let focusedValues: FocusedValues
-  package let ownerNodeID: SwiftTUICore.ViewNodeID?
-  package let stateOwnerHandle: StateOwnerHandle?
-  package let stateGraphScope: StateGraphScopeID?
+  package let authoringNodeID: SwiftTUICore.ViewNodeID?
+  private let registration: StateOwnerRegistration
+  package var stateOwnerHandle: StateOwnerHandle? { registration.handle }
+  package var stateGraphScope: StateGraphScopeID? { registration.graphScope }
 
   @MainActor
   package init?(_ context: StateOwnerScope? = currentStateOwnerScope()) {
@@ -240,9 +274,8 @@ package struct CapturedStateOwnerScopeSnapshot: Sendable {
     structuralIdentity = context.structuralIdentity
     structuralPath = context.structuralPath
     focusedValues = context.focusedValues
-    ownerNodeID = context.ownerNodeID
-    stateOwnerHandle = context.stateOwnerHandle
-    stateGraphScope = graphScopeID(for: context)
+    authoringNodeID = context.authoringNodeID
+    registration = .init(handle: context.stateOwnerHandle, graphScope: graphScopeID(for: context))
   }
 
   @MainActor
@@ -255,7 +288,7 @@ package struct CapturedStateOwnerScopeSnapshot: Sendable {
       structuralPath: structuralPath,
       focusedValues: focusedValues,
       viewNode: nil,
-      ownerNodeID: ownerNodeID,
+      authoringNodeID: authoringNodeID,
       stateOwnerHandle: stateOwnerHandle,
       stateGraphScope: stateGraphScope,
       defaultFocusOrdinalTracker: defaultFocusOrdinalTracker
@@ -312,7 +345,7 @@ package func dynamicPropertyStateOwnerScope(
       structuralPath: context.structuralPath,
       focusedValues: context.focusedValues,
       viewNode: viewNode,
-      ownerNodeID: current.ownerNodeID,
+      authoringNodeID: current.authoringNodeID,
       stateOwnerHandle: current.stateOwnerHandle,
       stateGraphScope: current.stateGraphScope,
       defaultFocusOrdinalTracker: current.defaultFocusOrdinalTracker,
@@ -389,9 +422,10 @@ package func withStateOwnerScope<Result>(
 package struct ImperativeStateOwnerScopeSnapshot: Sendable {
   package let viewIdentity: Identity
   package let focusedValues: FocusedValues
-  package let ownerNodeID: SwiftTUICore.ViewNodeID?
-  package let stateOwnerHandle: StateOwnerHandle?
-  package let stateGraphScope: StateGraphScopeID?
+  package let authoringNodeID: SwiftTUICore.ViewNodeID?
+  private let registration: StateOwnerRegistration
+  package var stateOwnerHandle: StateOwnerHandle? { registration.handle }
+  package var stateGraphScope: StateGraphScopeID? { registration.graphScope }
   /// The lexical environment at registration. A retained handler can outlive
   /// a memo serve that tolerated a changed key. Dispatch overlays the drift
   /// owed at the registration site, respecting intervening authored writers.
@@ -405,9 +439,8 @@ package struct ImperativeStateOwnerScopeSnapshot: Sendable {
     }
     viewIdentity = context.viewIdentity
     focusedValues = context.focusedValues
-    ownerNodeID = context.ownerNodeID
-    stateOwnerHandle = context.stateOwnerHandle
-    stateGraphScope = graphScopeID(for: context)
+    authoringNodeID = context.authoringNodeID
+    registration = .init(handle: context.stateOwnerHandle, graphScope: graphScopeID(for: context))
     environmentValues = EnvironmentValuesStorage.current
   }
 
@@ -450,7 +483,7 @@ package struct ImperativeStateOwnerScopeSnapshot: Sendable {
     return StateOwnerScope(
       viewIdentity: viewIdentity,
       focusedValues: liveFocusedValues ?? focusedValues,
-      ownerNodeID: ownerNodeID,
+      authoringNodeID: authoringNodeID,
       stateOwnerHandle: stateOwnerHandle,
       stateGraphScope: stateGraphScope
     )

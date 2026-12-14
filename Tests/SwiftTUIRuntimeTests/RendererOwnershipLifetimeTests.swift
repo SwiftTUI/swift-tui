@@ -8,6 +8,29 @@ import Testing
 @MainActor
 @Suite("Renderer ownership lifetime")
 struct RendererOwnershipLifetimeTests {
+  @Test("a detached author keeps its ID when rebased onto a graph-backed storage owner")
+  func detachedAuthorAndStorageOwner() throws {
+    let author = SwiftTUICore.ViewNode(identity: testIdentity("DetachedAuthor"))
+    let original = StateOwnerScope(
+      viewIdentity: author.identity, focusedValues: .init(), viewNode: author)
+    #expect(original.stateOwnerHandle == nil)
+    let graph = ViewGraph()
+    graph.beginFrame()
+    let host = graph.prepareDynamicPropertyUpdate(identity: testIdentity("RegisteredHost"))
+    let scope = rebasedStateOwnerScope(original, viewNode: host)
+    let handle = try #require(scope.stateOwnerHandle)
+    #expect(scope.authoringNodeID == author.viewNodeID)
+    #expect(handle.ownerNodeID == host.viewNodeID)
+    #expect(scope.authoringNodeID != handle.ownerNodeID)
+    #expect(scope.stateGraphScope == handle.graphScope)
+    let restored = try #require(CapturedStateOwnerScopeSnapshot(scope)).stateOwnerScope
+    #expect(restored.authoringNodeID == author.viewNodeID)
+    #expect(restored.stateOwnerHandle == handle)
+    #expect(restored.stateGraphScope == handle.graphScope)
+    let stored = Mirror(reflecting: scope).children.compactMap(\.label)
+    #expect(!stored.contains("stateGraphScope"))
+  }
+
   @Test("borrowed context references retain independent value-copy semantics")
   func borrowedContextCopiesRemainIndependent() {
     let firstGraph = ViewGraph()

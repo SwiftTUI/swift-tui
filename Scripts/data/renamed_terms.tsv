@@ -929,3 +929,4 @@ measuredTableIdealSize	tableContentSize	member	internal	all	V14
 eagerCollectionRowThreshold	varyingRowCountThreshold	member	internal	all	V14
 SwiftTUITests	SwiftTUIRuntimeTests	target	internal	all	T2
 Tests/SwiftTUITests	Tests/SwiftTUIRuntimeTests	directory	internal	all	T2
+ownerNodeID	authoringNodeID	member	internal	manual	STUI-1716

@@ -638,7 +638,7 @@ package func rebasedStateOwnerScope(
     structuralPath: stateOwnerScope.structuralPath,
     focusedValues: stateOwnerScope.focusedValues,
     viewNode: viewNode,
-    ownerNodeID: stateOwnerScope.ownerNodeID,
+    authoringNodeID: stateOwnerScope.authoringNodeID,
     stateOwnerHandle: stateOwnerScope.stateOwnerHandle,
     stateGraphScope: stateOwnerScope.stateGraphScope,
     defaultFocusOrdinalTracker: stateOwnerScope.defaultFocusOrdinalTracker

@@ -56,9 +56,9 @@ package struct ScopedBuilder<Output: View>: PrimitiveView, IterativeResolvableVi
 
   private var effectiveStateOwnerScope: StateOwnerScope? {
     if let captured = stateOwnerScope, let ambient = currentStateOwnerScope(),
-      ambient.rebasedFromOwnerNodeID == captured.ownerNodeID,
+      ambient.rebasedFromOwnerNodeID == captured.authoringNodeID,
       ambient.rebasedFromOwnerNodeID != nil,
-      ambient.ownerNodeID != captured.ownerNodeID
+      ambient.authoringNodeID != captured.authoringNodeID
     {
       return ambient
     }

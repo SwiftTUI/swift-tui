@@ -84,8 +84,8 @@ package struct ModifierResolveInputs<Base: View> {
     if let captured = authoringScope?.stateOwnerScope {
       if let ambient = currentStateOwnerScope(),
         let origin = ambient.rebasedFromOwnerNodeID,
-        origin == captured.ownerNodeID,
-        ambient.ownerNodeID != captured.ownerNodeID
+        origin == captured.authoringNodeID,
+        ambient.authoringNodeID != captured.authoringNodeID
       {
         return body()
       }
@@ -160,12 +160,12 @@ package struct ModifierResolveInputs<Base: View> {
         structuralPath: context.structuralPath,
         focusedValues: context.focusedValues,
         viewNode: ViewNodeContext.current,
-        ownerNodeID: ViewNodeContext.current?.viewNodeID ?? scope.ownerNodeID,
+        authoringNodeID: ViewNodeContext.current?.viewNodeID ?? scope.authoringNodeID,
         stateOwnerHandle: ViewNodeContext.current?.stateOwnerHandle ?? scope.stateOwnerHandle,
         stateGraphScope: ViewNodeContext.current?.ownerGraph.map(StateGraphScopeID.init)
           ?? scope.stateGraphScope,
         defaultFocusOrdinalTracker: scope.defaultFocusOrdinalTracker,
-        rebasedFromOwnerNodeID: scope.ownerNodeID
+        rebasedFromOwnerNodeID: scope.authoringNodeID
       )
     }
     return withStateOwnerScope(rebased) {

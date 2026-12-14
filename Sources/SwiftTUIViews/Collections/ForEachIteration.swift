@@ -320,7 +320,7 @@ private func forEachIterationStateOwnerScope(
       structuralPath: elementContext.structuralPath,
       focusedValues: scope.focusedValues,
       viewNode: scope.viewNode,
-      ownerNodeID: scope.ownerNodeID,
+      authoringNodeID: scope.authoringNodeID,
       stateOwnerHandle: scope.stateOwnerHandle,
       stateGraphScope: scope.stateGraphScope,
       defaultFocusOrdinalTracker: scope.defaultFocusOrdinalTracker,

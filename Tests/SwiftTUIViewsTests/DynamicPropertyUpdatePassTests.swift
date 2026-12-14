@@ -218,7 +218,7 @@ private struct ScopeOwnerRecorder: DynamicProperty {
   let capture: ScopeOwnerCapture
 
   func update(in context: DynamicPropertyContext) -> DynamicPropertyUpdateResult {
-    capture.updateOwner = currentStateOwnerScope()?.ownerNodeID
+    capture.updateOwner = currentStateOwnerScope()?.authoringNodeID
     return .unchanged
   }
 
@@ -236,7 +236,7 @@ private struct ScopeOwnerHost: View {
   }
 
   var body: some View {
-    capture.bodyOwner = currentStateOwnerScope()?.ownerNodeID
+    capture.bodyOwner = currentStateOwnerScope()?.authoringNodeID
     return Text("owner \(value)")
   }
 }
@@ -257,7 +257,7 @@ private struct ScopeOwnerPrimitive: PrimitiveView, ResolvableView {
 
   func resolveElements(in context: ResolveContext) -> [ResolvedNode] {
     withDynamicPropertyUpdateScope(self, for: context) {
-      capture.bodyOwner = currentStateOwnerScope()?.ownerNodeID
+      capture.bodyOwner = currentStateOwnerScope()?.authoringNodeID
       return [
         ResolvedNode(
           identity: context.identity,
@@ -345,12 +345,12 @@ private struct OwnerCapturingDynamicPropertyOutput: View, DynamicProperty {
   let capture: ScopeOwnerCapture
 
   func update(in context: DynamicPropertyContext) -> DynamicPropertyUpdateResult {
-    capture.updateOwner = currentStateOwnerScope()?.ownerNodeID
+    capture.updateOwner = currentStateOwnerScope()?.authoringNodeID
     return .unchanged
   }
 
   var body: some View {
-    capture.bodyOwner = currentStateOwnerScope()?.ownerNodeID
+    capture.bodyOwner = currentStateOwnerScope()?.authoringNodeID
     return Text("owner-output")
   }
 }

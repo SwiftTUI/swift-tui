@@ -192,8 +192,8 @@ private final class GeometryReaderLayoutDependentContent<Content: View>:
       return nil
     }
     if stateOwnerScope.viewNode == nil,
-      let ownerNodeID = stateOwnerScope.ownerNodeID,
-      let liveNode = context.viewGraph?.nodeForViewNodeID(ownerNodeID)
+      let authoringNodeID = stateOwnerScope.authoringNodeID,
+      let liveNode = context.viewGraph?.nodeForViewNodeID(authoringNodeID)
     {
       stateOwnerScope.viewNode = liveNode
     }
